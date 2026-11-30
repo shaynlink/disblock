@@ -1,13 +1,16 @@
 //! Turns gateway events into program executions and performs their effects.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use disblock_program::{
-    ButtonStyle, ChannelFilter, CompiledProgram, Context, Effect, EmojiRef, EntitySelectKind,
-    Event, EventEmoji, EventKind, Execution, MessagePayload, Random, RenderedAttachment,
-    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll,
-    SavedVariables, ScheduleSpec, TextInputStyle,
+    ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget, CompiledProgram, Context,
+    Effect, EmojiRef, EntitySelectKind, Event, EventEmoji, EventKind, Execution, GuildChannelKind,
+    InviteTarget, MessagePayload, PermissionTargetKind, Random, RenderedAttachment, RenderedButton,
+    RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction,
+    RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind, ScheduledEventTarget,
+    TextInputStyle, VoiceModAction,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -34,14 +37,18 @@ use twilight_model::channel::thread::AutoArchiveDuration;
 use twilight_model::channel::{ChannelType, Message};
 use twilight_model::gateway::GatewayReaction;
 use twilight_model::gateway::event::Event as GatewayEvent;
-use twilight_model::guild::Member;
+use twilight_model::guild::auto_moderation::AutoModerationEventType;
+use twilight_model::guild::scheduled_event::PrivacyLevel;
+use twilight_model::guild::{Member, Permissions};
 use twilight_model::http::attachment::Attachment;
 use twilight_model::http::interaction::{
     InteractionResponse, InteractionResponseData, InteractionResponseType,
 };
+use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
-    ChannelMarker, GuildMarker, InteractionMarker, MessageMarker, RoleMarker, UserMarker,
+    ChannelMarker, GenericMarker, GuildMarker, InteractionMarker, MessageMarker, RoleMarker,
+    ScheduledEventMarker, UserMarker,
 };
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
@@ -160,14 +167,91 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
         GatewayEvent::ThreadCreate(thread) => {
             on_thread_create(&bot, &program, &thread.0).await;
         }
+        GatewayEvent::ChannelCreate(channel) => {
+            on_channel_event(&bot, &program, &channel.0, true).await;
+        }
+        GatewayEvent::ChannelDelete(channel) => {
+            on_channel_event(&bot, &program, &channel.0, false).await;
+        }
+        GatewayEvent::RoleCreate(event) => {
+            on_role_event(
+                &bot,
+                &program,
+                event.guild_id,
+                event.role.id,
+                Some(event.role.name.as_str()),
+                true,
+            )
+            .await;
+        }
+        GatewayEvent::RoleDelete(event) => {
+            on_role_event(&bot, &program, event.guild_id, event.role_id, None, false).await;
+        }
         GatewayEvent::InviteCreate(invite) => {
             on_invite_create(&bot, &program, &invite).await;
+        }
+        GatewayEvent::InviteDelete(invite) => {
+            on_invite_delete(&bot, &program, &invite).await;
+        }
+        GatewayEvent::GuildScheduledEventCreate(event) => {
+            on_scheduled_event(&bot, &program, &event.0, ScheduledEventKind::Create).await;
+        }
+        GatewayEvent::GuildScheduledEventUpdate(event) => {
+            on_scheduled_event(&bot, &program, &event.0, ScheduledEventKind::Update).await;
+        }
+        GatewayEvent::GuildScheduledEventDelete(event) => {
+            on_scheduled_event(&bot, &program, &event.0, ScheduledEventKind::Delete).await;
+        }
+        GatewayEvent::GuildScheduledEventUserAdd(event) => {
+            on_scheduled_event_subscription(
+                &bot,
+                &program,
+                event.guild_id,
+                event.guild_scheduled_event_id,
+                event.user_id,
+                ScheduledEventKind::UserAdd,
+            )
+            .await;
+        }
+        GatewayEvent::GuildScheduledEventUserRemove(event) => {
+            on_scheduled_event_subscription(
+                &bot,
+                &program,
+                event.guild_id,
+                event.guild_scheduled_event_id,
+                event.user_id,
+                ScheduledEventKind::UserRemove,
+            )
+            .await;
         }
         GatewayEvent::AutoModerationActionExecution(exec) => {
             on_automod_execution(&bot, &program, &exec).await;
         }
         GatewayEvent::MessagePollVoteAdd(vote) => {
-            on_poll_vote_add(&bot, &program, &vote).await;
+            on_poll_vote(
+                &bot,
+                &program,
+                vote.guild_id,
+                vote.channel_id,
+                vote.message_id,
+                vote.user_id,
+                vote.answer_id,
+                true,
+            )
+            .await;
+        }
+        GatewayEvent::MessagePollVoteRemove(vote) => {
+            on_poll_vote(
+                &bot,
+                &program,
+                vote.guild_id,
+                vote.channel_id,
+                vote.message_id,
+                vote.user_id,
+                vote.answer_id,
+                false,
+            )
+            .await;
         }
         GatewayEvent::VoiceStateUpdate(voice) => {
             on_voice_state_update(&bot, &program, &voice.0).await;
@@ -984,6 +1068,77 @@ async fn on_thread_create(
     .await;
 }
 
+async fn on_channel_event(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    channel: &twilight_model::channel::Channel,
+    created: bool,
+) {
+    let Some(guild_id) = channel.guild_id else {
+        return;
+    };
+    let context = Context {
+        guild_id: Some(guild_id.get()),
+        channel_id: Some(channel.id.get()),
+        channel_name: channel.name.as_deref(),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(guild_id),
+        user_id: None,
+    };
+    let (kind, trigger_name) = if created {
+        (EventKind::ChannelCreate, "channel created")
+    } else {
+        (EventKind::ChannelDelete, "channel deleted")
+    };
+    let event = Event { kind, context };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        trigger_name,
+    )
+    .await;
+}
+
+async fn on_role_event(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    guild_id: Id<GuildMarker>,
+    role_id: Id<RoleMarker>,
+    role_name: Option<&str>,
+    created: bool,
+) {
+    let context = Context {
+        guild_id: Some(guild_id.get()),
+        role_id: Some(role_id.get()),
+        role_name,
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(guild_id),
+        user_id: None,
+    };
+    let (kind, trigger_name) = if created {
+        (EventKind::RoleCreate, "role created")
+    } else {
+        (EventKind::RoleDelete, "role deleted")
+    };
+    let event = Event { kind, context };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        trigger_name,
+    )
+    .await;
+}
+
 async fn on_invite_create(
     bot: &BotContext,
     program: &CompiledProgram,
@@ -1012,6 +1167,107 @@ async fn on_invite_create(
         target,
         || Reply::Unavailable,
         "invite created",
+    )
+    .await;
+}
+
+async fn on_invite_delete(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    invite: &twilight_model::gateway::payload::incoming::InviteDelete,
+) {
+    let context = Context {
+        guild_id: Some(invite.guild_id.get()),
+        channel_id: Some(invite.channel_id.get()),
+        invite_code: Some(&invite.code),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(invite.guild_id),
+        user_id: None,
+    };
+    let event = Event {
+        kind: EventKind::InviteDelete,
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "invite deleted",
+    )
+    .await;
+}
+
+async fn on_scheduled_event(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    scheduled_event: &twilight_model::guild::scheduled_event::GuildScheduledEvent,
+    kind: ScheduledEventKind,
+) {
+    let user_id = scheduled_event.creator_id;
+    let context = Context {
+        user_id: user_id.map(Id::get),
+        user_name: scheduled_event.creator.as_ref().map(display_name),
+        guild_id: Some(scheduled_event.guild_id.get()),
+        channel_id: scheduled_event.channel_id.map(Id::get),
+        scheduled_event_id: Some(scheduled_event.id.get()),
+        scheduled_event_name: Some(&scheduled_event.name),
+        scheduled_event_description: scheduled_event.description.as_deref(),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(scheduled_event.guild_id),
+        user_id,
+    };
+    let event = Event {
+        kind: EventKind::GuildScheduledEvent { kind },
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "scheduled event changed",
+    )
+    .await;
+}
+
+async fn on_scheduled_event_subscription(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    guild_id: Id<GuildMarker>,
+    scheduled_event_id: Id<twilight_model::id::marker::ScheduledEventMarker>,
+    user_id: Id<UserMarker>,
+    kind: ScheduledEventKind,
+) {
+    if bot.bot_user_id.get() == Some(&user_id) {
+        return;
+    }
+    let context = Context {
+        user_id: Some(user_id.get()),
+        guild_id: Some(guild_id.get()),
+        scheduled_event_id: Some(scheduled_event_id.get()),
+        ..Context::default()
+    };
+    let event = Event {
+        kind: EventKind::GuildScheduledEvent { kind },
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        Target {
+            guild_id: Some(guild_id),
+            user_id: Some(user_id),
+        },
+        || Reply::Unavailable,
+        "scheduled event subscription changed",
     )
     .await;
 }
@@ -1052,37 +1308,48 @@ async fn on_automod_execution(
     .await;
 }
 
-async fn on_poll_vote_add(
+#[expect(
+    clippy::too_many_arguments,
+    reason = "gateway poll vote payload fields"
+)]
+async fn on_poll_vote(
     bot: &BotContext,
     program: &CompiledProgram,
-    vote: &twilight_model::gateway::payload::incoming::MessagePollVoteAdd,
+    guild_id: Option<Id<GuildMarker>>,
+    channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    user_id: Id<UserMarker>,
+    answer_id: u8,
+    added: bool,
 ) {
-    if vote.guild_id.is_none() || bot.bot_user_id.get() == Some(&vote.user_id) {
+    if guild_id.is_none() || bot.bot_user_id.get() == Some(&user_id) {
         return;
     }
     let context = Context {
-        user_id: Some(vote.user_id.get()),
-        guild_id: vote.guild_id.map(Id::get),
-        channel_id: Some(vote.channel_id.get()),
-        message_id: Some(vote.message_id.get()),
-        poll_answer_id: Some(vote.answer_id),
+        user_id: Some(user_id.get()),
+        guild_id: guild_id.map(Id::get),
+        channel_id: Some(channel_id.get()),
+        message_id: Some(message_id.get()),
+        poll_answer_id: Some(answer_id),
         ..Context::default()
     };
     let target = Target {
-        guild_id: vote.guild_id,
-        user_id: Some(vote.user_id),
+        guild_id,
+        user_id: Some(user_id),
     };
-    let event = Event {
-        kind: EventKind::PollVoteAdd,
-        context,
+    let (kind, trigger_name) = if added {
+        (EventKind::PollVoteAdd, "poll vote added")
+    } else {
+        (EventKind::PollVoteRemove, "poll vote removed")
     };
+    let event = Event { kind, context };
     run_many(
         bot,
         program,
         &event,
         target,
         || Reply::Unavailable,
-        "poll vote added",
+        trigger_name,
     )
     .await;
 }
@@ -1206,8 +1473,9 @@ async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: 
 
     if error.is_none() {
         reply.prepare(bot, &execution.effects).await;
+        let mut created = RunCreatedState::default();
         for effect in &execution.effects {
-            if let Err(message) = perform(bot, effect, target, &mut reply).await {
+            if let Err(message) = perform(bot, effect, target, &mut reply, &mut created).await {
                 error = Some(message);
                 break;
             }
@@ -1262,11 +1530,20 @@ async fn save_writes(
     })
 }
 
+#[derive(Clone, Default)]
+struct RunCreatedState {
+    channel: Option<Id<ChannelMarker>>,
+    role: Option<Id<RoleMarker>>,
+    invite_code: Option<String>,
+    scheduled_event: Option<Id<ScheduledEventMarker>>,
+}
+
 async fn perform(
     bot: &BotContext,
     effect: &Effect,
     target: Target,
     reply: &mut Reply<'_>,
+    created_state: &mut RunCreatedState,
 ) -> Result<(), String> {
     let http = &bot.http;
     let guild_id = || {
@@ -1279,9 +1556,14 @@ async fn perform(
             .user_id
             .ok_or("roles can only be changed for a member")
     };
+    let created_channel = created_state.channel;
+    let created_role = created_state.role;
 
     match effect {
-        Effect::Reply { message, ephemeral } => reply.send(bot, message, *ephemeral).await,
+        Effect::Reply { message, ephemeral } => {
+            let message = apply_created_placeholders(message, created_state);
+            reply.send(bot, &message, *ephemeral).await
+        }
         Effect::Wait { seconds } => {
             tokio::time::sleep(Duration::from_secs(u64::from(*seconds))).await;
             Ok(())
@@ -1290,8 +1572,15 @@ async fn perform(
             channel_id,
             message,
             reply_to_message_id,
-        } => send_channel_message(http, *channel_id, message, *reply_to_message_id).await,
-        Effect::UpdateMessage { message } => reply.update(bot, message).await,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message = apply_created_placeholders(message, created_state);
+            send_channel_message(http, channel_id, &message, *reply_to_message_id).await
+        }
+        Effect::UpdateMessage { message } => {
+            let message = apply_created_placeholders(message, created_state);
+            reply.update(bot, &message).await
+        }
         Effect::ShowModal { id, title, inputs } => reply.show_modal(bot, id, title, inputs).await,
         Effect::CreateThreadFromMessage {
             name,
@@ -1318,7 +1607,7 @@ async fn perform(
             private,
             auto_archive_minutes,
         } => {
-            let channel_id = Id::new_checked(*channel_id).ok_or("invalid channel ID")?;
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let kind = if *private {
                 ChannelType::PrivateThread
             } else {
@@ -1332,13 +1621,66 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "create the thread"))
         }
+        Effect::CreateChannel {
+            name,
+            kind,
+            category_id,
+            topic,
+            slowmode_seconds,
+        } => {
+            let category_id = category_id
+                .map(|target_ch| resolve_channel_target(target_ch, created_channel))
+                .transpose()?;
+            let created_id = perform_create_channel(
+                http,
+                guild_id()?,
+                name,
+                *kind,
+                category_id,
+                topic.as_deref(),
+                *slowmode_seconds,
+            )
+            .await?;
+            created_state.channel = Some(created_id);
+            Ok(())
+        }
+        Effect::DeleteChannel { channel_id, reason } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let mut request = http.delete_channel(channel_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the channel"))
+        }
+        Effect::SetChannelPermission {
+            channel_id,
+            target_kind,
+            target_id,
+            preset,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            perform_set_channel_permission(http, channel_id, *target_kind, *target_id, *preset)
+                .await
+        }
+        Effect::UpdateThread {
+            thread_id,
+            name,
+            archived,
+            locked,
+        } => {
+            let thread_id = resolve_channel_target(*thread_id, created_channel)?;
+            perform_update_thread(http, thread_id, name.as_deref(), *archived, *locked).await
+        }
         Effect::CreateForumPost {
             channel_id,
             title,
             content,
             embeds,
         } => {
-            let channel_id = Id::new_checked(*channel_id).ok_or("invalid forum channel ID")?;
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let built_embeds = embeds
                 .iter()
                 .map(build_embed)
@@ -1355,7 +1697,7 @@ async fn perform(
                 .map_err(|error| describe(&error, "create the forum post"))
         }
         Effect::JoinThread { thread_id } => {
-            let thread_id = Id::new_checked(*thread_id).ok_or("invalid thread ID")?;
+            let thread_id = resolve_channel_target(*thread_id, created_channel)?;
             http.join_thread(thread_id)
                 .await
                 .map(drop)
@@ -1365,7 +1707,7 @@ async fn perform(
             thread_id,
             member_id,
         } => {
-            let thread_id = Id::new_checked(*thread_id).ok_or("invalid thread ID")?;
+            let thread_id = resolve_channel_target(*thread_id, created_channel)?;
             let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
             http.add_thread_member(thread_id, member_id)
                 .await
@@ -1376,7 +1718,7 @@ async fn perform(
             thread_id,
             member_id,
         } => {
-            let thread_id = Id::new_checked(*thread_id).ok_or("invalid thread ID")?;
+            let thread_id = resolve_channel_target(*thread_id, created_channel)?;
             let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
             http.remove_thread_member(thread_id, member_id)
                 .await
@@ -1387,7 +1729,7 @@ async fn perform(
             channel_id,
             message_id,
         } => {
-            let channel_id = Id::new_checked(*channel_id).ok_or("invalid channel ID")?;
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
             http.create_pin(channel_id, message_id)
                 .await
@@ -1398,7 +1740,7 @@ async fn perform(
             channel_id,
             message_id,
         } => {
-            let channel_id = Id::new_checked(*channel_id).ok_or("invalid channel ID")?;
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
             http.delete_pin(channel_id, message_id)
                 .await
@@ -1409,7 +1751,7 @@ async fn perform(
             channel_id,
             message_id,
         } => {
-            let channel_id = Id::new_checked(*channel_id).ok_or("invalid channel ID")?;
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
             http.crosspost_message(channel_id, message_id)
                 .await
@@ -1417,7 +1759,8 @@ async fn perform(
                 .map_err(|error| describe(&error, "publish the announcement"))
         }
         Effect::BulkDeleteMessages { channel_id, count } => {
-            perform_bulk_delete(http, *channel_id, *count).await
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            perform_bulk_delete(http, channel_id, *count).await
         }
         Effect::AddRole { role_id } => {
             let role_id = Id::new_checked(*role_id).ok_or("invalid role ID")?;
@@ -1460,6 +1803,135 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "ban the member"))
         }
+        Effect::Unban { user_id, reason } => {
+            let user_id = Id::new_checked(*user_id).ok_or("invalid user ID")?;
+            let mut request = http.delete_ban(guild_id()?, user_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "unban the user"))
+        }
+        Effect::RemoveTimeout { member_id, reason } => {
+            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let mut request = http
+                .update_guild_member(guild_id()?, member_id)
+                .communication_disabled_until(None);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "remove the timeout"))
+        }
+        Effect::SetNickname {
+            member_id,
+            nickname,
+            reason,
+        } => {
+            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let mut request = http
+                .update_guild_member(guild_id()?, member_id)
+                .nick(nickname.as_deref());
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the member nickname"))
+        }
+        Effect::ModerateVoice {
+            member_id,
+            action,
+            channel_id,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target_ch| resolve_channel_target(target_ch, created_channel))
+                .transpose()?;
+            perform_moderate_voice(
+                http,
+                guild_id()?,
+                *member_id,
+                *action,
+                channel_id,
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::SetMemberRole {
+            action,
+            member_id,
+            role_id,
+            reason,
+        } => {
+            let role_id = resolve_role_target(*role_id, created_role)?;
+            perform_set_member_role(
+                http,
+                guild_id()?,
+                *action,
+                *member_id,
+                role_id,
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::CreateRole {
+            name,
+            color,
+            hoist,
+            mentionable,
+            reason,
+        } => {
+            let role_id = perform_create_role(
+                http,
+                guild_id()?,
+                name,
+                *color,
+                *hoist,
+                *mentionable,
+                reason.as_deref(),
+            )
+            .await?;
+            created_state.role = Some(role_id);
+            Ok(())
+        }
+        Effect::DeleteRole { role_id, reason } => {
+            let role_id = resolve_role_target(*role_id, created_role)?;
+            let mut request = http.delete_role(guild_id()?, role_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the role"))
+        }
+        Effect::CreateAutoModRule {
+            name,
+            keywords,
+            custom_message,
+            alert_channel_id,
+            reason,
+        } => {
+            let alert_channel_id = alert_channel_id
+                .map(|target_ch| resolve_channel_target(target_ch, created_channel))
+                .transpose()?;
+            perform_create_automod_rule(
+                http,
+                guild_id()?,
+                name,
+                keywords,
+                custom_message.as_deref(),
+                alert_channel_id,
+                reason.as_deref(),
+            )
+            .await
+        }
         Effect::DeleteMessage => {
             let Reply::Message {
                 channel_id,
@@ -1472,6 +1944,116 @@ async fn perform(
                 .await
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the message"))
+        }
+        Effect::DeleteMessageById {
+            channel_id,
+            message_id,
+            reason,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let mut request = http.delete_message(channel_id, message_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the message"))
+        }
+        Effect::EditMessage {
+            channel_id,
+            message_id,
+            message,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message = apply_created_placeholders(message, created_state);
+            perform_edit_message(http, channel_id, message_id, &message).await
+        }
+        Effect::ClearReactions {
+            channel_id,
+            message_id,
+            emoji,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            perform_clear_reactions(http, channel_id, message_id, emoji.as_ref()).await
+        }
+        Effect::EndPoll {
+            channel_id,
+            message_id,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            http.end_poll(channel_id, message_id)
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "end the poll"))
+        }
+        Effect::CreateInvite {
+            channel_id,
+            max_age_seconds,
+            max_uses,
+            temporary,
+            reason,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let code = perform_create_invite(
+                http,
+                channel_id,
+                *max_age_seconds,
+                *max_uses,
+                *temporary,
+                reason.as_deref(),
+            )
+            .await?;
+            created_state.invite_code = Some(code);
+            Ok(())
+        }
+        Effect::DeleteInvite { code, reason } => {
+            let code = resolve_invite_target(code, created_state.invite_code.as_deref())?;
+            let mut request = http.delete_invite(code);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the invite"))
+        }
+        Effect::CreateScheduledEvent {
+            name,
+            description,
+            starts_in_minutes,
+            duration_minutes,
+            location,
+            reason,
+        } => {
+            let event_id = perform_create_scheduled_event(
+                http,
+                guild_id()?,
+                name,
+                description.as_deref(),
+                *starts_in_minutes,
+                *duration_minutes,
+                location,
+                reason.as_deref(),
+            )
+            .await?;
+            created_state.scheduled_event = Some(event_id);
+            Ok(())
+        }
+        Effect::DeleteScheduledEvent { event_id, reason } => {
+            let event_id =
+                resolve_scheduled_event_target(*event_id, created_state.scheduled_event)?;
+            http.delete_guild_scheduled_event(guild_id()?, event_id)
+                .await
+                .map(drop)
+                .map_err(|error| {
+                    let _ = reason;
+                    describe(&error, "delete the scheduled event")
+                })
         }
         Effect::DirectMessage { member_id, content } => perform_dm(http, *member_id, content).await,
         Effect::React { emoji } => perform_react(http, reply, emoji).await,
@@ -1490,10 +2072,9 @@ fn auto_archive_duration(minutes: Option<u16>) -> Option<AutoArchiveDuration> {
 
 async fn perform_bulk_delete(
     http: &twilight_http::Client,
-    channel_id: u64,
+    channel_id: Id<ChannelMarker>,
     count: u8,
 ) -> Result<(), String> {
-    let channel_id = Id::<ChannelMarker>::new_checked(channel_id).ok_or("invalid channel ID")?;
     let messages = http
         .channel_messages(channel_id)
         .limit(u16::from(count))
@@ -1518,13 +2099,470 @@ async fn perform_bulk_delete(
     }
 }
 
+fn resolve_channel_target(
+    target: ChannelTarget,
+    last_created_channel: Option<Id<ChannelMarker>>,
+) -> Result<Id<ChannelMarker>, String> {
+    match target {
+        ChannelTarget::Id(id) => Id::new_checked(id).ok_or_else(|| "invalid channel ID".to_owned()),
+        ChannelTarget::LastCreated => last_created_channel
+            .ok_or_else(|| "no channel was created earlier in this run".to_owned()),
+    }
+}
+
+fn resolve_role_target(
+    target: RoleTarget,
+    last_created_role: Option<Id<RoleMarker>>,
+) -> Result<Id<RoleMarker>, String> {
+    match target {
+        RoleTarget::Id(id) => Id::new_checked(id).ok_or_else(|| "invalid role ID".to_owned()),
+        RoleTarget::LastCreated => {
+            last_created_role.ok_or_else(|| "no role was created earlier in this run".to_owned())
+        }
+    }
+}
+
+fn resolve_invite_target<'a>(
+    target: &'a InviteTarget,
+    last_created_invite: Option<&'a str>,
+) -> Result<&'a str, String> {
+    match target {
+        InviteTarget::Code(code) => Ok(code.as_str()),
+        InviteTarget::LastCreated => last_created_invite
+            .ok_or_else(|| "no invite was created earlier in this run".to_owned()),
+    }
+}
+
+fn resolve_scheduled_event_target(
+    target: ScheduledEventTarget,
+    last_created_event: Option<Id<ScheduledEventMarker>>,
+) -> Result<Id<ScheduledEventMarker>, String> {
+    match target {
+        ScheduledEventTarget::Id(id) => {
+            Id::new_checked(id).ok_or_else(|| "invalid scheduled event ID".to_owned())
+        }
+        ScheduledEventTarget::LastCreated => last_created_event
+            .ok_or_else(|| "no scheduled event was created earlier in this run".to_owned()),
+    }
+}
+
+fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String {
+    let mut out = text.to_owned();
+    if let Some(channel_id) = created.channel {
+        let id_str = channel_id.get().to_string();
+        out = out
+            .replace("{created.channel}", &format!("<#{id_str}>"))
+            .replace("{created.channel.id}", &id_str);
+    }
+    if let Some(role_id) = created.role {
+        let id_str = role_id.get().to_string();
+        out = out
+            .replace("{created.role}", &format!("<@&{id_str}>"))
+            .replace("{created.role.id}", &id_str);
+    }
+    if let Some(code) = created.invite_code.as_deref() {
+        out = out.replace("{created.invite.code}", code).replace(
+            "{created.invite.url}",
+            &format!("https://discord.gg/{code}"),
+        );
+    }
+    if let Some(event_id) = created.scheduled_event {
+        out = out.replace("{created.event.id}", &event_id.get().to_string());
+    }
+    out
+}
+
+fn apply_created_placeholders<'a>(
+    message: &'a MessagePayload,
+    created: &RunCreatedState,
+) -> Cow<'a, MessagePayload> {
+    if created.channel.is_none()
+        && created.role.is_none()
+        && created.invite_code.is_none()
+        && created.scheduled_event.is_none()
+    {
+        return Cow::Borrowed(message);
+    }
+    let mut updated = message.clone();
+    if let Some(content) = &mut updated.content {
+        *content = replace_created_placeholders(content, created);
+    }
+    for embed in &mut updated.embeds {
+        if let Some(title) = &mut embed.title {
+            *title = replace_created_placeholders(title, created);
+        }
+        if let Some(description) = &mut embed.description {
+            *description = replace_created_placeholders(description, created);
+        }
+        if let Some(author) = &mut embed.author {
+            author.name = replace_created_placeholders(&author.name, created);
+        }
+        if let Some(footer) = &mut embed.footer {
+            footer.text = replace_created_placeholders(&footer.text, created);
+        }
+        for field in &mut embed.fields {
+            field.name = replace_created_placeholders(&field.name, created);
+            field.value = replace_created_placeholders(&field.value, created);
+        }
+    }
+    for attachment in &mut updated.attachments {
+        attachment.content = replace_created_placeholders(&attachment.content, created);
+    }
+    Cow::Owned(updated)
+}
+
+async fn perform_edit_message(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    message: &MessagePayload,
+) -> Result<(), String> {
+    let (embeds, components) = build_rich(message)?;
+    let mut req = http
+        .update_message(channel_id, message_id)
+        .content(message.content.as_deref());
+    if !embeds.is_empty() {
+        req = req.embeds(Some(&embeds));
+    }
+    if !components.is_empty() {
+        req = req.components(Some(&components));
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "edit the message"))
+}
+
+async fn perform_clear_reactions(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    emoji: Option<&EmojiRef>,
+) -> Result<(), String> {
+    match emoji {
+        Some(emoji) => {
+            let reaction = request_reaction_type(emoji)?;
+            http.delete_all_reaction(channel_id, message_id, &reaction)
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "clear reactions"))
+        }
+        None => http
+            .delete_all_reactions(channel_id, message_id)
+            .await
+            .map(drop)
+            .map_err(|error| describe(&error, "clear reactions")),
+    }
+}
+
+async fn perform_create_invite(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    max_age_seconds: u32,
+    max_uses: u16,
+    temporary: bool,
+    reason: Option<&str>,
+) -> Result<String, String> {
+    let mut req = http
+        .create_invite(channel_id)
+        .max_age(max_age_seconds)
+        .max_uses(max_uses)
+        .temporary(temporary);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    let invite = req
+        .await
+        .map_err(|error| describe(&error, "create the invite"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not read created invite: {error}"))?;
+    Ok(invite.code)
+}
+
+#[expect(clippy::too_many_arguments, reason = "scheduled event creation fields")]
+async fn perform_create_scheduled_event(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    name: &str,
+    description: Option<&str>,
+    starts_in_minutes: u32,
+    duration_minutes: u32,
+    location: &str,
+    reason: Option<&str>,
+) -> Result<Id<ScheduledEventMarker>, String> {
+    let now = OffsetDateTime::now_utc().unix_timestamp();
+    let start_epoch = now + i64::from(starts_in_minutes) * 60;
+    let end_epoch = start_epoch + i64::from(duration_minutes) * 60;
+    let start_ts = Timestamp::from_secs(start_epoch).map_err(|_| "invalid event start time")?;
+    let end_ts = Timestamp::from_secs(end_epoch).map_err(|_| "invalid event end time")?;
+    let mut req = http
+        .create_guild_scheduled_event(guild_id, PrivacyLevel::GuildOnly)
+        .external(name, location, &start_ts, &end_ts);
+    if let Some(description) = description {
+        req = req.description(description);
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    let event = req
+        .await
+        .map_err(|error| describe(&error, "create the scheduled event"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not read created scheduled event: {error}"))?;
+    Ok(event.id)
+}
+
+async fn perform_moderate_voice(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    member_id: u64,
+    action: VoiceModAction,
+    channel_id: Option<Id<ChannelMarker>>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let member_id = Id::new_checked(member_id).ok_or("invalid member ID")?;
+    let mut req = http.update_guild_member(guild_id, member_id);
+    req = match action {
+        VoiceModAction::Mute => req.mute(true),
+        VoiceModAction::Unmute => req.mute(false),
+        VoiceModAction::Deafen => req.deaf(true),
+        VoiceModAction::Undeafen => req.deaf(false),
+        VoiceModAction::Disconnect => req.channel_id(None),
+        VoiceModAction::Move => {
+            let dest = channel_id.ok_or("missing destination voice channel ID")?;
+            req.channel_id(Some(dest))
+        }
+    };
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update voice state"))
+}
+
+async fn perform_set_member_role(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    action: RoleChangeAction,
+    member_id: u64,
+    role_id: Id<RoleMarker>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let member_id = Id::new_checked(member_id).ok_or("invalid member ID")?;
+    match action {
+        RoleChangeAction::Add => {
+            let mut req = http.add_guild_member_role(guild_id, member_id, role_id);
+            if let Some(reason) = reason {
+                req = req.reason(reason);
+            }
+            req.await
+                .map(drop)
+                .map_err(|error| describe(&error, "add the role"))
+        }
+        RoleChangeAction::Remove => {
+            let mut req = http.remove_guild_member_role(guild_id, member_id, role_id);
+            if let Some(reason) = reason {
+                req = req.reason(reason);
+            }
+            req.await
+                .map(drop)
+                .map_err(|error| describe(&error, "remove the role"))
+        }
+    }
+}
+
+async fn perform_create_role(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    name: &str,
+    color: Option<u32>,
+    hoist: bool,
+    mentionable: bool,
+    reason: Option<&str>,
+) -> Result<Id<RoleMarker>, String> {
+    let mut req = http
+        .create_role(guild_id)
+        .name(name)
+        .hoist(hoist)
+        .mentionable(mentionable);
+    if let Some(color) = color {
+        req = req.color(color);
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    let role = req
+        .await
+        .map_err(|error| describe(&error, "create the role"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not read created role: {error}"))?;
+    Ok(role.id)
+}
+
+async fn perform_create_automod_rule(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    name: &str,
+    keywords: &[String],
+    custom_message: Option<&str>,
+    alert_channel_id: Option<Id<ChannelMarker>>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let keyword_refs: Vec<&str> = keywords.iter().map(String::as_str).collect();
+    let mut req = http
+        .create_auto_moderation_rule(guild_id, name, AutoModerationEventType::MessageSend)
+        .enabled(true);
+    req = if let Some(msg) = custom_message {
+        req.action_block_message_with_explanation(msg)
+    } else {
+        req.action_block_message()
+    };
+    if let Some(channel_id) = alert_channel_id {
+        req = req.action_send_alert_message(channel_id);
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.with_keyword(&keyword_refs, &[], &[])
+        .await
+        .map(drop)
+        .map_err(|error| describe(&error, "create the AutoMod rule"))
+}
+
+async fn perform_create_channel(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    name: &str,
+    kind: GuildChannelKind,
+    category_id: Option<Id<ChannelMarker>>,
+    topic: Option<&str>,
+    slowmode_seconds: Option<u16>,
+) -> Result<Id<ChannelMarker>, String> {
+    let channel_type = match kind {
+        GuildChannelKind::Text => ChannelType::GuildText,
+        GuildChannelKind::Voice => ChannelType::GuildVoice,
+        GuildChannelKind::Announcement => ChannelType::GuildAnnouncement,
+        GuildChannelKind::Forum => ChannelType::GuildForum,
+        GuildChannelKind::Category => ChannelType::GuildCategory,
+    };
+    let mut req = http.create_guild_channel(guild_id, name).kind(channel_type);
+    if !matches!(kind, GuildChannelKind::Category)
+        && let Some(parent_id) = category_id
+    {
+        req = req.parent_id(parent_id);
+    }
+    if matches!(
+        kind,
+        GuildChannelKind::Text | GuildChannelKind::Announcement | GuildChannelKind::Forum
+    ) && let Some(topic) = topic
+    {
+        req = req.topic(topic);
+    }
+    if !matches!(kind, GuildChannelKind::Category)
+        && let Some(seconds) = slowmode_seconds
+    {
+        req = req.rate_limit_per_user(seconds);
+    }
+    let channel = req
+        .await
+        .map_err(|error| describe(&error, "create the channel"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not read created channel: {error}"))?;
+    Ok(channel.id)
+}
+
+async fn perform_set_channel_permission(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    target_kind: PermissionTargetKind,
+    target_id: u64,
+    preset: ChannelPermissionPreset,
+) -> Result<(), String> {
+    if preset == ChannelPermissionPreset::Reset {
+        return match target_kind {
+            PermissionTargetKind::Role => {
+                let role_id = Id::<RoleMarker>::new_checked(target_id).ok_or("invalid role ID")?;
+                http.delete_channel_permission(channel_id)
+                    .role(role_id)
+                    .await
+                    .map(drop)
+                    .map_err(|error| describe(&error, "reset channel permissions"))
+            }
+            PermissionTargetKind::Member => {
+                let user_id =
+                    Id::<UserMarker>::new_checked(target_id).ok_or("invalid member ID")?;
+                http.delete_channel_permission(channel_id)
+                    .member(user_id)
+                    .await
+                    .map(drop)
+                    .map_err(|error| describe(&error, "reset channel permissions"))
+            }
+        };
+    }
+
+    let text_send = Permissions::SEND_MESSAGES | Permissions::SEND_MESSAGES_IN_THREADS;
+    let voice_basic = Permissions::CONNECT | Permissions::SPEAK;
+    let (allow, deny) = match preset {
+        ChannelPermissionPreset::AllowViewSend => {
+            (Some(Permissions::VIEW_CHANNEL | text_send), None)
+        }
+        ChannelPermissionPreset::DenyView => (None, Some(Permissions::VIEW_CHANNEL)),
+        ChannelPermissionPreset::DenySend => (None, Some(text_send)),
+        ChannelPermissionPreset::AllowVoice => {
+            (Some(Permissions::VIEW_CHANNEL | voice_basic), None)
+        }
+        ChannelPermissionPreset::DenyVoice => (None, Some(voice_basic)),
+        ChannelPermissionPreset::Reset => unreachable!(),
+    };
+    let overwrite_id =
+        Id::<GenericMarker>::new_checked(target_id).ok_or("invalid permission target ID")?;
+    let overwrite = PermissionOverwrite {
+        allow,
+        deny,
+        id: overwrite_id,
+        kind: match target_kind {
+            PermissionTargetKind::Role => PermissionOverwriteType::Role,
+            PermissionTargetKind::Member => PermissionOverwriteType::Member,
+        },
+    };
+    http.update_channel_permission(channel_id, &overwrite)
+        .await
+        .map(drop)
+        .map_err(|error| describe(&error, "update channel permissions"))
+}
+
+async fn perform_update_thread(
+    http: &twilight_http::Client,
+    thread_id: Id<ChannelMarker>,
+    name: Option<&str>,
+    archived: Option<bool>,
+    locked: Option<bool>,
+) -> Result<(), String> {
+    let mut req = http.update_thread(thread_id);
+    if let Some(name) = name {
+        req = req.name(name);
+    }
+    if let Some(archived) = archived {
+        req = req.archived(archived);
+    }
+    if let Some(locked) = locked {
+        req = req.locked(locked);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the thread"))
+}
+
 async fn send_channel_message(
     http: &twilight_http::Client,
-    channel_id: u64,
+    channel_id: Id<ChannelMarker>,
     message: &MessagePayload,
     reply_to_message_id: Option<u64>,
 ) -> Result<(), String> {
-    let channel_id = Id::<ChannelMarker>::new_checked(channel_id).ok_or("invalid channel ID")?;
     let (embeds, components) = build_rich(message)?;
     let poll = message.poll.as_ref().map(build_poll);
     let attachments = build_attachments(&message.attachments);
@@ -1599,6 +2637,16 @@ async fn perform_dm(
         .map_err(|error| describe(&error, "send the direct message"))
 }
 
+fn request_reaction_type(emoji: &EmojiRef) -> Result<RequestReactionType<'_>, String> {
+    Ok(match emoji {
+        EmojiRef::Unicode(name) => RequestReactionType::Unicode { name },
+        EmojiRef::Custom { name, id, .. } => RequestReactionType::Custom {
+            id: Id::new_checked(*id).ok_or("invalid emoji ID")?,
+            name: Some(name),
+        },
+    })
+}
+
 async fn perform_react(
     http: &twilight_http::Client,
     reply: &Reply<'_>,
@@ -1611,13 +2659,7 @@ async fn perform_react(
     else {
         return Err("reactions need a message".to_owned());
     };
-    let emoji = match emoji {
-        EmojiRef::Unicode(name) => RequestReactionType::Unicode { name },
-        EmojiRef::Custom { name, id, .. } => RequestReactionType::Custom {
-            id: Id::new_checked(*id).ok_or("invalid emoji ID")?,
-            name: Some(name),
-        },
-    };
+    let emoji = request_reaction_type(emoji)?;
     http.create_reaction(channel_id, message_id, &emoji)
         .await
         .map(drop)

@@ -3,6 +3,7 @@ use axum::http::StatusCode;
 use axum::{Json, Router, routing};
 use disblock_program::{ErrorLocation, GatewayNeeds, Program, Trigger};
 use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
 use sqlx::types::Json as DbJson;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -15,6 +16,7 @@ use crate::runtime::{BotIntents, BotResources, RuntimeError, bot_client, is_unau
 /// Hosting is free during the beta, so accounts are capped.
 const MAX_BOTS_PER_USER: i64 = 5;
 const MAX_EXECUTIONS: i64 = 100;
+const MAX_VERSIONS_PER_BOT: i64 = 50;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -23,6 +25,15 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/intents", routing::get(intents))
         .route("/bots/{id}/resources", routing::get(resources))
         .route("/bots/{id}/program", routing::put(save_program))
+        .route("/bots/{id}/versions", routing::get(list_versions))
+        .route(
+            "/bots/{id}/versions/{version_id}",
+            routing::get(get_version),
+        )
+        .route(
+            "/bots/{id}/versions/{version_id}/restore",
+            routing::post(restore_version),
+        )
         .route("/bots/{id}/executions", routing::get(executions))
 }
 
@@ -290,20 +301,220 @@ struct SaveProgram {
     program: Program,
 }
 
-async fn save_program(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Path(id): Path<Uuid>,
-    Json(body): Json<SaveProgram>,
-) -> Result<StatusCode, ApiError> {
-    let compiled = body
-        .program
+#[derive(Serialize)]
+struct BotVersionSummary {
+    id: i64,
+    version: i32,
+    summary: String,
+    handler_count: i32,
+    subflow_count: i32,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+#[derive(Serialize)]
+struct BotVersionDetail {
+    #[serde(flatten)]
+    summary: BotVersionSummary,
+    workspace: serde_json::Value,
+    program: Program,
+}
+
+#[derive(Serialize)]
+struct RestoredProgram {
+    workspace: serde_json::Value,
+    program: Program,
+    version: BotVersionSummary,
+}
+
+fn summarize_program(program: &Program) -> String {
+    let handlers = program.handlers.len();
+    let subflows = program.subflows.len();
+    let trigger_part = format!(
+        "{handlers} {}",
+        if handlers == 1 { "trigger" } else { "triggers" }
+    );
+    let mut parts = vec![trigger_part];
+    if subflows > 0 {
+        parts.push(format!(
+            "{subflows} {}",
+            if subflows == 1 { "subflow" } else { "subflows" }
+        ));
+    }
+    let names: Vec<String> = program
+        .handlers
+        .iter()
+        .filter_map(|h| match &h.trigger {
+            Trigger::SlashCommand { name, .. } => Some(format!("/{name}")),
+            Trigger::SlashSubcommand {
+                command,
+                group,
+                subcommand,
+                ..
+            } => Some(match group.as_deref().filter(|g| !g.is_empty()) {
+                Some(grp) => format!("/{command} {grp} {subcommand}"),
+                None => format!("/{command} {subcommand}"),
+            }),
+            _ => None,
+        })
+        .take(3)
+        .collect();
+    let mut text = parts.join(" · ");
+    if !names.is_empty() {
+        text.push_str(" (");
+        text.push_str(&names.join(", "));
+        if program
+            .handlers
+            .iter()
+            .filter(|h| {
+                matches!(
+                    h.trigger,
+                    Trigger::SlashCommand { .. } | Trigger::SlashSubcommand { .. }
+                )
+            })
+            .count()
+            > names.len()
+        {
+            text.push_str(", …");
+        }
+        text.push(')');
+    }
+    text.chars().take(120).collect()
+}
+
+async fn validate_program_for_bot(
+    state: &AppState,
+    bot_id: Uuid,
+    owner_id: Uuid,
+    program: &Program,
+) -> Result<(), ApiError> {
+    let compiled = program
         .compile_diagnosed()
         .map_err(|failure| ApiError::ProgramError {
             message: failure.error.to_string(),
             location: failure.location,
         })?;
 
+    let owned = sqlx::query_scalar!(
+        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
+        bot_id,
+        owner_id,
+    )
+    .fetch_optional(&state.db)
+    .await?;
+    if owned.is_none() {
+        return Err(ApiError::NotFound);
+    }
+
+    crate::billing::check_program_limits(&state.db, bot_id, &compiled).await?;
+
+    let needs = compiled.gateway_needs();
+    if needs.members || needs.messages {
+        let intents = state
+            .runtime
+            .fetch_intents(bot_id)
+            .await
+            .map_err(runtime_error)?;
+        check_intents(program, needs, intents)?;
+    }
+    Ok(())
+}
+
+async fn persist_program_version(
+    db: &PgPool,
+    bot_id: Uuid,
+    owner_id: Uuid,
+    workspace: &serde_json::Value,
+    program: &Program,
+    summary: &str,
+    max_versions: i64,
+) -> Result<(bool, BotVersionSummary), ApiError> {
+    let mut tx = db.begin().await?;
+
+    let enabled = sqlx::query_scalar!(
+        "UPDATE bots SET workspace = $3, program = $4, updated_at = now()
+         WHERE id = $1 AND owner_id = $2
+         RETURNING enabled",
+        bot_id,
+        owner_id,
+        workspace,
+        DbJson(program) as _,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+
+    let handler_count = i32::try_from(program.handlers.len()).unwrap_or(i32::MAX);
+    let subflow_count = i32::try_from(program.subflows.len()).unwrap_or(i32::MAX);
+
+    let version = sqlx::query_as!(
+        BotVersionSummary,
+        r#"INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+           SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3, $4, $5, $6
+           FROM bot_versions
+           WHERE bot_id = $1
+           RETURNING id, version, summary, handler_count, subflow_count, created_at"#,
+        bot_id,
+        summary,
+        handler_count,
+        subflow_count,
+        workspace,
+        DbJson(program) as _,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+
+    sqlx::query!(
+        "DELETE FROM bot_versions
+         WHERE bot_id = $1
+           AND id NOT IN (
+             SELECT id FROM bot_versions
+             WHERE bot_id = $1
+             ORDER BY version DESC
+             LIMIT $2
+           )",
+        bot_id,
+        max_versions,
+    )
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok((enabled, version))
+}
+
+async fn save_program(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(body): Json<SaveProgram>,
+) -> Result<StatusCode, ApiError> {
+    validate_program_for_bot(&state, id, user.id, &body.program).await?;
+    let summary = summarize_program(&body.program);
+    let (enabled, _) = persist_program_version(
+        &state.db,
+        id,
+        user.id,
+        &body.workspace,
+        &body.program,
+        &summary,
+        MAX_VERSIONS_PER_BOT,
+    )
+    .await?;
+
+    state
+        .runtime
+        .apply_program(id, enabled)
+        .await
+        .map_err(runtime_error)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn list_versions(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<BotVersionSummary>>, ApiError> {
     let owned = sqlx::query_scalar!(
         "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
         id,
@@ -315,37 +526,98 @@ async fn save_program(
         return Err(ApiError::NotFound);
     }
 
-    crate::billing::check_program_limits(&state.db, id, &compiled).await?;
-
-    let needs = compiled.gateway_needs();
-    if needs.members || needs.messages {
-        let intents = state
-            .runtime
-            .fetch_intents(id)
-            .await
-            .map_err(runtime_error)?;
-        check_intents(&body.program, needs, intents)?;
-    }
-
-    let enabled = sqlx::query_scalar!(
-        "UPDATE bots SET workspace = $3, program = $4, updated_at = now()
-         WHERE id = $1 AND owner_id = $2
-         RETURNING enabled",
+    let versions = sqlx::query_as!(
+        BotVersionSummary,
+        "SELECT id, version, summary, handler_count, subflow_count, created_at
+         FROM bot_versions
+         WHERE bot_id = $1
+         ORDER BY version DESC
+         LIMIT $2",
         id,
+        MAX_VERSIONS_PER_BOT,
+    )
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(versions))
+}
+
+async fn get_version(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, version_id)): Path<(Uuid, i64)>,
+) -> Result<Json<BotVersionDetail>, ApiError> {
+    let row = sqlx::query!(
+        r#"SELECT v.id, v.version, v.summary, v.handler_count, v.subflow_count,
+                  v.created_at, v.workspace, v.program AS "program: DbJson<Program>"
+           FROM bot_versions v
+           JOIN bots b ON b.id = v.bot_id
+           WHERE v.bot_id = $1 AND v.id = $2 AND b.owner_id = $3"#,
+        id,
+        version_id,
         user.id,
-        body.workspace,
-        DbJson(&body.program) as _,
     )
     .fetch_optional(&state.db)
     .await?
     .ok_or(ApiError::NotFound)?;
+
+    Ok(Json(BotVersionDetail {
+        summary: BotVersionSummary {
+            id: row.id,
+            version: row.version,
+            summary: row.summary,
+            handler_count: row.handler_count,
+            subflow_count: row.subflow_count,
+            created_at: row.created_at,
+        },
+        workspace: row.workspace,
+        program: row.program.0,
+    }))
+}
+
+async fn restore_version(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, version_id)): Path<(Uuid, i64)>,
+) -> Result<Json<RestoredProgram>, ApiError> {
+    let target = sqlx::query!(
+        r#"SELECT v.version, v.workspace, v.program AS "program: DbJson<Program>"
+           FROM bot_versions v
+           JOIN bots b ON b.id = v.bot_id
+           WHERE v.bot_id = $1 AND v.id = $2 AND b.owner_id = $3"#,
+        id,
+        version_id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+
+    let program = target.program.0;
+    validate_program_for_bot(&state, id, user.id, &program).await?;
+
+    let summary = format!("Restored from v{}", target.version);
+    let (enabled, version) = persist_program_version(
+        &state.db,
+        id,
+        user.id,
+        &target.workspace,
+        &program,
+        &summary,
+        MAX_VERSIONS_PER_BOT,
+    )
+    .await?;
 
     state
         .runtime
         .apply_program(id, enabled)
         .await
         .map_err(runtime_error)?;
-    Ok(StatusCode::NO_CONTENT)
+
+    Ok(Json(RestoredProgram {
+        workspace: target.workspace,
+        program,
+        version,
+    }))
 }
 
 fn check_intents(
@@ -484,5 +756,91 @@ mod tests {
             }
             other => panic!("unexpected error: {other:?}"),
         }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn saves_prunes_and_restores_bot_versions(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')",
+            owner,
+            owner.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
+             VALUES ($1, $2, $3, 'bot', '\\x00'::bytea, '\\x00'::bytea)",
+            bot,
+            owner,
+            bot.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("bot");
+
+        let p1: Program = serde_json::from_str(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"one","description":"One"},"actions":[{"type":"reply","content":"1"}]}]}"#,
+        )
+        .unwrap();
+        let p2: Program = serde_json::from_str(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"two","description":"Two"},"actions":[{"type":"reply","content":"2"}]}]}"#,
+        )
+        .unwrap();
+        let p3: Program = serde_json::from_str(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"three","description":"Three"},"actions":[{"type":"reply","content":"3"}]}]}"#,
+        )
+        .unwrap();
+
+        let (_, v1) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            &serde_json::json!({"v": 1}),
+            &p1,
+            &summarize_program(&p1),
+            2,
+        )
+        .await
+        .expect("v1");
+        assert_eq!(v1.version, 1);
+
+        let (_, v2) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            &serde_json::json!({"v": 2}),
+            &p2,
+            &summarize_program(&p2),
+            2,
+        )
+        .await
+        .expect("v2");
+        assert_eq!(v2.version, 2);
+
+        // Saving v3 with retention limit 2 keeps only v2 and v3.
+        let (_, v3) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            &serde_json::json!({"v": 3}),
+            &p3,
+            &summarize_program(&p3),
+            2,
+        )
+        .await
+        .expect("v3");
+        assert_eq!(v3.version, 3);
+
+        let versions: Vec<i32> = sqlx::query_scalar!(
+            "SELECT version FROM bot_versions WHERE bot_id = $1 ORDER BY version DESC",
+            bot,
+        )
+        .fetch_all(&db)
+        .await
+        .expect("versions");
+        assert_eq!(versions, vec![3, 2]);
     }
 }

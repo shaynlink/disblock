@@ -188,6 +188,26 @@ describe("generateProgram", () => {
     expect(trigger.options[4]).toMatchObject({ file_types: ["image", ".pdf"] });
   });
 
+  it("reads every Discord scheduled-event trigger", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "guild_scheduled_event",
+            fields: { KIND: "user_add" },
+            inputs: { ACTIONS: { block: { type: "flow_stop" } } },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.trigger).toEqual({
+      type: "guild_scheduled_event",
+      kind: "user_add",
+    });
+  });
+
   it("generates moderation actions with a member template", () => {
     const workspace = workspaceFrom({
       blocks: {
@@ -1200,6 +1220,519 @@ describe("editor validation mapping and intents", () => {
         blockId: "edit_blk",
         message:
           "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+      },
+    ]);
+  });
+
+  it("generates subflow definitions and resolves errors inside them", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "subflow_def",
+            id: "sub_def",
+            fields: { NAME: "audit_log" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "sub_send",
+                  fields: { CHANNEL_ID: "123456789012345678", CONTENT: "Logged" },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            id: "cmd_warn",
+            fields: { NAME: "warn", DESCRIPTION: "Warn" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "subflow_call",
+                  id: "sub_call",
+                  fields: { NAME: "audit_log" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program, map } = generateProgramWithMap(workspace);
+    expect(program.subflows).toEqual([
+      {
+        name: "audit_log",
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Logged",
+          },
+        ],
+      },
+    ]);
+    expect(program.handlers[0]?.actions).toEqual([{ type: "call_subflow", name: "audit_log" }]);
+    expect(resolveErrorBlockId(map, { handler: 0, subflow: 0, steps: [{ index: 0 }] })).toBe(
+      "sub_send",
+    );
+  });
+
+  it("generates channel triggers and advanced channel/permission/thread actions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "channel_create",
+            id: "ch_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_channel",
+                  id: "act_create",
+                  fields: {
+                    KIND: "text",
+                    NAME: "ticket-{user.name}",
+                    CATEGORY_ID: "222222222222222222",
+                    TOPIC: "Ticket for {user}",
+                    SLOWMODE_SECONDS: 15,
+                  },
+                  next: {
+                    block: {
+                      type: "set_channel_permission",
+                      id: "act_perm",
+                      fields: {
+                        CHANNEL_ID: "{created.channel.id}",
+                        TARGET_KIND: "role",
+                        TARGET_ID: "123456789012345678",
+                        PRESET: "deny_view",
+                      },
+                      next: {
+                        block: {
+                          type: "update_thread",
+                          id: "act_thread",
+                          fields: {
+                            THREAD_ID: "333333333333333333",
+                            NAME: "closed",
+                            ARCHIVED: "true",
+                            LOCKED: "keep",
+                          },
+                          next: {
+                            block: {
+                              type: "delete_channel",
+                              id: "act_del",
+                              fields: {
+                                CHANNEL_ID: "{created.channel.id}",
+                                REASON: "cleanup",
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "channel_delete",
+            id: "ch_delete",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "act_log",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Deleted #{channel.name}",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program } = generateProgramWithMap(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "channel_create" },
+        actions: [
+          {
+            type: "create_channel",
+            name: "ticket-{user.name}",
+            kind: "text",
+            category_id: "222222222222222222",
+            topic: "Ticket for {user}",
+            slowmode_seconds: 15,
+          },
+          {
+            type: "set_channel_permission",
+            channel_id: "{created.channel.id}",
+            target_kind: "role",
+            target_id: "123456789012345678",
+            preset: "deny_view",
+          },
+          {
+            type: "update_thread",
+            thread_id: "333333333333333333",
+            name: "closed",
+            archived: true,
+          },
+          {
+            type: "delete_channel",
+            channel_id: "{created.channel.id}",
+            reason: "cleanup",
+          },
+        ],
+      },
+      {
+        trigger: { type: "channel_delete" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Deleted #{channel.name}",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates role triggers and moderation/role/automod actions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "role_create",
+            id: "r_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_role",
+                  id: "act_cr",
+                  fields: {
+                    NAME: "VIP",
+                    COLOR: "#22c55e",
+                    HOIST: true,
+                    MENTIONABLE: false,
+                    REASON: "vip",
+                  },
+                  next: {
+                    block: {
+                      type: "set_member_role",
+                      id: "act_smr",
+                      fields: {
+                        ACTION: "add",
+                        ROLE_ID: "{created.role.id}",
+                        MEMBER_ID: "123456789012345678",
+                        REASON: "",
+                      },
+                      next: {
+                        block: {
+                          type: "set_nickname",
+                          id: "act_nick",
+                          fields: {
+                            MEMBER_ID: "123456789012345678",
+                            NICKNAME: "VIP User",
+                            REASON: "",
+                          },
+                          next: {
+                            block: {
+                              type: "moderate_voice",
+                              id: "act_voice",
+                              fields: {
+                                ACTION: "move",
+                                MEMBER_ID: "123456789012345678",
+                                CHANNEL_ID: "222222222222222222",
+                                REASON: "",
+                              },
+                              next: {
+                                block: {
+                                  type: "remove_timeout",
+                                  id: "act_untimeout",
+                                  fields: { MEMBER_ID: "123456789012345678", REASON: "" },
+                                  next: {
+                                    block: {
+                                      type: "unban_user",
+                                      id: "act_unban",
+                                      fields: { USER_ID: "123456789012345678", REASON: "appeal" },
+                                      next: {
+                                        block: {
+                                          type: "create_automod_rule",
+                                          id: "act_automod",
+                                          fields: {
+                                            NAME: "Scam Guard",
+                                            KEYWORDS: "free nitro, scam",
+                                            CUSTOM_MESSAGE: "Blocked",
+                                            ALERT_CHANNEL_ID: "333333333333333333",
+                                          },
+                                          next: {
+                                            block: {
+                                              type: "delete_role",
+                                              id: "act_dr",
+                                              fields: {
+                                                ROLE_ID: "{created.role.id}",
+                                                REASON: "",
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "role_delete",
+            id: "r_delete",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "act_log",
+                  fields: { CHANNEL_ID: "123456789012345678", CONTENT: "Deleted {role.id}" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program } = generateProgramWithMap(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "role_create" },
+        actions: [
+          {
+            type: "create_role",
+            name: "VIP",
+            color: "#22c55e",
+            hoist: true,
+            mentionable: false,
+            reason: "vip",
+          },
+          {
+            type: "set_member_role",
+            action: "add",
+            member_id: "123456789012345678",
+            role_id: "{created.role.id}",
+          },
+          {
+            type: "set_nickname",
+            member_id: "123456789012345678",
+            nickname: "VIP User",
+          },
+          {
+            type: "moderate_voice",
+            action: "move",
+            member_id: "123456789012345678",
+            channel_id: "222222222222222222",
+          },
+          { type: "remove_timeout", member_id: "123456789012345678" },
+          { type: "unban", user_id: "123456789012345678", reason: "appeal" },
+          {
+            type: "create_automod_rule",
+            name: "Scam Guard",
+            keywords: "free nitro, scam",
+            custom_message: "Blocked",
+            alert_channel_id: "333333333333333333",
+          },
+          { type: "delete_role", role_id: "{created.role.id}" },
+        ],
+      },
+      {
+        trigger: { type: "role_delete" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Deleted {role.id}",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates invite_delete, poll_vote_remove, messages, invites, and scheduled events", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "invite_delete",
+            id: "inv_del",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_invite",
+                  id: "cr_inv",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    MAX_AGE_SECONDS: 3600,
+                    MAX_USES: 5,
+                    TEMPORARY: true,
+                    REASON: "",
+                  },
+                  next: {
+                    block: {
+                      type: "delete_invite",
+                      id: "del_inv",
+                      fields: { CODE: "{created.invite.code}", REASON: "rotated" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "poll_vote_remove",
+            id: "poll_rm",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "edit_message",
+                  id: "ed_msg",
+                  fields: {
+                    MESSAGE_ID: "222222222222222222",
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Updated content",
+                  },
+                  next: {
+                    block: {
+                      type: "clear_reactions",
+                      id: "clr_rx",
+                      fields: {
+                        MESSAGE_ID: "222222222222222222",
+                        CHANNEL_ID: "123456789012345678",
+                        EMOJI: "👍",
+                      },
+                      next: {
+                        block: {
+                          type: "end_poll",
+                          id: "e_poll",
+                          fields: {
+                            MESSAGE_ID: "222222222222222222",
+                            CHANNEL_ID: "123456789012345678",
+                          },
+                          next: {
+                            block: {
+                              type: "delete_message_by_id",
+                              id: "del_msg",
+                              fields: {
+                                MESSAGE_ID: "222222222222222222",
+                                CHANNEL_ID: "123456789012345678",
+                                REASON: "",
+                              },
+                              next: {
+                                block: {
+                                  type: "create_scheduled_event",
+                                  id: "cr_ev",
+                                  fields: {
+                                    NAME: "AMA",
+                                    LOCATION: "Stage",
+                                    STARTS_IN_MINUTES: 60,
+                                    DURATION_MINUTES: 90,
+                                    DESCRIPTION: "Weekly AMA",
+                                    REASON: "",
+                                  },
+                                  next: {
+                                    block: {
+                                      type: "delete_scheduled_event",
+                                      id: "del_ev",
+                                      fields: { EVENT_ID: "{created.event.id}", REASON: "" },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program } = generateProgramWithMap(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "invite_delete" },
+        actions: [
+          {
+            type: "create_invite",
+            channel_id: "123456789012345678",
+            max_age_seconds: 3600,
+            max_uses: 5,
+            temporary: true,
+          },
+          {
+            type: "delete_invite",
+            code: "{created.invite.code}",
+            reason: "rotated",
+          },
+        ],
+      },
+      {
+        trigger: { type: "poll_vote_remove" },
+        actions: [
+          {
+            type: "edit_message",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+            content: "Updated content",
+          },
+          {
+            type: "clear_reactions",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+            emoji: "👍",
+          },
+          {
+            type: "end_poll",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+          },
+          {
+            type: "delete_message_by_id",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+          },
+          {
+            type: "create_scheduled_event",
+            name: "AMA",
+            description: "Weekly AMA",
+            starts_in_minutes: 60,
+            duration_minutes: 90,
+            location: "Stage",
+          },
+          {
+            type: "delete_scheduled_event",
+            event_id: "{created.event.id}",
+          },
+        ],
       },
     ]);
   });

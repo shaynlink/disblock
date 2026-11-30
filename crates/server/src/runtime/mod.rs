@@ -52,9 +52,16 @@ const EVENTS: EventTypeFlags = EventTypeFlags::READY
     .union(EventTypeFlags::REACTION_ADD)
     .union(EventTypeFlags::REACTION_REMOVE)
     .union(EventTypeFlags::THREAD_CREATE)
+    .union(EventTypeFlags::CHANNEL_CREATE)
+    .union(EventTypeFlags::CHANNEL_DELETE)
+    .union(EventTypeFlags::ROLE_CREATE)
+    .union(EventTypeFlags::ROLE_DELETE)
     .union(EventTypeFlags::INVITE_CREATE)
+    .union(EventTypeFlags::INVITE_DELETE)
+    .union(EventTypeFlags::GUILD_SCHEDULED_EVENTS)
     .union(EventTypeFlags::AUTO_MODERATION_ACTION_EXECUTION)
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_ADD)
+    .union(EventTypeFlags::MESSAGE_POLL_VOTE_REMOVE)
     .union(EventTypeFlags::VOICE_STATE_UPDATE);
 
 const MAX_RESOURCE_GUILDS: usize = 10;
@@ -644,6 +651,9 @@ fn intents(needs: GatewayNeeds) -> Intents {
     if needs.polls {
         intents |= Intents::GUILD_MESSAGE_POLLS;
     }
+    if needs.scheduled_events {
+        intents |= Intents::GUILD_SCHEDULED_EVENTS;
+    }
     intents
 }
 
@@ -897,6 +907,7 @@ mod tests {
                 reactions: true,
                 moderation: true,
                 automod: true,
+                scheduled_events: true,
                 ..GatewayNeeds::default()
             }),
             Intents::GUILDS
@@ -906,6 +917,7 @@ mod tests {
                 | Intents::GUILD_MESSAGE_REACTIONS
                 | Intents::GUILD_MODERATION
                 | Intents::AUTO_MODERATION_EXECUTION
+                | Intents::GUILD_SCHEDULED_EVENTS
         );
         assert_eq!(
             intents(GatewayNeeds {

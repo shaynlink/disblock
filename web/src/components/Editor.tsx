@@ -1,17 +1,36 @@
 import * as Blockly from "blockly";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   AlertTriangle,
   Check,
+  CheckCircle2,
+  ChevronDown,
   ExternalLink,
+  History,
+  Keyboard,
+  LayoutGrid,
   LayoutTemplate,
   Loader2,
+  LocateFixed,
+  Maximize2,
+  Redo2,
   RefreshCw,
   Save,
+  Search,
+  Undo2,
 } from "lucide-react";
 import { useBlocker, useSearchParams } from "react-router";
 import { ApiError, api } from "../api.ts";
 import { createTheme, registerBlocks, starterWorkspace, toolbox } from "../blocks/blocks.ts";
+import {
+  type BlockCatalogEntry,
+  type WorkspaceBlockSummary,
+  duplicateSelectedBlock,
+  insertCatalogBlock,
+  listWorkspaceBlocks,
+  toggleSelectedBlockEnabled,
+} from "../blocks/catalog.ts";
 import { setDiscordPickerResources } from "../blocks/discordPicker.ts";
 import { type BotTemplate, hasCustomWorkspaceBlocks, insertTemplate } from "../blocks/templates.ts";
 import {
@@ -22,9 +41,13 @@ import {
   generateProgramWithMap,
   resolveErrorBlockId,
 } from "../blocks/generate.ts";
+import { type EditorIssue, validateWorkspace } from "../blocks/validate.ts";
 import { buttonClass } from "../lib/styles.ts";
-import type { BotDetail, BotIntents, BotResources, Program } from "../types.ts";
+import type { BotDetail, BotIntents, BotResources, Program, RestoredProgram } from "../types.ts";
+import { type BlockSearchMode, BlockSearchDialog } from "./BlockSearchDialog.tsx";
 import { DiscordPreview } from "./DiscordPreview.tsx";
+import { HistoryDialog } from "./HistoryDialog.tsx";
+import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
 import { TemplateDialog } from "./TemplateDialog.tsx";
 import { Button } from "./ui.tsx";
 
@@ -44,6 +67,7 @@ type PreviewState = { program: Program | null; error: string | null };
 
 const INTENT_WARNING_ID = "disblock_intent";
 const SAVE_WARNING_ID = "disblock_save";
+const VALIDATION_WARNING_ID = "disblock_validation";
 
 function hasBlocks(workspace: object): boolean {
   return "blocks" in workspace;
@@ -58,6 +82,20 @@ function focusWarningBlock(editor: Blockly.WorkspaceSvg, block: Blockly.BlockSvg
   }
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target.isContentEditable) {
+    return true;
+  }
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+    return true;
+  }
+  return Boolean(target.closest(".blocklyHtmlInput, .blocklyWidgetDiv"));
+}
+
 export function Editor({
   bot,
   onSaved,
@@ -69,6 +107,7 @@ export function Editor({
   const workspace = useRef<Blockly.WorkspaceSvg | null>(null);
   const savedSnapshot = useRef("");
   const intentWarningBlocks = useRef<Set<string>>(new Set());
+  const validationWarningBlocks = useRef<Set<string>>(new Set());
   const saveWarningBlock = useRef<string | null>(null);
   const latestIntents = useRef<IntentsState>({ kind: "loading" });
 
@@ -80,9 +119,17 @@ export function Editor({
   const [missingIntents, setMissingIntents] = useState<MissingIntent[]>([]);
   const [checkingIntents, setCheckingIntents] = useState(false);
   const [preview, setPreview] = useState<PreviewState>({ program: null, error: null });
+  const [issues, setIssues] = useState<EditorIssue[]>([]);
+  const [issuesOpen, setIssuesOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.get("templates") === "1");
   const [hasCustomBlocks, setHasCustomBlocks] = useState(false);
+  const [searchMode, setSearchMode] = useState<BlockSearchMode | null>(null);
+  const [workspaceBlocks, setWorkspaceBlocks] = useState<WorkspaceBlockSummary[]>([]);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
 
   // The workspace is loaded once per bot: later saves update `bot.workspace`
   // through `onSaved`, and must not reload the editor under the user.
@@ -115,6 +162,33 @@ export function Editor({
       editor.getBlockById(saveWarningBlock.current)?.setWarningText(null, SAVE_WARNING_ID);
       saveWarningBlock.current = null;
     }
+  }, []);
+
+  const syncValidationWarnings = useCallback((editor: Blockly.WorkspaceSvg): EditorIssue[] => {
+    for (const id of validationWarningBlocks.current) {
+      editor.getBlockById(id)?.setWarningText(null, VALIDATION_WARNING_ID);
+    }
+    validationWarningBlocks.current.clear();
+
+    const found = validateWorkspace(editor);
+    const messagesByBlock = new Map<string, string[]>();
+    for (const issue of found) {
+      if (!issue.blockId) {
+        continue;
+      }
+      const list = messagesByBlock.get(issue.blockId) ?? [];
+      list.push(issue.message);
+      messagesByBlock.set(issue.blockId, list);
+    }
+    for (const [blockId, messages] of messagesByBlock) {
+      editor.getBlockById(blockId)?.setWarningText(messages.join("\n"), VALIDATION_WARNING_ID);
+      validationWarningBlocks.current.add(blockId);
+    }
+    setIssues(found);
+    if (found.length === 0) {
+      setIssuesOpen(false);
+    }
+    return found;
   }, []);
 
   const syncPreview = useCallback((editor: Blockly.WorkspaceSvg) => {
@@ -167,6 +241,9 @@ export function Editor({
       : "";
     setDirty(!hasBlocks(saved));
     setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
+    setCanUndo(editor.getUndoStack().length > 0);
+    setCanRedo(editor.getRedoStack().length > 0);
+    syncValidationWarnings(editor);
     syncPreview(editor);
 
     editor.addChangeListener((event) => {
@@ -177,6 +254,8 @@ export function Editor({
         JSON.stringify(Blockly.serialization.workspaces.save(editor)) !== savedSnapshot.current,
       );
       setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
+      setCanUndo(editor.getUndoStack().length > 0);
+      setCanRedo(editor.getRedoStack().length > 0);
       if (
         event.type === Blockly.Events.BLOCK_CHANGE ||
         event.type === Blockly.Events.BLOCK_MOVE ||
@@ -187,6 +266,7 @@ export function Editor({
         setSave((current) => (current.kind === "error" ? { kind: "idle" } : current));
       }
       syncIntentWarnings(editor, latestIntents.current);
+      syncValidationWarnings(editor);
       syncPreview(editor);
     });
 
@@ -236,6 +316,7 @@ export function Editor({
       });
 
     const trackedIntentWarnings = intentWarningBlocks.current;
+    const trackedValidationWarnings = validationWarningBlocks.current;
 
     return () => {
       active = false;
@@ -244,9 +325,10 @@ export function Editor({
       workspace.current = null;
       setDiscordPickerResources(null);
       trackedIntentWarnings.clear();
+      trackedValidationWarnings.clear();
       saveWarningBlock.current = null;
     };
-  }, [bot.id, clearSaveWarning, syncIntentWarnings, syncPreview]);
+  }, [bot.id, clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings]);
 
   const refreshResources = useCallback(async () => {
     setRefreshingResources(true);
@@ -304,6 +386,20 @@ export function Editor({
       return;
     }
 
+    const validationErrors = syncValidationWarnings(editor).filter(
+      (issue) => issue.severity === "error",
+    );
+    if (validationErrors.length > 0) {
+      const first = validationErrors[0];
+      const block = first.blockId ? editor.getBlockById(first.blockId) : null;
+      if (block) {
+        focusWarningBlock(editor, block);
+      }
+      setIssuesOpen(true);
+      setSave({ kind: "error", message: first.message });
+      return;
+    }
+
     const needsPrivilegedIntent = program.handlers.some(
       (handler) =>
         handler.trigger.type === "member_join" ||
@@ -354,18 +450,147 @@ export function Editor({
         setSave({ kind: "error", message });
       }
     }
-  }, [bot.id, clearSaveWarning, onSaved, showSaveError, syncIntentWarnings]);
+  }, [
+    bot.id,
+    clearSaveWarning,
+    onSaved,
+    showSaveError,
+    syncIntentWarnings,
+    syncValidationWarnings,
+  ]);
+
+  const openBlockSearch = useCallback((mode: BlockSearchMode) => {
+    const editor = workspace.current;
+    if (!editor) {
+      return;
+    }
+    Blockly.WidgetDiv.hide();
+    Blockly.DropDownDiv.hideWithoutAnimation();
+    setWorkspaceBlocks(listWorkspaceBlocks(editor));
+    setSearchMode(mode);
+  }, []);
+
+  const handleInsertCatalogBlock = useCallback((entry: BlockCatalogEntry) => {
+    const editor = workspace.current;
+    if (!editor) {
+      return;
+    }
+    insertCatalogBlock(editor, entry);
+  }, []);
+
+  const handleFocusWorkspaceBlock = useCallback((blockId: string) => {
+    const editor = workspace.current;
+    if (!editor) {
+      return;
+    }
+    const block = editor.getBlockById(blockId);
+    if (!block) {
+      return;
+    }
+    Blockly.common.setSelected(block);
+    editor.centerOnBlock(block.id);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    workspace.current?.undo(false);
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    workspace.current?.undo(true);
+  }, []);
+
+  const handleCleanUp = useCallback(() => {
+    workspace.current?.cleanUp();
+  }, []);
+
+  const handleZoomToFit = useCallback(() => {
+    workspace.current?.zoomToFit();
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+      const mod = event.metaKey || event.ctrlKey;
+      const key = event.key.toLowerCase();
+
+      if (mod && key === "s") {
         event.preventDefault();
         void saveProgram();
+        return;
+      }
+
+      if (mod && key === "k") {
+        event.preventDefault();
+        if (searchMode === "add") {
+          setSearchMode(null);
+        } else {
+          setTemplatesOpen(false);
+          setShortcutsOpen(false);
+          setHistoryOpen(false);
+          openBlockSearch("add");
+        }
+        return;
+      }
+
+      if (mod && key === "j") {
+        event.preventDefault();
+        if (searchMode === "workspace") {
+          setSearchMode(null);
+        } else {
+          setTemplatesOpen(false);
+          setShortcutsOpen(false);
+          setHistoryOpen(false);
+          openBlockSearch("workspace");
+        }
+        return;
+      }
+
+      if (
+        templatesOpen ||
+        searchMode !== null ||
+        shortcutsOpen ||
+        historyOpen ||
+        isEditableTarget(event.target)
+      ) {
+        return;
+      }
+
+      const editor = workspace.current;
+      if (!editor) {
+        return;
+      }
+
+      if (!mod && !event.altKey && event.key === "/") {
+        event.preventDefault();
+        openBlockSearch("add");
+        return;
+      }
+
+      if (!mod && !event.altKey && event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
+
+      if (mod && key === "d") {
+        const selected = Blockly.common.getSelected();
+        if (selected instanceof Blockly.Block && selected.workspace === editor) {
+          event.preventDefault();
+          duplicateSelectedBlock(editor);
+        }
+        return;
+      }
+
+      if (mod && key === "e") {
+        const selected = Blockly.common.getSelected();
+        if (selected instanceof Blockly.Block && selected.workspace === editor) {
+          event.preventDefault();
+          toggleSelectedBlockEnabled(editor);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [saveProgram]);
+  }, [historyOpen, openBlockSearch, saveProgram, searchMode, shortcutsOpen, templatesOpen]);
 
   // Leaving with unsaved blocks: ask first, in the app and when closing the tab.
   const blocker = useBlocker(dirty);
@@ -414,13 +639,57 @@ export function Editor({
         editor.centerOnBlock(firstBlock.id);
       }
       syncIntentWarnings(editor, latestIntents.current);
+      syncValidationWarnings(editor);
       syncPreview(editor);
       setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
       setDirty(
         JSON.stringify(Blockly.serialization.workspaces.save(editor)) !== savedSnapshot.current,
       );
     },
-    [clearSaveWarning, syncIntentWarnings, syncPreview],
+    [clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings],
+  );
+
+  const loadWorkspaceIntoEditor = useCallback(
+    (nextWorkspace: object, markSaved: boolean, program?: Program) => {
+      const editor = workspace.current;
+      if (!editor) {
+        return;
+      }
+      clearSaveWarning(editor);
+      Blockly.serialization.workspaces.load(nextWorkspace, editor);
+      Blockly.svgResize(editor);
+      const serialized = Blockly.serialization.workspaces.save(editor);
+      if (markSaved && program) {
+        savedSnapshot.current = JSON.stringify(serialized);
+        setDirty(false);
+        setSave({ kind: "saved" });
+        onSaved(serialized, program);
+      } else {
+        setDirty(JSON.stringify(serialized) !== savedSnapshot.current);
+        setSave({ kind: "idle" });
+      }
+      setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
+      setCanUndo(editor.getUndoStack().length > 0);
+      setCanRedo(editor.getRedoStack().length > 0);
+      syncIntentWarnings(editor, latestIntents.current);
+      syncValidationWarnings(editor);
+      syncPreview(editor);
+    },
+    [clearSaveWarning, onSaved, syncIntentWarnings, syncPreview, syncValidationWarnings],
+  );
+
+  const handleLoadDraftVersion = useCallback(
+    (draftWorkspace: object) => {
+      loadWorkspaceIntoEditor(draftWorkspace, false);
+    },
+    [loadWorkspaceIntoEditor],
+  );
+
+  const handleRestoredVersion = useCallback(
+    (restored: RestoredProgram) => {
+      loadWorkspaceIntoEditor(restored.workspace, true, restored.program);
+    },
+    [loadWorkspaceIntoEditor],
   );
 
   const openTemplates = () => {
@@ -441,6 +710,11 @@ export function Editor({
   };
 
   const busy = save.kind === "checking" || save.kind === "saving";
+  const errorCount = useMemo(
+    () => issues.filter((issue) => issue.severity === "error").length,
+    [issues],
+  );
+  const warningCount = issues.length - errorCount;
 
   return (
     <div className="flex min-h-[560px] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -476,6 +750,10 @@ export function Editor({
             {resources
               ? `${resources.guilds.length} server${resources.guilds.length === 1 ? "" : "s"}`
               : "Sync Discord"}
+          </Button>
+          <Button variant="outline" onClick={() => setHistoryOpen(true)} disabled={busy}>
+            <History />
+            History
           </Button>
           <Button variant="outline" onClick={openTemplates} disabled={busy}>
             <LayoutTemplate />
@@ -522,12 +800,181 @@ export function Editor({
         </div>
       )}
       <div className="flex min-h-0 flex-col lg:flex-1 lg:flex-row">
-        <div
-          className="relative h-[560px] min-w-0 lg:min-h-[560px] lg:flex-1 lg:h-auto [&>.injectionDiv]:h-full [&>.injectionDiv]:w-full"
-          ref={container}
-        />
+        <div className="flex min-w-0 flex-col lg:flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openBlockSearch("add")}
+                title="Find and insert a block (⌘K / Ctrl+K)"
+              >
+                <Search />
+                Find block
+                <kbd className="hidden rounded border bg-muted px-1 text-[10px] font-medium text-muted-foreground sm:inline">
+                  ⌘K
+                </kbd>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openBlockSearch("workspace")}
+                title="Jump to a block in this workspace (⌘J / Ctrl+J)"
+              >
+                <LocateFixed />
+                Jump
+              </Button>
+              {issues.length === 0 ? (
+                <span className="inline-flex items-center gap-1 px-2 text-xs text-green-700">
+                  <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                  Valid
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={issuesOpen}
+                  onClick={() => setIssuesOpen((open) => !open)}
+                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+                    errorCount > 0
+                      ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                      : "border-amber-500/40 bg-amber-500/10 text-amber-900 hover:bg-amber-500/15"
+                  }`}
+                >
+                  {errorCount > 0 ? (
+                    <AlertCircle aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <AlertTriangle aria-hidden="true" className="size-3.5" />
+                  )}
+                  <span>
+                    {errorCount > 0
+                      ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}`
+                      : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
+                    {errorCount > 0 && warningCount > 0
+                      ? ` · ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`
+                      : ""}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`size-3.5 transition-transform ${issuesOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleUndo}
+                disabled={!canUndo}
+                aria-label="Undo"
+                title="Undo (⌘Z / Ctrl+Z)"
+              >
+                <Undo2 />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleRedo}
+                disabled={!canRedo}
+                aria-label="Redo"
+                title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
+              >
+                <Redo2 />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCleanUp}
+                aria-label="Clean up blocks"
+                title="Tidy up workspace layout"
+              >
+                <LayoutGrid />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleZoomToFit}
+                aria-label="Zoom to fit"
+                title="Fit all blocks in view"
+              >
+                <Maximize2 />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShortcutsOpen(true)}
+                aria-label="Keyboard shortcuts"
+                title="Keyboard shortcuts (?)"
+              >
+                <Keyboard />
+              </Button>
+            </div>
+          </div>
+          {issuesOpen && issues.length > 0 && (
+            <ul
+              aria-label="Editor validation issues"
+              className="max-h-40 divide-y overflow-y-auto border-b bg-muted/20"
+            >
+              {issues.map((issue) => (
+                <li key={issue.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const editor = workspace.current;
+                      const block = editor?.getBlockById(issue.blockId);
+                      if (editor && block) {
+                        focusWarningBlock(editor, block);
+                      }
+                    }}
+                    className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      {issue.severity === "error" ? (
+                        <AlertCircle
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-destructive"
+                        />
+                      ) : (
+                        <AlertTriangle
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-amber-600"
+                        />
+                      )}
+                      <span className="shrink-0 rounded border bg-background px-1.5 py-0.5 font-medium text-foreground">
+                        {issue.triggerLabel}
+                      </span>
+                      <span className="truncate text-foreground">{issue.message}</span>
+                    </span>
+                    <span className="shrink-0 font-medium text-muted-foreground">Focus</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div
+            className="relative h-[560px] min-w-0 lg:min-h-[560px] lg:flex-1 lg:h-auto [&>.injectionDiv]:h-full [&>.injectionDiv]:w-full"
+            ref={container}
+          />
+        </div>
         <DiscordPreview bot={bot} program={preview.program} error={preview.error} />
       </div>
+      <BlockSearchDialog
+        open={searchMode !== null}
+        initialMode={searchMode ?? "add"}
+        workspaceBlocks={workspaceBlocks}
+        onClose={() => setSearchMode(null)}
+        onInsertBlock={handleInsertCatalogBlock}
+        onFocusBlock={handleFocusWorkspaceBlock}
+      />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <HistoryDialog
+        open={historyOpen}
+        botId={bot.id}
+        dirty={dirty}
+        onClose={() => setHistoryOpen(false)}
+        onLoadDraft={handleLoadDraftVersion}
+        onRestored={handleRestoredVersion}
+      />
       <TemplateDialog
         open={templatesOpen}
         onClose={closeTemplates}

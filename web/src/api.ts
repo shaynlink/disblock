@@ -4,9 +4,12 @@ import type {
   BotDetail,
   BotIntents,
   BotResources,
+  BotVersionDetail,
+  BotVersionSummary,
   ErrorLocation,
   ExecutionEntry,
   Program,
+  RestoredProgram,
   User,
 } from "./types.ts";
 
@@ -33,6 +36,22 @@ function routeOf(path: string): string {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("mock");
+    let hasSessionMock = false;
+    try {
+      hasSessionMock = window.sessionStorage.getItem("disblock_dev_mock") === "1";
+    } catch {
+      hasSessionMock = false;
+    }
+    if (param === "1" || param === "0" || hasSessionMock) {
+      const { tryDevMockRequest } = await import("./devMock.ts");
+      const mocked = await tryDevMockRequest<T>(method, path, body);
+      if (mocked !== undefined) {
+        return mocked;
+      }
+    }
+  }
   const started = performance.now();
   const response = await fetch(`/api${path}`, {
     method,
@@ -108,6 +127,11 @@ export const api = {
   botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
   saveProgram: (id: string, workspace: object, program: Program) =>
     request<void>("PUT", `/bots/${id}/program`, { workspace, program }),
+  botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
+  botVersion: (id: string, versionId: number) =>
+    request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),
+  restoreBotVersion: (id: string, versionId: number) =>
+    request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, interval: BillingInterval) =>

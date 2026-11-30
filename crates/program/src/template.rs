@@ -32,6 +32,12 @@ pub struct Context<'a> {
     pub target_author_id: Option<u64>,
     /// Text content on a message event (e.g. edited message).
     pub message_content: Option<&'a str>,
+    /// Name of a created or deleted channel.
+    pub channel_name: Option<&'a str>,
+    /// ID of a created or deleted role.
+    pub role_id: Option<u64>,
+    /// Name of a created role.
+    pub role_name: Option<&'a str>,
     /// Name of a newly created thread.
     pub thread_name: Option<&'a str>,
     /// Code of a newly created invite.
@@ -44,6 +50,12 @@ pub struct Context<'a> {
     pub automod_content: Option<&'a str>,
     /// Poll answer ID voted for.
     pub poll_answer_id: Option<u8>,
+    /// ID of the scheduled event that changed.
+    pub scheduled_event_id: Option<u64>,
+    /// Name of the scheduled event, absent for subscriber-only events.
+    pub scheduled_event_name: Option<&'a str>,
+    /// Description of the scheduled event, absent for subscriber-only events.
+    pub scheduled_event_description: Option<&'a str>,
 }
 
 impl Context<'_> {
@@ -56,6 +68,10 @@ impl Context<'_> {
             "server.id" => self.guild_id.map(|id| id.to_string()),
             "channel" => self.channel_id.map(|id| format!("<#{id}>")),
             "channel.id" => self.channel_id.map(|id| id.to_string()),
+            "channel.name" => self.channel_name.map(str::to_owned),
+            "role" => self.role_id.map(|id| format!("<@&{id}>")),
+            "role.id" => self.role_id.map(|id| id.to_string()),
+            "role.name" => self.role_name.map(str::to_owned),
             "message.id" => self.message_id.map(|id| id.to_string()),
             "message.content" => self.message_content.map(str::to_owned),
             "selected" => self.selected.map(str::to_owned),
@@ -72,6 +88,9 @@ impl Context<'_> {
             "automod.keyword" => self.automod_keyword.map(str::to_owned),
             "automod.content" => self.automod_content.map(str::to_owned),
             "poll.answer_id" => self.poll_answer_id.map(|id| id.to_string()),
+            "event.id" => self.scheduled_event_id.map(|id| id.to_string()),
+            "event.name" => self.scheduled_event_name.map(str::to_owned),
+            "event.description" => self.scheduled_event_description.map(str::to_owned),
             _ => {
                 if let Some(name) = key.strip_prefix("option.") {
                     return Some(self.option(name).unwrap_or_default().to_owned());

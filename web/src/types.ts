@@ -1,6 +1,12 @@
+export interface Subflow {
+  name: string;
+  actions: Statement[];
+}
+
 /** Mirrors `disblock_program::Program`, the JSON the server validates. */
 export interface Program {
   handlers: Handler[];
+  subflows?: Subflow[];
 }
 
 export interface Handler {
@@ -9,6 +15,8 @@ export interface Handler {
 }
 
 export type ScheduleUnit = "minutes" | "hours" | "days";
+
+export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
 
 export type Trigger =
   | { type: "slash_command"; name: string; description: string; options: CommandOption[] }
@@ -34,9 +42,16 @@ export type Trigger =
   | { type: "reaction_add"; emoji?: string; message_id?: string }
   | { type: "reaction_remove"; emoji?: string; message_id?: string }
   | { type: "thread_create" }
+  | { type: "channel_create" }
+  | { type: "channel_delete" }
+  | { type: "role_create" }
+  | { type: "role_delete" }
   | { type: "invite_create" }
+  | { type: "invite_delete" }
+  | { type: "guild_scheduled_event"; kind: ScheduledEventKind }
   | { type: "automod_execution"; rule_id?: string }
   | { type: "poll_vote_add" }
+  | { type: "poll_vote_remove" }
   | { type: "voice_state_update" }
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
@@ -209,6 +224,22 @@ export interface AttachmentSpec {
   content: string;
 }
 
+export type GuildChannelKind = "text" | "voice" | "announcement" | "forum" | "category";
+
+export type PermissionTargetKind = "role" | "member";
+
+export type ChannelPermissionPreset =
+  | "allow_view_send"
+  | "deny_view"
+  | "deny_send"
+  | "allow_voice"
+  | "deny_voice"
+  | "reset";
+
+export type VoiceModAction = "mute" | "unmute" | "deafen" | "undeafen" | "disconnect" | "move";
+
+export type RoleChangeAction = "add" | "remove";
+
 export type Statement =
   | {
       type: "reply";
@@ -261,6 +292,33 @@ export type Statement =
       embeds?: Embed[];
     }
   | { type: "join_thread"; thread_id: string }
+  | {
+      type: "create_channel";
+      name: string;
+      kind: GuildChannelKind;
+      category_id?: string;
+      topic?: string;
+      slowmode_seconds?: number;
+    }
+  | {
+      type: "delete_channel";
+      channel_id: string;
+      reason?: string;
+    }
+  | {
+      type: "set_channel_permission";
+      channel_id: string;
+      target_kind: PermissionTargetKind;
+      target_id: string;
+      preset: ChannelPermissionPreset;
+    }
+  | {
+      type: "update_thread";
+      thread_id: string;
+      name?: string;
+      archived?: boolean;
+      locked?: boolean;
+    }
   | { type: "add_thread_member"; thread_id: string; member_id: string }
   | { type: "remove_thread_member"; thread_id: string; member_id: string }
   | { type: "pin_message"; channel_id: string; message_id: string }
@@ -272,13 +330,88 @@ export type Statement =
   | { type: "timeout"; member_id: string; seconds: number; reason: string }
   | { type: "kick"; member_id: string; reason: string }
   | { type: "ban"; member_id: string; reason: string }
+  | { type: "unban"; user_id: string; reason?: string }
+  | { type: "remove_timeout"; member_id: string; reason?: string }
+  | { type: "set_nickname"; member_id: string; nickname?: string; reason?: string }
+  | {
+      type: "moderate_voice";
+      member_id: string;
+      action: VoiceModAction;
+      channel_id?: string;
+      reason?: string;
+    }
+  | {
+      type: "set_member_role";
+      action: RoleChangeAction;
+      member_id: string;
+      role_id: string;
+      reason?: string;
+    }
+  | {
+      type: "create_role";
+      name: string;
+      color?: string;
+      hoist?: boolean;
+      mentionable?: boolean;
+      reason?: string;
+    }
+  | { type: "delete_role"; role_id: string; reason?: string }
+  | {
+      type: "create_automod_rule";
+      name: string;
+      keywords: string;
+      custom_message?: string;
+      alert_channel_id?: string;
+      reason?: string;
+    }
   | { type: "delete_message" }
+  | {
+      type: "delete_message_by_id";
+      channel_id: string;
+      message_id: string;
+      reason?: string;
+    }
+  | {
+      type: "edit_message";
+      channel_id: string;
+      message_id: string;
+      content: string;
+      embeds?: Embed[];
+      components?: ComponentRow[];
+    }
+  | {
+      type: "clear_reactions";
+      channel_id: string;
+      message_id: string;
+      emoji?: string;
+    }
+  | { type: "end_poll"; channel_id: string; message_id: string }
+  | {
+      type: "create_invite";
+      channel_id: string;
+      max_age_seconds: number;
+      max_uses: number;
+      temporary: boolean;
+      reason?: string;
+    }
+  | { type: "delete_invite"; code: string; reason?: string }
+  | {
+      type: "create_scheduled_event";
+      name: string;
+      description?: string;
+      starts_in_minutes: number;
+      duration_minutes: number;
+      location: string;
+      reason?: string;
+    }
+  | { type: "delete_scheduled_event"; event_id: string; reason?: string }
   | { type: "direct_message"; member_id: string; content: string }
   | { type: "react"; emoji: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
   | { type: "wait"; seconds: number }
+  | { type: "call_subflow"; name: string }
   | { type: "stop" };
 
 export type Expr =
@@ -387,6 +520,7 @@ export interface ComponentLocation {
 
 export interface ErrorLocation {
   handler: number;
+  subflow?: number;
   option?: number;
   steps?: StepRef[];
   expr?: number[];
@@ -401,4 +535,24 @@ export interface ExecutionEntry {
   error: string | null;
   duration_ms: number;
   created_at: string;
+}
+
+export interface BotVersionSummary {
+  id: number;
+  version: number;
+  summary: string;
+  handler_count: number;
+  subflow_count: number;
+  created_at: string;
+}
+
+export interface BotVersionDetail extends BotVersionSummary {
+  workspace: object;
+  program: Program;
+}
+
+export interface RestoredProgram {
+  workspace: object;
+  program: Program;
+  version: BotVersionSummary;
 }

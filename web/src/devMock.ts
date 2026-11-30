@@ -1,0 +1,368 @@
+import { starterWorkspace } from "./blocks/blocks.ts";
+import type {
+  Bot,
+  BotDetail,
+  BotIntents,
+  BotResources,
+  BotVersionDetail,
+  BotVersionSummary,
+  ExecutionEntry,
+  Program,
+  RestoredProgram,
+  User,
+} from "./types.ts";
+
+const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
+const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
+
+const INITIAL_PROGRAM: Program = {
+  handlers: [
+    {
+      trigger: { type: "slash_command", name: "hello", description: "Say hello", options: [] },
+      actions: [{ type: "reply", content: "Hello {user}! Welcome to Discord.", ephemeral: false }],
+    },
+  ],
+};
+
+const RICH_TICKET_WORKSPACE = {
+  blocks: {
+    languageVersion: 0,
+    blocks: [
+      {
+        type: "slash_command",
+        id: "demo_ticket_cmd",
+        x: 40,
+        y: 40,
+        fields: { NAME: "ticket", DESCRIPTION: "Open a support ticket" },
+        inputs: {
+          ACTIONS: {
+            block: {
+              type: "create_channel",
+              id: "demo_create_ch",
+              fields: {
+                KIND: "text",
+                NAME: "ticket-{user.name}",
+                CATEGORY_ID: "",
+                TOPIC: "Ticket for {user}",
+                SLOWMODE_SECONDS: 5,
+              },
+              next: {
+                block: {
+                  type: "reply",
+                  id: "demo_reply",
+                  fields: {
+                    CONTENT: "Opened {created.channel} for {user}!",
+                    EPHEMERAL: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  },
+};
+
+const RICH_TICKET_PROGRAM: Program = {
+  handlers: [
+    {
+      trigger: {
+        type: "slash_command",
+        name: "ticket",
+        description: "Open a support ticket",
+        options: [],
+      },
+      actions: [
+        {
+          type: "create_channel",
+          name: "ticket-{user.name}",
+          kind: "text",
+          topic: "Ticket for {user}",
+          slowmode_seconds: 5,
+        },
+        {
+          type: "reply",
+          content: "Opened {created.channel} for {user}!",
+          ephemeral: true,
+        },
+      ],
+    },
+  ],
+};
+
+interface MockVersionRecord {
+  detail: BotVersionDetail;
+}
+
+export interface DevMockHandler {
+  request<T>(method: string, path: string, body?: unknown): Promise<T>;
+}
+
+/**
+ * Creates an in-memory mock implementation of the Disblock HTTP API for local
+ * UI inspection and tests without requiring a Discord OAuth session.
+ */
+export function createDevMockHandler(): DevMockHandler {
+  const user: User = {
+    id: "00000000-0000-0000-0000-000000000001",
+    discord_id: "123456789012345678",
+    username: "DevTester",
+    avatar: null,
+  };
+
+  let bot: BotDetail = {
+    id: DEMO_BOT_ID,
+    application_id: "987654321098765432",
+    name: "Disblock Demo Bot",
+    avatar: null,
+    enabled: false,
+    status: "stopped",
+    status_detail: null,
+    created_at: new Date("2026-11-29T12:00:00Z").toISOString(),
+    workspace: structuredClone(starterWorkspace),
+    program: structuredClone(INITIAL_PROGRAM),
+  };
+
+  const versions: MockVersionRecord[] = [
+    {
+      detail: {
+        id: 2,
+        version: 2,
+        summary: "/hello — Say hello",
+        handler_count: 1,
+        subflow_count: 0,
+        created_at: new Date("2026-11-29T12:05:00Z").toISOString(),
+        workspace: structuredClone(starterWorkspace),
+        program: structuredClone(INITIAL_PROGRAM),
+      },
+    },
+    {
+      detail: {
+        id: 1,
+        version: 1,
+        summary: "/ticket — Ticket channel setup",
+        handler_count: 1,
+        subflow_count: 0,
+        created_at: new Date("2026-11-29T11:30:00Z").toISOString(),
+        workspace: structuredClone(RICH_TICKET_WORKSPACE),
+        program: structuredClone(RICH_TICKET_PROGRAM),
+      },
+    },
+  ];
+  let nextVersionId = 3;
+
+  const intents: BotIntents = { members: true, message_content: true };
+
+  const resources: BotResources = {
+    guilds: [
+      {
+        id: "111222333444555666",
+        name: "Disblock Dev Guild",
+        icon: null,
+        channels: [
+          { id: "222333444555666777", name: "general", kind: "text", parent_id: null },
+          { id: "222333444555666778", name: "tickets", kind: "text", parent_id: null },
+          { id: "222333444555666779", name: "mod-logs", kind: "text", parent_id: null },
+          { id: "222333444555666780", name: "Voice Lobby", kind: "voice", parent_id: null },
+        ],
+        roles: [
+          { id: "333444555666777888", name: "Moderator", color: 0x3b82f6, managed: false },
+          { id: "333444555666777889", name: "VIP", color: 0x22c55e, managed: false },
+        ],
+        members: [
+          { id: "444555666777888999", name: "Alice", username: "alice" },
+          { id: "444555666777889000", name: "Bob", username: "bob" },
+        ],
+      },
+    ],
+  };
+
+  const executions: ExecutionEntry[] = [
+    {
+      id: 1,
+      trigger: "/hello",
+      success: true,
+      error: null,
+      duration_ms: 14,
+      created_at: new Date("2026-11-29T12:06:00Z").toISOString(),
+    },
+  ];
+
+  const summaryOf = (detail: BotVersionDetail): BotVersionSummary => ({
+    id: detail.id,
+    version: detail.version,
+    summary: detail.summary,
+    handler_count: detail.handler_count,
+    subflow_count: detail.subflow_count,
+    created_at: detail.created_at,
+  });
+
+  const botSummary = (): Bot => ({
+    id: bot.id,
+    application_id: bot.application_id,
+    name: bot.name,
+    avatar: bot.avatar,
+    enabled: bot.enabled,
+    status: bot.status,
+    status_detail: bot.status_detail,
+    created_at: bot.created_at,
+  });
+
+  return {
+    async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+      if (method === "GET" && path === "/me") {
+        return user as T;
+      }
+      if (method === "POST" && path === "/auth/logout") {
+        setDevMockEnabled(false);
+        return undefined as T;
+      }
+      if (method === "GET" && path === "/bots") {
+        return [botSummary()] as T;
+      }
+      if (method === "GET" && path === `/bots/${bot.id}`) {
+        return structuredClone(bot) as T;
+      }
+      if (method === "PATCH" && path === `/bots/${bot.id}`) {
+        const payload = body as { enabled?: boolean } | undefined;
+        const enabled = Boolean(payload?.enabled);
+        bot = { ...bot, enabled, status: enabled ? "online" : "stopped" };
+        return undefined as T;
+      }
+      if (method === "GET" && path === `/bots/${bot.id}/intents`) {
+        return intents as T;
+      }
+      if (method === "GET" && path === `/bots/${bot.id}/resources`) {
+        return resources as T;
+      }
+      if (method === "PUT" && path === `/bots/${bot.id}/program`) {
+        const payload = body as { workspace: object; program: Program };
+        bot = {
+          ...bot,
+          workspace: structuredClone(payload.workspace),
+          program: structuredClone(payload.program),
+        };
+        const versionNum = nextVersionId++;
+        const firstTrigger = payload.program.handlers[0]?.trigger;
+        const summary =
+          firstTrigger?.type === "slash_command"
+            ? `/${firstTrigger.name} — ${firstTrigger.description}`
+            : `Saved ${payload.program.handlers.length} handler(s)`;
+        versions.unshift({
+          detail: {
+            id: versionNum,
+            version: versionNum,
+            summary,
+            handler_count: payload.program.handlers.length,
+            subflow_count: payload.program.subflows?.length ?? 0,
+            created_at: new Date().toISOString(),
+            workspace: structuredClone(payload.workspace),
+            program: structuredClone(payload.program),
+          },
+        });
+        return undefined as T;
+      }
+      if (method === "GET" && path === `/bots/${bot.id}/versions`) {
+        return versions.map((item) => summaryOf(item.detail)) as T;
+      }
+      const versionMatch = /^\/bots\/[^/]+\/versions\/(\d+)$/.exec(path);
+      if (method === "GET" && versionMatch) {
+        const versionId = Number(versionMatch[1]);
+        const found = versions.find((item) => item.detail.id === versionId);
+        if (found) {
+          return structuredClone(found.detail) as T;
+        }
+      }
+      const restoreMatch = /^\/bots\/[^/]+\/versions\/(\d+)\/restore$/.exec(path);
+      if (method === "POST" && restoreMatch) {
+        const versionId = Number(restoreMatch[1]);
+        const found = versions.find((item) => item.detail.id === versionId);
+        if (found) {
+          const restoredVersionNum = nextVersionId++;
+          bot = {
+            ...bot,
+            workspace: structuredClone(found.detail.workspace),
+            program: structuredClone(found.detail.program),
+          };
+          const created: BotVersionDetail = {
+            ...structuredClone(found.detail),
+            id: restoredVersionNum,
+            version: restoredVersionNum,
+            summary: `Restored v${found.detail.version}`,
+            created_at: new Date().toISOString(),
+          };
+          versions.unshift({ detail: created });
+          const response: RestoredProgram = {
+            workspace: structuredClone(created.workspace),
+            program: structuredClone(created.program),
+            version: summaryOf(created),
+          };
+          return response as T;
+        }
+      }
+      if (method === "GET" && path === `/bots/${bot.id}/executions`) {
+        return executions as T;
+      }
+      if (method === "GET" && path === `/billing/bots/${bot.id}`) {
+        return { plan: "pro", status: "active", cancel_at_period_end: false } as T;
+      }
+      throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
+    },
+  };
+}
+
+let singletonHandler: DevMockHandler | null = null;
+
+/** Checks and persists explicit `?mock=1` / `?mock=0` opt-in during local development. */
+export function isDevMockEnabled(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") {
+    return false;
+  }
+  const param = new URLSearchParams(window.location.search).get("mock");
+  if (param === "1") {
+    try {
+      window.sessionStorage.setItem(DEV_MOCK_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage access errors.
+    }
+    return true;
+  }
+  if (param === "0") {
+    setDevMockEnabled(false);
+    return false;
+  }
+  try {
+    return window.sessionStorage.getItem(DEV_MOCK_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setDevMockEnabled(enabled: boolean): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    if (enabled) {
+      window.sessionStorage.setItem(DEV_MOCK_STORAGE_KEY, "1");
+    } else {
+      window.sessionStorage.removeItem(DEV_MOCK_STORAGE_KEY);
+      singletonHandler = null;
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
+export async function tryDevMockRequest<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<T | undefined> {
+  if (!isDevMockEnabled()) {
+    return undefined;
+  }
+  singletonHandler ??= createDevMockHandler();
+  return singletonHandler.request<T>(method, path, body);
+}

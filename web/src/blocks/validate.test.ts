@@ -1,0 +1,684 @@
+import * as Blockly from "blockly";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { registerBlocks, starterWorkspace } from "./blocks.ts";
+import { validateWorkspace } from "./validate.ts";
+
+beforeAll(() => {
+  registerBlocks();
+});
+
+function workspaceFrom(state: object): Blockly.Workspace {
+  const workspace = new Blockly.Workspace();
+  Blockly.serialization.workspaces.load(state, workspace);
+  return workspace;
+}
+
+describe("validateWorkspace", () => {
+  it("reports zero issues on the starter workspace", () => {
+    expect(validateWorkspace(workspaceFrom(starterWorkspace))).toEqual([]);
+  });
+
+  it("flags Discord character and embed limits on the exact offending blocks", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            id: "trig_1",
+            fields: { NAME: "announce", DESCRIPTION: "Send announcement" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply_rich",
+                  id: "reply_1",
+                  fields: { CONTENT: "x".repeat(2001), EPHEMERAL: false },
+                  inputs: {
+                    EMBEDS: {
+                      block: {
+                        type: "embed",
+                        id: "embed_1",
+                        fields: {
+                          TITLE: "t".repeat(260),
+                          DESCRIPTION: "Body",
+                          COLOR: "not-a-color",
+                          TIMESTAMP: false,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(issues.some((i) => i.blockId === "reply_1" && i.category === "discord_limit")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "embed_1" && i.message.includes("256"))).toBe(true);
+    expect(issues.some((i) => i.blockId === "embed_1" && i.message.includes("hex color"))).toBe(
+      true,
+    );
+  });
+
+  it("validates Discord snowflake IDs and allows placeholder templates", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "automod_execution",
+            id: "trig_automod",
+            fields: { RULE_ID: "bad-rule" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "send_bad",
+                  fields: { CHANNEL_ID: "12345", CONTENT: "Alert" },
+                  next: {
+                    block: {
+                      type: "send_message",
+                      id: "send_ok_template",
+                      fields: { CHANNEL_ID: "{channel}", CONTENT: "OK" },
+                      next: {
+                        block: {
+                          type: "send_message",
+                          id: "send_ok_snowflake",
+                          fields: { CHANNEL_ID: "123456789012345678", CONTENT: "OK" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(issues.map((i) => i.blockId)).toEqual(["trig_automod", "send_bad"]);
+    expect(issues.every((i) => i.category === "id")).toBe(true);
+  });
+
+  it("flags duplicate component IDs, empty buttons, and modal order violations", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            id: "trig_modal",
+            fields: { NAME: "ticket", DESCRIPTION: "Open ticket" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply_rich",
+                  id: "reply_btns",
+                  fields: { CONTENT: "Pick one", EPHEMERAL: false },
+                  inputs: {
+                    COMPONENTS: {
+                      block: {
+                        type: "component_button",
+                        id: "btn_1",
+                        fields: {
+                          ID: "go",
+                          LABEL: "Go",
+                          EMOJI: "",
+                          STYLE: "primary",
+                          DISABLED: false,
+                        },
+                        next: {
+                          block: {
+                            type: "component_button",
+                            id: "btn_2",
+                            fields: {
+                              ID: "go",
+                              LABEL: "",
+                              EMOJI: "",
+                              STYLE: "secondary",
+                              DISABLED: false,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "show_modal",
+                      id: "modal_late",
+                      fields: { ID: "ticket_modal", TITLE: "T".repeat(50) },
+                      inputs: {
+                        INPUTS: {
+                          block: {
+                            type: "modal_text_input",
+                            id: "modal_in",
+                            fields: { ID: "topic", LABEL: "Topic", STYLE: "short", REQUIRED: true },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(
+      issues.some((i) => i.blockId === "btn_2" && i.message.includes("label or an emoji")),
+    ).toBe(true);
+    expect(issues.some((i) => i.blockId === "btn_2" && i.message.includes("duplicated"))).toBe(
+      true,
+    );
+    expect(
+      issues.some((i) => i.blockId === "modal_late" && i.message.includes("before replying")),
+    ).toBe(true);
+    expect(
+      issues.some((i) => i.blockId === "modal_late" && i.message.includes("45-character")),
+    ).toBe(true);
+  });
+
+  it("flags trigger compatibility, option ordering, missing actions, and unattached blocks", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            id: "trig_cmd",
+            fields: { NAME: "mod", DESCRIPTION: "Mod command" },
+            inputs: {
+              OPTIONS: {
+                block: {
+                  type: "command_option",
+                  id: "opt_optional",
+                  fields: {
+                    NAME: "note",
+                    KIND: "string",
+                    REQUIRED: false,
+                    DESCRIPTION: "Optional",
+                  },
+                  next: {
+                    block: {
+                      type: "command_option",
+                      id: "opt_required",
+                      fields: {
+                        NAME: "user",
+                        KIND: "user",
+                        REQUIRED: true,
+                        DESCRIPTION: "Required",
+                      },
+                    },
+                  },
+                },
+              },
+              ACTIONS: {
+                block: {
+                  type: "delete_triggering_message",
+                  id: "bad_delete",
+                  next: {
+                    block: {
+                      type: "logic_if",
+                      id: "if_missing",
+                      inputs: {
+                        CONDITION: {
+                          block: {
+                            type: "logic_compare",
+                            id: "cmp",
+                            fields: { OP: "equal" },
+                            inputs: {
+                              LEFT: {
+                                block: {
+                                  type: "value_option",
+                                  id: "bad_opt",
+                                  fields: { NAME: "ghost" },
+                                },
+                              },
+                              RIGHT: {
+                                block: { type: "value_text", id: "txt", fields: { TEXT: "x" } },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "member_join",
+            id: "trig_empty",
+          },
+          {
+            type: "reply",
+            id: "loose_reply",
+            fields: { CONTENT: "Orphan", EPHEMERAL: false },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(
+      issues.some((i) => i.blockId === "opt_required" && i.message.includes("before optional")),
+    ).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_delete" && i.category === "compatibility")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "bad_opt" && i.message.includes("ghost"))).toBe(true);
+    expect(issues.some((i) => i.blockId === "trig_empty" && i.category === "missing_value")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "loose_reply" && i.severity === "warning")).toBe(true);
+  });
+
+  it("validates reusable subflow definitions, cycles, missing targets, and caller compatibility", () => {
+    const valid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "subflow_def",
+            id: "sub_ok",
+            fields: { NAME: "greet" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  id: "sub_reply",
+                  fields: { CONTENT: "Hi!", EPHEMERAL: false },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            id: "cmd_ok",
+            fields: { NAME: "hello", DESCRIPTION: "Hello" },
+            inputs: {
+              ACTIONS: {
+                block: { type: "subflow_call", id: "call_ok", fields: { NAME: "greet" } },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(validateWorkspace(valid)).toEqual([]);
+
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "subflow_def",
+            id: "sub_loop",
+            fields: { NAME: "loop" },
+            inputs: {
+              ACTIONS: {
+                block: { type: "subflow_call", id: "call_self", fields: { NAME: "loop" } },
+              },
+            },
+          },
+          {
+            type: "subflow_def",
+            id: "sub_reply_def",
+            fields: { NAME: "reply_only" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  id: "r_inner",
+                  fields: { CONTENT: "Hi", EPHEMERAL: false },
+                },
+              },
+            },
+          },
+          {
+            type: "schedule",
+            id: "sched_bad",
+            fields: { INTERVAL: 5, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "subflow_call",
+                  id: "call_incompat",
+                  fields: { NAME: "reply_only" },
+                  next: {
+                    block: {
+                      type: "subflow_call",
+                      id: "call_missing",
+                      fields: { NAME: "does_not_exist" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "call_self" && i.message.includes("recursively"))).toBe(
+      true,
+    );
+    expect(
+      issues.some((i) => i.blockId === "call_incompat" && i.category === "compatibility"),
+    ).toBe(true);
+    expect(
+      issues.some((i) => i.blockId === "call_missing" && i.message.includes("does_not_exist")),
+    ).toBe(true);
+  });
+
+  it("validates channel triggers and channel/thread action constraints", () => {
+    const valid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "channel_create",
+            id: "ch_create_ok",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_channel",
+                  id: "create_ok",
+                  fields: {
+                    KIND: "text",
+                    NAME: "ticket-{user.name}",
+                    CATEGORY_ID: "123456789012345678",
+                    TOPIC: "Support",
+                    SLOWMODE_SECONDS: 30,
+                  },
+                  next: {
+                    block: {
+                      type: "set_channel_permission",
+                      id: "perm_ok",
+                      fields: {
+                        CHANNEL_ID: "{created.channel.id}",
+                        TARGET_KIND: "role",
+                        TARGET_ID: "123456789012345678",
+                        PRESET: "deny_view",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(validateWorkspace(valid)).toEqual([]);
+
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "schedule",
+            id: "sched_trig",
+            fields: { INTERVAL: 5, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_channel",
+                  id: "bad_sched_create",
+                  fields: {
+                    KIND: "text",
+                    NAME: "",
+                    CATEGORY_ID: "",
+                    TOPIC: "x".repeat(1025),
+                    SLOWMODE_SECONDS: 10,
+                  },
+                  next: {
+                    block: {
+                      type: "update_thread",
+                      id: "bad_thread_upd",
+                      fields: {
+                        THREAD_ID: "123456789012345678",
+                        NAME: "",
+                        ARCHIVED: "keep",
+                        LOCKED: "keep",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(
+      issues.some((i) => i.blockId === "bad_sched_create" && i.category === "compatibility"),
+    ).toBe(true);
+    expect(
+      issues.some((i) => i.blockId === "bad_sched_create" && i.category === "discord_limit"),
+    ).toBe(true);
+    expect(
+      issues.some((i) => i.blockId === "bad_sched_create" && i.category === "missing_value"),
+    ).toBe(true);
+    expect(
+      issues.some((i) => i.blockId === "bad_thread_upd" && i.category === "missing_value"),
+    ).toBe(true);
+  });
+
+  it("validates role creation, voice move destination, and AutoMod keyword rules", () => {
+    const valid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "role_create",
+            id: "r_ok",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_role",
+                  id: "cr_ok",
+                  fields: {
+                    NAME: "Verified",
+                    COLOR: "#22c55e",
+                    HOIST: false,
+                    MENTIONABLE: false,
+                    REASON: "",
+                  },
+                  next: {
+                    block: {
+                      type: "set_member_role",
+                      id: "smr_ok",
+                      fields: {
+                        ACTION: "add",
+                        ROLE_ID: "{created.role.id}",
+                        MEMBER_ID: "123456789012345678",
+                        REASON: "",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(validateWorkspace(valid)).toEqual([]);
+
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "role_delete",
+            id: "r_bad_trig",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_role",
+                  id: "cr_bad_color",
+                  fields: {
+                    NAME: "Bad",
+                    COLOR: "not-hex",
+                    HOIST: false,
+                    MENTIONABLE: false,
+                    REASON: "",
+                  },
+                  next: {
+                    block: {
+                      type: "moderate_voice",
+                      id: "voice_no_dest",
+                      fields: {
+                        ACTION: "move",
+                        MEMBER_ID: "123456789012345678",
+                        CHANNEL_ID: "",
+                        REASON: "",
+                      },
+                      next: {
+                        block: {
+                          type: "create_automod_rule",
+                          id: "automod_empty",
+                          fields: {
+                            NAME: "Guard",
+                            KEYWORDS: " , ",
+                            CUSTOM_MESSAGE: "",
+                            ALERT_CHANNEL_ID: "",
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "cr_bad_color" && i.category === "structure")).toBe(
+      true,
+    );
+    expect(
+      issues.some((i) => i.blockId === "voice_no_dest" && i.category === "missing_value"),
+    ).toBe(true);
+    expect(
+      issues.some((i) => i.blockId === "automod_empty" && i.category === "discord_limit"),
+    ).toBe(true);
+  });
+
+  it("validates edit_message, clear_reactions, delete_invite, and scheduled event constraints", () => {
+    const valid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "invite_delete",
+            id: "inv_ok",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "edit_message",
+                  id: "edit_ok",
+                  fields: {
+                    MESSAGE_ID: "222222222222222222",
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Hello",
+                  },
+                  next: {
+                    block: {
+                      type: "create_invite",
+                      id: "ci_ok",
+                      fields: {
+                        CHANNEL_ID: "123456789012345678",
+                        MAX_AGE_SECONDS: 3600,
+                        MAX_USES: 5,
+                        TEMPORARY: false,
+                        REASON: "",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(validateWorkspace(valid)).toEqual([]);
+
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "schedule",
+            id: "sched_ev",
+            fields: { INTERVAL: 10, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_scheduled_event",
+                  id: "ev_sched",
+                  fields: {
+                    NAME: "",
+                    LOCATION: "Stage",
+                    STARTS_IN_MINUTES: 60,
+                    DURATION_MINUTES: 60,
+                    DESCRIPTION: "",
+                    REASON: "",
+                  },
+                  next: {
+                    block: {
+                      type: "delete_invite",
+                      id: "bad_inv",
+                      fields: { CODE: "bad code", REASON: "" },
+                      next: {
+                        block: {
+                          type: "clear_reactions",
+                          id: "bad_rx",
+                          fields: {
+                            MESSAGE_ID: "222222222222222222",
+                            CHANNEL_ID: "123456789012345678",
+                            EMOJI: "not_an_emoji",
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "ev_sched" && i.category === "compatibility")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "ev_sched" && i.category === "missing_value")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "bad_inv" && i.category === "structure")).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_rx" && i.category === "structure")).toBe(true);
+  });
+});

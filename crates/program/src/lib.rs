@@ -23,17 +23,19 @@ pub use compile::{
     StepRef,
 };
 pub use model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, CommandOption, CommandOptionChoiceSpec,
-    CompareOp, ComponentRow, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec,
-    EntitySelectKind, Expr, Handler, MathOp, ModalInputSpec, OptionKind, PollAnswerSpec, PollSpec,
-    Program, ScheduleUnit, Scope, SelectOptionSpec, Statement, TargetField, TextInputStyle,
-    Trigger,
+    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
+    CommandOptionChoiceSpec, CompareOp, ComponentRow, EmbedAuthorSpec, EmbedFieldSpec,
+    EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, GuildChannelKind, Handler, MathOp,
+    ModalInputSpec, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec, Program,
+    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, Statement,
+    Subflow, TargetField, TextInputStyle, Trigger, VoiceModAction,
 };
 pub use run::{
-    Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, MessagePayload, Random,
-    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor,
-    RenderedEmbedField, RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
-    RenderedSelectOption, RunError, SavedVariables, VariableWrite,
+    ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,
+    MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
+    RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
+    RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
+    RunError, SavedVariables, ScheduledEventTarget, VariableWrite,
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;

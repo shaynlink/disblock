@@ -4,15 +4,18 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, CommandOption, CommandOptionChoiceSpec,
-    CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, Handler, MathOp,
-    ModalInputSpec, OptionKind, PollSpec, Program, ScheduleUnit, Scope, SelectOptionSpec,
-    Statement, TargetField, TextInputStyle, Trigger,
+    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
+    CommandOptionChoiceSpec, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec, EntitySelectKind,
+    Expr, GuildChannelKind, Handler, MathOp, ModalInputSpec, OptionKind, PermissionTargetKind,
+    PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
+    Statement, Subflow, TargetField, TextInputStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
 
 const MAX_HANDLERS: usize = 200;
+const MAX_SUBFLOWS: usize = 50;
+const MAX_SUBFLOW_DEPTH: usize = 8;
 /// Discord allows 100 global chat input commands per application.
 const MAX_COMMANDS: usize = 100;
 /// Discord allows 5 global user and 5 global message context commands each.
@@ -74,6 +77,22 @@ const MAX_ATTACHMENTS: usize = 10;
 const MAX_ATTACHMENT_FILENAME_LEN: usize = 100;
 pub(crate) const MAX_ATTACHMENT_CONTENT_LEN: usize = 50_000;
 pub(crate) const MAX_THREAD_NAME_LEN: usize = 100;
+pub(crate) const MAX_CHANNEL_NAME_LEN: usize = 100;
+pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
+pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
+pub(crate) const MAX_NICKNAME_LEN: usize = 32;
+pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
+pub(crate) const MAX_AUTOMOD_RULE_NAME_LEN: usize = 100;
+const MAX_AUTOMOD_KEYWORDS: usize = 100;
+const MAX_AUTOMOD_KEYWORD_LEN: usize = 60;
+pub(crate) const MAX_AUTOMOD_CUSTOM_MESSAGE_LEN: usize = 150;
+const MAX_INVITE_AGE_SECONDS: u32 = 604_800;
+const MAX_INVITE_USES: u16 = 100;
+const MAX_INVITE_CODE_LEN: usize = 32;
+pub(crate) const MAX_EVENT_NAME_LEN: usize = 100;
+pub(crate) const MAX_EVENT_DESCRIPTION_LEN: usize = 1_000;
+pub(crate) const MAX_EVENT_LOCATION_LEN: usize = 100;
+const MAX_EVENT_OFFSET_MINUTES: u32 = 43_200;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -85,9 +104,16 @@ pub enum CompileError {
     TooManyContextCommands(&'static str),
     #[error("a bot can have at most {MAX_SCHEDULES} scheduled triggers")]
     TooManySchedules,
+    #[error("a bot can have at most {MAX_SUBFLOWS} subflows")]
+    TooManySubflows,
     #[error("trigger #{}: {reason}", .handler + 1)]
     Handler {
         handler: usize,
+        reason: HandlerError,
+    },
+    #[error("subflow #{}: {reason}", .subflow + 1)]
+    Subflow {
+        subflow: usize,
         reason: HandlerError,
     },
 }
@@ -102,6 +128,8 @@ pub struct CompileFailure {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ErrorLocation {
     pub handler: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subflow: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option: Option<usize>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -119,6 +147,20 @@ impl ErrorLocation {
     pub const fn handler(handler: usize) -> Self {
         Self {
             handler,
+            subflow: None,
+            option: None,
+            steps: Vec::new(),
+            expr: Vec::new(),
+            embed: None,
+            component: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn subflow(subflow: usize) -> Self {
+        Self {
+            handler: 0,
+            subflow: Some(subflow),
             option: None,
             steps: Vec::new(),
             expr: Vec::new(),
@@ -131,6 +173,7 @@ impl ErrorLocation {
     pub const fn option(handler: usize, option: usize) -> Self {
         Self {
             handler,
+            subflow: None,
             option: Some(option),
             steps: Vec::new(),
             expr: Vec::new(),
@@ -245,6 +288,10 @@ pub enum HandlerError {
     NoActions,
     #[error("a trigger can have at most {MAX_STEPS} steps")]
     TooManySteps,
+    #[error("subflow `{0}` is defined twice")]
+    DuplicateSubflow(String),
+    #[error("subflow `{0}` needs at least one action")]
+    EmptySubflow(String),
     #[error("`if` blocks can be nested at most {MAX_NESTING} times")]
     TooDeep,
     #[error("{path}: {reason}")]
@@ -334,6 +381,30 @@ pub enum StepError {
     InvalidArchiveDuration,
     #[error("bulk delete count must be between 2 and 100")]
     InvalidBulkDeleteCount,
+    #[error("slowmode delay must be between 0 and {MAX_SLOWMODE_SECONDS} seconds")]
+    InvalidSlowmode,
+    #[error("thread update must change at least one of name, archived, or locked")]
+    EmptyThreadUpdate,
+    #[error("voice move action requires a destination voice channel ID")]
+    MissingVoiceChannel,
+    #[error(
+        "AutoMod rule needs 1 to {MAX_AUTOMOD_KEYWORDS} comma-separated keywords (at most {MAX_AUTOMOD_KEYWORD_LEN} characters each)"
+    )]
+    InvalidAutoModKeywords,
+    #[error("invite max age must be between 0 and {MAX_INVITE_AGE_SECONDS} seconds")]
+    InvalidInviteAge,
+    #[error("invite max uses must be between 0 and {MAX_INVITE_USES}")]
+    InvalidInviteUses,
+    #[error("invite code cannot be empty or contain spaces")]
+    InvalidInviteCode,
+    #[error("scheduled event timing must be between 1 and {MAX_EVENT_OFFSET_MINUTES} minutes")]
+    InvalidEventTiming,
+    #[error("no subflow named `{0}` is defined")]
+    UnknownSubflow(String),
+    #[error("subflow `{0}` cannot call itself recursively")]
+    SubflowCycle(String),
+    #[error("subflows can be nested at most {MAX_SUBFLOW_DEPTH} levels deep")]
+    SubflowTooDeep,
 }
 
 /// A slash command to register on Discord.
@@ -413,6 +484,8 @@ pub struct GatewayNeeds {
     pub automod: bool,
     /// Poll vote add events (`GUILD_MESSAGE_POLLS` intent).
     pub polls: bool,
+    /// Server scheduled-event lifecycle events (`GUILD_SCHEDULED_EVENTS` intent).
+    pub scheduled_events: bool,
 }
 
 /// A checked statement: IDs parsed, names validated.
@@ -444,6 +517,29 @@ pub(crate) enum Step {
         name: String,
         private: bool,
         auto_archive_minutes: Option<u16>,
+    },
+    CreateChannel {
+        name: String,
+        kind: GuildChannelKind,
+        category_id: Option<String>,
+        topic: Option<String>,
+        slowmode_seconds: Option<u16>,
+    },
+    DeleteChannel {
+        channel_id: String,
+        reason: Option<String>,
+    },
+    SetChannelPermission {
+        channel_id: String,
+        target_kind: PermissionTargetKind,
+        target_id: String,
+        preset: ChannelPermissionPreset,
+    },
+    UpdateThread {
+        thread_id: String,
+        name: Option<String>,
+        archived: Option<bool>,
+        locked: Option<bool>,
     },
     CreateForumPost {
         channel_id: String,
@@ -493,7 +589,92 @@ pub(crate) enum Step {
         member_id: String,
         reason: Option<String>,
     },
+    Unban {
+        user_id: String,
+        reason: Option<String>,
+    },
+    RemoveTimeout {
+        member_id: String,
+        reason: Option<String>,
+    },
+    SetNickname {
+        member_id: String,
+        nickname: Option<String>,
+        reason: Option<String>,
+    },
+    ModerateVoice {
+        member_id: String,
+        action: VoiceModAction,
+        channel_id: Option<String>,
+        reason: Option<String>,
+    },
+    SetMemberRole {
+        action: RoleChangeAction,
+        member_id: String,
+        role_id: String,
+        reason: Option<String>,
+    },
+    CreateRole {
+        name: String,
+        color: Option<u32>,
+        hoist: bool,
+        mentionable: bool,
+        reason: Option<String>,
+    },
+    DeleteRole {
+        role_id: String,
+        reason: Option<String>,
+    },
+    CreateAutoModRule {
+        name: String,
+        keywords: Vec<String>,
+        custom_message: Option<String>,
+        alert_channel_id: Option<String>,
+        reason: Option<String>,
+    },
     DeleteMessage,
+    DeleteMessageById {
+        channel_id: String,
+        message_id: String,
+        reason: Option<String>,
+    },
+    EditMessage {
+        channel_id: String,
+        message_id: String,
+        message: CompiledMessage,
+    },
+    ClearReactions {
+        channel_id: String,
+        message_id: String,
+        emoji: Option<EmojiRef>,
+    },
+    EndPoll {
+        channel_id: String,
+        message_id: String,
+    },
+    CreateInvite {
+        channel_id: String,
+        max_age_seconds: u32,
+        max_uses: u16,
+        temporary: bool,
+        reason: Option<String>,
+    },
+    DeleteInvite {
+        code: String,
+        reason: Option<String>,
+    },
+    CreateScheduledEvent {
+        name: String,
+        description: Option<String>,
+        starts_in_minutes: u32,
+        duration_minutes: u32,
+        location: String,
+        reason: Option<String>,
+    },
+    DeleteScheduledEvent {
+        event_id: String,
+        reason: Option<String>,
+    },
     DirectMessage {
         member_id: String,
         content: String,
@@ -515,6 +696,7 @@ pub(crate) enum Step {
         by: Calc,
     },
     Wait(u32),
+    Subflow(Vec<Step>),
     Stop,
 }
 
@@ -716,9 +898,16 @@ pub struct CompiledProgram {
     pub(crate) reaction_add: Vec<ReactionMatcher>,
     pub(crate) reaction_remove: Vec<ReactionMatcher>,
     pub(crate) thread_create: Vec<usize>,
+    pub(crate) channel_create: Vec<usize>,
+    pub(crate) channel_delete: Vec<usize>,
+    pub(crate) role_create: Vec<usize>,
+    pub(crate) role_delete: Vec<usize>,
     pub(crate) invite_create: Vec<usize>,
+    pub(crate) invite_delete: Vec<usize>,
+    pub(crate) scheduled_events: HashMap<ScheduledEventKind, Vec<usize>>,
     pub(crate) automod_execution: Vec<AutoModMatcher>,
     pub(crate) poll_vote_add: Vec<usize>,
+    pub(crate) poll_vote_remove: Vec<usize>,
     pub(crate) voice_state_update: Vec<usize>,
     pub(crate) buttons: HashMap<String, usize>,
     pub(crate) selects: HashMap<String, usize>,
@@ -795,10 +984,11 @@ impl CompiledProgram {
             message_events: !self.message_delete.is_empty(),
             reactions: !self.reaction_add.is_empty() || !self.reaction_remove.is_empty(),
             moderation: !self.member_ban.is_empty() || !self.member_unban.is_empty(),
-            invites: !self.invite_create.is_empty(),
+            invites: !self.invite_create.is_empty() || !self.invite_delete.is_empty(),
+            scheduled_events: !self.scheduled_events.is_empty(),
             voice_states: !self.voice_state_update.is_empty(),
             automod: !self.automod_execution.is_empty(),
-            polls: !self.poll_vote_add.is_empty(),
+            polls: !self.poll_vote_add.is_empty() || !self.poll_vote_remove.is_empty(),
         }
     }
 
@@ -834,13 +1024,21 @@ enum TriggerKind {
     ReactionAdd,
     ReactionRemove,
     ThreadCreate,
+    ChannelCreate,
+    ChannelDelete,
+    RoleCreate,
+    RoleDelete,
     InviteCreate,
+    InviteDelete,
+    GuildScheduledEvent,
     AutoModExecution,
     PollVoteAdd,
+    PollVoteRemove,
     VoiceStateUpdate,
     ButtonClick,
     SelectMenu,
     Schedule,
+    SubflowStandalone,
 }
 
 impl TriggerKind {
@@ -861,13 +1059,21 @@ impl TriggerKind {
             Self::ReactionAdd => "reaction added",
             Self::ReactionRemove => "reaction removed",
             Self::ThreadCreate => "thread created",
+            Self::ChannelCreate => "channel created",
+            Self::ChannelDelete => "channel deleted",
+            Self::RoleCreate => "role created",
+            Self::RoleDelete => "role deleted",
             Self::InviteCreate => "invite created",
+            Self::InviteDelete => "invite deleted",
+            Self::GuildScheduledEvent => "scheduled event changed",
             Self::AutoModExecution => "AutoMod execution",
             Self::PollVoteAdd => "poll vote added",
+            Self::PollVoteRemove => "poll vote removed",
             Self::VoiceStateUpdate => "voice state update",
             Self::ButtonClick => "button click",
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",
+            Self::SubflowStandalone => "subflow",
         }
     }
 
@@ -881,15 +1087,20 @@ impl TriggerKind {
                 | Self::ModalSubmit
                 | Self::ButtonClick
                 | Self::SelectMenu
+                | Self::SubflowStandalone
         )
     }
 
     const fn is_component(self) -> bool {
-        matches!(self, Self::ButtonClick | Self::SelectMenu)
+        matches!(
+            self,
+            Self::ButtonClick | Self::SelectMenu | Self::SubflowStandalone
+        )
     }
 
     const fn can_open_modal(self) -> bool {
-        self.is_interaction() && !matches!(self, Self::ModalSubmit)
+        (self.is_interaction() && !matches!(self, Self::ModalSubmit))
+            || matches!(self, Self::SubflowStandalone)
     }
 
     const fn has_message(self) -> bool {
@@ -900,13 +1111,22 @@ impl TriggerKind {
                 | Self::MessageCommand
                 | Self::ReactionAdd
                 | Self::ReactionRemove
+                | Self::SubflowStandalone
         )
     }
 
     const fn has_member(self) -> bool {
         !matches!(
             self,
-            Self::MemberLeave | Self::MemberUnban | Self::MessageDelete | Self::Schedule
+            Self::MemberLeave
+                | Self::MemberUnban
+                | Self::MessageDelete
+                | Self::ChannelCreate
+                | Self::ChannelDelete
+                | Self::RoleCreate
+                | Self::RoleDelete
+                | Self::InviteDelete
+                | Self::Schedule
         )
     }
 }
@@ -934,6 +1154,52 @@ impl Program {
                 location: Box::new(ErrorLocation::handler(MAX_HANDLERS)),
             });
         }
+        if self.subflows.len() > MAX_SUBFLOWS {
+            return Err(CompileFailure {
+                error: CompileError::TooManySubflows,
+                location: Box::new(ErrorLocation::subflow(MAX_SUBFLOWS)),
+            });
+        }
+
+        let mut subflows: HashMap<&str, (usize, &Subflow)> =
+            HashMap::with_capacity(self.subflows.len());
+        for (index, subflow) in self.subflows.iter().enumerate() {
+            check_name(&subflow.name).map_err(|reason| subflow_failure(index, reason))?;
+            if subflow.actions.is_empty() {
+                return Err(subflow_failure(
+                    index,
+                    HandlerError::EmptySubflow(subflow.name.clone()),
+                ));
+            }
+            if subflows
+                .insert(subflow.name.as_str(), (index, subflow))
+                .is_some()
+            {
+                return Err(subflow_failure(
+                    index,
+                    HandlerError::DuplicateSubflow(subflow.name.clone()),
+                ));
+            }
+        }
+
+        for (index, subflow) in self.subflows.iter().enumerate() {
+            let mut checker = Checker {
+                handler: 0,
+                subflow: Some(index),
+                trigger: TriggerKind::SubflowStandalone,
+                options: &[],
+                subflows: &subflows,
+                subflow_stack: vec![index],
+                steps: 0,
+                can_show_modal: true,
+                saved: BTreeSet::new(),
+                step_refs: Vec::new(),
+                expr_path: Vec::new(),
+                embed_loc: None,
+                component_loc: None,
+            };
+            checker.block(&subflow.actions, 0)?;
+        }
 
         let mut compiled = CompiledProgram::default();
         let mut overflow_schedule = None;
@@ -944,7 +1210,7 @@ impl Program {
             {
                 overflow_schedule = Some(index);
             }
-            compile_handler(&mut compiled, index, handler)?;
+            compile_handler(&mut compiled, index, handler, &subflows)?;
         }
 
         if compiled.commands.len() > MAX_COMMANDS {
@@ -987,10 +1253,18 @@ fn handler_failure(handler: usize, option: Option<usize>, reason: HandlerError) 
     }
 }
 
+fn subflow_failure(subflow: usize, reason: HandlerError) -> CompileFailure {
+    CompileFailure {
+        error: CompileError::Subflow { subflow, reason },
+        location: Box::new(ErrorLocation::subflow(subflow)),
+    }
+}
+
 fn compile_handler(
     compiled: &mut CompiledProgram,
     index: usize,
     handler: &Handler,
+    subflows: &HashMap<&str, (usize, &Subflow)>,
 ) -> Result<(), CompileFailure> {
     let (kind, label, options) = compile_trigger(compiled, index, &handler.trigger)?;
     if handler.actions.is_empty() {
@@ -998,8 +1272,11 @@ fn compile_handler(
     }
     let mut checker = Checker {
         handler: index,
+        subflow: None,
         trigger: kind,
         options,
+        subflows,
+        subflow_stack: Vec::new(),
         steps: 0,
         can_show_modal: kind.can_open_modal(),
         saved: BTreeSet::new(),
@@ -1187,9 +1464,49 @@ fn compile_trigger<'a>(
             compiled.thread_create.push(index);
             (TriggerKind::ThreadCreate, "thread created".to_owned(), &[])
         }
+        Trigger::ChannelCreate {} => {
+            compiled.channel_create.push(index);
+            (
+                TriggerKind::ChannelCreate,
+                "channel created".to_owned(),
+                &[],
+            )
+        }
+        Trigger::ChannelDelete {} => {
+            compiled.channel_delete.push(index);
+            (
+                TriggerKind::ChannelDelete,
+                "channel deleted".to_owned(),
+                &[],
+            )
+        }
+        Trigger::RoleCreate {} => {
+            compiled.role_create.push(index);
+            (TriggerKind::RoleCreate, "role created".to_owned(), &[])
+        }
+        Trigger::RoleDelete {} => {
+            compiled.role_delete.push(index);
+            (TriggerKind::RoleDelete, "role deleted".to_owned(), &[])
+        }
         Trigger::InviteCreate {} => {
             compiled.invite_create.push(index);
             (TriggerKind::InviteCreate, "invite created".to_owned(), &[])
+        }
+        Trigger::InviteDelete {} => {
+            compiled.invite_delete.push(index);
+            (TriggerKind::InviteDelete, "invite deleted".to_owned(), &[])
+        }
+        Trigger::GuildScheduledEvent { kind } => {
+            compiled
+                .scheduled_events
+                .entry(*kind)
+                .or_default()
+                .push(index);
+            (
+                TriggerKind::GuildScheduledEvent,
+                format!("scheduled event {kind:?}").to_lowercase(),
+                &[],
+            )
         }
         Trigger::AutoModExecution { rule_id } => {
             let parsed_rule = match rule_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -1212,6 +1529,14 @@ fn compile_trigger<'a>(
         Trigger::PollVoteAdd {} => {
             compiled.poll_vote_add.push(index);
             (TriggerKind::PollVoteAdd, "poll vote added".to_owned(), &[])
+        }
+        Trigger::PollVoteRemove {} => {
+            compiled.poll_vote_remove.push(index);
+            (
+                TriggerKind::PollVoteRemove,
+                "poll vote removed".to_owned(),
+                &[],
+            )
         }
         Trigger::VoiceStateUpdate {} => {
             compiled.voice_state_update.push(index);
@@ -1402,8 +1727,11 @@ fn compile_component_trigger<'a>(
 /// Walks one handler's statements, keeping track of where it is for errors.
 struct Checker<'a> {
     handler: usize,
+    subflow: Option<usize>,
     trigger: TriggerKind,
     options: &'a [CommandOption],
+    subflows: &'a HashMap<&'a str, (usize, &'a Subflow)>,
+    subflow_stack: Vec<usize>,
     steps: usize,
     can_show_modal: bool,
     saved: BTreeSet<(Scope, String)>,
@@ -1428,14 +1756,22 @@ fn format_steps(refs: &[StepRef]) -> String {
 }
 
 impl Checker<'_> {
+    fn recording_steps(&self) -> bool {
+        self.subflow_stack.len() == usize::from(self.subflow.is_some())
+    }
+
     fn fail_handler(&self, reason: HandlerError) -> CompileFailure {
         CompileFailure {
-            error: CompileError::Handler {
-                handler: self.handler,
-                reason,
+            error: match self.subflow {
+                Some(subflow) => CompileError::Subflow { subflow, reason },
+                None => CompileError::Handler {
+                    handler: self.handler,
+                    reason,
+                },
             },
             location: Box::new(ErrorLocation {
                 handler: self.handler,
+                subflow: self.subflow,
                 option: None,
                 steps: self.step_refs.clone(),
                 expr: Vec::new(),
@@ -1446,21 +1782,38 @@ impl Checker<'_> {
     }
 
     fn fail(&self, reason: StepError) -> CompileFailure {
+        let in_call = !self.recording_steps();
+        let step_reason = HandlerError::Step {
+            path: format_steps(&self.step_refs),
+            reason,
+        };
         CompileFailure {
-            error: CompileError::Handler {
-                handler: self.handler,
-                reason: HandlerError::Step {
-                    path: format_steps(&self.step_refs),
-                    reason,
+            error: match self.subflow {
+                Some(subflow) => CompileError::Subflow {
+                    subflow,
+                    reason: step_reason,
+                },
+                None => CompileError::Handler {
+                    handler: self.handler,
+                    reason: step_reason,
                 },
             },
             location: Box::new(ErrorLocation {
                 handler: self.handler,
+                subflow: self.subflow,
                 option: None,
                 steps: self.step_refs.clone(),
-                expr: self.expr_path.clone(),
-                embed: self.embed_loc.clone(),
-                component: self.component_loc,
+                expr: if in_call {
+                    Vec::new()
+                } else {
+                    self.expr_path.clone()
+                },
+                embed: if in_call {
+                    None
+                } else {
+                    self.embed_loc.clone()
+                },
+                component: if in_call { None } else { self.component_loc },
             }),
         }
     }
@@ -1473,18 +1826,23 @@ impl Checker<'_> {
         if nesting > MAX_NESTING {
             return Err(self.fail_handler(HandlerError::TooDeep));
         }
+        let record = self.recording_steps();
         let mut steps = Vec::with_capacity(statements.len());
         for (index, statement) in statements.iter().enumerate() {
-            self.step_refs.push(StepRef {
-                index,
-                branch: None,
-            });
+            if record {
+                self.step_refs.push(StepRef {
+                    index,
+                    branch: None,
+                });
+            }
             self.steps += 1;
             if self.steps > MAX_STEPS {
                 return Err(self.fail_handler(HandlerError::TooManySteps));
             }
             steps.push(self.statement(statement, nesting)?);
-            self.step_refs.pop();
+            if record {
+                self.step_refs.pop();
+            }
         }
         Ok(steps)
     }
@@ -1581,6 +1939,70 @@ impl Checker<'_> {
                 auto_archive_minutes: check_archive_duration(*auto_archive_minutes)
                     .map_err(|reason| self.fail(reason))?,
             },
+            Statement::CreateChannel {
+                name,
+                kind,
+                category_id,
+                topic,
+                slowmode_seconds,
+            } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "create channel")?;
+                if slowmode_seconds.is_some_and(|seconds| seconds > MAX_SLOWMODE_SECONDS) {
+                    return Err(self.fail(StepError::InvalidSlowmode));
+                }
+                Step::CreateChannel {
+                    name: self
+                        .required_text(name, MAX_CHANNEL_NAME_LEN, "channel name")
+                        .map_err(|reason| self.fail(reason))?,
+                    kind: *kind,
+                    category_id: category_id
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(|raw| self.id_or_template(raw))
+                        .transpose()?,
+                    topic: self
+                        .optional_text(topic.as_deref(), MAX_CHANNEL_TOPIC_LEN, "channel topic")
+                        .map_err(|reason| self.fail(reason))?,
+                    slowmode_seconds: *slowmode_seconds,
+                }
+            }
+            Statement::DeleteChannel { channel_id, reason } => Step::DeleteChannel {
+                channel_id: self.id_or_template(channel_id)?,
+                reason: self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?,
+            },
+            Statement::SetChannelPermission {
+                channel_id,
+                target_kind,
+                target_id,
+                preset,
+            } => Step::SetChannelPermission {
+                channel_id: self.id_or_template(channel_id)?,
+                target_kind: *target_kind,
+                target_id: self.id_or_template(target_id)?,
+                preset: *preset,
+            },
+            Statement::UpdateThread {
+                thread_id,
+                name,
+                archived,
+                locked,
+            } => {
+                let name = self
+                    .optional_text(name.as_deref(), MAX_THREAD_NAME_LEN, "thread name")
+                    .map_err(|reason| self.fail(reason))?;
+                if name.is_none() && archived.is_none() && locked.is_none() {
+                    return Err(self.fail(StepError::EmptyThreadUpdate));
+                }
+                Step::UpdateThread {
+                    thread_id: self.id_or_template(thread_id)?,
+                    name,
+                    archived: *archived,
+                    locked: *locked,
+                }
+            }
             Statement::CreateForumPost {
                 channel_id,
                 title,
@@ -1675,12 +2097,296 @@ impl Checker<'_> {
                 let (member_id, reason) = self.moderation_target("ban", member_id, reason)?;
                 Step::Ban { member_id, reason }
             }
+            Statement::Unban { user_id, reason } => {
+                let (user_id, reason) = self.moderation_target("unban", user_id, reason)?;
+                Step::Unban { user_id, reason }
+            }
+            Statement::RemoveTimeout { member_id, reason } => {
+                let (member_id, reason) =
+                    self.moderation_target("remove timeout", member_id, reason)?;
+                Step::RemoveTimeout { member_id, reason }
+            }
+            Statement::SetNickname {
+                member_id,
+                nickname,
+                reason,
+            } => {
+                let (member_id, reason) =
+                    self.moderation_target("set nickname", member_id, reason)?;
+                let nickname = self
+                    .optional_text(Some(nickname), MAX_NICKNAME_LEN, "nickname")
+                    .map_err(|err| self.fail(err))?;
+                Step::SetNickname {
+                    member_id,
+                    nickname,
+                    reason,
+                }
+            }
+            Statement::ModerateVoice {
+                member_id,
+                action,
+                channel_id,
+                reason,
+            } => {
+                let (member_id, reason) =
+                    self.moderation_target("moderate voice", member_id, reason)?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|raw| self.id_or_template(raw))
+                    .transpose()?;
+                if *action == VoiceModAction::Move && channel_id.is_none() {
+                    return Err(self.fail(StepError::MissingVoiceChannel));
+                }
+                Step::ModerateVoice {
+                    member_id,
+                    action: *action,
+                    channel_id,
+                    reason,
+                }
+            }
+            Statement::SetMemberRole {
+                action,
+                member_id,
+                role_id,
+                reason,
+            } => {
+                let (member_id, reason) =
+                    self.moderation_target("change member role", member_id, reason)?;
+                Step::SetMemberRole {
+                    action: *action,
+                    member_id,
+                    role_id: self.id_or_template(role_id)?,
+                    reason,
+                }
+            }
+            Statement::CreateRole {
+                name,
+                color,
+                hoist,
+                mentionable,
+                reason,
+            } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "create role")?;
+                let name = self
+                    .required_text(name, MAX_ROLE_NAME_LEN, "role name")
+                    .map_err(|err| self.fail(err))?;
+                let color = color
+                    .as_deref()
+                    .map(parse_color)
+                    .transpose()
+                    .map_err(|err| self.fail(err))?
+                    .flatten();
+                let reason = self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?;
+                Step::CreateRole {
+                    name,
+                    color,
+                    hoist: *hoist,
+                    mentionable: *mentionable,
+                    reason,
+                }
+            }
+            Statement::DeleteRole { role_id, reason } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "delete role")?;
+                Step::DeleteRole {
+                    role_id: self.id_or_template(role_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateAutoModRule {
+                name,
+                keywords,
+                custom_message,
+                alert_channel_id,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "create AutoMod rule",
+                )?;
+                let name = self
+                    .required_text(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")
+                    .map_err(|err| self.fail(err))?;
+                let parsed_keywords = parse_automod_keywords(keywords)
+                    .ok_or_else(|| self.fail(StepError::InvalidAutoModKeywords))?;
+                let custom_message = self
+                    .optional_text(
+                        Some(custom_message),
+                        MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
+                        "AutoMod explanation",
+                    )
+                    .map_err(|err| self.fail(err))?;
+                let alert_channel_id = alert_channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|raw| self.id_or_template(raw))
+                    .transpose()?;
+                let reason = self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?;
+                Step::CreateAutoModRule {
+                    name,
+                    keywords: parsed_keywords,
+                    custom_message,
+                    alert_channel_id,
+                    reason,
+                }
+            }
             Statement::DeleteMessage {} => {
                 self.require(
-                    matches!(trigger, TriggerKind::Message | TriggerKind::MessageEdit),
+                    matches!(
+                        trigger,
+                        TriggerKind::Message
+                            | TriggerKind::MessageEdit
+                            | TriggerKind::SubflowStandalone
+                    ),
                     "delete message",
                 )?;
                 Step::DeleteMessage
+            }
+            Statement::DeleteMessageById {
+                channel_id,
+                message_id,
+                reason,
+            } => Step::DeleteMessageById {
+                channel_id: self.id_or_template(channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+                reason: self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?,
+            },
+            Statement::EditMessage {
+                channel_id,
+                message_id,
+                content,
+                embeds,
+                components,
+            } => Step::EditMessage {
+                channel_id: self.id_or_template(channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+                message: self.check_message(content, embeds, components, None, &[], false)?,
+            },
+            Statement::ClearReactions {
+                channel_id,
+                message_id,
+                emoji,
+            } => {
+                let emoji = emoji
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(parse_emoji)
+                    .transpose()
+                    .map_err(|err| self.fail(err))?;
+                Step::ClearReactions {
+                    channel_id: self.id_or_template(channel_id)?,
+                    message_id: self.id_or_template(message_id)?,
+                    emoji,
+                }
+            }
+            Statement::EndPoll {
+                channel_id,
+                message_id,
+            } => Step::EndPoll {
+                channel_id: self.id_or_template(channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+            },
+            Statement::CreateInvite {
+                channel_id,
+                max_age_seconds,
+                max_uses,
+                temporary,
+                reason,
+            } => {
+                if *max_age_seconds > MAX_INVITE_AGE_SECONDS {
+                    return Err(self.fail(StepError::InvalidInviteAge));
+                }
+                if *max_uses > MAX_INVITE_USES {
+                    return Err(self.fail(StepError::InvalidInviteUses));
+                }
+                Step::CreateInvite {
+                    channel_id: self.id_or_template(channel_id)?,
+                    max_age_seconds: *max_age_seconds,
+                    max_uses: *max_uses,
+                    temporary: *temporary,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteInvite { code, reason } => {
+                let trimmed = code.trim();
+                if trimmed.is_empty()
+                    || trimmed.chars().count() > MAX_INVITE_CODE_LEN
+                    || (!trimmed.contains(['{', '}']) && trimmed.chars().any(char::is_whitespace))
+                {
+                    return Err(self.fail(StepError::InvalidInviteCode));
+                }
+                self.note_template(trimmed);
+                Step::DeleteInvite {
+                    code: trimmed.to_owned(),
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateScheduledEvent {
+                name,
+                description,
+                starts_in_minutes,
+                duration_minutes,
+                location,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "create scheduled event",
+                )?;
+                if *starts_in_minutes == 0
+                    || *starts_in_minutes > MAX_EVENT_OFFSET_MINUTES
+                    || *duration_minutes == 0
+                    || *duration_minutes > MAX_EVENT_OFFSET_MINUTES
+                {
+                    return Err(self.fail(StepError::InvalidEventTiming));
+                }
+                Step::CreateScheduledEvent {
+                    name: self
+                        .required_text(name, MAX_EVENT_NAME_LEN, "scheduled event name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .optional_text(
+                            Some(description),
+                            MAX_EVENT_DESCRIPTION_LEN,
+                            "scheduled event description",
+                        )
+                        .map_err(|err| self.fail(err))?,
+                    starts_in_minutes: *starts_in_minutes,
+                    duration_minutes: *duration_minutes,
+                    location: self
+                        .required_text(location, MAX_EVENT_LOCATION_LEN, "scheduled event location")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteScheduledEvent { event_id, reason } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "delete scheduled event",
+                )?;
+                Step::DeleteScheduledEvent {
+                    event_id: self.id_or_template(event_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
             }
             Statement::DirectMessage { member_id, content } => Step::DirectMessage {
                 member_id: self
@@ -1716,8 +2422,26 @@ impl Checker<'_> {
                 self.can_show_modal = false;
                 Step::Wait(*seconds)
             }
+            Statement::CallSubflow { name } => self.call_subflow(name, nesting)?,
             Statement::Stop {} => Step::Stop,
         })
+    }
+
+    fn call_subflow(&mut self, name: &str, nesting: usize) -> Result<Step, CompileFailure> {
+        let Some(&(sub_idx, subflow)) = self.subflows.get(name) else {
+            return Err(self.fail(StepError::UnknownSubflow(name.to_owned())));
+        };
+        if self.subflow_stack.contains(&sub_idx) {
+            return Err(self.fail(StepError::SubflowCycle(subflow.name.clone())));
+        }
+        let call_depth = self.subflow_stack.len() - usize::from(self.subflow.is_some());
+        if call_depth >= MAX_SUBFLOW_DEPTH {
+            return Err(self.fail(StepError::SubflowTooDeep));
+        }
+        self.subflow_stack.push(sub_idx);
+        let result = self.block(&subflow.actions, nesting);
+        self.subflow_stack.pop();
+        Ok(Step::Subflow(result?))
     }
 
     fn reply_step(
@@ -1872,18 +2596,7 @@ impl Checker<'_> {
         action: &'static str,
         role_id: &str,
     ) -> Result<String, CompileFailure> {
-        if matches!(
-            self.trigger,
-            TriggerKind::MemberLeave
-                | TriggerKind::MemberUnban
-                | TriggerKind::MessageDelete
-                | TriggerKind::Schedule
-        ) {
-            return Err(self.fail(StepError::NotAvailable {
-                action,
-                trigger: self.trigger.name(),
-            }));
-        }
+        self.require(self.trigger.has_member(), action)?;
         self.id_or_template(role_id)
     }
 
@@ -1943,11 +2656,12 @@ impl Checker<'_> {
         statements: &[Statement],
         nesting: usize,
     ) -> Result<Vec<Step>, CompileFailure> {
-        if let Some(current) = self.step_refs.last_mut() {
+        let record = self.recording_steps();
+        if record && let Some(current) = self.step_refs.last_mut() {
             current.branch = Some(branch);
         }
         let steps = self.block(statements, nesting + 1)?;
-        if let Some(current) = self.step_refs.last_mut() {
+        if record && let Some(current) = self.step_refs.last_mut() {
             current.branch = None;
         }
         Ok(steps)
@@ -1986,20 +2700,27 @@ impl Checker<'_> {
             Expr::Option { name } => {
                 if !matches!(
                     self.trigger,
-                    TriggerKind::Slash | TriggerKind::SlashSubcommand
+                    TriggerKind::Slash
+                        | TriggerKind::SlashSubcommand
+                        | TriggerKind::SubflowStandalone
                 ) {
                     return Err(StepError::NotAvailable {
                         action: "option",
                         trigger: self.trigger.name(),
                     });
                 }
-                if !self.options.iter().any(|option| &option.name == name) {
+                if !matches!(self.trigger, TriggerKind::SubflowStandalone)
+                    && !self.options.iter().any(|option| &option.name == name)
+                {
                     return Err(StepError::UnknownOption(name.clone()));
                 }
                 Calc::Option(name.clone())
             }
             Expr::Selected {} => {
-                if !matches!(self.trigger, TriggerKind::SelectMenu) {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::SelectMenu | TriggerKind::SubflowStandalone
+                ) {
                     return Err(StepError::NotAvailable {
                         action: "selected value",
                         trigger: self.trigger.name(),
@@ -2008,7 +2729,10 @@ impl Checker<'_> {
                 Calc::Selected
             }
             Expr::ModalField { id } => {
-                if !matches!(self.trigger, TriggerKind::ModalSubmit) {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::ModalSubmit | TriggerKind::SubflowStandalone
+                ) {
                     return Err(StepError::NotAvailable {
                         action: "modal field",
                         trigger: self.trigger.name(),
@@ -2022,7 +2746,9 @@ impl Checker<'_> {
             Expr::Target { field } => {
                 if !matches!(
                     self.trigger,
-                    TriggerKind::UserCommand | TriggerKind::MessageCommand
+                    TriggerKind::UserCommand
+                        | TriggerKind::MessageCommand
+                        | TriggerKind::SubflowStandalone
                 ) {
                     return Err(StepError::NotAvailable {
                         action: "target",
@@ -3023,6 +3749,24 @@ fn check_select_value(value: &str) -> Result<String, StepError> {
     Ok(value.to_owned())
 }
 
+fn parse_automod_keywords(raw: &str) -> Option<Vec<String>> {
+    let keywords: Vec<String> = raw
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if keywords.is_empty()
+        || keywords.len() > MAX_AUTOMOD_KEYWORDS
+        || keywords
+            .iter()
+            .any(|item| item.chars().count() > MAX_AUTOMOD_KEYWORD_LEN)
+    {
+        return None;
+    }
+    Some(keywords)
+}
+
 fn parse_color(value: &str) -> Result<Option<u32>, StepError> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -3245,6 +3989,7 @@ mod tests {
                     }],
                 },
             ],
+            ..Program::default()
         };
         let compiled = program.compile().expect("valid program");
         assert_eq!(compiled.commands().len(), 1);
@@ -3262,6 +4007,7 @@ mod tests {
     fn rejects_invalid_and_duplicate_names() {
         let program = Program {
             handlers: vec![slash("Hello", vec![reply("hi")])],
+            ..Program::default()
         };
         assert_eq!(
             program.compile(),
@@ -3273,6 +4019,7 @@ mod tests {
 
         let program = Program {
             handlers: vec![slash("hi", vec![reply("a")]), slash("hi", vec![reply("b")])],
+            ..Program::default()
         };
         assert_eq!(
             program.compile(),
@@ -3415,6 +4162,7 @@ mod tests {
         }
         let program = Program {
             handlers: vec![slash("deep", vec![statement])],
+            ..Program::default()
         };
         assert!(matches!(
             program.compile(),
@@ -3450,6 +4198,7 @@ mod tests {
                 },
                 actions: vec![reply("{option.a}")],
             }],
+            ..Program::default()
         };
         assert_eq!(
             program.compile(),
@@ -3579,6 +4328,7 @@ mod tests {
             *nested_expr.location,
             ErrorLocation {
                 handler: 1,
+                subflow: None,
                 option: None,
                 steps: vec![
                     StepRef {
@@ -3625,6 +4375,7 @@ mod tests {
             *embed_part.location,
             ErrorLocation {
                 handler: 0,
+                subflow: None,
                 option: None,
                 steps: vec![StepRef {
                     index: 0,
@@ -3653,6 +4404,7 @@ mod tests {
             *select_opt.location,
             ErrorLocation {
                 handler: 0,
+                subflow: None,
                 option: None,
                 steps: vec![StepRef {
                     index: 0,
@@ -3719,6 +4471,7 @@ mod tests {
                     }],
                 },
             ],
+            ..Program::default()
         };
 
         let compiled = program.compile().expect("new event triggers compile");
@@ -3749,6 +4502,7 @@ mod tests {
                 },
                 actions: vec![reply("hi")],
             }],
+            ..Program::default()
         };
         assert_eq!(
             bad_emoji.compile(),
@@ -3766,6 +4520,7 @@ mod tests {
                 },
                 actions: vec![reply("hi")],
             }],
+            ..Program::default()
         };
         assert_eq!(
             bad_message_id.compile(),
@@ -3783,6 +4538,7 @@ mod tests {
                 },
                 actions: vec![Statement::Stop {}],
             }],
+            ..Program::default()
         };
         assert_eq!(
             bad_schedule.compile(),
@@ -3802,6 +4558,7 @@ mod tests {
                     role_id: "123456789012345678".to_owned(),
                 }],
             }],
+            ..Program::default()
         };
         assert!(matches!(
             leave_role.compile(),
@@ -3831,6 +4588,7 @@ mod tests {
                     else_branch: Vec::new(),
                 }],
             }],
+            ..Program::default()
         };
         assert!(matches!(
             remove_has_role.compile(),
@@ -3858,6 +4616,7 @@ mod tests {
                     value: Expr::Number { value: 1 },
                 }],
             }],
+            ..Program::default()
         };
         assert!(matches!(
             schedule_saved_var.compile(),
@@ -3993,6 +4752,7 @@ mod tests {
                     }],
                 },
             ],
+            ..Program::default()
         };
 
         let compiled = program.compile().expect("new features compile");
@@ -4023,6 +4783,7 @@ mod tests {
                     },
                 ],
             )],
+            ..Program::default()
         };
         assert!(matches!(
             modal_after_reply.compile(),
@@ -4032,6 +4793,332 @@ mod tests {
                     ..
                 },
                 ..
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_reusable_subflows() {
+        let valid = program(
+            r#"{
+                "subflows":[
+                    {"name":"audit_log","actions":[
+                        {"type":"send_message","channel_id":"123456789012345678","content":"Action by {user}: {var:reason}"}
+                    ]},
+                    {"name":"warn_member","actions":[
+                        {"type":"set_variable","scope":"local","name":"reason","value":{"type":"text","value":"warned"}},
+                        {"type":"call_subflow","name":"audit_log"}
+                    ]}
+                ],
+                "handlers":[
+                    {"trigger":{"type":"slash_command","name":"warn","description":"Warn"},"actions":[
+                        {"type":"call_subflow","name":"warn_member"},
+                        {"type":"reply","content":"Done"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(valid.is_ok());
+
+        let cycle = program(
+            r#"{
+                "subflows":[
+                    {"name":"a","actions":[{"type":"call_subflow","name":"b"}]},
+                    {"name":"b","actions":[{"type":"call_subflow","name":"a"}]}
+                ],
+                "handlers":[]
+            }"#,
+        );
+        assert!(matches!(
+            cycle,
+            Err(CompileError::Subflow {
+                subflow: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::SubflowCycle(_),
+                    ..
+                },
+            })
+        ));
+
+        let unknown = program(
+            r#"{
+                "subflows":[],
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[{"type":"call_subflow","name":"missing"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            unknown,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::UnknownSubflow(_),
+                    ..
+                },
+            })
+        ));
+
+        let incompatible = program(
+            r#"{
+                "subflows":[
+                    {"name":"say_hi","actions":[{"type":"reply","content":"hi"}]}
+                ],
+                "handlers":[
+                    {"trigger":{"type":"schedule","interval":5,"unit":"minutes"},"actions":[{"type":"call_subflow","name":"say_hi"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            incompatible,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "reply",
+                        ..
+                    },
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_channel_triggers_and_actions() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"channel_create"},
+                        "actions":[
+                            {"type":"create_channel","name":"ticket-{user.name}","kind":"text","category_id":"123456789012345678","topic":"Support for {user}","slowmode_seconds":10},
+                            {"type":"set_channel_permission","channel_id":"{created.channel.id}","target_kind":"role","target_id":"123456789012345678","preset":"deny_view"},
+                            {"type":"send_message","channel_id":"{created.channel.id}","content":"Created {created.channel} from {channel.name}"},
+                            {"type":"update_thread","thread_id":"123456789012345678","archived":true,"locked":true},
+                            {"type":"delete_channel","channel_id":"{created.channel.id}","reason":"cleanup"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"channel_delete"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Deleted #{channel.name}"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(valid.is_ok(), "unexpected error: {valid:?}");
+
+        let scheduled_create = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"schedule","interval":5,"unit":"minutes"},"actions":[
+                        {"type":"create_channel","name":"scheduled","kind":"text"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            scheduled_create,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "create channel",
+                        ..
+                    },
+                    ..
+                },
+            })
+        ));
+
+        let bad_slowmode = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"channel_create"},"actions":[
+                        {"type":"create_channel","name":"slow","kind":"text","slowmode_seconds":21601}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            bad_slowmode,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidSlowmode,
+                    ..
+                },
+            })
+        ));
+
+        let empty_thread_update = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"channel_create"},"actions":[
+                        {"type":"update_thread","thread_id":"123456789012345678"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            empty_thread_update,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::EmptyThreadUpdate,
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_moderation_roles_and_automod() {
+        let valid = program(
+            r##"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"role_create"},
+                        "actions":[
+                            {"type":"create_role","name":"VIP-{role.name}","color":"#3b82f6","hoist":true,"mentionable":true,"reason":"vip tier"},
+                            {"type":"set_member_role","action":"add","member_id":"123456789012345678","role_id":"{created.role.id}"},
+                            {"type":"set_nickname","member_id":"123456789012345678","nickname":"VIP Ada"},
+                            {"type":"moderate_voice","member_id":"123456789012345678","action":"move","channel_id":"222222222222222222"},
+                            {"type":"remove_timeout","member_id":"123456789012345678"},
+                            {"type":"unban","user_id":"123456789012345678"},
+                            {"type":"create_automod_rule","name":"Block scam links","keywords":"free nitro, gift link","custom_message":"Not allowed","alert_channel_id":"333333333333333333"},
+                            {"type":"delete_role","role_id":"{created.role.id}"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"role_delete"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Role {role.id} deleted"}
+                        ]
+                    }
+                ]
+            }"##,
+        );
+        assert!(valid.is_ok(), "unexpected error: {valid:?}");
+
+        let missing_move_channel = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[
+                        {"type":"moderate_voice","member_id":"{user.id}","action":"move"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            missing_move_channel,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::MissingVoiceChannel,
+                    ..
+                },
+            })
+        ));
+
+        let empty_keywords = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"role_create"},"actions":[
+                        {"type":"create_automod_rule","name":"Empty","keywords":" , "}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            empty_keywords,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidAutoModKeywords,
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_invites_events_polls_and_messages() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"invite_delete"},
+                        "actions":[
+                            {"type":"create_invite","channel_id":"123456789012345678","max_age_seconds":3600,"max_uses":5,"temporary":true},
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Invite {created.invite.url} replacing {invite.code}"},
+                            {"type":"delete_invite","code":"{created.invite.code}","reason":"expired"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"poll_vote_remove"},
+                        "actions":[
+                            {"type":"clear_reactions","channel_id":"{channel.id}","message_id":"{message.id}","emoji":"👍"},
+                            {"type":"edit_message","channel_id":"{channel.id}","message_id":"{message.id}","content":"Updated"},
+                            {"type":"end_poll","channel_id":"{channel.id}","message_id":"{message.id}"},
+                            {"type":"delete_message_by_id","channel_id":"{channel.id}","message_id":"{message.id}"},
+                            {"type":"create_scheduled_event","name":"Community Q&A","description":"AMA","starts_in_minutes":60,"duration_minutes":90,"location":"Discord Stage"},
+                            {"type":"delete_scheduled_event","event_id":"{created.event.id}"}
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid Lot 3 program");
+
+        assert_eq!(
+            valid.gateway_needs(),
+            GatewayNeeds {
+                invites: true,
+                polls: true,
+                ..GatewayNeeds::default()
+            }
+        );
+
+        let bad_age = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"invite_delete"},"actions":[
+                        {"type":"create_invite","channel_id":"123456789012345678","max_age_seconds":700000,"max_uses":0}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            bad_age,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidInviteAge,
+                    ..
+                },
+            })
+        ));
+
+        let bad_timing = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"poll_vote_remove"},"actions":[
+                        {"type":"create_scheduled_event","name":"Party","starts_in_minutes":0,"duration_minutes":30,"location":"Stage"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            bad_timing,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidEventTiming,
+                    ..
+                },
             })
         ));
     }

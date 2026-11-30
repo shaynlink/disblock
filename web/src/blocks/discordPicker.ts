@@ -16,10 +16,12 @@ export function getDiscordPickerResources(): BotResources | null {
 const QUICK_TEMPLATES: Record<DiscordResourceKind, Array<{ label: string; value: string }>> = {
   channel: [
     { label: "Current channel", value: "{channel.id}" },
+    { label: "Last created channel", value: "{created.channel.id}" },
     { label: "Option: channel", value: "{option.channel}" },
     { label: "Selected channel", value: "{selected}" },
   ],
   role: [
+    { label: "Last created role", value: "{created.role.id}" },
     { label: "Option: role", value: "{option.role}" },
     { label: "Selected role", value: "{selected}" },
   ],

@@ -15,7 +15,7 @@ const VARIABLE_COLOUR = "#a855f7";
 const FLOW_COLOUR = "#64748b";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {message.id}, {server.id}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
+  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -216,12 +216,75 @@ const definitions = [
     tooltip: "Runs when a new thread or forum post is created. Use {thread.name} and {channel}.",
   },
   {
+    type: "channel_create",
+    message0: "when a channel is created",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs when a server channel is created. Use {channel}, {channel.id}, and {channel.name}.",
+  },
+  {
+    type: "channel_delete",
+    message0: "when a channel is deleted",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when a server channel is deleted. Use {channel.name} and {channel.id}.",
+  },
+  {
+    type: "role_create",
+    message0: "when a role is created",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when a server role is created. Use {role}, {role.id}, and {role.name}.",
+  },
+  {
+    type: "role_delete",
+    message0: "when a role is deleted",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when a server role is deleted. Use {role.id}.",
+  },
+  {
     type: "invite_create",
     message0: "when an invite is created",
     message1: "do %1",
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip: "Runs when an invite link is created. Use {invite.code}, {user}, and {channel}.",
+  },
+  {
+    type: "invite_delete",
+    message0: "when an invite is deleted",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when an invite link expires or is revoked. Use {invite.code} and {channel}.",
+  },
+  {
+    type: "guild_scheduled_event",
+    message0: "when a scheduled event is %1",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "KIND",
+        options: [
+          ["created", "create"],
+          ["updated", "update"],
+          ["deleted", "delete"],
+          ["joined by a member", "user_add"],
+          ["left by a member", "user_remove"],
+        ],
+      },
+    ],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs for Discord server scheduled-event changes. Use {event.id}, {event.name}, and {event.description}; subscriber events also provide {user}.",
   },
   {
     type: "automod_execution",
@@ -240,6 +303,14 @@ const definitions = [
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip: "Runs when a member votes on a poll. Use {user}, {poll.answer_id}, {message.id}.",
+  },
+  {
+    type: "poll_vote_remove",
+    message0: "when someone unvotes a poll",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when a member removes a poll vote. Use {user}, {poll.answer_id}, {message.id}.",
   },
   {
     type: "voice_state_update",
@@ -485,6 +556,167 @@ const definitions = [
     tooltip: "Pins a message in a channel. Needs Manage Messages.",
   },
   {
+    type: "edit_message",
+    message0: "edit message %1 in channel %2 with text %3",
+    args0: [
+      { type: "field_input", name: "MESSAGE_ID", text: "{message.id}" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "CONTENT", text: "Updated message" },
+    ],
+    message1: "embeds %1",
+    args1: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
+    message2: "buttons / menus %1",
+    args2: [{ type: "input_statement", name: "COMPONENTS", check: "component" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: `Edits one of the bot's existing messages by ID. ${PLACEHOLDERS}`,
+  },
+  {
+    type: "delete_message_by_id",
+    message0: "delete message %1 in channel %2 reason %3",
+    args0: [
+      { type: "field_input", name: "MESSAGE_ID", text: "{message.id}" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: "Deletes any message by channel ID and message ID.",
+  },
+  {
+    type: "clear_reactions",
+    message0: "clear reactions on message %1 in channel %2 emoji %3",
+    args0: [
+      { type: "field_input", name: "MESSAGE_ID", text: "{message.id}" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "EMOJI", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: "Clears all reactions from a message, or only one emoji if specified.",
+  },
+  {
+    type: "end_poll",
+    message0: "end poll on message %1 in channel %2",
+    args0: [
+      { type: "field_input", name: "MESSAGE_ID", text: "{message.id}" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: "Ends a native Discord poll immediately.",
+  },
+  {
+    type: "create_invite",
+    message0: "create invite for %1 max age (sec) %2 max uses %3 temporary %4 reason %5",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      {
+        type: "field_number",
+        name: "MAX_AGE_SECONDS",
+        value: 86400,
+        min: 0,
+        max: 604800,
+        precision: 1,
+      },
+      { type: "field_number", name: "MAX_USES", value: 0, min: 0, max: 100, precision: 1 },
+      { type: "field_checkbox", name: "TEMPORARY", checked: false },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip:
+      "Creates a channel invite (0 = unlimited). Use {created.invite.url} or {created.invite.code} in later blocks.",
+  },
+  {
+    type: "delete_invite",
+    message0: "delete invite %1 reason %2",
+    args0: [
+      { type: "field_input", name: "CODE", text: "{invite.code}" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip:
+      "Revokes a server invite by its code (supports {invite.code} and {created.invite.code}).",
+  },
+  {
+    type: "create_scheduled_event",
+    message0: "create scheduled event %1 at %2 in %3 min for %4 min",
+    args0: [
+      { type: "field_input", name: "NAME", text: "Community Event" },
+      { type: "field_input", name: "LOCATION", text: "Discord Stage" },
+      {
+        type: "field_number",
+        name: "STARTS_IN_MINUTES",
+        value: 60,
+        min: 1,
+        max: 43200,
+        precision: 1,
+      },
+      {
+        type: "field_number",
+        name: "DURATION_MINUTES",
+        value: 60,
+        min: 1,
+        max: 43200,
+        precision: 1,
+      },
+    ],
+    message1: "description %1 reason %2",
+    args1: [
+      { type: "field_input", name: "DESCRIPTION", text: "" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Creates an external scheduled event. Use {created.event.id} in later blocks.",
+  },
+  {
+    type: "delete_scheduled_event",
+    message0: "delete scheduled event %1 reason %2",
+    args0: [
+      { type: "field_input", name: "EVENT_ID", text: "{event.id}" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Deletes a scheduled event (supports {event.id} and {created.event.id}).",
+  },
+  {
     type: "unpin_message",
     message0: "unpin message %1 in channel %2",
     args0: [
@@ -600,6 +832,138 @@ const definitions = [
     nextStatement: "action",
     colour: THREAD_COLOUR,
     tooltip: "Makes the bot join the thread.",
+  },
+  {
+    type: "create_channel",
+    message0: "create %1 channel named %2 in category %3 topic %4 slowmode %5 sec",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "KIND",
+        options: [
+          ["text", "text"],
+          ["voice", "voice"],
+          ["announcement", "announcement"],
+          ["forum", "forum"],
+          ["category", "category"],
+        ],
+      },
+      { type: "field_input", name: "NAME", text: "ticket-{user.name}" },
+      {
+        type: "field_discord_resource",
+        name: "CATEGORY_ID",
+        text: "",
+        resource: "channel",
+      },
+      { type: "field_input", name: "TOPIC", text: "" },
+      {
+        type: "field_number",
+        name: "SLOWMODE_SECONDS",
+        value: 0,
+        min: 0,
+        max: 21600,
+        precision: 1,
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip:
+      "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks.",
+  },
+  {
+    type: "delete_channel",
+    message0: "delete channel %1 reason %2",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Deletes a channel or thread (supports {created.channel.id}).",
+  },
+  {
+    type: "set_channel_permission",
+    message0: "in channel %1 set %2 %3 permission to %4",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{created.channel.id}",
+        resource: "channel",
+      },
+      {
+        type: "field_dropdown",
+        name: "TARGET_KIND",
+        options: [
+          ["role", "role"],
+          ["member", "member"],
+        ],
+      },
+      {
+        type: "field_discord_resource",
+        name: "TARGET_ID",
+        text: "{user.id}",
+        resource: "role",
+      },
+      {
+        type: "field_dropdown",
+        name: "PRESET",
+        options: [
+          ["allow view & send", "allow_view_send"],
+          ["deny view (hide)", "deny_view"],
+          ["deny send (read-only)", "deny_send"],
+          ["allow voice", "allow_voice"],
+          ["deny voice", "deny_voice"],
+          ["reset override", "reset"],
+        ],
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Applies or resets a permission override for a role or member on a channel.",
+  },
+  {
+    type: "update_thread",
+    message0: "update thread %1 rename to %2 archive %3 lock %4",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "THREAD_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "NAME", text: "" },
+      {
+        type: "field_dropdown",
+        name: "ARCHIVED",
+        options: [
+          ["keep", "keep"],
+          ["archive", "true"],
+          ["unarchive", "false"],
+        ],
+      },
+      {
+        type: "field_dropdown",
+        name: "LOCKED",
+        options: [
+          ["keep", "keep"],
+          ["lock", "true"],
+          ["unlock", "false"],
+        ],
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Updates a thread's name, archived status, or lock state.",
   },
   {
     type: "add_thread_member",
@@ -921,6 +1285,57 @@ const definitions = [
     tooltip: "Pick a role or enter {option.role} / {selected}. The bot's role must be above it.",
   },
   {
+    type: "set_member_role",
+    message0: "%1 role %2 on member %3",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "ACTION",
+        options: [
+          ["give", "add"],
+          ["remove", "remove"],
+        ],
+      },
+      { type: "field_discord_resource", name: "ROLE_ID", text: "", resource: "role" },
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Adds or removes a role for any member ID ({user.id}, {option.member}, {target.id}). Supports {created.role.id}.",
+  },
+  {
+    type: "create_role",
+    message0: "create role %1 color %2 display separately %3 mentionable %4",
+    args0: [
+      { type: "field_input", name: "NAME", text: "New Role" },
+      { type: "field_input", name: "COLOR", text: "" },
+      { type: "field_checkbox", name: "HOIST", checked: false },
+      { type: "field_checkbox", name: "MENTIONABLE", checked: false },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Creates a server role (optional #RRGGBB color). Use {created.role.id} or {created.role} in later blocks.",
+  },
+  {
+    type: "delete_role",
+    message0: "delete role %1",
+    args0: [{ type: "field_discord_resource", name: "ROLE_ID", text: "", resource: "role" }],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip: "Deletes a server role (supports {created.role.id}).",
+  },
+  {
     type: "timeout_member",
     message0: "timeout member %1 for %2 minutes",
     args0: [
@@ -962,6 +1377,91 @@ const definitions = [
     colour: MODERATION_COLOUR,
     tooltip:
       "Bans a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Ban Members.",
+  },
+  {
+    type: "unban_user",
+    message0: "unban user %1",
+    args0: [
+      { type: "field_discord_resource", name: "USER_ID", text: "{user.id}", resource: "member" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: MODERATION_COLOUR,
+    tooltip: "Removes a ban for a user ID on the server. The bot needs Ban Members.",
+  },
+  {
+    type: "remove_timeout",
+    message0: "remove timeout from %1",
+    args0: [
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: MODERATION_COLOUR,
+    tooltip: "Clears a member's communication timeout.",
+  },
+  {
+    type: "set_nickname",
+    message0: "set nickname of %1 to %2",
+    args0: [
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+      { type: "field_input", name: "NICKNAME", text: "" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: MODERATION_COLOUR,
+    tooltip: "Changes a member's nickname (leave blank to reset it).",
+  },
+  {
+    type: "moderate_voice",
+    message0: "voice %1 member %2 move to channel %3",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "ACTION",
+        options: [
+          ["mute", "mute"],
+          ["unmute", "unmute"],
+          ["deafen", "deafen"],
+          ["undeafen", "undeafen"],
+          ["disconnect", "disconnect"],
+          ["move", "move"],
+        ],
+      },
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+      { type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: MODERATION_COLOUR,
+    tooltip:
+      "Server-mutes, deafens, disconnects, or moves a member in voice. Destination channel is required for move.",
+  },
+  {
+    type: "create_automod_rule",
+    message0: "create AutoMod rule %1 blocking keywords %2",
+    args0: [
+      { type: "field_input", name: "NAME", text: "Blocked words" },
+      { type: "field_input", name: "KEYWORDS", text: "spam, scam" },
+    ],
+    message1: "block explanation %1 alert channel %2",
+    args1: [
+      { type: "field_input", name: "CUSTOM_MESSAGE", text: "" },
+      { type: "field_discord_resource", name: "ALERT_CHANNEL_ID", text: "", resource: "channel" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: MODERATION_COLOUR,
+    tooltip:
+      "Creates a keyword-blocking AutoMod rule (comma-separated keywords) with optional alert channel.",
   },
   {
     type: "delete_triggering_message",
@@ -1224,7 +1724,30 @@ const definitions = [
     colour: FLOW_COLOUR,
     tooltip: "Ends this trigger's run here.",
   },
+  {
+    type: "subflow_def",
+    message0: "subflow %1",
+    args0: [{ type: "field_input", name: "NAME", text: "helper" }],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: FLOW_COLOUR,
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Define a reusable sequence of actions you can call from any trigger with 'run subflow'.",
+  },
+  {
+    type: "subflow_call",
+    message0: "run subflow %1",
+    args0: [{ type: "field_input", name: "NAME", text: "helper" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [NAME_EXTENSION],
+    tooltip: "Run a named subflow defined elsewhere in the workspace.",
+  },
 ];
+
+export const blockDefinitions = definitions;
 
 let registered = false;
 
@@ -1283,9 +1806,16 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "reaction_add" },
         { kind: "block", type: "reaction_remove" },
         { kind: "block", type: "thread_create" },
+        { kind: "block", type: "channel_create" },
+        { kind: "block", type: "channel_delete" },
+        { kind: "block", type: "role_create" },
+        { kind: "block", type: "role_delete" },
         { kind: "block", type: "invite_create" },
+        { kind: "block", type: "invite_delete" },
+        { kind: "block", type: "guild_scheduled_event" },
         { kind: "block", type: "automod_execution" },
         { kind: "block", type: "poll_vote_add" },
+        { kind: "block", type: "poll_vote_remove" },
         { kind: "block", type: "voice_state_update" },
         { kind: "block", type: "schedule" },
       ],
@@ -1392,6 +1922,10 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "poll_answer" },
         { kind: "block", type: "message_attachment" },
         { kind: "block", type: "react" },
+        { kind: "block", type: "clear_reactions" },
+        { kind: "block", type: "edit_message" },
+        { kind: "block", type: "delete_message_by_id" },
+        { kind: "block", type: "end_poll" },
         { kind: "block", type: "pin_message" },
         { kind: "block", type: "unpin_message" },
         { kind: "block", type: "publish_message" },
@@ -1463,8 +1997,23 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "create_thread" },
         { kind: "block", type: "create_forum_post" },
         { kind: "block", type: "join_thread" },
+        { kind: "block", type: "create_channel" },
+        { kind: "block", type: "delete_channel" },
+        { kind: "block", type: "set_channel_permission" },
+        { kind: "block", type: "update_thread" },
         { kind: "block", type: "add_thread_member" },
         { kind: "block", type: "remove_thread_member" },
+      ],
+    },
+    {
+      kind: "category",
+      name: "Events & Invites",
+      colour: THREAD_COLOUR,
+      contents: [
+        { kind: "block", type: "create_invite" },
+        { kind: "block", type: "delete_invite" },
+        { kind: "block", type: "create_scheduled_event" },
+        { kind: "block", type: "delete_scheduled_event" },
       ],
     },
     {
@@ -1474,6 +2023,9 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
       contents: [
         { kind: "block", type: "add_role" },
         { kind: "block", type: "remove_role" },
+        { kind: "block", type: "set_member_role" },
+        { kind: "block", type: "create_role" },
+        { kind: "block", type: "delete_role" },
       ],
     },
     {
@@ -1482,8 +2034,13 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
       colour: MODERATION_COLOUR,
       contents: [
         { kind: "block", type: "timeout_member" },
+        { kind: "block", type: "remove_timeout" },
+        { kind: "block", type: "set_nickname" },
+        { kind: "block", type: "moderate_voice" },
         { kind: "block", type: "kick_member" },
         { kind: "block", type: "ban_member" },
+        { kind: "block", type: "unban_user" },
+        { kind: "block", type: "create_automod_rule" },
         { kind: "block", type: "delete_triggering_message" },
         { kind: "block", type: "bulk_delete_messages" },
         { kind: "block", type: "direct_message_member" },
@@ -1496,6 +2053,8 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
       contents: [
         { kind: "block", type: "flow_wait" },
         { kind: "block", type: "flow_stop" },
+        { kind: "block", type: "subflow_def" },
+        { kind: "block", type: "subflow_call" },
       ],
     },
   ],
