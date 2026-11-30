@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useBlocker, useSearchParams } from "react-router";
 import { ApiError, api } from "../api.ts";
+import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import {
   createDarkTheme,
   createTheme,
@@ -553,6 +554,51 @@ export function Editor({
       saveWarningBlock.current = null;
     };
   }, [bot.id, clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings]);
+
+  useEffect(() => {
+    const editor = workspace.current;
+    const rawSim = searchParams.get("simulate");
+    const rawTrigger = searchParams.get("replayTrigger");
+    if (!editor || (rawSim === null && rawTrigger === null)) {
+      return;
+    }
+
+    try {
+      const { program: generated, map: generatedMap } = generateProgramWithMap(editor);
+      if (generated.handlers.length > 0) {
+        let matchedIdx: number | null = null;
+        if (rawTrigger) {
+          matchedIdx = findHandlerIndexByTriggerLabel(generated, rawTrigger);
+        }
+        if (matchedIdx === null && rawSim !== null) {
+          const parsed = Number.parseInt(rawSim, 10);
+          if (Number.isFinite(parsed) && parsed >= 0 && parsed < generated.handlers.length) {
+            matchedIdx = parsed;
+          }
+        }
+        const handlerIndex = matchedIdx ?? 0;
+        setSimulatorFocus((prev) => ({ handlerIndex, key: (prev?.key ?? 0) + 1 }));
+        setRightPaneOpen(true);
+        setRightPaneTab("simulate");
+        setMobilePane("inspector");
+        const blockId = generatedMap.handlers[handlerIndex]?.triggerBlockId;
+        if (blockId) {
+          const targetBlock = editor.getBlockById(blockId);
+          if (targetBlock instanceof Blockly.BlockSvg) {
+            Blockly.common.setSelected(targetBlock);
+          }
+          editor.centerOnBlock(blockId);
+        }
+      }
+    } catch {
+      // Invalid workspace stays on normal validation path.
+    }
+
+    const next = new URLSearchParams(searchParams);
+    next.delete("simulate");
+    next.delete("replayTrigger");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const refreshResources = useCallback(async () => {
     setRefreshingResources(true);

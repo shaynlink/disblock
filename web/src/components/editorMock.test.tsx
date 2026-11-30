@@ -4,6 +4,7 @@ import { registerBlocks, starterWorkspace } from "../blocks/blocks.ts";
 import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
 import type { Bot, BotDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
+import { ActivityList } from "./ActivityList.tsx";
 import { BlockSearchDialog } from "./BlockSearchDialog.tsx";
 import { DiscordPreview } from "./DiscordPreview.tsx";
 import { EditorRightPane } from "./EditorRightPane.tsx";
@@ -331,5 +332,25 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(embedBuilderHtml).toContain("Visual Embed &amp; Rich Message Studio");
     expect(embedBuilderHtml).toContain("Insert block stack");
+
+    const activityHtml = renderToStaticMarkup(
+      <ActivityList
+        entries={[
+          {
+            id: 42,
+            trigger: "/panel",
+            success: false,
+            error: "Missing Permissions (HTTP 403)",
+            duration_ms: 91,
+            created_at: "2026-11-30T15:00:00Z",
+          },
+        ]}
+        program={interactiveProgram}
+        onReplay={() => {}}
+      />,
+    );
+    expect(activityHtml).toContain("Run #42");
+    expect(activityHtml).toContain("Missing Permissions (HTTP 403)");
+    expect(activityHtml).toContain("Replay");
   });
 });

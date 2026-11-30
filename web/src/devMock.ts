@@ -180,6 +180,47 @@ export function createDevMockHandler(): DevMockHandler {
 
   const executions: ExecutionEntry[] = [
     {
+      id: 6,
+      trigger: "/ticket",
+      success: true,
+      error: null,
+      duration_ms: 42,
+      created_at: new Date("2026-11-30T15:58:00Z").toISOString(),
+    },
+    {
+      id: 5,
+      trigger: "audit log entry created",
+      success: false,
+      error:
+        "Missing Permissions (HTTP 403): bot needs Manage Webhooks in #mod-logs to execute relay webhook 123456789012345688.",
+      duration_ms: 118,
+      created_at: new Date("2026-11-30T15:46:12Z").toISOString(),
+    },
+    {
+      id: 4,
+      trigger: "member join",
+      success: true,
+      error: null,
+      duration_ms: 19,
+      created_at: new Date("2026-11-30T15:10:04Z").toISOString(),
+    },
+    {
+      id: 3,
+      trigger: "/ticket",
+      success: false,
+      error: "Channel category 999888777666555444 was not found on this server.",
+      duration_ms: 85,
+      created_at: new Date("2026-11-30T14:22:30Z").toISOString(),
+    },
+    {
+      id: 2,
+      trigger: "/hello",
+      success: true,
+      error: null,
+      duration_ms: 11,
+      created_at: new Date("2026-11-30T12:40:00Z").toISOString(),
+    },
+    {
       id: 1,
       trigger: "/hello",
       success: true,
