@@ -1,0 +1,704 @@
+import type {
+  ComponentRow,
+  Embed,
+  Expr,
+  ModalInputSpec,
+  PollSpec,
+  Program,
+  Scope,
+  Statement,
+} from "../types.ts";
+import type { ProgramMap, StatementNode } from "./generate.ts";
+import { type PreviewMessage, triggerLabel } from "./preview.ts";
+
+const MAX_SIMULATED_EFFECTS = 50;
+const MAX_SUBFLOW_DEPTH = 8;
+
+export type SimValue = string | number | boolean;
+
+export interface SimulationInput {
+  userName: string;
+  userId: string;
+  channelId: string;
+  channelName: string;
+  roleIds: string[];
+  options: Record<string, string>;
+  variables: Record<string, SimValue>;
+  selected?: string;
+}
+
+export interface SimulatedAction {
+  type: string;
+  summary: string;
+}
+
+export interface SimulatedVariableWrite {
+  scope: Scope;
+  name: string;
+  value: SimValue;
+}
+
+export interface SimulatedTraceStep {
+  blockId?: string;
+  stepType: string;
+  outcome: "ran" | "branch_then" | "branch_else" | "subflow" | "stopped" | "error";
+  detail: string;
+}
+
+export interface SimulationResult {
+  trigger: string;
+  messages: PreviewMessage[];
+  actions: SimulatedAction[];
+  variableWrites: SimulatedVariableWrite[];
+  trace: SimulatedTraceStep[];
+  error: string | null;
+}
+
+interface SimState {
+  roles: Set<string>;
+  locals: Map<string, SimValue>;
+  memberVars: Map<string, SimValue>;
+  serverVars: Map<string, SimValue>;
+  writes: Map<string, SimulatedVariableWrite>;
+  createdChannelId?: string;
+  createdChannelName?: string;
+  createdRoleId?: string;
+  createdRoleName?: string;
+  createdInviteCode?: string;
+  createdEventId?: string;
+  subflowDepth: number;
+  stopped: boolean;
+}
+
+function asNumber(value: SimValue | undefined): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value === "boolean") {
+    return value ? 1 : 0;
+  }
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function isTruthy(value: SimValue | undefined): boolean {
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return value !== 0 && !Number.isNaN(value);
+  }
+  if (typeof value === "string") {
+    return value.trim().length > 0 && value !== "false" && value !== "0";
+  }
+  return false;
+}
+
+function getVar(state: SimState, scope: Scope, name: string): SimValue | undefined {
+  if (scope === "local") return state.locals.get(name);
+  if (scope === "member") return state.memberVars.get(name);
+  return state.serverVars.get(name);
+}
+
+function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
+  if (scope === "local") {
+    state.locals.set(name, value);
+  } else if (scope === "member") {
+    state.memberVars.set(name, value);
+  } else {
+    state.serverVars.set(name, value);
+  }
+  if (scope !== "local") {
+    state.writes.set(`${scope}:${name}`, { scope, name, value });
+  }
+}
+
+function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue {
+  switch (expr.type) {
+    case "text":
+      return renderSimText(expr.value, input, state);
+    case "number":
+      return expr.value;
+    case "boolean":
+      return expr.value;
+    case "variable":
+      return getVar(state, expr.scope, expr.name) ?? "";
+    case "option":
+      return input.options[expr.name] ?? "";
+    case "selected":
+      return input.selected ?? "First option";
+    case "modal_field":
+      return input.options[`modal.${expr.id}`] ?? "Submitted text";
+    case "target":
+      switch (expr.field) {
+        case "id":
+          return "987654321098765432";
+        case "mention":
+          return "@TargetUser";
+        case "name":
+          return "TargetUser";
+        case "content":
+          return "Target message";
+        case "author_id":
+          return "987654321098765432";
+        case "author_mention":
+          return "@TargetUser";
+      }
+    case "random": {
+      const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
+      const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));
+      if (max <= min) {
+        return min;
+      }
+      return Math.floor((min + max) / 2);
+    }
+    case "math": {
+      const left = asNumber(evalExpr(expr.left, input, state));
+      const right = asNumber(evalExpr(expr.right, input, state));
+      switch (expr.op) {
+        case "add":
+          return left + right;
+        case "subtract":
+          return left - right;
+        case "multiply":
+          return left * right;
+        case "divide":
+          return right === 0 ? 0 : left / right;
+        case "modulo":
+          return right === 0 ? 0 : left % right;
+      }
+    }
+    case "compare": {
+      const left = evalExpr(expr.left, input, state);
+      const right = evalExpr(expr.right, input, state);
+      const bothNum =
+        typeof left === "number" ||
+        typeof right === "number" ||
+        (!Number.isNaN(Number(left)) &&
+          !Number.isNaN(Number(right)) &&
+          String(left).trim() !== "" &&
+          String(right).trim() !== "");
+      if (bothNum && expr.op !== "equal" && expr.op !== "not_equal") {
+        const a = asNumber(left);
+        const b = asNumber(right);
+        switch (expr.op) {
+          case "less":
+            return a < b;
+          case "less_or_equal":
+            return a <= b;
+          case "greater":
+            return a > b;
+          case "greater_or_equal":
+            return a >= b;
+        }
+      }
+      if (expr.op === "equal") {
+        return String(left) === String(right);
+      }
+      if (expr.op === "not_equal") {
+        return String(left) !== String(right);
+      }
+      return String(left) < String(right);
+    }
+    case "and":
+      return (
+        isTruthy(evalExpr(expr.left, input, state)) && isTruthy(evalExpr(expr.right, input, state))
+      );
+    case "or":
+      return (
+        isTruthy(evalExpr(expr.left, input, state)) || isTruthy(evalExpr(expr.right, input, state))
+      );
+    case "not":
+      return !isTruthy(evalExpr(expr.value, input, state));
+    case "has_role":
+      return state.roles.has(expr.role_id.trim());
+  }
+}
+
+export function renderSimText(template: string, input: SimulationInput, state: SimState): string {
+  return template.replace(/\{([^{}]+)\}/g, (full, rawKey: string) => {
+    const key = rawKey.trim();
+    switch (key) {
+      case "user":
+      case "user.mention":
+        return `@${input.userName || "SampleUser"}`;
+      case "user.name":
+        return input.userName || "SampleUser";
+      case "user.id":
+        return input.userId || "123456789012345678";
+      case "channel":
+        return `#${input.channelName || "general"}`;
+      case "channel.id":
+        return input.channelId || "123456789012345679";
+      case "channel.name":
+        return input.channelName || "general";
+      case "created.channel":
+        return state.createdChannelName
+          ? `#${state.createdChannelName}`
+          : state.createdChannelId
+            ? `<#${state.createdChannelId}>`
+            : full;
+      case "created.channel.id":
+        return state.createdChannelId ?? full;
+      case "created.role":
+        return state.createdRoleName
+          ? `@${state.createdRoleName}`
+          : state.createdRoleId
+            ? `<@&${state.createdRoleId}>`
+            : full;
+      case "created.role.id":
+        return state.createdRoleId ?? full;
+      case "created.invite.code":
+        return state.createdInviteCode ?? full;
+      case "created.invite.url":
+        return state.createdInviteCode ? `https://discord.gg/${state.createdInviteCode}` : full;
+      case "created.event.id":
+        return state.createdEventId ?? full;
+      case "selected":
+        return input.selected ?? "First option";
+      case "server.id":
+        return "111222333444555666";
+      case "message.id":
+        return "123456789012345678";
+      case "message.content":
+        return "Sample message text";
+      case "emoji":
+        return "🎉";
+      case "thread.name":
+        return "Discussion";
+      case "invite.code":
+        return "abc123";
+      case "event.id":
+        return "123456789012345683";
+      case "event.name":
+        return "Community Event";
+      case "event.description":
+        return "Live server event";
+      case "role":
+        return "@Moderators";
+      case "role.id":
+        return "123456789012345681";
+      case "role.name":
+        return "Moderators";
+      case "poll.answer_id":
+        return "1";
+      default:
+        if (key.startsWith("option.")) {
+          return input.options[key.slice(7)] ?? "";
+        }
+        if (key.startsWith("modal.")) {
+          return input.options[key] ?? "Submitted text";
+        }
+        if (key.startsWith("var:")) {
+          return String(getVar(state, "local", key.slice(4)) ?? "");
+        }
+        if (key.startsWith("member:")) {
+          return String(getVar(state, "member", key.slice(7)) ?? "");
+        }
+        if (key.startsWith("server:")) {
+          return String(getVar(state, "server", key.slice(7)) ?? "");
+        }
+        return full;
+    }
+  });
+}
+
+function renderEmbeds(
+  embeds: Embed[] | undefined,
+  input: SimulationInput,
+  state: SimState,
+): Embed[] | undefined {
+  if (!embeds || embeds.length === 0) {
+    return undefined;
+  }
+  return embeds.map((embed) => ({
+    ...embed,
+    ...(embed.title ? { title: renderSimText(embed.title, input, state) } : {}),
+    ...(embed.description ? { description: renderSimText(embed.description, input, state) } : {}),
+    ...(embed.author
+      ? { author: { ...embed.author, name: renderSimText(embed.author.name, input, state) } }
+      : {}),
+    ...(embed.footer
+      ? { footer: { ...embed.footer, text: renderSimText(embed.footer.text, input, state) } }
+      : {}),
+    fields: embed.fields.map((field) => ({
+      ...field,
+      name: renderSimText(field.name, input, state),
+      value: renderSimText(field.value, input, state),
+    })),
+  }));
+}
+
+function renderComponents(
+  components: ComponentRow[] | undefined,
+  input: SimulationInput,
+  state: SimState,
+): ComponentRow[] | undefined {
+  if (!components || components.length === 0) {
+    return undefined;
+  }
+  return components.map((row) =>
+    row.type === "buttons"
+      ? {
+          type: "buttons",
+          buttons: row.buttons.map((button) => ({
+            ...button,
+            ...(button.label ? { label: renderSimText(button.label, input, state) } : {}),
+          })),
+        }
+      : row,
+  );
+}
+
+function renderPoll(
+  poll: PollSpec | undefined,
+  input: SimulationInput,
+  state: SimState,
+): PollSpec | undefined {
+  if (!poll) {
+    return undefined;
+  }
+  return {
+    ...poll,
+    question: renderSimText(poll.question, input, state),
+    answers: poll.answers.map((answer) => ({
+      ...answer,
+      text: renderSimText(answer.text, input, state),
+    })),
+  };
+}
+
+function renderModalInputs(
+  inputs: ModalInputSpec[],
+  input: SimulationInput,
+  state: SimState,
+): ModalInputSpec[] {
+  return inputs.map((item) => ({
+    ...item,
+    label: renderSimText(item.label, input, state),
+    ...(item.placeholder ? { placeholder: renderSimText(item.placeholder, input, state) } : {}),
+  }));
+}
+
+/**
+ * Evaluates a compiled handler step-by-step against simulated inputs, returning
+ * both Discord message outputs and non-message API side effects.
+ */
+export function simulateHandler(
+  program: Program,
+  handlerIndex: number,
+  input: SimulationInput,
+  map?: ProgramMap | null,
+): SimulationResult {
+  const handler = program.handlers[handlerIndex];
+  if (!handler) {
+    return {
+      trigger: "Unknown trigger",
+      messages: [],
+      actions: [],
+      variableWrites: [],
+      trace: [],
+      error: "No handler found at the selected index.",
+    };
+  }
+
+  const trigger = triggerLabel(handler.trigger);
+  const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item.actions]));
+  const subflowNodesByName = new Map(
+    (program.subflows ?? []).map((item, idx) => [item.name, map?.subflows?.[idx]?.actions]),
+  );
+  const state: SimState = {
+    roles: new Set(input.roleIds),
+    locals: new Map(),
+    memberVars: new Map(),
+    serverVars: new Map(),
+    writes: new Map(),
+    subflowDepth: 0,
+    stopped: false,
+  };
+  for (const [key, value] of Object.entries(input.variables)) {
+    if (key.startsWith("member:")) {
+      state.memberVars.set(key.slice(7), value);
+    } else if (key.startsWith("server:")) {
+      state.serverVars.set(key.slice(7), value);
+    } else {
+      state.locals.set(key, value);
+    }
+  }
+
+  const messages: PreviewMessage[] = [];
+  const actions: SimulatedAction[] = [];
+  const trace: SimulatedTraceStep[] = [];
+  let effectCount = 0;
+
+  const trackEffect = (): boolean => {
+    effectCount += 1;
+    if (effectCount > MAX_SIMULATED_EFFECTS) {
+      state.stopped = true;
+      return false;
+    }
+    return true;
+  };
+
+  const pushTrace = (
+    blockId: string | undefined,
+    stepType: string,
+    outcome: SimulatedTraceStep["outcome"],
+    detail: string,
+  ) => {
+    trace.push({ ...(blockId ? { blockId } : {}), stepType, outcome, detail });
+  };
+
+  const runStatements = (statements: Statement[], nodes?: StatementNode[]): string | null => {
+    for (let idx = 0; idx < statements.length; idx++) {
+      const stmt = statements[idx]!;
+      const node = nodes?.[idx];
+      const blockId = node?.blockId;
+      if (state.stopped) {
+        return null;
+      }
+      switch (stmt.type) {
+        case "if": {
+          const cond = isTruthy(evalExpr(stmt.condition, input, state));
+          pushTrace(
+            blockId,
+            "if",
+            cond ? "branch_then" : "branch_else",
+            cond ? "Condition true → then branch" : "Condition false → else branch",
+          );
+          const branch = cond ? stmt.then : stmt.else;
+          const branchNodes = cond ? node?.then : node?.else;
+          const branchErr = runStatements(branch, branchNodes);
+          if (branchErr) return branchErr;
+          break;
+        }
+        case "set_variable": {
+          const val = evalExpr(stmt.value, input, state);
+          setVar(state, stmt.scope, stmt.name, val);
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} = ${String(val)}`);
+          break;
+        }
+        case "change_variable": {
+          const current = asNumber(getVar(state, stmt.scope, stmt.name));
+          const delta = asNumber(evalExpr(stmt.by, input, state));
+          const next = current + delta;
+          setVar(state, stmt.scope, stmt.name, next);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `${stmt.scope}:${stmt.name} ${delta >= 0 ? "+" : ""}${delta} → ${next}`,
+          );
+          break;
+        }
+        case "call_subflow": {
+          const target = subflowsByName.get(stmt.name);
+          if (!target) {
+            pushTrace(blockId, stmt.type, "error", `Unknown subflow "${stmt.name}"`);
+            return `Unknown subflow "${stmt.name}".`;
+          }
+          if (state.subflowDepth >= MAX_SUBFLOW_DEPTH) {
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              `Subflow recursion limit (${MAX_SUBFLOW_DEPTH})`,
+            );
+            return `Subflow recursion exceeded ${MAX_SUBFLOW_DEPTH} levels.`;
+          }
+          pushTrace(blockId, stmt.type, "subflow", `Call subflow "${stmt.name}"`);
+          state.subflowDepth += 1;
+          const err = runStatements(target, subflowNodesByName.get(stmt.name));
+          state.subflowDepth -= 1;
+          if (err) return err;
+          break;
+        }
+        case "stop":
+          state.stopped = true;
+          actions.push({ type: "stop", summary: "Stopped handler execution." });
+          pushTrace(blockId, "stop", "stopped", "Stopped handler execution");
+          return null;
+        case "wait":
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
+          pushTrace(blockId, "wait", "ran", `Waited ${stmt.seconds}s`);
+          break;
+        case "reply":
+        case "send_message":
+        case "update_message":
+        case "edit_message": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const kind =
+            stmt.type === "reply"
+              ? "reply"
+              : stmt.type === "send_message"
+                ? "message"
+                : "updated message";
+          const rendered = renderSimText(stmt.content, input, state);
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind,
+            content: rendered,
+            embeds: renderEmbeds(stmt.embeds, input, state),
+            components: renderComponents(stmt.components, input, state),
+            ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
+            ...("attachments" in stmt && stmt.attachments
+              ? {
+                  attachments: stmt.attachments.map((att) => ({
+                    filename: att.filename,
+                    content: renderSimText(att.content, input, state),
+                  })),
+                }
+              : {}),
+            ephemeral: stmt.type === "reply" ? stmt.ephemeral : false,
+          });
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
+          );
+          break;
+        }
+        case "direct_message": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const rendered = renderSimText(stmt.content, input, state);
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "direct message",
+            content: rendered,
+            ephemeral: false,
+          });
+          pushTrace(blockId, stmt.type, "ran", `Sent DM: ${rendered.slice(0, 40)}`);
+          break;
+        }
+        case "show_modal":
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "modal",
+            content: "",
+            modal: {
+              id: stmt.id,
+              title: renderSimText(stmt.title, input, state),
+              inputs: renderModalInputs(stmt.inputs, input, state),
+            },
+            ephemeral: false,
+          });
+          pushTrace(blockId, stmt.type, "ran", `Opened modal "${stmt.id}"`);
+          break;
+        case "create_forum_post":
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "forum post",
+            content: renderSimText(stmt.content, input, state),
+            embeds: [
+              {
+                title: renderSimText(stmt.title, input, state),
+                fields: [],
+                timestamp: false,
+              },
+              ...(renderEmbeds(stmt.embeds, input, state) ?? []),
+            ],
+            ephemeral: false,
+          });
+          pushTrace(blockId, stmt.type, "ran", `Created forum post "${stmt.title}"`);
+          break;
+        case "add_role":
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          state.roles.add(stmt.role_id);
+          actions.push({ type: stmt.type, summary: `Gave role ${stmt.role_id} to user.` });
+          pushTrace(blockId, stmt.type, "ran", `Added role ${stmt.role_id}`);
+          break;
+        case "remove_role":
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          state.roles.delete(stmt.role_id);
+          actions.push({ type: stmt.type, summary: `Removed role ${stmt.role_id} from user.` });
+          pushTrace(blockId, stmt.type, "ran", `Removed role ${stmt.role_id}`);
+          break;
+        case "create_channel": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const renderedName = renderSimText(stmt.name, input, state);
+          state.createdChannelId = "123456789012345680";
+          state.createdChannelName = renderedName;
+          const summary = `Created ${stmt.kind} channel #${renderedName} (${state.createdChannelId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_role": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const renderedName = renderSimText(stmt.name, input, state);
+          state.createdRoleId = "123456789012345682";
+          state.createdRoleName = renderedName;
+          const summary = `Created role @${renderedName} (${state.createdRoleId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_invite": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          state.createdInviteCode = "xyz789";
+          const summary = `Created invite https://discord.gg/${state.createdInviteCode}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_scheduled_event": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          state.createdEventId = "123456789012345683";
+          const summary = `Created scheduled event "${name}" (${state.createdEventId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "set_channel_permission": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const ch = renderSimText(stmt.channel_id, input, state);
+          const tgt = renderSimText(stmt.target_id, input, state);
+          const summary = `Set ${stmt.preset} on channel ${ch} for ${stmt.target_kind} ${tgt}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "set_member_role": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const role = renderSimText(stmt.role_id, input, state);
+          const member = renderSimText(stmt.member_id, input, state);
+          const summary = `${stmt.action === "add" ? "Added" : "Removed"} role ${role} on ${member}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        default: {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Executed ${stmt.type.replace(/_/g, " ")}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+      }
+    }
+    return null;
+  };
+
+  const error = runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  return {
+    trigger,
+    messages,
+    actions,
+    variableWrites: Array.from(state.writes.values()),
+    trace,
+    error,
+  };
+}

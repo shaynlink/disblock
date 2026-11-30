@@ -1,5 +1,5 @@
 import * as Blockly from "blockly";
-import { blockDefinitions, toolbox } from "./blocks.ts";
+import { blockDefinitions, starterWorkspace, toolbox } from "./blocks.ts";
 
 export interface BlockCatalogEntry {
   type: string;
@@ -238,6 +238,10 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
   }
 }
 
+export function isTriggerBlock(type: string): boolean {
+  return categoryByType.get(type)?.category === "Triggers";
+}
+
 export function listWorkspaceBlocks(
   workspace: Blockly.Workspace,
   query = "",
@@ -384,13 +388,13 @@ function focusBlockIfSvg(workspace: Blockly.Workspace, block: Blockly.Block): vo
   }
 }
 
-export function insertCatalogBlock(
+export function insertBlockState(
   workspace: Blockly.Workspace,
-  entry: BlockCatalogEntry,
+  rawState: Blockly.serialization.blocks.State,
   targetBlock?: Blockly.Block | null,
 ): Blockly.Block {
   return runGrouped(() => {
-    const state = structuredClone(entry.toolboxState);
+    const state = structuredClone(rawState);
     const position = viewportInsertPosition(workspace);
     state.x = position.x;
     state.y = position.y;
@@ -407,6 +411,14 @@ export function insertCatalogBlock(
     focusBlockIfSvg(workspace, newBlock);
     return newBlock;
   });
+}
+
+export function insertCatalogBlock(
+  workspace: Blockly.Workspace,
+  entry: BlockCatalogEntry,
+  targetBlock?: Blockly.Block | null,
+): Blockly.Block {
+  return insertBlockState(workspace, entry.toolboxState, targetBlock);
 }
 
 function stripSerializedIds(state: Blockly.serialization.blocks.State): void {
@@ -501,4 +513,39 @@ export function toggleSelectedBlockEnabled(
     );
     return true;
   });
+}
+
+function stripBlockPositionAndId(block: Record<string, unknown>): unknown {
+  const clone: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(block)) {
+    if (key === "id" || key === "x" || key === "y") {
+      continue;
+    }
+    if (Array.isArray(val)) {
+      clone[key] = val.map((item) =>
+        item && typeof item === "object"
+          ? stripBlockPositionAndId(item as Record<string, unknown>)
+          : item,
+      );
+    } else if (val && typeof val === "object") {
+      clone[key] = stripBlockPositionAndId(val as Record<string, unknown>);
+    } else {
+      clone[key] = val;
+    }
+  }
+  return clone;
+}
+
+/** True when the workspace differs from an empty or untouched starter workspace. */
+export function hasCustomWorkspaceBlocks(workspace: Blockly.Workspace): boolean {
+  const topBlocks = workspace.getTopBlocks(false);
+  if (topBlocks.length === 0) {
+    return false;
+  }
+  const current = Blockly.serialization.workspaces.save(workspace) as {
+    blocks?: { blocks?: Array<{ id?: string } & Record<string, unknown>> };
+  };
+  const starter = JSON.stringify(starterWorkspace.blocks.blocks.map(stripBlockPositionAndId));
+  const actual = JSON.stringify((current.blocks?.blocks ?? []).map(stripBlockPositionAndId));
+  return starter !== actual;
 }

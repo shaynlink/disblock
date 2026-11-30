@@ -297,6 +297,34 @@ export default defineConfig({
     sourcemap: "hidden",
     // Blockly alone weighs ~900 kB and is only loaded by the editor page.
     chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-vendor",
+              test: /node_modules\/(?:react|react-dom|react-router)\//,
+              priority: 30,
+            },
+            {
+              name: "sentry",
+              test: /node_modules\/@sentry\//,
+              priority: 25,
+            },
+            {
+              name: "icons",
+              test: /node_modules\/lucide-react\//,
+              priority: 20,
+            },
+            {
+              name: "blockly",
+              test: /node_modules\/blockly\//,
+              priority: 15,
+            },
+          ],
+        },
+      },
+    },
   },
   server: {
     // The Rust API, as Cloudflare routes /api in production.

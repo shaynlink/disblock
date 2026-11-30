@@ -8,9 +8,11 @@ import type {
   Statement,
   Trigger,
 } from "../types.ts";
+import type { ProgramMap, StatementNode } from "./generate.ts";
 
 export interface PreviewMessage {
   handlerIndex: number;
+  blockId?: string;
   trigger: string;
   kind: "reply" | "message" | "updated message" | "direct message" | "modal" | "forum post";
   content: string;
@@ -18,12 +20,12 @@ export interface PreviewMessage {
   components?: ComponentRow[];
   poll?: PollSpec;
   attachments?: AttachmentSpec[];
-  modal?: { title: string; inputs: ModalInputSpec[] };
+  modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
   condition?: "when the condition is met" | "otherwise";
 }
 
-function triggerLabel(trigger: Trigger): string {
+export function triggerLabel(trigger: Trigger): string {
   switch (trigger.type) {
     case "slash_command":
       return `/${trigger.name || "command"}`;
@@ -150,7 +152,7 @@ function asPreviewMessage(
         trigger,
         kind: "modal",
         content: "",
-        modal: { title: statement.title, inputs: statement.inputs },
+        modal: { id: statement.id, title: statement.title, inputs: statement.inputs },
         ephemeral: false,
         condition,
       };
@@ -183,9 +185,13 @@ function collectMessages(
   condition: PreviewMessage["condition"],
   subflowsByName: Map<string, Statement[]>,
   visitedSubflows: Set<string>,
+  nodes?: StatementNode[],
+  subflowNodesByName?: Map<string, StatementNode[] | undefined>,
 ): PreviewMessage[] {
   const messages: PreviewMessage[] = [];
-  for (const statement of statements) {
+  for (let index = 0; index < statements.length; index++) {
+    const statement = statements[index]!;
+    const node = nodes?.[index];
     if (statement.type === "if") {
       messages.push(
         ...collectMessages(
@@ -195,6 +201,8 @@ function collectMessages(
           "when the condition is met",
           subflowsByName,
           visitedSubflows,
+          node?.then,
+          subflowNodesByName,
         ),
         ...collectMessages(
           statement.else,
@@ -203,6 +211,8 @@ function collectMessages(
           "otherwise",
           subflowsByName,
           visitedSubflows,
+          node?.else,
+          subflowNodesByName,
         ),
       );
       continue;
@@ -224,6 +234,8 @@ function collectMessages(
           condition,
           subflowsByName,
           visitedSubflows,
+          subflowNodesByName?.get(statement.name),
+          subflowNodesByName,
         ),
       );
       visitedSubflows.delete(statement.name);
@@ -231,16 +243,19 @@ function collectMessages(
     }
     const message = asPreviewMessage(statement, handlerIndex, trigger, condition);
     if (message) {
-      messages.push(message);
+      messages.push(node?.blockId ? { ...message, blockId: node.blockId } : message);
     }
   }
   return messages;
 }
 
 /** The message-producing parts of a program, in their workspace order. */
-export function getPreviewMessages(program: Program): PreviewMessage[] {
+export function getPreviewMessages(program: Program, map?: ProgramMap | null): PreviewMessage[] {
   const subflowsByName = new Map<string, Statement[]>(
     (program.subflows ?? []).map((subflow) => [subflow.name, subflow.actions]),
+  );
+  const subflowNodesByName = new Map<string, StatementNode[] | undefined>(
+    (program.subflows ?? []).map((subflow, idx) => [subflow.name, map?.subflows?.[idx]?.actions]),
   );
   return program.handlers.flatMap((handler, handlerIndex) =>
     collectMessages(
@@ -250,6 +265,8 @@ export function getPreviewMessages(program: Program): PreviewMessage[] {
       undefined,
       subflowsByName,
       new Set(),
+      map?.handlers[handlerIndex]?.actions,
+      subflowNodesByName,
     ),
   );
 }

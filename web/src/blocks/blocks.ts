@@ -1,5 +1,7 @@
 import * as Blockly from "blockly";
+import { registerColorField } from "./colorField.ts";
 import { registerDiscordPickerField } from "./discordPicker.ts";
+import { registerMultilineField } from "./multilineField.ts";
 
 const TRIGGER_COLOUR = "#6366f1";
 const OPTION_COLOUR = "#ec4899";
@@ -427,7 +429,9 @@ const definitions = [
   {
     type: "reply",
     message0: "reply %1",
-    args0: [{ type: "field_input", name: "CONTENT", text: "Hello {user}!" }],
+    args0: [
+      { type: "field_multiline_text", name: "CONTENT", text: "Hello {user}!", maxLength: 2000 },
+    ],
     message1: "only visible to them %1",
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
     previousStatement: "action",
@@ -438,7 +442,7 @@ const definitions = [
   {
     type: "reply_rich",
     message0: "reply with rich message %1",
-    args0: [{ type: "field_input", name: "CONTENT", text: "" }],
+    args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     message1: "only visible to them %1",
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
     message2: "embeds %1",
@@ -457,7 +461,9 @@ const definitions = [
   {
     type: "send_message",
     message0: "send %1",
-    args0: [{ type: "field_input", name: "CONTENT", text: "Welcome {user}!" }],
+    args0: [
+      { type: "field_multiline_text", name: "CONTENT", text: "Welcome {user}!", maxLength: 2000 },
+    ],
     message1: "in channel %1",
     args1: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
     previousStatement: "action",
@@ -468,7 +474,7 @@ const definitions = [
   {
     type: "send_rich_message",
     message0: "send rich message %1",
-    args0: [{ type: "field_input", name: "CONTENT", text: "" }],
+    args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     message1: "in channel %1 reply to ID %2",
     args1: [
       { type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" },
@@ -490,7 +496,7 @@ const definitions = [
   {
     type: "update_message",
     message0: "update clicked message %1",
-    args0: [{ type: "field_input", name: "CONTENT", text: "" }],
+    args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     message1: "embeds %1",
     args1: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
     message2: "buttons & menus %1",
@@ -566,7 +572,7 @@ const definitions = [
         text: "{channel.id}",
         resource: "channel",
       },
-      { type: "field_input", name: "CONTENT", text: "Updated message" },
+      { type: "field_multiline_text", name: "CONTENT", text: "Updated message", maxLength: 2000 },
     ],
     message1: "embeds %1",
     args1: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
@@ -1004,10 +1010,12 @@ const definitions = [
     message0: "embed title %1",
     args0: [{ type: "field_input", name: "TITLE", text: "Title" }],
     message1: "description %1",
-    args1: [{ type: "field_input", name: "DESCRIPTION", text: "Message text" }],
+    args1: [
+      { type: "field_multiline_text", name: "DESCRIPTION", text: "Message text", maxLength: 4096 },
+    ],
     message2: "color %1 timestamp %2",
     args2: [
-      { type: "field_input", name: "COLOR", text: "#5865F2" },
+      { type: "field_hex_color", name: "COLOR", text: "#5865F2" },
       { type: "field_checkbox", name: "TIMESTAMP", checked: false },
     ],
     message3: "extras %1",
@@ -1022,7 +1030,7 @@ const definitions = [
     message0: "field %1 value %2 inline %3",
     args0: [
       { type: "field_input", name: "NAME", text: "Field" },
-      { type: "field_input", name: "VALUE", text: "Value" },
+      { type: "field_multiline_text", name: "VALUE", text: "Value", maxLength: 1024 },
       { type: "field_checkbox", name: "INLINE", checked: false },
     ],
     previousStatement: "embed_part",
@@ -1249,7 +1257,7 @@ const definitions = [
     message1: "placeholder %1 default %2 required %3",
     args1: [
       { type: "field_input", name: "PLACEHOLDER", text: "" },
-      { type: "field_input", name: "VALUE", text: "" },
+      { type: "field_multiline_text", name: "VALUE", text: "", maxLength: 4000 },
       { type: "field_checkbox", name: "REQUIRED", checked: true },
     ],
     previousStatement: "modal_input",
@@ -1312,7 +1320,7 @@ const definitions = [
     message0: "create role %1 color %2 display separately %3 mentionable %4",
     args0: [
       { type: "field_input", name: "NAME", text: "New Role" },
-      { type: "field_input", name: "COLOR", text: "" },
+      { type: "field_hex_color", name: "COLOR", text: "" },
       { type: "field_checkbox", name: "HOIST", checked: false },
       { type: "field_checkbox", name: "MENTIONABLE", checked: false },
     ],
@@ -1479,7 +1487,14 @@ const definitions = [
       { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
     ],
     message1: "message %1",
-    args1: [{ type: "field_input", name: "CONTENT", text: "Please review the server rules." }],
+    args1: [
+      {
+        type: "field_multiline_text",
+        name: "CONTENT",
+        text: "Please review the server rules.",
+        maxLength: 2000,
+      },
+    ],
     previousStatement: "action",
     nextStatement: "action",
     colour: MODERATION_COLOUR,
@@ -1757,6 +1772,8 @@ export function registerBlocks(): void {
     return;
   }
   registerDiscordPickerField();
+  registerColorField();
+  registerMultilineField();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {
     Blockly.Extensions.register(NAME_EXTENSION, function (this: Blockly.Block) {
       this.getField("NAME")?.setValidator((value: string) => sanitizeName(value) || null);
@@ -2077,6 +2094,28 @@ export function createTheme(): Blockly.Theme {
       insertionMarkerColour: "#171717",
       insertionMarkerOpacity: 0.2,
       cursorColour: "#171717",
+    },
+    fontStyle: { family: "Inter Variable, system-ui, sans-serif", size: 11 },
+  });
+}
+
+/** Dark canvas theme aligned with the Discord dark inspector panel. */
+export function createDarkTheme(): Blockly.Theme {
+  return Blockly.Theme.defineTheme("disblock_dark", {
+    name: "disblock_dark",
+    base: Blockly.Themes.Classic,
+    componentStyles: {
+      workspaceBackgroundColour: "#18191c",
+      toolboxBackgroundColour: "#111214",
+      toolboxForegroundColour: "#e4e4e7",
+      flyoutBackgroundColour: "#1e1f22",
+      flyoutForegroundColour: "#dbdee1",
+      flyoutOpacity: 0.98,
+      scrollbarColour: "#52525b",
+      scrollbarOpacity: 0.6,
+      insertionMarkerColour: "#5865f2",
+      insertionMarkerOpacity: 0.35,
+      cursorColour: "#f4f4f5",
     },
     fontStyle: { family: "Inter Variable, system-ui, sans-serif", size: 11 },
   });

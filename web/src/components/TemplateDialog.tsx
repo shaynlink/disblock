@@ -39,13 +39,12 @@ export function TemplateDialog({
   const [selectedId, setSelectedId] = useState<TemplateId>("welcome");
   const [valuesByTemplate, setValuesByTemplate] = useState<
     Record<TemplateId, Record<string, string>>
-  >(() => ({
-    welcome: initialValues(BOT_TEMPLATES[0]),
-    levels: initialValues(BOT_TEMPLATES[1]),
-    reaction_roles: initialValues(BOT_TEMPLATES[2]),
-    moderation: initialValues(BOT_TEMPLATES[3]),
-    tickets: initialValues(BOT_TEMPLATES[4]),
-  }));
+  >(
+    () =>
+      Object.fromEntries(
+        BOT_TEMPLATES.map((template) => [template.id, initialValues(template)]),
+      ) as Record<TemplateId, Record<string, string>>,
+  );
   const [confirmingReplace, setConfirmingReplace] = useState(false);
   const idPrefix = useId();
   const replaceWarningId = useId();

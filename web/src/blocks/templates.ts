@@ -1,7 +1,14 @@
 import * as Blockly from "blockly";
-import { starterWorkspace } from "./blocks.ts";
 
-export type TemplateId = "welcome" | "levels" | "reaction_roles" | "moderation" | "tickets";
+export type TemplateId =
+  | "welcome"
+  | "levels"
+  | "reaction_roles"
+  | "moderation"
+  | "tickets"
+  | "dynamic_tickets"
+  | "automod_shield"
+  | "event_invites";
 
 export interface TemplateField {
   key: string;
@@ -1113,42 +1120,396 @@ export const BOT_TEMPLATES: BotTemplate[] = [
       };
     },
   },
+  {
+    id: "dynamic_tickets",
+    name: "Dynamic Tickets (Auto-Channel)",
+    category: "Support",
+    summary:
+      "Spawns a private ticket channel per request with role permissions and one-click close.",
+    highlights: [
+      "/ticket command",
+      "create_channel + permissions",
+      "{created.channel.id} chaining",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "categoryId",
+        label: "Tickets category ID (optional)",
+        placeholder: "Leave blank or paste a category ID",
+        hint: "New ticket channels will be placed inside this category when set.",
+        kind: "channel",
+      },
+      {
+        key: "staffRoleId",
+        label: "Staff role ID",
+        placeholder: "Pick staff role",
+        hint: "Allowed to view and reply in created ticket channels.",
+        kind: "role",
+      },
+    ],
+    build: (values) => {
+      const categoryId = fieldValue(values, "categoryId", "");
+      const staffRoleId = fieldValue(values, "staffRoleId", "123456789012345679");
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "slash_command",
+              x: 40,
+              y: 40,
+              fields: { NAME: "ticket", DESCRIPTION: "Create a private support ticket channel" },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "create_channel",
+                    fields: {
+                      KIND: "text",
+                      NAME: "ticket-{user.name}",
+                      CATEGORY_ID: categoryId,
+                      TOPIC: "Support ticket for {user}",
+                      SLOWMODE_SECONDS: 5,
+                    },
+                    next: {
+                      block: {
+                        type: "set_channel_permission",
+                        fields: {
+                          CHANNEL_ID: "{created.channel.id}",
+                          TARGET_KIND: "member",
+                          TARGET_ID: "{user.id}",
+                          PRESET: "allow_view_send",
+                        },
+                        next: {
+                          block: {
+                            type: "set_channel_permission",
+                            fields: {
+                              CHANNEL_ID: "{created.channel.id}",
+                              TARGET_KIND: "role",
+                              TARGET_ID: staffRoleId,
+                              PRESET: "allow_view_send",
+                            },
+                            next: {
+                              block: {
+                                type: "send_rich_message",
+                                fields: {
+                                  CHANNEL_ID: "{created.channel.id}",
+                                  CONTENT: "{user}",
+                                  REPLY_TO: "",
+                                },
+                                inputs: {
+                                  EMBEDS: {
+                                    block: richEmbed({
+                                      title: "Support ticket opened",
+                                      description:
+                                        "Describe your issue here and a staff member will reply soon.",
+                                      color: "#5865F2",
+                                      timestamp: true,
+                                    }),
+                                  },
+                                  COMPONENTS: {
+                                    block: {
+                                      type: "component_button",
+                                      fields: {
+                                        ID: "dyn_ticket_close",
+                                        LABEL: "Close & delete channel",
+                                        EMOJI: "🔒",
+                                        STYLE: "danger",
+                                        DISABLED: false,
+                                      },
+                                    },
+                                  },
+                                },
+                                next: {
+                                  block: {
+                                    type: "reply",
+                                    fields: {
+                                      CONTENT: "Created {created.channel} for you!",
+                                      EPHEMERAL: true,
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            {
+              type: "button_click",
+              x: 40,
+              y: 520,
+              fields: { ID: "dyn_ticket_close" },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "delete_channel",
+                    fields: {
+                      CHANNEL_ID: "{channel.id}",
+                      REASON: "Ticket closed by {user.name}",
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      };
+    },
+  },
+  {
+    id: "automod_shield",
+    name: "AutoMod & Voice Shield",
+    category: "Safety",
+    summary:
+      "Deploys a keyword AutoMod rule, logs rule triggers, and disconnects disruptive voice users.",
+    highlights: ["create_automod_rule", "AutoMod execution trigger", "/vckick voice disconnect"],
+    intents: [],
+    fields: [
+      {
+        key: "blockedWords",
+        label: "Blocked keywords (comma-separated)",
+        placeholder: "free nitro, scam link",
+        hint: "Used to create the Discord AutoMod keyword rule.",
+        defaultValue: "free nitro, scam link",
+      },
+      {
+        key: "alertChannelId",
+        label: "Alert channel ID",
+        placeholder: "Pick alert channel",
+        hint: "Receives AutoMod alerts and rule execution logs.",
+        kind: "channel",
+      },
+    ],
+    build: (values) => {
+      const blockedWords = fieldValue(values, "blockedWords", "free nitro, scam link");
+      const alertChannelId = fieldValue(values, "alertChannelId", "123456789012345678");
+
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "setup-automod", DESCRIPTION: "Create keyword AutoMod filter" },
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "create_automod_rule",
+                fields: {
+                  NAME: "Scam Filter",
+                  KEYWORDS: blockedWords,
+                  CUSTOM_MESSAGE: "This phrase is blocked by server AutoMod.",
+                  ALERT_CHANNEL_ID: alertChannelId,
+                },
+                next: {
+                  block: {
+                    type: "reply",
+                    fields: {
+                      CONTENT: "AutoMod keyword rule installed!",
+                      EPHEMERAL: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "automod_execution",
+          x: 40,
+          y: 280,
+          fields: { RULE_ID: "" },
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "send_message",
+                fields: {
+                  CHANNEL_ID: alertChannelId,
+                  CONTENT: "AutoMod rule {automod.rule_id} flagged {user}: {automod.keyword}",
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "slash_command",
+          x: 40,
+          y: 460,
+          fields: { NAME: "vckick", DESCRIPTION: "Disconnect a member from voice" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "member",
+                  KIND: "user",
+                  DESCRIPTION: "Member to disconnect",
+                  REQUIRED: true,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "moderate_voice",
+                fields: {
+                  ACTION: "disconnect",
+                  MEMBER_ID: "{option.member}",
+                  CHANNEL_ID: "",
+                  REASON: "Disconnected by {user.name}",
+                },
+                next: {
+                  block: {
+                    type: "reply",
+                    fields: {
+                      CONTENT: "Disconnected {option.member} from voice.",
+                      EPHEMERAL: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
+  {
+    id: "event_invites",
+    name: "Events & Invite Hub",
+    category: "Community",
+    summary:
+      "Schedules an external server event, generates an invite link, and logs deleted invites.",
+    highlights: [
+      "create_scheduled_event",
+      "create_invite + {created.invite.url}",
+      "invite_delete log",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "inviteChannelId",
+        label: "Invite target channel ID",
+        placeholder: "Pick welcome or general channel",
+        hint: "Channel linked to generated invites.",
+        kind: "channel",
+      },
+      {
+        key: "logChannelId",
+        label: "Announcement / log channel ID",
+        placeholder: "Pick log channel",
+        hint: "Receives event announcements and invite deletion notices.",
+        kind: "channel",
+      },
+    ],
+    build: (values) => {
+      const inviteChannelId = fieldValue(values, "inviteChannelId", "123456789012345678");
+      const logChannelId = fieldValue(values, "logChannelId", "123456789012345679");
+
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "announce-event", DESCRIPTION: "Schedule a community event" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "title",
+                  KIND: "string",
+                  DESCRIPTION: "Event title",
+                  REQUIRED: true,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "create_scheduled_event",
+                fields: {
+                  NAME: "{option.title}",
+                  LOCATION: "Discord Stage",
+                  STARTS_IN_MINUTES: 60,
+                  DURATION_MINUTES: 90,
+                  DESCRIPTION: "Hosted by {user}",
+                  REASON: "",
+                },
+                next: {
+                  block: {
+                    type: "create_invite",
+                    fields: {
+                      CHANNEL_ID: inviteChannelId,
+                      MAX_AGE_SECONDS: 86400,
+                      MAX_USES: 0,
+                      TEMPORARY: false,
+                      REASON: "",
+                    },
+                    next: {
+                      block: {
+                        type: "send_message",
+                        fields: {
+                          CHANNEL_ID: logChannelId,
+                          CONTENT:
+                            "New event **{option.title}** (ID `{created.event.id}`) — Join: {created.invite.url}",
+                        },
+                        next: {
+                          block: {
+                            type: "reply",
+                            fields: {
+                              CONTENT: "Event scheduled and invite posted!",
+                              EPHEMERAL: true,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "invite_delete",
+          x: 40,
+          y: 500,
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "send_message",
+                fields: {
+                  CHANNEL_ID: logChannelId,
+                  CONTENT: "Invite `{invite.code}` in {channel} was deleted.",
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
 ];
 
-/** True when the workspace differs from an empty or untouched starter workspace. */
-export function hasCustomWorkspaceBlocks(workspace: Blockly.Workspace): boolean {
-  const topBlocks = workspace.getTopBlocks(false);
-  if (topBlocks.length === 0) {
-    return false;
-  }
-  const current = Blockly.serialization.workspaces.save(workspace) as {
-    blocks?: { blocks?: Array<{ id?: string } & Record<string, unknown>> };
-  };
-  const starter = JSON.stringify(starterWorkspace.blocks.blocks.map(stripBlockPositionAndId));
-  const actual = JSON.stringify((current.blocks?.blocks ?? []).map(stripBlockPositionAndId));
-  return starter !== actual;
-}
-
-function stripBlockPositionAndId(block: Record<string, unknown>): unknown {
-  const clone: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(block)) {
-    if (key === "id" || key === "x" || key === "y") {
-      continue;
-    }
-    if (Array.isArray(val)) {
-      clone[key] = val.map((item) =>
-        item && typeof item === "object"
-          ? stripBlockPositionAndId(item as Record<string, unknown>)
-          : item,
-      );
-    } else if (val && typeof val === "object") {
-      clone[key] = stripBlockPositionAndId(val as Record<string, unknown>);
-    } else {
-      clone[key] = val;
-    }
-  }
-  return clone;
-}
+export { hasCustomWorkspaceBlocks } from "./catalog.ts";
 
 function nextAppendY(workspace: Blockly.Workspace): number {
   const topBlocks = workspace.getTopBlocks(false);

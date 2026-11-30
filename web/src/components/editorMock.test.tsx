@@ -1,10 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
+import { registerBlocks, starterWorkspace } from "../blocks/blocks.ts";
+import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
 import type { Bot, BotDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
 import { BlockSearchDialog } from "./BlockSearchDialog.tsx";
 import { DiscordPreview } from "./DiscordPreview.tsx";
+import { EditorRightPane } from "./EditorRightPane.tsx";
+import { EmbedBuilderDialog } from "./EmbedBuilderDialog.tsx";
+import { FlowSimulator } from "./FlowSimulator.tsx";
+import { ImportExportDialog } from "./ImportExportDialog.tsx";
+import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
+import { WorkspaceOutlineDialog } from "./WorkspaceOutlineDialog.tsx";
 
 const MOCK_BOT: Bot = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -145,5 +153,183 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(restored.version.summary).toBe("Restored v1");
     expect(restored.program.handlers[0]?.trigger.type).toBe("slash_command");
+  });
+
+  it("renders EditorRightPane tabs, FlowSimulator, PlaceholdersPopover, and validates Import/Export JSON", () => {
+    const sampleProgram: Program = {
+      handlers: [
+        {
+          trigger: {
+            type: "slash_command",
+            name: "ping",
+            description: "Check latency",
+            options: [{ name: "note", description: "Note", kind: "string", required: false }],
+          },
+          actions: [{ type: "reply", content: "Pong {user} {option.note}", ephemeral: true }],
+        },
+      ],
+    };
+
+    const rightPanePreviewHtml = renderToStaticMarkup(
+      <EditorRightPane bot={MOCK_BOT} program={sampleProgram} error={null} activeTab="preview" />,
+    );
+    expect(rightPanePreviewHtml).toContain("Preview");
+    expect(rightPanePreviewHtml).toContain("Simulate");
+    expect(rightPanePreviewHtml).toContain("JSON");
+    expect(rightPanePreviewHtml).toContain("Pong @SampleUser");
+
+    const rightPaneJsonHtml = renderToStaticMarkup(
+      <EditorRightPane bot={MOCK_BOT} program={sampleProgram} error={null} activeTab="json" />,
+    );
+    expect(rightPaneJsonHtml).toContain("1 handler");
+    expect(rightPaneJsonHtml).toContain("&quot;name&quot;: &quot;ping&quot;");
+
+    const simHtml = renderToStaticMarkup(
+      <FlowSimulator bot={MOCK_BOT} program={sampleProgram} error={null} />,
+    );
+    expect(simHtml).toContain("/ping");
+    expect(simHtml).toContain("note (string)");
+    expect(simHtml).toContain("Run simulation");
+
+    const placeholdersHtml = renderToStaticMarkup(<PlaceholdersPopover open />);
+    expect(placeholdersHtml).toContain("Dynamic placeholders");
+    expect(placeholdersHtml).toContain("{created.channel.id}");
+    expect(placeholdersHtml).toContain("{server:NAME}");
+
+    const importExportHtml = renderToStaticMarkup(
+      <ImportExportDialog
+        open
+        botName={MOCK_BOT.name}
+        onClose={() => {}}
+        getWorkspaceState={() => starterWorkspace}
+        onImportWorkspace={() => {}}
+      />,
+    );
+    expect(importExportHtml).toContain("Download .disblock.json");
+    expect(importExportHtml).toContain("Replace workspace");
+
+    registerBlocks();
+    const validImport = validateImportedWorkspaceJson(
+      JSON.stringify({ format: "disblock-workspace", version: 1, workspace: starterWorkspace }),
+    );
+    expect("workspace" in validImport).toBe(true);
+    if ("workspace" in validImport) {
+      expect(validImport.handlerCount).toBe(1);
+      expect(validImport.error).toBeNull();
+    }
+
+    const invalidImport = validateImportedWorkspaceJson("{bad json");
+    expect("error" in invalidImport).toBe(true);
+  });
+
+  it("renders WorkspaceOutlineDialog, snippet search mode, and auto-run interactive FlowSimulator", () => {
+    const snippetsSearchHtml = renderToStaticMarkup(
+      <BlockSearchDialog
+        open
+        initialMode="snippets"
+        workspaceBlocks={[]}
+        onClose={() => {}}
+        onInsertBlock={() => {}}
+        onInsertSnippet={() => {}}
+        onFocusBlock={() => {}}
+      />,
+    );
+    expect(snippetsSearchHtml).toContain("Snippets");
+    expect(snippetsSearchHtml).toContain("Staff role guard");
+    expect(snippetsSearchHtml).toContain("Private ticket channel + intro");
+
+    const outlineHtml = renderToStaticMarkup(
+      <WorkspaceOutlineDialog
+        open
+        outline={{
+          handlers: [
+            {
+              blockId: "b1",
+              type: "slash_command",
+              label: "/ticket",
+              actionCount: 2,
+              handlerIndex: 0,
+              collapsed: false,
+              disabled: false,
+            },
+          ],
+          subflows: [
+            {
+              blockId: "s1",
+              name: "log_action",
+              actionCount: 1,
+              callerCount: 1,
+              collapsed: false,
+              disabled: false,
+            },
+          ],
+          variables: [{ scope: "member", name: "xp", reads: 1, writes: 1, blockIds: ["b1"] }],
+          orphans: [
+            {
+              kind: "missing_button_handler",
+              targetId: "close_ticket",
+              sourceBlockId: "btn1",
+              sourceType: "component_button",
+            },
+          ],
+        }}
+        onClose={() => {}}
+        onFocusBlock={() => {}}
+        onCreateMissingTarget={() => {}}
+      />,
+    );
+    expect(outlineHtml).toContain("Workspace outline");
+    expect(outlineHtml).toContain("/ticket");
+    expect(outlineHtml).toContain("log_action");
+    expect(outlineHtml).toContain("Unlinked targets (1)");
+
+    const interactiveProgram: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "panel", description: "Open", options: [] },
+          actions: [
+            {
+              type: "reply",
+              content: "Choose action:",
+              ephemeral: true,
+              components: [
+                {
+                  type: "buttons",
+                  buttons: [
+                    {
+                      type: "action",
+                      id: "open_btn",
+                      label: "Open Ticket",
+                      style: "primary",
+                      disabled: false,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const autoSimHtml = renderToStaticMarkup(
+      <FlowSimulator
+        bot={MOCK_BOT}
+        program={interactiveProgram}
+        error={null}
+        initialHandlerIndex={0}
+        autoRunOnMount
+      />,
+    );
+    expect(autoSimHtml).toContain("Choose action:");
+    expect(autoSimHtml).toContain("Simulate click on button &quot;open_btn&quot;");
+    expect(autoSimHtml).toContain("Execution trace (1)");
+    expect(autoSimHtml).toContain("Test suite (0)");
+
+    const embedBuilderHtml = renderToStaticMarkup(
+      <EmbedBuilderDialog open bot={MOCK_BOT} onClose={() => {}} onInsertStack={() => {}} />,
+    );
+    expect(embedBuilderHtml).toContain("Visual Embed &amp; Rich Message Studio");
+    expect(embedBuilderHtml).toContain("Insert block stack");
   });
 });

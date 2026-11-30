@@ -11,6 +11,10 @@ const SHORTCUT_GROUPS: ReadonlyArray<{ title: string; items: readonly ShortcutIt
     items: [
       { keys: ["⌘/Ctrl", "K"], label: "Find & insert a block (also /)" },
       { keys: ["⌘/Ctrl", "J"], label: "Jump to an existing block in workspace" },
+      {
+        keys: ["⌘/Ctrl", "Shift", "O"],
+        label: "Open workspace outline (handlers, vars & orphans)",
+      },
       { keys: ["?"], label: "Show keyboard shortcuts" },
     ],
   },

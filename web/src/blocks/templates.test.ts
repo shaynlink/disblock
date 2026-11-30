@@ -18,16 +18,23 @@ const SAMPLE_IDS: Record<string, string> = {
   blockedWord: "spamlink",
   staffChannelId: "123456789012345683",
   staffRoleId: "123456789012345684",
+  categoryId: "123456789012345685",
+  blockedWords: "free nitro, scam link",
+  alertChannelId: "123456789012345686",
+  inviteChannelId: "123456789012345687",
 };
 
 describe("ready-made bot templates", () => {
-  it("provides all five templates requested by the roadmap", () => {
+  it("provides all starter and Lot 1-3 templates", () => {
     expect(BOT_TEMPLATES.map((template) => template.id)).toEqual([
       "welcome",
       "levels",
       "reaction_roles",
       "moderation",
       "tickets",
+      "dynamic_tickets",
+      "automod_shield",
+      "event_invites",
     ]);
   });
 

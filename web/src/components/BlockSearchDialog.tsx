@@ -6,9 +6,10 @@ import {
   getBlockCategories,
   searchBlockCatalog,
 } from "../blocks/catalog.ts";
+import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
 import { Badge, Dialog, Input } from "./ui.tsx";
 
-export type BlockSearchMode = "add" | "workspace";
+export type BlockSearchMode = "add" | "workspace" | "snippets";
 
 export function BlockSearchDialog({
   open,
@@ -16,6 +17,7 @@ export function BlockSearchDialog({
   workspaceBlocks,
   onClose,
   onInsertBlock,
+  onInsertSnippet,
   onFocusBlock,
 }: {
   open: boolean;
@@ -23,6 +25,7 @@ export function BlockSearchDialog({
   workspaceBlocks: WorkspaceBlockSummary[];
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
+  onInsertSnippet?: (snippet: BlockSnippet) => void;
   onFocusBlock: (blockId: string) => void;
 }) {
   return (
@@ -31,7 +34,7 @@ export function BlockSearchDialog({
       onClose={onClose}
       size="xl"
       title="Block palette"
-      description="Search any Discord block to insert, or jump directly to a block already in your bot."
+      description="Search any Discord block or snippet to insert, or jump directly to a block in your bot."
     >
       {open && (
         <BlockSearchBody
@@ -40,6 +43,7 @@ export function BlockSearchDialog({
           workspaceBlocks={workspaceBlocks}
           onClose={onClose}
           onInsertBlock={onInsertBlock}
+          onInsertSnippet={onInsertSnippet}
           onFocusBlock={onFocusBlock}
         />
       )}
@@ -52,12 +56,14 @@ function BlockSearchBody({
   workspaceBlocks,
   onClose,
   onInsertBlock,
+  onInsertSnippet,
   onFocusBlock,
 }: {
   initialMode: BlockSearchMode;
   workspaceBlocks: WorkspaceBlockSummary[];
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
+  onInsertSnippet?: (snippet: BlockSnippet) => void;
   onFocusBlock: (blockId: string) => void;
 }) {
   const [mode, setMode] = useState<BlockSearchMode>(initialMode);
@@ -94,7 +100,24 @@ function BlockSearchBody({
     });
   }, [query, workspaceBlocks]);
 
-  const resultCount = mode === "add" ? addResults.length : workspaceResults.length;
+  const snippetResults = useMemo(() => {
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) {
+      return BLOCK_SNIPPETS;
+    }
+    return BLOCK_SNIPPETS.filter((item) => {
+      const text =
+        `${item.title} ${item.category} ${item.description} ${item.searchText}`.toLowerCase();
+      return tokens.every((token) => text.includes(token));
+    });
+  }, [query]);
+
+  const resultCount =
+    mode === "add"
+      ? addResults.length
+      : mode === "snippets"
+        ? snippetResults.length
+        : workspaceResults.length;
   const clampedActiveIndex = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : 0;
 
   useEffect(() => {
@@ -109,6 +132,14 @@ function BlockSearchBody({
       const entry = addResults[index];
       if (entry) {
         onInsertBlock(entry);
+        onClose();
+      }
+      return;
+    }
+    if (mode === "snippets") {
+      const snippet = snippetResults[index];
+      if (snippet && onInsertSnippet) {
+        onInsertSnippet(snippet);
         onClose();
       }
       return;
@@ -195,6 +226,24 @@ function BlockSearchBody({
           >
             In workspace ({workspaceBlocks.length})
           </button>
+          {onInsertSnippet && (
+            <button
+              type="button"
+              aria-pressed={mode === "snippets"}
+              onClick={() => {
+                setMode("snippets");
+                setActiveIndex(0);
+                inputRef.current?.focus();
+              }}
+              className={`min-h-7 cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+                mode === "snippets"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Snippets ({BLOCK_SNIPPETS.length})
+            </button>
+          )}
         </div>
         <span className="text-xs text-muted-foreground" aria-live="polite">
           {resultCount} {resultCount === 1 ? "result" : "results"}
@@ -228,7 +277,9 @@ function BlockSearchBody({
           placeholder={
             mode === "add"
               ? "Search triggers, embeds, buttons, moderation, variables…"
-              : "Filter triggers or blocks in this bot…"
+              : mode === "snippets"
+                ? "Search reusable block snippets (guard, embed, confirm, XP)…"
+                : "Filter triggers or blocks in this bot…"
           }
           className="h-10 pl-9"
         />
@@ -285,7 +336,9 @@ function BlockSearchBody({
           <p className="px-3 py-8 text-center text-sm text-muted-foreground">
             {mode === "add"
               ? "No blocks match that search."
-              : "No blocks in this workspace match that filter."}
+              : mode === "snippets"
+                ? "No snippets match that search."
+                : "No blocks in this workspace match that filter."}
           </p>
         ) : mode === "add" ? (
           addResults.map((entry, index) => {
@@ -325,6 +378,47 @@ function BlockSearchBody({
                 </div>
                 <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
                   Insert
+                  <CornerDownLeft aria-hidden="true" className="size-3.5" />
+                </span>
+              </button>
+            );
+          })
+        ) : mode === "snippets" ? (
+          snippetResults.map((snippet, index) => {
+            const active = index === clampedActiveIndex;
+            return (
+              <button
+                key={snippet.id}
+                ref={(node) => {
+                  optionRefs.current[index] = node;
+                }}
+                id={`${optionIdPrefix}-${index}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={active}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => selectCurrent(index)}
+                className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+                  active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: snippet.colour }}
+                    />
+                    <span className="text-sm font-medium">{snippet.title}</span>
+                    <Badge className="bg-secondary text-secondary-foreground">
+                      {snippet.category}
+                    </Badge>
+                  </div>
+                  <p className="truncate text-xs text-muted-foreground">{snippet.description}</p>
+                </div>
+                <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
+                  Insert snippet
                   <CornerDownLeft aria-hidden="true" className="size-3.5" />
                 </span>
               </button>

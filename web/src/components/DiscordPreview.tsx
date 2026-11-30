@@ -1,13 +1,16 @@
+import { useState } from "react";
 import {
   ChevronDown,
   Eye,
   FileText,
   Image as ImageIcon,
+  LocateFixed,
   Lock,
   MessageSquare,
   Vote,
 } from "lucide-react";
 import { avatarUrl } from "../api.ts";
+import type { ProgramMap } from "../blocks/generate.ts";
 import { getPreviewMessages, previewText, type PreviewMessage } from "../blocks/preview.ts";
 import { cn } from "../lib/styles.ts";
 import type {
@@ -110,8 +113,36 @@ function EmbedPreview({ embed }: { embed: Embed }) {
   );
 }
 
-function ButtonPreview({ button }: { button: ButtonSpec }) {
+export interface InteractivePreviewActions {
+  onButtonClick?: (customId: string) => void;
+  onSelectOption?: (customId: string, value: string) => void;
+  onModalSubmit?: (modalId: string, values: Record<string, string>) => void;
+}
+
+function ButtonPreview({
+  button,
+  onButtonClick,
+}: {
+  button: ButtonSpec;
+  onButtonClick?: (customId: string) => void;
+}) {
   const label = [button.emoji, button.label].filter(Boolean).join(" ") || "Button";
+  const interactive = Boolean(onButtonClick && button.type === "action" && !button.disabled);
+  if (interactive && button.type === "action" && onButtonClick) {
+    return (
+      <button
+        type="button"
+        onClick={() => onButtonClick(button.id)}
+        title={`Simulate click on button "${button.id}"`}
+        className={cn(
+          "inline-flex min-h-8 cursor-pointer items-center rounded px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/15 transition hover:brightness-110",
+          BUTTON_STYLES[button.style],
+        )}
+      >
+        {previewText(label)}
+      </button>
+    );
+  }
   return (
     <span
       aria-label={`${label}, preview only`}
@@ -141,16 +172,49 @@ function entityDefaultPlaceholder(kind: string): string {
   }
 }
 
-function ComponentsPreview({ components }: { components: ComponentRow[] }) {
+function ComponentsPreview({
+  components,
+  interactiveActions,
+}: {
+  components: ComponentRow[];
+  interactiveActions?: InteractivePreviewActions;
+}) {
   return (
     <div className="mt-2 flex flex-col items-start gap-1.5">
       {components.map((row, index) =>
         row.type === "buttons" ? (
           <div key={index} className="flex flex-wrap gap-1.5">
             {row.buttons.map((button, buttonIndex) => (
-              <ButtonPreview key={`${button.type}-${buttonIndex}`} button={button} />
+              <ButtonPreview
+                key={`${button.type}-${buttonIndex}`}
+                button={button}
+                onButtonClick={interactiveActions?.onButtonClick}
+              />
             ))}
           </div>
+        ) : row.type === "select_menu" && interactiveActions?.onSelectOption && !row.disabled ? (
+          <select
+            key={index}
+            aria-label={`Simulate select menu ${row.id}`}
+            defaultValue=""
+            onChange={(event) => {
+              if (event.target.value) {
+                interactiveActions.onSelectOption?.(row.id, event.target.value);
+                event.target.value = "";
+              }
+            }}
+            className="h-9 w-full cursor-pointer rounded border border-white/15 bg-[#1e1f22] px-2.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+          >
+            <option value="" disabled>
+              {previewText(row.placeholder || "Select an option to trigger handler…")}
+            </option>
+            {row.options.map((opt, optIdx) => (
+              <option key={`${opt.value}-${optIdx}`} value={opt.value}>
+                {opt.emoji ? `${opt.emoji} ` : ""}
+                {previewText(opt.label)}
+              </option>
+            ))}
+          </select>
         ) : (
           <div
             key={index}
@@ -221,7 +285,21 @@ function AttachmentsPreview({ attachments }: { attachments: AttachmentSpec[] }) 
   );
 }
 
-function ModalPreview({ modal }: { modal: { title: string; inputs: ModalInputSpec[] } }) {
+function ModalPreview({
+  modal,
+  onModalSubmit,
+}: {
+  modal: { id?: string; title: string; inputs: ModalInputSpec[] };
+  onModalSubmit?: (modalId: string, values: Record<string, string>) => void;
+}) {
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const input of modal.inputs) {
+      initial[input.id] = input.value || "";
+    }
+    return initial;
+  });
+
   return (
     <div className="mt-2 rounded-lg border border-white/15 bg-[#313338] p-3">
       <p className="text-sm font-semibold text-white">{previewText(modal.title || "Modal")}</p>
@@ -232,33 +310,89 @@ function ModalPreview({ modal }: { modal: { title: string; inputs: ModalInputSpe
               {previewText(input.label || "Field")}
               {input.required && <span className="ml-0.5 text-[#f23f43]">*</span>}
             </p>
-            <div
-              className={cn(
-                "mt-1 rounded border border-black/30 bg-[#1e1f22] px-2.5 py-1.5 text-xs text-[#949ba4]",
-                input.style === "paragraph" && "min-h-12",
-              )}
-            >
-              {previewText(input.value || input.placeholder || "User types here…")}
-            </div>
+            {onModalSubmit ? (
+              input.style === "paragraph" ? (
+                <textarea
+                  rows={2}
+                  value={values[input.id] ?? ""}
+                  onChange={(event) =>
+                    setValues((prev) => ({ ...prev, [input.id]: event.target.value }))
+                  }
+                  placeholder={input.placeholder || "Type sample input…"}
+                  className="mt-1 w-full rounded border border-white/15 bg-[#1e1f22] px-2.5 py-1.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                />
+              ) : (
+                <input
+                  type="text"
+                  value={values[input.id] ?? ""}
+                  onChange={(event) =>
+                    setValues((prev) => ({ ...prev, [input.id]: event.target.value }))
+                  }
+                  placeholder={input.placeholder || "Type sample input…"}
+                  className="mt-1 w-full rounded border border-white/15 bg-[#1e1f22] px-2.5 py-1.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                />
+              )
+            ) : (
+              <div
+                className={cn(
+                  "mt-1 rounded border border-black/30 bg-[#1e1f22] px-2.5 py-1.5 text-xs text-[#949ba4]",
+                  input.style === "paragraph" && "min-h-12",
+                )}
+              >
+                {previewText(input.value || input.placeholder || "User types here…")}
+              </div>
+            )}
           </div>
         ))}
       </div>
+      {onModalSubmit && (
+        <button
+          type="button"
+          onClick={() => onModalSubmit(modal.id ?? "", values)}
+          className="mt-3 w-full cursor-pointer rounded bg-[#5865f2] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4]"
+        >
+          Submit modal ({modal.id || "modal"})
+        </button>
+      )}
     </div>
   );
 }
 
-function MessagePreview({ message, bot }: { message: PreviewMessage; bot: BotRecord }) {
+export function MessagePreview({
+  message,
+  bot,
+  interactiveActions,
+  onFocusBlock,
+}: {
+  message: PreviewMessage;
+  bot: BotRecord;
+  interactiveActions?: InteractivePreviewActions;
+  onFocusBlock?: (blockId: string) => void;
+}) {
   return (
     <article className="border-t border-white/10 px-4 py-4 first:border-t-0">
-      <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#b5bac1]">
-        <span className="rounded bg-white/10 px-1.5 py-0.5">{message.kind}</span>
-        <span>when {message.trigger}</span>
-        {message.condition && <span>• {message.condition}</span>}
-        {message.ephemeral && (
-          <span className="inline-flex items-center gap-1 rounded bg-[#5865f2]/25 px-1.5 py-0.5 text-[#c9d0ff]">
-            <Lock className="size-3" aria-hidden="true" />
-            Only you
-          </span>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium text-[#b5bac1]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded bg-white/10 px-1.5 py-0.5">{message.kind}</span>
+          <span>when {message.trigger}</span>
+          {message.condition && <span>• {message.condition}</span>}
+          {message.ephemeral && (
+            <span className="inline-flex items-center gap-1 rounded bg-[#5865f2]/25 px-1.5 py-0.5 text-[#c9d0ff]">
+              <Lock className="size-3" aria-hidden="true" />
+              Only you
+            </span>
+          )}
+        </div>
+        {message.blockId && onFocusBlock && (
+          <button
+            type="button"
+            onClick={() => onFocusBlock(message.blockId!)}
+            title="Jump to source block on canvas"
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[#dbdee1] hover:bg-white/10 hover:text-white"
+          >
+            <LocateFixed className="size-2.5" aria-hidden="true" />
+            Locate block
+          </button>
         )}
       </div>
       <div className="flex items-start gap-2.5">
@@ -287,8 +421,15 @@ function MessagePreview({ message, bot }: { message: PreviewMessage; bot: BotRec
           {message.attachments && message.attachments.length > 0 && (
             <AttachmentsPreview attachments={message.attachments} />
           )}
-          {message.components && <ComponentsPreview components={message.components} />}
-          {message.modal && <ModalPreview modal={message.modal} />}
+          {message.components && (
+            <ComponentsPreview
+              components={message.components}
+              interactiveActions={interactiveActions}
+            />
+          )}
+          {message.modal && (
+            <ModalPreview modal={message.modal} onModalSubmit={interactiveActions?.onModalSubmit} />
+          )}
         </div>
       </div>
     </article>
@@ -298,16 +439,27 @@ function MessagePreview({ message, bot }: { message: PreviewMessage; bot: BotRec
 export function DiscordPreview({
   bot,
   program,
+  programMap,
   error,
+  embedded = false,
+  onFocusBlock,
 }: {
   bot: BotRecord;
   program: Program | null;
+  programMap?: ProgramMap | null;
   error: string | null;
+  embedded?: boolean;
+  onFocusBlock?: (blockId: string) => void;
 }) {
-  const messages = program ? getPreviewMessages(program) : [];
+  const messages = program ? getPreviewMessages(program, programMap) : [];
 
   return (
-    <aside className="flex min-h-[260px] w-full flex-col border-t bg-[#1e1f22] text-[#f2f3f5] lg:min-h-0 lg:w-[380px] lg:border-t-0 lg:border-l">
+    <aside
+      className={cn(
+        "flex min-h-[260px] w-full flex-col bg-[#1e1f22] text-[#f2f3f5] lg:min-h-0",
+        embedded ? "flex-1" : "border-t lg:w-[380px] lg:border-t-0 lg:border-l",
+      )}
+    >
       <header className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div>
           <h4 className="flex items-center gap-2 text-sm font-semibold">
@@ -339,7 +491,7 @@ export function DiscordPreview({
           </div>
         ) : (
           messages.map((message, index) => (
-            <MessagePreview key={index} message={message} bot={bot} />
+            <MessagePreview key={index} message={message} bot={bot} onFocusBlock={onFocusBlock} />
           ))
         )}
       </div>
