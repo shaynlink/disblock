@@ -154,6 +154,42 @@ const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "555555555555555555",
   },
   {
+    token: "{created.webhook.id}",
+    category: "Created Resources",
+    description: "Webhook ID created earlier in this flow",
+    example: "666666666666666666",
+  },
+  {
+    token: "{audit.action}",
+    category: "Channel & Message",
+    description: "Audit log action type (e.g. MemberBanAdd, ChannelUpdate)",
+    example: "MemberBanAdd",
+  },
+  {
+    token: "{audit.target_id}",
+    category: "Channel & Message",
+    description: "Target ID affected by the audit log entry",
+    example: "987654321012345678",
+  },
+  {
+    token: "{audit.reason}",
+    category: "Channel & Message",
+    description: "Audit log moderation reason if provided",
+    example: "Spamming links",
+  },
+  {
+    token: "{stage.topic}",
+    category: "Channel & Message",
+    description: "Topic of a Stage instance trigger",
+    example: "Community Town Hall",
+  },
+  {
+    token: "{expression.count}",
+    category: "Channel & Message",
+    description: "Current total of server emojis or stickers after update",
+    example: "42",
+  },
+  {
     token: "{var:NAME}",
     category: "Variables",
     description: "Reads a local variable from the current flow",

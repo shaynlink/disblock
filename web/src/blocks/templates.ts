@@ -8,7 +8,9 @@ export type TemplateId =
   | "tickets"
   | "dynamic_tickets"
   | "automod_shield"
-  | "event_invites";
+  | "event_invites"
+  | "webhook_audit_relay"
+  | "stage_host_manager";
 
 export interface TemplateField {
   key: string;
@@ -1492,6 +1494,289 @@ export const BOT_TEMPLATES: BotTemplate[] = [
                 fields: {
                   CHANNEL_ID: logChannelId,
                   CONTENT: "Invite `{invite.code}` in {channel} was deleted.",
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
+  {
+    id: "webhook_audit_relay",
+    name: "Webhook Audit Relay",
+    category: "Moderation",
+    summary:
+      "Provision a custom-persona webhook and stream server audit log entries & webhook alerts in real time.",
+    highlights: [
+      "/setup-audit-webhook creates a webhook & tests {created.webhook.id}",
+      "Audit log trigger posts custom embeds via Execute Webhook",
+      "Alerts moderators whenever channel webhooks are modified",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "logChannelId",
+        label: "Audit log channel",
+        placeholder: "Log channel ID (or pick from server)",
+        hint: "Channel where the relay webhook will be created and alerts sent.",
+        kind: "channel",
+      },
+      {
+        key: "webhookId",
+        label: "Relay webhook ID",
+        placeholder: "Webhook snowflake ID (run /setup-audit-webhook first)",
+        hint: "Webhook ID used to post audit log entries.",
+      },
+    ],
+    build: (values) => {
+      const logChannelId = fieldValue(values, "logChannelId", "123456789012345678");
+      const webhookId = fieldValue(values, "webhookId", "123456789012345688");
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "setup-audit-webhook", DESCRIPTION: "Create an audit relay webhook" },
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "create_webhook",
+                fields: {
+                  NAME: "Disblock Audit",
+                  CHANNEL_ID: logChannelId,
+                  REASON: "Audit relay setup",
+                },
+                next: {
+                  block: {
+                    type: "execute_webhook",
+                    fields: {
+                      WEBHOOK_ID: "{created.webhook.id}",
+                      USERNAME: "Audit Relay",
+                      AVATAR_URL: "",
+                      CONTENT: "Webhook ready! ID: `{created.webhook.id}`",
+                    },
+                    next: {
+                      block: {
+                        type: "reply",
+                        fields: {
+                          CONTENT: "Created audit webhook `{created.webhook.id}`.",
+                          EPHEMERAL: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "audit_log_entry_create",
+          x: 40,
+          y: 450,
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "execute_webhook",
+                fields: {
+                  WEBHOOK_ID: webhookId,
+                  USERNAME: "Audit Log",
+                  AVATAR_URL: "",
+                  CONTENT: "",
+                },
+                inputs: {
+                  EMBEDS: {
+                    block: richEmbed({
+                      title: "Audit Entry: {audit.action}",
+                      description: "Target `{audit.target_id}` by {user}\nReason: {audit.reason}",
+                      color: "#ef4444",
+                    }),
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "webhooks_update",
+          x: 40,
+          y: 800,
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "send_message",
+                fields: {
+                  CHANNEL_ID: logChannelId,
+                  CONTENT: "Webhooks were modified in {channel} (`{channel.id}`).",
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
+  {
+    id: "stage_host_manager",
+    name: "Stage Host & Slowmode Sync",
+    category: "Community",
+    summary:
+      "Start or end Stage sessions via slash commands while automatically syncing slowmode and live announcements.",
+    highlights: [
+      "/stage-start opens the Stage and sets companion chat slowmode",
+      "/stage-end closes the Stage and clears chat slowmode",
+      "Broadcasts an embed when any Stage instance starts",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "stageChannelId",
+        label: "Stage channel",
+        placeholder: "Stage channel ID (or pick from server)",
+        hint: "Stage channel where live instances are started and stopped.",
+        kind: "channel",
+      },
+      {
+        key: "announceChannelId",
+        label: "Companion text channel",
+        placeholder: "Announcement/chat channel ID",
+        hint: "Text channel whose slowmode/topic syncs and receives Stage announcements.",
+        kind: "channel",
+      },
+    ],
+    build: (values) => {
+      const stageChannelId = fieldValue(values, "stageChannelId", "123456789012345678");
+      const announceChannelId = fieldValue(values, "announceChannelId", "123456789012345679");
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "stage-start", DESCRIPTION: "Start a live Stage session" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "topic",
+                  DESCRIPTION: "Topic for the Stage session",
+                  KIND: "string",
+                  REQUIRED: true,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "trigger_typing",
+                fields: { CHANNEL_ID: announceChannelId },
+                next: {
+                  block: {
+                    type: "create_stage_instance",
+                    fields: {
+                      CHANNEL_ID: stageChannelId,
+                      TOPIC: "{option.topic}",
+                      REASON: "Stage started via /stage-start",
+                    },
+                    next: {
+                      block: {
+                        type: "update_channel",
+                        fields: {
+                          CHANNEL_ID: announceChannelId,
+                          NAME: "",
+                          TOPIC: "Live Stage: {option.topic}",
+                          SLOWMODE_MODE: "set",
+                          SLOWMODE_SECONDS: 5,
+                          REASON: "Stage companion slowmode",
+                        },
+                        next: {
+                          block: {
+                            type: "reply",
+                            fields: {
+                              CONTENT: "Stage started: **{option.topic}**",
+                              EPHEMERAL: true,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "slash_command",
+          x: 40,
+          y: 510,
+          fields: { NAME: "stage-end", DESCRIPTION: "End the active Stage session" },
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "delete_stage_instance",
+                fields: {
+                  CHANNEL_ID: stageChannelId,
+                  REASON: "Stage ended via /stage-end",
+                },
+                next: {
+                  block: {
+                    type: "update_channel",
+                    fields: {
+                      CHANNEL_ID: announceChannelId,
+                      NAME: "",
+                      TOPIC: "General Stage Chat",
+                      SLOWMODE_MODE: "set",
+                      SLOWMODE_SECONDS: 0,
+                      REASON: "Stage companion reset",
+                    },
+                    next: {
+                      block: {
+                        type: "reply",
+                        fields: {
+                          CONTENT: "Stage ended and slowmode reset.",
+                          EPHEMERAL: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "stage_instance_event",
+          x: 40,
+          y: 860,
+          fields: { KIND: "create" },
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "send_rich_message",
+                fields: { CHANNEL_ID: announceChannelId, CONTENT: "", REPLY_TO: "" },
+                inputs: {
+                  EMBEDS: {
+                    block: richEmbed({
+                      title: "Live Stage Started",
+                      description: "**{stage.topic}** is now live in {channel}!",
+                      color: "#22c55e",
+                    }),
+                  },
                 },
               },
             },

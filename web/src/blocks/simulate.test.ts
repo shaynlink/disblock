@@ -114,4 +114,68 @@ describe("flow simulator", () => {
     expect(staffRun.messages.map((m) => m.content)).toEqual(["Staff priority active"]);
     expect(staffRun.variableWrites).toEqual([]);
   });
+
+  it("simulates webhook creation/execution, stage actions, channel updates, and typing", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "audit_log_entry_create" },
+          actions: [
+            { type: "create_webhook", channel_id: "{channel.id}", name: "AuditRelay" },
+            {
+              type: "execute_webhook",
+              webhook_id: "{created.webhook.id}",
+              username: "AuditBot",
+              content: "{audit.action} on {audit.target_id} -> {created.webhook.id}",
+              embeds: [],
+            },
+            { type: "trigger_typing", channel_id: "{channel.id}" },
+            {
+              type: "update_channel",
+              channel_id: "{channel.id}",
+              topic: "Monitored",
+              slowmode_seconds: 5,
+            },
+            { type: "create_stage_instance", channel_id: "{channel.id}", topic: "{stage.topic}" },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "mod",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "audit",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.trigger).toBe("an audit log entry being created");
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]?.kind).toBe("webhook (AuditBot)");
+    expect(result.messages[0]?.content).toBe(
+      "MemberBanAdd on 987654321012345678 -> 123456789012345684",
+    );
+    expect(result.actions).toEqual([
+      {
+        type: "create_webhook",
+        summary: 'Created webhook "AuditRelay" (123456789012345684).',
+      },
+      {
+        type: "trigger_typing",
+        summary: "Triggered typing indicator in channel 111.",
+      },
+      {
+        type: "update_channel",
+        summary: 'Updated channel 111 (topic="Monitored", slowmode=5s).',
+      },
+      {
+        type: "create_stage_instance",
+        summary: 'Started Stage in channel 111: "Community Town Hall".',
+      },
+    ]);
+  });
 });

@@ -25,17 +25,17 @@ pub use compile::{
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CompareOp, ComponentRow, EmbedAuthorSpec, EmbedFieldSpec,
-    EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, GuildChannelKind, Handler, MathOp,
-    ModalInputSpec, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec, Program,
-    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, Statement,
-    Subflow, TargetField, TextInputStyle, Trigger, VoiceModAction,
+    EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind,
+    Handler, MathOp, ModalInputSpec, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
+    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
+    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, Trigger, VoiceModAction,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,
     MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
     RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
-    RunError, SavedVariables, ScheduledEventTarget, VariableWrite,
+    RunError, SavedVariables, ScheduledEventTarget, VariableWrite, WebhookTarget,
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;

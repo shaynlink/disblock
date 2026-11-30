@@ -1736,4 +1736,197 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates audit, stage, webhook, expression triggers and actions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "audit_log_entry_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_webhook",
+                  fields: { NAME: "AuditRelay", CHANNEL_ID: "123456789012345678", REASON: "audit" },
+                  next: {
+                    block: {
+                      type: "execute_webhook",
+                      fields: {
+                        WEBHOOK_ID: "{created.webhook.id}",
+                        USERNAME: "Watcher",
+                        AVATAR_URL: "https://example.com/a.png",
+                        CONTENT: "{audit.action}: {audit.reason}",
+                      },
+                      inputs: {
+                        EMBEDS: {
+                          block: {
+                            type: "embed",
+                            fields: { TITLE: "Entry", DESCRIPTION: "{audit.target_id}" },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "delete_webhook",
+                          fields: { WEBHOOK_ID: "{created.webhook.id}", REASON: "cleanup" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "stage_instance_event",
+            fields: { KIND: "update" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_stage_instance",
+                  fields: { CHANNEL_ID: "{channel.id}", TOPIC: "Town Hall", REASON: "" },
+                  next: {
+                    block: {
+                      type: "update_stage_instance",
+                      fields: {
+                        CHANNEL_ID: "{channel.id}",
+                        TOPIC: "Live: {stage.topic}",
+                        REASON: "",
+                      },
+                      next: {
+                        block: {
+                          type: "delete_stage_instance",
+                          fields: { CHANNEL_ID: "{channel.id}", REASON: "done" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "webhooks_update",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "trigger_typing",
+                  fields: { CHANNEL_ID: "{channel.id}" },
+                  next: {
+                    block: {
+                      type: "update_channel",
+                      fields: {
+                        CHANNEL_ID: "{channel.id}",
+                        NAME: "hooks",
+                        TOPIC: "Alerts",
+                        SLOWMODE_MODE: "set",
+                        SLOWMODE_SECONDS: 10,
+                        REASON: "sync",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "guild_expressions_update",
+            fields: { KIND: "emojis" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Count: {expression.count}",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "audit_log_entry_create" },
+        actions: [
+          {
+            type: "create_webhook",
+            channel_id: "123456789012345678",
+            name: "AuditRelay",
+            reason: "audit",
+          },
+          {
+            type: "execute_webhook",
+            webhook_id: "{created.webhook.id}",
+            username: "Watcher",
+            avatar_url: "https://example.com/a.png",
+            content: "{audit.action}: {audit.reason}",
+            embeds: [
+              {
+                title: "Entry",
+                description: "{audit.target_id}",
+                color: "#5865F2",
+                fields: [],
+                timestamp: false,
+              },
+            ],
+          },
+          {
+            type: "delete_webhook",
+            webhook_id: "{created.webhook.id}",
+            reason: "cleanup",
+          },
+        ],
+      },
+      {
+        trigger: { type: "stage_instance_event", kind: "update" },
+        actions: [
+          {
+            type: "create_stage_instance",
+            channel_id: "{channel.id}",
+            topic: "Town Hall",
+          },
+          {
+            type: "update_stage_instance",
+            channel_id: "{channel.id}",
+            topic: "Live: {stage.topic}",
+          },
+          {
+            type: "delete_stage_instance",
+            channel_id: "{channel.id}",
+            reason: "done",
+          },
+        ],
+      },
+      {
+        trigger: { type: "webhooks_update" },
+        actions: [
+          { type: "trigger_typing", channel_id: "{channel.id}" },
+          {
+            type: "update_channel",
+            channel_id: "{channel.id}",
+            name: "hooks",
+            topic: "Alerts",
+            slowmode_seconds: 10,
+            reason: "sync",
+          },
+        ],
+      },
+      {
+        trigger: { type: "guild_expressions_update", kind: "emojis" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Count: {expression.count}",
+          },
+        ],
+      },
+    ]);
+  });
 });

@@ -17,6 +17,7 @@ import type {
   EntitySelectKind,
   ErrorLocation,
   Expr,
+  ExpressionEventKind,
   GuildChannelKind,
   Handler,
   MathOp,
@@ -31,6 +32,7 @@ import type {
   ScheduledEventKind,
   Scope,
   SelectOption,
+  StageEventKind,
   Statement,
   Subflow,
   TargetField,
@@ -126,6 +128,8 @@ const SCHEDULED_EVENT_KINDS: readonly ScheduledEventKind[] = [
   "user_add",
   "user_remove",
 ];
+const STAGE_EVENT_KINDS: readonly StageEventKind[] = ["create", "update", "delete"];
+const EXPRESSION_EVENT_KINDS: readonly ExpressionEventKind[] = ["emojis", "stickers"];
 const BUTTON_STYLES: readonly ButtonStyle[] = ["primary", "secondary", "success", "danger"];
 const ENTITY_SELECT_KINDS: readonly EntitySelectKind[] = ["user", "role", "mentionable", "channel"];
 const CHANNEL_FILTERS: readonly ChannelFilter[] = [
@@ -365,12 +369,30 @@ function readTriggerWithMap(
     case "poll_vote_add":
     case "poll_vote_remove":
     case "voice_state_update":
+    case "audit_log_entry_create":
+    case "webhooks_update":
       return { trigger: { type: block.type }, optionBlockIds: [] };
     case "guild_scheduled_event":
       return {
         trigger: {
           type: "guild_scheduled_event",
           kind: oneOf(block, "KIND", SCHEDULED_EVENT_KINDS),
+        },
+        optionBlockIds: [],
+      };
+    case "stage_instance_event":
+      return {
+        trigger: {
+          type: "stage_instance_event",
+          kind: oneOf(block, "KIND", STAGE_EVENT_KINDS),
+        },
+        optionBlockIds: [],
+      };
+    case "guild_expressions_update":
+      return {
+        trigger: {
+          type: "guild_expressions_update",
+          kind: oneOf(block, "KIND", EXPRESSION_EVENT_KINDS),
         },
         optionBlockIds: [],
       };
@@ -1373,6 +1395,100 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "create_webhook": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_webhook",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          name: text(block, "NAME"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "execute_webhook": {
+      const username = optionalText(block, "USERNAME");
+      const avatar_url = optionalText(block, "AVATAR_URL");
+      const embeds = stack(block, "EMBEDS").map(readEmbed);
+      return {
+        statement: {
+          type: "execute_webhook",
+          webhook_id: text(block, "WEBHOOK_ID").trim(),
+          ...(username !== undefined ? { username } : {}),
+          ...(avatar_url !== undefined ? { avatar_url } : {}),
+          content: text(block, "CONTENT"),
+          embeds: embeds.map((entry) => entry.embed),
+        },
+        node: {
+          blockId: block.id,
+          ...(embeds.length > 0 ? { embeds: embeds.map((entry) => entry.node) } : {}),
+        },
+      };
+    }
+    case "delete_webhook": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_webhook",
+          webhook_id: text(block, "WEBHOOK_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_stage_instance":
+    case "update_stage_instance": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: block.type,
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          topic: text(block, "TOPIC"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_stage_instance": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_stage_instance",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_channel": {
+      const name = optionalText(block, "NAME");
+      const topic = optionalText(block, "TOPIC");
+      const slowmode_seconds =
+        block.getFieldValue("SLOWMODE_MODE") === "set"
+          ? Math.trunc(num(block, "SLOWMODE_SECONDS"))
+          : undefined;
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_channel",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          ...(name !== undefined ? { name } : {}),
+          ...(topic !== undefined ? { topic } : {}),
+          ...(slowmode_seconds !== undefined ? { slowmode_seconds } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "trigger_typing":
+      return {
+        statement: {
+          type: "trigger_typing",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "direct_message_member":
       return {
         statement: {

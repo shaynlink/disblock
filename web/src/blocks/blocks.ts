@@ -17,7 +17,7 @@ const VARIABLE_COLOUR = "#a855f7";
 const FLOW_COLOUR = "#64748b";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
+  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -287,6 +287,62 @@ const definitions = [
     colour: TRIGGER_COLOUR,
     tooltip:
       "Runs for Discord server scheduled-event changes. Use {event.id}, {event.name}, and {event.description}; subscriber events also provide {user}.",
+  },
+  {
+    type: "audit_log_entry_create",
+    message0: "when an audit log entry is created",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs when Discord writes a server audit log entry (requires View Audit Log permission). Use {audit.action}, {audit.target_id}, {audit.reason}, and {user}.",
+  },
+  {
+    type: "stage_instance_event",
+    message0: "when a Stage instance is %1",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "KIND",
+        options: [
+          ["started", "create"],
+          ["updated", "update"],
+          ["ended", "delete"],
+        ],
+      },
+    ],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs when a Stage live session starts, changes topic, or ends. Use {stage.topic}, {channel}, and {channel.id}.",
+  },
+  {
+    type: "webhooks_update",
+    message0: "when channel webhooks are updated",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs when webhooks in a channel are created, edited, or deleted. Use {channel} and {channel.id}.",
+  },
+  {
+    type: "guild_expressions_update",
+    message0: "when server %1 are updated",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "KIND",
+        options: [
+          ["custom emojis", "emojis"],
+          ["stickers", "stickers"],
+        ],
+      },
+    ],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when custom emojis or stickers are modified. Use {expression.count}.",
   },
   {
     type: "automod_execution",
@@ -721,6 +777,168 @@ const definitions = [
     nextStatement: "action",
     colour: THREAD_COLOUR,
     tooltip: "Deletes a scheduled event (supports {event.id} and {created.event.id}).",
+  },
+  {
+    type: "create_webhook",
+    message0: "create webhook named %1 in channel %2 reason %3",
+    args0: [
+      { type: "field_input", name: "NAME", text: "Relay" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Creates a channel webhook and exposes its ID as {created.webhook.id}.",
+  },
+  {
+    type: "execute_webhook",
+    message0: "send webhook %1 message %2",
+    args0: [
+      { type: "field_input", name: "WEBHOOK_ID", text: "{created.webhook.id}" },
+      {
+        type: "field_multiline_text",
+        name: "CONTENT",
+        text: "Update from {user}",
+        maxLength: 2000,
+      },
+    ],
+    message1: "as name %1 avatar URL %2",
+    args1: [
+      { type: "field_input", name: "USERNAME", text: "" },
+      { type: "field_input", name: "AVATAR_URL", text: "" },
+    ],
+    message2: "embeds %1",
+    args2: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: `Posts a message through a webhook on this server (supports {created.webhook.id}). ${PLACEHOLDERS}`,
+  },
+  {
+    type: "delete_webhook",
+    message0: "delete webhook %1 reason %2",
+    args0: [
+      { type: "field_input", name: "WEBHOOK_ID", text: "{created.webhook.id}" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Deletes a webhook belonging to this server (supports {created.webhook.id}).",
+  },
+  {
+    type: "create_stage_instance",
+    message0: "start Stage in channel %1 topic %2 reason %3",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "TOPIC", text: "Community Town Hall" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Starts a live Stage instance in a Stage channel (topic up to 120 characters).",
+  },
+  {
+    type: "update_stage_instance",
+    message0: "update Stage in channel %1 topic %2 reason %3",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "TOPIC", text: "Live Q&A" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Updates the topic of an active Stage instance.",
+  },
+  {
+    type: "delete_stage_instance",
+    message0: "end Stage in channel %1 reason %2",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip: "Ends the active Stage instance in a Stage channel.",
+  },
+  {
+    type: "update_channel",
+    message0: "update channel %1 name %2 topic %3",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+      { type: "field_input", name: "NAME", text: "" },
+      { type: "field_input", name: "TOPIC", text: "" },
+    ],
+    message1: "slowmode %1 %2 sec reason %3",
+    args1: [
+      {
+        type: "field_dropdown",
+        name: "SLOWMODE_MODE",
+        options: [
+          ["keep", "keep"],
+          ["set to", "set"],
+        ],
+      },
+      {
+        type: "field_number",
+        name: "SLOWMODE_SECONDS",
+        value: 0,
+        min: 0,
+        max: 21600,
+        precision: 1,
+      },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip:
+      "Updates a channel's name, topic, or slowmode delay (leave name/topic blank or slowmode as keep to preserve them).",
+  },
+  {
+    type: "trigger_typing",
+    message0: "show typing indicator in channel %1",
+    args0: [
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: "Shows the bot typing indicator in a channel for ~10 seconds.",
   },
   {
     type: "unpin_message",
@@ -1830,6 +2048,10 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "invite_create" },
         { kind: "block", type: "invite_delete" },
         { kind: "block", type: "guild_scheduled_event" },
+        { kind: "block", type: "audit_log_entry_create" },
+        { kind: "block", type: "stage_instance_event" },
+        { kind: "block", type: "webhooks_update" },
+        { kind: "block", type: "guild_expressions_update" },
         { kind: "block", type: "automod_execution" },
         { kind: "block", type: "poll_vote_add" },
         { kind: "block", type: "poll_vote_remove" },
@@ -1946,6 +2168,8 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "pin_message" },
         { kind: "block", type: "unpin_message" },
         { kind: "block", type: "publish_message" },
+        { kind: "block", type: "execute_webhook" },
+        { kind: "block", type: "trigger_typing" },
       ],
     },
     {
@@ -2015,6 +2239,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "create_forum_post" },
         { kind: "block", type: "join_thread" },
         { kind: "block", type: "create_channel" },
+        { kind: "block", type: "update_channel" },
         { kind: "block", type: "delete_channel" },
         { kind: "block", type: "set_channel_permission" },
         { kind: "block", type: "update_thread" },
@@ -2031,6 +2256,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "delete_invite" },
         { kind: "block", type: "create_scheduled_event" },
         { kind: "block", type: "delete_scheduled_event" },
+        { kind: "block", type: "create_webhook" },
+        { kind: "block", type: "delete_webhook" },
+        { kind: "block", type: "create_stage_instance" },
+        { kind: "block", type: "update_stage_instance" },
+        { kind: "block", type: "delete_stage_instance" },
       ],
     },
     {

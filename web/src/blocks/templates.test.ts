@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import { generateProgramWithMap } from "./generate.ts";
 import { BOT_TEMPLATES, hasCustomWorkspaceBlocks, insertTemplate } from "./templates.ts";
+import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {
   registerBlocks();
@@ -22,10 +23,13 @@ const SAMPLE_IDS: Record<string, string> = {
   blockedWords: "free nitro, scam link",
   alertChannelId: "123456789012345686",
   inviteChannelId: "123456789012345687",
+  webhookId: "123456789012345688",
+  stageChannelId: "123456789012345689",
+  announceChannelId: "123456789012345690",
 };
 
 describe("ready-made bot templates", () => {
-  it("provides all starter and Lot 1-3 templates", () => {
+  it("provides all starter and Lot 1-4 templates", () => {
     expect(BOT_TEMPLATES.map((template) => template.id)).toEqual([
       "welcome",
       "levels",
@@ -35,6 +39,8 @@ describe("ready-made bot templates", () => {
       "dynamic_tickets",
       "automod_shield",
       "event_invites",
+      "webhook_audit_relay",
+      "stage_host_manager",
     ]);
   });
 
@@ -46,6 +52,7 @@ describe("ready-made bot templates", () => {
     const { program, map } = generateProgramWithMap(workspace);
     expect(program.handlers.length).toBeGreaterThan(0);
     expect(map.handlers).toHaveLength(program.handlers.length);
+    expect(validateWorkspace(workspace)).toEqual([]);
   });
 
   it("appends templates below existing blocks without overwriting them", () => {

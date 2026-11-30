@@ -56,6 +56,16 @@ pub struct Context<'a> {
     pub scheduled_event_name: Option<&'a str>,
     /// Description of the scheduled event, absent for subscriber-only events.
     pub scheduled_event_description: Option<&'a str>,
+    /// Audit log action type name (e.g. `member_kick`, `channel_update`).
+    pub audit_action: Option<&'a str>,
+    /// Target ID of an audit log entry, if present.
+    pub audit_target_id: Option<&'a str>,
+    /// Moderator reason supplied in an audit log entry.
+    pub audit_reason: Option<&'a str>,
+    /// Topic of a Stage instance that started, changed, or ended.
+    pub stage_topic: Option<&'a str>,
+    /// Total number of emojis or stickers on the server after an update.
+    pub expression_count: Option<usize>,
 }
 
 impl Context<'_> {
@@ -91,6 +101,11 @@ impl Context<'_> {
             "event.id" => self.scheduled_event_id.map(|id| id.to_string()),
             "event.name" => self.scheduled_event_name.map(str::to_owned),
             "event.description" => self.scheduled_event_description.map(str::to_owned),
+            "audit.action" => self.audit_action.map(str::to_owned),
+            "audit.target_id" => self.audit_target_id.map(str::to_owned),
+            "audit.reason" => self.audit_reason.map(str::to_owned),
+            "stage.topic" => self.stage_topic.map(str::to_owned),
+            "expression.count" => self.expression_count.map(|count| count.to_string()),
             _ => {
                 if let Some(name) = key.strip_prefix("option.") {
                     return Some(self.option(name).unwrap_or_default().to_owned());

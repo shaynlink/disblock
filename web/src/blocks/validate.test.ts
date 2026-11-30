@@ -681,4 +681,117 @@ describe("validateWorkspace", () => {
     expect(issues.some((i) => i.blockId === "bad_inv" && i.category === "structure")).toBe(true);
     expect(issues.some((i) => i.blockId === "bad_rx" && i.category === "structure")).toBe(true);
   });
+
+  it("validates webhook, stage, channel update, and typing blocks", () => {
+    const valid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "audit_log_entry_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_webhook",
+                  fields: { NAME: "Hook", CHANNEL_ID: "123456789012345678", REASON: "" },
+                  next: {
+                    block: {
+                      type: "execute_webhook",
+                      fields: {
+                        WEBHOOK_ID: "{created.webhook.id}",
+                        USERNAME: "Bot",
+                        AVATAR_URL: "https://example.com/a.png",
+                        CONTENT: "{audit.action}",
+                      },
+                      next: {
+                        block: {
+                          type: "update_channel",
+                          fields: {
+                            CHANNEL_ID: "123456789012345678",
+                            NAME: "",
+                            TOPIC: "Updated",
+                            SLOWMODE_MODE: "keep",
+                            SLOWMODE_SECONDS: 0,
+                            REASON: "",
+                          },
+                          next: {
+                            block: {
+                              type: "trigger_typing",
+                              fields: { CHANNEL_ID: "123456789012345678" },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(validateWorkspace(valid)).toEqual([]);
+
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "schedule",
+            id: "sched_stage",
+            fields: { INTERVAL: 10, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_stage_instance",
+                  id: "bad_stage",
+                  fields: { CHANNEL_ID: "123456789012345678", TOPIC: "", REASON: "" },
+                  next: {
+                    block: {
+                      type: "execute_webhook",
+                      id: "bad_wh",
+                      fields: {
+                        WEBHOOK_ID: "123456789012345678",
+                        USERNAME: "",
+                        AVATAR_URL: "ftp://bad.example/x.png",
+                        CONTENT: "",
+                      },
+                      next: {
+                        block: {
+                          type: "update_channel",
+                          id: "empty_ch_upd",
+                          fields: {
+                            CHANNEL_ID: "123456789012345678",
+                            NAME: "",
+                            TOPIC: "",
+                            SLOWMODE_MODE: "keep",
+                            SLOWMODE_SECONDS: 0,
+                            REASON: "",
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "bad_stage" && i.category === "compatibility")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "bad_stage" && i.category === "missing_value")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "bad_wh" && i.category === "structure")).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_wh" && i.category === "missing_value")).toBe(true);
+    expect(issues.some((i) => i.blockId === "empty_ch_upd" && i.category === "missing_value")).toBe(
+      true,
+    );
+  });
 });

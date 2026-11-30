@@ -6,11 +6,12 @@ use std::time::{Duration, Instant};
 
 use disblock_program::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget, CompiledProgram, Context,
-    Effect, EmojiRef, EntitySelectKind, Event, EventEmoji, EventKind, Execution, GuildChannelKind,
-    InviteTarget, MessagePayload, PermissionTargetKind, Random, RenderedAttachment, RenderedButton,
-    RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction,
-    RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind, ScheduledEventTarget,
-    TextInputStyle, VoiceModAction,
+    Effect, EmojiRef, EntitySelectKind, Event, EventEmoji, EventKind, Execution,
+    ExpressionEventKind, GuildChannelKind, InviteTarget, MessagePayload, PermissionTargetKind,
+    Random, RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed,
+    RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables, ScheduleSpec,
+    ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle, VoiceModAction,
+    WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -33,6 +34,7 @@ use twilight_model::channel::message::component::{
 use twilight_model::channel::message::{
     AllowedMentions, Embed, EmojiReactionType, MentionType, MessageFlags,
 };
+use twilight_model::channel::stage_instance::PrivacyLevel as StagePrivacyLevel;
 use twilight_model::channel::thread::AutoArchiveDuration;
 use twilight_model::channel::{ChannelType, Message};
 use twilight_model::gateway::GatewayReaction;
@@ -48,7 +50,7 @@ use twilight_model::http::permission_overwrite::{PermissionOverwrite, Permission
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
     ChannelMarker, GenericMarker, GuildMarker, InteractionMarker, MessageMarker, RoleMarker,
-    ScheduledEventMarker, UserMarker,
+    ScheduledEventMarker, UserMarker, WebhookMarker,
 };
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
@@ -255,6 +257,41 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
         }
         GatewayEvent::VoiceStateUpdate(voice) => {
             on_voice_state_update(&bot, &program, &voice.0).await;
+        }
+        GatewayEvent::GuildAuditLogEntryCreate(entry) => {
+            on_audit_log_entry_create(&bot, &program, &entry.0).await;
+        }
+        GatewayEvent::StageInstanceCreate(stage) => {
+            on_stage_instance_event(&bot, &program, &stage.0, StageEventKind::Create).await;
+        }
+        GatewayEvent::StageInstanceUpdate(stage) => {
+            on_stage_instance_event(&bot, &program, &stage.0, StageEventKind::Update).await;
+        }
+        GatewayEvent::StageInstanceDelete(stage) => {
+            on_stage_instance_event(&bot, &program, &stage.0, StageEventKind::Delete).await;
+        }
+        GatewayEvent::WebhooksUpdate(update) => {
+            on_webhooks_update(&bot, &program, update.guild_id, update.channel_id).await;
+        }
+        GatewayEvent::GuildEmojisUpdate(update) => {
+            on_guild_expressions_update(
+                &bot,
+                &program,
+                update.guild_id,
+                ExpressionEventKind::Emojis,
+                update.emojis.len(),
+            )
+            .await;
+        }
+        GatewayEvent::GuildStickersUpdate(update) => {
+            on_guild_expressions_update(
+                &bot,
+                &program,
+                update.guild_id,
+                ExpressionEventKind::Stickers,
+                update.stickers.len(),
+            )
+            .await;
         }
         _ => {}
     }
@@ -1272,6 +1309,132 @@ async fn on_scheduled_event_subscription(
     .await;
 }
 
+async fn on_audit_log_entry_create(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    entry: &twilight_model::guild::audit_log::AuditLogEntry,
+) {
+    let action_label = format!("{:?}", entry.action_type);
+    let target_id_label = entry.target_id.map(|id| id.get().to_string());
+    let context = Context {
+        user_id: entry.user_id.map(Id::get),
+        guild_id: entry.guild_id.map(Id::get),
+        audit_action: Some(&action_label),
+        audit_target_id: target_id_label.as_deref(),
+        audit_reason: entry.reason.as_deref(),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: entry.guild_id,
+        user_id: entry.user_id,
+    };
+    let event = Event {
+        kind: EventKind::AuditLogEntryCreate,
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "audit log entry created",
+    )
+    .await;
+}
+
+async fn on_stage_instance_event(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    stage: &twilight_model::channel::StageInstance,
+    kind: StageEventKind,
+) {
+    let context = Context {
+        guild_id: Some(stage.guild_id.get()),
+        channel_id: Some(stage.channel_id.get()),
+        stage_topic: Some(&stage.topic),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(stage.guild_id),
+        user_id: None,
+    };
+    let event = Event {
+        kind: EventKind::StageInstanceEvent { kind },
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "stage instance changed",
+    )
+    .await;
+}
+
+async fn on_webhooks_update(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    guild_id: Id<GuildMarker>,
+    channel_id: Id<ChannelMarker>,
+) {
+    let context = Context {
+        guild_id: Some(guild_id.get()),
+        channel_id: Some(channel_id.get()),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(guild_id),
+        user_id: None,
+    };
+    let event = Event {
+        kind: EventKind::WebhooksUpdate,
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "webhooks updated",
+    )
+    .await;
+}
+
+async fn on_guild_expressions_update(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    guild_id: Id<GuildMarker>,
+    kind: ExpressionEventKind,
+    count: usize,
+) {
+    let context = Context {
+        guild_id: Some(guild_id.get()),
+        expression_count: Some(count),
+        ..Context::default()
+    };
+    let target = Target {
+        guild_id: Some(guild_id),
+        user_id: None,
+    };
+    let event = Event {
+        kind: EventKind::GuildExpressionsUpdate { kind },
+        context,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "server expressions updated",
+    )
+    .await;
+}
+
 async fn on_automod_execution(
     bot: &BotContext,
     program: &CompiledProgram,
@@ -1536,6 +1699,7 @@ struct RunCreatedState {
     role: Option<Id<RoleMarker>>,
     invite_code: Option<String>,
     scheduled_event: Option<Id<ScheduledEventMarker>>,
+    webhook: Option<(Id<WebhookMarker>, Option<String>)>,
 }
 
 async fn perform(
@@ -2055,6 +2219,112 @@ async fn perform(
                     describe(&error, "delete the scheduled event")
                 })
         }
+        Effect::CreateWebhook {
+            channel_id,
+            name,
+            reason,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let created = perform_create_webhook(http, channel_id, name, reason.as_deref()).await?;
+            created_state.webhook = Some(created);
+            Ok(())
+        }
+        Effect::ExecuteWebhook {
+            webhook_id,
+            username,
+            avatar_url,
+            message,
+        } => {
+            let message = apply_created_placeholders(message, created_state);
+            perform_execute_webhook(
+                http,
+                guild_id()?,
+                *webhook_id,
+                created_state.webhook.as_ref(),
+                username.as_deref(),
+                avatar_url.as_deref(),
+                &message,
+            )
+            .await
+        }
+        Effect::DeleteWebhook { webhook_id, reason } => {
+            perform_delete_webhook(
+                http,
+                guild_id()?,
+                *webhook_id,
+                created_state.webhook.as_ref(),
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::CreateStageInstance {
+            channel_id,
+            topic,
+            reason,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let mut req = http
+                .create_stage_instance(channel_id, topic)
+                .privacy_level(StagePrivacyLevel::GuildOnly);
+            if let Some(reason) = reason {
+                req = req.reason(reason);
+            }
+            req.await
+                .map(drop)
+                .map_err(|error| describe(&error, "start the Stage instance"))
+        }
+        Effect::UpdateStageInstance {
+            channel_id,
+            topic,
+            reason,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let mut req = http
+                .update_stage_instance(channel_id)
+                .topic(topic)
+                .privacy_level(StagePrivacyLevel::GuildOnly);
+            if let Some(reason) = reason {
+                req = req.reason(reason);
+            }
+            req.await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the Stage instance"))
+        }
+        Effect::DeleteStageInstance { channel_id, reason } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let mut req = http.delete_stage_instance(channel_id);
+            if let Some(reason) = reason {
+                req = req.reason(reason);
+            }
+            req.await
+                .map(drop)
+                .map_err(|error| describe(&error, "end the Stage instance"))
+        }
+        Effect::UpdateChannel {
+            channel_id,
+            name,
+            topic,
+            slowmode_seconds,
+            reason,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            perform_update_channel(
+                http,
+                channel_id,
+                name.as_deref(),
+                topic.as_deref(),
+                *slowmode_seconds,
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::TriggerTyping { channel_id } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            http.create_typing_trigger(channel_id)
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "send the typing indicator"))
+        }
         Effect::DirectMessage { member_id, content } => perform_dm(http, *member_id, content).await,
         Effect::React { emoji } => perform_react(http, reply, emoji).await,
     }
@@ -2169,6 +2439,9 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
     if let Some(event_id) = created.scheduled_event {
         out = out.replace("{created.event.id}", &event_id.get().to_string());
     }
+    if let Some((webhook_id, _)) = created.webhook {
+        out = out.replace("{created.webhook.id}", &webhook_id.get().to_string());
+    }
     out
 }
 
@@ -2180,6 +2453,7 @@ fn apply_created_placeholders<'a>(
         && created.role.is_none()
         && created.invite_code.is_none()
         && created.scheduled_event.is_none()
+        && created.webhook.is_none()
     {
         return Cow::Borrowed(message);
     }
@@ -2311,6 +2585,127 @@ async fn perform_create_scheduled_event(
         .await
         .map_err(|error| format!("could not read created scheduled event: {error}"))?;
     Ok(event.id)
+}
+
+async fn perform_create_webhook(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    name: &str,
+    reason: Option<&str>,
+) -> Result<(Id<WebhookMarker>, Option<String>), String> {
+    let mut req = http.create_webhook(channel_id, name);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    let webhook = req
+        .await
+        .map_err(|error| describe(&error, "create the webhook"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not read created webhook: {error}"))?;
+    Ok((webhook.id, webhook.token))
+}
+
+async fn resolve_webhook_credentials(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    target: WebhookTarget,
+    last_created: Option<&(Id<WebhookMarker>, Option<String>)>,
+) -> Result<(Id<WebhookMarker>, Option<String>), String> {
+    match target {
+        WebhookTarget::LastCreated => last_created
+            .cloned()
+            .ok_or_else(|| "no webhook was created earlier in this run".to_owned()),
+        WebhookTarget::Id(raw_id) => {
+            let webhook_id =
+                Id::new_checked(raw_id).ok_or_else(|| "invalid webhook ID".to_owned())?;
+            let webhook = http
+                .webhook(webhook_id)
+                .await
+                .map_err(|error| describe(&error, "look up the webhook"))?
+                .model()
+                .await
+                .map_err(|error| format!("could not read webhook: {error}"))?;
+            if webhook.guild_id != Some(guild_id) {
+                return Err("that webhook does not belong to this server".to_owned());
+            }
+            Ok((webhook.id, webhook.token))
+        }
+    }
+}
+
+async fn perform_execute_webhook(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    target: WebhookTarget,
+    last_created: Option<&(Id<WebhookMarker>, Option<String>)>,
+    username: Option<&str>,
+    avatar_url: Option<&str>,
+    message: &MessagePayload,
+) -> Result<(), String> {
+    let (webhook_id, token) =
+        resolve_webhook_credentials(http, guild_id, target, last_created).await?;
+    let token = token.ok_or_else(|| "this webhook has no execution token".to_owned())?;
+    let (embeds, _) = build_rich(message)?;
+    let mut req = http.execute_webhook(webhook_id, &token);
+    if let Some(username) = username {
+        req = req.username(username);
+    }
+    if let Some(avatar_url) = avatar_url {
+        req = req.avatar_url(avatar_url);
+    }
+    if let Some(content) = message.content.as_deref() {
+        req = req.content(content);
+    }
+    if !embeds.is_empty() {
+        req = req.embeds(&embeds);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "send the webhook message"))
+}
+
+async fn perform_delete_webhook(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    target: WebhookTarget,
+    last_created: Option<&(Id<WebhookMarker>, Option<String>)>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let (webhook_id, _) = resolve_webhook_credentials(http, guild_id, target, last_created).await?;
+    let mut req = http.delete_webhook(webhook_id);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "delete the webhook"))
+}
+
+async fn perform_update_channel(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    name: Option<&str>,
+    topic: Option<&str>,
+    slowmode_seconds: Option<u16>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http.update_channel(channel_id);
+    if let Some(name) = name {
+        req = req.name(name);
+    }
+    if let Some(topic) = topic {
+        req = req.topic(topic);
+    }
+    if let Some(slowmode_seconds) = slowmode_seconds {
+        req = req.rate_limit_per_user(slowmode_seconds);
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the channel"))
 }
 
 async fn perform_moderate_voice(

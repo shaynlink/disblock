@@ -101,6 +101,14 @@ pub enum Trigger {
     InviteDelete {},
     /// A server scheduled event is created, updated, deleted, or gains/loses a subscriber.
     GuildScheduledEvent { kind: ScheduledEventKind },
+    /// A moderation audit log entry is created in a server.
+    AuditLogEntryCreate {},
+    /// A Stage instance is started, updated, or ended in a server.
+    StageInstanceEvent { kind: StageEventKind },
+    /// Webhooks in a channel are created, updated, or deleted.
+    WebhooksUpdate {},
+    /// Custom emojis or stickers in a server are updated.
+    GuildExpressionsUpdate { kind: ExpressionEventKind },
     /// An AutoMod rule executes on a message or member.
     AutoModExecution {
         #[serde(default)]
@@ -137,6 +145,23 @@ pub enum ScheduledEventKind {
     Delete,
     UserAdd,
     UserRemove,
+}
+
+/// The Discord stage instance lifecycle event a handler reacts to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StageEventKind {
+    Create,
+    Update,
+    Delete,
+}
+
+/// The Discord server expressions event a handler reacts to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExpressionEventKind {
+    Emojis,
+    Stickers,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -502,6 +527,67 @@ pub enum Statement {
         event_id: String,
         #[serde(default)]
         reason: String,
+    },
+    /// Create a webhook in a channel; its ID is exposed as `{created.webhook.id}`.
+    CreateWebhook {
+        channel_id: String,
+        name: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Post a message through a webhook using an optional custom username and avatar URL.
+    ExecuteWebhook {
+        webhook_id: String,
+        #[serde(default)]
+        username: String,
+        #[serde(default)]
+        avatar_url: String,
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+    },
+    /// Delete a webhook on the server.
+    DeleteWebhook {
+        webhook_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Start a live Stage instance in a Stage channel.
+    CreateStageInstance {
+        channel_id: String,
+        topic: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update the topic of an active Stage instance.
+    UpdateStageInstance {
+        channel_id: String,
+        topic: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// End an active Stage instance.
+    DeleteStageInstance {
+        channel_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update a channel's name, topic, or slowmode delay.
+    UpdateChannel {
+        channel_id: String,
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        topic: Option<String>,
+        #[serde(default)]
+        slowmode_seconds: Option<u16>,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Trigger the bot typing indicator in a channel.
+    TriggerTyping {
+        channel_id: String,
     },
     /// Send a direct message to a member.
     DirectMessage {

@@ -66,6 +66,7 @@ interface SimState {
   createdRoleName?: string;
   createdInviteCode?: string;
   createdEventId?: string;
+  createdWebhookId?: string;
   subflowDepth: number;
   stopped: boolean;
 }
@@ -254,6 +255,18 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return state.createdInviteCode ? `https://discord.gg/${state.createdInviteCode}` : full;
       case "created.event.id":
         return state.createdEventId ?? full;
+      case "created.webhook.id":
+        return state.createdWebhookId ?? full;
+      case "audit.action":
+        return "MemberBanAdd";
+      case "audit.target_id":
+        return "987654321012345678";
+      case "audit.reason":
+        return "Violation of server rules";
+      case "stage.topic":
+        return "Community Town Hall";
+      case "expression.count":
+        return "42";
       case "selected":
         return input.selected ?? "First option";
       case "server.id":
@@ -658,6 +671,87 @@ export function simulateHandler(
           const name = renderSimText(stmt.name, input, state);
           state.createdEventId = "123456789012345683";
           const summary = `Created scheduled event "${name}" (${state.createdEventId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_webhook": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          state.createdWebhookId = "123456789012345684";
+          const summary = `Created webhook "${name}" (${state.createdWebhookId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "execute_webhook": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const rendered = renderSimText(stmt.content, input, state);
+          const kind: PreviewMessage["kind"] = stmt.username
+            ? `webhook (${stmt.username})`
+            : "webhook";
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind,
+            content: rendered,
+            embeds: renderEmbeds(stmt.embeds, input, state),
+            ephemeral: false,
+          });
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
+          );
+          break;
+        }
+        case "delete_webhook": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const webhookId = renderSimText(stmt.webhook_id, input, state);
+          const summary = `Deleted webhook ${webhookId}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_stage_instance":
+        case "update_stage_instance": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const ch = renderSimText(stmt.channel_id, input, state);
+          const topic = renderSimText(stmt.topic, input, state);
+          const verb = stmt.type === "create_stage_instance" ? "Started" : "Updated";
+          const summary = `${verb} Stage in channel ${ch}: "${topic}".`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "delete_stage_instance": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const ch = renderSimText(stmt.channel_id, input, state);
+          const summary = `Ended Stage in channel ${ch}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_channel": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const ch = renderSimText(stmt.channel_id, input, state);
+          const parts: string[] = [];
+          if (stmt.name) parts.push(`name="${renderSimText(stmt.name, input, state)}"`);
+          if (stmt.topic) parts.push(`topic="${renderSimText(stmt.topic, input, state)}"`);
+          if (stmt.slowmode_seconds !== undefined) {
+            parts.push(`slowmode=${stmt.slowmode_seconds}s`);
+          }
+          const summary = `Updated channel ${ch}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "trigger_typing": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const ch = renderSimText(stmt.channel_id, input, state);
+          const summary = `Triggered typing indicator in channel ${ch}.`;
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;

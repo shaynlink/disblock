@@ -654,6 +654,12 @@ fn intents(needs: GatewayNeeds) -> Intents {
     if needs.scheduled_events {
         intents |= Intents::GUILD_SCHEDULED_EVENTS;
     }
+    if needs.webhooks {
+        intents |= Intents::GUILD_WEBHOOKS;
+    }
+    if needs.expressions {
+        intents |= Intents::GUILD_EMOJIS_AND_STICKERS;
+    }
     intents
 }
 
@@ -908,6 +914,8 @@ mod tests {
                 moderation: true,
                 automod: true,
                 scheduled_events: true,
+                webhooks: true,
+                expressions: true,
                 ..GatewayNeeds::default()
             }),
             Intents::GUILDS
@@ -918,6 +926,8 @@ mod tests {
                 | Intents::GUILD_MODERATION
                 | Intents::AUTO_MODERATION_EXECUTION
                 | Intents::GUILD_SCHEDULED_EVENTS
+                | Intents::GUILD_WEBHOOKS
+                | Intents::GUILD_EMOJIS_AND_STICKERS
         );
         assert_eq!(
             intents(GatewayNeeds {

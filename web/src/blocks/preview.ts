@@ -14,7 +14,15 @@ export interface PreviewMessage {
   handlerIndex: number;
   blockId?: string;
   trigger: string;
-  kind: "reply" | "message" | "updated message" | "direct message" | "modal" | "forum post";
+  kind:
+    | "reply"
+    | "message"
+    | "updated message"
+    | "direct message"
+    | "modal"
+    | "forum post"
+    | "webhook"
+    | `webhook (${string})`;
   content: string;
   embeds?: Embed[];
   components?: ComponentRow[];
@@ -75,6 +83,14 @@ export function triggerLabel(trigger: Trigger): string {
       return "an invite being deleted";
     case "guild_scheduled_event":
       return `a scheduled event being ${trigger.kind.replace("user_", "")}`;
+    case "audit_log_entry_create":
+      return "an audit log entry being created";
+    case "stage_instance_event":
+      return `a Stage instance being ${trigger.kind}d`;
+    case "webhooks_update":
+      return "channel webhooks updating";
+    case "guild_expressions_update":
+      return `server ${trigger.kind} updating`;
     case "automod_execution":
       return trigger.rule_id ? `AutoMod rule ${trigger.rule_id} runs` : "AutoMod runs";
     case "poll_vote_add":
@@ -143,6 +159,16 @@ function asPreviewMessage(
         trigger,
         kind: "direct message",
         content: statement.content,
+        ephemeral: false,
+        condition,
+      };
+    case "execute_webhook":
+      return {
+        handlerIndex,
+        trigger,
+        kind: statement.username ? `webhook (${statement.username})` : "webhook",
+        content: statement.content,
+        embeds: statement.embeds,
         ephemeral: false,
         condition,
       };

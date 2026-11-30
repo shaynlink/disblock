@@ -13,13 +13,14 @@ use crate::compile::{
     MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
     MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
     MAX_POLL_QUESTION_LEN, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
-    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS,
-    Step,
+    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
+    MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
-    GuildChannelKind, MathOp, PermissionTargetKind, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, TargetField, TextInputStyle, VoiceModAction,
+    ExpressionEventKind, GuildChannelKind, MathOp, PermissionTargetKind, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle,
+    VoiceModAction,
 };
 use crate::template::{Context, MAX_MESSAGE_LEN, render_max};
 use crate::value::Value;
@@ -94,6 +95,14 @@ pub enum EventKind<'a> {
     InviteDelete,
     GuildScheduledEvent {
         kind: ScheduledEventKind,
+    },
+    AuditLogEntryCreate,
+    StageInstanceEvent {
+        kind: StageEventKind,
+    },
+    WebhooksUpdate,
+    GuildExpressionsUpdate {
+        kind: ExpressionEventKind,
     },
     AutoModExecution {
         rule_id: u64,
@@ -297,6 +306,13 @@ pub enum ScheduledEventTarget {
     LastCreated,
 }
 
+/// Target webhook ID resolved statically or referencing `{created.webhook.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebhookTarget {
+    Id(u64),
+    LastCreated,
+}
+
 /// A side effect for the runtime to perform, with templates already rendered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
@@ -488,6 +504,45 @@ pub enum Effect {
         event_id: ScheduledEventTarget,
         reason: Option<String>,
     },
+    CreateWebhook {
+        channel_id: ChannelTarget,
+        name: String,
+        reason: Option<String>,
+    },
+    ExecuteWebhook {
+        webhook_id: WebhookTarget,
+        username: Option<String>,
+        avatar_url: Option<String>,
+        message: MessagePayload,
+    },
+    DeleteWebhook {
+        webhook_id: WebhookTarget,
+        reason: Option<String>,
+    },
+    CreateStageInstance {
+        channel_id: ChannelTarget,
+        topic: String,
+        reason: Option<String>,
+    },
+    UpdateStageInstance {
+        channel_id: ChannelTarget,
+        topic: String,
+        reason: Option<String>,
+    },
+    DeleteStageInstance {
+        channel_id: ChannelTarget,
+        reason: Option<String>,
+    },
+    UpdateChannel {
+        channel_id: ChannelTarget,
+        name: Option<String>,
+        topic: Option<String>,
+        slowmode_seconds: Option<u16>,
+        reason: Option<String>,
+    },
+    TriggerTyping {
+        channel_id: ChannelTarget,
+    },
     DirectMessage {
         member_id: u64,
         content: String,
@@ -620,6 +675,16 @@ impl CompiledProgram {
             EventKind::InviteDelete => self.invite_delete.clone(),
             EventKind::GuildScheduledEvent { kind } => self
                 .scheduled_events
+                .get(&kind)
+                .cloned()
+                .unwrap_or_default(),
+            EventKind::AuditLogEntryCreate => self.audit_log_entry_create.clone(),
+            EventKind::StageInstanceEvent { kind } => {
+                self.stage_instances.get(&kind).cloned().unwrap_or_default()
+            }
+            EventKind::WebhooksUpdate => self.webhooks_update.clone(),
+            EventKind::GuildExpressionsUpdate { kind } => self
+                .guild_expressions_update
                 .get(&kind)
                 .cloned()
                 .unwrap_or_default(),
@@ -1170,6 +1235,100 @@ impl<R: Random> Runner<'_, R> {
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteScheduledEvent { event_id, reason })?;
             }
+            Step::CreateWebhook {
+                channel_id,
+                name,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let name = self.render_required(name, MAX_WEBHOOK_NAME_LEN, "webhook name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateWebhook {
+                    channel_id,
+                    name,
+                    reason,
+                })?;
+            }
+            Step::ExecuteWebhook {
+                webhook_id,
+                username,
+                avatar_url,
+                message,
+            } => {
+                let webhook_id = self.webhook_target(webhook_id)?;
+                let username = self.render_optional(username.as_deref(), MAX_WEBHOOK_NAME_LEN);
+                let message = self.message(message, true)?;
+                self.emit(Effect::ExecuteWebhook {
+                    webhook_id,
+                    username,
+                    avatar_url: avatar_url.clone(),
+                    message,
+                })?;
+            }
+            Step::DeleteWebhook { webhook_id, reason } => {
+                let webhook_id = self.webhook_target(webhook_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteWebhook { webhook_id, reason })?;
+            }
+            Step::CreateStageInstance {
+                channel_id,
+                topic,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let topic = self.render_required(topic, MAX_STAGE_TOPIC_LEN, "stage topic")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateStageInstance {
+                    channel_id,
+                    topic,
+                    reason,
+                })?;
+            }
+            Step::UpdateStageInstance {
+                channel_id,
+                topic,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let topic = self.render_required(topic, MAX_STAGE_TOPIC_LEN, "stage topic")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateStageInstance {
+                    channel_id,
+                    topic,
+                    reason,
+                })?;
+            }
+            Step::DeleteStageInstance { channel_id, reason } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteStageInstance { channel_id, reason })?;
+            }
+            Step::UpdateChannel {
+                channel_id,
+                name,
+                topic,
+                slowmode_seconds,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let name = self.render_optional(name.as_deref(), MAX_CHANNEL_NAME_LEN);
+                let topic = self.render_optional(topic.as_deref(), MAX_CHANNEL_TOPIC_LEN);
+                if name.is_none() && topic.is_none() && slowmode_seconds.is_none() {
+                    return Err(RunError::EmptyField("channel update"));
+                }
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateChannel {
+                    channel_id,
+                    name,
+                    topic,
+                    slowmode_seconds: *slowmode_seconds,
+                    reason,
+                })?;
+            }
+            Step::TriggerTyping { channel_id } => {
+                let channel_id = self.channel_target(channel_id)?;
+                self.emit(Effect::TriggerTyping { channel_id })?;
+            }
             Step::DirectMessage { member_id, content } => self.emit(Effect::DirectMessage {
                 member_id: self.member_id(member_id)?,
                 content: self.render_required(content, MAX_MESSAGE_LEN, "direct message")?,
@@ -1373,6 +1532,13 @@ impl<R: Random> Runner<'_, R> {
             return Ok(ScheduledEventTarget::LastCreated);
         }
         self.snowflake_id(template).map(ScheduledEventTarget::Id)
+    }
+
+    fn webhook_target(&self, template: &str) -> Result<WebhookTarget, RunError> {
+        if template.trim() == "{created.webhook.id}" {
+            return Ok(WebhookTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(WebhookTarget::Id)
     }
 
     fn embeds(&self, compiled: &[CompiledEmbed]) -> Result<(Vec<RenderedEmbed>, usize), RunError> {
@@ -2868,6 +3034,146 @@ mod tests {
                 },
                 Effect::DeleteScheduledEvent {
                     event_id: ScheduledEventTarget::LastCreated,
+                    reason: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn runs_audit_stage_webhook_and_expression_handlers() {
+        let program = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"audit_log_entry_create"},
+                        "actions":[
+                            {"type":"create_webhook","channel_id":"111111111111111111","name":"AuditBot"},
+                            {"type":"execute_webhook","webhook_id":"{created.webhook.id}","username":"ModLog","avatar_url":"https://example.com/icon.png","content":"{audit.action} ({audit.target_id}) - {audit.reason} by {user.id}"},
+                            {"type":"delete_webhook","webhook_id":"{created.webhook.id}","reason":"done"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"stage_instance_event","kind":"update"},
+                        "actions":[
+                            {"type":"create_stage_instance","channel_id":"{channel.id}","topic":"Live: {stage.topic}"},
+                            {"type":"update_stage_instance","channel_id":"{channel.id}","topic":"Q&A"},
+                            {"type":"delete_stage_instance","channel_id":"{channel.id}","reason":"ended"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"guild_expressions_update","kind":"stickers"},
+                        "actions":[
+                            {"type":"trigger_typing","channel_id":"111111111111111111"},
+                            {"type":"update_channel","channel_id":"111111111111111111","name":"stickers-{expression.count}","topic":"Total stickers: {expression.count}","slowmode_seconds":15}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let audit_exec = program
+            .handle(
+                &Event {
+                    kind: EventKind::AuditLogEntryCreate,
+                    context: Context {
+                        user_id: Some(77),
+                        audit_action: Some("member_ban_add"),
+                        audit_target_id: Some("999"),
+                        audit_reason: Some("spam"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("audit matched");
+        assert_eq!(
+            audit_exec.effects,
+            vec![
+                Effect::CreateWebhook {
+                    channel_id: ChannelTarget::Id(111_111_111_111_111_111),
+                    name: "AuditBot".to_owned(),
+                    reason: None,
+                },
+                Effect::ExecuteWebhook {
+                    webhook_id: WebhookTarget::LastCreated,
+                    username: Some("ModLog".to_owned()),
+                    avatar_url: Some("https://example.com/icon.png".to_owned()),
+                    message: MessagePayload::text("member_ban_add (999) - spam by 77"),
+                },
+                Effect::DeleteWebhook {
+                    webhook_id: WebhookTarget::LastCreated,
+                    reason: Some("done".to_owned()),
+                },
+            ]
+        );
+
+        let stage_exec = program
+            .handle(
+                &Event {
+                    kind: EventKind::StageInstanceEvent {
+                        kind: StageEventKind::Update,
+                    },
+                    context: Context {
+                        channel_id: Some(222_222_222_222_222_222),
+                        stage_topic: Some("AMA"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("stage matched");
+        assert_eq!(
+            stage_exec.effects,
+            vec![
+                Effect::CreateStageInstance {
+                    channel_id: ChannelTarget::Id(222_222_222_222_222_222),
+                    topic: "Live: AMA".to_owned(),
+                    reason: None,
+                },
+                Effect::UpdateStageInstance {
+                    channel_id: ChannelTarget::Id(222_222_222_222_222_222),
+                    topic: "Q&A".to_owned(),
+                    reason: None,
+                },
+                Effect::DeleteStageInstance {
+                    channel_id: ChannelTarget::Id(222_222_222_222_222_222),
+                    reason: Some("ended".to_owned()),
+                },
+            ]
+        );
+
+        let expr_exec = program
+            .handle(
+                &Event {
+                    kind: EventKind::GuildExpressionsUpdate {
+                        kind: ExpressionEventKind::Stickers,
+                    },
+                    context: Context {
+                        expression_count: Some(12),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("expressions matched");
+        assert_eq!(
+            expr_exec.effects,
+            vec![
+                Effect::TriggerTyping {
+                    channel_id: ChannelTarget::Id(111_111_111_111_111_111),
+                },
+                Effect::UpdateChannel {
+                    channel_id: ChannelTarget::Id(111_111_111_111_111_111),
+                    name: Some("stickers-12".to_owned()),
+                    topic: Some("Total stickers: 12".to_owned()),
+                    slowmode_seconds: Some(15),
                     reason: None,
                 },
             ]

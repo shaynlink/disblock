@@ -18,6 +18,10 @@ export type ScheduleUnit = "minutes" | "hours" | "days";
 
 export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
 
+export type StageEventKind = "create" | "update" | "delete";
+
+export type ExpressionEventKind = "emojis" | "stickers";
+
 export type Trigger =
   | { type: "slash_command"; name: string; description: string; options: CommandOption[] }
   | {
@@ -49,6 +53,10 @@ export type Trigger =
   | { type: "invite_create" }
   | { type: "invite_delete" }
   | { type: "guild_scheduled_event"; kind: ScheduledEventKind }
+  | { type: "audit_log_entry_create" }
+  | { type: "stage_instance_event"; kind: StageEventKind }
+  | { type: "webhooks_update" }
+  | { type: "guild_expressions_update"; kind: ExpressionEventKind }
   | { type: "automod_execution"; rule_id?: string }
   | { type: "poll_vote_add" }
   | { type: "poll_vote_remove" }
@@ -405,6 +413,28 @@ export type Statement =
       reason?: string;
     }
   | { type: "delete_scheduled_event"; event_id: string; reason?: string }
+  | { type: "create_webhook"; channel_id: string; name: string; reason?: string }
+  | {
+      type: "execute_webhook";
+      webhook_id: string;
+      username?: string;
+      avatar_url?: string;
+      content: string;
+      embeds: Embed[];
+    }
+  | { type: "delete_webhook"; webhook_id: string; reason?: string }
+  | { type: "create_stage_instance"; channel_id: string; topic: string; reason?: string }
+  | { type: "update_stage_instance"; channel_id: string; topic: string; reason?: string }
+  | { type: "delete_stage_instance"; channel_id: string; reason?: string }
+  | {
+      type: "update_channel";
+      channel_id: string;
+      name?: string;
+      topic?: string;
+      slowmode_seconds?: number;
+      reason?: string;
+    }
+  | { type: "trigger_typing"; channel_id: string }
   | { type: "direct_message"; member_id: string; content: string }
   | { type: "react"; emoji: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }

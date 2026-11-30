@@ -112,6 +112,8 @@ export const DISCORD_LIMITS = {
   MAX_EVENT_DESCRIPTION_LEN: 1000,
   MAX_EVENT_LOCATION_LEN: 100,
   MAX_EVENT_OFFSET_MINUTES: 43_200,
+  MAX_WEBHOOK_NAME_LEN: 80,
+  MAX_STAGE_TOPIC_LEN: 120,
 } as const;
 
 const TRIGGER_BLOCK_TYPES = new Set([
@@ -138,6 +140,10 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "invite_create",
   "invite_delete",
   "guild_scheduled_event",
+  "audit_log_entry_create",
+  "stage_instance_event",
+  "webhooks_update",
+  "guild_expressions_update",
   "automod_execution",
   "poll_vote_add",
   "poll_vote_remove",
@@ -174,6 +180,10 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "role_create",
   "role_delete",
   "invite_delete",
+  "audit_log_entry_create",
+  "stage_instance_event",
+  "webhooks_update",
+  "guild_expressions_update",
   "schedule",
 ]);
 
@@ -2573,6 +2583,208 @@ function validateStatementList(
             blockId,
             triggerLabel,
           );
+        }
+        break;
+      case "create_webhook":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_WEBHOOK_NAME_LEN,
+          "Webhook name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "execute_webhook":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        if (stmt.username) {
+          v.checkOptionalText(
+            stmt.username,
+            DISCORD_LIMITS.MAX_WEBHOOK_NAME_LEN,
+            "Webhook username",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.avatar_url && !isValidHttpUrl(stmt.avatar_url)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Webhook avatar URL must start with http:// or https://.",
+          );
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Webhook content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        if (!stmt.content.trim() && !stmt.embeds.length) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Webhook message needs text or at least one embed.",
+          );
+        }
+        break;
+      case "delete_webhook":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete webhook cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_stage_instance":
+      case "update_stage_instance":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type.replace(/_/g, " ")} cannot be used with a schedule trigger.`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.topic,
+          DISCORD_LIMITS.MAX_STAGE_TOPIC_LEN,
+          "Stage topic",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_stage_instance":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete stage instance cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_channel":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.name) {
+          v.checkOptionalText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_CHANNEL_NAME_LEN,
+            "Channel name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.topic) {
+          v.checkOptionalText(
+            stmt.topic,
+            DISCORD_LIMITS.MAX_CHANNEL_TOPIC_LEN,
+            "Channel topic",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (
+          stmt.slowmode_seconds !== undefined &&
+          (stmt.slowmode_seconds < 0 || stmt.slowmode_seconds > DISCORD_LIMITS.MAX_SLOWMODE_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Slowmode delay must be between 0 and ${DISCORD_LIMITS.MAX_SLOWMODE_SECONDS} seconds.`,
+          );
+        }
+        if (!stmt.name?.trim() && !stmt.topic?.trim() && stmt.slowmode_seconds === undefined) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Channel update needs at least one of name, topic, or slowmode.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "trigger_typing":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
         }
         break;
       case "direct_message":

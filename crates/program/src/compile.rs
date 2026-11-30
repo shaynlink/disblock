@@ -6,9 +6,10 @@ use thiserror::Error;
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec, EntitySelectKind,
-    Expr, GuildChannelKind, Handler, MathOp, ModalInputSpec, OptionKind, PermissionTargetKind,
-    PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    Statement, Subflow, TargetField, TextInputStyle, Trigger, VoiceModAction,
+    Expr, ExpressionEventKind, GuildChannelKind, Handler, MathOp, ModalInputSpec, OptionKind,
+    PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind,
+    Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
+    Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -93,6 +94,8 @@ pub(crate) const MAX_EVENT_NAME_LEN: usize = 100;
 pub(crate) const MAX_EVENT_DESCRIPTION_LEN: usize = 1_000;
 pub(crate) const MAX_EVENT_LOCATION_LEN: usize = 100;
 const MAX_EVENT_OFFSET_MINUTES: u32 = 43_200;
+pub(crate) const MAX_WEBHOOK_NAME_LEN: usize = 80;
+pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -385,6 +388,8 @@ pub enum StepError {
     InvalidSlowmode,
     #[error("thread update must change at least one of name, archived, or locked")]
     EmptyThreadUpdate,
+    #[error("channel update must change at least one of name, topic, or slowmode")]
+    EmptyChannelUpdate,
     #[error("voice move action requires a destination voice channel ID")]
     MissingVoiceChannel,
     #[error(
@@ -486,6 +491,10 @@ pub struct GatewayNeeds {
     pub polls: bool,
     /// Server scheduled-event lifecycle events (`GUILD_SCHEDULED_EVENTS` intent).
     pub scheduled_events: bool,
+    /// Channel webhook update events (`GUILD_WEBHOOKS` intent).
+    pub webhooks: bool,
+    /// Server custom emoji and sticker update events (`GUILD_EMOJIS_AND_STICKERS` intent).
+    pub expressions: bool,
 }
 
 /// A checked statement: IDs parsed, names validated.
@@ -674,6 +683,45 @@ pub(crate) enum Step {
     DeleteScheduledEvent {
         event_id: String,
         reason: Option<String>,
+    },
+    CreateWebhook {
+        channel_id: String,
+        name: String,
+        reason: Option<String>,
+    },
+    ExecuteWebhook {
+        webhook_id: String,
+        username: Option<String>,
+        avatar_url: Option<String>,
+        message: CompiledMessage,
+    },
+    DeleteWebhook {
+        webhook_id: String,
+        reason: Option<String>,
+    },
+    CreateStageInstance {
+        channel_id: String,
+        topic: String,
+        reason: Option<String>,
+    },
+    UpdateStageInstance {
+        channel_id: String,
+        topic: String,
+        reason: Option<String>,
+    },
+    DeleteStageInstance {
+        channel_id: String,
+        reason: Option<String>,
+    },
+    UpdateChannel {
+        channel_id: String,
+        name: Option<String>,
+        topic: Option<String>,
+        slowmode_seconds: Option<u16>,
+        reason: Option<String>,
+    },
+    TriggerTyping {
+        channel_id: String,
     },
     DirectMessage {
         member_id: String,
@@ -905,6 +953,10 @@ pub struct CompiledProgram {
     pub(crate) invite_create: Vec<usize>,
     pub(crate) invite_delete: Vec<usize>,
     pub(crate) scheduled_events: HashMap<ScheduledEventKind, Vec<usize>>,
+    pub(crate) audit_log_entry_create: Vec<usize>,
+    pub(crate) stage_instances: HashMap<StageEventKind, Vec<usize>>,
+    pub(crate) webhooks_update: Vec<usize>,
+    pub(crate) guild_expressions_update: HashMap<ExpressionEventKind, Vec<usize>>,
     pub(crate) automod_execution: Vec<AutoModMatcher>,
     pub(crate) poll_vote_add: Vec<usize>,
     pub(crate) poll_vote_remove: Vec<usize>,
@@ -983,12 +1035,16 @@ impl CompiledProgram {
             messages: !self.messages.is_empty() || !self.message_edit.is_empty(),
             message_events: !self.message_delete.is_empty(),
             reactions: !self.reaction_add.is_empty() || !self.reaction_remove.is_empty(),
-            moderation: !self.member_ban.is_empty() || !self.member_unban.is_empty(),
+            moderation: !self.member_ban.is_empty()
+                || !self.member_unban.is_empty()
+                || !self.audit_log_entry_create.is_empty(),
             invites: !self.invite_create.is_empty() || !self.invite_delete.is_empty(),
             scheduled_events: !self.scheduled_events.is_empty(),
             voice_states: !self.voice_state_update.is_empty(),
             automod: !self.automod_execution.is_empty(),
             polls: !self.poll_vote_add.is_empty() || !self.poll_vote_remove.is_empty(),
+            webhooks: !self.webhooks_update.is_empty(),
+            expressions: !self.guild_expressions_update.is_empty(),
         }
     }
 
@@ -1031,6 +1087,10 @@ enum TriggerKind {
     InviteCreate,
     InviteDelete,
     GuildScheduledEvent,
+    AuditLogEntryCreate,
+    StageInstanceEvent,
+    WebhooksUpdate,
+    GuildExpressionsUpdate,
     AutoModExecution,
     PollVoteAdd,
     PollVoteRemove,
@@ -1066,6 +1126,10 @@ impl TriggerKind {
             Self::InviteCreate => "invite created",
             Self::InviteDelete => "invite deleted",
             Self::GuildScheduledEvent => "scheduled event changed",
+            Self::AuditLogEntryCreate => "audit log entry created",
+            Self::StageInstanceEvent => "stage instance changed",
+            Self::WebhooksUpdate => "webhooks updated",
+            Self::GuildExpressionsUpdate => "server expressions updated",
             Self::AutoModExecution => "AutoMod execution",
             Self::PollVoteAdd => "poll vote added",
             Self::PollVoteRemove => "poll vote removed",
@@ -1126,6 +1190,10 @@ impl TriggerKind {
                 | Self::RoleCreate
                 | Self::RoleDelete
                 | Self::InviteDelete
+                | Self::AuditLogEntryCreate
+                | Self::StageInstanceEvent
+                | Self::WebhooksUpdate
+                | Self::GuildExpressionsUpdate
                 | Self::Schedule
         )
     }
@@ -1505,6 +1573,46 @@ fn compile_trigger<'a>(
             (
                 TriggerKind::GuildScheduledEvent,
                 format!("scheduled event {kind:?}").to_lowercase(),
+                &[],
+            )
+        }
+        Trigger::AuditLogEntryCreate {} => {
+            compiled.audit_log_entry_create.push(index);
+            (
+                TriggerKind::AuditLogEntryCreate,
+                "audit log entry created".to_owned(),
+                &[],
+            )
+        }
+        Trigger::StageInstanceEvent { kind } => {
+            compiled
+                .stage_instances
+                .entry(*kind)
+                .or_default()
+                .push(index);
+            (
+                TriggerKind::StageInstanceEvent,
+                format!("stage instance {kind:?}").to_lowercase(),
+                &[],
+            )
+        }
+        Trigger::WebhooksUpdate {} => {
+            compiled.webhooks_update.push(index);
+            (
+                TriggerKind::WebhooksUpdate,
+                "webhooks updated".to_owned(),
+                &[],
+            )
+        }
+        Trigger::GuildExpressionsUpdate { kind } => {
+            compiled
+                .guild_expressions_update
+                .entry(*kind)
+                .or_default()
+                .push(index);
+            (
+                TriggerKind::GuildExpressionsUpdate,
+                format!("server {kind:?} updated").to_lowercase(),
                 &[],
             )
         }
@@ -2388,6 +2496,125 @@ impl Checker<'_> {
                         .map_err(|err| self.fail(err))?,
                 }
             }
+            Statement::CreateWebhook {
+                channel_id,
+                name,
+                reason,
+            } => Step::CreateWebhook {
+                channel_id: self.id_or_template(channel_id)?,
+                name: self
+                    .required_text(name, MAX_WEBHOOK_NAME_LEN, "webhook name")
+                    .map_err(|err| self.fail(err))?,
+                reason: self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?,
+            },
+            Statement::ExecuteWebhook {
+                webhook_id,
+                username,
+                avatar_url,
+                content,
+                embeds,
+            } => Step::ExecuteWebhook {
+                webhook_id: self.id_or_template(webhook_id)?,
+                username: self
+                    .optional_text(Some(username), MAX_WEBHOOK_NAME_LEN, "webhook username")
+                    .map_err(|err| self.fail(err))?,
+                avatar_url: optional_url(Some(avatar_url), MAX_URL_LEN)
+                    .map_err(|err| self.fail(err))?,
+                message: self.check_message(content, embeds, &[], None, &[], true)?,
+            },
+            Statement::DeleteWebhook { webhook_id, reason } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "delete webhook")?;
+                Step::DeleteWebhook {
+                    webhook_id: self.id_or_template(webhook_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateStageInstance {
+                channel_id,
+                topic,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "create stage instance",
+                )?;
+                Step::CreateStageInstance {
+                    channel_id: self.id_or_template(channel_id)?,
+                    topic: self
+                        .required_text(topic, MAX_STAGE_TOPIC_LEN, "stage topic")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateStageInstance {
+                channel_id,
+                topic,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "update stage instance",
+                )?;
+                Step::UpdateStageInstance {
+                    channel_id: self.id_or_template(channel_id)?,
+                    topic: self
+                        .required_text(topic, MAX_STAGE_TOPIC_LEN, "stage topic")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteStageInstance { channel_id, reason } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "delete stage instance",
+                )?;
+                Step::DeleteStageInstance {
+                    channel_id: self.id_or_template(channel_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateChannel {
+                channel_id,
+                name,
+                topic,
+                slowmode_seconds,
+                reason,
+            } => {
+                if slowmode_seconds.is_some_and(|seconds| seconds > MAX_SLOWMODE_SECONDS) {
+                    return Err(self.fail(StepError::InvalidSlowmode));
+                }
+                let name = self
+                    .optional_text(name.as_deref(), MAX_CHANNEL_NAME_LEN, "channel name")
+                    .map_err(|err| self.fail(err))?;
+                let topic = self
+                    .optional_text(topic.as_deref(), MAX_CHANNEL_TOPIC_LEN, "channel topic")
+                    .map_err(|err| self.fail(err))?;
+                if name.is_none() && topic.is_none() && slowmode_seconds.is_none() {
+                    return Err(self.fail(StepError::EmptyChannelUpdate));
+                }
+                Step::UpdateChannel {
+                    channel_id: self.id_or_template(channel_id)?,
+                    name,
+                    topic,
+                    slowmode_seconds: *slowmode_seconds,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::TriggerTyping { channel_id } => Step::TriggerTyping {
+                channel_id: self.id_or_template(channel_id)?,
+            },
             Statement::DirectMessage { member_id, content } => Step::DirectMessage {
                 member_id: self
                     .member_id(member_id)
@@ -5117,6 +5344,115 @@ mod tests {
                 handler: 0,
                 reason: HandlerError::Step {
                     reason: StepError::InvalidEventTiming,
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_webhooks_stage_audit_and_channel_updates() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"audit_log_entry_create"},
+                        "actions":[
+                            {"type":"create_webhook","channel_id":"123456789012345678","name":"AuditRelay","reason":"setup"},
+                            {"type":"execute_webhook","webhook_id":"{created.webhook.id}","username":"Watcher","avatar_url":"https://example.com/avatar.png","content":"{audit.action} on {audit.target_id}: {audit.reason} by {user}"},
+                            {"type":"delete_webhook","webhook_id":"{created.webhook.id}","reason":"cleanup"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"stage_instance_event","kind":"create"},
+                        "actions":[
+                            {"type":"update_stage_instance","channel_id":"{channel.id}","topic":"Updated: {stage.topic}","reason":"clarify"},
+                            {"type":"delete_stage_instance","channel_id":"{channel.id}"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"webhooks_update"},
+                        "actions":[
+                            {"type":"trigger_typing","channel_id":"{channel.id}"},
+                            {"type":"update_channel","channel_id":"{channel.id}","name":"hook-alerts","topic":"Webhook logs","slowmode_seconds":5}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"guild_expressions_update","kind":"emojis"},
+                        "actions":[
+                            {"type":"create_stage_instance","channel_id":"123456789012345678","topic":"Emoji review ({expression.count})"}
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid Lot 4 program");
+
+        assert_eq!(
+            valid.gateway_needs(),
+            GatewayNeeds {
+                moderation: true,
+                webhooks: true,
+                expressions: true,
+                ..GatewayNeeds::default()
+            }
+        );
+
+        let empty_channel_update = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"webhooks_update"},"actions":[
+                        {"type":"update_channel","channel_id":"{channel.id}"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            empty_channel_update,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::EmptyChannelUpdate,
+                    ..
+                },
+            })
+        ));
+
+        let bad_webhook_avatar = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"webhooks_update"},"actions":[
+                        {"type":"execute_webhook","webhook_id":"123456789012345678","avatar_url":"ftp://example.com/x.png","content":"hi"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            bad_webhook_avatar,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidUrl(_),
+                    ..
+                },
+            })
+        ));
+
+        let schedule_stage_disallowed = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"schedule","interval":5,"unit":"minutes"},"actions":[
+                        {"type":"create_stage_instance","channel_id":"123456789012345678","topic":"Town Hall"}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            schedule_stage_disallowed,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable { .. },
                     ..
                 },
             })
