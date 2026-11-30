@@ -114,6 +114,7 @@ export const DISCORD_LIMITS = {
   MAX_EVENT_OFFSET_MINUTES: 43_200,
   MAX_WEBHOOK_NAME_LEN: 80,
   MAX_STAGE_TOPIC_LEN: 120,
+  MAX_RANDOM_CHOICE_ITEMS: 50,
 } as const;
 
 const TRIGGER_BLOCK_TYPES = new Set([
@@ -1603,6 +1604,91 @@ function validateExpr(
       validateExpr(
         v,
         expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_op":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_replace":
+      validateExpr(
+        v,
+        expr.text,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.from,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.to,
+        node?.children[2],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "random_choice": {
+      if (!checkIntrinsic) {
+        return;
+      }
+      if (charLen(expr.items) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          triggerLabel,
+          `Random choices list exceeds ${DISCORD_LIMITS.MAX_MESSAGE_LEN} characters.`,
+        );
+      } else {
+        const items = expr.items
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+        if (items.length === 0 || items.length > DISCORD_LIMITS.MAX_RANDOM_CHOICE_ITEMS) {
+          v.push(
+            "error",
+            items.length === 0 ? "missing_value" : "discord_limit",
+            blockId,
+            triggerLabel,
+            `Random choice needs 1 to ${DISCORD_LIMITS.MAX_RANDOM_CHOICE_ITEMS} comma-separated items.`,
+          );
+        }
+      }
+      return;
+    }
+    case "discord_timestamp":
+      validateExpr(
+        v,
+        expr.offset_seconds,
         node?.children[0],
         trigger,
         triggerLabel,

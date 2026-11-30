@@ -689,6 +689,29 @@ pub enum CompareOp {
     Greater,
     GreaterOrEqual,
     Contains,
+    StartsWith,
+    EndsWith,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextTransformOp {
+    Length,
+    Uppercase,
+    Lowercase,
+    Trim,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimestampStyle {
+    Relative,
+    ShortTime,
+    LongTime,
+    ShortDate,
+    LongDate,
+    ShortDateTime,
+    LongDateTime,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -763,6 +786,26 @@ pub enum Expr {
     /// Whether the member who triggered the handler has the role.
     HasRole {
         role_id: String,
+    },
+    /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
+    TextOp {
+        op: TextTransformOp,
+        value: Box<Expr>,
+    },
+    /// Replace every occurrence of `from` with `to` in `text`.
+    TextReplace {
+        text: Box<Expr>,
+        from: Box<Expr>,
+        to: Box<Expr>,
+    },
+    /// Pick a random entry from a comma-separated list of choices.
+    RandomChoice {
+        items: String,
+    },
+    /// Format a Discord dynamic timestamp tag (`<t:UNIX:style>`) relative to now.
+    DiscordTimestamp {
+        offset_seconds: Box<Expr>,
+        style: TimestampStyle,
     },
 }
 

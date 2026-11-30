@@ -28,7 +28,8 @@ pub use model::{
     EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind,
     Handler, MathOp, ModalInputSpec, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
     Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, Trigger, VoiceModAction,
+    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
+    TimestampStyle, Trigger, VoiceModAction,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,

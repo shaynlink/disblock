@@ -1929,4 +1929,177 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates text ops, text replace, random choice, discord timestamp, and starts/ends_with", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            fields: { PATTERN: "!expr", CASE_SENSITIVE: false },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "upper" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_text_op",
+                        fields: { OP: "uppercase" },
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "hello" } } },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "swapped" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_text_replace",
+                            inputs: {
+                              TEXT: { block: { type: "value_text", fields: { TEXT: "a-b" } } },
+                              FROM: { block: { type: "value_text", fields: { TEXT: "-" } } },
+                              TO: { block: { type: "value_text", fields: { TEXT: "_" } } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "variable_set",
+                          fields: { SCOPE: "local", NAME: "pick" },
+                          inputs: {
+                            VALUE: {
+                              block: {
+                                type: "value_random_choice",
+                                fields: { ITEMS: "Heads, Tails" },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "ts" },
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_discord_timestamp",
+                                    fields: { STYLE: "relative" },
+                                    inputs: {
+                                      OFFSET: {
+                                        block: { type: "value_number", fields: { NUM: 60 } },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                              next: {
+                                block: {
+                                  type: "logic_if",
+                                  inputs: {
+                                    CONDITION: {
+                                      block: {
+                                        type: "logic_compare",
+                                        fields: { OP: "starts_with" },
+                                        inputs: {
+                                          LEFT: {
+                                            block: {
+                                              type: "value_text",
+                                              fields: { TEXT: "{var:upper}" },
+                                            },
+                                          },
+                                          RIGHT: {
+                                            block: {
+                                              type: "value_text",
+                                              fields: { TEXT: "hel" },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                    THEN: {
+                                      block: {
+                                        type: "reply",
+                                        fields: {
+                                          CONTENT: "{var:pick} {var:ts}",
+                                          EPHEMERAL: false,
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "message_contains", pattern: "!expr", case_sensitive: false },
+        actions: [
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "upper",
+            value: { type: "text_op", op: "uppercase", value: { type: "text", value: "hello" } },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "swapped",
+            value: {
+              type: "text_replace",
+              text: { type: "text", value: "a-b" },
+              from: { type: "text", value: "-" },
+              to: { type: "text", value: "_" },
+            },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "pick",
+            value: { type: "random_choice", items: "Heads, Tails" },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "ts",
+            value: {
+              type: "discord_timestamp",
+              offset_seconds: { type: "number", value: 60 },
+              style: "relative",
+            },
+          },
+          {
+            type: "if",
+            condition: {
+              type: "compare",
+              op: "starts_with",
+              left: { type: "text", value: "{var:upper}" },
+              right: { type: "text", value: "hel" },
+            },
+            then: [{ type: "reply", content: "{var:pick} {var:ts}", ephemeral: false }],
+            else: [],
+          },
+        ],
+      },
+    ]);
+  });
 });

@@ -172,6 +172,17 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
     case "compare": {
       const left = evalExpr(expr.left, input, state);
       const right = evalExpr(expr.right, input, state);
+      const leftText = String(left).toLowerCase();
+      const rightText = String(right).toLowerCase();
+      if (expr.op === "contains") {
+        return leftText.includes(rightText);
+      }
+      if (expr.op === "starts_with") {
+        return leftText.startsWith(rightText);
+      }
+      if (expr.op === "ends_with") {
+        return leftText.endsWith(rightText);
+      }
       const bothNum =
         typeof left === "number" ||
         typeof right === "number" ||
@@ -213,6 +224,47 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return !isTruthy(evalExpr(expr.value, input, state));
     case "has_role":
       return state.roles.has(expr.role_id.trim());
+    case "text_op": {
+      const text = String(evalExpr(expr.value, input, state));
+      switch (expr.op) {
+        case "length":
+          return Array.from(text).length;
+        case "uppercase":
+          return text.toUpperCase();
+        case "lowercase":
+          return text.toLowerCase();
+        case "trim":
+          return text.trim();
+      }
+    }
+    case "text_replace": {
+      const source = String(evalExpr(expr.text, input, state));
+      const from = String(evalExpr(expr.from, input, state));
+      const to = String(evalExpr(expr.to, input, state));
+      return from ? source.replaceAll(from, to).slice(0, 2000) : source.slice(0, 2000);
+    }
+    case "random_choice": {
+      const choices = renderSimText(expr.items, input, state)
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+      return choices[0] ?? "";
+    }
+    case "discord_timestamp": {
+      const offset = Math.trunc(asNumber(evalExpr(expr.offset_seconds, input, state)));
+      const nowSec = Math.floor(Date.now() / 1000);
+      const unix = nowSec + Math.max(-31_536_000_000, Math.min(31_536_000_000, offset));
+      const codes: Record<typeof expr.style, string> = {
+        relative: "R",
+        short_time: "t",
+        long_time: "T",
+        short_date: "d",
+        long_date: "D",
+        short_date_time: "f",
+        long_date_time: "F",
+      };
+      return `<t:${unix}:${codes[expr.style]}>`;
+    }
   }
 }
 
@@ -267,6 +319,8 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return "Community Town Hall";
       case "expression.count":
         return "42";
+      case "now.unix":
+        return String(Math.floor(Date.now() / 1000));
       case "selected":
         return input.selected ?? "First option";
       case "server.id":

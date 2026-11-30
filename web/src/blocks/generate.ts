@@ -37,6 +37,8 @@ import type {
   Subflow,
   TargetField,
   TextInputStyle,
+  TextTransformOp,
+  TimestampStyle,
   Trigger,
   VoiceModAction,
 } from "../types.ts";
@@ -185,6 +187,18 @@ const COMPARE_OPS: readonly CompareOp[] = [
   "greater",
   "greater_or_equal",
   "contains",
+  "starts_with",
+  "ends_with",
+];
+const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = ["length", "uppercase", "lowercase", "trim"];
+const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
+  "relative",
+  "short_time",
+  "long_time",
+  "short_date",
+  "long_date",
+  "short_date_time",
+  "long_date_time",
 ];
 
 function text(block: Blockly.Block, field: string): string {
@@ -548,6 +562,44 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
     }
     case "has_role":
       return leaf({ type: "has_role", role_id: text(block, "ROLE_ID").trim() });
+    case "value_text_op": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: {
+          type: "text_op",
+          op: oneOf(block, "OP", TEXT_TRANSFORM_OPS),
+          value: inner.expr,
+        },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_text_replace": {
+      const source = value(block, "TEXT");
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: {
+          type: "text_replace",
+          text: source.expr,
+          from: from.expr,
+          to: to.expr,
+        },
+        node: { blockId: block.id, children: [source.node, from.node, to.node] },
+      };
+    }
+    case "value_random_choice":
+      return leaf({ type: "random_choice", items: text(block, "ITEMS") });
+    case "value_discord_timestamp": {
+      const offset = value(block, "OFFSET");
+      return {
+        expr: {
+          type: "discord_timestamp",
+          offset_seconds: offset.expr,
+          style: oneOf(block, "STYLE", TIMESTAMP_STYLES),
+        },
+        node: { blockId: block.id, children: [offset.node] },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as a value.", block.id);
   }

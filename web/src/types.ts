@@ -108,7 +108,20 @@ export type CompareOp =
   | "less_or_equal"
   | "greater"
   | "greater_or_equal"
-  | "contains";
+  | "contains"
+  | "starts_with"
+  | "ends_with";
+
+export type TextTransformOp = "length" | "uppercase" | "lowercase" | "trim";
+
+export type TimestampStyle =
+  | "relative"
+  | "short_time"
+  | "long_time"
+  | "short_date"
+  | "long_date"
+  | "short_date_time"
+  | "long_date_time";
 
 export type TargetField = "id" | "mention" | "name" | "content" | "author_id" | "author_mention";
 
@@ -459,7 +472,11 @@ export type Expr =
   | { type: "and"; left: Expr; right: Expr }
   | { type: "or"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }
-  | { type: "has_role"; role_id: string };
+  | { type: "has_role"; role_id: string }
+  | { type: "text_op"; op: TextTransformOp; value: Expr }
+  | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
+  | { type: "random_choice"; items: string }
+  | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle };
 
 export interface User {
   id: string;

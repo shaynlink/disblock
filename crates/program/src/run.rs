@@ -20,9 +20,9 @@ use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
     ExpressionEventKind, GuildChannelKind, MathOp, PermissionTargetKind, RoleChangeAction,
     ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle,
-    VoiceModAction,
+    TextTransformOp, TimestampStyle, VoiceModAction,
 };
-use crate::template::{Context, MAX_MESSAGE_LEN, render_max};
+use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use crate::value::Value;
 
 /// Effects one run may perform, so a handler cannot flood a server.
@@ -1415,6 +1415,50 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::Not(value) => Value::Bool(!self.eval(value)?.is_truthy()),
             Calc::HasRole(role_id) => Value::Bool(self.roles.contains(role_id)),
+            Calc::TextOp(op, value) => {
+                let rendered = self.eval(value)?.to_string();
+                match op {
+                    TextTransformOp::Length => {
+                        Value::Number(i64::try_from(rendered.chars().count()).unwrap_or(i64::MAX))
+                    }
+                    TextTransformOp::Uppercase => Value::Text(rendered.to_uppercase()),
+                    TextTransformOp::Lowercase => Value::Text(rendered.to_lowercase()),
+                    TextTransformOp::Trim => Value::Text(rendered.trim().to_owned()),
+                }
+            }
+            Calc::TextReplace(text, from, to) => {
+                let source = self.eval(text)?.to_string();
+                let needle = self.eval(from)?.to_string();
+                let replacement = self.eval(to)?.to_string();
+                let out = if needle.is_empty() {
+                    source
+                } else {
+                    source.replace(&needle, &replacement)
+                };
+                Value::Text(truncate_chars(&out, MAX_MESSAGE_LEN))
+            }
+            Calc::RandomChoice(items) => {
+                let rendered = self.render(items);
+                let choices: Vec<&str> = rendered
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                if choices.is_empty() {
+                    Value::Text(String::new())
+                } else {
+                    let max_idx = i64::try_from(choices.len() - 1).unwrap_or(0);
+                    let picked = self.random.between(0, max_idx);
+                    let idx = usize::try_from(picked.clamp(0, max_idx)).unwrap_or(0);
+                    Value::Text(choices[idx].to_owned())
+                }
+            }
+            Calc::DiscordTimestamp(offset_seconds, style) => {
+                let offset = number(&self.eval(offset_seconds)?)?;
+                let base = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                let target = base.saturating_add(offset.clamp(-31_536_000_000, 31_536_000_000));
+                Value::Text(format!("<t:{target}:{}>", timestamp_style_code(*style)))
+            }
         })
     }
 
@@ -1892,6 +1936,14 @@ fn compare(op: CompareOp, left: &Value, right: &Value) -> Result<bool, RunError>
             .to_string()
             .to_lowercase()
             .contains(&right.to_string().to_lowercase()),
+        CompareOp::StartsWith => left
+            .to_string()
+            .to_lowercase()
+            .starts_with(&right.to_string().to_lowercase()),
+        CompareOp::EndsWith => left
+            .to_string()
+            .to_lowercase()
+            .ends_with(&right.to_string().to_lowercase()),
         CompareOp::Less
         | CompareOp::LessOrEqual
         | CompareOp::Greater
@@ -1925,6 +1977,25 @@ fn parse_snowflake_or_mention(value: &str) -> Option<u64> {
         .then(|| digits.parse::<u64>().ok())
         .flatten()
         .filter(|id| *id != 0)
+}
+
+fn truncate_chars(text: &str, max_chars: usize) -> String {
+    match text.char_indices().nth(max_chars) {
+        Some((cut, _)) => text[..cut].to_owned(),
+        None => text.to_owned(),
+    }
+}
+
+const fn timestamp_style_code(style: TimestampStyle) -> char {
+    match style {
+        TimestampStyle::Relative => 'R',
+        TimestampStyle::ShortTime => 't',
+        TimestampStyle::LongTime => 'T',
+        TimestampStyle::ShortDate => 'd',
+        TimestampStyle::LongDate => 'D',
+        TimestampStyle::ShortDateTime => 'f',
+        TimestampStyle::LongDateTime => 'F',
+    }
 }
 
 #[cfg(test)]
@@ -3177,6 +3248,56 @@ mod tests {
                     reason: None,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn evaluates_advanced_text_choice_prefix_suffix_and_timestamp_expressions() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!check","case_sensitive":false},
+                        "actions":[
+                            {"type":"set_variable","scope":"local","name":"trimmed","value":{"type":"text_op","op":"trim","value":{"type":"text","value":"  Ada Lovelace  "}}},
+                            {"type":"set_variable","scope":"local","name":"upper","value":{"type":"text_op","op":"uppercase","value":{"type":"variable","scope":"local","name":"trimmed"}}},
+                            {"type":"set_variable","scope":"local","name":"lower","value":{"type":"text_op","op":"lowercase","value":{"type":"variable","scope":"local","name":"upper"}}},
+                            {"type":"set_variable","scope":"local","name":"len","value":{"type":"text_op","op":"length","value":{"type":"variable","scope":"local","name":"trimmed"}}},
+                            {"type":"set_variable","scope":"local","name":"replaced","value":{"type":"text_replace","text":{"type":"variable","scope":"local","name":"trimmed"},"from":{"type":"text","value":"Ada"},"to":{"type":"text","value":"Grace"}}},
+                            {"type":"set_variable","scope":"local","name":"choice","value":{"type":"random_choice","items":"one, two, {user.name}"}},
+                            {"type":"set_variable","scope":"local","name":"ts","value":{"type":"discord_timestamp","offset_seconds":{"type":"number","value":120},"style":"relative"}},
+                            {"type":"if","condition":{"type":"and","left":{"type":"compare","op":"starts_with","left":{"type":"variable","scope":"local","name":"replaced"},"right":{"type":"text","value":"grace"}},"right":{"type":"compare","op":"ends_with","left":{"type":"variable","scope":"local","name":"lower"},"right":{"type":"text","value":"lovelace"}}},"then":[
+                                {"type":"reply","content":"{var:len}|{var:upper}|{var:lower}|{var:replaced}|{var:choice}|{var:ts}"}
+                            ],"else":[]}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "!check" },
+                    context: Context {
+                        user_name: Some("Babbage"),
+                        now_unix: Some(1_700_000_000),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            exec.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "12|ADA LOVELACE|ada lovelace|Grace Lovelace|Babbage|<t:1700000120:R>"
+                ),
+                ephemeral: false,
+            }]
         );
     }
 }

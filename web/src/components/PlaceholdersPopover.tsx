@@ -190,6 +190,12 @@ const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "42",
   },
   {
+    token: "{now.unix}",
+    category: "Channel & Message",
+    description: "Current event time as Unix timestamp seconds (usable inside <t:{now.unix}:R>)",
+    example: "1735689600",
+  },
+  {
     token: "{var:NAME}",
     category: "Variables",
     description: "Reads a local variable from the current flow",

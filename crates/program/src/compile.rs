@@ -9,7 +9,7 @@ use crate::model::{
     Expr, ExpressionEventKind, GuildChannelKind, Handler, MathOp, ModalInputSpec, OptionKind,
     PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind,
     Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
-    Trigger, VoiceModAction,
+    TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -96,6 +96,7 @@ pub(crate) const MAX_EVENT_LOCATION_LEN: usize = 100;
 const MAX_EVENT_OFFSET_MINUTES: u32 = 43_200;
 pub(crate) const MAX_WEBHOOK_NAME_LEN: usize = 80;
 pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
+const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -410,6 +411,8 @@ pub enum StepError {
     SubflowCycle(String),
     #[error("subflows can be nested at most {MAX_SUBFLOW_DEPTH} levels deep")]
     SubflowTooDeep,
+    #[error("random choice needs 1 to {MAX_RANDOM_CHOICE_ITEMS} comma-separated items")]
+    InvalidRandomChoices,
 }
 
 /// A slash command to register on Discord.
@@ -889,6 +892,10 @@ pub(crate) enum Calc {
     Or(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
     HasRole(u64),
+    TextOp(TextTransformOp, Box<Calc>),
+    TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
+    RandomChoice(String),
+    DiscordTimestamp(Box<Calc>, TimestampStyle),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3010,6 +3017,31 @@ impl Checker<'_> {
                 }
                 Calc::HasRole(parse_id(role_id)?)
             }
+            Expr::TextOp { op, value } => Calc::TextOp(*op, self.boxed(0, value, next)?),
+            Expr::TextReplace { text, from, to } => Calc::TextReplace(
+                self.boxed(0, text, next)?,
+                self.boxed(1, from, next)?,
+                self.boxed(2, to, next)?,
+            ),
+            Expr::RandomChoice { items } => {
+                if items.chars().count() > MAX_MESSAGE_LEN {
+                    return Err(StepError::TextTooLong);
+                }
+                let count = items
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|item| !item.is_empty())
+                    .count();
+                if count == 0 || count > MAX_RANDOM_CHOICE_ITEMS {
+                    return Err(StepError::InvalidRandomChoices);
+                }
+                self.note_template(items);
+                Calc::RandomChoice(items.clone())
+            }
+            Expr::DiscordTimestamp {
+                offset_seconds,
+                style,
+            } => Calc::DiscordTimestamp(self.boxed(0, offset_seconds, next)?, *style),
         })
     }
 
@@ -5453,6 +5485,51 @@ mod tests {
                 handler: 0,
                 reason: HandlerError::Step {
                     reason: StepError::NotAvailable { .. },
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_advanced_text_choice_and_timestamp_expressions() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!fmt","case_sensitive":false},
+                        "actions":[
+                            {"type":"set_variable","scope":"local","name":"len","value":{"type":"text_op","op":"length","value":{"type":"text","value":"abc"}}},
+                            {"type":"set_variable","scope":"local","name":"clean","value":{"type":"text_replace","text":{"type":"text","value":"hi {member:nick}"},"from":{"type":"text","value":"hi"},"to":{"type":"text","value":"hello"}}},
+                            {"type":"set_variable","scope":"local","name":"pick","value":{"type":"random_choice","items":"alpha, {server:bonus}, gamma"}},
+                            {"type":"set_variable","scope":"local","name":"ts","value":{"type":"discord_timestamp","offset_seconds":{"type":"number","value":300},"style":"relative"}},
+                            {"type":"if","condition":{"type":"compare","op":"starts_with","left":{"type":"text","value":"Hello World"},"right":{"type":"text","value":"hello"}},"then":[
+                                {"type":"reply","content":"{var:len} / {var:clean} / {var:pick} / {var:ts}"}
+                            ],"else":[]}
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid Lot 5 program");
+
+        assert!(valid.uses_saved_variables());
+
+        let empty_choices = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[
+                        {"type":"set_variable","scope":"local","name":"pick","value":{"type":"random_choice","items":" , , "}}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            empty_choices,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidRandomChoices,
                     ..
                 },
             })

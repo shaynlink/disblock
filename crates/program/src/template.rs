@@ -1,6 +1,13 @@
 /// Discord's message content limit, in characters.
 pub const MAX_MESSAGE_LEN: usize = 2000;
 
+pub(crate) fn current_unix_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| i64::try_from(duration.as_secs()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
 /// What a handler knows about the event that triggered it.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Context<'a> {
@@ -66,6 +73,8 @@ pub struct Context<'a> {
     pub stage_topic: Option<&'a str>,
     /// Total number of emojis or stickers on the server after an update.
     pub expression_count: Option<usize>,
+    /// Optional fixed Unix timestamp in seconds (primarily for deterministic tests).
+    pub now_unix: Option<i64>,
 }
 
 impl Context<'_> {
@@ -106,6 +115,11 @@ impl Context<'_> {
             "audit.reason" => self.audit_reason.map(str::to_owned),
             "stage.topic" => self.stage_topic.map(str::to_owned),
             "expression.count" => self.expression_count.map(|count| count.to_string()),
+            "now.unix" => Some(
+                self.now_unix
+                    .unwrap_or_else(current_unix_seconds)
+                    .to_string(),
+            ),
             _ => {
                 if let Some(name) = key.strip_prefix("option.") {
                     return Some(self.option(name).unwrap_or_default().to_owned());

@@ -178,4 +178,78 @@ describe("flow simulator", () => {
       },
     ]);
   });
+
+  it("simulates text ops, text replace, random choice, timestamp, and starts/ends_with", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "!fmt", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "clean",
+              value: {
+                type: "text_op",
+                op: "uppercase",
+                value: {
+                  type: "text_replace",
+                  text: { type: "text", value: "hello {user.name}" },
+                  from: { type: "text", value: "hello" },
+                  to: { type: "text", value: "hey" },
+                },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "pick",
+              value: { type: "random_choice", items: "Win, Lose" },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "ts",
+              value: {
+                type: "discord_timestamp",
+                offset_seconds: { type: "number", value: 60 },
+                style: "relative",
+              },
+            },
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "starts_with",
+                left: { type: "variable", scope: "local", name: "clean" },
+                right: { type: "text", value: "hey" },
+              },
+              then: [
+                {
+                  type: "reply",
+                  content: "{var:clean} | {var:pick} | {var:ts}",
+                  ephemeral: false,
+                },
+              ],
+              else: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]?.content).toMatch(/^HEY ADA \| Win \| <t:\d+:R>$/);
+  });
 });

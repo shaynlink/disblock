@@ -794,4 +794,38 @@ describe("validateWorkspace", () => {
       true,
     );
   });
+
+  it("validates random_choice and advanced expression blocks", () => {
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "pick" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_random_choice",
+                        id: "empty_choice",
+                        fields: { ITEMS: " , , " },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "empty_choice" && i.category === "missing_value")).toBe(
+      true,
+    );
+  });
 });
