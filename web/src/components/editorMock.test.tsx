@@ -380,4 +380,27 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(mdHtml).toContain("<time");
     expect(mdHtml).toContain("@user-5678");
   });
+
+  it("handles void mutation endpoints cleanly in devMock", async () => {
+    const mock = createDevMockHandler();
+    const initial = await mock.request<BotDetail>("GET", `/bots/${MOCK_BOT.id}`);
+    expect(initial.program.handlers).toHaveLength(1);
+
+    await expect(
+      mock.request<void>("PATCH", `/bots/${MOCK_BOT.id}`, { enabled: false }),
+    ).resolves.toBeUndefined();
+    await expect(
+      mock.request<void>("PUT", `/bots/${MOCK_BOT.id}/program`, {
+        workspace: {},
+        program: { handlers: [] },
+      }),
+    ).resolves.toBeUndefined();
+
+    const versions = await mock.request<BotVersionSummary[]>(
+      "GET",
+      `/bots/${MOCK_BOT.id}/versions`,
+    );
+    expect(versions[0]?.version).toBe(3);
+    await expect(mock.request<void>("DELETE", `/bots/${MOCK_BOT.id}`)).resolves.toBeUndefined();
+  });
 });

@@ -348,6 +348,9 @@ export function createDevMockHandler(): DevMockHandler {
       if (method === "GET" && path === `/billing/bots/${bot.id}`) {
         return { plan: "pro", status: "active", cancel_at_period_end: false } as T;
       }
+      if (method === "DELETE" && path === `/bots/${bot.id}`) {
+        return undefined as T;
+      }
       throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
     },
   };

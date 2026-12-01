@@ -12,7 +12,15 @@ import {
 import { useNavigate } from "react-router";
 import { api, inviteUrl } from "../../api.ts";
 import { programRequiredIntents, programRequiredPermissions } from "../../blocks/programDiff.ts";
-import { Badge, Button, Card, CardContent, CardHeader, Switch } from "../../components/ui.tsx";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  Dialog,
+  Switch,
+} from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
 import type { BotIntents } from "../../types.ts";
 import { useBot } from "./context.ts";
@@ -41,6 +49,7 @@ export function SettingsPage() {
   const { bot, detail, setEnabled } = useBot();
   const navigate = useNavigate();
   const [removing, setRemoving] = useState(false);
+  const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
   const [intents, setIntents] = useState<BotIntents | null>(null);
@@ -98,13 +107,6 @@ export function SettingsPage() {
   };
 
   const remove = async () => {
-    if (
-      !window.confirm(
-        `Remove ${bot.name} from Disblock? Its slash commands are deleted from Discord.`,
-      )
-    ) {
-      return;
-    }
     setRemoving(true);
     setError(null);
     try {
@@ -113,6 +115,7 @@ export function SettingsPage() {
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not remove the bot");
       setRemoving(false);
+      setConfirmRemoveOpen(false);
     }
   };
 
@@ -244,7 +247,11 @@ export function SettingsPage() {
           title="Remove the bot"
           description="Disblock stops hosting it and deletes its slash commands from Discord. The bot itself stays in the developer portal."
           action={
-            <Button variant="destructive" onClick={remove} disabled={removing}>
+            <Button
+              variant="destructive"
+              onClick={() => setConfirmRemoveOpen(true)}
+              disabled={removing}
+            >
               {removing ? <Loader2 className="animate-spin" /> : <Trash2 />}
               Remove
             </Button>
@@ -256,6 +263,23 @@ export function SettingsPage() {
           </CardContent>
         )}
       </Card>
+
+      <Dialog
+        open={confirmRemoveOpen}
+        onClose={() => !removing && setConfirmRemoveOpen(false)}
+        title={`Remove ${bot.name}?`}
+        description="Disblock will stop hosting this bot and delete its slash commands from Discord. The application stays in your Discord Developer Portal."
+      >
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onClick={() => setConfirmRemoveOpen(false)} disabled={removing}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={remove} disabled={removing}>
+            {removing ? <Loader2 className="animate-spin" /> : <Trash2 />}
+            Remove bot
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 }
