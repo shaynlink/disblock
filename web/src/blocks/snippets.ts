@@ -214,6 +214,231 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
       },
     },
   },
+  {
+    id: "repeat_countdown",
+    title: "Repeat loop with continue guard",
+    category: "Flow",
+    colour: "#06b6d4",
+    description:
+      "Iterate 4 times with index step, skipping step 2 via continue and formatting output.",
+    searchText: "repeat loop index continue flow_repeat value_concat",
+    state: {
+      type: "variable_set",
+      fields: { SCOPE: "local", NAME: "trail" },
+      inputs: {
+        VALUE: { block: { type: "value_text", fields: { TEXT: "" } } },
+      },
+      next: {
+        block: {
+          type: "flow_repeat",
+          fields: { INDEX_VAR: "step" },
+          inputs: {
+            COUNT: { block: { type: "value_number", fields: { NUM: 4 } } },
+            DO: {
+              block: {
+                type: "logic_if_only",
+                inputs: {
+                  CONDITION: {
+                    block: {
+                      type: "logic_compare",
+                      fields: { OP: "equal" },
+                      inputs: {
+                        LEFT: {
+                          block: { type: "variable_get", fields: { SCOPE: "local", NAME: "step" } },
+                        },
+                        RIGHT: { block: { type: "value_number", fields: { NUM: 2 } } },
+                      },
+                    },
+                  },
+                  THEN: { block: { type: "flow_continue" } },
+                },
+                next: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "trail" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_concat",
+                          inputs: {
+                            LEFT: {
+                              block: {
+                                type: "variable_get",
+                                fields: { SCOPE: "local", NAME: "trail" },
+                              },
+                            },
+                            RIGHT: {
+                              block: {
+                                type: "value_concat",
+                                inputs: {
+                                  LEFT: { block: { type: "value_text", fields: { TEXT: " #" } } },
+                                  RIGHT: {
+                                    block: {
+                                      type: "variable_get",
+                                      fields: { SCOPE: "local", NAME: "step" },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          next: {
+            block: {
+              type: "reply",
+              fields: { CONTENT: "Steps:{var:trail}", EPHEMERAL: false },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "for_each_checklist",
+    title: "For-each comma list formatter",
+    category: "Flow",
+    colour: "#06b6d4",
+    description: "Split a list (with fallback default) into Markdown checklist bullets.",
+    searchText: "for_each loop list split separator coalesce concat markdown checklist",
+    state: {
+      type: "variable_set",
+      fields: { SCOPE: "local", NAME: "bullets" },
+      inputs: {
+        VALUE: { block: { type: "value_text", fields: { TEXT: "" } } },
+      },
+      next: {
+        block: {
+          type: "flow_for_each",
+          fields: { SEPARATOR: ",", ITEM_VAR: "item" },
+          inputs: {
+            LIST: {
+              block: {
+                type: "value_coalesce",
+                inputs: {
+                  VALUE: { block: { type: "value_text", fields: { TEXT: "{args}" } } },
+                  FALLBACK: {
+                    block: { type: "value_text", fields: { TEXT: "Design, Build, Ship" } },
+                  },
+                },
+              },
+            },
+            DO: {
+              block: {
+                type: "variable_set",
+                fields: { SCOPE: "local", NAME: "bullets" },
+                inputs: {
+                  VALUE: {
+                    block: {
+                      type: "value_concat",
+                      inputs: {
+                        LEFT: {
+                          block: {
+                            type: "variable_get",
+                            fields: { SCOPE: "local", NAME: "bullets" },
+                          },
+                        },
+                        RIGHT: {
+                          block: {
+                            type: "value_concat",
+                            inputs: {
+                              LEFT: { block: { type: "value_text", fields: { TEXT: "\n• " } } },
+                              RIGHT: {
+                                block: {
+                                  type: "variable_get",
+                                  fields: { SCOPE: "local", NAME: "item" },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          next: {
+            block: {
+              type: "reply",
+              fields: { CONTENT: "**Checklist**{var:bullets}", EPHEMERAL: false },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "tiered_else_if",
+    title: "3-tier else-if rank check",
+    category: "Logic",
+    colour: "#3b82f6",
+    description: "Branch across Gold, Silver, and Bronze tiers using else-if and var_exists.",
+    searchText: "else if tiered rank branch points logic_if_elseif ternary var_exists",
+    state: {
+      type: "logic_if_elseif",
+      inputs: {
+        COND1: {
+          block: {
+            type: "logic_compare",
+            fields: { OP: "greater_or_equal" },
+            inputs: {
+              LEFT: {
+                block: { type: "variable_get", fields: { SCOPE: "member", NAME: "points" } },
+              },
+              RIGHT: { block: { type: "value_number", fields: { NUM: 100 } } },
+            },
+          },
+        },
+        THEN1: {
+          block: {
+            type: "variable_set",
+            fields: { SCOPE: "local", NAME: "rank" },
+            inputs: { VALUE: { block: { type: "value_text", fields: { TEXT: "Gold" } } } },
+          },
+        },
+        COND2: {
+          block: {
+            type: "logic_compare",
+            fields: { OP: "greater_or_equal" },
+            inputs: {
+              LEFT: {
+                block: { type: "variable_get", fields: { SCOPE: "member", NAME: "points" } },
+              },
+              RIGHT: { block: { type: "value_number", fields: { NUM: 25 } } },
+            },
+          },
+        },
+        THEN2: {
+          block: {
+            type: "variable_set",
+            fields: { SCOPE: "local", NAME: "rank" },
+            inputs: { VALUE: { block: { type: "value_text", fields: { TEXT: "Silver" } } } },
+          },
+        },
+        ELSE: {
+          block: {
+            type: "variable_set",
+            fields: { SCOPE: "local", NAME: "rank" },
+            inputs: { VALUE: { block: { type: "value_text", fields: { TEXT: "Bronze" } } } },
+          },
+        },
+      },
+      next: {
+        block: {
+          type: "reply",
+          fields: { CONTENT: "{user} rank: **{var:rank}**", EPHEMERAL: false },
+        },
+      },
+    },
+  },
 ];
 
 /** Inserts a multi-block snippet into the workspace and auto-connects when possible. */

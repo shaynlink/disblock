@@ -11,7 +11,8 @@ export type TemplateId =
   | "event_invites"
   | "webhook_audit_relay"
   | "stage_host_manager"
-  | "smart_drop_formatter";
+  | "smart_drop_formatter"
+  | "logic_flow_toolkit";
 
 export interface TemplateField {
   key: string;
@@ -2007,6 +2008,451 @@ export const BOT_TEMPLATES: BotTemplate[] = [
                                 CONTENT: "📢 {var:shouted} (`{var:char_count}` chars)",
                                 EPHEMERAL: false,
                               },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
+  {
+    id: "logic_flow_toolkit",
+    name: "Loops, Lists & Tiered Logic",
+    category: "Engagement",
+    summary:
+      "Format comma-separated checklists with for-each loops, skip/stop iterations via continue/break, and score member ranks with else-if.",
+    highlights: [
+      "/checklist uses for_each, coalesce, is_empty, ternary, repeat, continue, and break",
+      "/rank initializes missing member points via var_exists and branches with else-if",
+      "Ready to run directly in Simulate with customizable items and bonus options",
+    ],
+    intents: [],
+    fields: [],
+    build: () => {
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "checklist", DESCRIPTION: "Build a formatted checklist and slot list" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "items",
+                  DESCRIPTION: "Comma-separated items (optional)",
+                  KIND: "string",
+                  REQUIRED: false,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "variable_set",
+                fields: { SCOPE: "local", NAME: "bullets" },
+                inputs: { VALUE: { block: { type: "value_text", fields: { TEXT: "" } } } },
+                next: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "source_list" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_coalesce",
+                          inputs: {
+                            VALUE: { block: { type: "value_option", fields: { NAME: "items" } } },
+                            FALLBACK: {
+                              block: {
+                                type: "value_text",
+                                fields: { TEXT: "Design, Build, Ship" },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                    next: {
+                      block: {
+                        type: "flow_for_each",
+                        fields: { SEPARATOR: ",", ITEM_VAR: "entry" },
+                        inputs: {
+                          LIST: {
+                            block: {
+                              type: "variable_get",
+                              fields: { SCOPE: "local", NAME: "source_list" },
+                            },
+                          },
+                          DO: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "bullets" },
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_concat",
+                                    inputs: {
+                                      LEFT: {
+                                        block: {
+                                          type: "logic_ternary",
+                                          inputs: {
+                                            CONDITION: {
+                                              block: {
+                                                type: "logic_is_empty",
+                                                inputs: {
+                                                  VALUE: {
+                                                    block: {
+                                                      type: "variable_get",
+                                                      fields: { SCOPE: "local", NAME: "bullets" },
+                                                    },
+                                                  },
+                                                },
+                                              },
+                                            },
+                                            WHEN_TRUE: {
+                                              block: { type: "value_text", fields: { TEXT: "" } },
+                                            },
+                                            WHEN_FALSE: {
+                                              block: {
+                                                type: "value_concat",
+                                                inputs: {
+                                                  LEFT: {
+                                                    block: {
+                                                      type: "variable_get",
+                                                      fields: { SCOPE: "local", NAME: "bullets" },
+                                                    },
+                                                  },
+                                                  RIGHT: {
+                                                    block: {
+                                                      type: "value_text",
+                                                      fields: { TEXT: "\n" },
+                                                    },
+                                                  },
+                                                },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                      RIGHT: {
+                                        block: {
+                                          type: "value_concat",
+                                          inputs: {
+                                            LEFT: {
+                                              block: { type: "value_text", fields: { TEXT: "• " } },
+                                            },
+                                            RIGHT: {
+                                              block: {
+                                                type: "variable_get",
+                                                fields: { SCOPE: "local", NAME: "entry" },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                        next: {
+                          block: {
+                            type: "variable_set",
+                            fields: { SCOPE: "local", NAME: "slots" },
+                            inputs: {
+                              VALUE: { block: { type: "value_text", fields: { TEXT: "" } } },
+                            },
+                            next: {
+                              block: {
+                                type: "flow_repeat",
+                                fields: { INDEX_VAR: "slot" },
+                                inputs: {
+                                  COUNT: { block: { type: "value_number", fields: { NUM: 5 } } },
+                                  DO: {
+                                    block: {
+                                      type: "logic_if_elseif",
+                                      inputs: {
+                                        COND1: {
+                                          block: {
+                                            type: "logic_compare",
+                                            fields: { OP: "equal" },
+                                            inputs: {
+                                              LEFT: {
+                                                block: {
+                                                  type: "variable_get",
+                                                  fields: { SCOPE: "local", NAME: "slot" },
+                                                },
+                                              },
+                                              RIGHT: {
+                                                block: { type: "value_number", fields: { NUM: 2 } },
+                                              },
+                                            },
+                                          },
+                                        },
+                                        THEN1: { block: { type: "flow_continue" } },
+                                        COND2: {
+                                          block: {
+                                            type: "logic_compare",
+                                            fields: { OP: "greater" },
+                                            inputs: {
+                                              LEFT: {
+                                                block: {
+                                                  type: "variable_get",
+                                                  fields: { SCOPE: "local", NAME: "slot" },
+                                                },
+                                              },
+                                              RIGHT: {
+                                                block: { type: "value_number", fields: { NUM: 3 } },
+                                              },
+                                            },
+                                          },
+                                        },
+                                        THEN2: { block: { type: "flow_break" } },
+                                      },
+                                      next: {
+                                        block: {
+                                          type: "variable_set",
+                                          fields: { SCOPE: "local", NAME: "slots" },
+                                          inputs: {
+                                            VALUE: {
+                                              block: {
+                                                type: "value_concat",
+                                                inputs: {
+                                                  LEFT: {
+                                                    block: {
+                                                      type: "logic_ternary",
+                                                      inputs: {
+                                                        CONDITION: {
+                                                          block: {
+                                                            type: "logic_is_empty",
+                                                            inputs: {
+                                                              VALUE: {
+                                                                block: {
+                                                                  type: "variable_get",
+                                                                  fields: {
+                                                                    SCOPE: "local",
+                                                                    NAME: "slots",
+                                                                  },
+                                                                },
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                        WHEN_TRUE: {
+                                                          block: {
+                                                            type: "value_text",
+                                                            fields: { TEXT: "" },
+                                                          },
+                                                        },
+                                                        WHEN_FALSE: {
+                                                          block: {
+                                                            type: "value_concat",
+                                                            inputs: {
+                                                              LEFT: {
+                                                                block: {
+                                                                  type: "variable_get",
+                                                                  fields: {
+                                                                    SCOPE: "local",
+                                                                    NAME: "slots",
+                                                                  },
+                                                                },
+                                                              },
+                                                              RIGHT: {
+                                                                block: {
+                                                                  type: "value_text",
+                                                                  fields: { TEXT: ", " },
+                                                                },
+                                                              },
+                                                            },
+                                                          },
+                                                        },
+                                                      },
+                                                    },
+                                                  },
+                                                  RIGHT: {
+                                                    block: {
+                                                      type: "variable_get",
+                                                      fields: { SCOPE: "local", NAME: "slot" },
+                                                    },
+                                                  },
+                                                },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                                next: {
+                                  block: {
+                                    type: "reply",
+                                    fields: {
+                                      CONTENT:
+                                        "**Checklist**\n{var:bullets}\n\nActive slots: `{var:slots}`",
+                                      EPHEMERAL: false,
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "slash_command",
+          x: 40,
+          y: 780,
+          fields: { NAME: "rank", DESCRIPTION: "Award bonus points and show your tiered rank" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "bonus",
+                  DESCRIPTION: "Points to add (default 10)",
+                  KIND: "number",
+                  REQUIRED: false,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "logic_if_only",
+                inputs: {
+                  CONDITION: {
+                    block: {
+                      type: "logic_not",
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "logic_var_exists",
+                            fields: { SCOPE: "member", NAME: "points" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  THEN: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "member", NAME: "points" },
+                      inputs: {
+                        VALUE: { block: { type: "value_number", fields: { NUM: 0 } } },
+                      },
+                    },
+                  },
+                },
+                next: {
+                  block: {
+                    type: "variable_change",
+                    fields: { SCOPE: "member", NAME: "points" },
+                    inputs: {
+                      BY: {
+                        block: {
+                          type: "value_coalesce",
+                          inputs: {
+                            VALUE: { block: { type: "value_option", fields: { NAME: "bonus" } } },
+                            FALLBACK: { block: { type: "value_number", fields: { NUM: 10 } } },
+                          },
+                        },
+                      },
+                    },
+                    next: {
+                      block: {
+                        type: "logic_if_elseif",
+                        inputs: {
+                          COND1: {
+                            block: {
+                              type: "logic_compare",
+                              fields: { OP: "greater_or_equal" },
+                              inputs: {
+                                LEFT: {
+                                  block: {
+                                    type: "variable_get",
+                                    fields: { SCOPE: "member", NAME: "points" },
+                                  },
+                                },
+                                RIGHT: { block: { type: "value_number", fields: { NUM: 100 } } },
+                              },
+                            },
+                          },
+                          THEN1: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "rank" },
+                              inputs: {
+                                VALUE: { block: { type: "value_text", fields: { TEXT: "Gold" } } },
+                              },
+                            },
+                          },
+                          COND2: {
+                            block: {
+                              type: "logic_compare",
+                              fields: { OP: "greater_or_equal" },
+                              inputs: {
+                                LEFT: {
+                                  block: {
+                                    type: "variable_get",
+                                    fields: { SCOPE: "member", NAME: "points" },
+                                  },
+                                },
+                                RIGHT: { block: { type: "value_number", fields: { NUM: 25 } } },
+                              },
+                            },
+                          },
+                          THEN2: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "rank" },
+                              inputs: {
+                                VALUE: {
+                                  block: { type: "value_text", fields: { TEXT: "Silver" } },
+                                },
+                              },
+                            },
+                          },
+                          ELSE: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "rank" },
+                              inputs: {
+                                VALUE: {
+                                  block: { type: "value_text", fields: { TEXT: "Bronze" } },
+                                },
+                              },
+                            },
+                          },
+                        },
+                        next: {
+                          block: {
+                            type: "reply",
+                            fields: {
+                              CONTENT: "{user} is now **{var:rank}** (`{member:points}` pts)",
+                              EPHEMERAL: false,
                             },
                           },
                         },

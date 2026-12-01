@@ -43,6 +43,7 @@ describe("ready-made bot templates", () => {
       "webhook_audit_relay",
       "stage_host_manager",
       "smart_drop_formatter",
+      "logic_flow_toolkit",
     ]);
   });
 
@@ -128,5 +129,49 @@ describe("ready-made bot templates", () => {
     );
     expect(shoutRun.error).toBeNull();
     expect(shoutRun.messages[0]?.content).toBe("🚨 **urgent 👏 maintenance 👏 now** (`22` chars)");
+  });
+
+  it("simulates logic_flow_toolkit /checklist and /rank handlers cleanly", () => {
+    const template = BOT_TEMPLATES.find((item) => item.id === "logic_flow_toolkit")!;
+    const workspace = new Blockly.Workspace();
+    insertTemplate(workspace, template, SAMPLE_IDS, "replace");
+    const { program, map } = generateProgramWithMap(workspace);
+
+    const checklistRun = simulateHandler(
+      program,
+      0,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: {},
+        variables: {},
+      },
+      map,
+    );
+    expect(checklistRun.error).toBeNull();
+    expect(checklistRun.messages).toHaveLength(1);
+    expect(checklistRun.messages[0]?.content).toBe(
+      "**Checklist**\n• Design\n• Build\n• Ship\n\nActive slots: `1, 3`",
+    );
+
+    const rankRun = simulateHandler(
+      program,
+      1,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: { bonus: "30" },
+        variables: {},
+      },
+      map,
+    );
+    expect(rankRun.error).toBeNull();
+    expect(rankRun.messages[0]?.content).toBe("@alice is now **Silver** (`30` pts)");
   });
 });
