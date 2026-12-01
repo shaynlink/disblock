@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { ArrowRight, Blocks, LayoutTemplate, Loader2 } from "lucide-react";
+import { ArrowRight, Blocks, LayoutTemplate, Loader2, Play } from "lucide-react";
 import { Link } from "react-router";
+import { categorizeTrigger, formatTriggerLabel } from "../../blocks/programDiff.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
 import { useExecutions } from "../../useExecutions.ts";
 import { Badge, Card, CardContent, CardHeader } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
-import type { BotStatus, Trigger } from "../../types.ts";
+import type { BotStatus } from "../../types.ts";
 import { useBot } from "./context.ts";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -26,14 +27,25 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function count(triggers: Trigger[], type: Trigger["type"]): number {
-  return triggers.filter((trigger) => trigger.type === type).length;
-}
-
 export function OverviewPage() {
   const { bot, detail } = useBot();
   const { entries } = useExecutions(bot.id);
-  const triggers = detail.program.handlers.map((handler) => handler.trigger);
+  const handlers = detail.program.handlers;
+  const subflows = detail.program.subflows ?? [];
+
+  const counts = {
+    commands: 0,
+    interactions: 0,
+    messages: 0,
+    members: 0,
+    server: 0,
+    schedules: 0,
+  };
+  for (const handler of handlers) {
+    counts[categorizeTrigger(handler.trigger)] += 1;
+  }
+
+  const recentFailures = entries?.filter((entry) => !entry.success).length ?? 0;
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -45,15 +57,25 @@ export function OverviewPage() {
           </Field>
           <Field label="Connected on">{dateFormat.format(new Date(bot.created_at))}</Field>
           <Field label="Hosting">{STATUS_TEXT[bot.status]}</Field>
+          <Field label="Workspace footprint">
+            {handlers.length} {handlers.length === 1 ? "trigger" : "triggers"} · {subflows.length}{" "}
+            {subflows.length === 1 ? "subflow" : "subflows"}
+          </Field>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader
           title="Program"
-          description="What your bot reacts to."
+          description="What your bot reacts to across commands, events, and subflows."
           action={
             <div className="flex flex-wrap gap-2">
+              {handlers.length > 0 && (
+                <Link to="blocks?simulate=0" className={buttonClass("outline", "sm")}>
+                  <Play />
+                  Simulate
+                </Link>
+              )}
               <Link to="blocks?templates=1" className={buttonClass("outline", "sm")}>
                 <LayoutTemplate />
                 Templates
@@ -66,68 +88,51 @@ export function OverviewPage() {
           }
         />
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label="Slash commands">
-            <span className="text-2xl font-bold">{count(triggers, "slash_command")}</span>
+          <Field label="Commands & menus">
+            <span className="text-2xl font-bold">{counts.commands}</span>
           </Field>
-          <Field label="Member events">
-            <span className="text-2xl font-bold">
-              {count(triggers, "member_join") + count(triggers, "member_leave")}
-            </span>
+          <Field label="Buttons, menus & modals">
+            <span className="text-2xl font-bold">{counts.interactions}</span>
           </Field>
-          <Field label="Message triggers">
-            <span className="text-2xl font-bold">{count(triggers, "message_contains")}</span>
+          <Field label="Messages & reactions">
+            <span className="text-2xl font-bold">{counts.messages}</span>
           </Field>
-          <Field label="Reactions">
-            <span className="text-2xl font-bold">
-              {count(triggers, "reaction_add") + count(triggers, "reaction_remove")}
-            </span>
+          <Field label="Members & voice">
+            <span className="text-2xl font-bold">{counts.members}</span>
           </Field>
-          <Field label="Click triggers">
-            <span className="text-2xl font-bold">
-              {count(triggers, "button_click") + count(triggers, "select_menu")}
-            </span>
+          <Field label="Server & mod events">
+            <span className="text-2xl font-bold">{counts.server}</span>
           </Field>
-          <Field label="Scheduled tasks">
-            <span className="text-2xl font-bold">{count(triggers, "schedule")}</span>
+          <Field label="Schedules & subflows">
+            <span className="text-2xl font-bold">{counts.schedules}</span>
+            {subflows.length > 0 && (
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                + {subflows.length} sf
+              </span>
+            )}
           </Field>
-          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-3">
-            {triggers
-              .filter((trigger) => trigger.type === "slash_command")
-              .map((trigger) => (
-                <Badge
-                  key={`slash:${trigger.name}`}
-                  className="bg-secondary text-secondary-foreground"
+          {(handlers.length > 0 || subflows.length > 0) && (
+            <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-3">
+              {handlers.map((handler, index) => (
+                <Link
+                  key={`handler:${index}:${handler.trigger.type}`}
+                  to={`blocks?simulate=${index}`}
+                  title="Open in Block Editor simulator"
+                  className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-primary/15 hover:text-foreground"
                 >
-                  /{trigger.name}
+                  {formatTriggerLabel(handler.trigger)}
+                </Link>
+              ))}
+              {subflows.map((subflow) => (
+                <Badge
+                  key={`subflow:${subflow.name}`}
+                  className="border border-border bg-background text-muted-foreground"
+                >
+                  subflow: {subflow.name}
                 </Badge>
               ))}
-            {triggers
-              .filter(
-                (trigger): trigger is Extract<Trigger, { type: "button_click" | "select_menu" }> =>
-                  trigger.type === "button_click" || trigger.type === "select_menu",
-              )
-              .map((trigger) => (
-                <Badge
-                  key={`${trigger.type}:${trigger.id}`}
-                  className="bg-secondary text-secondary-foreground"
-                >
-                  {trigger.type === "button_click" ? "button" : "menu"}: {trigger.id}
-                </Badge>
-              ))}
-            {triggers
-              .filter(
-                (trigger): trigger is Extract<Trigger, { type: "schedule" }> =>
-                  trigger.type === "schedule",
-              )
-              .map((trigger, index) => (
-                <Badge
-                  key={`schedule:${index}:${trigger.interval}:${trigger.unit}`}
-                  className="bg-secondary text-secondary-foreground"
-                >
-                  every {trigger.interval} {trigger.unit}
-                </Badge>
-              ))}
-          </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -136,10 +141,25 @@ export function OverviewPage() {
           title="Recent activity"
           description="The last 5 runs of your triggers."
           action={
-            <Link to="activity" className={buttonClass("outline", "sm")}>
-              View all
-              <ArrowRight />
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              {entries && entries.length > 0 && (
+                <Badge
+                  className={
+                    recentFailures > 0
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-emerald-500/15 text-emerald-700"
+                  }
+                >
+                  {recentFailures > 0
+                    ? `${recentFailures} error${recentFailures === 1 ? "" : "s"} in last ${entries.length}`
+                    : `${entries.length} healthy runs`}
+                </Badge>
+              )}
+              <Link to="activity" className={buttonClass("outline", "sm")}>
+                View all
+                <ArrowRight />
+              </Link>
+            </div>
           }
         />
         <CardContent>

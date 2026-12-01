@@ -1717,6 +1717,7 @@ export function Editor({
             open={historyOpen}
             botId={bot.id}
             dirty={dirty}
+            currentProgram={preview.program}
             onClose={() => setHistoryOpen(false)}
             onLoadDraft={handleLoadDraftVersion}
             onRestored={handleRestoredVersion}

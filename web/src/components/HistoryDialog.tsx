@@ -1,8 +1,10 @@
-import { AlertTriangle, FileCode2, History, Loader2, RotateCcw } from "lucide-react";
+import { AlertTriangle, FileCode2, GitCompare, History, Loader2, RotateCcw } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { api } from "../api.ts";
+import { diffPrograms } from "../blocks/programDiff.ts";
 import { getPreviewMessages, previewText } from "../blocks/preview.ts";
-import type { BotVersionDetail, BotVersionSummary, RestoredProgram } from "../types.ts";
+import type { BotVersionDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
+import { DiscordText } from "./DiscordText.tsx";
 import { Badge, Button, Dialog } from "./ui.tsx";
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -21,6 +23,7 @@ export function HistoryDialog({
   open,
   botId,
   dirty,
+  currentProgram,
   onClose,
   onLoadDraft,
   onRestored,
@@ -28,6 +31,7 @@ export function HistoryDialog({
   open: boolean;
   botId: string;
   dirty: boolean;
+  currentProgram?: Program | null;
   onClose: () => void;
   onLoadDraft: (workspace: object) => void;
   onRestored: (restored: RestoredProgram) => void;
@@ -38,12 +42,13 @@ export function HistoryDialog({
       onClose={onClose}
       size="xl"
       title="Version history"
-      description="Inspect earlier saved revisions of your bot, preview their messages, or restore a previous version."
+      description="Inspect earlier saved revisions of your bot, compare against your current workspace, or restore a previous version."
     >
       {open && (
         <HistoryBody
           botId={botId}
           dirty={dirty}
+          currentProgram={currentProgram}
           onClose={onClose}
           onLoadDraft={onLoadDraft}
           onRestored={onRestored}
@@ -56,12 +61,14 @@ export function HistoryDialog({
 function HistoryBody({
   botId,
   dirty,
+  currentProgram,
   onClose,
   onLoadDraft,
   onRestored,
 }: {
   botId: string;
   dirty: boolean;
+  currentProgram?: Program | null;
   onClose: () => void;
   onLoadDraft: (workspace: object) => void;
   onRestored: (restored: RestoredProgram) => void;
@@ -138,6 +145,11 @@ function HistoryBody({
   const previewMessages = useMemo(
     () => (activeDetail ? getPreviewMessages(activeDetail.program) : []),
     [activeDetail],
+  );
+  const diff = useMemo(
+    () =>
+      activeDetail && currentProgram ? diffPrograms(activeDetail.program, currentProgram) : null,
+    [activeDetail, currentProgram],
   );
 
   const performLoadDraft = () => {
@@ -277,6 +289,59 @@ function HistoryBody({
                 )}
               </div>
 
+              {diff && (
+                <div className="space-y-1.5 rounded-md border bg-background px-3 py-2.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <GitCompare aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    <span>Compared to current editor</span>
+                  </div>
+                  {!diff.hasChanges ? (
+                    <p className="text-xs text-muted-foreground">
+                      Matches your current editor workspace ({diff.unchangedCount} unchanged).
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {diff.addedHandlers.map((label, i) => (
+                        <Badge key={`add-h-${i}`} className="bg-emerald-500/15 text-emerald-700">
+                          + {label}
+                        </Badge>
+                      ))}
+                      {diff.addedSubflows.map((name) => (
+                        <Badge
+                          key={`add-sf-${name}`}
+                          className="bg-emerald-500/15 text-emerald-700"
+                        >
+                          + subflow: {name}
+                        </Badge>
+                      ))}
+                      {diff.modifiedHandlers.map((label, i) => (
+                        <Badge key={`mod-h-${i}`} className="bg-amber-500/15 text-amber-800">
+                          ~ {label}
+                        </Badge>
+                      ))}
+                      {diff.modifiedSubflows.map((name) => (
+                        <Badge key={`mod-sf-${name}`} className="bg-amber-500/15 text-amber-800">
+                          ~ subflow: {name}
+                        </Badge>
+                      ))}
+                      {diff.removedHandlers.map((label, i) => (
+                        <Badge key={`rem-h-${i}`} className="bg-destructive/15 text-destructive">
+                          - {label}
+                        </Badge>
+                      ))}
+                      {diff.removedSubflows.map((name) => (
+                        <Badge
+                          key={`rem-sf-${name}`}
+                          className="bg-destructive/15 text-destructive"
+                        >
+                          - subflow: {name}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="space-y-2">
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Snapshot preview
@@ -288,13 +353,13 @@ function HistoryBody({
                     or variables).
                   </p>
                 ) : (
-                  <ul className="max-h-[220px] space-y-2 overflow-y-auto pr-1">
+                  <ul className="max-h-[200px] space-y-2 overflow-y-auto pr-1">
                     {previewMessages.map((msg, idx) => (
                       <li
                         key={`${msg.handlerIndex}-${idx}`}
                         className="rounded-md border bg-background p-2.5 text-xs"
                       >
-                        <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                           <span className="font-semibold text-foreground">{msg.trigger}</span>
                           <span>→</span>
                           <span>{msg.kind}</span>
@@ -303,12 +368,14 @@ function HistoryBody({
                           )}
                         </div>
                         {msg.content && (
-                          <p className="line-clamp-2 text-foreground">{previewText(msg.content)}</p>
+                          <div className="rounded bg-[#313338] px-2.5 py-1.5 text-xs text-[#dbdee1]">
+                            <DiscordText text={previewText(msg.content)} />
+                          </div>
                         )}
                         {!msg.content && msg.embeds?.[0]?.title && (
-                          <p className="truncate font-medium text-foreground">
-                            Embed: {previewText(msg.embeds[0].title)}
-                          </p>
+                          <div className="rounded bg-[#313338] px-2.5 py-1.5 text-xs font-medium text-[#dbdee1]">
+                            Embed: <DiscordText text={previewText(msg.embeds[0].title)} />
+                          </div>
                         )}
                         {!msg.content && msg.modal && (
                           <p className="truncate font-medium text-foreground">
