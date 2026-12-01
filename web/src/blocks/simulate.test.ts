@@ -1,0 +1,600 @@
+import { describe, expect, it } from "vite-plus/test";
+import type { Program } from "../types.ts";
+import { simulateHandler } from "./simulate.ts";
+
+describe("flow simulator", () => {
+  it("evaluates conditions, variables, subflows, and created-entity chaining", () => {
+    const program: Program = {
+      subflows: [
+        {
+          name: "log_ticket",
+          actions: [
+            {
+              type: "send_message",
+              channel_id: "123456789012345678",
+              content: "Opened {created.channel} ({created.channel.id}) by {user.name}",
+            },
+          ],
+        },
+      ],
+      handlers: [
+        {
+          trigger: {
+            type: "slash_command",
+            name: "ticket",
+            description: "Open ticket",
+            options: [{ name: "topic", description: "Topic", kind: "string", required: true }],
+          },
+          actions: [
+            {
+              type: "if",
+              condition: { type: "has_role", role_id: "999" },
+              then: [
+                { type: "reply", content: "Staff priority active", ephemeral: true },
+                { type: "stop" },
+              ],
+              else: [
+                {
+                  type: "change_variable",
+                  scope: "member",
+                  name: "tickets",
+                  by: { type: "number", value: 1 },
+                },
+                {
+                  type: "create_channel",
+                  name: "ticket-{user.name}",
+                  kind: "text",
+                  topic: "Topic: {option.topic}",
+                },
+                {
+                  type: "set_channel_permission",
+                  channel_id: "{created.channel.id}",
+                  target_kind: "member",
+                  target_id: "{user.id}",
+                  preset: "allow_view_send",
+                },
+                { type: "call_subflow", name: "log_ticket" },
+                {
+                  type: "reply",
+                  content: "Ticket #{member:tickets}: {created.channel} ({option.topic})",
+                  ephemeral: true,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const memberRun = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: { topic: "Billing help" },
+      variables: { "member:tickets": 2 },
+    });
+
+    expect(memberRun.error).toBeNull();
+    expect(memberRun.variableWrites).toEqual([{ scope: "member", name: "tickets", value: 3 }]);
+    expect(memberRun.actions).toEqual([
+      {
+        type: "create_channel",
+        summary: "Created text channel #ticket-alice (123456789012345680).",
+      },
+      {
+        type: "set_channel_permission",
+        summary: "Set allow_view_send on channel 123456789012345680 for member 420000000000000042.",
+      },
+    ]);
+    expect(memberRun.messages.map((m) => m.content)).toEqual([
+      "Opened #ticket-alice (123456789012345680) by alice",
+      "Ticket #3: #ticket-alice (Billing help)",
+    ]);
+    expect(memberRun.trace.map((step) => step.outcome)).toEqual([
+      "branch_else",
+      "ran",
+      "ran",
+      "ran",
+      "subflow",
+      "ran",
+      "ran",
+    ]);
+
+    const staffRun = simulateHandler(program, 0, {
+      userName: "mod",
+      userId: "420000000000000099",
+      channelId: "111",
+      channelName: "support",
+      roleIds: ["999"],
+      options: { topic: "Test" },
+      variables: {},
+    });
+    expect(staffRun.messages.map((m) => m.content)).toEqual(["Staff priority active"]);
+    expect(staffRun.variableWrites).toEqual([]);
+  });
+
+  it("simulates webhook creation/execution, stage actions, channel updates, and typing", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "audit_log_entry_create" },
+          actions: [
+            { type: "create_webhook", channel_id: "{channel.id}", name: "AuditRelay" },
+            {
+              type: "execute_webhook",
+              webhook_id: "{created.webhook.id}",
+              username: "AuditBot",
+              content: "{audit.action} on {audit.target_id} -> {created.webhook.id}",
+              embeds: [],
+            },
+            { type: "trigger_typing", channel_id: "{channel.id}" },
+            {
+              type: "update_channel",
+              channel_id: "{channel.id}",
+              topic: "Monitored",
+              slowmode_seconds: 5,
+            },
+            { type: "create_stage_instance", channel_id: "{channel.id}", topic: "{stage.topic}" },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "mod",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "audit",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.trigger).toBe("an audit log entry being created");
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]?.kind).toBe("webhook (AuditBot)");
+    expect(result.messages[0]?.content).toBe(
+      "MemberBanAdd on 987654321012345678 -> 123456789012345684",
+    );
+    expect(result.actions).toEqual([
+      {
+        type: "create_webhook",
+        summary: 'Created webhook "AuditRelay" (123456789012345684).',
+      },
+      {
+        type: "trigger_typing",
+        summary: "Triggered typing indicator in channel 111.",
+      },
+      {
+        type: "update_channel",
+        summary: 'Updated channel 111 (topic="Monitored", slowmode=5s).',
+      },
+      {
+        type: "create_stage_instance",
+        summary: 'Started Stage in channel 111: "Community Town Hall".',
+      },
+    ]);
+  });
+
+  it("simulates text ops, text replace, random choice, timestamp, and starts/ends_with", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "!fmt", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "clean",
+              value: {
+                type: "text_op",
+                op: "uppercase",
+                value: {
+                  type: "text_replace",
+                  text: { type: "text", value: "hello {user.name}" },
+                  from: { type: "text", value: "hello" },
+                  to: { type: "text", value: "hey" },
+                },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "pick",
+              value: { type: "random_choice", items: "Win, Lose" },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "ts",
+              value: {
+                type: "discord_timestamp",
+                offset_seconds: { type: "number", value: 60 },
+                style: "relative",
+              },
+            },
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "starts_with",
+                left: { type: "variable", scope: "local", name: "clean" },
+                right: { type: "text", value: "hey" },
+              },
+              then: [
+                {
+                  type: "reply",
+                  content: "{var:clean} | {var:pick} | {var:ts}",
+                  ephemeral: false,
+                },
+              ],
+              else: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]?.content).toMatch(/^HEY ADA \| Win \| <t:\d+:R>$/);
+  });
+
+  it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "!suite", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "prefix",
+              value: {
+                type: "coalesce",
+                value: { type: "text", value: "   " },
+                fallback: {
+                  type: "ternary",
+                  condition: {
+                    type: "var_exists",
+                    scope: "member",
+                    name: "badge",
+                  },
+                  when_true: { type: "text", value: "VIP" },
+                  when_false: { type: "text", value: "User" },
+                },
+              },
+            },
+            {
+              type: "repeat",
+              count: { type: "number", value: 4 },
+              index_var: "idx",
+              do: [
+                {
+                  type: "if",
+                  condition: {
+                    type: "compare",
+                    op: "equal",
+                    left: { type: "variable", scope: "local", name: "idx" },
+                    right: { type: "number", value: 2 },
+                  },
+                  then: [{ type: "continue" }],
+                  else: [],
+                },
+                {
+                  type: "if",
+                  condition: {
+                    type: "compare",
+                    op: "equal",
+                    left: { type: "variable", scope: "local", name: "idx" },
+                    right: { type: "number", value: 4 },
+                  },
+                  then: [{ type: "break" }],
+                  else: [],
+                },
+                {
+                  type: "set_variable",
+                  scope: "local",
+                  name: "acc",
+                  value: {
+                    type: "text_concat",
+                    left: {
+                      type: "coalesce",
+                      value: { type: "variable", scope: "local", name: "acc" },
+                      fallback: { type: "text", value: "" },
+                    },
+                    right: { type: "variable", scope: "local", name: "idx" },
+                  },
+                },
+              ],
+            },
+            {
+              type: "for_each",
+              list: { type: "text", value: "alpha, , beta" },
+              separator: ",",
+              item_var: "tag",
+              do: [
+                {
+                  type: "set_variable",
+                  scope: "local",
+                  name: "joined",
+                  value: {
+                    type: "text_concat",
+                    left: {
+                      type: "ternary",
+                      condition: {
+                        type: "is_empty",
+                        value: { type: "variable", scope: "local", name: "joined" },
+                      },
+                      when_true: { type: "text", value: "" },
+                      when_false: {
+                        type: "text_concat",
+                        left: { type: "variable", scope: "local", name: "joined" },
+                        right: { type: "text", value: "/" },
+                      },
+                    },
+                    right: { type: "variable", scope: "local", name: "tag" },
+                  },
+                },
+              ],
+            },
+            {
+              type: "reply",
+              content: "{var:prefix}:{var:acc}:{var:joined}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: { "member:badge": "gold" },
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]?.content).toBe("VIP:13:alpha/beta");
+  });
+
+  it("simulates cooldown persistence across consecutive runs and list operations", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "daily", description: "Daily", options: [] },
+          actions: [
+            {
+              type: "cooldown",
+              scope: "member",
+              key: "daily",
+              seconds: { type: "number", value: 120 },
+              on_cooldown: [
+                {
+                  type: "reply",
+                  content: "Wait {cooldown.remaining}s ({cooldown.until})",
+                  ephemeral: true,
+                },
+                { type: "stop" },
+              ],
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "bag",
+              value: {
+                type: "list_append",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "gem" },
+                unique: true,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "bag",
+              value: {
+                type: "list_append",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "coin" },
+                unique: true,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "bag",
+              value: {
+                type: "list_remove",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "GEM" },
+                case_sensitive: false,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "len",
+              value: {
+                type: "list_length",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "first",
+              value: {
+                type: "list_get",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                index: { type: "number", value: 1 },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "has",
+              value: {
+                type: "list_contains",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "coin" },
+                case_sensitive: true,
+              },
+            },
+            {
+              type: "reply",
+              content: "{var:first}#{var:len}#{var:has}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const first = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(first.error).toBeNull();
+    expect(first.messages[0]?.content).toBe("coin#1#true");
+
+    const nextVars: Record<string, string | number | boolean> = {};
+    for (const w of first.variableWrites) {
+      nextVars[`${w.scope}:${w.name}`] = w.value;
+    }
+
+    const second = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: nextVars,
+    });
+    expect(second.error).toBeNull();
+    expect(second.messages).toHaveLength(1);
+    expect(second.messages[0]?.ephemeral).toBe(true);
+    expect(second.messages[0]?.content).toMatch(/^Wait \d+s \(<t:\d+:R>\)$/);
+  });
+
+  it("evaluates has_permission including Administrator override", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: {
+            type: "slash_command",
+            name: "purge",
+            description: "Purge",
+            options: [],
+            default_permission: "manage_messages",
+          },
+          actions: [
+            {
+              type: "if",
+              condition: { type: "has_permission", permission: "manage_messages" },
+              then: [{ type: "reply", content: "Allowed", ephemeral: false }],
+              else: [{ type: "reply", content: "Denied", ephemeral: true }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const denied = simulateHandler(program, 0, {
+      userName: "bob",
+      userId: "420000000000000002",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(denied.messages[0]?.content).toBe("Denied");
+
+    const allowedAdmin = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      memberPermissions: ["administrator"],
+      options: {},
+      variables: {},
+    });
+    expect(allowedAdmin.messages[0]?.content).toBe("Allowed");
+  });
+
+  it("simulates external HTTP requests and expands {http.*} JSON placeholders", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "weather", description: "Weather", options: [] },
+          actions: [
+            {
+              type: "http_request",
+              method: "get",
+              url: "https://api.example.com/weather?user={user.name}",
+            },
+            {
+              type: "reply",
+              content:
+                "status={http.status} ok={http.ok} city={http.json.location.name} score={http.json.items.0.score}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+      httpResponse: {
+        status: 201,
+        body: '{"location":{"name":"Paris"},"items":[{"score":99}]}',
+      },
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions).toContainEqual({
+      type: "http_request",
+      summary: "GET https://api.example.com/weather?user=ada → 201",
+    });
+    expect(result.messages[0]?.content).toBe("status=201 ok=true city=Paris score=99");
+  });
+});

@@ -1,0 +1,249 @@
+export interface PlaceholderEntry {
+  token: string;
+  category:
+    | "User & Role"
+    | "Channel & Message"
+    | "Command & UI"
+    | "Created Resources"
+    | "Variables";
+  description: string;
+  example: string;
+}
+
+export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
+  {
+    token: "{user}",
+    category: "User & Role",
+    description: "Mention of the triggering user",
+    example: "<@123456789>",
+  },
+  {
+    token: "{user.name}",
+    category: "User & Role",
+    description: "Username or display name of the user",
+    example: "alice",
+  },
+  {
+    token: "{user.id}",
+    category: "User & Role",
+    description: "Snowflake ID of the triggering user",
+    example: "100000000000000001",
+  },
+  {
+    token: "{target}",
+    category: "User & Role",
+    description: "Target user mention (user context / member events)",
+    example: "<@987654321>",
+  },
+  {
+    token: "{target.id}",
+    category: "User & Role",
+    description: "Target user Snowflake ID",
+    example: "987654321012345678",
+  },
+  {
+    token: "{role}",
+    category: "User & Role",
+    description: "Mention of the relevant or triggering role",
+    example: "@Moderators",
+  },
+  {
+    token: "{role.name}",
+    category: "User & Role",
+    description: "Name of the role without mention ping",
+    example: "Moderators",
+  },
+  {
+    token: "{channel}",
+    category: "Channel & Message",
+    description: "Mention link to the current channel",
+    example: "<#123456789>",
+  },
+  {
+    token: "{channel.id}",
+    category: "Channel & Message",
+    description: "Snowflake ID of the current channel",
+    example: "123456789012345678",
+  },
+  {
+    token: "{channel.name}",
+    category: "Channel & Message",
+    description: "Name of the current channel",
+    example: "general",
+  },
+  {
+    token: "{message.id}",
+    category: "Channel & Message",
+    description: "ID of the triggering message",
+    example: "222222222222222222",
+  },
+  {
+    token: "{message.content}",
+    category: "Channel & Message",
+    description: "Text content of the triggering message",
+    example: "hello world",
+  },
+  {
+    token: "{emoji}",
+    category: "Channel & Message",
+    description: "Emoji used in a reaction trigger",
+    example: "👍",
+  },
+  {
+    token: "{option.NAME}",
+    category: "Command & UI",
+    description: "Slash command option value (replace NAME)",
+    example: "{option.reason}",
+  },
+  {
+    token: "{selected}",
+    category: "Command & UI",
+    description: "Chosen value from a select menu",
+    example: "billing",
+  },
+  {
+    token: "{modal.ID}",
+    category: "Command & UI",
+    description: "Submitted modal field value (replace ID)",
+    example: "{modal.summary}",
+  },
+  {
+    token: "{created.channel}",
+    category: "Created Resources",
+    description: "Mention link to a channel created earlier in this flow",
+    example: "<#333333333>",
+  },
+  {
+    token: "{created.channel.id}",
+    category: "Created Resources",
+    description: "ID of a created channel (useful in channel ID fields)",
+    example: "333333333333333333",
+  },
+  {
+    token: "{created.role}",
+    category: "Created Resources",
+    description: "Mention of a role created earlier in this flow",
+    example: "@Ticket Access",
+  },
+  {
+    token: "{created.role.id}",
+    category: "Created Resources",
+    description: "ID of a created role",
+    example: "444444444444444444",
+  },
+  {
+    token: "{created.invite.code}",
+    category: "Created Resources",
+    description: "Invite code created in this flow",
+    example: "abcXYZ",
+  },
+  {
+    token: "{created.invite.url}",
+    category: "Created Resources",
+    description: "Full discord.gg invite URL created in this flow",
+    example: "https://discord.gg/abcXYZ",
+  },
+  {
+    token: "{created.event.id}",
+    category: "Created Resources",
+    description: "Scheduled event ID created in this flow",
+    example: "555555555555555555",
+  },
+  {
+    token: "{created.webhook.id}",
+    category: "Created Resources",
+    description: "Webhook ID created earlier in this flow",
+    example: "666666666666666666",
+  },
+  {
+    token: "{http.status}",
+    category: "Created Resources",
+    description: "HTTP status code returned by the latest HTTP request step",
+    example: "200",
+  },
+  {
+    token: "{http.ok}",
+    category: "Created Resources",
+    description: "Whether the latest HTTP request succeeded (true for 2xx, else false)",
+    example: "true",
+  },
+  {
+    token: "{http.body}",
+    category: "Created Resources",
+    description: "Raw text response body from the latest HTTP request (truncated to 1900 chars)",
+    example: '{"status":"ok"}',
+  },
+  {
+    token: "{http.json.PATH}",
+    category: "Created Resources",
+    description:
+      "Extracts a nested JSON value by dot path (e.g. {http.json.user.name} or {http.json.items.0.id})",
+    example: "{http.json.current.temp_c}",
+  },
+  {
+    token: "{audit.action}",
+    category: "Channel & Message",
+    description: "Audit log action type (e.g. MemberBanAdd, ChannelUpdate)",
+    example: "MemberBanAdd",
+  },
+  {
+    token: "{audit.target_id}",
+    category: "Channel & Message",
+    description: "Target ID affected by the audit log entry",
+    example: "987654321012345678",
+  },
+  {
+    token: "{audit.reason}",
+    category: "Channel & Message",
+    description: "Audit log moderation reason if provided",
+    example: "Spamming links",
+  },
+  {
+    token: "{stage.topic}",
+    category: "Channel & Message",
+    description: "Topic of a Stage instance trigger",
+    example: "Community Town Hall",
+  },
+  {
+    token: "{expression.count}",
+    category: "Channel & Message",
+    description: "Current total of server emojis or stickers after update",
+    example: "42",
+  },
+  {
+    token: "{now.unix}",
+    category: "Channel & Message",
+    description: "Current event time as Unix timestamp seconds (usable inside <t:{now.unix}:R>)",
+    example: "1735689600",
+  },
+  {
+    token: "{cooldown.remaining}",
+    category: "Variables",
+    description: "Whole seconds remaining inside an active cooldown branch",
+    example: "42",
+  },
+  {
+    token: "{cooldown.until}",
+    category: "Variables",
+    description: "Dynamic Discord countdown (<t:UNIX:R>) when an active cooldown ends",
+    example: "<t:1735689900:R>",
+  },
+  {
+    token: "{var:NAME}",
+    category: "Variables",
+    description: "Reads a local variable from the current flow",
+    example: "{var:step_count}",
+  },
+  {
+    token: "{member:NAME}",
+    category: "Variables",
+    description: "Reads a persistent per-member variable",
+    example: "{member:xp}",
+  },
+  {
+    token: "{server:NAME}",
+    category: "Variables",
+    description: "Reads a persistent per-server variable",
+    example: "{server:ticket_counter}",
+  },
+];

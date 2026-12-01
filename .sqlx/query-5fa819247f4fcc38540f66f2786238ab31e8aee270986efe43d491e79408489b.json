@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT application_id, token_nonce, token_ciphertext, program AS \"program: Json<Program>\"\n               FROM bots WHERE id = $1",
+  "query": "SELECT application_id, token_nonce, token_ciphertext,\n                      presence_status, presence_activity_type, presence_activity_text,\n                      program AS \"program: Json<Program>\"\n               FROM bots WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,39 @@
       },
       {
         "ordinal": 3,
+        "name": "presence_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "presence_activity_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_activity_type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "presence_activity_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_activity_text"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "program: Json<Program>",
         "type_info": "Jsonb",
         "origin": {
@@ -57,8 +90,11 @@
       false,
       false,
       false,
+      false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "a22f7c325533471e8d12f73bbdc18ea7941b98438d43dacd6297c3078d5d2448"
+  "hash": "5fa819247f4fcc38540f66f2786238ab31e8aee270986efe43d491e79408489b"
 }

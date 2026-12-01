@@ -5,6 +5,16 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct Program {
     pub handlers: Vec<Handler>,
+    #[serde(default)]
+    pub subflows: Vec<Subflow>,
+}
+
+/// A named sequence of actions that handlers (or other subflows) can call.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Subflow {
+    pub name: String,
+    pub actions: Vec<Statement>,
 }
 
 /// One trigger and the statements it runs, in order.
@@ -24,17 +34,53 @@ pub enum Trigger {
         description: String,
         #[serde(default)]
         options: Vec<CommandOption>,
+        #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
+        default_permission: CommandPermission,
     },
+    /// A slash subcommand (optionally inside a group), merged into its parent command.
+    SlashSubcommand {
+        command: String,
+        #[serde(default)]
+        group: Option<String>,
+        subcommand: String,
+        description: String,
+        #[serde(default)]
+        options: Vec<CommandOption>,
+    },
+    /// Right-click context menu command on a Discord user.
+    UserCommand {
+        name: String,
+        #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
+        default_permission: CommandPermission,
+    },
+    /// Right-click context menu command on a Discord message.
+    MessageCommand {
+        name: String,
+        #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
+        default_permission: CommandPermission,
+    },
+    /// A modal dialog submitted by a user.
+    ModalSubmit { id: String },
     /// A member joins a server the bot is in.
     MemberJoin {},
     /// A member leaves a server the bot is in.
     MemberLeave {},
+    /// A member's roles or profile in a server is updated.
+    MemberUpdate {},
+    /// A member is banned from a server.
+    MemberBan {},
+    /// A user is unbanned from a server.
+    MemberUnban {},
     /// A message containing `pattern` is posted in a channel the bot can read.
     MessageContains {
         pattern: String,
         #[serde(default)]
         case_sensitive: bool,
     },
+    /// A message is edited in a channel the bot can see.
+    MessageEdit {},
+    /// A message is deleted in a channel the bot can see.
+    MessageDelete {},
     /// A reaction is added to a message in a server.
     ReactionAdd {
         #[serde(default)]
@@ -49,6 +95,41 @@ pub enum Trigger {
         #[serde(default)]
         message_id: Option<String>,
     },
+    /// A thread is created in a server.
+    ThreadCreate {},
+    /// A channel is created in a server.
+    ChannelCreate {},
+    /// A channel is deleted in a server.
+    ChannelDelete {},
+    /// A role is created in a server.
+    RoleCreate {},
+    /// A role is deleted in a server.
+    RoleDelete {},
+    /// An invite is created in a server.
+    InviteCreate {},
+    /// An invite is deleted or revoked in a server.
+    InviteDelete {},
+    /// A server scheduled event is created, updated, deleted, or gains/loses a subscriber.
+    GuildScheduledEvent { kind: ScheduledEventKind },
+    /// A moderation audit log entry is created in a server.
+    AuditLogEntryCreate {},
+    /// A Stage instance is started, updated, or ended in a server.
+    StageInstanceEvent { kind: StageEventKind },
+    /// Webhooks in a channel are created, updated, or deleted.
+    WebhooksUpdate {},
+    /// Custom emojis or stickers in a server are updated.
+    GuildExpressionsUpdate { kind: ExpressionEventKind },
+    /// An AutoMod rule executes on a message or member.
+    AutoModExecution {
+        #[serde(default)]
+        rule_id: Option<String>,
+    },
+    /// A vote is added to a poll.
+    PollVoteAdd {},
+    /// A vote is removed from a poll.
+    PollVoteRemove {},
+    /// A member joins, leaves, or moves in a voice channel.
+    VoiceStateUpdate {},
     /// A button on a message is clicked.
     ButtonClick { id: String },
     /// An option is chosen from a select menu on a message.
@@ -65,6 +146,34 @@ pub enum ScheduleUnit {
     Days,
 }
 
+/// The Discord server scheduled-event lifecycle event a handler reacts to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScheduledEventKind {
+    Create,
+    Update,
+    Delete,
+    UserAdd,
+    UserRemove,
+}
+
+/// The Discord stage instance lifecycle event a handler reacts to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StageEventKind {
+    Create,
+    Update,
+    Delete,
+}
+
+/// The Discord server expressions event a handler reacts to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExpressionEventKind {
+    Emojis,
+    Stickers,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommandOption {
@@ -73,6 +182,35 @@ pub struct CommandOption {
     pub kind: OptionKind,
     #[serde(default)]
     pub required: bool,
+    #[serde(default)]
+    pub choices: Vec<CommandOptionChoiceSpec>,
+    #[serde(default)]
+    pub autocomplete: Vec<String>,
+    /// Inclusive minimum accepted value for an integer or decimal option.
+    #[serde(default)]
+    pub min_value: Option<String>,
+    /// Inclusive maximum accepted value for an integer or decimal option.
+    #[serde(default)]
+    pub max_value: Option<String>,
+    /// Minimum number of characters accepted for a text option.
+    #[serde(default)]
+    pub min_length: Option<String>,
+    /// Maximum number of characters accepted for a text option.
+    #[serde(default)]
+    pub max_length: Option<String>,
+    /// Channel kinds presented for a channel option. An empty list permits all kinds.
+    #[serde(default)]
+    pub channel_types: Vec<ChannelFilter>,
+    /// Attachment categories or dot-prefixed file extensions accepted by Discord.
+    #[serde(default)]
+    pub file_types: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CommandOptionChoiceSpec {
+    pub name: String,
+    pub value: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -80,14 +218,19 @@ pub struct CommandOption {
 pub enum OptionKind {
     String,
     Integer,
+    Number,
     Boolean,
     User,
+    Channel,
+    Role,
+    Mentionable,
+    Attachment,
 }
 
 /// One step of a handler. Message contents are templates: `{user}`,
-/// `{option.NAME}`, `{selected}`, `{var:NAME}`, `{member:NAME}` and
-/// `{server:NAME}` are replaced when the step runs. Snowflake IDs are strings
-/// because JavaScript numbers cannot hold them.
+/// `{option.NAME}`, `{selected}`, `{modal.ID}`, `{target}`, `{var:NAME}`,
+/// `{member:NAME}` and `{server:NAME}` are replaced when the step runs.
+/// Snowflake IDs are strings because JavaScript numbers cannot hold them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Statement {
@@ -101,6 +244,10 @@ pub enum Statement {
         embeds: Vec<EmbedSpec>,
         #[serde(default)]
         components: Vec<ComponentRow>,
+        #[serde(default)]
+        poll: Option<PollSpec>,
+        #[serde(default)]
+        attachments: Vec<AttachmentSpec>,
     },
     SendMessage {
         channel_id: String,
@@ -110,6 +257,12 @@ pub enum Statement {
         embeds: Vec<EmbedSpec>,
         #[serde(default)]
         components: Vec<ComponentRow>,
+        #[serde(default)]
+        poll: Option<PollSpec>,
+        #[serde(default)]
+        attachments: Vec<AttachmentSpec>,
+        #[serde(default)]
+        reply_to_message_id: Option<String>,
     },
     /// Edit the message whose button or select menu was clicked.
     UpdateMessage {
@@ -119,6 +272,104 @@ pub enum Statement {
         embeds: Vec<EmbedSpec>,
         #[serde(default)]
         components: Vec<ComponentRow>,
+    },
+    /// Open a modal form as the initial response to an interaction.
+    ShowModal {
+        id: String,
+        title: String,
+        inputs: Vec<ModalInputSpec>,
+    },
+    /// Start a public thread attached to the triggering message.
+    CreateThreadFromMessage {
+        name: String,
+        #[serde(default)]
+        auto_archive_minutes: Option<u16>,
+    },
+    /// Create a standalone thread in a text or announcement channel.
+    CreateThread {
+        channel_id: String,
+        name: String,
+        #[serde(default)]
+        private: bool,
+        #[serde(default)]
+        auto_archive_minutes: Option<u16>,
+    },
+    /// Create a post (thread with starter message) in a forum or media channel.
+    CreateForumPost {
+        channel_id: String,
+        title: String,
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+    },
+    /// Create a new channel or category in the server.
+    CreateChannel {
+        name: String,
+        kind: GuildChannelKind,
+        #[serde(default)]
+        category_id: Option<String>,
+        #[serde(default)]
+        topic: Option<String>,
+        #[serde(default)]
+        slowmode_seconds: Option<u16>,
+    },
+    /// Delete a channel or thread by ID.
+    DeleteChannel {
+        channel_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update a role or member permission overwrite on a channel.
+    SetChannelPermission {
+        channel_id: String,
+        target_kind: PermissionTargetKind,
+        target_id: String,
+        preset: ChannelPermissionPreset,
+    },
+    /// Rename, archive/unarchive, or lock/unlock a thread or forum post.
+    UpdateThread {
+        thread_id: String,
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        archived: Option<bool>,
+        #[serde(default)]
+        locked: Option<bool>,
+    },
+    /// Make the bot join a thread.
+    JoinThread {
+        thread_id: String,
+    },
+    /// Add a member to a thread.
+    AddThreadMember {
+        thread_id: String,
+        member_id: String,
+    },
+    /// Remove a member from a thread.
+    RemoveThreadMember {
+        thread_id: String,
+        member_id: String,
+    },
+    /// Pin a message in a channel.
+    PinMessage {
+        channel_id: String,
+        message_id: String,
+    },
+    /// Unpin a message in a channel.
+    UnpinMessage {
+        channel_id: String,
+        message_id: String,
+    },
+    /// Crosspost (publish) an announcement channel message.
+    PublishMessage {
+        channel_id: String,
+        message_id: String,
+    },
+    /// Delete the most recent `count` messages in a channel (2 to 100).
+    BulkDeleteMessages {
+        channel_id: String,
+        count: u8,
     },
     /// Give a role to the member who triggered the handler.
     AddRole {
@@ -153,8 +404,203 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Remove a ban for a user ID on the server.
+    Unban {
+        user_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Clear an active communication timeout from a member.
+    RemoveTimeout {
+        member_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Change or reset a member's server nickname.
+    SetNickname {
+        member_id: String,
+        #[serde(default)]
+        nickname: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Mute, deafen, disconnect, or move a member in voice channels.
+    ModerateVoice {
+        member_id: String,
+        action: VoiceModAction,
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Add or remove a role on any specified member ID.
+    SetMemberRole {
+        action: RoleChangeAction,
+        member_id: String,
+        role_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Create a role in the server.
+    CreateRole {
+        name: String,
+        #[serde(default)]
+        color: Option<String>,
+        #[serde(default)]
+        hoist: bool,
+        #[serde(default)]
+        mentionable: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete a role from the server.
+    DeleteRole {
+        role_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Create an AutoMod keyword blocking rule in the server.
+    #[serde(rename = "create_automod_rule")]
+    CreateAutoModRule {
+        name: String,
+        keywords: String,
+        #[serde(default)]
+        custom_message: String,
+        #[serde(default)]
+        alert_channel_id: Option<String>,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete the message that triggered a message-contains handler.
     DeleteMessage {},
+    /// Delete any message by channel ID and message ID.
+    DeleteMessageById {
+        channel_id: String,
+        message_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Edit an existing bot message by channel ID and message ID.
+    EditMessage {
+        channel_id: String,
+        message_id: String,
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+        #[serde(default)]
+        components: Vec<ComponentRow>,
+    },
+    /// Clear all reactions (or reactions for one emoji) from a message.
+    ClearReactions {
+        channel_id: String,
+        message_id: String,
+        #[serde(default)]
+        emoji: Option<String>,
+    },
+    /// Immediately end an active poll on a message.
+    EndPoll {
+        channel_id: String,
+        message_id: String,
+    },
+    /// Create an invite link for a channel.
+    CreateInvite {
+        channel_id: String,
+        #[serde(default)]
+        max_age_seconds: u32,
+        #[serde(default)]
+        max_uses: u16,
+        #[serde(default)]
+        temporary: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete or revoke an invite by its invite code.
+    DeleteInvite {
+        code: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Create an external scheduled event on the server.
+    CreateScheduledEvent {
+        name: String,
+        #[serde(default)]
+        description: String,
+        starts_in_minutes: u32,
+        duration_minutes: u32,
+        location: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete a scheduled event on the server.
+    DeleteScheduledEvent {
+        event_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Create a webhook in a channel; its ID is exposed as `{created.webhook.id}`.
+    CreateWebhook {
+        channel_id: String,
+        name: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Post a message through a webhook using an optional custom username, avatar URL, or thread ID.
+    ExecuteWebhook {
+        webhook_id: String,
+        #[serde(default)]
+        thread_id: String,
+        #[serde(default)]
+        username: String,
+        #[serde(default)]
+        avatar_url: String,
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+    },
+    /// Delete a webhook on the server.
+    DeleteWebhook {
+        webhook_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Start a live Stage instance in a Stage channel.
+    CreateStageInstance {
+        channel_id: String,
+        topic: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update the topic of an active Stage instance.
+    UpdateStageInstance {
+        channel_id: String,
+        topic: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// End an active Stage instance.
+    DeleteStageInstance {
+        channel_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update a channel's name, topic, or slowmode delay.
+    UpdateChannel {
+        channel_id: String,
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        topic: Option<String>,
+        #[serde(default)]
+        slowmode_seconds: Option<u16>,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Trigger the bot typing indicator in a channel.
+    TriggerTyping {
+        channel_id: String,
+    },
     /// Send a direct message to a member.
     DirectMessage {
         /// A Discord member ID, or a template such as `{user.id}` or
@@ -187,11 +633,95 @@ pub enum Statement {
     Wait {
         seconds: u32,
     },
+    /// Run a reusable subflow defined in `Program::subflows`.
+    CallSubflow {
+        name: String,
+    },
     /// End the handler here.
     Stop {},
+    /// Repeat a block of statements up to 25 times.
+    Repeat {
+        count: Expr,
+        #[serde(default)]
+        index_var: Option<String>,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
+    /// Iterate over a separator-delimited list (up to 25 items).
+    ForEach {
+        list: Expr,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item_var: String,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
+    /// Exit the nearest enclosing repeat or for-each loop early.
+    Break {},
+    /// Skip to the next iteration of the nearest enclosing loop.
+    Continue {},
+    /// Enforce a per-member, per-server, or local cooldown and optionally run a fallback branch when active.
+    Cooldown {
+        scope: Scope,
+        key: String,
+        seconds: Expr,
+        #[serde(default)]
+        on_cooldown: Vec<Statement>,
+    },
+    /// Send an outbound HTTPS request to an external JSON API and populate `{http.*}` placeholders.
+    HttpRequest {
+        method: HttpMethod,
+        url: String,
+        #[serde(default)]
+        headers: String,
+        #[serde(default)]
+        body: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HttpMethod {
+    Get,
+    Post,
+    Put,
+    Patch,
+    Delete,
+}
+
+fn default_comma() -> String {
+    ",".to_owned()
 }
 
 /// Where a variable lives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GuildChannelKind {
+    Text,
+    Voice,
+    Announcement,
+    Forum,
+    Category,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PermissionTargetKind {
+    Role,
+    Member,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelPermissionPreset {
+    AllowViewSend,
+    DenyView,
+    DenySend,
+    AllowVoice,
+    DenyVoice,
+    Reset,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scope {
@@ -213,6 +743,58 @@ pub enum MathOp {
     Modulo,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandPermission {
+    #[default]
+    Everyone,
+    ManageMessages,
+    KickMembers,
+    BanMembers,
+    ModerateMembers,
+    ManageChannels,
+    ManageRoles,
+    ManageGuild,
+    Administrator,
+}
+
+impl CommandPermission {
+    #[must_use]
+    pub const fn is_everyone(&self) -> bool {
+        matches!(self, Self::Everyone)
+    }
+
+    /// Discord permission bit corresponding to this preset (`0` means unrestricted).
+    #[must_use]
+    pub const fn discord_bit(self) -> u64 {
+        match self {
+            Self::Everyone => 0,
+            Self::KickMembers => 1 << 1,
+            Self::BanMembers => 1 << 2,
+            Self::Administrator => 1 << 3,
+            Self::ManageChannels => 1 << 4,
+            Self::ManageGuild => 1 << 5,
+            Self::ManageMessages => 1 << 13,
+            Self::ManageRoles => 1 << 28,
+            Self::ModerateMembers => 1 << 40,
+        }
+    }
+
+    /// Returns whether a member permission bitmask satisfies this preset.
+    #[must_use]
+    pub const fn is_satisfied_by(self, bits: u64) -> bool {
+        if self.is_everyone() {
+            return true;
+        }
+        let admin = Self::Administrator.discord_bit();
+        if (bits & admin) == admin {
+            return true;
+        }
+        let required = self.discord_bit();
+        (bits & required) == required
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CompareOp {
@@ -223,6 +805,40 @@ pub enum CompareOp {
     Greater,
     GreaterOrEqual,
     Contains,
+    StartsWith,
+    EndsWith,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextTransformOp {
+    Length,
+    Uppercase,
+    Lowercase,
+    Trim,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimestampStyle {
+    Relative,
+    ShortTime,
+    LongTime,
+    ShortDate,
+    LongDate,
+    ShortDateTime,
+    LongDateTime,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TargetField {
+    Id,
+    Mention,
+    Name,
+    Content,
+    AuthorId,
+    AuthorMention,
 }
 
 /// A value computed when the handler runs.
@@ -249,6 +865,14 @@ pub enum Expr {
     },
     /// Value(s) chosen in a select menu trigger, empty when none.
     Selected {},
+    /// A text input value submitted in a modal trigger.
+    ModalField {
+        id: String,
+    },
+    /// Information about the right-clicked user or message in a context command.
+    Target {
+        field: TargetField,
+    },
     /// A whole number between `min` and `max`, both included.
     Random {
         min: Box<Expr>,
@@ -278,6 +902,95 @@ pub enum Expr {
     /// Whether the member who triggered the handler has the role.
     HasRole {
         role_id: String,
+    },
+    /// Whether the invoking member holds a guild permission (available on Discord interactions).
+    HasPermission {
+        permission: CommandPermission,
+    },
+    /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
+    TextOp {
+        op: TextTransformOp,
+        value: Box<Expr>,
+    },
+    /// Replace every occurrence of `from` with `to` in `text`.
+    TextReplace {
+        text: Box<Expr>,
+        from: Box<Expr>,
+        to: Box<Expr>,
+    },
+    /// Pick a random entry from a comma-separated list of choices.
+    RandomChoice {
+        items: String,
+    },
+    /// Format a Discord dynamic timestamp tag (`<t:UNIX:style>`) relative to now.
+    DiscordTimestamp {
+        offset_seconds: Box<Expr>,
+        style: TimestampStyle,
+    },
+    /// Inline ternary expression: returns `when_true` if `condition` holds, otherwise `when_false`.
+    Ternary {
+        condition: Box<Expr>,
+        when_true: Box<Expr>,
+        when_false: Box<Expr>,
+    },
+    /// Whether a local, member, or server variable has been assigned a value.
+    VarExists {
+        scope: Scope,
+        name: String,
+    },
+    /// Whether a value renders to empty or whitespace-only text.
+    IsEmpty {
+        value: Box<Expr>,
+    },
+    /// Join two expression values into one text string.
+    TextConcat {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// Return `value` when non-empty after trimming, otherwise evaluate `fallback`.
+    Coalesce {
+        value: Box<Expr>,
+        fallback: Box<Expr>,
+    },
+    /// Count trimmed non-empty items in a delimited list.
+    ListLength {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+    },
+    /// Return the 1-based item from a delimited list, or empty text when out of range.
+    ListGet {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        index: Box<Expr>,
+    },
+    /// Check whether a delimited list contains a trimmed item.
+    ListContains {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item: Box<Expr>,
+        #[serde(default)]
+        case_sensitive: bool,
+    },
+    /// Append an item to a delimited list (optionally deduplicating).
+    ListAppend {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item: Box<Expr>,
+        #[serde(default)]
+        unique: bool,
+    },
+    /// Remove matching items from a delimited list.
+    ListRemove {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item: Box<Expr>,
+        #[serde(default)]
+        case_sensitive: bool,
     },
 }
 
@@ -333,6 +1046,27 @@ pub struct EmbedFieldSpec {
     pub inline: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntitySelectKind {
+    User,
+    Role,
+    Mentionable,
+    Channel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelFilter {
+    Text,
+    Voice,
+    Announcement,
+    Forum,
+    Stage,
+    Category,
+    Media,
+}
+
 /// One action row below a message: up to 5 buttons or 1 select menu.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -351,6 +1085,20 @@ pub enum ComponentRow {
         #[serde(default)]
         disabled: bool,
         options: Vec<SelectOptionSpec>,
+    },
+    EntitySelectMenu {
+        id: String,
+        kind: EntitySelectKind,
+        #[serde(default)]
+        placeholder: Option<String>,
+        #[serde(default)]
+        min_values: Option<u8>,
+        #[serde(default)]
+        max_values: Option<u8>,
+        #[serde(default)]
+        disabled: bool,
+        #[serde(default)]
+        channel_types: Vec<ChannelFilter>,
     },
 }
 
@@ -398,4 +1146,83 @@ pub struct SelectOptionSpec {
     pub emoji: Option<String>,
     #[serde(default)]
     pub default: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextInputStyle {
+    #[default]
+    Short,
+    Paragraph,
+}
+
+const fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModalInputSpec {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub style: TextInputStyle,
+    #[serde(default)]
+    pub placeholder: Option<String>,
+    #[serde(default = "default_true")]
+    pub required: bool,
+    #[serde(default)]
+    pub min_length: Option<u16>,
+    #[serde(default)]
+    pub max_length: Option<u16>,
+    #[serde(default)]
+    pub value: Option<String>,
+}
+
+const fn default_poll_hours() -> u32 {
+    24
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PollSpec {
+    pub question: String,
+    pub answers: Vec<PollAnswerSpec>,
+    #[serde(default = "default_poll_hours")]
+    pub duration_hours: u32,
+    #[serde(default)]
+    pub allow_multiselect: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PollAnswerSpec {
+    pub text: String,
+    #[serde(default)]
+    pub emoji: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VoiceModAction {
+    Mute,
+    Unmute,
+    Deafen,
+    Undeafen,
+    Disconnect,
+    Move,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoleChangeAction {
+    Add,
+    Remove,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttachmentSpec {
+    pub filename: String,
+    pub content: String,
 }

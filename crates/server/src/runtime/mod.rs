@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use disblock_program::{CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json;
 use std::time::Duration;
@@ -27,10 +27,14 @@ use twilight_gateway::{
 };
 use twilight_http::Client;
 use twilight_http::error::ErrorType;
+use twilight_model::channel::ChannelType;
 use twilight_model::channel::message::{AllowedMentions, MentionType};
 use twilight_model::gateway::event::Event;
+use twilight_model::gateway::payload::outgoing::UpdatePresence;
+use twilight_model::gateway::payload::outgoing::update_presence::UpdatePresencePayload;
+use twilight_model::gateway::presence::{Activity, ActivityType, MinimalActivity, Status};
 use twilight_model::id::Id;
-use twilight_model::id::marker::{ApplicationMarker, UserMarker};
+use twilight_model::id::marker::{ApplicationMarker, GuildMarker, UserMarker};
 use twilight_model::oauth::ApplicationFlags;
 use uuid::Uuid;
 
@@ -42,9 +46,28 @@ const EVENTS: EventTypeFlags = EventTypeFlags::READY
     .union(EventTypeFlags::INTERACTION_CREATE)
     .union(EventTypeFlags::MEMBER_ADD)
     .union(EventTypeFlags::MEMBER_REMOVE)
+    .union(EventTypeFlags::MEMBER_UPDATE)
+    .union(EventTypeFlags::BAN_ADD)
+    .union(EventTypeFlags::BAN_REMOVE)
     .union(EventTypeFlags::MESSAGE_CREATE)
+    .union(EventTypeFlags::MESSAGE_UPDATE)
+    .union(EventTypeFlags::MESSAGE_DELETE)
     .union(EventTypeFlags::REACTION_ADD)
-    .union(EventTypeFlags::REACTION_REMOVE);
+    .union(EventTypeFlags::REACTION_REMOVE)
+    .union(EventTypeFlags::THREAD_CREATE)
+    .union(EventTypeFlags::CHANNEL_CREATE)
+    .union(EventTypeFlags::CHANNEL_DELETE)
+    .union(EventTypeFlags::ROLE_CREATE)
+    .union(EventTypeFlags::ROLE_DELETE)
+    .union(EventTypeFlags::INVITE_CREATE)
+    .union(EventTypeFlags::INVITE_DELETE)
+    .union(EventTypeFlags::GUILD_SCHEDULED_EVENTS)
+    .union(EventTypeFlags::AUTO_MODERATION_ACTION_EXECUTION)
+    .union(EventTypeFlags::MESSAGE_POLL_VOTE_ADD)
+    .union(EventTypeFlags::MESSAGE_POLL_VOTE_REMOVE)
+    .union(EventTypeFlags::VOICE_STATE_UPDATE);
+
+const MAX_RESOURCE_GUILDS: usize = 10;
 
 #[derive(Debug, Error)]
 pub enum RuntimeError {
@@ -70,8 +93,127 @@ pub struct BotContext {
     log: ExecutionLog,
 }
 
+/// Bot gateway status & activity displayed on Discord.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BotPresence {
+    pub status: String,
+    pub activity_type: String,
+    pub activity_text: String,
+}
+
+impl Default for BotPresence {
+    fn default() -> Self {
+        Self {
+            status: "online".to_owned(),
+            activity_type: "none".to_owned(),
+            activity_text: String::new(),
+        }
+    }
+}
+
+impl BotPresence {
+    /// Normalizes and validates user-supplied Discord presence fields.
+    pub fn validated(&self) -> Result<Self, String> {
+        let status = self.status.trim().to_ascii_lowercase();
+        if !matches!(status.as_str(), "online" | "idle" | "dnd" | "invisible") {
+            return Err("status must be one of online, idle, dnd, or invisible".to_owned());
+        }
+
+        let activity_type = self.activity_type.trim().to_ascii_lowercase();
+        if !matches!(
+            activity_type.as_str(),
+            "none" | "playing" | "listening" | "watching" | "competing" | "custom"
+        ) {
+            return Err(
+                "activity_type must be one of none, playing, listening, watching, competing, or custom"
+                    .to_owned(),
+            );
+        }
+
+        let mut activity_text = self.activity_text.trim().to_owned();
+        if activity_type == "none" {
+            activity_text.clear();
+        } else {
+            if activity_text.is_empty() {
+                return Err("enter activity text or choose None for activity type".to_owned());
+            }
+            if activity_text.chars().count() > 128 {
+                return Err("activity text must be 128 characters or fewer".to_owned());
+            }
+        }
+
+        Ok(Self {
+            status,
+            activity_type,
+            activity_text,
+        })
+    }
+
+    /// Converts the configured presence into Twilight's gateway payload.
+    #[must_use]
+    pub fn to_payload(&self) -> UpdatePresencePayload {
+        let status = match self.status.as_str() {
+            "idle" => Status::Idle,
+            "dnd" => Status::DoNotDisturb,
+            "invisible" => Status::Invisible,
+            _ => Status::Online,
+        };
+
+        let text = self.activity_text.trim();
+        let activities = if text.is_empty() || self.activity_type == "none" {
+            Vec::new()
+        } else if self.activity_type == "custom" {
+            let mut activity = Activity::from(MinimalActivity {
+                kind: ActivityType::Custom,
+                name: "Custom Status".to_owned(),
+                url: None,
+            });
+            activity.state = Some(text.to_owned());
+            vec![activity]
+        } else {
+            let kind = match self.activity_type.as_str() {
+                "listening" => ActivityType::Listening,
+                "watching" => ActivityType::Watching,
+                "competing" => ActivityType::Competing,
+                _ => ActivityType::Playing,
+            };
+            vec![Activity::from(MinimalActivity {
+                kind,
+                name: text.to_owned(),
+                url: None,
+            })]
+        };
+
+        UpdatePresencePayload {
+            activities,
+            afk: false,
+            since: None,
+            status,
+        }
+    }
+
+    /// Wraps [`Self::to_payload`] in a live Discord gateway presence command.
+    #[must_use]
+    pub fn to_command(&self) -> UpdatePresence {
+        let mut command = UpdatePresence::new(
+            vec![Activity::from(MinimalActivity {
+                kind: ActivityType::Playing,
+                name: "_".to_owned(),
+                url: None,
+            })],
+            false,
+            None,
+            Status::Online,
+        )
+        .expect("non-empty activity makes UpdatePresence::new infallible");
+        command.d = self.to_payload();
+        command
+    }
+}
+
 struct RunningBot {
     program: watch::Sender<Arc<CompiledProgram>>,
+    presence: watch::Sender<BotPresence>,
     needs: GatewayNeeds,
     cancel: CancellationToken,
     task: JoinHandle<()>,
@@ -96,6 +238,44 @@ pub struct BotIntents {
     pub message_content: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct BotResources {
+    pub guilds: Vec<BotGuildResources>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BotGuildResources {
+    pub id: String,
+    pub name: String,
+    pub icon: Option<String>,
+    pub channels: Vec<BotChannelResource>,
+    pub roles: Vec<BotRoleResource>,
+    pub members: Vec<BotMemberResource>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BotChannelResource {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub parent_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BotRoleResource {
+    pub id: String,
+    pub name: String,
+    pub color: u32,
+    pub managed: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BotMemberResource {
+    pub id: String,
+    pub name: String,
+    pub username: String,
+}
+
 #[must_use]
 pub fn intents_from_flags(flags: Option<ApplicationFlags>) -> BotIntents {
     let flags = flags.unwrap_or_else(ApplicationFlags::empty);
@@ -116,6 +296,7 @@ struct Loaded {
     application_id: Id<ApplicationMarker>,
     token: String,
     program: CompiledProgram,
+    presence: BotPresence,
 }
 
 impl Runtime {
@@ -161,6 +342,7 @@ impl Runtime {
 
         let needs = loaded.program.gateway_needs();
         let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
+        let (presence_tx, presence_rx) = watch::channel(loaded.presence);
         let cancel = CancellationToken::new();
         let context = Arc::new(BotContext {
             id,
@@ -176,12 +358,14 @@ impl Runtime {
             loaded.token,
             needs,
             program_rx,
+            presence_rx,
             cancel.clone(),
         ));
         bots.insert(
             id,
             RunningBot {
                 program: program_tx,
+                presence: presence_tx,
                 needs,
                 cancel,
                 task,
@@ -194,6 +378,14 @@ impl Runtime {
         let running = self.inner.bots.lock().await.remove(&id);
         if let Some(running) = running {
             stop_bot(running).await;
+        }
+    }
+
+    /// Push a new gateway status/activity immediately if the bot is running.
+    pub async fn update_presence(&self, id: Uuid, presence: BotPresence) {
+        let bots = self.inner.bots.lock().await;
+        if let Some(running) = bots.get(&id) {
+            running.presence.send_replace(presence);
         }
     }
 
@@ -264,7 +456,9 @@ impl Runtime {
 
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
         let row = sqlx::query!(
-            r#"SELECT application_id, token_nonce, token_ciphertext, program AS "program: Json<Program>"
+            r#"SELECT application_id, token_nonce, token_ciphertext,
+                      presence_status, presence_activity_type, presence_activity_text,
+                      program AS "program: Json<Program>"
                FROM bots WHERE id = $1"#,
             id,
         )
@@ -300,6 +494,11 @@ impl Runtime {
                 .cipher
                 .open(id, &row.token_nonce, &row.token_ciphertext)?,
             program: program.compile()?,
+            presence: BotPresence {
+                status: row.presence_status,
+                activity_type: row.presence_activity_type,
+                activity_text: row.presence_activity_text,
+            },
         })
     }
 
@@ -337,6 +536,54 @@ impl Runtime {
         Ok(intents_from_flags(application.flags))
     }
 
+    /// Fetch the Discord servers, channels, roles, and (if allowed) members
+    /// accessible by the bot, so the editor can offer native pickers instead of raw IDs.
+    pub async fn fetch_resources(&self, id: Uuid) -> Result<BotResources, RuntimeError> {
+        let token = self.load_token(id).await?;
+        let http = bot_client(&token);
+
+        let (guilds_resp, app_resp) = tokio::join!(
+            http.current_user_guilds().limit(MAX_RESOURCE_GUILDS as u16),
+            http.current_user_application()
+        );
+        let guilds_list = guilds_resp
+            .map_err(|error| {
+                RuntimeError::Discord(if is_unauthorized(&error) {
+                    "Discord rejected the bot token: it was probably reset".to_owned()
+                } else {
+                    format!("Discord did not return the bot's servers: {error}")
+                })
+            })?
+            .model()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+
+        let include_members = match app_resp {
+            Ok(resp) => resp
+                .model()
+                .await
+                .map(|app| intents_from_flags(app.flags).members)
+                .unwrap_or(false),
+            Err(_) => false,
+        };
+
+        let mut guilds = Vec::with_capacity(guilds_list.len());
+        for guild in guilds_list.into_iter().take(MAX_RESOURCE_GUILDS) {
+            guilds.push(
+                fetch_guild_resources(
+                    &http,
+                    guild.id,
+                    guild.name,
+                    guild.icon.map(|h| h.to_string()),
+                    include_members,
+                )
+                .await,
+            );
+        }
+
+        Ok(BotResources { guilds })
+    }
+
     /// Re-evaluate the current plan after a Stripe webhook changes access.
     pub async fn refresh_program(&self, id: Uuid) -> Result<(), RuntimeError> {
         let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
@@ -358,6 +605,114 @@ impl Runtime {
         if let Err(error) = result {
             tracing::error!(bot = %id, %error, "failed to save bot status");
         }
+    }
+}
+
+async fn fetch_guild_resources(
+    http: &Client,
+    guild_id: Id<GuildMarker>,
+    name: String,
+    icon: Option<String>,
+    include_members: bool,
+) -> BotGuildResources {
+    let channels_fut = http.guild_channels(guild_id);
+    let roles_fut = http.roles(guild_id);
+
+    let (channels_res, roles_res) = tokio::join!(channels_fut, roles_fut);
+
+    let mut channels = match channels_res {
+        Ok(resp) => resp
+            .model()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|ch| ch.kind != ChannelType::GuildCategory)
+            .filter_map(|ch| {
+                let name = ch.name?;
+                let kind = channel_kind_label(ch.kind);
+                Some((
+                    ch.position.unwrap_or(0),
+                    BotChannelResource {
+                        id: ch.id.get().to_string(),
+                        name,
+                        kind: kind.to_owned(),
+                        parent_id: ch.parent_id.map(|id| id.get().to_string()),
+                    },
+                ))
+            })
+            .collect::<Vec<_>>(),
+        Err(_) => Vec::new(),
+    };
+    channels.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
+
+    let mut roles = match roles_res {
+        Ok(resp) => resp
+            .model()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|role| role.id.get() != guild_id.get())
+            .map(|role| {
+                (
+                    role.position,
+                    BotRoleResource {
+                        id: role.id.get().to_string(),
+                        name: role.name,
+                        color: role.colors.primary_color,
+                        managed: role.managed,
+                    },
+                )
+            })
+            .collect::<Vec<_>>(),
+        Err(_) => Vec::new(),
+    };
+    roles.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
+
+    let members = if include_members {
+        match http.guild_members(guild_id).limit(100).await {
+            Ok(resp) => resp
+                .model()
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|member| !member.user.bot)
+                .map(|member| {
+                    let display = member
+                        .nick
+                        .or(member.user.global_name)
+                        .unwrap_or_else(|| member.user.name.clone());
+                    BotMemberResource {
+                        id: member.user.id.get().to_string(),
+                        name: display,
+                        username: member.user.name,
+                    }
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        }
+    } else {
+        Vec::new()
+    };
+
+    BotGuildResources {
+        id: guild_id.get().to_string(),
+        name,
+        icon,
+        channels: channels.into_iter().map(|(_, ch)| ch).collect(),
+        roles: roles.into_iter().map(|(_, role)| role).collect(),
+        members,
+    }
+}
+
+const fn channel_kind_label(kind: ChannelType) -> &'static str {
+    match kind {
+        ChannelType::GuildText => "text",
+        ChannelType::GuildVoice => "voice",
+        ChannelType::GuildAnnouncement => "announcement",
+        ChannelType::GuildStageVoice => "stage",
+        ChannelType::GuildForum => "forum",
+        ChannelType::GuildMedia => "media",
+        _ => "other",
     }
 }
 
@@ -388,7 +743,7 @@ async fn register_commands(
     application_id: Id<ApplicationMarker>,
     program: &CompiledProgram,
 ) -> Result<(), RuntimeError> {
-    let commands = commands::build(program.commands());
+    let commands = commands::build(program.commands(), program.context_commands());
     http.interaction(application_id)
         .set_global_commands(&commands)
         .await
@@ -416,9 +771,35 @@ fn intents(needs: GatewayNeeds) -> Intents {
     }
     if needs.messages {
         intents |= Intents::GUILD_MESSAGES | Intents::MESSAGE_CONTENT;
+    } else if needs.message_events {
+        intents |= Intents::GUILD_MESSAGES;
     }
     if needs.reactions {
         intents |= Intents::GUILD_MESSAGE_REACTIONS;
+    }
+    if needs.moderation {
+        intents |= Intents::GUILD_MODERATION;
+    }
+    if needs.invites {
+        intents |= Intents::GUILD_INVITES;
+    }
+    if needs.voice_states {
+        intents |= Intents::GUILD_VOICE_STATES;
+    }
+    if needs.automod {
+        intents |= Intents::AUTO_MODERATION_EXECUTION;
+    }
+    if needs.polls {
+        intents |= Intents::GUILD_MESSAGE_POLLS;
+    }
+    if needs.scheduled_events {
+        intents |= Intents::GUILD_SCHEDULED_EVENTS;
+    }
+    if needs.webhooks {
+        intents |= Intents::GUILD_WEBHOOKS;
+    }
+    if needs.expressions {
+        intents |= Intents::GUILD_EMOJIS_AND_STICKERS;
     }
     intents
 }
@@ -429,6 +810,7 @@ async fn run_bot(
     token: String,
     needs: GatewayNeeds,
     program: watch::Receiver<Arc<CompiledProgram>>,
+    presence: watch::Receiver<BotPresence>,
     cancel: CancellationToken,
 ) {
     runtime.set_status(bot.id, "starting", None).await;
@@ -463,25 +845,27 @@ async fn run_bot(
         }
     };
 
+    let initial_presence = presence.borrow().to_payload();
     let mut shard_tasks = JoinSet::new();
     for shard_id in twilight_gateway::bucket(0, 1, info.shards) {
+        let builder = ConfigBuilder::new(token.clone(), intents(needs))
+            .queue(queue.clone())
+            .presence(initial_presence.clone());
         let config = if let Some(saved) = saved_sessions.get(&shard_id.number()) {
-            ConfigBuilder::new(token.clone(), intents(needs))
-                .queue(queue.clone())
+            builder
                 .session(Session::new(saved.sequence, saved.session_id.clone()))
                 .resume_url(saved.resume_url.clone())
                 .build()
         } else {
-            ConfigBuilder::new(token.clone(), intents(needs))
-                .queue(queue.clone())
-                .build()
+            builder.build()
         };
-        let shard = Shard::with_config(shard_id, config.clone());
+        let shard = Shard::with_config(shard_id, config);
         shard_tasks.spawn(run_shard(
             runtime.clone(),
             bot.clone(),
             shard,
             program.clone(),
+            presence.clone(),
             cancel.clone(),
         ));
     }
@@ -594,14 +978,23 @@ async fn run_shard(
     bot: Arc<BotContext>,
     mut shard: Shard,
     program: watch::Receiver<Arc<CompiledProgram>>,
+    mut presence: watch::Receiver<BotPresence>,
     cancel: CancellationToken,
 ) -> Option<String> {
     let mut last_close = None;
+    let _ = presence.borrow_and_update();
     loop {
         let item = tokio::select! {
             () = cancel.cancelled() => {
                 shard.close(CloseFrame::NORMAL);
                 return None;
+            }
+            changed = presence.changed() => {
+                if changed.is_ok() {
+                    let cmd = presence.borrow_and_update().to_command();
+                    shard.command(&cmd);
+                }
+                continue;
             }
             item = shard.next_event(EVENTS) => item,
         };
@@ -650,9 +1043,9 @@ async fn run_shard(
 
 fn close_reason(code: Option<u16>) -> String {
     match code {
-        Some(4004) => "Discord rejected the bot token: it was probably reset. Add the bot again with its new token.".to_owned(),
+        Some(4004) => "Discord rejected the bot token: it was probably reset. Replace it in Settings or add the bot again.".to_owned(),
         Some(4014) => "A privileged intent is disabled. In the Discord developer portal, open Bot and enable \
-                       \"Server Members Intent\" (member join/leave) and \"Message Content Intent\" (message triggers)."
+                       \"Server Members Intent\" (member join/leave/update) and \"Message Content Intent\" (message triggers)."
             .to_owned(),
         Some(code) => format!("Discord closed the connection (code {code})."),
         None => "Discord closed the connection.".to_owned(),
@@ -671,12 +1064,100 @@ mod tests {
                 members: true,
                 messages: true,
                 reactions: true,
+                moderation: true,
+                automod: true,
+                scheduled_events: true,
+                webhooks: true,
+                expressions: true,
+                ..GatewayNeeds::default()
             }),
             Intents::GUILDS
                 | Intents::GUILD_MEMBERS
                 | Intents::GUILD_MESSAGES
                 | Intents::MESSAGE_CONTENT
                 | Intents::GUILD_MESSAGE_REACTIONS
+                | Intents::GUILD_MODERATION
+                | Intents::AUTO_MODERATION_EXECUTION
+                | Intents::GUILD_SCHEDULED_EVENTS
+                | Intents::GUILD_WEBHOOKS
+                | Intents::GUILD_EMOJIS_AND_STICKERS
+        );
+        assert_eq!(
+            intents(GatewayNeeds {
+                message_events: true,
+                ..GatewayNeeds::default()
+            }),
+            Intents::GUILDS | Intents::GUILD_MESSAGES
+        );
+    }
+
+    #[test]
+    fn validates_and_builds_bot_presence_payloads() {
+        let cleared = BotPresence {
+            status: "  DND ".to_owned(),
+            activity_type: "none".to_owned(),
+            activity_text: "ignored".to_owned(),
+        }
+        .validated()
+        .expect("valid dnd");
+        assert_eq!(cleared.status, "dnd");
+        assert!(cleared.activity_text.is_empty());
+        let cleared_payload = cleared.to_payload();
+        assert_eq!(cleared_payload.status, Status::DoNotDisturb);
+        assert!(cleared_payload.activities.is_empty());
+
+        let custom = BotPresence {
+            status: "idle".to_owned(),
+            activity_type: "custom".to_owned(),
+            activity_text: "  Watching tickets  ".to_owned(),
+        }
+        .validated()
+        .expect("valid custom");
+        let custom_payload = custom.to_payload();
+        assert_eq!(custom_payload.status, Status::Idle);
+        assert_eq!(custom_payload.activities.len(), 1);
+        assert_eq!(custom_payload.activities[0].kind, ActivityType::Custom);
+        assert_eq!(
+            custom_payload.activities[0].state.as_deref(),
+            Some("Watching tickets")
+        );
+
+        let playing = BotPresence {
+            status: "online".to_owned(),
+            activity_type: "watching".to_owned(),
+            activity_text: "/help".to_owned(),
+        }
+        .validated()
+        .expect("valid watching");
+        let playing_payload = playing.to_payload();
+        assert_eq!(playing_payload.activities[0].kind, ActivityType::Watching);
+        assert_eq!(playing_payload.activities[0].name, "/help");
+
+        assert!(
+            BotPresence {
+                status: "invalid".to_owned(),
+                ..BotPresence::default()
+            }
+            .validated()
+            .is_err()
+        );
+        assert!(
+            BotPresence {
+                status: "online".to_owned(),
+                activity_type: "playing".to_owned(),
+                activity_text: "   ".to_owned(),
+            }
+            .validated()
+            .is_err()
+        );
+        assert!(
+            BotPresence {
+                status: "online".to_owned(),
+                activity_type: "playing".to_owned(),
+                activity_text: "x".repeat(129),
+            }
+            .validated()
+            .is_err()
         );
     }
 }

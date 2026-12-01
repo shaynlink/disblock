@@ -282,3 +282,41 @@
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
 }
+
+@media (max-width: 767px) {
+  .blocklyToolbox,
+  .blocklyToolboxDiv {
+    max-width: 124px;
+  }
+
+  .blocklyTreeRow,
+  .blocklyToolboxCategory {
+    margin: 2px 4px;
+    padding-right: 4px;
+  }
+
+  .blocklyTreeLabel,
+  .blocklyToolboxCategoryLabel {
+    font-size: 0.75rem;
+  }
+}
+
+.disblock-dark-canvas .blocklyToolbox,
+.disblock-dark-canvas .blocklyToolboxDiv {
+  border-right-color: rgba(255, 255, 255, 0.12);
+}
+
+.disblock-dark-canvas .blocklyTreeLabel,
+.disblock-dark-canvas .blocklyToolboxCategoryLabel {
+  color: #e4e4e7;
+}
+
+.disblock-dark-canvas .blocklyTreeRow:hover,
+.disblock-dark-canvas .blocklyToolboxCategory:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.disblock-dark-canvas .blocklyTreeSelected,
+.disblock-dark-canvas .blocklyToolboxSelected {
+  background-color: rgba(88, 101, 242, 0.25) !important;
+}

@@ -1,0 +1,4062 @@
+import type * as Blockly from "blockly";
+import type {
+  CommandOption,
+  ComponentRow,
+  Embed,
+  Expr,
+  Handler,
+  ModalInputSpec,
+  PollSpec,
+  Program,
+  Statement,
+  Subflow,
+  Trigger,
+} from "../types.ts";
+import {
+  type ComponentRowNode,
+  type EmbedNode,
+  type ExprNode,
+  GenerateError,
+  type HandlerNode,
+  type StatementNode,
+  type SubflowNode,
+  generateProgramWithMap,
+} from "./generate.ts";
+
+export type IssueSeverity = "error" | "warning";
+export type IssueCategory =
+  | "discord_limit"
+  | "id"
+  | "missing_value"
+  | "compatibility"
+  | "structure";
+
+export interface EditorIssue {
+  id: string;
+  severity: IssueSeverity;
+  category: IssueCategory;
+  blockId: string;
+  triggerLabel: string;
+  message: string;
+}
+
+export const DISCORD_LIMITS = {
+  MAX_HANDLERS: 200,
+  MAX_SUBFLOWS: 50,
+  MAX_SUBFLOW_DEPTH: 8,
+  MAX_COMMANDS: 100,
+  MAX_CONTEXT_COMMANDS: 5,
+  MAX_SCHEDULES: 20,
+  MAX_OPTIONS: 25,
+  MAX_CHOICES: 25,
+  MAX_OPTION_STRING_LENGTH: 6000,
+  MAX_ATTACHMENT_FILE_TYPES: 10,
+  MAX_STEPS: 100,
+  MAX_NESTING: 8,
+  MAX_EXPR_DEPTH: 16,
+  MAX_PATTERN_LEN: 200,
+  MAX_NAME_LEN: 32,
+  MAX_DESCRIPTION_LEN: 100,
+  MAX_WAIT_SECONDS: 300,
+  MAX_TIMEOUT_SECONDS: 28 * 24 * 60 * 60,
+  MAX_SCHEDULE_SECONDS: 30 * 24 * 60 * 60,
+  MAX_COOLDOWN_SECONDS: 30 * 24 * 60 * 60,
+  MAX_HTTP_HEADERS: 10,
+  MAX_HTTP_BODY_LEN: 4000,
+  MAX_HTTP_REQUESTS_PER_RUN: 3,
+  MAX_ID_TEMPLATE_LEN: 100,
+  MAX_AUDIT_REASON_LEN: 512,
+  MAX_CUSTOM_ID_LEN: 100,
+  MAX_MESSAGE_LEN: 2000,
+  MAX_EMBEDS: 10,
+  MAX_EMBED_TOTAL_LEN: 6000,
+  MAX_EMBED_TITLE_LEN: 256,
+  MAX_EMBED_DESCRIPTION_LEN: 4096,
+  MAX_EMBED_AUTHOR_NAME_LEN: 256,
+  MAX_EMBED_FOOTER_TEXT_LEN: 2048,
+  MAX_EMBED_FIELD_NAME_LEN: 256,
+  MAX_EMBED_FIELD_VALUE_LEN: 1024,
+  MAX_EMBED_FIELDS: 25,
+  MAX_URL_LEN: 2048,
+  MAX_BUTTON_URL_LEN: 512,
+  MAX_COMPONENT_ROWS: 5,
+  MAX_ROW_BUTTONS: 5,
+  MAX_BUTTON_LABEL_LEN: 80,
+  MAX_SELECT_PLACEHOLDER_LEN: 150,
+  MAX_SELECT_OPTIONS: 25,
+  MAX_SELECT_OPTION_LABEL_LEN: 100,
+  MAX_SELECT_OPTION_VALUE_LEN: 100,
+  MAX_SELECT_OPTION_DESCRIPTION_LEN: 100,
+  MAX_MODAL_INPUTS: 5,
+  MAX_MODAL_TITLE_LEN: 45,
+  MAX_MODAL_LABEL_LEN: 45,
+  MAX_MODAL_PLACEHOLDER_LEN: 100,
+  MAX_MODAL_VALUE_LEN: 4000,
+  MAX_POLL_ANSWERS: 10,
+  MAX_POLL_QUESTION_LEN: 300,
+  MAX_POLL_ANSWER_LEN: 55,
+  MAX_POLL_HOURS: 768,
+  MAX_ATTACHMENTS: 10,
+  MAX_ATTACHMENT_FILENAME_LEN: 100,
+  MAX_ATTACHMENT_CONTENT_LEN: 50_000,
+  MAX_THREAD_NAME_LEN: 100,
+  MAX_CHANNEL_NAME_LEN: 100,
+  MAX_CHANNEL_TOPIC_LEN: 1024,
+  MAX_SLOWMODE_SECONDS: 21_600,
+  MAX_NICKNAME_LEN: 32,
+  MAX_ROLE_NAME_LEN: 100,
+  MAX_AUTOMOD_RULE_NAME_LEN: 100,
+  MAX_AUTOMOD_KEYWORDS: 100,
+  MAX_AUTOMOD_KEYWORD_LEN: 60,
+  MAX_AUTOMOD_CUSTOM_MESSAGE_LEN: 150,
+  MAX_INVITE_AGE_SECONDS: 604_800,
+  MAX_INVITE_USES: 100,
+  MAX_INVITE_CODE_LEN: 32,
+  MAX_EVENT_NAME_LEN: 100,
+  MAX_EVENT_DESCRIPTION_LEN: 1000,
+  MAX_EVENT_LOCATION_LEN: 100,
+  MAX_EVENT_OFFSET_MINUTES: 43_200,
+  MAX_WEBHOOK_NAME_LEN: 80,
+  MAX_STAGE_TOPIC_LEN: 120,
+  MAX_RANDOM_CHOICE_ITEMS: 50,
+  MAX_REPEAT_COUNT: 25,
+} as const;
+
+const TRIGGER_BLOCK_TYPES = new Set([
+  "slash_command",
+  "slash_subcommand",
+  "user_command",
+  "message_command",
+  "modal_submit",
+  "member_join",
+  "member_leave",
+  "member_update",
+  "member_ban",
+  "member_unban",
+  "message_contains",
+  "message_edit",
+  "message_delete",
+  "reaction_add",
+  "reaction_remove",
+  "thread_create",
+  "channel_create",
+  "channel_delete",
+  "role_create",
+  "role_delete",
+  "invite_create",
+  "invite_delete",
+  "guild_scheduled_event",
+  "audit_log_entry_create",
+  "stage_instance_event",
+  "webhooks_update",
+  "guild_expressions_update",
+  "automod_execution",
+  "poll_vote_add",
+  "poll_vote_remove",
+  "voice_state_update",
+  "button_click",
+  "select_menu_trigger",
+  "schedule",
+]);
+
+const INTERACTION_TRIGGERS = new Set<Trigger["type"]>([
+  "slash_command",
+  "slash_subcommand",
+  "user_command",
+  "message_command",
+  "modal_submit",
+  "button_click",
+  "select_menu",
+]);
+
+const MESSAGE_TRIGGERS = new Set<Trigger["type"]>([
+  "message_contains",
+  "message_edit",
+  "message_command",
+  "reaction_add",
+  "reaction_remove",
+]);
+
+const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
+  "member_leave",
+  "member_unban",
+  "message_delete",
+  "channel_create",
+  "channel_delete",
+  "role_create",
+  "role_delete",
+  "invite_delete",
+  "audit_log_entry_create",
+  "stage_instance_event",
+  "webhooks_update",
+  "guild_expressions_update",
+  "schedule",
+]);
+
+const MAX_U64 = 18_446_744_073_709_551_615n;
+const MIN_INT_OPT = -9_007_199_254_740_991n;
+const MAX_INT_OPT = 9_007_199_254_740_991n;
+const MAX_NUM_OPT = 9_007_199_254_740_992;
+const VALID_ARCHIVE_MINUTES = new Set([60, 1440, 4320, 10080]);
+const utf8Encoder = new TextEncoder();
+
+function charLen(value: string): number {
+  let count = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        i += 1;
+      }
+    }
+    count += 1;
+  }
+  return count;
+}
+
+export function isValidDiscordName(name: string): boolean {
+  return (
+    name.length > 0 && name.length <= DISCORD_LIMITS.MAX_NAME_LEN && /^[a-z0-9_-]+$/.test(name)
+  );
+}
+
+export function isValidVariableName(name: string): boolean {
+  return name.length > 0 && name.length <= DISCORD_LIMITS.MAX_NAME_LEN && /^[a-z0-9_]+$/.test(name);
+}
+
+export function isValidSnowflakeId(value: string): boolean {
+  const trimmed = value.trim();
+  if (!/^\d{17,20}$/.test(trimmed)) {
+    return false;
+  }
+  const parsed = BigInt(trimmed);
+  return parsed > 0n && parsed <= MAX_U64;
+}
+
+export function isValidComponentId(value: string): boolean {
+  const trimmed = value.trim();
+  return (
+    value.length > 0 &&
+    trimmed.length > 0 &&
+    value === trimmed &&
+    charLen(value) <= DISCORD_LIMITS.MAX_CUSTOM_ID_LEN
+  );
+}
+
+export function isValidHexColor(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return true;
+  }
+  const hex = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  return /^[0-9a-fA-F]{6}$/.test(hex);
+}
+
+export function isValidHttpUrl(
+  value: string,
+  maxLen: number = DISCORD_LIMITS.MAX_URL_LEN,
+): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || charLen(trimmed) > maxLen || /\s/.test(trimmed)) {
+    return false;
+  }
+  if (trimmed.startsWith("https://")) {
+    return trimmed.length > "https://".length;
+  }
+  if (trimmed.startsWith("http://")) {
+    return trimmed.length > "http://".length;
+  }
+  return false;
+}
+
+export function isValidDiscordEmoji(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.includes(":")) {
+    const innerRaw =
+      trimmed.startsWith("<") && trimmed.endsWith(">") ? trimmed.slice(1, -1) : trimmed;
+    const withoutPrefix = innerRaw.startsWith("a:")
+      ? innerRaw.slice(2)
+      : innerRaw.startsWith(":")
+        ? innerRaw.slice(1)
+        : innerRaw;
+    const colon = withoutPrefix.indexOf(":");
+    if (colon < 0) {
+      return false;
+    }
+    const name = withoutPrefix.slice(0, colon);
+    const id = withoutPrefix.slice(colon + 1);
+    return /^[a-zA-Z0-9_]{2,32}$/.test(name) && isValidSnowflakeId(id);
+  }
+  if (/[a-zA-Z0-9\s]/.test(trimmed)) {
+    return false;
+  }
+  return utf8Encoder.encode(trimmed).length <= 64;
+}
+
+function triggerSummary(trigger: Trigger): string {
+  switch (trigger.type) {
+    case "slash_command":
+      return `/${trigger.name || "command"}`;
+    case "slash_subcommand":
+      return trigger.group
+        ? `/${trigger.command || "cmd"} ${trigger.group} ${trigger.subcommand || "sub"}`
+        : `/${trigger.command || "cmd"} ${trigger.subcommand || "sub"}`;
+    case "user_command":
+      return `User menu "${trigger.name || "…"}"`;
+    case "message_command":
+      return `Message menu "${trigger.name || "…"}"`;
+    case "modal_submit":
+      return `Modal "${trigger.id || "…"}"`;
+    case "button_click":
+      return `Button "${trigger.id || "…"}"`;
+    case "select_menu":
+      return `Select menu "${trigger.id || "…"}"`;
+    case "message_contains":
+      return `Message contains "${trigger.pattern || "…"}"`;
+    case "schedule":
+      return `Every ${trigger.interval} ${trigger.unit}`;
+    default:
+      return trigger.type.replace(/_/g, " ");
+  }
+}
+
+function isValidDescription(value: string): boolean {
+  const len = charLen(value);
+  return len > 0 && len <= DISCORD_LIMITS.MAX_DESCRIPTION_LEN && value.trim().length > 0;
+}
+
+class Validator {
+  readonly issues: EditorIssue[] = [];
+  private seenCounter = 0;
+
+  push(
+    severity: IssueSeverity,
+    category: IssueCategory,
+    blockId: string,
+    triggerLabel: string,
+    message: string,
+  ): void {
+    this.seenCounter += 1;
+    this.issues.push({
+      id: `${blockId}:${this.seenCounter}`,
+      severity,
+      category,
+      blockId,
+      triggerLabel,
+      message,
+    });
+  }
+
+  checkRequiredText(
+    value: string,
+    max: number,
+    field: string,
+    blockId: string,
+    triggerLabel: string,
+  ): void {
+    if (!value.trim()) {
+      this.push("error", "missing_value", blockId, triggerLabel, `${field} cannot be empty.`);
+      return;
+    }
+    if (charLen(value) > max) {
+      this.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `${field} exceeds Discord's ${max}-character limit (${charLen(value)}/${max}).`,
+      );
+    }
+  }
+
+  checkOptionalText(
+    value: string | undefined,
+    max: number,
+    field: string,
+    blockId: string,
+    triggerLabel: string,
+  ): void {
+    if (!value || !value.trim()) {
+      return;
+    }
+    if (charLen(value) > max) {
+      this.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `${field} exceeds Discord's ${max}-character limit (${charLen(value)}/${max}).`,
+      );
+    }
+  }
+
+  checkIdOrTemplate(value: string, label: string, blockId: string, triggerLabel: string): void {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      this.push("error", "missing_value", blockId, triggerLabel, `${label} cannot be empty.`);
+      return;
+    }
+    if (charLen(trimmed) > DISCORD_LIMITS.MAX_ID_TEMPLATE_LEN) {
+      this.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `${label} cannot exceed ${DISCORD_LIMITS.MAX_ID_TEMPLATE_LEN} characters.`,
+      );
+      return;
+    }
+    if (!trimmed.includes("{") && !trimmed.includes("}") && !isValidSnowflakeId(trimmed)) {
+      this.push(
+        "error",
+        "id",
+        blockId,
+        triggerLabel,
+        `"${trimmed}" is not a valid Discord snowflake ID (17–20 digits) or {placeholder}.`,
+      );
+    }
+  }
+}
+
+function validateOptions(
+  v: Validator,
+  options: CommandOption[],
+  optionBlockIds: string[],
+  triggerLabel: string,
+): void {
+  if (options.length > DISCORD_LIMITS.MAX_OPTIONS && optionBlockIds[DISCORD_LIMITS.MAX_OPTIONS]) {
+    v.push(
+      "error",
+      "discord_limit",
+      optionBlockIds[DISCORD_LIMITS.MAX_OPTIONS],
+      triggerLabel,
+      `Discord allows at most ${DISCORD_LIMITS.MAX_OPTIONS} options per command.`,
+    );
+  }
+
+  const seenNames = new Set<string>();
+  let optionalSeen = false;
+
+  for (let i = 0; i < options.length; i += 1) {
+    const opt = options[i];
+    const blockId = optionBlockIds[i];
+    if (!blockId) {
+      continue;
+    }
+    if (!isValidDiscordName(opt.name)) {
+      v.push(
+        "error",
+        "missing_value",
+        blockId,
+        triggerLabel,
+        `Option name "${opt.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+      );
+    } else if (seenNames.has(opt.name)) {
+      v.push(
+        "error",
+        "structure",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" is defined more than once.`,
+      );
+    } else {
+      seenNames.add(opt.name);
+    }
+
+    if (!isValidDescription(opt.description)) {
+      v.push(
+        "error",
+        opt.description.trim() ? "discord_limit" : "missing_value",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name || "?"}" description must be 1–100 characters.`,
+      );
+    }
+
+    if (opt.required && optionalSeen) {
+      v.push(
+        "error",
+        "structure",
+        blockId,
+        triggerLabel,
+        `Required option "${opt.name}" must come before optional options.`,
+      );
+    }
+    if (!opt.required) {
+      optionalSeen = true;
+    }
+
+    validateOptionChoicesAndConstraints(v, opt, blockId, triggerLabel);
+  }
+}
+
+function validateOptionChoicesAndConstraints(
+  v: Validator,
+  opt: CommandOption,
+  blockId: string,
+  triggerLabel: string,
+): void {
+  const choices = opt.choices ?? [];
+  const autocomplete = opt.autocomplete ?? [];
+  const supportsChoices = opt.kind === "string" || opt.kind === "integer" || opt.kind === "number";
+
+  if ((choices.length > 0 || autocomplete.length > 0) && !supportsChoices) {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `Option "${opt.name}" supports choices only for text, integer, or decimal kinds.`,
+    );
+  }
+  if (choices.length > 0 && autocomplete.length > 0) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      triggerLabel,
+      `Option "${opt.name}" cannot use both fixed choices and autocomplete suggestions.`,
+    );
+  }
+  if (
+    choices.length > DISCORD_LIMITS.MAX_CHOICES ||
+    autocomplete.length > DISCORD_LIMITS.MAX_CHOICES
+  ) {
+    v.push(
+      "error",
+      "discord_limit",
+      blockId,
+      triggerLabel,
+      `Option "${opt.name}" can have at most ${DISCORD_LIMITS.MAX_CHOICES} choices.`,
+    );
+  }
+
+  for (const choice of choices) {
+    if (!isValidDescription(choice.name)) {
+      v.push(
+        "error",
+        "missing_value",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" has an invalid choice label "${choice.name}".`,
+      );
+    }
+    validateChoiceValue(v, opt, choice.value, blockId, triggerLabel);
+  }
+  for (const suggestion of autocomplete) {
+    validateChoiceValue(v, opt, suggestion, blockId, triggerLabel);
+  }
+
+  const hasValueBounds = opt.min_value !== undefined || opt.max_value !== undefined;
+  const hasLengthBounds = opt.min_length !== undefined || opt.max_length !== undefined;
+
+  if (hasValueBounds && opt.kind !== "integer" && opt.kind !== "number") {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `Min/max value on "${opt.name}" only applies to integer or decimal options.`,
+    );
+  }
+  if (hasLengthBounds && opt.kind !== "string") {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `Min/max length on "${opt.name}" only applies to text options.`,
+    );
+  }
+  if ((opt.channel_types?.length ?? 0) > 0 && opt.kind !== "channel") {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `Channel type filters on "${opt.name}" only apply to channel options.`,
+    );
+  }
+  if ((opt.file_types?.length ?? 0) > 0 && opt.kind !== "attachment") {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `Attachment file types on "${opt.name}" only apply to attachment options.`,
+    );
+  }
+
+  if (opt.kind === "integer") {
+    const min = parseIntegerBound(opt.min_value);
+    const max = parseIntegerBound(opt.max_value);
+    if (opt.min_value !== undefined && min === null) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" has an invalid minimum integer value.`,
+      );
+    }
+    if (opt.max_value !== undefined && max === null) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" has an invalid maximum integer value.`,
+      );
+    }
+    if (min !== null && max !== null && min > max) {
+      v.push(
+        "error",
+        "structure",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" minimum value exceeds its maximum.`,
+      );
+    }
+  } else if (opt.kind === "number") {
+    const min = parseNumberBound(opt.min_value);
+    const max = parseNumberBound(opt.max_value);
+    if (opt.min_value !== undefined && min === null) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" has an invalid minimum decimal value.`,
+      );
+    }
+    if (opt.max_value !== undefined && max === null) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" has an invalid maximum decimal value.`,
+      );
+    }
+    if (min !== null && max !== null && min > max) {
+      v.push(
+        "error",
+        "structure",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" minimum value exceeds its maximum.`,
+      );
+    }
+  } else if (opt.kind === "string") {
+    const min = parseStringLengthBound(opt.min_length, true);
+    const max = parseStringLengthBound(opt.max_length, false);
+    if (opt.min_length !== undefined && min === null) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" min length must be 0–6000.`,
+      );
+    }
+    if (opt.max_length !== undefined && max === null) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" max length must be 1–6000.`,
+      );
+    }
+    if (min !== null && max !== null && min > max) {
+      v.push(
+        "error",
+        "structure",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" min length exceeds max length.`,
+      );
+    }
+  } else if (opt.kind === "attachment" && opt.file_types) {
+    if (opt.file_types.length > DISCORD_LIMITS.MAX_ATTACHMENT_FILE_TYPES) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Option "${opt.name}" allows at most ${DISCORD_LIMITS.MAX_ATTACHMENT_FILE_TYPES} attachment types.`,
+      );
+    }
+    const seen = new Set<string>();
+    for (const raw of opt.file_types) {
+      const trimmed = raw.trim();
+      const valid =
+        trimmed === "image" ||
+        trimmed === "video" ||
+        trimmed === "audio" ||
+        (trimmed.startsWith(".") && trimmed.length > 1 && !/[\s/\\]/.test(trimmed));
+      if (!valid || seen.has(trimmed)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          triggerLabel,
+          `Option "${opt.name}" has invalid or duplicate file filter "${raw}".`,
+        );
+        break;
+      }
+      seen.add(trimmed);
+    }
+  }
+}
+
+function validateChoiceValue(
+  v: Validator,
+  opt: CommandOption,
+  value: string,
+  blockId: string,
+  triggerLabel: string,
+): void {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    v.push(
+      "error",
+      "missing_value",
+      blockId,
+      triggerLabel,
+      `Option "${opt.name}" has an empty choice value.`,
+    );
+    return;
+  }
+  if (opt.kind === "string" && charLen(value) > DISCORD_LIMITS.MAX_DESCRIPTION_LEN) {
+    v.push(
+      "error",
+      "discord_limit",
+      blockId,
+      triggerLabel,
+      `Choice value "${value}" exceeds 100 characters.`,
+    );
+  } else if (opt.kind === "integer" && !/^-?\d+$/.test(trimmed)) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      triggerLabel,
+      `Choice value "${value}" must be a whole integer.`,
+    );
+  } else if (opt.kind === "number" && !Number.isFinite(Number(trimmed))) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      triggerLabel,
+      `Choice value "${value}" must be a valid number.`,
+    );
+  }
+}
+
+function parseIntegerBound(value: string | undefined): bigint | null {
+  if (value === undefined) {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!/^-?\d+$/.test(trimmed)) {
+    return null;
+  }
+  try {
+    const parsed = BigInt(trimmed);
+    return parsed >= MIN_INT_OPT && parsed <= MAX_INT_OPT ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseNumberBound(value: string | undefined): number | null {
+  if (value === undefined) {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && Math.abs(parsed) <= MAX_NUM_OPT ? parsed : null;
+}
+
+function parseStringLengthBound(value: string | undefined, allowZero: boolean): number | null {
+  if (value === undefined) {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed > DISCORD_LIMITS.MAX_OPTION_STRING_LENGTH) {
+    return null;
+  }
+  return allowZero || parsed > 0 ? parsed : null;
+}
+
+function embedCharCount(embed: Embed): number {
+  let total = 0;
+  if (embed.title?.trim()) total += charLen(embed.title);
+  if (embed.description?.trim()) total += charLen(embed.description);
+  if (embed.author?.name.trim()) total += charLen(embed.author.name);
+  if (embed.footer?.text.trim()) total += charLen(embed.footer.text);
+  for (const field of embed.fields) {
+    if (field.name.trim()) total += charLen(field.name);
+    if (field.value.trim()) total += charLen(field.value);
+  }
+  return total;
+}
+
+function validateEmbeds(
+  v: Validator,
+  embeds: Embed[] | undefined,
+  embedNodes: EmbedNode[] | undefined,
+  blockId: string,
+  triggerLabel: string,
+): void {
+  if (!embeds || embeds.length === 0) {
+    return;
+  }
+  if (embeds.length > DISCORD_LIMITS.MAX_EMBEDS) {
+    const targetId = embedNodes?.[DISCORD_LIMITS.MAX_EMBEDS]?.blockId ?? blockId;
+    v.push(
+      "error",
+      "discord_limit",
+      targetId,
+      triggerLabel,
+      `Discord allows at most ${DISCORD_LIMITS.MAX_EMBEDS} embeds per message.`,
+    );
+  }
+  let totalChars = 0;
+  for (let i = 0; i < embeds.length; i += 1) {
+    const embed = embeds[i];
+    const node = embedNodes?.[i];
+    const embedBlockId = node?.blockId ?? blockId;
+
+    v.checkOptionalText(
+      embed.title,
+      DISCORD_LIMITS.MAX_EMBED_TITLE_LEN,
+      "Embed title",
+      embedBlockId,
+      triggerLabel,
+    );
+    v.checkOptionalText(
+      embed.description,
+      DISCORD_LIMITS.MAX_EMBED_DESCRIPTION_LEN,
+      "Embed description",
+      embedBlockId,
+      triggerLabel,
+    );
+    if (embed.color && !isValidHexColor(embed.color)) {
+      v.push(
+        "error",
+        "structure",
+        embedBlockId,
+        triggerLabel,
+        `"${embed.color}" is not a valid hex color like #5865F2.`,
+      );
+    }
+    if (embed.url !== undefined && !isValidHttpUrl(embed.url)) {
+      v.push(
+        "error",
+        "structure",
+        node?.titleUrlBlockId ?? embedBlockId,
+        triggerLabel,
+        "Embed title URL must start with http:// or https://.",
+      );
+    }
+    if (embed.thumbnail_url !== undefined && !isValidHttpUrl(embed.thumbnail_url)) {
+      v.push(
+        "error",
+        "structure",
+        node?.thumbnailBlockId ?? embedBlockId,
+        triggerLabel,
+        "Thumbnail URL must start with http:// or https://.",
+      );
+    }
+    if (embed.image_url !== undefined && !isValidHttpUrl(embed.image_url)) {
+      v.push(
+        "error",
+        "structure",
+        node?.imageBlockId ?? embedBlockId,
+        triggerLabel,
+        "Image URL must start with http:// or https://.",
+      );
+    }
+    if (embed.author) {
+      const authorBlockId = node?.authorBlockId ?? embedBlockId;
+      v.checkRequiredText(
+        embed.author.name,
+        DISCORD_LIMITS.MAX_EMBED_AUTHOR_NAME_LEN,
+        "Embed author name",
+        authorBlockId,
+        triggerLabel,
+      );
+      if (embed.author.url && !isValidHttpUrl(embed.author.url)) {
+        v.push(
+          "error",
+          "structure",
+          authorBlockId,
+          triggerLabel,
+          "Author link URL must start with http:// or https://.",
+        );
+      }
+      if (embed.author.icon_url && !isValidHttpUrl(embed.author.icon_url)) {
+        v.push(
+          "error",
+          "structure",
+          authorBlockId,
+          triggerLabel,
+          "Author icon URL must start with http:// or https://.",
+        );
+      }
+    }
+    if (embed.footer) {
+      const footerBlockId = node?.footerBlockId ?? embedBlockId;
+      v.checkRequiredText(
+        embed.footer.text,
+        DISCORD_LIMITS.MAX_EMBED_FOOTER_TEXT_LEN,
+        "Embed footer text",
+        footerBlockId,
+        triggerLabel,
+      );
+      if (embed.footer.icon_url && !isValidHttpUrl(embed.footer.icon_url)) {
+        v.push(
+          "error",
+          "structure",
+          footerBlockId,
+          triggerLabel,
+          "Footer icon URL must start with http:// or https://.",
+        );
+      }
+    }
+    if (embed.fields.length > DISCORD_LIMITS.MAX_EMBED_FIELDS) {
+      v.push(
+        "error",
+        "discord_limit",
+        node?.fieldBlockIds[DISCORD_LIMITS.MAX_EMBED_FIELDS] ?? embedBlockId,
+        triggerLabel,
+        `An embed can have at most ${DISCORD_LIMITS.MAX_EMBED_FIELDS} fields.`,
+      );
+    }
+    for (let f = 0; f < embed.fields.length; f += 1) {
+      const field = embed.fields[f];
+      const fieldBlockId = node?.fieldBlockIds[f] ?? embedBlockId;
+      v.checkRequiredText(
+        field.name,
+        DISCORD_LIMITS.MAX_EMBED_FIELD_NAME_LEN,
+        "Embed field name",
+        fieldBlockId,
+        triggerLabel,
+      );
+      v.checkRequiredText(
+        field.value,
+        DISCORD_LIMITS.MAX_EMBED_FIELD_VALUE_LEN,
+        "Embed field value",
+        fieldBlockId,
+        triggerLabel,
+      );
+    }
+
+    const hasContent =
+      Boolean(embed.title?.trim()) ||
+      Boolean(embed.description?.trim()) ||
+      Boolean(embed.author) ||
+      Boolean(embed.footer) ||
+      Boolean(embed.thumbnail_url) ||
+      Boolean(embed.image_url) ||
+      embed.fields.length > 0;
+    if (!hasContent) {
+      v.push(
+        "error",
+        "missing_value",
+        embedBlockId,
+        triggerLabel,
+        "An embed needs a title, description, author, footer, image, or field.",
+      );
+    }
+
+    const chars = embedCharCount(embed);
+    totalChars += chars;
+    if (
+      chars > DISCORD_LIMITS.MAX_EMBED_TOTAL_LEN ||
+      totalChars > DISCORD_LIMITS.MAX_EMBED_TOTAL_LEN
+    ) {
+      v.push(
+        "error",
+        "discord_limit",
+        embedBlockId,
+        triggerLabel,
+        `Embed text exceeds Discord's ${DISCORD_LIMITS.MAX_EMBED_TOTAL_LEN}-character limit per message.`,
+      );
+    }
+  }
+}
+
+function validateComponents(
+  v: Validator,
+  components: ComponentRow[] | undefined,
+  componentNodes: ComponentRowNode[] | undefined,
+  blockId: string,
+  triggerLabel: string,
+): void {
+  if (!components || components.length === 0) {
+    return;
+  }
+  if (components.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
+    const overflowNode = componentNodes?.[DISCORD_LIMITS.MAX_COMPONENT_ROWS];
+    v.push(
+      "error",
+      "discord_limit",
+      overflowNode?.blockId ?? blockId,
+      triggerLabel,
+      `Discord allows at most ${DISCORD_LIMITS.MAX_COMPONENT_ROWS} component rows per message.`,
+    );
+  }
+
+  const seenIds = new Set<string>();
+  for (let r = 0; r < components.length; r += 1) {
+    const row = components[r];
+    const node = componentNodes?.[r];
+    const rowBlockId = node?.blockId ?? blockId;
+
+    if (row.type === "buttons") {
+      if (row.buttons.length === 0 || row.buttons.length > DISCORD_LIMITS.MAX_ROW_BUTTONS) {
+        v.push(
+          "error",
+          "discord_limit",
+          rowBlockId,
+          triggerLabel,
+          `A button row must have 1 to ${DISCORD_LIMITS.MAX_ROW_BUTTONS} buttons.`,
+        );
+      }
+      for (let b = 0; b < row.buttons.length; b += 1) {
+        const btn = row.buttons[b];
+        const btnBlockId = node?.buttonBlockIds?.[b] ?? rowBlockId;
+        v.checkOptionalText(
+          btn.label,
+          DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
+          "Button label",
+          btnBlockId,
+          triggerLabel,
+        );
+        if (btn.emoji && !isValidDiscordEmoji(btn.emoji)) {
+          v.push(
+            "error",
+            "structure",
+            btnBlockId,
+            triggerLabel,
+            `"${btn.emoji}" is not a valid Discord emoji.`,
+          );
+        }
+        if (!btn.label?.trim() && !btn.emoji?.trim()) {
+          v.push(
+            "error",
+            "missing_value",
+            btnBlockId,
+            triggerLabel,
+            "A button needs a label or an emoji.",
+          );
+        }
+        if (btn.type === "action") {
+          if (!isValidComponentId(btn.id)) {
+            v.push(
+              "error",
+              "missing_value",
+              btnBlockId,
+              triggerLabel,
+              "Button ID must be 1–100 characters.",
+            );
+          } else if (seenIds.has(btn.id)) {
+            v.push(
+              "error",
+              "structure",
+              btnBlockId,
+              triggerLabel,
+              `Component ID "${btn.id}" is duplicated in this message.`,
+            );
+          } else {
+            seenIds.add(btn.id);
+          }
+        } else if (!isValidHttpUrl(btn.url, DISCORD_LIMITS.MAX_BUTTON_URL_LEN)) {
+          v.push(
+            "error",
+            "structure",
+            btnBlockId,
+            triggerLabel,
+            "Link button URL must start with http:// or https:// (max 512 chars).",
+          );
+        }
+      }
+    } else if (row.type === "select_menu") {
+      if (!isValidComponentId(row.id)) {
+        v.push(
+          "error",
+          "missing_value",
+          rowBlockId,
+          triggerLabel,
+          "Select menu ID must be 1–100 characters.",
+        );
+      } else if (seenIds.has(row.id)) {
+        v.push(
+          "error",
+          "structure",
+          rowBlockId,
+          triggerLabel,
+          `Component ID "${row.id}" is duplicated in this message.`,
+        );
+      } else {
+        seenIds.add(row.id);
+      }
+      v.checkOptionalText(
+        row.placeholder,
+        DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
+        "Select placeholder",
+        rowBlockId,
+        triggerLabel,
+      );
+
+      if (row.options.length === 0 || row.options.length > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
+        v.push(
+          "error",
+          "discord_limit",
+          rowBlockId,
+          triggerLabel,
+          `A select menu needs 1 to ${DISCORD_LIMITS.MAX_SELECT_OPTIONS} options.`,
+        );
+      }
+      const min = row.min_values ?? 1;
+      const max = row.max_values ?? 1;
+      if (
+        min === 0 ||
+        max === 0 ||
+        min > max ||
+        (row.options.length > 0 && max > row.options.length)
+      ) {
+        v.push(
+          "error",
+          "discord_limit",
+          rowBlockId,
+          triggerLabel,
+          `Select min/max choices (${min}..${max}) must fit within 1..${Math.max(1, row.options.length)}.`,
+        );
+      }
+      const seenValues = new Set<string>();
+      let defaults = 0;
+      for (let o = 0; o < row.options.length; o += 1) {
+        const option = row.options[o];
+        const optBlockId = node?.optionBlockIds?.[o] ?? rowBlockId;
+        v.checkRequiredText(
+          option.label,
+          DISCORD_LIMITS.MAX_SELECT_OPTION_LABEL_LEN,
+          "Select option label",
+          optBlockId,
+          triggerLabel,
+        );
+        v.checkRequiredText(
+          option.value,
+          DISCORD_LIMITS.MAX_SELECT_OPTION_VALUE_LEN,
+          "Select option value",
+          optBlockId,
+          triggerLabel,
+        );
+        if (option.value.trim()) {
+          if (seenValues.has(option.value)) {
+            v.push(
+              "error",
+              "structure",
+              optBlockId,
+              triggerLabel,
+              `Select option value "${option.value}" is duplicated.`,
+            );
+          } else {
+            seenValues.add(option.value);
+          }
+        }
+        v.checkOptionalText(
+          option.description,
+          DISCORD_LIMITS.MAX_SELECT_OPTION_DESCRIPTION_LEN,
+          "Select option description",
+          optBlockId,
+          triggerLabel,
+        );
+        if (option.emoji && !isValidDiscordEmoji(option.emoji)) {
+          v.push(
+            "error",
+            "structure",
+            optBlockId,
+            triggerLabel,
+            `"${option.emoji}" is not a valid Discord emoji.`,
+          );
+        }
+        if (option.default) {
+          defaults += 1;
+        }
+      }
+      if (defaults > max) {
+        v.push(
+          "error",
+          "discord_limit",
+          rowBlockId,
+          triggerLabel,
+          "More select options are marked default than max choices allow.",
+        );
+      }
+    } else if (row.type === "entity_select_menu") {
+      if (!isValidComponentId(row.id)) {
+        v.push(
+          "error",
+          "missing_value",
+          rowBlockId,
+          triggerLabel,
+          "Entity select menu ID must be 1–100 characters.",
+        );
+      } else if (seenIds.has(row.id)) {
+        v.push(
+          "error",
+          "structure",
+          rowBlockId,
+          triggerLabel,
+          `Component ID "${row.id}" is duplicated in this message.`,
+        );
+      } else {
+        seenIds.add(row.id);
+      }
+      v.checkOptionalText(
+        row.placeholder,
+        DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
+        "Select placeholder",
+        rowBlockId,
+        triggerLabel,
+      );
+      const min = row.min_values ?? 1;
+      const max = row.max_values ?? 1;
+      if (min === 0 || max === 0 || min > max || max > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
+        v.push(
+          "error",
+          "discord_limit",
+          rowBlockId,
+          triggerLabel,
+          `Entity select min/max (${min}..${max}) must be within 1..25.`,
+        );
+      }
+    }
+  }
+}
+
+function validatePoll(
+  v: Validator,
+  poll: PollSpec | undefined,
+  node: StatementNode,
+  triggerLabel: string,
+): void {
+  if (!poll) {
+    return;
+  }
+  const pollBlockId = node.pollBlockId ?? node.blockId;
+  v.checkRequiredText(
+    poll.question,
+    DISCORD_LIMITS.MAX_POLL_QUESTION_LEN,
+    "Poll question",
+    pollBlockId,
+    triggerLabel,
+  );
+  if (poll.answers.length === 0 || poll.answers.length > DISCORD_LIMITS.MAX_POLL_ANSWERS) {
+    v.push(
+      "error",
+      "discord_limit",
+      pollBlockId,
+      triggerLabel,
+      `A poll needs 1 to ${DISCORD_LIMITS.MAX_POLL_ANSWERS} answers.`,
+    );
+  }
+  if (poll.duration_hours === 0 || poll.duration_hours > DISCORD_LIMITS.MAX_POLL_HOURS) {
+    v.push(
+      "error",
+      "discord_limit",
+      pollBlockId,
+      triggerLabel,
+      `Poll duration must be 1 to ${DISCORD_LIMITS.MAX_POLL_HOURS} hours.`,
+    );
+  }
+  for (let i = 0; i < poll.answers.length; i += 1) {
+    const answer = poll.answers[i];
+    const ansBlockId = node.pollAnswerBlockIds?.[i] ?? pollBlockId;
+    v.checkRequiredText(
+      answer.text,
+      DISCORD_LIMITS.MAX_POLL_ANSWER_LEN,
+      "Poll answer",
+      ansBlockId,
+      triggerLabel,
+    );
+    if (answer.emoji && !isValidDiscordEmoji(answer.emoji)) {
+      v.push(
+        "error",
+        "structure",
+        ansBlockId,
+        triggerLabel,
+        `"${answer.emoji}" is not a valid Discord emoji.`,
+      );
+    }
+  }
+}
+
+function validateAttachments(
+  v: Validator,
+  attachments: Statement["type"] extends never
+    ? never
+    : { filename: string; content: string }[] | undefined,
+  node: StatementNode,
+  triggerLabel: string,
+): void {
+  if (!attachments || attachments.length === 0) {
+    return;
+  }
+  if (attachments.length > DISCORD_LIMITS.MAX_ATTACHMENTS) {
+    v.push(
+      "error",
+      "discord_limit",
+      node.attachmentBlockIds?.[DISCORD_LIMITS.MAX_ATTACHMENTS] ?? node.blockId,
+      triggerLabel,
+      `A message can have at most ${DISCORD_LIMITS.MAX_ATTACHMENTS} attachments.`,
+    );
+  }
+  for (let i = 0; i < attachments.length; i += 1) {
+    const att = attachments[i];
+    const attBlockId = node.attachmentBlockIds?.[i] ?? node.blockId;
+    const trimmed = att.filename.trim();
+    if (
+      !trimmed ||
+      charLen(trimmed) > DISCORD_LIMITS.MAX_ATTACHMENT_FILENAME_LEN ||
+      trimmed.includes("/") ||
+      trimmed.includes("\\") ||
+      trimmed.includes("..")
+    ) {
+      v.push(
+        "error",
+        "structure",
+        attBlockId,
+        triggerLabel,
+        `"${att.filename}" is not a valid attachment filename.`,
+      );
+    }
+    v.checkRequiredText(
+      att.content,
+      DISCORD_LIMITS.MAX_ATTACHMENT_CONTENT_LEN,
+      "Attachment content",
+      attBlockId,
+      triggerLabel,
+    );
+  }
+}
+
+function validateModalInputs(
+  v: Validator,
+  inputs: ModalInputSpec[],
+  node: StatementNode,
+  triggerLabel: string,
+): void {
+  if (inputs.length === 0 || inputs.length > DISCORD_LIMITS.MAX_MODAL_INPUTS) {
+    v.push(
+      "error",
+      "discord_limit",
+      node.modalInputBlockIds?.[DISCORD_LIMITS.MAX_MODAL_INPUTS] ?? node.blockId,
+      triggerLabel,
+      `A modal needs 1 to ${DISCORD_LIMITS.MAX_MODAL_INPUTS} text inputs.`,
+    );
+  }
+  const seen = new Set<string>();
+  for (let i = 0; i < inputs.length; i += 1) {
+    const input = inputs[i];
+    const inputBlockId = node.modalInputBlockIds?.[i] ?? node.blockId;
+    if (!isValidComponentId(input.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        inputBlockId,
+        triggerLabel,
+        "Modal input ID must be 1–100 characters.",
+      );
+    } else if (seen.has(input.id)) {
+      v.push(
+        "error",
+        "structure",
+        inputBlockId,
+        triggerLabel,
+        `Modal input ID "${input.id}" is duplicated in this modal.`,
+      );
+    } else {
+      seen.add(input.id);
+    }
+    v.checkRequiredText(
+      input.label,
+      DISCORD_LIMITS.MAX_MODAL_LABEL_LEN,
+      "Modal input label",
+      inputBlockId,
+      triggerLabel,
+    );
+    v.checkOptionalText(
+      input.placeholder,
+      DISCORD_LIMITS.MAX_MODAL_PLACEHOLDER_LEN,
+      "Modal input placeholder",
+      inputBlockId,
+      triggerLabel,
+    );
+    v.checkOptionalText(
+      input.value,
+      DISCORD_LIMITS.MAX_MODAL_VALUE_LEN,
+      "Modal input value",
+      inputBlockId,
+      triggerLabel,
+    );
+  }
+}
+
+function validateExpr(
+  v: Validator,
+  expr: Expr,
+  node: ExprNode | undefined,
+  trigger: Trigger | null,
+  triggerLabel: string,
+  depth: number,
+  fallbackBlockId: string,
+  callBlockId?: string,
+): void {
+  const blockId = callBlockId ?? node?.blockId ?? fallbackBlockId;
+  const checkIntrinsic = !callBlockId;
+  if (depth > DISCORD_LIMITS.MAX_EXPR_DEPTH) {
+    if (checkIntrinsic) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `Values can be nested at most ${DISCORD_LIMITS.MAX_EXPR_DEPTH} times.`,
+      );
+    }
+    return;
+  }
+
+  switch (expr.type) {
+    case "text":
+      if (checkIntrinsic && charLen(expr.value) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          triggerLabel,
+          `Text exceeds ${DISCORD_LIMITS.MAX_MESSAGE_LEN} characters.`,
+        );
+      }
+      return;
+    case "variable":
+      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Saved member/server variables cannot be used with a schedule trigger.",
+        );
+      }
+      if (checkIntrinsic && !isValidVariableName(expr.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          `Variable "${expr.name}" must be 1–32 lowercase letters, digits, or "_".`,
+        );
+      }
+      return;
+    case "option":
+      if (trigger) {
+        if (trigger.type !== "slash_command" && trigger.type !== "slash_subcommand") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Command option values can only be read inside slash commands.",
+          );
+        } else if (!trigger.options.some((opt) => opt.name === expr.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `This command has no option named "${expr.name}".`,
+          );
+        }
+      }
+      return;
+    case "selected":
+      if (trigger && trigger.type !== "select_menu") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Selected menu value can only be used inside a select menu trigger.",
+        );
+      }
+      return;
+    case "modal_field":
+      if (trigger && trigger.type !== "modal_submit") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Modal input values can only be read inside a modal submit trigger.",
+        );
+      } else if (checkIntrinsic && !isValidComponentId(expr.id)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "Modal field ID must be 1–100 characters.",
+        );
+      }
+      return;
+    case "target":
+      if (trigger && trigger.type !== "user_command" && trigger.type !== "message_command") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Right-clicked target values can only be used in user/message menu triggers.",
+        );
+      }
+      return;
+    case "has_role":
+      if (trigger && (NO_MEMBER_TRIGGERS.has(trigger.type) || trigger.type === "reaction_remove")) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Role check cannot be used with "${triggerLabel}".`,
+        );
+      } else if (checkIntrinsic && !isValidSnowflakeId(expr.role_id)) {
+        v.push(
+          "error",
+          "id",
+          blockId,
+          triggerLabel,
+          `"${expr.role_id}" is not a valid Discord role ID (17–20 digits).`,
+        );
+      }
+      return;
+    case "has_permission":
+      if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Permission check cannot be used with "${triggerLabel}" (only commands, buttons, menus, and modals include permissions).`,
+        );
+      }
+      return;
+    case "random":
+      validateExpr(
+        v,
+        expr.min,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.max,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "math":
+    case "compare":
+    case "and":
+    case "or":
+      validateExpr(
+        v,
+        expr.left,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.right,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "not":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_op":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_replace":
+      validateExpr(
+        v,
+        expr.text,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.from,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.to,
+        node?.children[2],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "random_choice": {
+      if (!checkIntrinsic) {
+        return;
+      }
+      if (charLen(expr.items) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          triggerLabel,
+          `Random choices list exceeds ${DISCORD_LIMITS.MAX_MESSAGE_LEN} characters.`,
+        );
+      } else {
+        const items = expr.items
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+        if (items.length === 0 || items.length > DISCORD_LIMITS.MAX_RANDOM_CHOICE_ITEMS) {
+          v.push(
+            "error",
+            items.length === 0 ? "missing_value" : "discord_limit",
+            blockId,
+            triggerLabel,
+            `Random choice needs 1 to ${DISCORD_LIMITS.MAX_RANDOM_CHOICE_ITEMS} comma-separated items.`,
+          );
+        }
+      }
+      return;
+    }
+    case "discord_timestamp":
+      validateExpr(
+        v,
+        expr.offset_seconds,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "ternary":
+      validateExpr(
+        v,
+        expr.condition,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.when_true,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.when_false,
+        node?.children[2],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "var_exists":
+      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Saved member/server variables cannot be used with a schedule trigger.",
+        );
+      }
+      if (checkIntrinsic && !isValidVariableName(expr.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          `Variable "${expr.name}" must be 1–32 lowercase letters, digits, or "_".`,
+        );
+      }
+      return;
+    case "is_empty":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_concat":
+      validateExpr(
+        v,
+        expr.left,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.right,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "coalesce":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.fallback,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "list_length":
+    case "list_get":
+    case "list_contains":
+    case "list_append":
+    case "list_remove": {
+      if (checkIntrinsic && (!expr.separator || charLen(expr.separator) > 16)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "List separator must be 1 to 16 characters.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.list,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      if (expr.type === "list_get") {
+        validateExpr(
+          v,
+          expr.index,
+          node?.children[1],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      } else if (expr.type !== "list_length") {
+        validateExpr(
+          v,
+          expr.item,
+          node?.children[1],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
+    }
+    case "number":
+    case "boolean":
+      return;
+  }
+}
+
+interface SubflowEntry {
+  subflow: Subflow;
+  node: SubflowNode;
+}
+
+interface HandlerWalkState {
+  steps: number;
+  loopDepth: number;
+  canShowModal: boolean;
+  subflowStack: string[];
+  callBlockId?: string;
+}
+
+function validateStatementList(
+  v: Validator,
+  statements: Statement[],
+  nodes: StatementNode[],
+  trigger: Trigger | null,
+  triggerLabel: string,
+  nesting: number,
+  state: HandlerWalkState,
+  subflows: Map<string, SubflowEntry>,
+): void {
+  const checkIntrinsic = !state.callBlockId;
+  for (let i = 0; i < statements.length; i += 1) {
+    const stmt = statements[i];
+    const node = nodes[i] ?? { blockId: "" };
+    const blockId = state.callBlockId ?? node.blockId;
+
+    state.steps += 1;
+    if (state.steps > DISCORD_LIMITS.MAX_STEPS) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        triggerLabel,
+        `A trigger can have at most ${DISCORD_LIMITS.MAX_STEPS} steps.`,
+      );
+    }
+
+    switch (stmt.type) {
+      case "reply": {
+        if (
+          trigger &&
+          !INTERACTION_TRIGGERS.has(trigger.type) &&
+          !MESSAGE_TRIGGERS.has(trigger.type)
+        ) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Reply cannot be used with "${triggerLabel}".`,
+          );
+        }
+        state.canShowModal = false;
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Message content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validatePoll(v, stmt.poll, node, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        if (
+          !stmt.content.trim() &&
+          !stmt.embeds?.length &&
+          !stmt.poll &&
+          !stmt.attachments?.length
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Reply needs text, an embed, a poll, or an attachment.",
+          );
+        }
+        break;
+      }
+      case "send_message": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.reply_to_message_id?.trim()) {
+          v.checkIdOrTemplate(
+            stmt.reply_to_message_id,
+            "Reply-to message ID",
+            blockId,
+            triggerLabel,
+          );
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Message content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validatePoll(v, stmt.poll, node, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        if (
+          !stmt.content.trim() &&
+          !stmt.embeds?.length &&
+          !stmt.poll &&
+          !stmt.attachments?.length
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Message needs text, an embed, a poll, or an attachment.",
+          );
+        }
+        break;
+      }
+      case "update_message":
+      case "edit_message": {
+        if (stmt.type === "update_message") {
+          if (trigger && trigger.type !== "button_click" && trigger.type !== "select_menu") {
+            v.push(
+              "error",
+              "compatibility",
+              blockId,
+              triggerLabel,
+              "Update clicked message only works in button or select menu triggers.",
+            );
+          }
+          state.canShowModal = false;
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (stmt.type === "edit_message") {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+          v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Message content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Message update needs text, an embed, or a component.",
+          );
+        }
+        break;
+      }
+      case "show_modal": {
+        if (
+          trigger &&
+          (!INTERACTION_TRIGGERS.has(trigger.type) || trigger.type === "modal_submit")
+        ) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Opening a modal cannot be used with "${triggerLabel}".`,
+          );
+        } else if (!state.canShowModal) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Opening a modal must happen before replying, updating, or waiting.",
+          );
+        }
+        state.canShowModal = false;
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!isValidComponentId(stmt.id)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Modal ID must be 1–100 characters.",
+          );
+        }
+        v.checkRequiredText(
+          stmt.title,
+          DISCORD_LIMITS.MAX_MODAL_TITLE_LEN,
+          "Modal title",
+          blockId,
+          triggerLabel,
+        );
+        validateModalInputs(v, stmt.inputs, node, triggerLabel);
+        break;
+      }
+      case "create_thread_from_message":
+        if (trigger && !MESSAGE_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Create thread from message cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_THREAD_NAME_LEN,
+          "Thread name",
+          blockId,
+          triggerLabel,
+        );
+        if (
+          stmt.auto_archive_minutes !== undefined &&
+          !VALID_ARCHIVE_MINUTES.has(stmt.auto_archive_minutes)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "Auto-archive duration must be 1h, 24h, 3 days, or 1 week.",
+          );
+        }
+        break;
+      case "create_thread":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_THREAD_NAME_LEN,
+          "Thread name",
+          blockId,
+          triggerLabel,
+        );
+        if (
+          stmt.auto_archive_minutes !== undefined &&
+          !VALID_ARCHIVE_MINUTES.has(stmt.auto_archive_minutes)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "Auto-archive duration must be 1h, 24h, 3 days, or 1 week.",
+          );
+        }
+        break;
+      case "create_forum_post":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Forum channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.title,
+          DISCORD_LIMITS.MAX_THREAD_NAME_LEN,
+          "Forum post title",
+          blockId,
+          triggerLabel,
+        );
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Forum post content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        if (!stmt.content.trim() && !stmt.embeds?.length) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Forum post needs starter text or an embed.",
+          );
+        }
+        break;
+      case "join_thread":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.thread_id, "Thread ID", blockId, triggerLabel);
+        }
+        break;
+      case "create_channel":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Create channel requires a server trigger and cannot run on a schedule.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_CHANNEL_NAME_LEN,
+          "Channel name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.category_id) {
+          v.checkIdOrTemplate(stmt.category_id, "Category ID", blockId, triggerLabel);
+        }
+        if (stmt.topic) {
+          v.checkOptionalText(
+            stmt.topic,
+            DISCORD_LIMITS.MAX_CHANNEL_TOPIC_LEN,
+            "Channel topic",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (
+          stmt.slowmode_seconds !== undefined &&
+          (stmt.slowmode_seconds < 0 || stmt.slowmode_seconds > DISCORD_LIMITS.MAX_SLOWMODE_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Slowmode delay must be between 0 and ${DISCORD_LIMITS.MAX_SLOWMODE_SECONDS} seconds.`,
+          );
+        }
+        break;
+      case "delete_channel":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "set_channel_permission":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+          v.checkIdOrTemplate(stmt.target_id, "Target ID", blockId, triggerLabel);
+        }
+        break;
+      case "update_thread":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.thread_id, "Thread ID", blockId, triggerLabel);
+        if (stmt.name) {
+          v.checkOptionalText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_THREAD_NAME_LEN,
+            "Thread name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (!stmt.name?.trim() && stmt.archived === undefined && stmt.locked === undefined) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Update thread needs at least a new name, archive change, or lock change.",
+          );
+        }
+        break;
+      case "add_thread_member":
+      case "remove_thread_member":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.thread_id, "Thread ID", blockId, triggerLabel);
+          v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        }
+        break;
+      case "pin_message":
+      case "unpin_message":
+      case "publish_message":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+          v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        }
+        break;
+      case "bulk_delete_messages":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.count < 2 || stmt.count > 100) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "Bulk delete count must be between 2 and 100.",
+          );
+        }
+        break;
+      case "react":
+        if (trigger && !MESSAGE_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `React cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic && !isValidDiscordEmoji(stmt.emoji)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.emoji}" is not a valid unicode emoji or custom name:id emoji.`,
+          );
+        }
+        break;
+      case "add_role":
+      case "remove_role":
+        if (trigger && NO_MEMBER_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Role action cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        }
+        break;
+      case "timeout":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Timeout cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (stmt.seconds <= 0 || stmt.seconds > DISCORD_LIMITS.MAX_TIMEOUT_SECONDS) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "Timeout must last between 1 minute and 28 days.",
+          );
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        v.checkOptionalText(
+          stmt.reason,
+          DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+          "Moderation reason",
+          blockId,
+          triggerLabel,
+        );
+        break;
+      case "kick":
+      case "ban":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type} cannot be used with a schedule trigger.`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        v.checkOptionalText(
+          stmt.reason,
+          DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+          "Moderation reason",
+          blockId,
+          triggerLabel,
+        );
+        break;
+      case "unban":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "unban cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.user_id, "User ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "remove_timeout":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "remove timeout cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "set_nickname":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "set nickname cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        if (stmt.nickname) {
+          v.checkOptionalText(
+            stmt.nickname,
+            DISCORD_LIMITS.MAX_NICKNAME_LEN,
+            "Nickname",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "moderate_voice":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "moderate voice cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        if (stmt.action === "move") {
+          if (!stmt.channel_id?.trim()) {
+            v.push(
+              "error",
+              "missing_value",
+              blockId,
+              triggerLabel,
+              "Voice move action requires a destination voice channel ID.",
+            );
+          } else {
+            v.checkIdOrTemplate(stmt.channel_id, "Destination channel ID", blockId, triggerLabel);
+          }
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "set_member_role":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "set member role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_role":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_ROLE_NAME_LEN,
+          "Role name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.color && !isValidHexColor(stmt.color)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.color}" is not a valid hex color like #5865F2.`,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_role":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_automod_rule": {
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create AutoMod rule cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_AUTOMOD_RULE_NAME_LEN,
+          "AutoMod rule name",
+          blockId,
+          triggerLabel,
+        );
+        const keywords = stmt.keywords
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean);
+        if (
+          keywords.length === 0 ||
+          keywords.length > DISCORD_LIMITS.MAX_AUTOMOD_KEYWORDS ||
+          keywords.some((item) => charLen(item) > DISCORD_LIMITS.MAX_AUTOMOD_KEYWORD_LEN)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `AutoMod rule needs 1–${DISCORD_LIMITS.MAX_AUTOMOD_KEYWORDS} comma-separated keywords (max ${DISCORD_LIMITS.MAX_AUTOMOD_KEYWORD_LEN} characters each).`,
+          );
+        }
+        if (stmt.custom_message) {
+          v.checkOptionalText(
+            stmt.custom_message,
+            DISCORD_LIMITS.MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
+            "AutoMod explanation",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.alert_channel_id) {
+          v.checkIdOrTemplate(stmt.alert_channel_id, "Alert channel ID", blockId, triggerLabel);
+        }
+        break;
+      }
+      case "delete_message":
+        if (trigger && trigger.type !== "message_contains" && trigger.type !== "message_edit") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Delete triggering message only works on message triggers.",
+          );
+        }
+        break;
+      case "delete_message_by_id":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "clear_reactions":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        if (stmt.emoji && !isValidDiscordEmoji(stmt.emoji)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.emoji}" is not a valid unicode emoji or custom name:id emoji.`,
+          );
+        }
+        break;
+      case "end_poll":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+          v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        }
+        break;
+      case "create_invite":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (
+          stmt.max_age_seconds < 0 ||
+          stmt.max_age_seconds > DISCORD_LIMITS.MAX_INVITE_AGE_SECONDS
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Invite max age must be between 0 and ${DISCORD_LIMITS.MAX_INVITE_AGE_SECONDS} seconds.`,
+          );
+        }
+        if (stmt.max_uses < 0 || stmt.max_uses > DISCORD_LIMITS.MAX_INVITE_USES) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Invite max uses must be between 0 and ${DISCORD_LIMITS.MAX_INVITE_USES}.`,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_invite":
+        if (!checkIntrinsic) {
+          break;
+        }
+        {
+          const trimmed = stmt.code.trim();
+          if (
+            !trimmed ||
+            charLen(trimmed) > DISCORD_LIMITS.MAX_INVITE_CODE_LEN ||
+            (!/[{}]/.test(trimmed) && /\s/.test(trimmed))
+          ) {
+            v.push(
+              "error",
+              trimmed ? "structure" : "missing_value",
+              blockId,
+              triggerLabel,
+              "Invite code cannot be blank or contain spaces.",
+            );
+          }
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_scheduled_event":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create scheduled event cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EVENT_NAME_LEN,
+          "Scheduled event name",
+          blockId,
+          triggerLabel,
+        );
+        v.checkRequiredText(
+          stmt.location,
+          DISCORD_LIMITS.MAX_EVENT_LOCATION_LEN,
+          "Event location",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.description) {
+          v.checkOptionalText(
+            stmt.description,
+            DISCORD_LIMITS.MAX_EVENT_DESCRIPTION_LEN,
+            "Event description",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (
+          stmt.starts_in_minutes < 1 ||
+          stmt.starts_in_minutes > DISCORD_LIMITS.MAX_EVENT_OFFSET_MINUTES ||
+          stmt.duration_minutes < 1 ||
+          stmt.duration_minutes > DISCORD_LIMITS.MAX_EVENT_OFFSET_MINUTES
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Event start/duration must be between 1 and ${DISCORD_LIMITS.MAX_EVENT_OFFSET_MINUTES} minutes.`,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_scheduled_event":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete scheduled event cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.event_id, "Event ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_webhook":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_WEBHOOK_NAME_LEN,
+          "Webhook name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "execute_webhook":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        if (stmt.thread_id) {
+          v.checkIdOrTemplate(stmt.thread_id, "Thread ID", blockId, triggerLabel);
+        }
+        if (stmt.username) {
+          v.checkOptionalText(
+            stmt.username,
+            DISCORD_LIMITS.MAX_WEBHOOK_NAME_LEN,
+            "Webhook username",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.avatar_url && !isValidHttpUrl(stmt.avatar_url)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Webhook avatar URL must start with http:// or https://.",
+          );
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Webhook content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        if (!stmt.content.trim() && !stmt.embeds.length) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Webhook message needs text or at least one embed.",
+          );
+        }
+        break;
+      case "delete_webhook":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete webhook cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_stage_instance":
+      case "update_stage_instance":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type.replace(/_/g, " ")} cannot be used with a schedule trigger.`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.topic,
+          DISCORD_LIMITS.MAX_STAGE_TOPIC_LEN,
+          "Stage topic",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_stage_instance":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete stage instance cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_channel":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        if (stmt.name) {
+          v.checkOptionalText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_CHANNEL_NAME_LEN,
+            "Channel name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.topic) {
+          v.checkOptionalText(
+            stmt.topic,
+            DISCORD_LIMITS.MAX_CHANNEL_TOPIC_LEN,
+            "Channel topic",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (
+          stmt.slowmode_seconds !== undefined &&
+          (stmt.slowmode_seconds < 0 || stmt.slowmode_seconds > DISCORD_LIMITS.MAX_SLOWMODE_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Slowmode delay must be between 0 and ${DISCORD_LIMITS.MAX_SLOWMODE_SECONDS} seconds.`,
+          );
+        }
+        if (!stmt.name?.trim() && !stmt.topic?.trim() && stmt.slowmode_seconds === undefined) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Channel update needs at least one of name, topic, or slowmode.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "trigger_typing":
+        if (checkIntrinsic) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        }
+        break;
+      case "direct_message":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Direct message",
+          blockId,
+          triggerLabel,
+        );
+        break;
+      case "if": {
+        validateExpr(
+          v,
+          stmt.condition,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `If blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        const savedModalGate = state.canShowModal;
+        validateStatementList(
+          v,
+          stmt.then,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        const afterThen = state.canShowModal;
+        state.canShowModal = savedModalGate;
+        validateStatementList(
+          v,
+          stmt.else,
+          node.else ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.canShowModal = afterThen && state.canShowModal;
+        break;
+      }
+      case "set_variable":
+      case "change_variable":
+        if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Saved member/server variables cannot be used with a schedule trigger.",
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.name}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        validateExpr(
+          v,
+          stmt.type === "set_variable" ? stmt.value : stmt.by,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "wait":
+        if (
+          checkIntrinsic &&
+          (stmt.seconds <= 0 || stmt.seconds > DISCORD_LIMITS.MAX_WAIT_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Waits must last 1 to ${DISCORD_LIMITS.MAX_WAIT_SECONDS} seconds.`,
+          );
+        }
+        state.canShowModal = false;
+        break;
+      case "call_subflow": {
+        const entry = subflows.get(stmt.name);
+        if (!entry) {
+          if (checkIntrinsic) {
+            v.push(
+              "error",
+              "missing_value",
+              blockId,
+              triggerLabel,
+              `No subflow named "${stmt.name}" is defined.`,
+            );
+          }
+          break;
+        }
+        if (state.subflowStack.includes(stmt.name)) {
+          if (checkIntrinsic) {
+            v.push(
+              "error",
+              "structure",
+              blockId,
+              triggerLabel,
+              `Subflow "${stmt.name}" cannot call itself recursively.`,
+            );
+          }
+          break;
+        }
+        const callDepth = state.subflowStack.length - (trigger === null ? 1 : 0);
+        if (callDepth >= DISCORD_LIMITS.MAX_SUBFLOW_DEPTH) {
+          if (checkIntrinsic) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              `Subflows can be nested at most ${DISCORD_LIMITS.MAX_SUBFLOW_DEPTH} levels deep.`,
+            );
+          }
+          break;
+        }
+        const prevCallBlockId = state.callBlockId;
+        state.callBlockId = state.callBlockId ?? blockId;
+        state.subflowStack.push(stmt.name);
+        validateStatementList(
+          v,
+          entry.subflow.actions,
+          entry.node.actions,
+          trigger,
+          triggerLabel,
+          nesting,
+          state,
+          subflows,
+        );
+        state.subflowStack.pop();
+        state.callBlockId = prevCallBlockId;
+        break;
+      }
+      case "stop":
+        break;
+      case "repeat":
+        validateExpr(
+          v,
+          stmt.count,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (
+          checkIntrinsic &&
+          stmt.index_var !== undefined &&
+          !isValidVariableName(stmt.index_var)
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.index_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
+      case "for_each":
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        if (checkIntrinsic && (!stmt.separator || charLen(stmt.separator) > 16)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "List separator must be 1 to 16 characters.",
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.item_var)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.item_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
+      case "break":
+      case "continue":
+        if (checkIntrinsic && state.loopDepth === 0) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type === "break" ? "Break loop" : "Next iteration"} can only be used inside a repeat or for-each loop.`,
+          );
+        }
+        break;
+      case "cooldown": {
+        validateExpr(
+          v,
+          stmt.seconds,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Saved member/server cooldowns cannot be used with a schedule trigger.",
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.key)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Cooldown key "${stmt.key}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.seconds.type === "number" &&
+          (stmt.seconds.value < 1 || stmt.seconds.value > DISCORD_LIMITS.MAX_COOLDOWN_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Cooldown duration must be between 1 and ${DISCORD_LIMITS.MAX_COOLDOWN_SECONDS} seconds.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        const savedModalGate = state.canShowModal;
+        validateStatementList(
+          v,
+          stmt.on_cooldown,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.canShowModal = savedModalGate;
+        break;
+      }
+      case "http_request": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        const urlErr = validateHttpUrlTemplate(stmt.url);
+        if (urlErr) {
+          v.push("error", "discord_limit", blockId, triggerLabel, urlErr);
+        }
+        if (stmt.headers) {
+          const headerErr = validateHttpHeaders(stmt.headers);
+          if (headerErr) {
+            v.push("error", "discord_limit", blockId, triggerLabel, headerErr);
+          }
+        }
+        if ((stmt.body?.trim().length ?? 0) > DISCORD_LIMITS.MAX_HTTP_BODY_LEN) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `HTTP request body must be at most ${DISCORD_LIMITS.MAX_HTTP_BODY_LEN} characters.`,
+          );
+        }
+        break;
+      }
+    }
+  }
+}
+
+const RESTRICTED_HTTP_HEADERS = new Set([
+  "host",
+  "content-length",
+  "transfer-encoding",
+  "connection",
+  "te",
+  "upgrade",
+  "keep-alive",
+  "trailer",
+]);
+
+function validateHttpUrlTemplate(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "HTTP request URL cannot be empty.";
+  }
+  if (trimmed.length > DISCORD_LIMITS.MAX_URL_LEN) {
+    return `HTTP request URL must be at most ${DISCORD_LIMITS.MAX_URL_LEN} characters.`;
+  }
+  if (/[\s\p{Cc}]/u.test(trimmed)) {
+    return "HTTP request URL cannot contain whitespace or control characters.";
+  }
+  if (trimmed.startsWith("http://")) {
+    return "HTTP request URL must use https:// (http:// is not allowed).";
+  }
+  if (trimmed.startsWith("https://")) {
+    const rest = trimmed.slice("https://".length);
+    const authority = rest.split(/[/?#]/, 1)[0] ?? "";
+    if (!authority) {
+      return "HTTP request URL must include a hostname.";
+    }
+    if (authority.includes("@")) {
+      return "HTTP request URL cannot contain username or password credentials.";
+    }
+    const host = authority.startsWith("[")
+      ? authority.slice(
+          1,
+          authority.indexOf("]") === -1 ? authority.length : authority.indexOf("]"),
+        )
+      : (authority.split(":", 1)[0] ?? "");
+    const lower = host.replace(/\.+$/, "").toLowerCase();
+    if (
+      !lower ||
+      lower === "localhost" ||
+      lower.endsWith(".localhost") ||
+      lower.endsWith(".local") ||
+      lower.endsWith(".internal") ||
+      lower === "127.0.0.1" ||
+      lower === "0.0.0.0" ||
+      lower === "::1"
+    ) {
+      return "HTTP request URL cannot target localhost or internal addresses.";
+    }
+    return null;
+  }
+  if (trimmed.startsWith("{")) {
+    return null;
+  }
+  return "HTTP request URL must start with https:// or a template placeholder.";
+}
+
+function validateHttpHeaders(raw: string): string | null {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length > DISCORD_LIMITS.MAX_HTTP_HEADERS) {
+    return `HTTP requests can include at most ${DISCORD_LIMITS.MAX_HTTP_HEADERS} headers.`;
+  }
+  for (const line of lines) {
+    const colon = line.indexOf(":");
+    if (colon <= 0) {
+      return `Invalid HTTP header "${line}": expected "Name: Value".`;
+    }
+    const name = line.slice(0, colon).trim();
+    const value = line.slice(colon + 1).trim();
+    if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name)) {
+      return `Invalid HTTP header name "${name}".`;
+    }
+    const lower = name.toLowerCase();
+    if (RESTRICTED_HTTP_HEADERS.has(lower) || lower.startsWith("proxy-")) {
+      return `HTTP header "${name}" is managed automatically and cannot be overridden.`;
+    }
+    if (/[\r\n\0]/.test(value)) {
+      return `HTTP header "${name}" contains invalid control characters.`;
+    }
+  }
+  return null;
+}
+
+function validateTrigger(
+  v: Validator,
+  handler: Handler,
+  node: HandlerNode,
+  state: {
+    slashCommands: Set<string>;
+    subcommands: Set<string>;
+    subcommandNamesByCmd: Map<
+      string,
+      { subs: Set<string>; groups: Set<string>; groupSubs: Map<string, number> }
+    >;
+    userCommands: Set<string>;
+    messageCommands: Set<string>;
+    buttons: Set<string>;
+    selects: Set<string>;
+    modals: Set<string>;
+    schedulesCount: number;
+  },
+): void {
+  const trigger = handler.trigger;
+  const blockId = node.triggerBlockId;
+  const label = triggerSummary(trigger);
+
+  switch (trigger.type) {
+    case "slash_command": {
+      if (!isValidDiscordName(trigger.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Command name "${trigger.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      } else {
+        if (state.subcommandNamesByCmd.has(trigger.name)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            label,
+            `Command "/${trigger.name}" cannot mix top-level actions and subcommands.`,
+          );
+        }
+        if (state.slashCommands.has(trigger.name)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            label,
+            `Command "/${trigger.name}" is defined more than once.`,
+          );
+        } else {
+          state.slashCommands.add(trigger.name);
+        }
+      }
+      if (!isValidDescription(trigger.description)) {
+        v.push(
+          "error",
+          trigger.description.trim() ? "discord_limit" : "missing_value",
+          blockId,
+          label,
+          "Command description must be 1–100 characters.",
+        );
+      }
+      validateOptions(v, trigger.options, node.optionBlockIds, label);
+      break;
+    }
+    case "slash_subcommand": {
+      if (!isValidDiscordName(trigger.command)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Command name "${trigger.command}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      }
+      const group = trigger.group?.trim() || undefined;
+      if (group && !isValidDiscordName(group)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `Subcommand group "${group}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      }
+      if (!isValidDiscordName(trigger.subcommand)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Subcommand name "${trigger.subcommand}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      }
+      if (!isValidDescription(trigger.description)) {
+        v.push(
+          "error",
+          trigger.description.trim() ? "discord_limit" : "missing_value",
+          blockId,
+          label,
+          "Subcommand description must be 1–100 characters.",
+        );
+      }
+      if (
+        isValidDiscordName(trigger.command) &&
+        isValidDiscordName(trigger.subcommand) &&
+        (!group || isValidDiscordName(group))
+      ) {
+        if (state.slashCommands.has(trigger.command)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            label,
+            `Command "/${trigger.command}" cannot mix top-level actions and subcommands.`,
+          );
+        }
+        const key = `${trigger.command}\0${group ?? ""}\0${trigger.subcommand}`;
+        if (state.subcommands.has(key)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            label,
+            `Subcommand "${label}" is defined more than once.`,
+          );
+        } else {
+          state.subcommands.add(key);
+        }
+        let cmdMeta = state.subcommandNamesByCmd.get(trigger.command);
+        if (!cmdMeta) {
+          cmdMeta = { subs: new Set(), groups: new Set(), groupSubs: new Map() };
+          state.subcommandNamesByCmd.set(trigger.command, cmdMeta);
+        }
+        if (!group) {
+          if (cmdMeta.groups.has(trigger.subcommand)) {
+            v.push(
+              "error",
+              "structure",
+              blockId,
+              label,
+              `Subcommand "${trigger.subcommand}" conflicts with a group on "/${trigger.command}".`,
+            );
+          }
+          cmdMeta.subs.add(trigger.subcommand);
+          if (cmdMeta.subs.size + cmdMeta.groups.size > DISCORD_LIMITS.MAX_OPTIONS) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              label,
+              `Command "/${trigger.command}" exceeds 25 subcommands/groups.`,
+            );
+          }
+        } else {
+          if (cmdMeta.subs.has(group)) {
+            v.push(
+              "error",
+              "structure",
+              blockId,
+              label,
+              `Group "${group}" conflicts with a subcommand on "/${trigger.command}".`,
+            );
+          }
+          cmdMeta.groups.add(group);
+          const count = (cmdMeta.groupSubs.get(group) ?? 0) + 1;
+          cmdMeta.groupSubs.set(group, count);
+          if (
+            cmdMeta.subs.size + cmdMeta.groups.size > DISCORD_LIMITS.MAX_OPTIONS ||
+            count > DISCORD_LIMITS.MAX_OPTIONS
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              label,
+              `Command "/${trigger.command}" exceeds 25 subcommands/groups.`,
+            );
+          }
+        }
+      }
+      validateOptions(v, trigger.options, node.optionBlockIds, label);
+      break;
+    }
+    case "user_command": {
+      const trimmed = trigger.name.trim();
+      if (!trimmed || charLen(trimmed) > DISCORD_LIMITS.MAX_NAME_LEN) {
+        v.push(
+          "error",
+          trimmed ? "discord_limit" : "missing_value",
+          blockId,
+          label,
+          "Menu command name must be 1–32 characters.",
+        );
+      } else if (state.userCommands.has(trimmed)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `User menu command "${trimmed}" is defined more than once.`,
+        );
+      } else {
+        state.userCommands.add(trimmed);
+      }
+      if (state.userCommands.size > DISCORD_LIMITS.MAX_CONTEXT_COMMANDS) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          `Discord allows at most ${DISCORD_LIMITS.MAX_CONTEXT_COMMANDS} user menu commands.`,
+        );
+      }
+      break;
+    }
+    case "message_command": {
+      const trimmed = trigger.name.trim();
+      if (!trimmed || charLen(trimmed) > DISCORD_LIMITS.MAX_NAME_LEN) {
+        v.push(
+          "error",
+          trimmed ? "discord_limit" : "missing_value",
+          blockId,
+          label,
+          "Menu command name must be 1–32 characters.",
+        );
+      } else if (state.messageCommands.has(trimmed)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `Message menu command "${trimmed}" is defined more than once.`,
+        );
+      } else {
+        state.messageCommands.add(trimmed);
+      }
+      if (state.messageCommands.size > DISCORD_LIMITS.MAX_CONTEXT_COMMANDS) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          `Discord allows at most ${DISCORD_LIMITS.MAX_CONTEXT_COMMANDS} message menu commands.`,
+        );
+      }
+      break;
+    }
+    case "modal_submit":
+      if (!isValidComponentId(trigger.id)) {
+        v.push("error", "missing_value", blockId, label, "Modal ID must be 1–100 characters.");
+      } else if (state.modals.has(trigger.id)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `Modal "${trigger.id}" is defined more than once.`,
+        );
+      } else {
+        state.modals.add(trigger.id);
+      }
+      break;
+    case "button_click":
+      if (!isValidComponentId(trigger.id)) {
+        v.push("error", "missing_value", blockId, label, "Button ID must be 1–100 characters.");
+      } else if (state.buttons.has(trigger.id)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `Button "${trigger.id}" is defined more than once.`,
+        );
+      } else {
+        state.buttons.add(trigger.id);
+      }
+      break;
+    case "select_menu":
+      if (!isValidComponentId(trigger.id)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          "Select menu ID must be 1–100 characters.",
+        );
+      } else if (state.selects.has(trigger.id)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `Select menu "${trigger.id}" is defined more than once.`,
+        );
+      } else {
+        state.selects.add(trigger.id);
+      }
+      break;
+    case "message_contains": {
+      const len = charLen(trigger.pattern);
+      if (len === 0 || !trigger.pattern.trim() || len > DISCORD_LIMITS.MAX_PATTERN_LEN) {
+        v.push(
+          "error",
+          trigger.pattern.trim() ? "discord_limit" : "missing_value",
+          blockId,
+          label,
+          "Searched text must be 1–200 characters.",
+        );
+      }
+      break;
+    }
+    case "reaction_add":
+    case "reaction_remove":
+      if (trigger.emoji && !isValidDiscordEmoji(trigger.emoji)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `"${trigger.emoji}" is not a valid unicode emoji or custom name:id emoji.`,
+        );
+      }
+      if (trigger.message_id && !isValidSnowflakeId(trigger.message_id)) {
+        v.push(
+          "error",
+          "id",
+          blockId,
+          label,
+          `"${trigger.message_id}" is not a valid Discord message ID (17–20 digits).`,
+        );
+      }
+      break;
+    case "automod_execution":
+      if (trigger.rule_id && !isValidSnowflakeId(trigger.rule_id)) {
+        v.push(
+          "error",
+          "id",
+          blockId,
+          label,
+          `"${trigger.rule_id}" is not a valid AutoMod rule ID (17–20 digits).`,
+        );
+      }
+      break;
+    case "schedule": {
+      state.schedulesCount += 1;
+      const mult = trigger.unit === "minutes" ? 60 : trigger.unit === "hours" ? 3600 : 86400;
+      const totalSeconds = trigger.interval * mult;
+      if (
+        trigger.interval <= 0 ||
+        totalSeconds < 60 ||
+        totalSeconds > DISCORD_LIMITS.MAX_SCHEDULE_SECONDS
+      ) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          "Scheduled triggers must run every 1 minute to 30 days.",
+        );
+      }
+      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          `A bot can have at most ${DISCORD_LIMITS.MAX_SCHEDULES} scheduled triggers.`,
+        );
+      }
+      break;
+    }
+    default:
+      break;
+  }
+
+  if (handler.actions.length === 0) {
+    v.push("error", "missing_value", blockId, label, "This trigger needs at least one action.");
+  }
+}
+
+export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
+  const v = new Validator();
+
+  for (const block of workspace.getTopBlocks(true)) {
+    if (!block.isEnabled() || block.isShadow()) {
+      continue;
+    }
+    if (!TRIGGER_BLOCK_TYPES.has(block.type) && block.type !== "subflow_def") {
+      v.push(
+        "warning",
+        "structure",
+        block.id,
+        "Unattached block",
+        "This block is not attached to a trigger, so it will not run.",
+      );
+    }
+  }
+
+  let program: Program;
+  let map: { handlers: HandlerNode[]; subflows?: SubflowNode[] };
+  try {
+    ({ program, map } = generateProgramWithMap(workspace));
+  } catch (error) {
+    if (error instanceof GenerateError) {
+      v.push("error", "missing_value", error.blockId, "Incomplete block", error.message);
+      return v.issues;
+    }
+    throw error;
+  }
+
+  const subflows = program.subflows ?? [];
+  const subflowNodes = map.subflows ?? [];
+  if (subflows.length > DISCORD_LIMITS.MAX_SUBFLOWS && subflowNodes[DISCORD_LIMITS.MAX_SUBFLOWS]) {
+    v.push(
+      "error",
+      "discord_limit",
+      subflowNodes[DISCORD_LIMITS.MAX_SUBFLOWS].defBlockId,
+      `Subflow "${subflows[DISCORD_LIMITS.MAX_SUBFLOWS]?.name || "?"}"`,
+      `A bot can have at most ${DISCORD_LIMITS.MAX_SUBFLOWS} subflows.`,
+    );
+  }
+
+  const subflowsByName = new Map<string, SubflowEntry>();
+  for (let i = 0; i < subflows.length; i += 1) {
+    const subflow = subflows[i];
+    const node = subflowNodes[i];
+    if (!node) {
+      continue;
+    }
+    const label = `Subflow "${subflow.name || "?"}"`;
+    if (!isValidDiscordName(subflow.name)) {
+      v.push(
+        "error",
+        "missing_value",
+        node.defBlockId,
+        label,
+        `Subflow name "${subflow.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+      );
+    } else if (subflowsByName.has(subflow.name)) {
+      v.push(
+        "error",
+        "structure",
+        node.defBlockId,
+        label,
+        `Subflow "${subflow.name}" is defined more than once.`,
+      );
+    } else {
+      subflowsByName.set(subflow.name, { subflow, node });
+    }
+    if (subflow.actions.length === 0) {
+      v.push(
+        "error",
+        "missing_value",
+        node.defBlockId,
+        label,
+        "This subflow needs at least one action.",
+      );
+    }
+  }
+
+  for (let i = 0; i < subflows.length; i += 1) {
+    const subflow = subflows[i];
+    const node = subflowNodes[i];
+    if (!node) {
+      continue;
+    }
+    validateStatementList(
+      v,
+      subflow.actions,
+      node.actions,
+      null,
+      `Subflow "${subflow.name || "?"}"`,
+      0,
+      {
+        steps: 0,
+        loopDepth: 0,
+        canShowModal: true,
+        subflowStack: subflow.name ? [subflow.name] : [],
+      },
+      subflowsByName,
+    );
+  }
+
+  const triggerState = {
+    slashCommands: new Set<string>(),
+    subcommands: new Set<string>(),
+    subcommandNamesByCmd: new Map<
+      string,
+      { subs: Set<string>; groups: Set<string>; groupSubs: Map<string, number> }
+    >(),
+    userCommands: new Set<string>(),
+    messageCommands: new Set<string>(),
+    buttons: new Set<string>(),
+    selects: new Set<string>(),
+    modals: new Set<string>(),
+    schedulesCount: 0,
+  };
+
+  for (let i = 0; i < program.handlers.length; i += 1) {
+    const handler = program.handlers[i];
+    const node = map.handlers[i];
+    if (!node) {
+      continue;
+    }
+    const label = triggerSummary(handler.trigger);
+    if (i >= DISCORD_LIMITS.MAX_HANDLERS) {
+      v.push(
+        "error",
+        "discord_limit",
+        node.triggerBlockId,
+        label,
+        `A bot can have at most ${DISCORD_LIMITS.MAX_HANDLERS} triggers.`,
+      );
+    }
+    validateTrigger(v, handler, node, triggerState);
+    validateStatementList(
+      v,
+      handler.actions,
+      node.actions,
+      handler.trigger,
+      label,
+      0,
+      {
+        steps: 0,
+        loopDepth: 0,
+        canShowModal:
+          INTERACTION_TRIGGERS.has(handler.trigger.type) && handler.trigger.type !== "modal_submit",
+        subflowStack: [],
+      },
+      subflowsByName,
+    );
+  }
+
+  const commandCount = triggerState.slashCommands.size + triggerState.subcommandNamesByCmd.size;
+  if (commandCount > DISCORD_LIMITS.MAX_COMMANDS) {
+    const lastSlashNode = map.handlers
+      .filter((_, idx) => {
+        const t = program.handlers[idx]?.trigger.type;
+        return t === "slash_command" || t === "slash_subcommand";
+      })
+      .at(-1);
+    if (lastSlashNode) {
+      v.push(
+        "error",
+        "discord_limit",
+        lastSlashNode.triggerBlockId,
+        triggerSummary(program.handlers[map.handlers.indexOf(lastSlashNode)].trigger),
+        `Discord allows at most ${DISCORD_LIMITS.MAX_COMMANDS} slash commands per bot.`,
+      );
+    }
+  }
+
+  return v.issues;
+}

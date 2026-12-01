@@ -65,6 +65,25 @@ Requirements: Rust 1.98+, Node 26+, pnpm, Docker, `sqlx-cli`.
 
 4. Open <http://localhost:5173>.
 
+### One-command development mode
+
+Once `.env` is configured, the root command starts local Postgres, applies migrations,
+starts the API with Rust hot reload, and starts the Vite development server with HMR:
+
+```bash
+pnpm dev
+```
+
+It runs the Rust development build with backtraces enabled and preserves the `RUST_LOG`
+level from `.env`.
+
+`pnpm dev -- --profile` also produces `.dev/disblock-dev.jsonl`: a structured event
+stream designed for an LLM or a diagnostic tool. It records API and web process trees,
+CPU, RAM, per-process network byte counters on macOS, system GPU utilisation when the OS
+exposes it, and periodic native API samples in `.dev/profiles/`. Add `--verbose` for
+watcher diagnostics and trace-level server logs. Use `pnpm dev -- --help` for the full
+option list.
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash

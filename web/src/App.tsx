@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError, api } from "./api.ts";
-import { Shell } from "./components/Shell.tsx";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { LegalPage } from "./pages/LegalPage.tsx";
 import type { User } from "./types.ts";
+
+const Shell = lazy(() => import("./components/Shell.tsx").then((mod) => ({ default: mod.Shell })));
 
 const SESSION_HINT_KEY = "disblock_signed_in";
 
@@ -129,6 +130,16 @@ export default function App() {
     case "signed-out":
       return <LandingPage locale={DEFAULT_LOCALE} />;
     case "signed-in":
-      return <Shell user={session.user} onLogout={logout} />;
+      return (
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center">
+              <Loader2 className="size-8 animate-spin text-primary" />
+            </div>
+          }
+        >
+          <Shell user={session.user} onLogout={logout} />
+        </Suspense>
+      );
   }
 }

@@ -1,26 +1,48 @@
 import type * as Blockly from "blockly";
 import type {
+  AttachmentSpec,
   BotIntents,
   ButtonSpec,
   ButtonStyle,
+  ChannelFilter,
+  ChannelPermissionPreset,
   CommandOption,
+  CommandOptionChoice,
+  CommandPermission,
   CompareOp,
   ComponentRow,
   Embed,
   EmbedAuthor,
   EmbedField,
   EmbedFooter,
+  EntitySelectKind,
   ErrorLocation,
   Expr,
+  ExpressionEventKind,
+  GuildChannelKind,
   Handler,
+  HttpMethod,
   MathOp,
+  ModalInputSpec,
   OptionKind,
+  PermissionTargetKind,
+  PollAnswerSpec,
+  PollSpec,
   Program,
+  RoleChangeAction,
   ScheduleUnit,
+  ScheduledEventKind,
   Scope,
   SelectOption,
+  StageEventKind,
   Statement,
+  Subflow,
+  TargetField,
+  TextInputStyle,
+  TextTransformOp,
+  TimestampStyle,
   Trigger,
+  VoiceModAction,
 } from "../types.ts";
 
 /** A block the program cannot be built from, to point the user at. */
@@ -62,6 +84,10 @@ export interface StatementNode {
   else?: StatementNode[];
   embeds?: EmbedNode[];
   components?: ComponentRowNode[];
+  pollBlockId?: string;
+  pollAnswerBlockIds?: string[];
+  attachmentBlockIds?: string[];
+  modalInputBlockIds?: string[];
 }
 
 export interface HandlerNode {
@@ -70,8 +96,14 @@ export interface HandlerNode {
   actions: StatementNode[];
 }
 
+export interface SubflowNode {
+  defBlockId: string;
+  actions: StatementNode[];
+}
+
 export interface ProgramMap {
   handlers: HandlerNode[];
+  subflows?: SubflowNode[];
 }
 
 export interface MissingIntent {
@@ -81,10 +113,74 @@ export interface MissingIntent {
   message: string;
 }
 
-const OPTION_KINDS: readonly OptionKind[] = ["string", "integer", "boolean", "user"];
+const OPTION_KINDS: readonly OptionKind[] = [
+  "string",
+  "integer",
+  "number",
+  "boolean",
+  "user",
+  "channel",
+  "role",
+  "mentionable",
+  "attachment",
+];
 const SCHEDULE_UNITS: readonly ScheduleUnit[] = ["minutes", "hours", "days"];
+const SCHEDULED_EVENT_KINDS: readonly ScheduledEventKind[] = [
+  "create",
+  "update",
+  "delete",
+  "user_add",
+  "user_remove",
+];
+const STAGE_EVENT_KINDS: readonly StageEventKind[] = ["create", "update", "delete"];
+const EXPRESSION_EVENT_KINDS: readonly ExpressionEventKind[] = ["emojis", "stickers"];
 const BUTTON_STYLES: readonly ButtonStyle[] = ["primary", "secondary", "success", "danger"];
+const ENTITY_SELECT_KINDS: readonly EntitySelectKind[] = ["user", "role", "mentionable", "channel"];
+const CHANNEL_FILTERS: readonly ChannelFilter[] = [
+  "text",
+  "voice",
+  "announcement",
+  "forum",
+  "stage",
+  "category",
+  "media",
+];
+const TEXT_INPUT_STYLES: readonly TextInputStyle[] = ["short", "paragraph"];
+const GUILD_CHANNEL_KINDS: readonly GuildChannelKind[] = [
+  "text",
+  "voice",
+  "announcement",
+  "forum",
+  "category",
+];
+const PERMISSION_TARGET_KINDS: readonly PermissionTargetKind[] = ["role", "member"];
+const CHANNEL_PERMISSION_PRESETS: readonly ChannelPermissionPreset[] = [
+  "allow_view_send",
+  "deny_view",
+  "deny_send",
+  "allow_voice",
+  "deny_voice",
+  "reset",
+];
+const VOICE_MOD_ACTIONS: readonly VoiceModAction[] = [
+  "mute",
+  "unmute",
+  "deafen",
+  "undeafen",
+  "disconnect",
+  "move",
+];
+const ROLE_CHANGE_ACTIONS: readonly RoleChangeAction[] = ["add", "remove"];
+const TARGET_FIELDS: readonly TargetField[] = [
+  "id",
+  "mention",
+  "name",
+  "content",
+  "author_id",
+  "author_mention",
+];
 const SCOPES: readonly Scope[] = ["local", "member", "server"];
+const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
 const MATH_OPS: readonly MathOp[] = ["add", "subtract", "multiply", "divide", "modulo"];
 const COMPARE_OPS: readonly CompareOp[] = [
   "equal",
@@ -94,6 +190,18 @@ const COMPARE_OPS: readonly CompareOp[] = [
   "greater",
   "greater_or_equal",
   "contains",
+  "starts_with",
+  "ends_with",
+];
+const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = ["length", "uppercase", "lowercase", "trim"];
+const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
+  "relative",
+  "short_time",
+  "long_time",
+  "short_date",
+  "long_date",
+  "short_date_time",
+  "long_date_time",
 ];
 
 function text(block: Blockly.Block, field: string): string {
@@ -114,6 +222,13 @@ function checked(block: Blockly.Block, field: string): boolean {
 }
 
 /** The field's value if it is one of `allowed`, so a stale workspace cannot inject anything else. */
+function optionalBool(block: Blockly.Block, field: string): boolean | undefined {
+  const raw = block.getFieldValue(field);
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return undefined;
+}
+
 function oneOf<T extends string>(block: Blockly.Block, field: string, allowed: readonly T[]): T {
   const value = text(block, field);
   const match = allowed.find((candidate) => candidate === value);
@@ -128,6 +243,9 @@ function oneOf<T extends string>(block: Blockly.Block, field: string, allowed: r
 
 /** Enabled blocks stacked under `input`, top to bottom. */
 function stack(block: Blockly.Block, input: string): Blockly.Block[] {
+  if (!block.getInput(input)) {
+    return [];
+  }
   const blocks: Blockly.Block[] = [];
   for (let current = block.getInputTargetBlock(input); current; current = current.getNextBlock()) {
     if (current.isEnabled()) {
@@ -137,16 +255,89 @@ function stack(block: Blockly.Block, input: string): Blockly.Block[] {
   return blocks;
 }
 
+function readOptionChoice(block: Blockly.Block): CommandOptionChoice {
+  if (block.type !== "command_option_choice") {
+    throw new GenerateError("Only choice blocks can go in the choices slot.", block.id);
+  }
+  return {
+    name: text(block, "NAME"),
+    value: text(block, "VALUE"),
+  };
+}
+
 function readOption(block: Blockly.Block): CommandOption | null {
   if (block.type !== "command_option") {
     return null;
   }
+  const choices = stack(block, "CHOICES").map(readOptionChoice);
+  const rawAutocomplete = text(block, "AUTOCOMPLETE")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const channelTypes = text(block, "CHANNEL_TYPES")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const invalidChannelType = channelTypes.find(
+    (entry) => !CHANNEL_FILTERS.includes(entry as ChannelFilter),
+  );
+  if (invalidChannelType) {
+    throw new GenerateError(
+      `Unknown channel type "${invalidChannelType}". Use text, voice, announcement, forum, stage, category, or media.`,
+      block.id,
+    );
+  }
+  const fileTypes = text(block, "FILE_TYPES")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
   return {
     name: text(block, "NAME"),
     description: text(block, "DESCRIPTION"),
     kind: oneOf(block, "KIND", OPTION_KINDS),
     required: checked(block, "REQUIRED"),
+    ...(choices.length > 0 ? { choices } : {}),
+    ...(rawAutocomplete.length > 0 ? { autocomplete: rawAutocomplete } : {}),
+    ...(optionalText(block, "MIN_VALUE") ? { min_value: optionalText(block, "MIN_VALUE") } : {}),
+    ...(optionalText(block, "MAX_VALUE") ? { max_value: optionalText(block, "MAX_VALUE") } : {}),
+    ...(optionalText(block, "MIN_LENGTH") ? { min_length: optionalText(block, "MIN_LENGTH") } : {}),
+    ...(optionalText(block, "MAX_LENGTH") ? { max_length: optionalText(block, "MAX_LENGTH") } : {}),
+    ...(channelTypes.length > 0 ? { channel_types: channelTypes as ChannelFilter[] } : {}),
+    ...(fileTypes.length > 0 ? { file_types: fileTypes } : {}),
   };
+}
+
+function readOptions(block: Blockly.Block): {
+  options: CommandOption[];
+  optionBlockIds: string[];
+} {
+  const options: CommandOption[] = [];
+  const optionBlockIds: string[] = [];
+  for (const optBlock of stack(block, "OPTIONS")) {
+    const option = readOption(optBlock);
+    if (option !== null) {
+      options.push(option);
+      optionBlockIds.push(optBlock.id);
+    }
+  }
+  return { options, optionBlockIds };
+}
+
+function readCommandPermission(block: Blockly.Block): CommandPermission {
+  const raw = String(block.getFieldValue("PERMISSION") ?? "EVERYONE").toLowerCase();
+  switch (raw) {
+    case "manage_messages":
+    case "kick_members":
+    case "ban_members":
+    case "moderate_members":
+    case "manage_channels":
+    case "manage_roles":
+    case "manage_guild":
+    case "administrator":
+      return raw;
+    default:
+      return "everyone";
+  }
 }
 
 function readTriggerWithMap(
@@ -154,29 +345,105 @@ function readTriggerWithMap(
 ): { trigger: Trigger; optionBlockIds: string[] } | null {
   switch (block.type) {
     case "slash_command": {
-      const options: CommandOption[] = [];
-      const optionBlockIds: string[] = [];
-      for (const optBlock of stack(block, "OPTIONS")) {
-        const option = readOption(optBlock);
-        if (option !== null) {
-          options.push(option);
-          optionBlockIds.push(optBlock.id);
-        }
-      }
+      const { options, optionBlockIds } = readOptions(block);
+      const default_permission = readCommandPermission(block);
       return {
         trigger: {
           type: "slash_command",
           name: text(block, "NAME"),
           description: text(block, "DESCRIPTION"),
           options,
+          ...(default_permission !== "everyone" ? { default_permission } : {}),
         },
         optionBlockIds,
       };
     }
+    case "slash_subcommand": {
+      const { options, optionBlockIds } = readOptions(block);
+      const group = optionalText(block, "GROUP");
+      return {
+        trigger: {
+          type: "slash_subcommand",
+          command: text(block, "COMMAND"),
+          ...(group !== undefined ? { group } : {}),
+          subcommand: text(block, "SUBCOMMAND"),
+          description: text(block, "DESCRIPTION"),
+          options,
+        },
+        optionBlockIds,
+      };
+    }
+    case "user_command": {
+      const default_permission = readCommandPermission(block);
+      return {
+        trigger: {
+          type: "user_command",
+          name: text(block, "NAME").trim(),
+          ...(default_permission !== "everyone" ? { default_permission } : {}),
+        },
+        optionBlockIds: [],
+      };
+    }
+    case "message_command": {
+      const default_permission = readCommandPermission(block);
+      return {
+        trigger: {
+          type: "message_command",
+          name: text(block, "NAME").trim(),
+          ...(default_permission !== "everyone" ? { default_permission } : {}),
+        },
+        optionBlockIds: [],
+      };
+    }
+    case "modal_submit":
+      return {
+        trigger: { type: "modal_submit", id: text(block, "ID").trim() },
+        optionBlockIds: [],
+      };
     case "member_join":
-      return { trigger: { type: "member_join" }, optionBlockIds: [] };
     case "member_leave":
-      return { trigger: { type: "member_leave" }, optionBlockIds: [] };
+    case "member_update":
+    case "member_ban":
+    case "member_unban":
+    case "message_edit":
+    case "message_delete":
+    case "thread_create":
+    case "channel_create":
+    case "channel_delete":
+    case "role_create":
+    case "role_delete":
+    case "invite_create":
+    case "invite_delete":
+    case "poll_vote_add":
+    case "poll_vote_remove":
+    case "voice_state_update":
+    case "audit_log_entry_create":
+    case "webhooks_update":
+      return { trigger: { type: block.type }, optionBlockIds: [] };
+    case "guild_scheduled_event":
+      return {
+        trigger: {
+          type: "guild_scheduled_event",
+          kind: oneOf(block, "KIND", SCHEDULED_EVENT_KINDS),
+        },
+        optionBlockIds: [],
+      };
+    case "stage_instance_event":
+      return {
+        trigger: {
+          type: "stage_instance_event",
+          kind: oneOf(block, "KIND", STAGE_EVENT_KINDS),
+        },
+        optionBlockIds: [],
+      };
+    case "guild_expressions_update":
+      return {
+        trigger: {
+          type: "guild_expressions_update",
+          kind: oneOf(block, "KIND", EXPRESSION_EVENT_KINDS),
+        },
+        optionBlockIds: [],
+      };
     case "message_contains":
       return {
         trigger: {
@@ -195,6 +462,16 @@ function readTriggerWithMap(
           type: block.type,
           ...(emoji !== undefined ? { emoji } : {}),
           ...(message_id !== undefined ? { message_id } : {}),
+        },
+        optionBlockIds: [],
+      };
+    }
+    case "automod_execution": {
+      const rule_id = optionalText(block, "RULE_ID");
+      return {
+        trigger: {
+          type: "automod_execution",
+          ...(rule_id !== undefined ? { rule_id } : {}),
         },
         optionBlockIds: [],
       };
@@ -260,6 +537,10 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "option", name: text(block, "NAME") });
     case "value_selected":
       return leaf({ type: "selected" });
+    case "value_modal_field":
+      return leaf({ type: "modal_field", id: text(block, "ID").trim() });
+    case "value_target":
+      return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
     case "value_random": {
       const min = value(block, "MIN");
       const max = value(block, "MAX");
@@ -315,6 +596,151 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
     }
     case "has_role":
       return leaf({ type: "has_role", role_id: text(block, "ROLE_ID").trim() });
+    case "has_permission":
+      return leaf({ type: "has_permission", permission: readCommandPermission(block) });
+    case "value_text_op": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: {
+          type: "text_op",
+          op: oneOf(block, "OP", TEXT_TRANSFORM_OPS),
+          value: inner.expr,
+        },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_text_replace": {
+      const source = value(block, "TEXT");
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: {
+          type: "text_replace",
+          text: source.expr,
+          from: from.expr,
+          to: to.expr,
+        },
+        node: { blockId: block.id, children: [source.node, from.node, to.node] },
+      };
+    }
+    case "value_random_choice":
+      return leaf({ type: "random_choice", items: text(block, "ITEMS") });
+    case "value_discord_timestamp": {
+      const offset = value(block, "OFFSET");
+      return {
+        expr: {
+          type: "discord_timestamp",
+          offset_seconds: offset.expr,
+          style: oneOf(block, "STYLE", TIMESTAMP_STYLES),
+        },
+        node: { blockId: block.id, children: [offset.node] },
+      };
+    }
+    case "logic_ternary": {
+      const cond = value(block, "CONDITION");
+      const whenTrue = value(block, "WHEN_TRUE");
+      const whenFalse = value(block, "WHEN_FALSE");
+      return {
+        expr: {
+          type: "ternary",
+          condition: cond.expr,
+          when_true: whenTrue.expr,
+          when_false: whenFalse.expr,
+        },
+        node: { blockId: block.id, children: [cond.node, whenTrue.node, whenFalse.node] },
+      };
+    }
+    case "logic_var_exists":
+      return leaf({
+        type: "var_exists",
+        scope: oneOf(block, "SCOPE", SCOPES),
+        name: text(block, "NAME"),
+      });
+    case "logic_is_empty": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_empty", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_concat": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "text_concat", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "value_coalesce": {
+      const val = value(block, "VALUE");
+      const fallback = value(block, "FALLBACK");
+      return {
+        expr: { type: "coalesce", value: val.expr, fallback: fallback.expr },
+        node: { blockId: block.id, children: [val.node, fallback.node] },
+      };
+    }
+    case "value_list_length": {
+      const list = value(block, "LIST");
+      return {
+        expr: { type: "list_length", list: list.expr, separator: text(block, "SEPARATOR") },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_list_get": {
+      const list = value(block, "LIST");
+      const index = value(block, "INDEX");
+      return {
+        expr: {
+          type: "list_get",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          index: index.expr,
+        },
+        node: { blockId: block.id, children: [list.node, index.node] },
+      };
+    }
+    case "logic_list_contains": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: {
+          type: "list_contains",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item: item.expr,
+          case_sensitive: checked(block, "CASE_SENSITIVE"),
+        },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_append": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: {
+          type: "list_append",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item: item.expr,
+          unique: checked(block, "UNIQUE"),
+        },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_remove": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: {
+          type: "list_remove",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item: item.expr,
+          case_sensitive: checked(block, "CASE_SENSITIVE"),
+        },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as a value.", block.id);
   }
@@ -533,6 +959,30 @@ function readComponents(block: Blockly.Block): {
         });
         break;
       }
+      case "component_entity_select_menu": {
+        flushButtons();
+        const kind = oneOf(item, "KIND", ENTITY_SELECT_KINDS);
+        const placeholder = text(item, "PLACEHOLDER");
+        const channelFilterRaw = text(item, "CHANNEL_FILTER");
+        const channel_types =
+          kind === "channel" &&
+          channelFilterRaw !== "any" &&
+          CHANNEL_FILTERS.includes(channelFilterRaw as ChannelFilter)
+            ? [channelFilterRaw as ChannelFilter]
+            : undefined;
+        rows.push({
+          type: "entity_select_menu",
+          id: text(item, "ID").trim(),
+          kind,
+          ...(placeholder.trim() ? { placeholder } : {}),
+          min_values: Math.trunc(num(item, "MIN")),
+          max_values: Math.trunc(num(item, "MAX")),
+          disabled: checked(item, "DISABLED"),
+          ...(channel_types ? { channel_types } : {}),
+        });
+        nodes.push({ blockId: item.id });
+        break;
+      }
       default:
         throw new GenerateError("This block cannot be used as a message component.", item.id);
     }
@@ -542,21 +992,121 @@ function readComponents(block: Blockly.Block): {
   return { components: rows, nodes };
 }
 
-function readRichBody(block: Blockly.Block): {
-  body: { content: string; embeds?: Embed[]; components?: ComponentRow[] };
+function readPoll(block: Blockly.Block): {
+  poll?: PollSpec;
+  pollBlockId?: string;
+  pollAnswerBlockIds?: string[];
+} {
+  const pollBlocks = stack(block, "POLL");
+  if (pollBlocks.length === 0) {
+    return {};
+  }
+  if (pollBlocks.length > 1) {
+    throw new GenerateError("A message can only have one poll.", pollBlocks[1].id);
+  }
+  const pollBlock = pollBlocks[0];
+  if (pollBlock.type !== "message_poll") {
+    throw new GenerateError("Only a poll block can go in the poll slot.", pollBlock.id);
+  }
+  const answerBlocks = stack(pollBlock, "ANSWERS");
+  const answers: PollAnswerSpec[] = answerBlocks.map((ans) => {
+    if (ans.type !== "poll_answer") {
+      throw new GenerateError("Only poll answer blocks can go inside a poll.", ans.id);
+    }
+    const emoji = optionalText(ans, "EMOJI");
+    return {
+      text: text(ans, "TEXT"),
+      ...(emoji !== undefined ? { emoji } : {}),
+    };
+  });
+  return {
+    poll: {
+      question: text(pollBlock, "QUESTION"),
+      answers,
+      duration_hours: Math.trunc(num(pollBlock, "DURATION")),
+      allow_multiselect: checked(pollBlock, "MULTISELECT"),
+    },
+    pollBlockId: pollBlock.id,
+    pollAnswerBlockIds: answerBlocks.map((ans) => ans.id),
+  };
+}
+
+function readAttachments(block: Blockly.Block): {
+  attachments: AttachmentSpec[];
+  attachmentBlockIds: string[];
+} {
+  const blocks = stack(block, "ATTACHMENTS");
+  const attachments = blocks.map((att) => {
+    if (att.type !== "message_attachment") {
+      throw new GenerateError("Only file blocks can go in the files slot.", att.id);
+    }
+    return {
+      filename: text(att, "FILENAME"),
+      content: text(att, "CONTENT"),
+    };
+  });
+  return {
+    attachments,
+    attachmentBlockIds: blocks.map((att) => att.id),
+  };
+}
+
+function readRichBody(
+  block: Blockly.Block,
+  allowPollAndFiles: boolean,
+): {
+  body: {
+    content: string;
+    embeds?: Embed[];
+    components?: ComponentRow[];
+    poll?: PollSpec;
+    attachments?: AttachmentSpec[];
+  };
   embeds?: EmbedNode[];
   components?: ComponentRowNode[];
+  pollBlockId?: string;
+  pollAnswerBlockIds?: string[];
+  attachmentBlockIds?: string[];
 } {
   const embeds = stack(block, "EMBEDS").map(readEmbed);
   const { components, nodes: componentNodes } = readComponents(block);
+  const pollResult = allowPollAndFiles ? readPoll(block) : {};
+  const attachmentResult = allowPollAndFiles
+    ? readAttachments(block)
+    : { attachments: [], attachmentBlockIds: [] };
   return {
     body: {
       content: text(block, "CONTENT"),
       ...(embeds.length > 0 ? { embeds: embeds.map((entry) => entry.embed) } : {}),
       ...(components.length > 0 ? { components } : {}),
+      ...(pollResult.poll !== undefined ? { poll: pollResult.poll } : {}),
+      ...(attachmentResult.attachments.length > 0
+        ? { attachments: attachmentResult.attachments }
+        : {}),
     },
     ...(embeds.length > 0 ? { embeds: embeds.map((entry) => entry.node) } : {}),
     ...(componentNodes.length > 0 ? { components: componentNodes } : {}),
+    ...(pollResult.pollBlockId ? { pollBlockId: pollResult.pollBlockId } : {}),
+    ...(pollResult.pollAnswerBlockIds ? { pollAnswerBlockIds: pollResult.pollAnswerBlockIds } : {}),
+    ...(attachmentResult.attachmentBlockIds.length > 0
+      ? { attachmentBlockIds: attachmentResult.attachmentBlockIds }
+      : {}),
+  };
+}
+
+function readModalInput(block: Blockly.Block): ModalInputSpec {
+  if (block.type !== "modal_text_input") {
+    throw new GenerateError("Only modal input blocks can go inside a modal.", block.id);
+  }
+  const placeholder = optionalText(block, "PLACEHOLDER");
+  const valueText = optionalText(block, "VALUE");
+  return {
+    id: text(block, "ID").trim(),
+    label: text(block, "LABEL"),
+    style: oneOf(block, "STYLE", TEXT_INPUT_STYLES),
+    ...(placeholder !== undefined ? { placeholder } : {}),
+    required: checked(block, "REQUIRED"),
+    ...(valueText !== undefined ? { value: valueText } : {}),
   };
 }
 
@@ -572,14 +1122,21 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     case "reply_rich": {
-      const rich = readRichBody(block);
+      const rich = readRichBody(block, true);
       return {
         statement: {
           type: "reply",
           ...rich.body,
           ephemeral: checked(block, "EPHEMERAL"),
         },
-        node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
+        node: {
+          blockId: block.id,
+          embeds: rich.embeds,
+          components: rich.components,
+          pollBlockId: rich.pollBlockId,
+          pollAnswerBlockIds: rich.pollAnswerBlockIds,
+          attachmentBlockIds: rich.attachmentBlockIds,
+        },
       };
     }
     case "send_message":
@@ -592,18 +1149,27 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     case "send_rich_message": {
-      const rich = readRichBody(block);
+      const rich = readRichBody(block, true);
+      const replyTo = optionalText(block, "REPLY_TO");
       return {
         statement: {
           type: "send_message",
           channel_id: text(block, "CHANNEL_ID").trim(),
           ...rich.body,
+          ...(replyTo !== undefined ? { reply_to_message_id: replyTo } : {}),
         },
-        node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
+        node: {
+          blockId: block.id,
+          embeds: rich.embeds,
+          components: rich.components,
+          pollBlockId: rich.pollBlockId,
+          pollAnswerBlockIds: rich.pollAnswerBlockIds,
+          attachmentBlockIds: rich.attachmentBlockIds,
+        },
       };
     }
     case "update_message": {
-      const rich = readRichBody(block);
+      const rich = readRichBody(block, false);
       return {
         statement: {
           type: "update_message",
@@ -612,6 +1178,172 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
       };
     }
+    case "show_modal": {
+      const inputBlocks = stack(block, "INPUTS");
+      return {
+        statement: {
+          type: "show_modal",
+          id: text(block, "ID").trim(),
+          title: text(block, "TITLE"),
+          inputs: inputBlocks.map(readModalInput),
+        },
+        node: {
+          blockId: block.id,
+          modalInputBlockIds: inputBlocks.map((input) => input.id),
+        },
+      };
+    }
+    case "create_thread_from_message":
+      return {
+        statement: {
+          type: "create_thread_from_message",
+          name: text(block, "NAME"),
+          auto_archive_minutes: Math.trunc(num(block, "ARCHIVE")),
+        },
+        node: { blockId: block.id },
+      };
+    case "create_thread":
+      return {
+        statement: {
+          type: "create_thread",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          name: text(block, "NAME"),
+          private: checked(block, "PRIVATE"),
+          auto_archive_minutes: Math.trunc(num(block, "ARCHIVE")),
+        },
+        node: { blockId: block.id },
+      };
+    case "create_forum_post": {
+      const embeds = stack(block, "EMBEDS").map(readEmbed);
+      return {
+        statement: {
+          type: "create_forum_post",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          title: text(block, "TITLE"),
+          content: text(block, "CONTENT"),
+          ...(embeds.length > 0 ? { embeds: embeds.map((entry) => entry.embed) } : {}),
+        },
+        node: {
+          blockId: block.id,
+          ...(embeds.length > 0 ? { embeds: embeds.map((entry) => entry.node) } : {}),
+        },
+      };
+    }
+    case "join_thread":
+      return {
+        statement: {
+          type: "join_thread",
+          thread_id: text(block, "THREAD_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "create_channel": {
+      const categoryId = optionalText(block, "CATEGORY_ID");
+      const topic = optionalText(block, "TOPIC");
+      const slowmode = Math.trunc(num(block, "SLOWMODE_SECONDS"));
+      return {
+        statement: {
+          type: "create_channel",
+          name: text(block, "NAME"),
+          kind: oneOf(block, "KIND", GUILD_CHANNEL_KINDS),
+          ...(categoryId ? { category_id: categoryId } : {}),
+          ...(topic !== undefined ? { topic } : {}),
+          ...(slowmode > 0 ? { slowmode_seconds: slowmode } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_channel": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_channel",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "set_channel_permission":
+      return {
+        statement: {
+          type: "set_channel_permission",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          target_kind: oneOf(block, "TARGET_KIND", PERMISSION_TARGET_KINDS),
+          target_id: text(block, "TARGET_ID").trim(),
+          preset: oneOf(block, "PRESET", CHANNEL_PERMISSION_PRESETS),
+        },
+        node: { blockId: block.id },
+      };
+    case "update_thread": {
+      const name = optionalText(block, "NAME");
+      const archived = optionalBool(block, "ARCHIVED");
+      const locked = optionalBool(block, "LOCKED");
+      return {
+        statement: {
+          type: "update_thread",
+          thread_id: text(block, "THREAD_ID").trim(),
+          ...(name !== undefined ? { name } : {}),
+          ...(archived !== undefined ? { archived } : {}),
+          ...(locked !== undefined ? { locked } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "add_thread_member":
+      return {
+        statement: {
+          type: "add_thread_member",
+          thread_id: text(block, "THREAD_ID").trim(),
+          member_id: text(block, "MEMBER_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "remove_thread_member":
+      return {
+        statement: {
+          type: "remove_thread_member",
+          thread_id: text(block, "THREAD_ID").trim(),
+          member_id: text(block, "MEMBER_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "pin_message":
+      return {
+        statement: {
+          type: "pin_message",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "unpin_message":
+      return {
+        statement: {
+          type: "unpin_message",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "publish_message":
+      return {
+        statement: {
+          type: "publish_message",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "bulk_delete_messages":
+      return {
+        statement: {
+          type: "bulk_delete_messages",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          count: Math.trunc(num(block, "COUNT")),
+        },
+        node: { blockId: block.id },
+      };
     case "react":
       return {
         statement: { type: "react", emoji: text(block, "EMOJI").trim() },
@@ -627,6 +1359,45 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "remove_role", role_id: text(block, "ROLE_ID").trim() },
         node: { blockId: block.id },
       };
+    case "set_member_role": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "set_member_role",
+          action: oneOf(block, "ACTION", ROLE_CHANGE_ACTIONS),
+          member_id: text(block, "MEMBER_ID").trim(),
+          role_id: text(block, "ROLE_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_role": {
+      const color = optionalText(block, "COLOR");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_role",
+          name: text(block, "NAME"),
+          ...(color !== undefined ? { color } : {}),
+          hoist: checked(block, "HOIST"),
+          mentionable: checked(block, "MENTIONABLE"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_role": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_role",
+          role_id: text(block, "ROLE_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "timeout_member":
       return {
         statement: {
@@ -655,8 +1426,264 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
         node: { blockId: block.id },
       };
+    case "unban_user": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "unban",
+          user_id: text(block, "USER_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "remove_timeout": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "remove_timeout",
+          member_id: text(block, "MEMBER_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "set_nickname": {
+      const nickname = optionalText(block, "NICKNAME");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "set_nickname",
+          member_id: text(block, "MEMBER_ID").trim(),
+          ...(nickname !== undefined ? { nickname } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "moderate_voice": {
+      const channelId = optionalText(block, "CHANNEL_ID");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "moderate_voice",
+          member_id: text(block, "MEMBER_ID").trim(),
+          action: oneOf(block, "ACTION", VOICE_MOD_ACTIONS),
+          ...(channelId ? { channel_id: channelId } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_automod_rule": {
+      const customMessage = optionalText(block, "CUSTOM_MESSAGE");
+      const alertChannelId = optionalText(block, "ALERT_CHANNEL_ID");
+      return {
+        statement: {
+          type: "create_automod_rule",
+          name: text(block, "NAME"),
+          keywords: text(block, "KEYWORDS"),
+          ...(customMessage !== undefined ? { custom_message: customMessage } : {}),
+          ...(alertChannelId ? { alert_channel_id: alertChannelId } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_triggering_message":
       return { statement: { type: "delete_message" }, node: { blockId: block.id } };
+    case "edit_message": {
+      const rich = readRichBody(block, false);
+      return {
+        statement: {
+          type: "edit_message",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          ...rich.body,
+        },
+        node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
+      };
+    }
+    case "delete_message_by_id": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_message_by_id",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "clear_reactions": {
+      const emoji = optionalText(block, "EMOJI");
+      return {
+        statement: {
+          type: "clear_reactions",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          ...(emoji ? { emoji } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "end_poll":
+      return {
+        statement: {
+          type: "end_poll",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "create_invite": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_invite",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          max_age_seconds: Math.trunc(num(block, "MAX_AGE_SECONDS")),
+          max_uses: Math.trunc(num(block, "MAX_USES")),
+          temporary: checked(block, "TEMPORARY"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_invite": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_invite",
+          code: text(block, "CODE").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_scheduled_event": {
+      const description = optionalText(block, "DESCRIPTION");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_scheduled_event",
+          name: text(block, "NAME"),
+          ...(description !== undefined ? { description } : {}),
+          starts_in_minutes: Math.trunc(num(block, "STARTS_IN_MINUTES")),
+          duration_minutes: Math.trunc(num(block, "DURATION_MINUTES")),
+          location: text(block, "LOCATION"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_scheduled_event": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_scheduled_event",
+          event_id: text(block, "EVENT_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_webhook": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_webhook",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          name: text(block, "NAME"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "execute_webhook": {
+      const thread_id = optionalText(block, "THREAD_ID");
+      const username = optionalText(block, "USERNAME");
+      const avatar_url = optionalText(block, "AVATAR_URL");
+      const embeds = stack(block, "EMBEDS").map(readEmbed);
+      return {
+        statement: {
+          type: "execute_webhook",
+          webhook_id: text(block, "WEBHOOK_ID").trim(),
+          ...(thread_id !== undefined ? { thread_id } : {}),
+          ...(username !== undefined ? { username } : {}),
+          ...(avatar_url !== undefined ? { avatar_url } : {}),
+          content: text(block, "CONTENT"),
+          embeds: embeds.map((entry) => entry.embed),
+        },
+        node: {
+          blockId: block.id,
+          ...(embeds.length > 0 ? { embeds: embeds.map((entry) => entry.node) } : {}),
+        },
+      };
+    }
+    case "delete_webhook": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_webhook",
+          webhook_id: text(block, "WEBHOOK_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_stage_instance":
+    case "update_stage_instance": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: block.type,
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          topic: text(block, "TOPIC"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_stage_instance": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_stage_instance",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_channel": {
+      const name = optionalText(block, "NAME");
+      const topic = optionalText(block, "TOPIC");
+      const slowmode_seconds =
+        block.getFieldValue("SLOWMODE_MODE") === "set"
+          ? Math.trunc(num(block, "SLOWMODE_SECONDS"))
+          : undefined;
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_channel",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          ...(name !== undefined ? { name } : {}),
+          ...(topic !== undefined ? { topic } : {}),
+          ...(slowmode_seconds !== undefined ? { slowmode_seconds } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "trigger_typing":
+      return {
+        statement: {
+          type: "trigger_typing",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "direct_message_member":
       return {
         statement: {
@@ -682,6 +1709,57 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           expr: cond.node,
           then: thenBranch.map((entry) => entry.node),
           else: elseBranch.map((entry) => entry.node),
+        },
+      };
+    }
+    case "logic_if_only": {
+      const cond = value(block, "CONDITION");
+      const thenBranch = stack(block, "THEN").map(readStatement);
+      return {
+        statement: {
+          type: "if",
+          condition: cond.expr,
+          then: thenBranch.map((entry) => entry.statement),
+          else: [],
+        },
+        node: {
+          blockId: block.id,
+          expr: cond.node,
+          then: thenBranch.map((entry) => entry.node),
+          else: [],
+        },
+      };
+    }
+    case "logic_if_elseif": {
+      const cond1 = value(block, "COND1");
+      const then1 = stack(block, "THEN1").map(readStatement);
+      const cond2 = value(block, "COND2");
+      const then2 = stack(block, "THEN2").map(readStatement);
+      const elseBranch = stack(block, "ELSE").map(readStatement);
+      const nestedElseIf: Statement = {
+        type: "if",
+        condition: cond2.expr,
+        then: then2.map((entry) => entry.statement),
+        else: elseBranch.map((entry) => entry.statement),
+      };
+      const nestedNode: StatementNode = {
+        blockId: block.id,
+        expr: cond2.node,
+        then: then2.map((entry) => entry.node),
+        else: elseBranch.map((entry) => entry.node),
+      };
+      return {
+        statement: {
+          type: "if",
+          condition: cond1.expr,
+          then: then1.map((entry) => entry.statement),
+          else: [nestedElseIf],
+        },
+        node: {
+          blockId: block.id,
+          expr: cond1.node,
+          then: then1.map((entry) => entry.node),
+          else: [nestedNode],
         },
       };
     }
@@ -714,8 +1792,85 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "wait", seconds: Math.trunc(num(block, "SECONDS")) },
         node: { blockId: block.id },
       };
+    case "subflow_call":
+      return {
+        statement: { type: "call_subflow", name: text(block, "NAME").trim() },
+        node: { blockId: block.id },
+      };
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
+    case "flow_repeat": {
+      const count = value(block, "COUNT");
+      const indexVar = optionalText(block, "INDEX_VAR");
+      const body = stack(block, "DO").map(readStatement);
+      return {
+        statement: {
+          type: "repeat",
+          count: count.expr,
+          ...(indexVar !== undefined ? { index_var: indexVar } : {}),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: count.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
+    case "flow_for_each": {
+      const list = value(block, "LIST");
+      const body = stack(block, "DO").map(readStatement);
+      return {
+        statement: {
+          type: "for_each",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item_var: text(block, "ITEM_VAR").trim(),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: list.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
+    case "flow_break":
+      return { statement: { type: "break" }, node: { blockId: block.id } };
+    case "flow_continue":
+      return { statement: { type: "continue" }, node: { blockId: block.id } };
+    case "flow_cooldown": {
+      const seconds = value(block, "SECONDS");
+      const onCooldown = stack(block, "ON_COOLDOWN").map(readStatement);
+      return {
+        statement: {
+          type: "cooldown",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          key: text(block, "NAME").trim(),
+          seconds: seconds.expr,
+          on_cooldown: onCooldown.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: seconds.node,
+          then: onCooldown.map((entry) => entry.node),
+        },
+      };
+    }
+    case "flow_http_request": {
+      const headers = text(block, "HEADERS");
+      const body = text(block, "BODY");
+      return {
+        statement: {
+          type: "http_request",
+          method: oneOf(block, "METHOD", HTTP_METHODS),
+          url: text(block, "URL").trim(),
+          ...(headers.trim() ? { headers } : {}),
+          ...(body.trim() ? { body } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as an action.", block.id);
   }
@@ -733,8 +1888,23 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
 } {
   const handlers: Handler[] = [];
   const handlerNodes: HandlerNode[] = [];
+  const subflows: Subflow[] = [];
+  const subflowNodes: SubflowNode[] = [];
+
   for (const block of workspace.getTopBlocks(true)) {
     if (!block.isEnabled()) {
+      continue;
+    }
+    if (block.type === "subflow_def") {
+      const actions = stack(block, "ACTIONS").map(readStatement);
+      subflows.push({
+        name: text(block, "NAME").trim(),
+        actions: actions.map((entry) => entry.statement),
+      });
+      subflowNodes.push({
+        defBlockId: block.id,
+        actions: actions.map((entry) => entry.node),
+      });
       continue;
     }
     const parsedTrigger = readTriggerWithMap(block);
@@ -752,7 +1922,16 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
       actions: actions.map((entry) => entry.node),
     });
   }
-  return { program: { handlers }, map: { handlers: handlerNodes } };
+  return {
+    program: {
+      handlers,
+      ...(subflows.length > 0 ? { subflows } : {}),
+    },
+    map: {
+      handlers: handlerNodes,
+      ...(subflowNodes.length > 0 ? { subflows: subflowNodes } : {}),
+    },
+  };
 }
 
 /**
@@ -768,16 +1947,28 @@ export function generateProgram(workspace: Blockly.Workspace): Program {
 
 /** Resolve a server `ErrorLocation` to the most specific Blockly block ID. */
 export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): string | null {
-  const handler = map.handlers[location.handler];
-  if (!handler) {
-    return null;
-  }
-  let best = handler.triggerBlockId;
-  if (location.option !== undefined) {
-    return handler.optionBlockIds[location.option] ?? best;
+  let best: string;
+  let list: StatementNode[];
+
+  if (location.subflow !== undefined) {
+    const subflow = map.subflows?.[location.subflow];
+    if (!subflow) {
+      return null;
+    }
+    best = subflow.defBlockId;
+    list = subflow.actions;
+  } else {
+    const handler = map.handlers[location.handler];
+    if (!handler) {
+      return null;
+    }
+    best = handler.triggerBlockId;
+    if (location.option !== undefined) {
+      return handler.optionBlockIds[location.option] ?? best;
+    }
+    list = handler.actions;
   }
 
-  let list = handler.actions;
   let currentStmt: StatementNode | undefined;
   for (const stepRef of location.steps ?? []) {
     const stmt = list[stepRef.index];
@@ -859,7 +2050,12 @@ export function findMissingIntents(
     if (!block.isEnabled()) {
       continue;
     }
-    if ((block.type === "member_join" || block.type === "member_leave") && !intents.members) {
+    if (
+      (block.type === "member_join" ||
+        block.type === "member_leave" ||
+        block.type === "member_update") &&
+      !intents.members
+    ) {
       missing.push({
         intent: "members",
         label: "Server Members Intent",
@@ -867,7 +2063,10 @@ export function findMissingIntents(
         message:
           "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
       });
-    } else if (block.type === "message_contains" && !intents.message_content) {
+    } else if (
+      (block.type === "message_contains" || block.type === "message_edit") &&
+      !intents.message_content
+    ) {
       missing.push({
         intent: "message_content",
         label: "Message Content Intent",

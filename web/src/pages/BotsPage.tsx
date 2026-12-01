@@ -5,10 +5,12 @@ import { api, avatarUrl } from "../api.ts";
 import { AddBotDialog } from "../components/AddBotDialog.tsx";
 import { Button, Card, PageHeader, StatusIndicator, Switch } from "../components/ui.tsx";
 import { buttonClass } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import type { Bot } from "../types.ts";
 import { usePolling } from "../usePolling.ts";
 
 export function BotsPage() {
+  const { copy } = useI18n();
   const [bots, setBots] = useState<Bot[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +38,13 @@ export function BotsPage() {
   return (
     <>
       <PageHeader
-        title="Your bots"
-        description="Manage your Discord bots and their status."
+        title={copy.botsPage.title}
+        description={copy.botsPage.description}
         action={
           bots && bots.length > 0 ? (
             <Button onClick={() => setAdding(true)}>
               <Plus />
-              New bot
+              {copy.botsPage.newBot}
             </Button>
           ) : undefined
         }
@@ -63,13 +65,11 @@ export function BotsPage() {
           <span className="flex size-12 items-center justify-center rounded-full bg-muted">
             <BotIcon className="size-6" />
           </span>
-          <h3 className="mt-4 text-lg font-semibold">No bot yet</h3>
-          <p className="mt-1 mb-6 text-muted-foreground">
-            Connect a Discord bot to start building it with blocks.
-          </p>
+          <h3 className="mt-4 text-lg font-semibold">{copy.botsPage.noBotTitle}</h3>
+          <p className="mt-1 mb-6 text-muted-foreground">{copy.botsPage.noBotDescription}</p>
           <Button onClick={() => setAdding(true)}>
             <Plus />
-            Connect your first bot
+            {copy.botsPage.connectFirst}
           </Button>
         </Card>
       ) : (
@@ -86,6 +86,7 @@ export function BotsPage() {
 }
 
 function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => void }) {
+  const { copy } = useI18n();
   return (
     <Card className="overflow-hidden transition-shadow hover:shadow-lg">
       <div className="flex items-start justify-between p-6 pb-3">
@@ -110,16 +111,16 @@ function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => 
       </div>
       <div className="space-y-4 px-6 pb-6">
         <p className="truncate text-sm text-muted-foreground">
-          Discord bot • ID: {bot.application_id}
+          {copy.botsPage.discordBotPrefix} {bot.application_id}
         </p>
         <div className="flex items-center justify-between border-t pt-4">
           <label className="flex items-center gap-2 text-sm font-medium">
-            Status
+            {copy.botsPage.statusLabel}
             <Switch checked={bot.enabled} onChange={onToggle} label={`Run ${bot.name}`} />
           </label>
           <Link to={`/bots/${bot.id}/blocks`} className={buttonClass("outline", "sm")}>
             <Pencil />
-            Edit blocks
+            {copy.botsPage.editBlocks}
           </Link>
         </div>
       </div>

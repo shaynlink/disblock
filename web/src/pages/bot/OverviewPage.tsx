@@ -1,21 +1,13 @@
 import type { ReactNode } from "react";
-import { ArrowRight, Blocks, LayoutTemplate, Loader2 } from "lucide-react";
+import { ArrowRight, Blocks, LayoutTemplate, Loader2, Play } from "lucide-react";
 import { Link } from "react-router";
+import { categorizeTrigger, formatTriggerLabel } from "../../blocks/programDiff.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
 import { useExecutions } from "../../useExecutions.ts";
 import { Badge, Card, CardContent, CardHeader } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
-import type { BotStatus, Trigger } from "../../types.ts";
+import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-
-const STATUS_TEXT: Record<BotStatus, string> = {
-  online: "Connected to Discord",
-  starting: "Connecting to Discord…",
-  stopped: "Stopped, it does not answer",
-  error: "Stopped because of an error",
-};
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -26,120 +18,147 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function count(triggers: Trigger[], type: Trigger["type"]): number {
-  return triggers.filter((trigger) => trigger.type === type).length;
-}
-
 export function OverviewPage() {
+  const { locale, copy } = useI18n();
   const { bot, detail } = useBot();
+  const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
+    dateStyle: "medium",
+  });
   const { entries } = useExecutions(bot.id);
-  const triggers = detail.program.handlers.map((handler) => handler.trigger);
+  const handlers = detail.program.handlers;
+  const subflows = detail.program.subflows ?? [];
+
+  const counts = {
+    commands: 0,
+    interactions: 0,
+    messages: 0,
+    members: 0,
+    server: 0,
+    schedules: 0,
+  };
+  for (const handler of handlers) {
+    counts[categorizeTrigger(handler.trigger)] += 1;
+  }
+
+  const recentFailures = entries?.filter((entry) => !entry.success).length ?? 0;
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Card>
-        <CardHeader title="Information" />
+        <CardHeader title={copy.overview.information} />
         <CardContent className="space-y-4">
-          <Field label="Application ID">
+          <Field label={copy.overview.applicationId}>
             <code>{bot.application_id}</code>
           </Field>
-          <Field label="Connected on">{dateFormat.format(new Date(bot.created_at))}</Field>
-          <Field label="Hosting">{STATUS_TEXT[bot.status]}</Field>
+          <Field label={copy.overview.connectedOn}>
+            {dateFormat.format(new Date(bot.created_at))}
+          </Field>
+          <Field label={copy.overview.hosting}>{copy.overview.statusText[bot.status]}</Field>
+          <Field label={copy.overview.workspaceFootprint}>
+            {handlers.length}{" "}
+            {handlers.length === 1 ? copy.overview.triggerSingular : copy.overview.triggerPlural} ·{" "}
+            {subflows.length}{" "}
+            {subflows.length === 1 ? copy.overview.subflowSingular : copy.overview.subflowPlural}
+          </Field>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader
-          title="Program"
-          description="What your bot reacts to."
+          title={copy.overview.programTitle}
+          description={copy.overview.programDescription}
           action={
             <div className="flex flex-wrap gap-2">
+              {handlers.length > 0 && (
+                <Link to="blocks?simulate=0" className={buttonClass("outline", "sm")}>
+                  <Play />
+                  {copy.overview.simulate}
+                </Link>
+              )}
               <Link to="blocks?templates=1" className={buttonClass("outline", "sm")}>
                 <LayoutTemplate />
-                Templates
+                {copy.overview.templates}
               </Link>
               <Link to="blocks" className={buttonClass("default", "sm")}>
                 <Blocks />
-                Open the editor
+                {copy.overview.openEditor}
               </Link>
             </div>
           }
         />
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label="Slash commands">
-            <span className="text-2xl font-bold">{count(triggers, "slash_command")}</span>
+          <Field label={copy.overview.commandsMenus}>
+            <span className="text-2xl font-bold">{counts.commands}</span>
           </Field>
-          <Field label="Member events">
-            <span className="text-2xl font-bold">
-              {count(triggers, "member_join") + count(triggers, "member_leave")}
-            </span>
+          <Field label={copy.overview.buttonsMenusModals}>
+            <span className="text-2xl font-bold">{counts.interactions}</span>
           </Field>
-          <Field label="Message triggers">
-            <span className="text-2xl font-bold">{count(triggers, "message_contains")}</span>
+          <Field label={copy.overview.messagesReactions}>
+            <span className="text-2xl font-bold">{counts.messages}</span>
           </Field>
-          <Field label="Reactions">
-            <span className="text-2xl font-bold">
-              {count(triggers, "reaction_add") + count(triggers, "reaction_remove")}
-            </span>
+          <Field label={copy.overview.membersVoice}>
+            <span className="text-2xl font-bold">{counts.members}</span>
           </Field>
-          <Field label="Click triggers">
-            <span className="text-2xl font-bold">
-              {count(triggers, "button_click") + count(triggers, "select_menu")}
-            </span>
+          <Field label={copy.overview.serverModEvents}>
+            <span className="text-2xl font-bold">{counts.server}</span>
           </Field>
-          <Field label="Scheduled tasks">
-            <span className="text-2xl font-bold">{count(triggers, "schedule")}</span>
+          <Field label={copy.overview.schedulesSubflows}>
+            <span className="text-2xl font-bold">{counts.schedules}</span>
+            {subflows.length > 0 && (
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                + {subflows.length} sf
+              </span>
+            )}
           </Field>
-          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-3">
-            {triggers
-              .filter((trigger) => trigger.type === "slash_command")
-              .map((trigger) => (
-                <Badge
-                  key={`slash:${trigger.name}`}
-                  className="bg-secondary text-secondary-foreground"
+          {(handlers.length > 0 || subflows.length > 0) && (
+            <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-3">
+              {handlers.map((handler, index) => (
+                <Link
+                  key={`handler:${index}:${handler.trigger.type}`}
+                  to={`blocks?simulate=${index}`}
+                  title="Open in Block Editor simulator"
+                  className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-primary/15 hover:text-foreground"
                 >
-                  /{trigger.name}
+                  {formatTriggerLabel(handler.trigger)}
+                </Link>
+              ))}
+              {subflows.map((subflow) => (
+                <Badge
+                  key={`subflow:${subflow.name}`}
+                  className="border border-border bg-background text-muted-foreground"
+                >
+                  subflow: {subflow.name}
                 </Badge>
               ))}
-            {triggers
-              .filter(
-                (trigger): trigger is Extract<Trigger, { type: "button_click" | "select_menu" }> =>
-                  trigger.type === "button_click" || trigger.type === "select_menu",
-              )
-              .map((trigger) => (
-                <Badge
-                  key={`${trigger.type}:${trigger.id}`}
-                  className="bg-secondary text-secondary-foreground"
-                >
-                  {trigger.type === "button_click" ? "button" : "menu"}: {trigger.id}
-                </Badge>
-              ))}
-            {triggers
-              .filter(
-                (trigger): trigger is Extract<Trigger, { type: "schedule" }> =>
-                  trigger.type === "schedule",
-              )
-              .map((trigger, index) => (
-                <Badge
-                  key={`schedule:${index}:${trigger.interval}:${trigger.unit}`}
-                  className="bg-secondary text-secondary-foreground"
-                >
-                  every {trigger.interval} {trigger.unit}
-                </Badge>
-              ))}
-          </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       <Card className="md:col-span-2">
         <CardHeader
-          title="Recent activity"
-          description="The last 5 runs of your triggers."
+          title={copy.overview.recentActivity}
+          description={copy.overview.recentDescription}
           action={
-            <Link to="activity" className={buttonClass("outline", "sm")}>
-              View all
-              <ArrowRight />
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              {entries && entries.length > 0 && (
+                <Badge
+                  className={
+                    recentFailures > 0
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-emerald-500/15 text-emerald-700"
+                  }
+                >
+                  {recentFailures > 0
+                    ? `${recentFailures} error${recentFailures === 1 ? "" : "s"} in last ${entries.length}`
+                    : `${entries.length} healthy runs`}
+                </Badge>
+              )}
+              <Link to="activity" className={buttonClass("outline", "sm")}>
+                {copy.overview.viewAll}
+                <ArrowRight />
+              </Link>
+            </div>
           }
         />
         <CardContent>

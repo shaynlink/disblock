@@ -4,14 +4,26 @@ use std::collections::{BTreeMap, HashMap};
 use thiserror::Error;
 
 use crate::compile::{
-    Calc, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler, CompiledMessage,
-    CompiledProgram, MAX_BUTTON_LABEL_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
-    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN,
-    MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
-    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_WAIT_SECONDS, Step,
+    Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
+    CompiledMessage, CompiledModalInput, CompiledPoll, CompiledProgram, MAX_ATTACHMENT_CONTENT_LEN,
+    MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
+    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS, MAX_EMBED_AUTHOR_NAME_LEN,
+    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
+    MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN,
+    MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_REQUESTS_PER_RUN,
+    MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN,
+    MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
+    MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
+    MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
-use crate::model::{ButtonStyle, CompareOp, MathOp, ScheduleUnit, Scope};
-use crate::template::{Context, MAX_MESSAGE_LEN, render_max};
+use crate::model::{
+    ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
+    ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, PermissionTargetKind,
+    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
+};
+use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use crate::value::Value;
 
 /// Effects one run may perform, so a handler cannot flood a server.
@@ -43,11 +55,30 @@ pub enum EventKind<'a> {
     SlashCommand {
         name: &'a str,
     },
+    SlashSubcommand {
+        command: &'a str,
+        group: Option<&'a str>,
+        subcommand: &'a str,
+    },
+    UserCommand {
+        name: &'a str,
+    },
+    MessageCommand {
+        name: &'a str,
+    },
+    ModalSubmit {
+        id: &'a str,
+    },
     MemberJoin,
     MemberLeave,
+    MemberUpdate,
+    MemberBan,
+    MemberUnban,
     Message {
         content: &'a str,
     },
+    MessageEdit,
+    MessageDelete,
     ReactionAdd {
         emoji: EventEmoji<'a>,
         message_id: u64,
@@ -56,6 +87,30 @@ pub enum EventKind<'a> {
         emoji: EventEmoji<'a>,
         message_id: u64,
     },
+    ThreadCreate,
+    ChannelCreate,
+    ChannelDelete,
+    RoleCreate,
+    RoleDelete,
+    InviteCreate,
+    InviteDelete,
+    GuildScheduledEvent {
+        kind: ScheduledEventKind,
+    },
+    AuditLogEntryCreate,
+    StageInstanceEvent {
+        kind: StageEventKind,
+    },
+    WebhooksUpdate,
+    GuildExpressionsUpdate {
+        kind: ExpressionEventKind,
+    },
+    AutoModExecution {
+        rule_id: u64,
+    },
+    PollVoteAdd,
+    PollVoteRemove,
+    VoiceStateUpdate,
     ButtonClick {
         id: &'a str,
     },
@@ -93,6 +148,8 @@ pub struct MessagePayload {
     pub content: Option<String>,
     pub embeds: Vec<RenderedEmbed>,
     pub components: Vec<RenderedComponentRow>,
+    pub poll: Option<RenderedPoll>,
+    pub attachments: Vec<RenderedAttachment>,
 }
 
 impl MessagePayload {
@@ -102,8 +159,42 @@ impl MessagePayload {
             content: Some(content.into()),
             embeds: Vec::new(),
             components: Vec::new(),
+            poll: None,
+            attachments: Vec::new(),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedPoll {
+    pub question: String,
+    pub answers: Vec<RenderedPollAnswer>,
+    pub duration_hours: u32,
+    pub allow_multiselect: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedPollAnswer {
+    pub text: String,
+    pub emoji: Option<EmojiRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedAttachment {
+    pub filename: String,
+    pub content: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedModalInput {
+    pub id: String,
+    pub label: String,
+    pub style: TextInputStyle,
+    pub placeholder: Option<String>,
+    pub required: bool,
+    pub min_length: Option<u16>,
+    pub max_length: Option<u16>,
+    pub value: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -151,6 +242,15 @@ pub enum RenderedComponentRow {
         disabled: bool,
         options: Vec<RenderedSelectOption>,
     },
+    EntitySelectMenu {
+        id: String,
+        kind: EntitySelectKind,
+        placeholder: Option<String>,
+        min_values: u8,
+        max_values: u8,
+        disabled: bool,
+        channel_types: Vec<ChannelFilter>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,6 +279,41 @@ pub struct RenderedSelectOption {
     pub default: bool,
 }
 
+/// Target channel ID resolved statically or referencing `{created.channel.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelTarget {
+    Id(u64),
+    LastCreated,
+}
+
+/// Target role ID resolved statically or referencing `{created.role.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoleTarget {
+    Id(u64),
+    LastCreated,
+}
+
+/// Target invite code resolved statically or referencing `{created.invite.code}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InviteTarget {
+    Code(String),
+    LastCreated,
+}
+
+/// Target scheduled event ID resolved statically or referencing `{created.event.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScheduledEventTarget {
+    Id(u64),
+    LastCreated,
+}
+
+/// Target webhook ID resolved statically or referencing `{created.webhook.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebhookTarget {
+    Id(u64),
+    LastCreated,
+}
+
 /// A side effect for the runtime to perform, with templates already rendered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
@@ -187,11 +322,83 @@ pub enum Effect {
         ephemeral: bool,
     },
     SendMessage {
-        channel_id: u64,
+        channel_id: ChannelTarget,
         message: MessagePayload,
+        reply_to_message_id: Option<u64>,
     },
     UpdateMessage {
         message: MessagePayload,
+    },
+    ShowModal {
+        id: String,
+        title: String,
+        inputs: Vec<RenderedModalInput>,
+    },
+    CreateThreadFromMessage {
+        name: String,
+        auto_archive_minutes: Option<u16>,
+    },
+    CreateThread {
+        channel_id: ChannelTarget,
+        name: String,
+        private: bool,
+        auto_archive_minutes: Option<u16>,
+    },
+    CreateChannel {
+        name: String,
+        kind: GuildChannelKind,
+        category_id: Option<ChannelTarget>,
+        topic: Option<String>,
+        slowmode_seconds: Option<u16>,
+    },
+    DeleteChannel {
+        channel_id: ChannelTarget,
+        reason: Option<String>,
+    },
+    SetChannelPermission {
+        channel_id: ChannelTarget,
+        target_kind: PermissionTargetKind,
+        target_id: u64,
+        preset: ChannelPermissionPreset,
+    },
+    UpdateThread {
+        thread_id: ChannelTarget,
+        name: Option<String>,
+        archived: Option<bool>,
+        locked: Option<bool>,
+    },
+    CreateForumPost {
+        channel_id: ChannelTarget,
+        title: String,
+        content: Option<String>,
+        embeds: Vec<RenderedEmbed>,
+    },
+    JoinThread {
+        thread_id: ChannelTarget,
+    },
+    AddThreadMember {
+        thread_id: ChannelTarget,
+        member_id: u64,
+    },
+    RemoveThreadMember {
+        thread_id: ChannelTarget,
+        member_id: u64,
+    },
+    PinMessage {
+        channel_id: ChannelTarget,
+        message_id: u64,
+    },
+    UnpinMessage {
+        channel_id: ChannelTarget,
+        message_id: u64,
+    },
+    PublishMessage {
+        channel_id: ChannelTarget,
+        message_id: u64,
+    },
+    BulkDeleteMessages {
+        channel_id: ChannelTarget,
+        count: u8,
     },
     AddRole {
         role_id: u64,
@@ -212,7 +419,132 @@ pub enum Effect {
         member_id: u64,
         reason: Option<String>,
     },
+    Unban {
+        user_id: u64,
+        reason: Option<String>,
+    },
+    RemoveTimeout {
+        member_id: u64,
+        reason: Option<String>,
+    },
+    SetNickname {
+        member_id: u64,
+        nickname: Option<String>,
+        reason: Option<String>,
+    },
+    ModerateVoice {
+        member_id: u64,
+        action: VoiceModAction,
+        channel_id: Option<ChannelTarget>,
+        reason: Option<String>,
+    },
+    SetMemberRole {
+        action: RoleChangeAction,
+        member_id: u64,
+        role_id: RoleTarget,
+        reason: Option<String>,
+    },
+    CreateRole {
+        name: String,
+        color: Option<u32>,
+        hoist: bool,
+        mentionable: bool,
+        reason: Option<String>,
+    },
+    DeleteRole {
+        role_id: RoleTarget,
+        reason: Option<String>,
+    },
+    CreateAutoModRule {
+        name: String,
+        keywords: Vec<String>,
+        custom_message: Option<String>,
+        alert_channel_id: Option<ChannelTarget>,
+        reason: Option<String>,
+    },
     DeleteMessage,
+    DeleteMessageById {
+        channel_id: ChannelTarget,
+        message_id: u64,
+        reason: Option<String>,
+    },
+    EditMessage {
+        channel_id: ChannelTarget,
+        message_id: u64,
+        message: MessagePayload,
+    },
+    ClearReactions {
+        channel_id: ChannelTarget,
+        message_id: u64,
+        emoji: Option<EmojiRef>,
+    },
+    EndPoll {
+        channel_id: ChannelTarget,
+        message_id: u64,
+    },
+    CreateInvite {
+        channel_id: ChannelTarget,
+        max_age_seconds: u32,
+        max_uses: u16,
+        temporary: bool,
+        reason: Option<String>,
+    },
+    DeleteInvite {
+        code: InviteTarget,
+        reason: Option<String>,
+    },
+    CreateScheduledEvent {
+        name: String,
+        description: Option<String>,
+        starts_in_minutes: u32,
+        duration_minutes: u32,
+        location: String,
+        reason: Option<String>,
+    },
+    DeleteScheduledEvent {
+        event_id: ScheduledEventTarget,
+        reason: Option<String>,
+    },
+    CreateWebhook {
+        channel_id: ChannelTarget,
+        name: String,
+        reason: Option<String>,
+    },
+    ExecuteWebhook {
+        webhook_id: WebhookTarget,
+        thread_id: Option<ChannelTarget>,
+        username: Option<String>,
+        avatar_url: Option<String>,
+        message: MessagePayload,
+    },
+    DeleteWebhook {
+        webhook_id: WebhookTarget,
+        reason: Option<String>,
+    },
+    CreateStageInstance {
+        channel_id: ChannelTarget,
+        topic: String,
+        reason: Option<String>,
+    },
+    UpdateStageInstance {
+        channel_id: ChannelTarget,
+        topic: String,
+        reason: Option<String>,
+    },
+    DeleteStageInstance {
+        channel_id: ChannelTarget,
+        reason: Option<String>,
+    },
+    UpdateChannel {
+        channel_id: ChannelTarget,
+        name: Option<String>,
+        topic: Option<String>,
+        slowmode_seconds: Option<u16>,
+        reason: Option<String>,
+    },
+    TriggerTyping {
+        channel_id: ChannelTarget,
+    },
     DirectMessage {
         member_id: u64,
         content: String,
@@ -222,6 +554,12 @@ pub enum Effect {
     },
     Wait {
         seconds: u32,
+    },
+    HttpRequest {
+        method: HttpMethod,
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Option<String>,
     },
 }
 
@@ -257,6 +595,16 @@ pub enum RunError {
     EmptyField(&'static str),
     #[error("the member ID is invalid after replacing placeholders")]
     InvalidMemberId,
+    #[error("the Discord ID is invalid after replacing placeholders")]
+    InvalidTargetId,
+    #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
+    InvalidRepeatCount(i64),
+    #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
+    InvalidCooldown(i64),
+    #[error("at most {MAX_HTTP_REQUESTS_PER_RUN} HTTP requests can run in a single trigger")]
+    TooManyHttpRequests,
+    #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
+    InvalidHttpUrl,
 }
 
 /// One handler matched by an event: what to do, in order.
@@ -282,8 +630,35 @@ impl CompiledProgram {
     ) -> Vec<Execution> {
         let matched: Vec<usize> = match event.kind {
             EventKind::SlashCommand { name } => self.slash.get(name).copied().into_iter().collect(),
+            EventKind::SlashSubcommand {
+                command,
+                group,
+                subcommand,
+            } => self
+                .subcommands
+                .get(&(
+                    command.to_owned(),
+                    group.map(str::to_owned),
+                    subcommand.to_owned(),
+                ))
+                .copied()
+                .into_iter()
+                .collect(),
+            EventKind::UserCommand { name } => {
+                self.user_commands.get(name).copied().into_iter().collect()
+            }
+            EventKind::MessageCommand { name } => self
+                .message_commands
+                .get(name)
+                .copied()
+                .into_iter()
+                .collect(),
+            EventKind::ModalSubmit { id } => self.modals.get(id).copied().into_iter().collect(),
             EventKind::MemberJoin => self.member_join.clone(),
             EventKind::MemberLeave => self.member_leave.clone(),
+            EventKind::MemberUpdate => self.member_update.clone(),
+            EventKind::MemberBan => self.member_ban.clone(),
+            EventKind::MemberUnban => self.member_unban.clone(),
             EventKind::Message { content } => {
                 let lowered = content.to_lowercase();
                 self.messages
@@ -299,12 +674,45 @@ impl CompiledProgram {
                     .map(|matcher| matcher.handler)
                     .collect()
             }
+            EventKind::MessageEdit => self.message_edit.clone(),
+            EventKind::MessageDelete => self.message_delete.clone(),
             EventKind::ReactionAdd { emoji, message_id } => {
                 matching_reactions(&self.reaction_add, emoji, message_id)
             }
             EventKind::ReactionRemove { emoji, message_id } => {
                 matching_reactions(&self.reaction_remove, emoji, message_id)
             }
+            EventKind::ThreadCreate => self.thread_create.clone(),
+            EventKind::ChannelCreate => self.channel_create.clone(),
+            EventKind::ChannelDelete => self.channel_delete.clone(),
+            EventKind::RoleCreate => self.role_create.clone(),
+            EventKind::RoleDelete => self.role_delete.clone(),
+            EventKind::InviteCreate => self.invite_create.clone(),
+            EventKind::InviteDelete => self.invite_delete.clone(),
+            EventKind::GuildScheduledEvent { kind } => self
+                .scheduled_events
+                .get(&kind)
+                .cloned()
+                .unwrap_or_default(),
+            EventKind::AuditLogEntryCreate => self.audit_log_entry_create.clone(),
+            EventKind::StageInstanceEvent { kind } => {
+                self.stage_instances.get(&kind).cloned().unwrap_or_default()
+            }
+            EventKind::WebhooksUpdate => self.webhooks_update.clone(),
+            EventKind::GuildExpressionsUpdate { kind } => self
+                .guild_expressions_update
+                .get(&kind)
+                .cloned()
+                .unwrap_or_default(),
+            EventKind::AutoModExecution { rule_id } => self
+                .automod_execution
+                .iter()
+                .filter(|matcher| matcher.rule_id.is_none_or(|want| want == rule_id))
+                .map(|matcher| matcher.handler)
+                .collect(),
+            EventKind::PollVoteAdd => self.poll_vote_add.clone(),
+            EventKind::PollVoteRemove => self.poll_vote_remove.clone(),
+            EventKind::VoiceStateUpdate => self.voice_state_update.clone(),
             EventKind::ButtonClick { id } => self.buttons.get(id).copied().into_iter().collect(),
             EventKind::SelectMenu { id } => self.selects.get(id).copied().into_iter().collect(),
             EventKind::Schedule { interval, unit } => self
@@ -361,6 +769,9 @@ fn plan(
         roles: context.roles.to_vec(),
         effects: Vec::new(),
         waited: 0,
+        cooldown_remaining: 0,
+        cooldown_until: 0,
+        http_requests: 0,
     };
     let error = runner.block(&handler.steps).err();
     let writes = runner
@@ -379,7 +790,29 @@ fn plan(
 
 enum Flow {
     Continue,
+    Break,
+    NextIteration,
     Stop,
+}
+
+fn split_list(raw: &str, separator: &str) -> Vec<String> {
+    raw.split(separator)
+        .map(|item| item.trim().to_owned())
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+fn join_list(items: &[String], separator: &str) -> String {
+    let glue = if separator == "," { ", " } else { separator };
+    truncate_chars(&items.join(glue), MAX_MESSAGE_LEN)
+}
+
+fn item_matches(entry: &str, target: &str, case_sensitive: bool) -> bool {
+    if case_sensitive {
+        entry == target
+    } else {
+        entry.eq_ignore_ascii_case(target)
+    }
 }
 
 struct Runner<'a, R> {
@@ -393,13 +826,17 @@ struct Runner<'a, R> {
     roles: Vec<u64>,
     effects: Vec<Effect>,
     waited: u32,
+    cooldown_remaining: i64,
+    cooldown_until: i64,
+    http_requests: usize,
 }
 
 impl<R: Random> Runner<'_, R> {
     fn block(&mut self, steps: &[Step]) -> Result<Flow, RunError> {
         for step in steps {
-            if let Flow::Stop = self.step(step)? {
-                return Ok(Flow::Stop);
+            match self.step(step)? {
+                Flow::Continue => {}
+                other @ (Flow::Break | Flow::NextIteration | Flow::Stop) => return Ok(other),
             }
         }
         Ok(Flow::Continue)
@@ -417,26 +854,211 @@ impl<R: Random> Runner<'_, R> {
             Step::SendMessage {
                 channel_id,
                 message,
+                reply_to_message_id,
             } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let reply_to_message_id = reply_to_message_id
+                    .as_deref()
+                    .map(|raw| self.snowflake_id(raw))
+                    .transpose()?;
                 let message = self.message(message, true)?;
                 self.emit(Effect::SendMessage {
-                    channel_id: *channel_id,
+                    channel_id,
                     message,
+                    reply_to_message_id,
                 })?;
             }
             Step::UpdateMessage { message } => {
                 let message = self.message(message, false)?;
                 self.emit(Effect::UpdateMessage { message })?;
             }
+            Step::ShowModal { id, title, inputs } => {
+                let title = self.render_required(title, MAX_MODAL_TITLE_LEN, "modal title")?;
+                let inputs = self.modal_inputs(inputs)?;
+                self.emit(Effect::ShowModal {
+                    id: id.clone(),
+                    title,
+                    inputs,
+                })?;
+            }
+            Step::CreateThreadFromMessage {
+                name,
+                auto_archive_minutes,
+            } => {
+                let name = self.render_required(name, MAX_THREAD_NAME_LEN, "thread name")?;
+                self.emit(Effect::CreateThreadFromMessage {
+                    name,
+                    auto_archive_minutes: *auto_archive_minutes,
+                })?;
+            }
+            Step::CreateThread {
+                channel_id,
+                name,
+                private,
+                auto_archive_minutes,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let name = self.render_required(name, MAX_THREAD_NAME_LEN, "thread name")?;
+                self.emit(Effect::CreateThread {
+                    channel_id,
+                    name,
+                    private: *private,
+                    auto_archive_minutes: *auto_archive_minutes,
+                })?;
+            }
+            Step::CreateChannel {
+                name,
+                kind,
+                category_id,
+                topic,
+                slowmode_seconds,
+            } => {
+                let name = self.render_required(name, MAX_CHANNEL_NAME_LEN, "channel name")?;
+                let category_id = category_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                let topic = self.render_optional(topic.as_deref(), MAX_CHANNEL_TOPIC_LEN);
+                self.emit(Effect::CreateChannel {
+                    name,
+                    kind: *kind,
+                    category_id,
+                    topic,
+                    slowmode_seconds: *slowmode_seconds,
+                })?;
+            }
+            Step::DeleteChannel { channel_id, reason } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteChannel { channel_id, reason })?;
+            }
+            Step::SetChannelPermission {
+                channel_id,
+                target_kind,
+                target_id,
+                preset,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let target_id = self.snowflake_id(target_id)?;
+                self.emit(Effect::SetChannelPermission {
+                    channel_id,
+                    target_kind: *target_kind,
+                    target_id,
+                    preset: *preset,
+                })?;
+            }
+            Step::UpdateThread {
+                thread_id,
+                name,
+                archived,
+                locked,
+            } => {
+                let thread_id = self.channel_target(thread_id)?;
+                let name = self.render_optional(name.as_deref(), MAX_THREAD_NAME_LEN);
+                self.emit(Effect::UpdateThread {
+                    thread_id,
+                    name,
+                    archived: *archived,
+                    locked: *locked,
+                })?;
+            }
+            Step::CreateForumPost {
+                channel_id,
+                title,
+                content,
+                embeds,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let title = self.render_required(title, MAX_THREAD_NAME_LEN, "forum post title")?;
+                let content = self.render_optional(content.as_deref(), MAX_MESSAGE_LEN);
+                let (embeds, _) = self.embeds(embeds)?;
+                if content.is_none() && embeds.is_empty() {
+                    return Err(RunError::EmptyMessage);
+                }
+                self.emit(Effect::CreateForumPost {
+                    channel_id,
+                    title,
+                    content,
+                    embeds,
+                })?;
+            }
+            Step::JoinThread { thread_id } => {
+                let thread_id = self.channel_target(thread_id)?;
+                self.emit(Effect::JoinThread { thread_id })?;
+            }
+            Step::AddThreadMember {
+                thread_id,
+                member_id,
+            } => {
+                let thread_id = self.channel_target(thread_id)?;
+                let member_id = self.member_id(member_id)?;
+                self.emit(Effect::AddThreadMember {
+                    thread_id,
+                    member_id,
+                })?;
+            }
+            Step::RemoveThreadMember {
+                thread_id,
+                member_id,
+            } => {
+                let thread_id = self.channel_target(thread_id)?;
+                let member_id = self.member_id(member_id)?;
+                self.emit(Effect::RemoveThreadMember {
+                    thread_id,
+                    member_id,
+                })?;
+            }
+            Step::PinMessage {
+                channel_id,
+                message_id,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                self.emit(Effect::PinMessage {
+                    channel_id,
+                    message_id,
+                })?;
+            }
+            Step::UnpinMessage {
+                channel_id,
+                message_id,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                self.emit(Effect::UnpinMessage {
+                    channel_id,
+                    message_id,
+                })?;
+            }
+            Step::PublishMessage {
+                channel_id,
+                message_id,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                self.emit(Effect::PublishMessage {
+                    channel_id,
+                    message_id,
+                })?;
+            }
+            Step::BulkDeleteMessages { channel_id, count } => {
+                let channel_id = self.channel_target(channel_id)?;
+                self.emit(Effect::BulkDeleteMessages {
+                    channel_id,
+                    count: *count,
+                })?;
+            }
             Step::AddRole(role_id) => {
-                self.emit(Effect::AddRole { role_id: *role_id })?;
-                if !self.roles.contains(role_id) {
-                    self.roles.push(*role_id);
+                let role_id = self.snowflake_id(role_id)?;
+                self.emit(Effect::AddRole { role_id })?;
+                if !self.roles.contains(&role_id) {
+                    self.roles.push(role_id);
                 }
             }
             Step::RemoveRole(role_id) => {
-                self.emit(Effect::RemoveRole { role_id: *role_id })?;
-                self.roles.retain(|role| role != role_id);
+                let role_id = self.snowflake_id(role_id)?;
+                self.emit(Effect::RemoveRole { role_id })?;
+                self.roles.retain(|role| *role != role_id);
             }
             Step::Timeout {
                 member_id,
@@ -455,7 +1077,309 @@ impl<R: Random> Runner<'_, R> {
                 member_id: self.member_id(member_id)?,
                 reason: self.render_optional(reason.as_deref(), 512),
             })?,
+            Step::Unban { user_id, reason } => self.emit(Effect::Unban {
+                user_id: self.member_id(user_id)?,
+                reason: self.render_optional(reason.as_deref(), 512),
+            })?,
+            Step::RemoveTimeout { member_id, reason } => self.emit(Effect::RemoveTimeout {
+                member_id: self.member_id(member_id)?,
+                reason: self.render_optional(reason.as_deref(), 512),
+            })?,
+            Step::SetNickname {
+                member_id,
+                nickname,
+                reason,
+            } => self.emit(Effect::SetNickname {
+                member_id: self.member_id(member_id)?,
+                nickname: self.render_optional(nickname.as_deref(), MAX_NICKNAME_LEN),
+                reason: self.render_optional(reason.as_deref(), 512),
+            })?,
+            Step::ModerateVoice {
+                member_id,
+                action,
+                channel_id,
+                reason,
+            } => {
+                let member_id = self.member_id(member_id)?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                self.emit(Effect::ModerateVoice {
+                    member_id,
+                    action: *action,
+                    channel_id,
+                    reason: self.render_optional(reason.as_deref(), 512),
+                })?;
+            }
+            Step::SetMemberRole {
+                action,
+                member_id,
+                role_id,
+                reason,
+            } => {
+                let member_id = self.member_id(member_id)?;
+                let role_id = self.role_target(role_id)?;
+                self.emit(Effect::SetMemberRole {
+                    action: *action,
+                    member_id,
+                    role_id,
+                    reason: self.render_optional(reason.as_deref(), 512),
+                })?;
+            }
+            Step::CreateRole {
+                name,
+                color,
+                hoist,
+                mentionable,
+                reason,
+            } => {
+                let name = self.render_required(name, MAX_ROLE_NAME_LEN, "role name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateRole {
+                    name,
+                    color: *color,
+                    hoist: *hoist,
+                    mentionable: *mentionable,
+                    reason,
+                })?;
+            }
+            Step::DeleteRole { role_id, reason } => {
+                let role_id = self.role_target(role_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteRole { role_id, reason })?;
+            }
+            Step::CreateAutoModRule {
+                name,
+                keywords,
+                custom_message,
+                alert_channel_id,
+                reason,
+            } => {
+                let name =
+                    self.render_required(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")?;
+                let custom_message =
+                    self.render_optional(custom_message.as_deref(), MAX_AUTOMOD_CUSTOM_MESSAGE_LEN);
+                let alert_channel_id = alert_channel_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateAutoModRule {
+                    name,
+                    keywords: keywords.clone(),
+                    custom_message,
+                    alert_channel_id,
+                    reason,
+                })?;
+            }
             Step::DeleteMessage => self.emit(Effect::DeleteMessage)?,
+            Step::DeleteMessageById {
+                channel_id,
+                message_id,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteMessageById {
+                    channel_id,
+                    message_id,
+                    reason,
+                })?;
+            }
+            Step::EditMessage {
+                channel_id,
+                message_id,
+                message,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                let message = self.message(message, false)?;
+                self.emit(Effect::EditMessage {
+                    channel_id,
+                    message_id,
+                    message,
+                })?;
+            }
+            Step::ClearReactions {
+                channel_id,
+                message_id,
+                emoji,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                self.emit(Effect::ClearReactions {
+                    channel_id,
+                    message_id,
+                    emoji: emoji.clone(),
+                })?;
+            }
+            Step::EndPoll {
+                channel_id,
+                message_id,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                self.emit(Effect::EndPoll {
+                    channel_id,
+                    message_id,
+                })?;
+            }
+            Step::CreateInvite {
+                channel_id,
+                max_age_seconds,
+                max_uses,
+                temporary,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateInvite {
+                    channel_id,
+                    max_age_seconds: *max_age_seconds,
+                    max_uses: *max_uses,
+                    temporary: *temporary,
+                    reason,
+                })?;
+            }
+            Step::DeleteInvite { code, reason } => {
+                let code = self.invite_target(code)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteInvite { code, reason })?;
+            }
+            Step::CreateScheduledEvent {
+                name,
+                description,
+                starts_in_minutes,
+                duration_minutes,
+                location,
+                reason,
+            } => {
+                let name =
+                    self.render_required(name, MAX_EVENT_NAME_LEN, "scheduled event name")?;
+                let description =
+                    self.render_optional(description.as_deref(), MAX_EVENT_DESCRIPTION_LEN);
+                let location = self.render_required(
+                    location,
+                    MAX_EVENT_LOCATION_LEN,
+                    "scheduled event location",
+                )?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateScheduledEvent {
+                    name,
+                    description,
+                    starts_in_minutes: *starts_in_minutes,
+                    duration_minutes: *duration_minutes,
+                    location,
+                    reason,
+                })?;
+            }
+            Step::DeleteScheduledEvent { event_id, reason } => {
+                let event_id = self.scheduled_event_target(event_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteScheduledEvent { event_id, reason })?;
+            }
+            Step::CreateWebhook {
+                channel_id,
+                name,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let name = self.render_required(name, MAX_WEBHOOK_NAME_LEN, "webhook name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateWebhook {
+                    channel_id,
+                    name,
+                    reason,
+                })?;
+            }
+            Step::ExecuteWebhook {
+                webhook_id,
+                thread_id,
+                username,
+                avatar_url,
+                message,
+            } => {
+                let webhook_id = self.webhook_target(webhook_id)?;
+                let thread_id = thread_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                let username = self.render_optional(username.as_deref(), MAX_WEBHOOK_NAME_LEN);
+                let message = self.message(message, true)?;
+                self.emit(Effect::ExecuteWebhook {
+                    webhook_id,
+                    thread_id,
+                    username,
+                    avatar_url: avatar_url.clone(),
+                    message,
+                })?;
+            }
+            Step::DeleteWebhook { webhook_id, reason } => {
+                let webhook_id = self.webhook_target(webhook_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteWebhook { webhook_id, reason })?;
+            }
+            Step::CreateStageInstance {
+                channel_id,
+                topic,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let topic = self.render_required(topic, MAX_STAGE_TOPIC_LEN, "stage topic")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateStageInstance {
+                    channel_id,
+                    topic,
+                    reason,
+                })?;
+            }
+            Step::UpdateStageInstance {
+                channel_id,
+                topic,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let topic = self.render_required(topic, MAX_STAGE_TOPIC_LEN, "stage topic")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateStageInstance {
+                    channel_id,
+                    topic,
+                    reason,
+                })?;
+            }
+            Step::DeleteStageInstance { channel_id, reason } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteStageInstance { channel_id, reason })?;
+            }
+            Step::UpdateChannel {
+                channel_id,
+                name,
+                topic,
+                slowmode_seconds,
+                reason,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let name = self.render_optional(name.as_deref(), MAX_CHANNEL_NAME_LEN);
+                let topic = self.render_optional(topic.as_deref(), MAX_CHANNEL_TOPIC_LEN);
+                if name.is_none() && topic.is_none() && slowmode_seconds.is_none() {
+                    return Err(RunError::EmptyField("channel update"));
+                }
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateChannel {
+                    channel_id,
+                    name,
+                    topic,
+                    slowmode_seconds: *slowmode_seconds,
+                    reason,
+                })?;
+            }
+            Step::TriggerTyping { channel_id } => {
+                let channel_id = self.channel_target(channel_id)?;
+                self.emit(Effect::TriggerTyping { channel_id })?;
+            }
             Step::DirectMessage { member_id, content } => self.emit(Effect::DirectMessage {
                 member_id: self.member_id(member_id)?,
                 content: self.render_required(content, MAX_MESSAGE_LEN, "direct message")?,
@@ -492,7 +1416,120 @@ impl<R: Random> Runner<'_, R> {
                 }
                 self.emit(Effect::Wait { seconds: *seconds })?;
             }
+            Step::Subflow(steps) => {
+                if matches!(self.block(steps)?, Flow::Stop) {
+                    return Ok(Flow::Stop);
+                }
+            }
             Step::Stop => return Ok(Flow::Stop),
+            Step::Repeat {
+                count,
+                index_var,
+                body,
+            } => {
+                let raw_count = number(&self.eval(count)?)?;
+                let max = i64::try_from(MAX_REPEAT_COUNT).unwrap_or(i64::MAX);
+                if raw_count < 0 || raw_count > max {
+                    return Err(RunError::InvalidRepeatCount(raw_count));
+                }
+                for index in 1..=raw_count {
+                    if let Some(name) = index_var {
+                        self.set(Scope::Local, name, Value::Number(index));
+                    }
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
+            Step::ForEach {
+                list,
+                separator,
+                item_var,
+                body,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let items: Vec<String> = raw
+                    .split(separator.as_str())
+                    .map(|item| item.trim().to_owned())
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                if items.len() > MAX_REPEAT_COUNT {
+                    return Err(RunError::InvalidRepeatCount(
+                        i64::try_from(items.len()).unwrap_or(i64::MAX),
+                    ));
+                }
+                for item in items {
+                    self.set(Scope::Local, item_var, Value::Text(item));
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
+            Step::Break => return Ok(Flow::Break),
+            Step::Continue => return Ok(Flow::NextIteration),
+            Step::Cooldown {
+                scope,
+                key,
+                seconds,
+                on_cooldown,
+            } => {
+                let secs = number(&self.eval(seconds)?)?;
+                if !(1..=MAX_COOLDOWN_SECONDS).contains(&secs) {
+                    return Err(RunError::InvalidCooldown(secs));
+                }
+                let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                let storage_key = format!("__cd_{key}");
+                let until = self.get(*scope, &storage_key).as_number().unwrap_or(0);
+                if until > now {
+                    self.cooldown_remaining = until - now;
+                    self.cooldown_until = until;
+                    return self.block(on_cooldown);
+                }
+                let next_until = now.saturating_add(secs);
+                self.set(*scope, &storage_key, Value::Number(next_until));
+                self.cooldown_remaining = 0;
+                self.cooldown_until = next_until;
+            }
+            Step::HttpRequest {
+                method,
+                url,
+                headers,
+                body,
+            } => {
+                if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
+                    return Err(RunError::TooManyHttpRequests);
+                }
+                self.http_requests += 1;
+                let rendered_url = self.render(url).trim().to_owned();
+                if !rendered_url.starts_with("https://")
+                    || rendered_url.len() <= "https://".len()
+                    || rendered_url
+                        .chars()
+                        .any(|c| c.is_whitespace() || c.is_control())
+                {
+                    return Err(RunError::InvalidHttpUrl);
+                }
+                let rendered_headers = headers
+                    .iter()
+                    .map(|(name, value)| {
+                        (name.clone(), self.render(value).replace(['\r', '\n'], " "))
+                    })
+                    .collect();
+                let rendered_body = body
+                    .as_ref()
+                    .map(|template| truncate_chars(&self.render(template), MAX_HTTP_BODY_LEN))
+                    .filter(|text| !text.is_empty());
+                self.effects.push(Effect::HttpRequest {
+                    method: *method,
+                    url: rendered_url,
+                    headers: rendered_headers,
+                    body: rendered_body,
+                });
+            }
         }
         Ok(Flow::Continue)
     }
@@ -507,6 +1544,20 @@ impl<R: Random> Runner<'_, R> {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }
             Calc::Selected => Value::Text(self.context.selected.unwrap_or_default().to_owned()),
+            Calc::ModalField(id) => {
+                Value::Text(self.context.modal_field(id).unwrap_or_default().to_owned())
+            }
+            Calc::Target(field) => {
+                let key = match field {
+                    TargetField::Id => "target.id",
+                    TargetField::Mention => "target.mention",
+                    TargetField::Name => "target.name",
+                    TargetField::Content => "target.content",
+                    TargetField::AuthorId => "target.author.id",
+                    TargetField::AuthorMention => "target.author",
+                };
+                Value::Text(self.context.builtin(key).unwrap_or_default())
+            }
             Calc::Random(min, max) => {
                 let (a, b) = (number(&self.eval(min)?)?, number(&self.eval(max)?)?);
                 Value::Number(self.random.between(a.min(b), a.max(b)))
@@ -527,6 +1578,143 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::Not(value) => Value::Bool(!self.eval(value)?.is_truthy()),
             Calc::HasRole(role_id) => Value::Bool(self.roles.contains(role_id)),
+            Calc::HasPermission(permission) => {
+                Value::Bool(permission.is_satisfied_by(self.context.permissions))
+            }
+            Calc::TextOp(op, value) => {
+                let rendered = self.eval(value)?.to_string();
+                match op {
+                    TextTransformOp::Length => {
+                        Value::Number(i64::try_from(rendered.chars().count()).unwrap_or(i64::MAX))
+                    }
+                    TextTransformOp::Uppercase => Value::Text(rendered.to_uppercase()),
+                    TextTransformOp::Lowercase => Value::Text(rendered.to_lowercase()),
+                    TextTransformOp::Trim => Value::Text(rendered.trim().to_owned()),
+                }
+            }
+            Calc::TextReplace(text, from, to) => {
+                let source = self.eval(text)?.to_string();
+                let needle = self.eval(from)?.to_string();
+                let replacement = self.eval(to)?.to_string();
+                let out = if needle.is_empty() {
+                    source
+                } else {
+                    source.replace(&needle, &replacement)
+                };
+                Value::Text(truncate_chars(&out, MAX_MESSAGE_LEN))
+            }
+            Calc::RandomChoice(items) => {
+                let rendered = self.render(items);
+                let choices: Vec<&str> = rendered
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                if choices.is_empty() {
+                    Value::Text(String::new())
+                } else {
+                    let max_idx = i64::try_from(choices.len() - 1).unwrap_or(0);
+                    let picked = self.random.between(0, max_idx);
+                    let idx = usize::try_from(picked.clamp(0, max_idx)).unwrap_or(0);
+                    Value::Text(choices[idx].to_owned())
+                }
+            }
+            Calc::DiscordTimestamp(offset_seconds, style) => {
+                let offset = number(&self.eval(offset_seconds)?)?;
+                let base = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                let target = base.saturating_add(offset.clamp(-31_536_000_000, 31_536_000_000));
+                Value::Text(format!("<t:{target}:{}>", timestamp_style_code(*style)))
+            }
+            Calc::Ternary(condition, when_true, when_false) => {
+                if self.eval(condition)?.is_truthy() {
+                    self.eval(when_true)?
+                } else {
+                    self.eval(when_false)?
+                }
+            }
+            Calc::VarExists(scope, name) => Value::Bool(self.has_var(*scope, name)),
+            Calc::IsEmpty(value) => Value::Bool(self.eval(value)?.to_string().trim().is_empty()),
+            Calc::TextConcat(left, right) => {
+                let mut combined = self.eval(left)?.to_string();
+                combined.push_str(&self.eval(right)?.to_string());
+                Value::Text(truncate_chars(&combined, MAX_MESSAGE_LEN))
+            }
+            Calc::Coalesce(value, fallback) => {
+                let primary = self.eval(value)?;
+                if primary.to_string().trim().is_empty() {
+                    self.eval(fallback)?
+                } else {
+                    primary
+                }
+            }
+            Calc::ListLength { list, separator } => {
+                let raw = self.eval(list)?.to_string();
+                let count = split_list(&raw, separator).len();
+                Value::Number(i64::try_from(count).unwrap_or(i64::MAX))
+            }
+            Calc::ListGet {
+                list,
+                separator,
+                index,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let idx = number(&self.eval(index)?)?;
+                let items = split_list(&raw, separator);
+                let picked = usize::try_from(idx.checked_sub(1).unwrap_or(usize::MAX as i64))
+                    .ok()
+                    .and_then(|i| items.get(i))
+                    .cloned()
+                    .unwrap_or_default();
+                Value::Text(picked)
+            }
+            Calc::ListContains {
+                list,
+                separator,
+                item,
+                case_sensitive,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let needle = self.eval(item)?.to_string();
+                let target = needle.trim();
+                let matched = !target.is_empty()
+                    && split_list(&raw, separator)
+                        .iter()
+                        .any(|entry| item_matches(entry, target, *case_sensitive));
+                Value::Bool(matched)
+            }
+            Calc::ListAppend {
+                list,
+                separator,
+                item,
+                unique,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let add = self.eval(item)?.to_string();
+                let clean = add.trim();
+                let mut items = split_list(&raw, separator);
+                if !clean.is_empty()
+                    && items.len() < MAX_LIST_ITEMS
+                    && (!*unique || !items.iter().any(|entry| entry == clean))
+                {
+                    items.push(clean.to_owned());
+                }
+                Value::Text(join_list(&items, separator))
+            }
+            Calc::ListRemove {
+                list,
+                separator,
+                item,
+                case_sensitive,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let remove = self.eval(item)?.to_string();
+                let target = remove.trim();
+                let mut items = split_list(&raw, separator);
+                if !target.is_empty() {
+                    items.retain(|entry| !item_matches(entry, target, *case_sensitive));
+                }
+                Value::Text(join_list(&items, separator))
+            }
         })
     }
 
@@ -555,6 +1743,20 @@ impl<R: Random> Runner<'_, R> {
         value.cloned().unwrap_or_default()
     }
 
+    fn has_var(&self, scope: Scope, name: &str) -> bool {
+        match scope {
+            Scope::Local => self.locals.contains_key(name),
+            Scope::Member | Scope::Server => {
+                self.changed.contains_key(&(scope, name.to_owned()))
+                    || if scope == Scope::Member {
+                        self.saved.member.contains_key(name)
+                    } else {
+                        self.saved.server.contains_key(name)
+                    }
+            }
+        }
+    }
+
     fn set(&mut self, scope: Scope, name: &str, value: Value) {
         match scope {
             Scope::Local => {
@@ -580,7 +1782,12 @@ impl<R: Random> Runner<'_, R> {
                 Some("var") => variable(Scope::Local),
                 Some("member") => variable(Scope::Member),
                 Some("server") => variable(Scope::Server),
-                _ => self.context.builtin(key),
+                _ => match key {
+                    "cooldown.remaining" => Some(self.cooldown_remaining.to_string()),
+                    "cooldown.until" => Some(format!("<t:{}:R>", self.cooldown_until)),
+                    "cooldown.until.unix" => Some(self.cooldown_until.to_string()),
+                    _ => self.context.builtin(key),
+                },
             }
         })
     }
@@ -606,7 +1813,65 @@ impl<R: Random> Runner<'_, R> {
 
     fn member_id(&self, template: &str) -> Result<u64, RunError> {
         let rendered = self.render_max(template, 100);
-        parse_member_id(&rendered).ok_or(RunError::InvalidMemberId)
+        parse_snowflake_or_mention(&rendered).ok_or(RunError::InvalidMemberId)
+    }
+
+    fn snowflake_id(&self, template: &str) -> Result<u64, RunError> {
+        let rendered = self.render_max(template, 100);
+        parse_snowflake_or_mention(&rendered).ok_or(RunError::InvalidTargetId)
+    }
+
+    fn channel_target(&self, template: &str) -> Result<ChannelTarget, RunError> {
+        if template.trim() == "{created.channel.id}" {
+            return Ok(ChannelTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(ChannelTarget::Id)
+    }
+
+    fn role_target(&self, template: &str) -> Result<RoleTarget, RunError> {
+        if template.trim() == "{created.role.id}" {
+            return Ok(RoleTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(RoleTarget::Id)
+    }
+
+    fn invite_target(&self, template: &str) -> Result<InviteTarget, RunError> {
+        if template.trim() == "{created.invite.code}" {
+            return Ok(InviteTarget::LastCreated);
+        }
+        let code = self.render_required(template, 32, "invite code")?;
+        if code.trim().chars().any(char::is_whitespace) {
+            return Err(RunError::InvalidTargetId);
+        }
+        Ok(InviteTarget::Code(code.trim().to_owned()))
+    }
+
+    fn scheduled_event_target(&self, template: &str) -> Result<ScheduledEventTarget, RunError> {
+        if template.trim() == "{created.event.id}" {
+            return Ok(ScheduledEventTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(ScheduledEventTarget::Id)
+    }
+
+    fn webhook_target(&self, template: &str) -> Result<WebhookTarget, RunError> {
+        if template.trim() == "{created.webhook.id}" {
+            return Ok(WebhookTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(WebhookTarget::Id)
+    }
+
+    fn embeds(&self, compiled: &[CompiledEmbed]) -> Result<(Vec<RenderedEmbed>, usize), RunError> {
+        let mut embeds = Vec::with_capacity(compiled.len());
+        let mut total_chars = 0usize;
+        for embed in compiled {
+            let (rendered, chars) = self.embed(embed)?;
+            total_chars += chars;
+            if total_chars > MAX_EMBED_TOTAL_LEN {
+                return Err(RunError::EmbedTooLarge);
+            }
+            embeds.push(rendered);
+        }
+        Ok((embeds, total_chars))
     }
 
     fn message(
@@ -615,23 +1880,26 @@ impl<R: Random> Runner<'_, R> {
         require_body: bool,
     ) -> Result<MessagePayload, RunError> {
         let content = self.render_optional(compiled.content.as_deref(), MAX_MESSAGE_LEN);
-        let mut embeds = Vec::with_capacity(compiled.embeds.len());
-        let mut total_chars = 0usize;
-        for embed in &compiled.embeds {
-            let (rendered, chars) = self.embed(embed)?;
-            total_chars += chars;
-            if total_chars > MAX_EMBED_TOTAL_LEN {
-                return Err(RunError::EmbedTooLarge);
-            }
-            embeds.push(rendered);
-        }
+        let (embeds, _) = self.embeds(&compiled.embeds)?;
 
         let mut components = Vec::with_capacity(compiled.components.len());
         for row in &compiled.components {
             components.push(self.component_row(row)?);
         }
 
-        if require_body && content.is_none() && embeds.is_empty() {
+        let poll = compiled
+            .poll
+            .as_ref()
+            .map(|poll| self.poll(poll))
+            .transpose()?;
+        let attachments = self.attachments(&compiled.attachments)?;
+
+        if require_body
+            && content.is_none()
+            && embeds.is_empty()
+            && poll.is_none()
+            && attachments.is_empty()
+        {
             return Err(RunError::EmptyMessage);
         }
         if !require_body && content.is_none() && embeds.is_empty() && components.is_empty() {
@@ -642,7 +1910,70 @@ impl<R: Random> Runner<'_, R> {
             content,
             embeds,
             components,
+            poll,
+            attachments,
         })
+    }
+
+    fn poll(&self, compiled: &CompiledPoll) -> Result<RenderedPoll, RunError> {
+        let question =
+            self.render_required(&compiled.question, MAX_POLL_QUESTION_LEN, "poll question")?;
+        let mut answers = Vec::with_capacity(compiled.answers.len());
+        for answer in &compiled.answers {
+            answers.push(RenderedPollAnswer {
+                text: self.render_required(&answer.text, MAX_POLL_ANSWER_LEN, "poll answer")?,
+                emoji: answer.emoji.clone(),
+            });
+        }
+        Ok(RenderedPoll {
+            question,
+            answers,
+            duration_hours: compiled.duration_hours,
+            allow_multiselect: compiled.allow_multiselect,
+        })
+    }
+
+    fn attachments(
+        &self,
+        compiled: &[CompiledAttachment],
+    ) -> Result<Vec<RenderedAttachment>, RunError> {
+        let mut rendered = Vec::with_capacity(compiled.len());
+        for item in compiled {
+            rendered.push(RenderedAttachment {
+                filename: item.filename.clone(),
+                content: self.render_required(
+                    &item.content,
+                    MAX_ATTACHMENT_CONTENT_LEN,
+                    "attachment content",
+                )?,
+            });
+        }
+        Ok(rendered)
+    }
+
+    fn modal_inputs(
+        &self,
+        compiled: &[CompiledModalInput],
+    ) -> Result<Vec<RenderedModalInput>, RunError> {
+        let mut inputs = Vec::with_capacity(compiled.len());
+        for input in compiled {
+            inputs.push(RenderedModalInput {
+                id: input.id.clone(),
+                label: self.render_required(
+                    &input.label,
+                    MAX_MODAL_LABEL_LEN,
+                    "modal input label",
+                )?,
+                style: input.style,
+                placeholder: self
+                    .render_optional(input.placeholder.as_deref(), MAX_MODAL_PLACEHOLDER_LEN),
+                required: input.required,
+                min_length: input.min_length,
+                max_length: input.max_length,
+                value: self.render_optional(input.value.as_deref(), MAX_MODAL_VALUE_LEN),
+            });
+        }
+        Ok(inputs)
     }
 
     fn embed(&self, compiled: &CompiledEmbed) -> Result<(RenderedEmbed, usize), RunError> {
@@ -820,6 +2151,24 @@ impl<R: Random> Runner<'_, R> {
                     options: rendered_options,
                 })
             }
+            CompiledComponentRow::EntitySelectMenu {
+                id,
+                kind,
+                placeholder,
+                min_values,
+                max_values,
+                disabled,
+                channel_types,
+            } => Ok(RenderedComponentRow::EntitySelectMenu {
+                id: id.clone(),
+                kind: *kind,
+                placeholder: self
+                    .render_optional(placeholder.as_deref(), MAX_SELECT_PLACEHOLDER_LEN),
+                min_values: *min_values,
+                max_values: *max_values,
+                disabled: *disabled,
+                channel_types: channel_types.clone(),
+            }),
         }
     }
 }
@@ -862,6 +2211,14 @@ fn compare(op: CompareOp, left: &Value, right: &Value) -> Result<bool, RunError>
             .to_string()
             .to_lowercase()
             .contains(&right.to_string().to_lowercase()),
+        CompareOp::StartsWith => left
+            .to_string()
+            .to_lowercase()
+            .starts_with(&right.to_string().to_lowercase()),
+        CompareOp::EndsWith => left
+            .to_string()
+            .to_lowercase()
+            .ends_with(&right.to_string().to_lowercase()),
         CompareOp::Less
         | CompareOp::LessOrEqual
         | CompareOp::Greater
@@ -877,26 +2234,49 @@ fn compare(op: CompareOp, left: &Value, right: &Value) -> Result<bool, RunError>
     })
 }
 
-/// Parse an ID produced by a member target template. User command options are
-/// rendered as `<@id>` so they can be used both in messages and moderation.
-fn parse_member_id(value: &str) -> Option<u64> {
-    let value = value.trim();
-    let value = value
-        .strip_prefix("<@")
-        .and_then(|value| value.strip_suffix('>'))
-        .unwrap_or(value)
-        .strip_prefix('!')
-        .unwrap_or(value);
-    ((17..=20).contains(&value.len()) && value.bytes().all(|byte| byte.is_ascii_digit()))
-        .then(|| value.parse::<u64>().ok())
+/// Parse a Discord snowflake ID or mention (`<@id>`, `<@!id>`, `<@&id>`, `<#id>`).
+/// If multiple comma-separated IDs are passed from a multi-select menu, uses the first.
+fn parse_snowflake_or_mention(value: &str) -> Option<u64> {
+    let first = value.split(',').next().unwrap_or(value).trim();
+    let inner = first
+        .strip_prefix('<')
+        .and_then(|rest| rest.strip_suffix('>'))
+        .unwrap_or(first);
+    let digits = inner
+        .strip_prefix("@!")
+        .or_else(|| inner.strip_prefix("@&"))
+        .or_else(|| inner.strip_prefix('@'))
+        .or_else(|| inner.strip_prefix('#'))
+        .unwrap_or(inner);
+    ((17..=20).contains(&digits.len()) && digits.bytes().all(|byte| byte.is_ascii_digit()))
+        .then(|| digits.parse::<u64>().ok())
         .flatten()
         .filter(|id| *id != 0)
+}
+
+fn truncate_chars(text: &str, max_chars: usize) -> String {
+    match text.char_indices().nth(max_chars) {
+        Some((cut, _)) => text[..cut].to_owned(),
+        None => text.to_owned(),
+    }
+}
+
+const fn timestamp_style_code(style: TimestampStyle) -> char {
+    match style {
+        TimestampStyle::Relative => 'R',
+        TimestampStyle::ShortTime => 't',
+        TimestampStyle::LongTime => 'T',
+        TimestampStyle::ShortDate => 'd',
+        TimestampStyle::LongDate => 'D',
+        TimestampStyle::ShortDateTime => 'f',
+        TimestampStyle::LongDateTime => 'F',
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Program;
+    use crate::model::{ModalInputSpec, Program};
 
     /// Always picks the highest number.
     struct Highest;
@@ -923,8 +2303,7 @@ mod tests {
             channel_id: Some(9),
             message_id: Some(99),
             options,
-            selected: None,
-            emoji: None,
+            ..Context::default()
         }
     }
 
@@ -1314,22 +2693,13 @@ mod tests {
         assert_eq!(
             leave.effects,
             vec![Effect::SendMessage {
-                channel_id: 123_456_789_012_345_678,
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
                 message: MessagePayload::text("Goodbye ada"),
+                reply_to_message_id: None,
             }]
         );
 
-        let schedule_ctx = Context {
-            user_id: None,
-            user_name: None,
-            roles: &[],
-            guild_id: None,
-            channel_id: None,
-            message_id: None,
-            options: &[],
-            selected: None,
-            emoji: None,
-        };
+        let schedule_ctx = Context::default();
         let schedule = compiled
             .handle(
                 &Event {
@@ -1348,8 +2718,9 @@ mod tests {
         assert_eq!(
             schedule.effects,
             vec![Effect::SendMessage {
-                channel_id: 123_456_789_012_345_678,
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
                 message: MessagePayload::text("Tick 3"),
+                reply_to_message_id: None,
             }]
         );
     }
@@ -1429,5 +2800,1110 @@ mod tests {
                 role_id: 111_111_111_111_111_111,
             }]
         );
+    }
+
+    #[test]
+    fn runs_modals_subcommands_context_commands_and_dynamic_ids() {
+        let compiled = program(
+            r#"{"handlers":[
+                {"trigger":{"type":"slash_subcommand","command":"ticket","subcommand":"open","description":"Open a ticket"},
+                 "actions":[{"type":"show_modal","id":"ticket_form","title":"New ticket for {user.name}",
+                             "inputs":[{"id":"topic","label":"Topic","style":"short","required":true}]}]},
+                {"trigger":{"type":"modal_submit","id":"ticket_form"},
+                 "actions":[
+                    {"type":"set_variable","scope":"local","name":"t","value":{"type":"modal_field","id":"topic"}},
+                    {"type":"reply","content":"Ticket created: {var:t}","ephemeral":true}
+                 ]},
+                {"trigger":{"type":"select_menu","id":"role_picker"},
+                 "actions":[{"type":"add_role","role_id":"{selected}"}]}
+            ]}"#,
+        );
+        let saved = SavedVariables::default();
+
+        let sub_exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashSubcommand {
+                        command: "ticket",
+                        group: None,
+                        subcommand: "open",
+                    },
+                    context: context(&[], &[]),
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("subcommand matched");
+        assert_eq!(
+            sub_exec.effects,
+            vec![Effect::ShowModal {
+                id: "ticket_form".to_owned(),
+                title: "New ticket for ada".to_owned(),
+                inputs: vec![RenderedModalInput {
+                    id: "topic".to_owned(),
+                    label: "Topic".to_owned(),
+                    style: TextInputStyle::Short,
+                    placeholder: None,
+                    required: true,
+                    min_length: None,
+                    max_length: None,
+                    value: None,
+                }],
+            }]
+        );
+
+        let modal_fields = [("topic".to_owned(), "Billing help".to_owned())];
+        let mut modal_ctx = context(&[], &[]);
+        modal_ctx.modal_fields = &modal_fields;
+        let modal_exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::ModalSubmit { id: "ticket_form" },
+                    context: modal_ctx,
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("modal matched");
+        assert_eq!(
+            modal_exec.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Ticket created: Billing help"),
+                ephemeral: true,
+            }]
+        );
+
+        let mut select_ctx = context(&[], &[]);
+        select_ctx.selected = Some("123456789012345678");
+        let role_exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SelectMenu { id: "role_picker" },
+                    context: select_ctx,
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("select menu matched");
+        assert_eq!(
+            role_exec.effects,
+            vec![Effect::AddRole {
+                role_id: 123_456_789_012_345_678
+            }]
+        );
+
+        let _ = ModalInputSpec {
+            id: "x".to_owned(),
+            label: "x".to_owned(),
+            style: TextInputStyle::Short,
+            placeholder: None,
+            required: true,
+            min_length: None,
+            max_length: None,
+            value: None,
+        };
+    }
+
+    #[test]
+    fn runs_scheduled_event_handlers_with_event_placeholders() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"guild_scheduled_event","kind":"create"},"actions":[{"type":"send_message","channel_id":"123456789012345678","content":"{event.name}: {event.description} ({event.id})"}]}]}"#,
+        );
+        let mut ctx = context(&[], &[]);
+        ctx.scheduled_event_id = Some(55);
+        ctx.scheduled_event_name = Some("Town Hall");
+        ctx.scheduled_event_description = Some("Quarterly update");
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::GuildScheduledEvent {
+                        kind: ScheduledEventKind::Create,
+                    },
+                    context: ctx,
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("scheduled event matched");
+
+        assert_eq!(
+            execution.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Town Hall: Quarterly update (55)"),
+                reply_to_message_id: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn executes_reusable_subflows_with_shared_local_state() {
+        let compiled = program(
+            r#"{
+                "subflows":[
+                    {"name":"add_badge","actions":[
+                        {"type":"add_role","role_id":"123456789012345678"},
+                        {"type":"set_variable","scope":"local","name":"status","value":{"type":"text","value":"badged"}}
+                    ]}
+                ],
+                "handlers":[
+                    {"trigger":{"type":"slash_command","name":"verify","description":"Verify"},"actions":[
+                        {"type":"call_subflow","name":"add_badge"},
+                        {"type":"reply","content":"Status: {var:status}","ephemeral":true}
+                    ]}
+                ]
+            }"#,
+        );
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "verify" },
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash command matched");
+
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::AddRole {
+                    role_id: 123_456_789_012_345_678
+                },
+                Effect::Reply {
+                    message: MessagePayload::text("Status: badged"),
+                    ephemeral: true
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn runs_channel_events_and_created_channel_chaining() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"channel_create"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Created {channel} (#{channel.name})"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"channel_delete"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Deleted #{channel.name} ({channel.id})"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"slash_command","name":"ticket","description":"Open a ticket"},
+                        "actions":[
+                            {"type":"create_channel","name":"ticket-{user.name}","kind":"text","category_id":"222222222222222222","topic":"Owner {user}","slowmode_seconds":5},
+                            {"type":"set_channel_permission","channel_id":"{created.channel.id}","target_kind":"member","target_id":"{user.id}","preset":"allow_view_send"},
+                            {"type":"send_message","channel_id":"{created.channel.id}","content":"Welcome to {created.channel}"},
+                            {"type":"update_thread","thread_id":"{created.channel.id}","name":"ticket-renamed","archived":true},
+                            {"type":"delete_channel","channel_id":"{created.channel.id}","reason":"closed"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let mut channel_ctx = Context {
+            channel_id: Some(777),
+            channel_name: Some("general"),
+            ..Context::default()
+        };
+        let created = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::ChannelCreate,
+                    context: channel_ctx,
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("channel create matched");
+        assert_eq!(
+            created.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Created <#777> (#general)"),
+                reply_to_message_id: None,
+            }]
+        );
+
+        channel_ctx.channel_name = Some("old-chat");
+        let deleted = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::ChannelDelete,
+                    context: channel_ctx,
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("channel delete matched");
+        assert_eq!(
+            deleted.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Deleted #old-chat (777)"),
+                reply_to_message_id: None,
+            }]
+        );
+
+        let mut slash_ctx = context(&[], &[]);
+        slash_ctx.user_id = Some(420_000_000_000_000_042);
+        let slash = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "ticket" },
+                    context: slash_ctx,
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash command matched");
+        assert_eq!(
+            slash.effects,
+            vec![
+                Effect::CreateChannel {
+                    name: "ticket-ada".to_owned(),
+                    kind: crate::GuildChannelKind::Text,
+                    category_id: Some(ChannelTarget::Id(222_222_222_222_222_222)),
+                    topic: Some("Owner <@420000000000000042>".to_owned()),
+                    slowmode_seconds: Some(5),
+                },
+                Effect::SetChannelPermission {
+                    channel_id: ChannelTarget::LastCreated,
+                    target_kind: crate::PermissionTargetKind::Member,
+                    target_id: 420_000_000_000_000_042,
+                    preset: crate::ChannelPermissionPreset::AllowViewSend,
+                },
+                Effect::SendMessage {
+                    channel_id: ChannelTarget::LastCreated,
+                    message: MessagePayload::text("Welcome to {created.channel}"),
+                    reply_to_message_id: None,
+                },
+                Effect::UpdateThread {
+                    thread_id: ChannelTarget::LastCreated,
+                    name: Some("ticket-renamed".to_owned()),
+                    archived: Some(true),
+                    locked: None,
+                },
+                Effect::DeleteChannel {
+                    channel_id: ChannelTarget::LastCreated,
+                    reason: Some("closed".to_owned()),
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn runs_role_events_moderation_and_automod() {
+        let compiled = program(
+            r##"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"role_create"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"New role {role} (#{role.name}, {role.id})"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"role_delete"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Deleted role {role.id}"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"slash_command","name":"mod","description":"Moderation suite"},
+                        "actions":[
+                            {"type":"create_role","name":"Muted-{user.name}","color":"#ef4444","hoist":true,"mentionable":false,"reason":"auto"},
+                            {"type":"set_member_role","action":"add","member_id":"{user.id}","role_id":"{created.role.id}"},
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Assigned {created.role} ({created.role.id})"},
+                            {"type":"set_nickname","member_id":"{user.id}","nickname":"[Muted] {user.name}"},
+                            {"type":"moderate_voice","member_id":"{user.id}","action":"mute"},
+                            {"type":"remove_timeout","member_id":"{user.id}"},
+                            {"type":"unban","user_id":"123456789012345678","reason":"appeal"},
+                            {"type":"create_automod_rule","name":"Anti-scam","keywords":"free nitro, gift","custom_message":"Scam blocked","alert_channel_id":"222222222222222222"},
+                            {"type":"delete_role","role_id":"{created.role.id}"}
+                        ]
+                    }
+                ]
+            }"##,
+        );
+
+        let role_ctx = Context {
+            role_id: Some(999_000_000_000_000_001),
+            role_name: Some("Moderators"),
+            ..Context::default()
+        };
+        let created = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::RoleCreate,
+                    context: role_ctx,
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("role create matched");
+        assert_eq!(
+            created.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text(
+                    "New role <@&999000000000000001> (#Moderators, 999000000000000001)"
+                ),
+                reply_to_message_id: None,
+            }]
+        );
+
+        let deleted = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::RoleDelete,
+                    context: Context {
+                        role_id: Some(999_000_000_000_000_001),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("role delete matched");
+        assert_eq!(
+            deleted.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Deleted role 999000000000000001"),
+                reply_to_message_id: None,
+            }]
+        );
+
+        let mut slash_ctx = context(&[], &[]);
+        slash_ctx.user_id = Some(420_000_000_000_000_042);
+        let slash = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "mod" },
+                    context: slash_ctx,
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash matched");
+        assert_eq!(
+            slash.effects,
+            vec![
+                Effect::CreateRole {
+                    name: "Muted-ada".to_owned(),
+                    color: Some(0xef4444),
+                    hoist: true,
+                    mentionable: false,
+                    reason: Some("auto".to_owned()),
+                },
+                Effect::SetMemberRole {
+                    action: crate::RoleChangeAction::Add,
+                    member_id: 420_000_000_000_000_042,
+                    role_id: RoleTarget::LastCreated,
+                    reason: None,
+                },
+                Effect::SendMessage {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    message: MessagePayload::text("Assigned {created.role} ({created.role.id})"),
+                    reply_to_message_id: None,
+                },
+                Effect::SetNickname {
+                    member_id: 420_000_000_000_000_042,
+                    nickname: Some("[Muted] ada".to_owned()),
+                    reason: None,
+                },
+                Effect::ModerateVoice {
+                    member_id: 420_000_000_000_000_042,
+                    action: crate::VoiceModAction::Mute,
+                    channel_id: None,
+                    reason: None,
+                },
+                Effect::RemoveTimeout {
+                    member_id: 420_000_000_000_000_042,
+                    reason: None,
+                },
+                Effect::Unban {
+                    user_id: 123_456_789_012_345_678,
+                    reason: Some("appeal".to_owned()),
+                },
+                Effect::CreateAutoModRule {
+                    name: "Anti-scam".to_owned(),
+                    keywords: vec!["free nitro".to_owned(), "gift".to_owned()],
+                    custom_message: Some("Scam blocked".to_owned()),
+                    alert_channel_id: Some(ChannelTarget::Id(222_222_222_222_222_222)),
+                    reason: None,
+                },
+                Effect::DeleteRole {
+                    role_id: RoleTarget::LastCreated,
+                    reason: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn runs_invites_scheduled_events_polls_and_message_edits() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"invite_delete"},
+                        "actions":[
+                            {"type":"create_invite","channel_id":"123456789012345678","max_age_seconds":3600,"max_uses":3,"temporary":true,"reason":"regen"},
+                            {"type":"send_message","channel_id":"123456789012345678","content":"New invite {created.invite.url} (old {invite.code})"},
+                            {"type":"delete_invite","code":"{created.invite.code}"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"poll_vote_remove"},
+                        "actions":[
+                            {"type":"clear_reactions","channel_id":"{channel.id}","message_id":"{message.id}","emoji":"🔥"},
+                            {"type":"edit_message","channel_id":"{channel.id}","message_id":"{message.id}","content":"Edited vote #{poll.answer_id}"},
+                            {"type":"end_poll","channel_id":"{channel.id}","message_id":"{message.id}"},
+                            {"type":"delete_message_by_id","channel_id":"{channel.id}","message_id":"{message.id}","reason":"cleanup"},
+                            {"type":"create_scheduled_event","name":"Town Hall","description":"Live Q&A","starts_in_minutes":30,"duration_minutes":60,"location":"Stage"},
+                            {"type":"delete_scheduled_event","event_id":"{created.event.id}"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let invite_del = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::InviteDelete,
+                    context: Context {
+                        guild_id: Some(10),
+                        channel_id: Some(123_456_789_012_345_678),
+                        invite_code: Some("old123"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("invite_delete matched");
+        assert_eq!(
+            invite_del.effects,
+            vec![
+                Effect::CreateInvite {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    max_age_seconds: 3600,
+                    max_uses: 3,
+                    temporary: true,
+                    reason: Some("regen".to_owned()),
+                },
+                Effect::SendMessage {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    message: MessagePayload::text("New invite {created.invite.url} (old old123)"),
+                    reply_to_message_id: None,
+                },
+                Effect::DeleteInvite {
+                    code: InviteTarget::LastCreated,
+                    reason: None,
+                },
+            ]
+        );
+
+        let poll_rm = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::PollVoteRemove,
+                    context: Context {
+                        user_id: Some(42),
+                        guild_id: Some(10),
+                        channel_id: Some(123_456_789_012_345_678),
+                        message_id: Some(222_222_222_222_222_222),
+                        poll_answer_id: Some(2),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("poll_vote_remove matched");
+        assert_eq!(
+            poll_rm.effects,
+            vec![
+                Effect::ClearReactions {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    message_id: 222_222_222_222_222_222,
+                    emoji: Some(EmojiRef::Unicode("🔥".to_owned())),
+                },
+                Effect::EditMessage {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    message_id: 222_222_222_222_222_222,
+                    message: MessagePayload::text("Edited vote #2"),
+                },
+                Effect::EndPoll {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    message_id: 222_222_222_222_222_222,
+                },
+                Effect::DeleteMessageById {
+                    channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                    message_id: 222_222_222_222_222_222,
+                    reason: Some("cleanup".to_owned()),
+                },
+                Effect::CreateScheduledEvent {
+                    name: "Town Hall".to_owned(),
+                    description: Some("Live Q&A".to_owned()),
+                    starts_in_minutes: 30,
+                    duration_minutes: 60,
+                    location: "Stage".to_owned(),
+                    reason: None,
+                },
+                Effect::DeleteScheduledEvent {
+                    event_id: ScheduledEventTarget::LastCreated,
+                    reason: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn runs_audit_stage_webhook_and_expression_handlers() {
+        let program = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"audit_log_entry_create"},
+                        "actions":[
+                            {"type":"create_webhook","channel_id":"111111111111111111","name":"AuditBot"},
+                            {"type":"execute_webhook","webhook_id":"{created.webhook.id}","username":"ModLog","avatar_url":"https://example.com/icon.png","content":"{audit.action} ({audit.target_id}) - {audit.reason} by {user.id}"},
+                            {"type":"delete_webhook","webhook_id":"{created.webhook.id}","reason":"done"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"stage_instance_event","kind":"update"},
+                        "actions":[
+                            {"type":"create_stage_instance","channel_id":"{channel.id}","topic":"Live: {stage.topic}"},
+                            {"type":"update_stage_instance","channel_id":"{channel.id}","topic":"Q&A"},
+                            {"type":"delete_stage_instance","channel_id":"{channel.id}","reason":"ended"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"guild_expressions_update","kind":"stickers"},
+                        "actions":[
+                            {"type":"trigger_typing","channel_id":"111111111111111111"},
+                            {"type":"update_channel","channel_id":"111111111111111111","name":"stickers-{expression.count}","topic":"Total stickers: {expression.count}","slowmode_seconds":15}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let audit_exec = program
+            .handle(
+                &Event {
+                    kind: EventKind::AuditLogEntryCreate,
+                    context: Context {
+                        user_id: Some(77),
+                        audit_action: Some("member_ban_add"),
+                        audit_target_id: Some("999"),
+                        audit_reason: Some("spam"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("audit matched");
+        assert_eq!(
+            audit_exec.effects,
+            vec![
+                Effect::CreateWebhook {
+                    channel_id: ChannelTarget::Id(111_111_111_111_111_111),
+                    name: "AuditBot".to_owned(),
+                    reason: None,
+                },
+                Effect::ExecuteWebhook {
+                    webhook_id: WebhookTarget::LastCreated,
+                    thread_id: None,
+                    username: Some("ModLog".to_owned()),
+                    avatar_url: Some("https://example.com/icon.png".to_owned()),
+                    message: MessagePayload::text("member_ban_add (999) - spam by 77"),
+                },
+                Effect::DeleteWebhook {
+                    webhook_id: WebhookTarget::LastCreated,
+                    reason: Some("done".to_owned()),
+                },
+            ]
+        );
+
+        let stage_exec = program
+            .handle(
+                &Event {
+                    kind: EventKind::StageInstanceEvent {
+                        kind: StageEventKind::Update,
+                    },
+                    context: Context {
+                        channel_id: Some(222_222_222_222_222_222),
+                        stage_topic: Some("AMA"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("stage matched");
+        assert_eq!(
+            stage_exec.effects,
+            vec![
+                Effect::CreateStageInstance {
+                    channel_id: ChannelTarget::Id(222_222_222_222_222_222),
+                    topic: "Live: AMA".to_owned(),
+                    reason: None,
+                },
+                Effect::UpdateStageInstance {
+                    channel_id: ChannelTarget::Id(222_222_222_222_222_222),
+                    topic: "Q&A".to_owned(),
+                    reason: None,
+                },
+                Effect::DeleteStageInstance {
+                    channel_id: ChannelTarget::Id(222_222_222_222_222_222),
+                    reason: Some("ended".to_owned()),
+                },
+            ]
+        );
+
+        let expr_exec = program
+            .handle(
+                &Event {
+                    kind: EventKind::GuildExpressionsUpdate {
+                        kind: ExpressionEventKind::Stickers,
+                    },
+                    context: Context {
+                        expression_count: Some(12),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("expressions matched");
+        assert_eq!(
+            expr_exec.effects,
+            vec![
+                Effect::TriggerTyping {
+                    channel_id: ChannelTarget::Id(111_111_111_111_111_111),
+                },
+                Effect::UpdateChannel {
+                    channel_id: ChannelTarget::Id(111_111_111_111_111_111),
+                    name: Some("stickers-12".to_owned()),
+                    topic: Some("Total stickers: 12".to_owned()),
+                    slowmode_seconds: Some(15),
+                    reason: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn evaluates_advanced_text_choice_prefix_suffix_and_timestamp_expressions() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!check","case_sensitive":false},
+                        "actions":[
+                            {"type":"set_variable","scope":"local","name":"trimmed","value":{"type":"text_op","op":"trim","value":{"type":"text","value":"  Ada Lovelace  "}}},
+                            {"type":"set_variable","scope":"local","name":"upper","value":{"type":"text_op","op":"uppercase","value":{"type":"variable","scope":"local","name":"trimmed"}}},
+                            {"type":"set_variable","scope":"local","name":"lower","value":{"type":"text_op","op":"lowercase","value":{"type":"variable","scope":"local","name":"upper"}}},
+                            {"type":"set_variable","scope":"local","name":"len","value":{"type":"text_op","op":"length","value":{"type":"variable","scope":"local","name":"trimmed"}}},
+                            {"type":"set_variable","scope":"local","name":"replaced","value":{"type":"text_replace","text":{"type":"variable","scope":"local","name":"trimmed"},"from":{"type":"text","value":"Ada"},"to":{"type":"text","value":"Grace"}}},
+                            {"type":"set_variable","scope":"local","name":"choice","value":{"type":"random_choice","items":"one, two, {user.name}"}},
+                            {"type":"set_variable","scope":"local","name":"ts","value":{"type":"discord_timestamp","offset_seconds":{"type":"number","value":120},"style":"relative"}},
+                            {"type":"if","condition":{"type":"and","left":{"type":"compare","op":"starts_with","left":{"type":"variable","scope":"local","name":"replaced"},"right":{"type":"text","value":"grace"}},"right":{"type":"compare","op":"ends_with","left":{"type":"variable","scope":"local","name":"lower"},"right":{"type":"text","value":"lovelace"}}},"then":[
+                                {"type":"reply","content":"{var:len}|{var:upper}|{var:lower}|{var:replaced}|{var:choice}|{var:ts}"}
+                            ],"else":[]}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "!check" },
+                    context: Context {
+                        user_name: Some("Babbage"),
+                        now_unix: Some(1_700_000_000),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            exec.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "12|ADA LOVELACE|ada lovelace|Grace Lovelace|Babbage|<t:1700000120:R>"
+                ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn runs_repeat_foreach_break_continue_ternary_coalesce_concat_and_var_exists() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!loop","case_sensitive":false},
+                        "actions":[
+                            {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text","value":""}},
+                            {"type":"repeat","count":{"type":"number","value":5},"index_var":"i","do":[
+                                {"type":"if","condition":{"type":"compare","op":"equal","left":{"type":"variable","scope":"local","name":"i"},"right":{"type":"number","value":2}},"then":[{"type":"continue"}],"else":[]},
+                                {"type":"if","condition":{"type":"compare","op":"equal","left":{"type":"variable","scope":"local","name":"i"},"right":{"type":"number","value":4}},"then":[{"type":"break"}],"else":[]},
+                                {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text_concat","left":{"type":"variable","scope":"local","name":"acc"},"right":{"type":"variable","scope":"local","name":"i"}}}
+                            ]},
+                            {"type":"for_each","list":{"type":"text","value":"alpha |  | beta"},"separator":"|","item_var":"tag","do":[
+                                {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text_concat","left":{"type":"variable","scope":"local","name":"acc"},"right":{"type":"text_concat","left":{"type":"text","value":":"},"right":{"type":"variable","scope":"local","name":"tag"}}}}
+                            ]},
+                            {"type":"set_variable","scope":"local","name":"status","value":{"type":"ternary","condition":{"type":"and","left":{"type":"var_exists","scope":"local","name":"acc"},"right":{"type":"is_empty","value":{"type":"variable","scope":"local","name":"unset"}}},"when_true":{"type":"coalesce","value":{"type":"text","value":" "},"fallback":{"type":"text","value":"READY"}},"when_false":{"type":"text","value":"FAIL"}}},
+                            {"type":"reply","content":"{var:acc}/{var:status}"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "!loop" },
+                    context: Context::default(),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            exec.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("13:alpha:beta/READY"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn runs_cooldown_list_ops_and_webhook_thread_id() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"slash_command","name":"daily","description":"Daily","options":[]},
+                        "actions":[
+                            {
+                                "type":"cooldown",
+                                "scope":"member",
+                                "key":"daily",
+                                "seconds":{"type":"number","value":120},
+                                "on_cooldown":[
+                                    {"type":"reply","content":"Cooldown {cooldown.remaining}s ({cooldown.until})","ephemeral":true},
+                                    {"type":"stop"}
+                                ]
+                            },
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_append","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"gem"},"unique":true}},
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_append","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"coin"},"unique":true}},
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_remove","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"GEM"},"case_sensitive":false}},
+                            {"type":"set_variable","scope":"local","name":"len","value":{"type":"list_length","list":{"type":"variable","scope":"member","name":"bag"},"separator":","}},
+                            {"type":"set_variable","scope":"local","name":"first","value":{"type":"list_get","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","index":{"type":"number","value":1}}},
+                            {"type":"set_variable","scope":"local","name":"has","value":{"type":"list_contains","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"coin"},"case_sensitive":true}},
+                            {"type":"execute_webhook","webhook_id":"123456789012345678","thread_id":"987654321098765432","content":"{var:first}#{var:len}#{var:has}"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let first = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "daily" },
+                    context: Context {
+                        now_unix: Some(1_700_000_000),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            first.effects,
+            vec![Effect::ExecuteWebhook {
+                webhook_id: WebhookTarget::Id(123_456_789_012_345_678),
+                thread_id: Some(ChannelTarget::Id(987_654_321_098_765_432)),
+                username: None,
+                avatar_url: None,
+                message: MessagePayload::text("coin#1#yes"),
+            }]
+        );
+        assert!(first.writes.iter().any(|w| {
+            w.scope == Scope::Member
+                && w.name == "__cd_daily"
+                && w.value == Value::Number(1_700_000_120)
+        }));
+
+        let mut saved = SavedVariables::default();
+        for w in first.writes {
+            if w.scope == Scope::Member {
+                saved.member.insert(w.name, w.value);
+            }
+        }
+
+        let second = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "daily" },
+                    context: Context {
+                        now_unix: Some(1_700_000_030),
+                        ..Context::default()
+                    },
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            second.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Cooldown 90s (<t:1700000120:R>)"),
+                ephemeral: true,
+            }]
+        );
+    }
+
+    #[test]
+    fn evaluates_has_permission_and_admin_override() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"slash_command","name":"purge","description":"Purge","options":[]},
+                        "actions":[
+                            {
+                                "type":"if",
+                                "condition":{"type":"has_permission","permission":"manage_messages"},
+                                "then":[{"type":"reply","content":"Cleaned"}],
+                                "else":[{"type":"reply","content":"Missing Manage Messages","ephemeral":true}]
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let no_perms = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "purge" },
+                    context: Context {
+                        permissions: 0,
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            no_perms.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Missing Manage Messages"),
+                ephemeral: true,
+            }]
+        );
+
+        let mod_perms = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "purge" },
+                    context: Context {
+                        permissions: crate::model::CommandPermission::ManageMessages.discord_bit(),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            mod_perms.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Cleaned"),
+                ephemeral: false,
+            }]
+        );
+
+        let admin_perms = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "purge" },
+                    context: Context {
+                        permissions: crate::model::CommandPermission::Administrator.discord_bit(),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            admin_perms.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Cleaned"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_http_request_and_enforces_https_and_limit() {
+        let compiled = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "slash_command",
+                            "name": "fetch",
+                            "description": "Fetch API",
+                            "options": [{"name": "endpoint", "description": "URL", "kind": "string", "required": true}]
+                        },
+                        "actions": [
+                            {
+                                "type": "http_request",
+                                "method": "post",
+                                "url": "{option.endpoint}",
+                                "headers": "X-User: {user.name}",
+                                "body": "{\"who\":\"{user.name}\"}"
+                            },
+                            {"type": "reply", "content": "Temp: {http.json.temp}"}
+                        ]
+                    },
+                    {
+                        "trigger": {"type": "slash_command", "name": "burst", "description": "Burst", "options": []},
+                        "actions": [
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/1"},
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/2"},
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/3"},
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/4"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let ok = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "fetch" },
+                    context: Context {
+                        user_name: Some("Alice"),
+                        options: &[(
+                            "endpoint".to_owned(),
+                            "https://api.example.com/v1/user".to_owned(),
+                        )],
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(ok.error, None);
+        assert_eq!(
+            ok.effects,
+            vec![
+                Effect::HttpRequest {
+                    method: crate::HttpMethod::Post,
+                    url: "https://api.example.com/v1/user".to_owned(),
+                    headers: vec![("X-User".to_owned(), "Alice".to_owned())],
+                    body: Some("{\"who\":\"Alice\"}".to_owned()),
+                },
+                Effect::Reply {
+                    message: MessagePayload::text("Temp: {http.json.temp}"),
+                    ephemeral: false,
+                },
+            ]
+        );
+
+        let insecure = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "fetch" },
+                    context: Context {
+                        user_name: Some("Alice"),
+                        options: &[(
+                            "endpoint".to_owned(),
+                            "http://api.example.com/insecure".to_owned(),
+                        )],
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(insecure.error, Some(RunError::InvalidHttpUrl));
+        assert!(insecure.effects.is_empty());
+
+        let burst = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "burst" },
+                    context: Context::default(),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(burst.error, Some(RunError::TooManyHttpRequests));
+        assert_eq!(burst.effects.len(), 3);
     }
 }

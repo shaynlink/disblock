@@ -1,6 +1,12 @@
+export interface Subflow {
+  name: string;
+  actions: Statement[];
+}
+
 /** Mirrors `disblock_program::Program`, the JSON the server validates. */
 export interface Program {
   handlers: Handler[];
+  subflows?: Subflow[];
 }
 
 export interface Handler {
@@ -10,28 +16,106 @@ export interface Handler {
 
 export type ScheduleUnit = "minutes" | "hours" | "days";
 
+export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
+
+export type StageEventKind = "create" | "update" | "delete";
+
+export type ExpressionEventKind = "emojis" | "stickers";
+
+export type CommandPermission =
+  | "everyone"
+  | "manage_messages"
+  | "kick_members"
+  | "ban_members"
+  | "moderate_members"
+  | "manage_channels"
+  | "manage_roles"
+  | "manage_guild"
+  | "administrator";
+
 export type Trigger =
-  | { type: "slash_command"; name: string; description: string; options: CommandOption[] }
+  | {
+      type: "slash_command";
+      name: string;
+      description: string;
+      options: CommandOption[];
+      default_permission?: CommandPermission;
+    }
+  | {
+      type: "slash_subcommand";
+      command: string;
+      group?: string;
+      subcommand: string;
+      description: string;
+      options: CommandOption[];
+    }
+  | { type: "user_command"; name: string; default_permission?: CommandPermission }
+  | { type: "message_command"; name: string; default_permission?: CommandPermission }
+  | { type: "modal_submit"; id: string }
   | { type: "member_join" }
   | { type: "member_leave" }
+  | { type: "member_update" }
+  | { type: "member_ban" }
+  | { type: "member_unban" }
   | { type: "message_contains"; pattern: string; case_sensitive: boolean }
+  | { type: "message_edit" }
+  | { type: "message_delete" }
   | { type: "reaction_add"; emoji?: string; message_id?: string }
   | { type: "reaction_remove"; emoji?: string; message_id?: string }
+  | { type: "thread_create" }
+  | { type: "channel_create" }
+  | { type: "channel_delete" }
+  | { type: "role_create" }
+  | { type: "role_delete" }
+  | { type: "invite_create" }
+  | { type: "invite_delete" }
+  | { type: "guild_scheduled_event"; kind: ScheduledEventKind }
+  | { type: "audit_log_entry_create" }
+  | { type: "stage_instance_event"; kind: StageEventKind }
+  | { type: "webhooks_update" }
+  | { type: "guild_expressions_update"; kind: ExpressionEventKind }
+  | { type: "automod_execution"; rule_id?: string }
+  | { type: "poll_vote_add" }
+  | { type: "poll_vote_remove" }
+  | { type: "voice_state_update" }
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
   | { type: "schedule"; interval: number; unit: ScheduleUnit };
 
-export type OptionKind = "string" | "integer" | "boolean" | "user";
+export type OptionKind =
+  | "string"
+  | "integer"
+  | "number"
+  | "boolean"
+  | "user"
+  | "channel"
+  | "role"
+  | "mentionable"
+  | "attachment";
+
+export interface CommandOptionChoice {
+  name: string;
+  value: string;
+}
 
 export interface CommandOption {
   name: string;
   description: string;
   kind: OptionKind;
   required: boolean;
+  choices?: CommandOptionChoice[];
+  autocomplete?: string[];
+  min_value?: string;
+  max_value?: string;
+  min_length?: string;
+  max_length?: string;
+  channel_types?: ChannelFilter[];
+  file_types?: string[];
 }
 
 /** Where a variable lives: this run only, the member, or the whole server. */
 export type Scope = "local" | "member" | "server";
+export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";
 
@@ -42,7 +126,22 @@ export type CompareOp =
   | "less_or_equal"
   | "greater"
   | "greater_or_equal"
-  | "contains";
+  | "contains"
+  | "starts_with"
+  | "ends_with";
+
+export type TextTransformOp = "length" | "uppercase" | "lowercase" | "trim";
+
+export type TimestampStyle =
+  | "relative"
+  | "short_time"
+  | "long_time"
+  | "short_date"
+  | "long_date"
+  | "short_date_time"
+  | "long_date_time";
+
+export type TargetField = "id" | "mention" | "name" | "content" | "author_id" | "author_mention";
 
 export interface EmbedAuthor {
   name: string;
@@ -101,6 +200,17 @@ export interface SelectOption {
   default: boolean;
 }
 
+export type EntitySelectKind = "user" | "role" | "mentionable" | "channel";
+
+export type ChannelFilter =
+  | "text"
+  | "voice"
+  | "announcement"
+  | "forum"
+  | "stage"
+  | "category"
+  | "media";
+
 export type ComponentRow =
   | { type: "buttons"; buttons: ButtonSpec[] }
   | {
@@ -111,7 +221,63 @@ export type ComponentRow =
       max_values?: number;
       disabled: boolean;
       options: SelectOption[];
+    }
+  | {
+      type: "entity_select_menu";
+      id: string;
+      kind: EntitySelectKind;
+      placeholder?: string;
+      min_values?: number;
+      max_values?: number;
+      disabled: boolean;
+      channel_types?: ChannelFilter[];
     };
+
+export type TextInputStyle = "short" | "paragraph";
+
+export interface ModalInputSpec {
+  id: string;
+  label: string;
+  style: TextInputStyle;
+  placeholder?: string;
+  required: boolean;
+  min_length?: number;
+  max_length?: number;
+  value?: string;
+}
+
+export interface PollAnswerSpec {
+  text: string;
+  emoji?: string;
+}
+
+export interface PollSpec {
+  question: string;
+  answers: PollAnswerSpec[];
+  duration_hours: number;
+  allow_multiselect: boolean;
+}
+
+export interface AttachmentSpec {
+  filename: string;
+  content: string;
+}
+
+export type GuildChannelKind = "text" | "voice" | "announcement" | "forum" | "category";
+
+export type PermissionTargetKind = "role" | "member";
+
+export type ChannelPermissionPreset =
+  | "allow_view_send"
+  | "deny_view"
+  | "deny_send"
+  | "allow_voice"
+  | "deny_voice"
+  | "reset";
+
+export type VoiceModAction = "mute" | "unmute" | "deafen" | "undeafen" | "disconnect" | "move";
+
+export type RoleChangeAction = "add" | "remove";
 
 export type Statement =
   | {
@@ -120,6 +286,8 @@ export type Statement =
       ephemeral: boolean;
       embeds?: Embed[];
       components?: ComponentRow[];
+      poll?: PollSpec;
+      attachments?: AttachmentSpec[];
     }
   | {
       type: "send_message";
@@ -127,6 +295,9 @@ export type Statement =
       content: string;
       embeds?: Embed[];
       components?: ComponentRow[];
+      poll?: PollSpec;
+      attachments?: AttachmentSpec[];
+      reply_to_message_id?: string;
     }
   | {
       type: "update_message";
@@ -134,19 +305,182 @@ export type Statement =
       embeds?: Embed[];
       components?: ComponentRow[];
     }
+  | {
+      type: "show_modal";
+      id: string;
+      title: string;
+      inputs: ModalInputSpec[];
+    }
+  | {
+      type: "create_thread_from_message";
+      name: string;
+      auto_archive_minutes?: number;
+    }
+  | {
+      type: "create_thread";
+      channel_id: string;
+      name: string;
+      private: boolean;
+      auto_archive_minutes?: number;
+    }
+  | {
+      type: "create_forum_post";
+      channel_id: string;
+      title: string;
+      content: string;
+      embeds?: Embed[];
+    }
+  | { type: "join_thread"; thread_id: string }
+  | {
+      type: "create_channel";
+      name: string;
+      kind: GuildChannelKind;
+      category_id?: string;
+      topic?: string;
+      slowmode_seconds?: number;
+    }
+  | {
+      type: "delete_channel";
+      channel_id: string;
+      reason?: string;
+    }
+  | {
+      type: "set_channel_permission";
+      channel_id: string;
+      target_kind: PermissionTargetKind;
+      target_id: string;
+      preset: ChannelPermissionPreset;
+    }
+  | {
+      type: "update_thread";
+      thread_id: string;
+      name?: string;
+      archived?: boolean;
+      locked?: boolean;
+    }
+  | { type: "add_thread_member"; thread_id: string; member_id: string }
+  | { type: "remove_thread_member"; thread_id: string; member_id: string }
+  | { type: "pin_message"; channel_id: string; message_id: string }
+  | { type: "unpin_message"; channel_id: string; message_id: string }
+  | { type: "publish_message"; channel_id: string; message_id: string }
+  | { type: "bulk_delete_messages"; channel_id: string; count: number }
   | { type: "add_role"; role_id: string }
   | { type: "remove_role"; role_id: string }
   | { type: "timeout"; member_id: string; seconds: number; reason: string }
   | { type: "kick"; member_id: string; reason: string }
   | { type: "ban"; member_id: string; reason: string }
+  | { type: "unban"; user_id: string; reason?: string }
+  | { type: "remove_timeout"; member_id: string; reason?: string }
+  | { type: "set_nickname"; member_id: string; nickname?: string; reason?: string }
+  | {
+      type: "moderate_voice";
+      member_id: string;
+      action: VoiceModAction;
+      channel_id?: string;
+      reason?: string;
+    }
+  | {
+      type: "set_member_role";
+      action: RoleChangeAction;
+      member_id: string;
+      role_id: string;
+      reason?: string;
+    }
+  | {
+      type: "create_role";
+      name: string;
+      color?: string;
+      hoist?: boolean;
+      mentionable?: boolean;
+      reason?: string;
+    }
+  | { type: "delete_role"; role_id: string; reason?: string }
+  | {
+      type: "create_automod_rule";
+      name: string;
+      keywords: string;
+      custom_message?: string;
+      alert_channel_id?: string;
+      reason?: string;
+    }
   | { type: "delete_message" }
+  | {
+      type: "delete_message_by_id";
+      channel_id: string;
+      message_id: string;
+      reason?: string;
+    }
+  | {
+      type: "edit_message";
+      channel_id: string;
+      message_id: string;
+      content: string;
+      embeds?: Embed[];
+      components?: ComponentRow[];
+    }
+  | {
+      type: "clear_reactions";
+      channel_id: string;
+      message_id: string;
+      emoji?: string;
+    }
+  | { type: "end_poll"; channel_id: string; message_id: string }
+  | {
+      type: "create_invite";
+      channel_id: string;
+      max_age_seconds: number;
+      max_uses: number;
+      temporary: boolean;
+      reason?: string;
+    }
+  | { type: "delete_invite"; code: string; reason?: string }
+  | {
+      type: "create_scheduled_event";
+      name: string;
+      description?: string;
+      starts_in_minutes: number;
+      duration_minutes: number;
+      location: string;
+      reason?: string;
+    }
+  | { type: "delete_scheduled_event"; event_id: string; reason?: string }
+  | { type: "create_webhook"; channel_id: string; name: string; reason?: string }
+  | {
+      type: "execute_webhook";
+      webhook_id: string;
+      thread_id?: string;
+      username?: string;
+      avatar_url?: string;
+      content: string;
+      embeds: Embed[];
+    }
+  | { type: "delete_webhook"; webhook_id: string; reason?: string }
+  | { type: "create_stage_instance"; channel_id: string; topic: string; reason?: string }
+  | { type: "update_stage_instance"; channel_id: string; topic: string; reason?: string }
+  | { type: "delete_stage_instance"; channel_id: string; reason?: string }
+  | {
+      type: "update_channel";
+      channel_id: string;
+      name?: string;
+      topic?: string;
+      slowmode_seconds?: number;
+      reason?: string;
+    }
+  | { type: "trigger_typing"; channel_id: string }
   | { type: "direct_message"; member_id: string; content: string }
   | { type: "react"; emoji: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
   | { type: "wait"; seconds: number }
-  | { type: "stop" };
+  | { type: "call_subflow"; name: string }
+  | { type: "stop" }
+  | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
+  | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
+  | { type: "break" }
+  | { type: "continue" }
+  | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] }
+  | { type: "http_request"; method: HttpMethod; url: string; headers?: string; body?: string };
 
 export type Expr =
   | { type: "text"; value: string }
@@ -155,13 +489,30 @@ export type Expr =
   | { type: "variable"; scope: Scope; name: string }
   | { type: "option"; name: string }
   | { type: "selected" }
+  | { type: "modal_field"; id: string }
+  | { type: "target"; field: TargetField }
   | { type: "random"; min: Expr; max: Expr }
   | { type: "math"; op: MathOp; left: Expr; right: Expr }
   | { type: "compare"; op: CompareOp; left: Expr; right: Expr }
   | { type: "and"; left: Expr; right: Expr }
   | { type: "or"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }
-  | { type: "has_role"; role_id: string };
+  | { type: "has_role"; role_id: string }
+  | { type: "has_permission"; permission: CommandPermission }
+  | { type: "text_op"; op: TextTransformOp; value: Expr }
+  | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
+  | { type: "random_choice"; items: string }
+  | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
+  | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }
+  | { type: "var_exists"; scope: Scope; name: string }
+  | { type: "is_empty"; value: Expr }
+  | { type: "text_concat"; left: Expr; right: Expr }
+  | { type: "coalesce"; value: Expr; fallback: Expr }
+  | { type: "list_length"; list: Expr; separator: string }
+  | { type: "list_get"; list: Expr; separator: string; index: Expr }
+  | { type: "list_contains"; list: Expr; separator: string; item: Expr; case_sensitive: boolean }
+  | { type: "list_append"; list: Expr; separator: string; item: Expr; unique: boolean }
+  | { type: "list_remove"; list: Expr; separator: string; item: Expr; case_sensitive: boolean };
 
 export interface User {
   id: string;
@@ -172,6 +523,22 @@ export interface User {
 
 export type BotStatus = "stopped" | "starting" | "online" | "error";
 
+export type PresenceStatus = "online" | "idle" | "dnd" | "invisible";
+
+export type PresenceActivityType =
+  | "none"
+  | "playing"
+  | "listening"
+  | "watching"
+  | "competing"
+  | "custom";
+
+export interface BotPresence {
+  status: PresenceStatus;
+  activity_type: PresenceActivityType;
+  activity_text: string;
+}
+
 export interface Bot {
   id: string;
   application_id: string;
@@ -180,6 +547,7 @@ export interface Bot {
   enabled: boolean;
   status: BotStatus;
   status_detail: string | null;
+  presence: BotPresence;
   created_at: string;
 }
 
@@ -191,6 +559,39 @@ export interface BotDetail extends Bot {
 export interface BotIntents {
   members: boolean;
   message_content: boolean;
+}
+
+export interface BotChannelResource {
+  id: string;
+  name: string;
+  kind: string;
+  parent_id: string | null;
+}
+
+export interface BotRoleResource {
+  id: string;
+  name: string;
+  color: number;
+  managed: boolean;
+}
+
+export interface BotMemberResource {
+  id: string;
+  name: string;
+  username: string;
+}
+
+export interface BotGuildResources {
+  id: string;
+  name: string;
+  icon: string | null;
+  channels: BotChannelResource[];
+  roles: BotRoleResource[];
+  members: BotMemberResource[];
+}
+
+export interface BotResources {
+  guilds: BotGuildResources[];
 }
 
 export interface StepRef {
@@ -219,6 +620,7 @@ export interface ComponentLocation {
 
 export interface ErrorLocation {
   handler: number;
+  subflow?: number;
   option?: number;
   steps?: StepRef[];
   expr?: number[];
@@ -233,4 +635,51 @@ export interface ExecutionEntry {
   error: string | null;
   duration_ms: number;
   created_at: string;
+}
+
+export interface BotVersionSummary {
+  id: number;
+  version: number;
+  summary: string;
+  handler_count: number;
+  subflow_count: number;
+  created_at: string;
+}
+
+export interface BotVersionDetail extends BotVersionSummary {
+  workspace: object;
+  program: Program;
+}
+
+export interface RestoredProgram {
+  workspace: object;
+  program: Program;
+  version: BotVersionSummary;
+}
+
+export interface DailyUsagePoint {
+  day: string;
+  total_runs: number;
+  success_runs: number;
+  failed_runs: number;
+  avg_duration_ms: number;
+}
+
+export interface TriggerUsageStat {
+  trigger: string;
+  total_runs: number;
+  failed_runs: number;
+  error_rate: number;
+  avg_duration_ms: number;
+}
+
+export interface BotUsageStats {
+  days: number;
+  total_runs: number;
+  success_runs: number;
+  failed_runs: number;
+  error_rate: number;
+  avg_duration_ms: number;
+  daily: DailyUsagePoint[];
+  by_trigger: TriggerUsageStat[];
 }

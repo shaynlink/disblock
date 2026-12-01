@@ -10,8 +10,10 @@ import {
   Input,
   PageHeader,
 } from "../components/ui.tsx";
+import { useI18n } from "../lib/useI18n.ts";
 
 export function AccountPage() {
+  const { copy } = useI18n();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -55,10 +57,7 @@ export function AccountPage() {
 
   return (
     <div className="grid max-w-2xl gap-6">
-      <PageHeader
-        title="Account & data"
-        description="Download your account data or permanently remove your Disblock account."
-      />
+      <PageHeader title={copy.accountPage.title} description={copy.accountPage.description} />
       {error && (
         <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           {error}
@@ -67,12 +66,12 @@ export function AccountPage() {
 
       <Card>
         <CardHeader
-          title="Export your data"
-          description="Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included."
+          title={copy.accountPage.exportTitle}
+          description={copy.accountPage.exportDescription}
           action={
             <Button variant="outline" onClick={() => void exportData()} disabled={exporting}>
               {exporting ? <Loader2 className="animate-spin" /> : <Download />}
-              Download export
+              {copy.accountPage.downloadExport}
             </Button>
           }
         />
@@ -80,20 +79,19 @@ export function AccountPage() {
 
       <Card className="border-destructive/30">
         <CardHeader
-          title="Delete account"
-          description="This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion."
+          title={copy.accountPage.deleteTitle}
+          description={copy.accountPage.deleteDescription}
           action={
             <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
               <Trash2 />
-              Delete account
+              {copy.accountPage.deleteAccount}
             </Button>
           }
         />
         <CardContent>
           <p className="flex gap-2 text-sm text-muted-foreground">
             <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
-            Download an export first. Payment records held by Stripe can remain subject to its legal
-            retention duties.
+            {copy.accountPage.gdprWarning}
           </p>
         </CardContent>
       </Card>
@@ -101,11 +99,14 @@ export function AccountPage() {
       <Dialog
         open={confirmOpen}
         onClose={() => !deleting && setConfirmOpen(false)}
-        title="Permanently delete your account?"
-        description="This cannot be undone. Your bots will stop and their Discord slash commands will be removed."
+        title={copy.accountPage.confirmTitle}
+        description={copy.accountPage.confirmDescription}
       >
         <label className="grid gap-2 text-sm font-medium">
-          Type <code>DELETE</code> to confirm
+          <span>
+            {copy.accountPage.typeToConfirmPrefix} <code>DELETE</code>{" "}
+            {copy.accountPage.typeToConfirmSuffix}
+          </span>
           <Input
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
@@ -114,7 +115,7 @@ export function AccountPage() {
         </label>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={deleting}>
-            Cancel
+            {copy.accountPage.cancel}
           </Button>
           <Button
             variant="destructive"
@@ -122,7 +123,7 @@ export function AccountPage() {
             disabled={confirmation !== "DELETE" || deleting}
           >
             {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
-            Delete permanently
+            {copy.accountPage.deletePermanently}
           </Button>
         </div>
       </Dialog>

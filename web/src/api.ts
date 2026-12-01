@@ -3,9 +3,15 @@ import type {
   Bot,
   BotDetail,
   BotIntents,
+  BotPresence,
+  BotResources,
+  BotUsageStats,
+  BotVersionDetail,
+  BotVersionSummary,
   ErrorLocation,
   ExecutionEntry,
   Program,
+  RestoredProgram,
   User,
 } from "./types.ts";
 
@@ -32,6 +38,22 @@ function routeOf(path: string): string {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("mock");
+    let hasSessionMock = false;
+    try {
+      hasSessionMock = window.sessionStorage.getItem("disblock_dev_mock") === "1";
+    } catch {
+      hasSessionMock = false;
+    }
+    if (param === "1" || param === "0" || hasSessionMock) {
+      const { tryDevMockRequest } = await import("./devMock.ts");
+      const mocked = await tryDevMockRequest<T>(method, path, body);
+      if (mocked.handled) {
+        return mocked.data;
+      }
+    }
+  }
   const started = performance.now();
   const response = await fetch(`/api${path}`, {
     method,
@@ -102,11 +124,22 @@ export const api = {
   bot: (id: string) => request<BotDetail>("GET", `/bots/${id}`),
   addBot: (token: string) => request<Bot>("POST", "/bots", { token }),
   setEnabled: (id: string, enabled: boolean) => request<void>("PATCH", `/bots/${id}`, { enabled }),
+  updatePresence: (id: string, presence: BotPresence) =>
+    request<Bot>("PUT", `/bots/${id}/presence`, presence),
+  replaceToken: (id: string, token: string) => request<Bot>("PUT", `/bots/${id}/token`, { token }),
   deleteBot: (id: string) => request<void>("DELETE", `/bots/${id}`),
   botIntents: (id: string) => request<BotIntents>("GET", `/bots/${id}/intents`),
+  botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
   saveProgram: (id: string, workspace: object, program: Program) =>
     request<void>("PUT", `/bots/${id}/program`, { workspace, program }),
+  botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
+  botVersion: (id: string, versionId: number) =>
+    request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),
+  restoreBotVersion: (id: string, versionId: number) =>
+    request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
+  botStats: (id: string, days = 14) =>
+    request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, interval: BillingInterval) =>
     request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, interval }),
@@ -118,11 +151,11 @@ export const LOGIN_URL = "/api/auth/login";
 /** Send Messages, Add Reactions, Manage Roles, Read Message History, View Channels. */
 const BOT_PERMISSIONS = "268504128";
 
-export function inviteUrl(applicationId: string): string {
+export function inviteUrl(applicationId: string, permissions = BOT_PERMISSIONS): string {
   const params = new URLSearchParams({
     client_id: applicationId,
     scope: "bot applications.commands",
-    permissions: BOT_PERMISSIONS,
+    permissions,
   });
   return `https://discord.com/oauth2/authorize?${params.toString()}`;
 }

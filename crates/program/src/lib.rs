@@ -17,19 +17,26 @@ mod template;
 mod value;
 
 pub use compile::{
-    Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation, EmbedLocation,
-    EmbedPart, ErrorLocation, GatewayNeeds, HandlerError, ScheduleSpec, SlashCommandSpec,
-    StepError, StepRef,
+    Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation, ContextCommandKind,
+    ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds, HandlerError,
+    ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError,
+    StepRef,
 };
 pub use model::{
-    ButtonSpec, ButtonStyle, CommandOption, CompareOp, ComponentRow, EmbedAuthorSpec,
-    EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, Expr, Handler, MathOp, OptionKind, Program,
-    ScheduleUnit, Scope, SelectOptionSpec, Statement, Trigger,
+    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
+    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedAuthorSpec,
+    EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
+    GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec, OptionKind,
+    PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 pub use run::{
-    Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, MessagePayload, Random,
-    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
-    RenderedEmbedFooter, RenderedSelectOption, RunError, SavedVariables, VariableWrite,
+    ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,
+    MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
+    RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
+    RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
+    RunError, SavedVariables, ScheduledEventTarget, VariableWrite, WebhookTarget,
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;

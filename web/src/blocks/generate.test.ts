@@ -98,6 +98,116 @@ describe("generateProgram", () => {
     ]);
   });
 
+  it("reads every Discord slash-command option kind", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "configure", DESCRIPTION: "Configure the bot" },
+            inputs: {
+              OPTIONS: {
+                block: {
+                  type: "command_option",
+                  fields: {
+                    NAME: "decimal",
+                    KIND: "number",
+                    REQUIRED: true,
+                    DESCRIPTION: "A decimal",
+                    MIN_VALUE: "-1.5",
+                    MAX_VALUE: "3.5",
+                  },
+                  next: {
+                    block: {
+                      type: "command_option",
+                      fields: {
+                        NAME: "channel",
+                        KIND: "channel",
+                        REQUIRED: false,
+                        DESCRIPTION: "A channel",
+                        CHANNEL_TYPES: "text, forum",
+                      },
+                      next: {
+                        block: {
+                          type: "command_option",
+                          fields: {
+                            NAME: "role",
+                            KIND: "role",
+                            REQUIRED: false,
+                            DESCRIPTION: "A role",
+                          },
+                          next: {
+                            block: {
+                              type: "command_option",
+                              fields: {
+                                NAME: "mention",
+                                KIND: "mentionable",
+                                REQUIRED: false,
+                                DESCRIPTION: "A member or role",
+                              },
+                              next: {
+                                block: {
+                                  type: "command_option",
+                                  fields: {
+                                    NAME: "file",
+                                    KIND: "attachment",
+                                    REQUIRED: false,
+                                    DESCRIPTION: "A file",
+                                    FILE_TYPES: "image, .pdf",
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const trigger = generateProgram(workspace).handlers[0]?.trigger;
+    if (!trigger || trigger.type !== "slash_command") {
+      throw new Error("expected a slash command");
+    }
+    expect(trigger.options.map((option) => option.kind)).toEqual([
+      "number",
+      "channel",
+      "role",
+      "mentionable",
+      "attachment",
+    ]);
+    expect(trigger.options[0]).toMatchObject({ min_value: "-1.5", max_value: "3.5" });
+    expect(trigger.options[1]).toMatchObject({ channel_types: ["text", "forum"] });
+    expect(trigger.options[4]).toMatchObject({ file_types: ["image", ".pdf"] });
+  });
+
+  it("reads every Discord scheduled-event trigger", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "guild_scheduled_event",
+            fields: { KIND: "user_add" },
+            inputs: { ACTIONS: { block: { type: "flow_stop" } } },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.trigger).toEqual({
+      type: "guild_scheduled_event",
+      kind: "user_add",
+    });
+  });
+
   it("generates moderation actions with a member template", () => {
     const workspace = workspaceFrom({
       blocks: {
@@ -839,5 +949,1703 @@ describe("editor validation mapping and intents", () => {
     });
     expect(resolveErrorBlockId(map, { handler: 1 })).toBe("trig_react_add");
     expect(resolveErrorBlockId(map, { handler: 3 })).toBe("trig_sched");
+  });
+
+  it("generates subcommands, context commands, modals, entity selects, polls, files, threads, and advanced events", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_subcommand",
+            x: 0,
+            y: 0,
+            fields: {
+              COMMAND: "admin",
+              GROUP: "user",
+              SUBCOMMAND: "warn",
+              DESCRIPTION: "Warn a user",
+            },
+            inputs: {
+              OPTIONS: {
+                block: {
+                  type: "command_option",
+                  fields: {
+                    NAME: "level",
+                    KIND: "string",
+                    REQUIRED: true,
+                    DESCRIPTION: "Severity",
+                    AUTOCOMPLETE: "",
+                  },
+                  inputs: {
+                    CHOICES: {
+                      block: {
+                        type: "command_option_choice",
+                        fields: { NAME: "Low", VALUE: "low" },
+                      },
+                    },
+                  },
+                },
+              },
+              ACTIONS: {
+                block: {
+                  type: "show_modal",
+                  fields: { ID: "warn_form", TITLE: "Warn details" },
+                  inputs: {
+                    INPUTS: {
+                      block: {
+                        type: "modal_text_input",
+                        fields: {
+                          ID: "reason",
+                          LABEL: "Reason",
+                          STYLE: "paragraph",
+                          PLACEHOLDER: "Why?",
+                          VALUE: "",
+                          REQUIRED: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "modal_submit",
+            x: 0,
+            y: 250,
+            fields: { ID: "warn_form" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "r" },
+                  inputs: {
+                    VALUE: { block: { type: "value_modal_field", fields: { ID: "reason" } } },
+                  },
+                  next: {
+                    block: {
+                      type: "reply_rich",
+                      fields: { CONTENT: "Logged", EPHEMERAL: true },
+                      inputs: {
+                        COMPONENTS: {
+                          block: {
+                            type: "component_entity_select_menu",
+                            fields: {
+                              KIND: "channel",
+                              ID: "target_ch",
+                              PLACEHOLDER: "Pick channel",
+                              CHANNEL_FILTER: "text",
+                              MIN: 1,
+                              MAX: 1,
+                              DISABLED: false,
+                            },
+                          },
+                        },
+                        POLL: {
+                          block: {
+                            type: "message_poll",
+                            fields: { QUESTION: "Escalate?", DURATION: 24, MULTISELECT: false },
+                            inputs: {
+                              ANSWERS: {
+                                block: {
+                                  type: "poll_answer",
+                                  fields: { TEXT: "Yes", EMOJI: "👍" },
+                                },
+                              },
+                            },
+                          },
+                        },
+                        ATTACHMENTS: {
+                          block: {
+                            type: "message_attachment",
+                            fields: { FILENAME: "warn.txt", CONTENT: "{modal.reason}" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "user_command",
+            x: 0,
+            y: 500,
+            fields: { NAME: "Inspect" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "t" },
+                  inputs: {
+                    VALUE: { block: { type: "value_target", fields: { FIELD: "id" } } },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "message_command",
+            x: 0,
+            y: 650,
+            fields: { NAME: "Thread It" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_thread_from_message",
+                  fields: { NAME: "Topic", ARCHIVE: "1440" },
+                  next: {
+                    block: {
+                      type: "pin_message",
+                      fields: { MESSAGE_ID: "{target.id}", CHANNEL_ID: "{channel.id}" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "automod_execution",
+            x: 0,
+            y: 800,
+            fields: { RULE_ID: "" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "bulk_delete_messages",
+                  fields: { COUNT: 5, CHANNEL_ID: "{channel.id}" },
+                },
+              },
+            },
+          },
+          {
+            type: "member_update",
+            id: "upd_blk",
+            x: 0,
+            y: 950,
+          },
+          {
+            type: "message_edit",
+            id: "edit_blk",
+            x: 0,
+            y: 1050,
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers[0]).toEqual({
+      trigger: {
+        type: "slash_subcommand",
+        command: "admin",
+        group: "user",
+        subcommand: "warn",
+        description: "Warn a user",
+        options: [
+          {
+            name: "level",
+            description: "Severity",
+            kind: "string",
+            required: true,
+            choices: [{ name: "Low", value: "low" }],
+          },
+        ],
+      },
+      actions: [
+        {
+          type: "show_modal",
+          id: "warn_form",
+          title: "Warn details",
+          inputs: [
+            {
+              id: "reason",
+              label: "Reason",
+              style: "paragraph",
+              placeholder: "Why?",
+              required: true,
+            },
+          ],
+        },
+      ],
+    });
+    expect(program.handlers[1].trigger).toEqual({ type: "modal_submit", id: "warn_form" });
+    expect(program.handlers[1].actions[1]).toEqual({
+      type: "reply",
+      content: "Logged",
+      ephemeral: true,
+      components: [
+        {
+          type: "entity_select_menu",
+          id: "target_ch",
+          kind: "channel",
+          placeholder: "Pick channel",
+          min_values: 1,
+          max_values: 1,
+          disabled: false,
+          channel_types: ["text"],
+        },
+      ],
+      poll: {
+        question: "Escalate?",
+        answers: [{ text: "Yes", emoji: "👍" }],
+        duration_hours: 24,
+        allow_multiselect: false,
+      },
+      attachments: [{ filename: "warn.txt", content: "{modal.reason}" }],
+    });
+    expect(program.handlers[2].trigger).toEqual({ type: "user_command", name: "Inspect" });
+    expect(program.handlers[3].actions).toEqual([
+      { type: "create_thread_from_message", name: "Topic", auto_archive_minutes: 1440 },
+      { type: "pin_message", channel_id: "{channel.id}", message_id: "{target.id}" },
+    ]);
+    expect(program.handlers[4]).toEqual({
+      trigger: { type: "automod_execution" },
+      actions: [{ type: "bulk_delete_messages", channel_id: "{channel.id}", count: 5 }],
+    });
+
+    expect(findMissingIntents(workspace, { members: false, message_content: false })).toEqual([
+      {
+        intent: "members",
+        label: "Server Members Intent",
+        blockId: "upd_blk",
+        message:
+          "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+      },
+      {
+        intent: "message_content",
+        label: "Message Content Intent",
+        blockId: "edit_blk",
+        message:
+          "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+      },
+    ]);
+  });
+
+  it("generates subflow definitions and resolves errors inside them", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "subflow_def",
+            id: "sub_def",
+            fields: { NAME: "audit_log" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "sub_send",
+                  fields: { CHANNEL_ID: "123456789012345678", CONTENT: "Logged" },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            id: "cmd_warn",
+            fields: { NAME: "warn", DESCRIPTION: "Warn" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "subflow_call",
+                  id: "sub_call",
+                  fields: { NAME: "audit_log" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program, map } = generateProgramWithMap(workspace);
+    expect(program.subflows).toEqual([
+      {
+        name: "audit_log",
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Logged",
+          },
+        ],
+      },
+    ]);
+    expect(program.handlers[0]?.actions).toEqual([{ type: "call_subflow", name: "audit_log" }]);
+    expect(resolveErrorBlockId(map, { handler: 0, subflow: 0, steps: [{ index: 0 }] })).toBe(
+      "sub_send",
+    );
+  });
+
+  it("generates channel triggers and advanced channel/permission/thread actions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "channel_create",
+            id: "ch_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_channel",
+                  id: "act_create",
+                  fields: {
+                    KIND: "text",
+                    NAME: "ticket-{user.name}",
+                    CATEGORY_ID: "222222222222222222",
+                    TOPIC: "Ticket for {user}",
+                    SLOWMODE_SECONDS: 15,
+                  },
+                  next: {
+                    block: {
+                      type: "set_channel_permission",
+                      id: "act_perm",
+                      fields: {
+                        CHANNEL_ID: "{created.channel.id}",
+                        TARGET_KIND: "role",
+                        TARGET_ID: "123456789012345678",
+                        PRESET: "deny_view",
+                      },
+                      next: {
+                        block: {
+                          type: "update_thread",
+                          id: "act_thread",
+                          fields: {
+                            THREAD_ID: "333333333333333333",
+                            NAME: "closed",
+                            ARCHIVED: "true",
+                            LOCKED: "keep",
+                          },
+                          next: {
+                            block: {
+                              type: "delete_channel",
+                              id: "act_del",
+                              fields: {
+                                CHANNEL_ID: "{created.channel.id}",
+                                REASON: "cleanup",
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "channel_delete",
+            id: "ch_delete",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "act_log",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Deleted #{channel.name}",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program } = generateProgramWithMap(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "channel_create" },
+        actions: [
+          {
+            type: "create_channel",
+            name: "ticket-{user.name}",
+            kind: "text",
+            category_id: "222222222222222222",
+            topic: "Ticket for {user}",
+            slowmode_seconds: 15,
+          },
+          {
+            type: "set_channel_permission",
+            channel_id: "{created.channel.id}",
+            target_kind: "role",
+            target_id: "123456789012345678",
+            preset: "deny_view",
+          },
+          {
+            type: "update_thread",
+            thread_id: "333333333333333333",
+            name: "closed",
+            archived: true,
+          },
+          {
+            type: "delete_channel",
+            channel_id: "{created.channel.id}",
+            reason: "cleanup",
+          },
+        ],
+      },
+      {
+        trigger: { type: "channel_delete" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Deleted #{channel.name}",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates role triggers and moderation/role/automod actions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "role_create",
+            id: "r_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_role",
+                  id: "act_cr",
+                  fields: {
+                    NAME: "VIP",
+                    COLOR: "#22c55e",
+                    HOIST: true,
+                    MENTIONABLE: false,
+                    REASON: "vip",
+                  },
+                  next: {
+                    block: {
+                      type: "set_member_role",
+                      id: "act_smr",
+                      fields: {
+                        ACTION: "add",
+                        ROLE_ID: "{created.role.id}",
+                        MEMBER_ID: "123456789012345678",
+                        REASON: "",
+                      },
+                      next: {
+                        block: {
+                          type: "set_nickname",
+                          id: "act_nick",
+                          fields: {
+                            MEMBER_ID: "123456789012345678",
+                            NICKNAME: "VIP User",
+                            REASON: "",
+                          },
+                          next: {
+                            block: {
+                              type: "moderate_voice",
+                              id: "act_voice",
+                              fields: {
+                                ACTION: "move",
+                                MEMBER_ID: "123456789012345678",
+                                CHANNEL_ID: "222222222222222222",
+                                REASON: "",
+                              },
+                              next: {
+                                block: {
+                                  type: "remove_timeout",
+                                  id: "act_untimeout",
+                                  fields: { MEMBER_ID: "123456789012345678", REASON: "" },
+                                  next: {
+                                    block: {
+                                      type: "unban_user",
+                                      id: "act_unban",
+                                      fields: { USER_ID: "123456789012345678", REASON: "appeal" },
+                                      next: {
+                                        block: {
+                                          type: "create_automod_rule",
+                                          id: "act_automod",
+                                          fields: {
+                                            NAME: "Scam Guard",
+                                            KEYWORDS: "free nitro, scam",
+                                            CUSTOM_MESSAGE: "Blocked",
+                                            ALERT_CHANNEL_ID: "333333333333333333",
+                                          },
+                                          next: {
+                                            block: {
+                                              type: "delete_role",
+                                              id: "act_dr",
+                                              fields: {
+                                                ROLE_ID: "{created.role.id}",
+                                                REASON: "",
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "role_delete",
+            id: "r_delete",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  id: "act_log",
+                  fields: { CHANNEL_ID: "123456789012345678", CONTENT: "Deleted {role.id}" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program } = generateProgramWithMap(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "role_create" },
+        actions: [
+          {
+            type: "create_role",
+            name: "VIP",
+            color: "#22c55e",
+            hoist: true,
+            mentionable: false,
+            reason: "vip",
+          },
+          {
+            type: "set_member_role",
+            action: "add",
+            member_id: "123456789012345678",
+            role_id: "{created.role.id}",
+          },
+          {
+            type: "set_nickname",
+            member_id: "123456789012345678",
+            nickname: "VIP User",
+          },
+          {
+            type: "moderate_voice",
+            action: "move",
+            member_id: "123456789012345678",
+            channel_id: "222222222222222222",
+          },
+          { type: "remove_timeout", member_id: "123456789012345678" },
+          { type: "unban", user_id: "123456789012345678", reason: "appeal" },
+          {
+            type: "create_automod_rule",
+            name: "Scam Guard",
+            keywords: "free nitro, scam",
+            custom_message: "Blocked",
+            alert_channel_id: "333333333333333333",
+          },
+          { type: "delete_role", role_id: "{created.role.id}" },
+        ],
+      },
+      {
+        trigger: { type: "role_delete" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Deleted {role.id}",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates invite_delete, poll_vote_remove, messages, invites, and scheduled events", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "invite_delete",
+            id: "inv_del",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_invite",
+                  id: "cr_inv",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    MAX_AGE_SECONDS: 3600,
+                    MAX_USES: 5,
+                    TEMPORARY: true,
+                    REASON: "",
+                  },
+                  next: {
+                    block: {
+                      type: "delete_invite",
+                      id: "del_inv",
+                      fields: { CODE: "{created.invite.code}", REASON: "rotated" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "poll_vote_remove",
+            id: "poll_rm",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "edit_message",
+                  id: "ed_msg",
+                  fields: {
+                    MESSAGE_ID: "222222222222222222",
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Updated content",
+                  },
+                  next: {
+                    block: {
+                      type: "clear_reactions",
+                      id: "clr_rx",
+                      fields: {
+                        MESSAGE_ID: "222222222222222222",
+                        CHANNEL_ID: "123456789012345678",
+                        EMOJI: "👍",
+                      },
+                      next: {
+                        block: {
+                          type: "end_poll",
+                          id: "e_poll",
+                          fields: {
+                            MESSAGE_ID: "222222222222222222",
+                            CHANNEL_ID: "123456789012345678",
+                          },
+                          next: {
+                            block: {
+                              type: "delete_message_by_id",
+                              id: "del_msg",
+                              fields: {
+                                MESSAGE_ID: "222222222222222222",
+                                CHANNEL_ID: "123456789012345678",
+                                REASON: "",
+                              },
+                              next: {
+                                block: {
+                                  type: "create_scheduled_event",
+                                  id: "cr_ev",
+                                  fields: {
+                                    NAME: "AMA",
+                                    LOCATION: "Stage",
+                                    STARTS_IN_MINUTES: 60,
+                                    DURATION_MINUTES: 90,
+                                    DESCRIPTION: "Weekly AMA",
+                                    REASON: "",
+                                  },
+                                  next: {
+                                    block: {
+                                      type: "delete_scheduled_event",
+                                      id: "del_ev",
+                                      fields: { EVENT_ID: "{created.event.id}", REASON: "" },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const { program } = generateProgramWithMap(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "invite_delete" },
+        actions: [
+          {
+            type: "create_invite",
+            channel_id: "123456789012345678",
+            max_age_seconds: 3600,
+            max_uses: 5,
+            temporary: true,
+          },
+          {
+            type: "delete_invite",
+            code: "{created.invite.code}",
+            reason: "rotated",
+          },
+        ],
+      },
+      {
+        trigger: { type: "poll_vote_remove" },
+        actions: [
+          {
+            type: "edit_message",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+            content: "Updated content",
+          },
+          {
+            type: "clear_reactions",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+            emoji: "👍",
+          },
+          {
+            type: "end_poll",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+          },
+          {
+            type: "delete_message_by_id",
+            channel_id: "123456789012345678",
+            message_id: "222222222222222222",
+          },
+          {
+            type: "create_scheduled_event",
+            name: "AMA",
+            description: "Weekly AMA",
+            starts_in_minutes: 60,
+            duration_minutes: 90,
+            location: "Stage",
+          },
+          {
+            type: "delete_scheduled_event",
+            event_id: "{created.event.id}",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates audit, stage, webhook, expression triggers and actions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "audit_log_entry_create",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_webhook",
+                  fields: { NAME: "AuditRelay", CHANNEL_ID: "123456789012345678", REASON: "audit" },
+                  next: {
+                    block: {
+                      type: "execute_webhook",
+                      fields: {
+                        WEBHOOK_ID: "{created.webhook.id}",
+                        USERNAME: "Watcher",
+                        AVATAR_URL: "https://example.com/a.png",
+                        CONTENT: "{audit.action}: {audit.reason}",
+                      },
+                      inputs: {
+                        EMBEDS: {
+                          block: {
+                            type: "embed",
+                            fields: { TITLE: "Entry", DESCRIPTION: "{audit.target_id}" },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "delete_webhook",
+                          fields: { WEBHOOK_ID: "{created.webhook.id}", REASON: "cleanup" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "stage_instance_event",
+            fields: { KIND: "update" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_stage_instance",
+                  fields: { CHANNEL_ID: "{channel.id}", TOPIC: "Town Hall", REASON: "" },
+                  next: {
+                    block: {
+                      type: "update_stage_instance",
+                      fields: {
+                        CHANNEL_ID: "{channel.id}",
+                        TOPIC: "Live: {stage.topic}",
+                        REASON: "",
+                      },
+                      next: {
+                        block: {
+                          type: "delete_stage_instance",
+                          fields: { CHANNEL_ID: "{channel.id}", REASON: "done" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "webhooks_update",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "trigger_typing",
+                  fields: { CHANNEL_ID: "{channel.id}" },
+                  next: {
+                    block: {
+                      type: "update_channel",
+                      fields: {
+                        CHANNEL_ID: "{channel.id}",
+                        NAME: "hooks",
+                        TOPIC: "Alerts",
+                        SLOWMODE_MODE: "set",
+                        SLOWMODE_SECONDS: 10,
+                        REASON: "sync",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "guild_expressions_update",
+            fields: { KIND: "emojis" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_message",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Count: {expression.count}",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "audit_log_entry_create" },
+        actions: [
+          {
+            type: "create_webhook",
+            channel_id: "123456789012345678",
+            name: "AuditRelay",
+            reason: "audit",
+          },
+          {
+            type: "execute_webhook",
+            webhook_id: "{created.webhook.id}",
+            username: "Watcher",
+            avatar_url: "https://example.com/a.png",
+            content: "{audit.action}: {audit.reason}",
+            embeds: [
+              {
+                title: "Entry",
+                description: "{audit.target_id}",
+                color: "#5865F2",
+                fields: [],
+                timestamp: false,
+              },
+            ],
+          },
+          {
+            type: "delete_webhook",
+            webhook_id: "{created.webhook.id}",
+            reason: "cleanup",
+          },
+        ],
+      },
+      {
+        trigger: { type: "stage_instance_event", kind: "update" },
+        actions: [
+          {
+            type: "create_stage_instance",
+            channel_id: "{channel.id}",
+            topic: "Town Hall",
+          },
+          {
+            type: "update_stage_instance",
+            channel_id: "{channel.id}",
+            topic: "Live: {stage.topic}",
+          },
+          {
+            type: "delete_stage_instance",
+            channel_id: "{channel.id}",
+            reason: "done",
+          },
+        ],
+      },
+      {
+        trigger: { type: "webhooks_update" },
+        actions: [
+          { type: "trigger_typing", channel_id: "{channel.id}" },
+          {
+            type: "update_channel",
+            channel_id: "{channel.id}",
+            name: "hooks",
+            topic: "Alerts",
+            slowmode_seconds: 10,
+            reason: "sync",
+          },
+        ],
+      },
+      {
+        trigger: { type: "guild_expressions_update", kind: "emojis" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "Count: {expression.count}",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates text ops, text replace, random choice, discord timestamp, and starts/ends_with", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            fields: { PATTERN: "!expr", CASE_SENSITIVE: false },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "upper" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_text_op",
+                        fields: { OP: "uppercase" },
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "hello" } } },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "swapped" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_text_replace",
+                            inputs: {
+                              TEXT: { block: { type: "value_text", fields: { TEXT: "a-b" } } },
+                              FROM: { block: { type: "value_text", fields: { TEXT: "-" } } },
+                              TO: { block: { type: "value_text", fields: { TEXT: "_" } } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "variable_set",
+                          fields: { SCOPE: "local", NAME: "pick" },
+                          inputs: {
+                            VALUE: {
+                              block: {
+                                type: "value_random_choice",
+                                fields: { ITEMS: "Heads, Tails" },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "ts" },
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_discord_timestamp",
+                                    fields: { STYLE: "relative" },
+                                    inputs: {
+                                      OFFSET: {
+                                        block: { type: "value_number", fields: { NUM: 60 } },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                              next: {
+                                block: {
+                                  type: "logic_if",
+                                  inputs: {
+                                    CONDITION: {
+                                      block: {
+                                        type: "logic_compare",
+                                        fields: { OP: "starts_with" },
+                                        inputs: {
+                                          LEFT: {
+                                            block: {
+                                              type: "value_text",
+                                              fields: { TEXT: "{var:upper}" },
+                                            },
+                                          },
+                                          RIGHT: {
+                                            block: {
+                                              type: "value_text",
+                                              fields: { TEXT: "hel" },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                    THEN: {
+                                      block: {
+                                        type: "reply",
+                                        fields: {
+                                          CONTENT: "{var:pick} {var:ts}",
+                                          EPHEMERAL: false,
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "message_contains", pattern: "!expr", case_sensitive: false },
+        actions: [
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "upper",
+            value: { type: "text_op", op: "uppercase", value: { type: "text", value: "hello" } },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "swapped",
+            value: {
+              type: "text_replace",
+              text: { type: "text", value: "a-b" },
+              from: { type: "text", value: "-" },
+              to: { type: "text", value: "_" },
+            },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "pick",
+            value: { type: "random_choice", items: "Heads, Tails" },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "ts",
+            value: {
+              type: "discord_timestamp",
+              offset_seconds: { type: "number", value: 60 },
+              style: "relative",
+            },
+          },
+          {
+            type: "if",
+            condition: {
+              type: "compare",
+              op: "starts_with",
+              left: { type: "text", value: "{var:upper}" },
+              right: { type: "text", value: "hel" },
+            },
+            then: [{ type: "reply", content: "{var:pick} {var:ts}", ephemeral: false }],
+            else: [],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates loops, break/continue, else-if sugar, and logic/value expressions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            id: "trig",
+            fields: { PATTERN: "!loop", CASE_SENSITIVE: false },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if_only",
+                  id: "if_only_1",
+                  inputs: {
+                    CONDITION: {
+                      block: {
+                        type: "logic_is_empty",
+                        id: "is_empty_1",
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "   " } } },
+                        },
+                      },
+                    },
+                    THEN: {
+                      block: {
+                        type: "flow_repeat",
+                        id: "repeat_1",
+                        fields: { INDEX_VAR: "idx" },
+                        inputs: {
+                          COUNT: { block: { type: "value_number", fields: { NUM: 3 } } },
+                          DO: {
+                            block: {
+                              type: "logic_if_elseif",
+                              id: "elseif_1",
+                              inputs: {
+                                COND1: {
+                                  block: {
+                                    type: "logic_var_exists",
+                                    id: "exists_1",
+                                    fields: { SCOPE: "local", NAME: "idx" },
+                                  },
+                                },
+                                THEN1: {
+                                  block: { type: "flow_continue", id: "cont_1" },
+                                },
+                                COND2: {
+                                  block: { type: "logic_boolean", fields: { VALUE: "true" } },
+                                },
+                                THEN2: {
+                                  block: { type: "flow_break", id: "brk_1" },
+                                },
+                              },
+                            },
+                          },
+                        },
+                        next: {
+                          block: {
+                            type: "flow_for_each",
+                            id: "each_1",
+                            fields: { SEPARATOR: ",", ITEM_VAR: "item" },
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "value_coalesce",
+                                  inputs: {
+                                    VALUE: { block: { type: "value_text", fields: { TEXT: "" } } },
+                                    FALLBACK: {
+                                      block: {
+                                        type: "value_concat",
+                                        inputs: {
+                                          LEFT: {
+                                            block: { type: "value_text", fields: { TEXT: "a," } },
+                                          },
+                                          RIGHT: {
+                                            block: {
+                                              type: "logic_ternary",
+                                              inputs: {
+                                                CONDITION: {
+                                                  block: {
+                                                    type: "logic_boolean",
+                                                    fields: { VALUE: "true" },
+                                                  },
+                                                },
+                                                WHEN_TRUE: {
+                                                  block: {
+                                                    type: "value_text",
+                                                    fields: { TEXT: "b" },
+                                                  },
+                                                },
+                                                WHEN_FALSE: {
+                                                  block: {
+                                                    type: "value_text",
+                                                    fields: { TEXT: "c" },
+                                                  },
+                                                },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                              DO: {
+                                block: {
+                                  type: "reply",
+                                  fields: { CONTENT: "{var:item}", EPHEMERAL: false },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "message_contains", pattern: "!loop", case_sensitive: false },
+        actions: [
+          {
+            type: "if",
+            condition: { type: "is_empty", value: { type: "text", value: "   " } },
+            then: [
+              {
+                type: "repeat",
+                count: { type: "number", value: 3 },
+                index_var: "idx",
+                do: [
+                  {
+                    type: "if",
+                    condition: { type: "var_exists", scope: "local", name: "idx" },
+                    then: [{ type: "continue" }],
+                    else: [
+                      {
+                        type: "if",
+                        condition: { type: "boolean", value: true },
+                        then: [{ type: "break" }],
+                        else: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                type: "for_each",
+                list: {
+                  type: "coalesce",
+                  value: { type: "text", value: "" },
+                  fallback: {
+                    type: "text_concat",
+                    left: { type: "text", value: "a," },
+                    right: {
+                      type: "ternary",
+                      condition: { type: "boolean", value: true },
+                      when_true: { type: "text", value: "b" },
+                      when_false: { type: "text", value: "c" },
+                    },
+                  },
+                },
+                separator: ",",
+                item_var: "item",
+                do: [{ type: "reply", content: "{var:item}", ephemeral: false }],
+              },
+            ],
+            else: [],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates cooldown, list expressions, and webhook thread_id", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "bag", DESCRIPTION: "Bag" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_cooldown",
+                  fields: { SCOPE: "member", NAME: "bag" },
+                  inputs: {
+                    SECONDS: { block: { type: "value_number", fields: { NUM: 120 } } },
+                    ON_COOLDOWN: {
+                      block: {
+                        type: "reply",
+                        fields: { CONTENT: "Wait {cooldown.remaining}s", EPHEMERAL: true },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "bag" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_list_remove",
+                            fields: { SEPARATOR: ",", CASE_SENSITIVE: false },
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "value_list_append",
+                                  fields: { SEPARATOR: ",", UNIQUE: true },
+                                  inputs: {
+                                    LIST: {
+                                      block: { type: "value_text", fields: { TEXT: "a" } },
+                                    },
+                                    ITEM: {
+                                      block: { type: "value_text", fields: { TEXT: "b" } },
+                                    },
+                                  },
+                                },
+                              },
+                              ITEM: { block: { type: "value_text", fields: { TEXT: "A" } } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "logic_if_only",
+                          inputs: {
+                            CONDITION: {
+                              block: {
+                                type: "logic_list_contains",
+                                fields: { SEPARATOR: ",", CASE_SENSITIVE: true },
+                                inputs: {
+                                  LIST: {
+                                    block: {
+                                      type: "variable_get",
+                                      fields: { SCOPE: "local", NAME: "bag" },
+                                    },
+                                  },
+                                  ITEM: { block: { type: "value_text", fields: { TEXT: "b" } } },
+                                },
+                              },
+                            },
+                            THEN: {
+                              block: {
+                                type: "execute_webhook",
+                                fields: {
+                                  WEBHOOK_ID: "123456789012345678",
+                                  THREAD_ID: "{created.channel.id}",
+                                  CONTENT: "Len={var:len}",
+                                  USERNAME: "BagBot",
+                                  AVATAR_URL: "",
+                                },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "len" },
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_list_length",
+                                    fields: { SEPARATOR: "," },
+                                    inputs: {
+                                      LIST: {
+                                        block: {
+                                          type: "variable_get",
+                                          fields: { SCOPE: "local", NAME: "bag" },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                              next: {
+                                block: {
+                                  type: "variable_set",
+                                  fields: { SCOPE: "local", NAME: "first" },
+                                  inputs: {
+                                    VALUE: {
+                                      block: {
+                                        type: "value_list_get",
+                                        fields: { SEPARATOR: "," },
+                                        inputs: {
+                                          LIST: {
+                                            block: {
+                                              type: "variable_get",
+                                              fields: { SCOPE: "local", NAME: "bag" },
+                                            },
+                                          },
+                                          INDEX: {
+                                            block: { type: "value_number", fields: { NUM: 1 } },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "slash_command", name: "bag", description: "Bag", options: [] },
+        actions: [
+          {
+            type: "cooldown",
+            scope: "member",
+            key: "bag",
+            seconds: { type: "number", value: 120 },
+            on_cooldown: [
+              { type: "reply", content: "Wait {cooldown.remaining}s", ephemeral: true },
+            ],
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "bag",
+            value: {
+              type: "list_remove",
+              list: {
+                type: "list_append",
+                list: { type: "text", value: "a" },
+                separator: ",",
+                item: { type: "text", value: "b" },
+                unique: true,
+              },
+              separator: ",",
+              item: { type: "text", value: "A" },
+              case_sensitive: false,
+            },
+          },
+          {
+            type: "if",
+            condition: {
+              type: "list_contains",
+              list: { type: "variable", scope: "local", name: "bag" },
+              separator: ",",
+              item: { type: "text", value: "b" },
+              case_sensitive: true,
+            },
+            then: [
+              {
+                type: "execute_webhook",
+                webhook_id: "123456789012345678",
+                thread_id: "{created.channel.id}",
+                username: "BagBot",
+                content: "Len={var:len}",
+                embeds: [],
+              },
+            ],
+            else: [],
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "len",
+            value: {
+              type: "list_length",
+              list: { type: "variable", scope: "local", name: "bag" },
+              separator: ",",
+            },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "first",
+            value: {
+              type: "list_get",
+              list: { type: "variable", scope: "local", name: "bag" },
+              separator: ",",
+              index: { type: "number", value: 1 },
+            },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("generates command default_permission and has_permission expressions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: {
+              NAME: "purge",
+              DESCRIPTION: "Clean chat",
+              PERMISSION: "MANAGE_MESSAGES",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if_only",
+                  inputs: {
+                    CONDITION: {
+                      block: {
+                        type: "has_permission",
+                        fields: { PERMISSION: "MANAGE_MESSAGES" },
+                      },
+                    },
+                    THEN: {
+                      block: {
+                        type: "reply",
+                        fields: { CONTENT: "Allowed", EPHEMERAL: true },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "user_command",
+            fields: { NAME: "Mod Check", PERMISSION: "MODERATE_MEMBERS" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: { CONTENT: "Checked {target}", EPHEMERAL: true },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: {
+          type: "slash_command",
+          name: "purge",
+          description: "Clean chat",
+          options: [],
+          default_permission: "manage_messages",
+        },
+        actions: [
+          {
+            type: "if",
+            condition: { type: "has_permission", permission: "manage_messages" },
+            then: [{ type: "reply", content: "Allowed", ephemeral: true }],
+            else: [],
+          },
+        ],
+      },
+      {
+        trigger: {
+          type: "user_command",
+          name: "Mod Check",
+          default_permission: "moderate_members",
+        },
+        actions: [{ type: "reply", content: "Checked {target}", ephemeral: true }],
+      },
+    ]);
+  });
+
+  it("generates external HTTP request blocks with headers and body", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "weather", DESCRIPTION: "Get weather" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_http_request",
+                  fields: {
+                    METHOD: "post",
+                    URL: "https://api.example.com/v1/weather",
+                    HEADERS:
+                      "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+                    BODY: '{"city":"Paris"}',
+                  },
+                  next: {
+                    block: {
+                      type: "reply",
+                      fields: {
+                        CONTENT: "Status {http.status} ({http.ok}): {http.json.current.temp_c}",
+                        EPHEMERAL: false,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: {
+          type: "slash_command",
+          name: "weather",
+          description: "Get weather",
+          options: [],
+        },
+        actions: [
+          {
+            type: "http_request",
+            method: "post",
+            url: "https://api.example.com/v1/weather",
+            headers: "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+            body: '{"city":"Paris"}',
+          },
+          {
+            type: "reply",
+            content: "Status {http.status} ({http.ok}): {http.json.current.temp_c}",
+            ephemeral: false,
+          },
+        ],
+      },
+    ]);
   });
 });
