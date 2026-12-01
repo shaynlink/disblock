@@ -12,7 +12,7 @@ use crate::compile::{
     MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN,
     MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
     MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
-    MAX_POLL_QUESTION_LEN, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
     MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
     MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
@@ -589,6 +589,8 @@ pub enum RunError {
     InvalidMemberId,
     #[error("the Discord ID is invalid after replacing placeholders")]
     InvalidTargetId,
+    #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
+    InvalidRepeatCount(i64),
 }
 
 /// One handler matched by an event: what to do, in order.
@@ -771,6 +773,8 @@ fn plan(
 
 enum Flow {
     Continue,
+    Break,
+    NextIteration,
     Stop,
 }
 
@@ -790,8 +794,9 @@ struct Runner<'a, R> {
 impl<R: Random> Runner<'_, R> {
     fn block(&mut self, steps: &[Step]) -> Result<Flow, RunError> {
         for step in steps {
-            if let Flow::Stop = self.step(step)? {
-                return Ok(Flow::Stop);
+            match self.step(step)? {
+                Flow::Continue => {}
+                other @ (Flow::Break | Flow::NextIteration | Flow::Stop) => return Ok(other),
             }
         }
         Ok(Flow::Continue)
@@ -1365,8 +1370,61 @@ impl<R: Random> Runner<'_, R> {
                 }
                 self.emit(Effect::Wait { seconds: *seconds })?;
             }
-            Step::Subflow(steps) => return self.block(steps),
+            Step::Subflow(steps) => {
+                if matches!(self.block(steps)?, Flow::Stop) {
+                    return Ok(Flow::Stop);
+                }
+            }
             Step::Stop => return Ok(Flow::Stop),
+            Step::Repeat {
+                count,
+                index_var,
+                body,
+            } => {
+                let raw_count = number(&self.eval(count)?)?;
+                let max = i64::try_from(MAX_REPEAT_COUNT).unwrap_or(i64::MAX);
+                if raw_count < 0 || raw_count > max {
+                    return Err(RunError::InvalidRepeatCount(raw_count));
+                }
+                for index in 1..=raw_count {
+                    if let Some(name) = index_var {
+                        self.set(Scope::Local, name, Value::Number(index));
+                    }
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
+            Step::ForEach {
+                list,
+                separator,
+                item_var,
+                body,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let items: Vec<String> = raw
+                    .split(separator.as_str())
+                    .map(|item| item.trim().to_owned())
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                if items.len() > MAX_REPEAT_COUNT {
+                    return Err(RunError::InvalidRepeatCount(
+                        i64::try_from(items.len()).unwrap_or(i64::MAX),
+                    ));
+                }
+                for item in items {
+                    self.set(Scope::Local, item_var, Value::Text(item));
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
+            Step::Break => return Ok(Flow::Break),
+            Step::Continue => return Ok(Flow::NextIteration),
         }
         Ok(Flow::Continue)
     }
@@ -1459,6 +1517,28 @@ impl<R: Random> Runner<'_, R> {
                 let target = base.saturating_add(offset.clamp(-31_536_000_000, 31_536_000_000));
                 Value::Text(format!("<t:{target}:{}>", timestamp_style_code(*style)))
             }
+            Calc::Ternary(condition, when_true, when_false) => {
+                if self.eval(condition)?.is_truthy() {
+                    self.eval(when_true)?
+                } else {
+                    self.eval(when_false)?
+                }
+            }
+            Calc::VarExists(scope, name) => Value::Bool(self.has_var(*scope, name)),
+            Calc::IsEmpty(value) => Value::Bool(self.eval(value)?.to_string().trim().is_empty()),
+            Calc::TextConcat(left, right) => {
+                let mut combined = self.eval(left)?.to_string();
+                combined.push_str(&self.eval(right)?.to_string());
+                Value::Text(truncate_chars(&combined, MAX_MESSAGE_LEN))
+            }
+            Calc::Coalesce(value, fallback) => {
+                let primary = self.eval(value)?;
+                if primary.to_string().trim().is_empty() {
+                    self.eval(fallback)?
+                } else {
+                    primary
+                }
+            }
         })
     }
 
@@ -1485,6 +1565,20 @@ impl<R: Random> Runner<'_, R> {
             }
         };
         value.cloned().unwrap_or_default()
+    }
+
+    fn has_var(&self, scope: Scope, name: &str) -> bool {
+        match scope {
+            Scope::Local => self.locals.contains_key(name),
+            Scope::Member | Scope::Server => {
+                self.changed.contains_key(&(scope, name.to_owned()))
+                    || if scope == Scope::Member {
+                        self.saved.member.contains_key(name)
+                    } else {
+                        self.saved.server.contains_key(name)
+                    }
+            }
+        }
     }
 
     fn set(&mut self, scope: Scope, name: &str, value: Value) {
@@ -3296,6 +3390,51 @@ mod tests {
                 message: MessagePayload::text(
                     "12|ADA LOVELACE|ada lovelace|Grace Lovelace|Babbage|<t:1700000120:R>"
                 ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn runs_repeat_foreach_break_continue_ternary_coalesce_concat_and_var_exists() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!loop","case_sensitive":false},
+                        "actions":[
+                            {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text","value":""}},
+                            {"type":"repeat","count":{"type":"number","value":5},"index_var":"i","do":[
+                                {"type":"if","condition":{"type":"compare","op":"equal","left":{"type":"variable","scope":"local","name":"i"},"right":{"type":"number","value":2}},"then":[{"type":"continue"}],"else":[]},
+                                {"type":"if","condition":{"type":"compare","op":"equal","left":{"type":"variable","scope":"local","name":"i"},"right":{"type":"number","value":4}},"then":[{"type":"break"}],"else":[]},
+                                {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text_concat","left":{"type":"variable","scope":"local","name":"acc"},"right":{"type":"variable","scope":"local","name":"i"}}}
+                            ]},
+                            {"type":"for_each","list":{"type":"text","value":"alpha |  | beta"},"separator":"|","item_var":"tag","do":[
+                                {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text_concat","left":{"type":"variable","scope":"local","name":"acc"},"right":{"type":"text_concat","left":{"type":"text","value":":"},"right":{"type":"variable","scope":"local","name":"tag"}}}}
+                            ]},
+                            {"type":"set_variable","scope":"local","name":"status","value":{"type":"ternary","condition":{"type":"and","left":{"type":"var_exists","scope":"local","name":"acc"},"right":{"type":"is_empty","value":{"type":"variable","scope":"local","name":"unset"}}},"when_true":{"type":"coalesce","value":{"type":"text","value":" "},"fallback":{"type":"text","value":"READY"}},"when_false":{"type":"text","value":"FAIL"}}},
+                            {"type":"reply","content":"{var:acc}/{var:status}"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let exec = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "!loop" },
+                    context: Context::default(),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            exec.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("13:alpha:beta/READY"),
                 ephemeral: false,
             }]
         );

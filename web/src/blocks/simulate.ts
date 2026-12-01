@@ -69,6 +69,7 @@ interface SimState {
   createdWebhookId?: string;
   subflowDepth: number;
   stopped: boolean;
+  loopSignal?: "break" | "continue";
 }
 
 function asNumber(value: SimValue | undefined): number {
@@ -99,6 +100,12 @@ function getVar(state: SimState, scope: Scope, name: string): SimValue | undefin
   if (scope === "local") return state.locals.get(name);
   if (scope === "member") return state.memberVars.get(name);
   return state.serverVars.get(name);
+}
+
+function hasVar(state: SimState, scope: Scope, name: string): boolean {
+  if (scope === "local") return state.locals.has(name);
+  if (scope === "member") return state.memberVars.has(name);
+  return state.serverVars.has(name);
 }
 
 function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
@@ -264,6 +271,23 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         long_date_time: "F",
       };
       return `<t:${unix}:${codes[expr.style]}>`;
+    }
+    case "ternary":
+      return isTruthy(evalExpr(expr.condition, input, state))
+        ? evalExpr(expr.when_true, input, state)
+        : evalExpr(expr.when_false, input, state);
+    case "var_exists":
+      return hasVar(state, expr.scope, expr.name);
+    case "is_empty":
+      return String(evalExpr(expr.value, input, state)).trim().length === 0;
+    case "text_concat":
+      return `${String(evalExpr(expr.left, input, state))}${String(evalExpr(expr.right, input, state))}`.slice(
+        0,
+        2000,
+      );
+    case "coalesce": {
+      const primary = evalExpr(expr.value, input, state);
+      return String(primary).trim().length === 0 ? evalExpr(expr.fallback, input, state) : primary;
     }
   }
 }
@@ -521,7 +545,7 @@ export function simulateHandler(
       const stmt = statements[idx]!;
       const node = nodes?.[idx];
       const blockId = node?.blockId;
-      if (state.stopped) {
+      if (state.stopped || state.loopSignal) {
         return null;
       }
       switch (stmt.type) {
@@ -584,6 +608,65 @@ export function simulateHandler(
           state.stopped = true;
           actions.push({ type: "stop", summary: "Stopped handler execution." });
           pushTrace(blockId, "stop", "stopped", "Stopped handler execution");
+          return null;
+        case "repeat": {
+          const count = Math.trunc(asNumber(evalExpr(stmt.count, input, state)));
+          if (count < 0 || count > 25) {
+            pushTrace(blockId, "repeat", "error", `Repeat count ${count} outside 0..25`);
+            return `Loop count ${count} must be between 0 and 25.`;
+          }
+          pushTrace(blockId, "repeat", "ran", `Repeat ${count} time(s)`);
+          for (let i = 1; i <= count; i += 1) {
+            if (stmt.index_var) {
+              setVar(state, "local", stmt.index_var, i);
+            }
+            const err = runStatements(stmt.do, node?.then);
+            if (err) return err;
+            if (state.stopped) return null;
+            if (state.loopSignal === "break") {
+              state.loopSignal = undefined;
+              break;
+            }
+            if (state.loopSignal === "continue") {
+              state.loopSignal = undefined;
+            }
+          }
+          break;
+        }
+        case "for_each": {
+          const raw = String(evalExpr(stmt.list, input, state));
+          const sep = stmt.separator || ",";
+          const items = raw
+            .split(sep)
+            .map((item) => item.trim())
+            .filter((item) => item.length > 0);
+          if (items.length > 25) {
+            pushTrace(blockId, "for_each", "error", `List has ${items.length} items (max 25)`);
+            return `Loop count ${items.length} must be between 0 and 25.`;
+          }
+          pushTrace(blockId, "for_each", "ran", `For each (${items.length} item(s))`);
+          for (const item of items) {
+            setVar(state, "local", stmt.item_var, item);
+            const err = runStatements(stmt.do, node?.then);
+            if (err) return err;
+            if (state.stopped) return null;
+            if (state.loopSignal === "break") {
+              state.loopSignal = undefined;
+              break;
+            }
+            if (state.loopSignal === "continue") {
+              state.loopSignal = undefined;
+            }
+          }
+          break;
+        }
+        case "break":
+          state.loopSignal = "break";
+          pushTrace(blockId, "break", "stopped", "Break loop");
+          return null;
+        case "continue":
+          state.loopSignal = "continue";
+          pushTrace(blockId, "continue", "ran", "Next loop iteration");
           return null;
         case "wait":
           if (!trackEffect()) return "Reached simulated effect cap.";

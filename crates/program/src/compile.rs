@@ -97,6 +97,7 @@ const MAX_EVENT_OFFSET_MINUTES: u32 = 43_200;
 pub(crate) const MAX_WEBHOOK_NAME_LEN: usize = 80;
 pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
+pub(crate) const MAX_REPEAT_COUNT: usize = 25;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -413,6 +414,12 @@ pub enum StepError {
     SubflowTooDeep,
     #[error("random choice needs 1 to {MAX_RANDOM_CHOICE_ITEMS} comma-separated items")]
     InvalidRandomChoices,
+    #[error("break loop can only be used inside a repeat or for-each loop")]
+    BreakOutsideLoop,
+    #[error("next iteration can only be used inside a repeat or for-each loop")]
+    ContinueOutsideLoop,
+    #[error("list separator must be 1 to 16 characters")]
+    InvalidSeparator,
 }
 
 /// A slash command to register on Discord.
@@ -749,6 +756,19 @@ pub(crate) enum Step {
     Wait(u32),
     Subflow(Vec<Step>),
     Stop,
+    Repeat {
+        count: Calc,
+        index_var: Option<String>,
+        body: Vec<Step>,
+    },
+    ForEach {
+        list: Calc,
+        separator: String,
+        item_var: String,
+        body: Vec<Step>,
+    },
+    Break,
+    Continue,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -896,6 +916,11 @@ pub(crate) enum Calc {
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
     RandomChoice(String),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
+    Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
+    VarExists(Scope, String),
+    IsEmpty(Box<Calc>),
+    TextConcat(Box<Calc>, Box<Calc>),
+    Coalesce(Box<Calc>, Box<Calc>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1266,6 +1291,7 @@ impl Program {
                 subflows: &subflows,
                 subflow_stack: vec![index],
                 steps: 0,
+                loop_depth: 0,
                 can_show_modal: true,
                 saved: BTreeSet::new(),
                 step_refs: Vec::new(),
@@ -1353,6 +1379,7 @@ fn compile_handler(
         subflows,
         subflow_stack: Vec::new(),
         steps: 0,
+        loop_depth: 0,
         can_show_modal: kind.can_open_modal(),
         saved: BTreeSet::new(),
         step_refs: Vec::new(),
@@ -1848,6 +1875,7 @@ struct Checker<'a> {
     subflows: &'a HashMap<&'a str, (usize, &'a Subflow)>,
     subflow_stack: Vec<usize>,
     steps: usize,
+    loop_depth: usize,
     can_show_modal: bool,
     saved: BTreeSet<(Scope, String)>,
     step_refs: Vec<StepRef>,
@@ -2658,6 +2686,62 @@ impl Checker<'_> {
             }
             Statement::CallSubflow { name } => self.call_subflow(name, nesting)?,
             Statement::Stop {} => Step::Stop,
+            Statement::Repeat {
+                count,
+                index_var,
+                body,
+            } => {
+                let count = self.check_expr(count)?;
+                let index_var = index_var
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|name| self.check_var(Scope::Local, name))
+                    .transpose()?;
+                self.can_show_modal = false;
+                self.loop_depth += 1;
+                let compiled_body = self.sub_block(Branch::Then, body, nesting);
+                self.loop_depth -= 1;
+                Step::Repeat {
+                    count,
+                    index_var,
+                    body: compiled_body?,
+                }
+            }
+            Statement::ForEach {
+                list,
+                separator,
+                item_var,
+                body,
+            } => {
+                let list = self.check_expr(list)?;
+                if separator.is_empty() || separator.chars().count() > 16 {
+                    return Err(self.fail(StepError::InvalidSeparator));
+                }
+                let item_var = self.check_var(Scope::Local, item_var.trim())?;
+                self.can_show_modal = false;
+                self.loop_depth += 1;
+                let compiled_body = self.sub_block(Branch::Then, body, nesting);
+                self.loop_depth -= 1;
+                Step::ForEach {
+                    list,
+                    separator: separator.clone(),
+                    item_var,
+                    body: compiled_body?,
+                }
+            }
+            Statement::Break {} => {
+                if self.loop_depth == 0 {
+                    return Err(self.fail(StepError::BreakOutsideLoop));
+                }
+                Step::Break
+            }
+            Statement::Continue {} => {
+                if self.loop_depth == 0 {
+                    return Err(self.fail(StepError::ContinueOutsideLoop));
+                }
+                Step::Continue
+            }
         })
     }
 
@@ -3042,6 +3126,25 @@ impl Checker<'_> {
                 offset_seconds,
                 style,
             } => Calc::DiscordTimestamp(self.boxed(0, offset_seconds, next)?, *style),
+            Expr::Ternary {
+                condition,
+                when_true,
+                when_false,
+            } => Calc::Ternary(
+                self.boxed(0, condition, next)?,
+                self.boxed(1, when_true, next)?,
+                self.boxed(2, when_false, next)?,
+            ),
+            Expr::VarExists { scope, name } => {
+                Calc::VarExists(*scope, self.variable(*scope, name)?)
+            }
+            Expr::IsEmpty { value } => Calc::IsEmpty(self.boxed(0, value, next)?),
+            Expr::TextConcat { left, right } => {
+                Calc::TextConcat(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
+            Expr::Coalesce { value, fallback } => {
+                Calc::Coalesce(self.boxed(0, value, next)?, self.boxed(1, fallback, next)?)
+            }
         })
     }
 
@@ -5530,6 +5633,69 @@ mod tests {
                 handler: 0,
                 reason: HandlerError::Step {
                     reason: StepError::InvalidRandomChoices,
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_loops_break_continue_and_logic_exprs() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!loop","case_sensitive":false},
+                        "actions":[
+                            {"type":"repeat","count":{"type":"number","value":5},"index_var":"i","do":[
+                                {"type":"if","condition":{"type":"compare","op":"equal","left":{"type":"variable","scope":"local","name":"i"},"right":{"type":"number","value":2}},"then":[{"type":"continue"}],"else":[]},
+                                {"type":"if","condition":{"type":"compare","op":"equal","left":{"type":"variable","scope":"local","name":"i"},"right":{"type":"number","value":4}},"then":[{"type":"break"}],"else":[]},
+                                {"type":"reply","content":"Step {var:i}"}
+                            ]},
+                            {"type":"for_each","list":{"type":"text","value":"a, b, c"},"separator":",","item_var":"entry","do":[
+                                {"type":"set_variable","scope":"local","name":"label","value":{"type":"ternary","condition":{"type":"is_empty","value":{"type":"variable","scope":"local","name":"missing"}},"when_true":{"type":"text_concat","left":{"type":"text","value":"item="},"right":{"type":"coalesce","value":{"type":"variable","scope":"local","name":"entry"},"fallback":{"type":"text","value":"none"}}},"when_false":{"type":"text","value":"set"}}},
+                                {"type":"if","condition":{"type":"var_exists","scope":"member","name":"vip"},"then":[{"type":"reply","content":"{var:label}"}],"else":[]}
+                            ]}
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid Lot 6 program");
+
+        assert!(valid.uses_saved_variables());
+
+        let break_outside = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[{"type":"break"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            break_outside,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::BreakOutsideLoop,
+                    ..
+                },
+            })
+        ));
+
+        let continue_outside = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[{"type":"continue"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            continue_outside,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::ContinueOutsideLoop,
                     ..
                 },
             })

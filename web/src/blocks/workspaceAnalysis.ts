@@ -236,12 +236,19 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
     if (!block.isEnabled()) {
       continue;
     }
-    if (block.type === "variable_get") {
+    if (block.type === "variable_get" || block.type === "logic_var_exists") {
       const scope = (block.getFieldValue("SCOPE") as Scope | null) ?? "member";
       addVar(scope, String(block.getFieldValue("NAME") ?? ""), "read", block.id);
     } else if (block.type === "variable_set" || block.type === "variable_change") {
       const scope = (block.getFieldValue("SCOPE") as Scope | null) ?? "member";
       addVar(scope, String(block.getFieldValue("NAME") ?? ""), "write", block.id);
+    } else if (block.type === "flow_repeat") {
+      const indexVar = String(block.getFieldValue("INDEX_VAR") ?? "").trim();
+      if (indexVar) {
+        addVar("local", indexVar, "write", block.id);
+      }
+    } else if (block.type === "flow_for_each") {
+      addVar("local", String(block.getFieldValue("ITEM_VAR") ?? ""), "write", block.id);
     } else if (block.type === "component_button") {
       const id = String(block.getFieldValue("ID") ?? "").trim();
       if (id && !buttonHandlerIds.has(id)) {

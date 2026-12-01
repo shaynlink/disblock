@@ -828,4 +828,74 @@ describe("validateWorkspace", () => {
       true,
     );
   });
+
+  it("validates loops, break/continue outside loops, and var_exists on schedule", () => {
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "schedule",
+            fields: { INTERVAL: 15, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if_only",
+                  inputs: {
+                    CONDITION: {
+                      block: {
+                        type: "logic_var_exists",
+                        id: "sched_saved_exists",
+                        fields: { SCOPE: "member", NAME: "streak" },
+                      },
+                    },
+                    THEN: {
+                      block: { type: "flow_break", id: "bad_break" },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "flow_repeat",
+                      id: "valid_repeat",
+                      fields: { INDEX_VAR: "i" },
+                      inputs: {
+                        COUNT: { block: { type: "value_number", fields: { NUM: 3 } } },
+                        DO: {
+                          block: { type: "flow_break", id: "ok_break" },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "flow_for_each",
+                          id: "bad_foreach",
+                          fields: { SEPARATOR: "", ITEM_VAR: "" },
+                          inputs: {
+                            LIST: { block: { type: "value_text", fields: { TEXT: "a,b" } } },
+                          },
+                          next: {
+                            block: { type: "flow_continue", id: "bad_continue" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(
+      issues.some((i) => i.blockId === "sched_saved_exists" && i.category === "compatibility"),
+    ).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_break")).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_continue")).toBe(true);
+    expect(issues.some((i) => i.blockId === "ok_break")).toBe(false);
+    expect(issues.some((i) => i.blockId === "bad_foreach" && i.category === "missing_value")).toBe(
+      true,
+    );
+  });
 });

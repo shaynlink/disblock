@@ -252,4 +252,127 @@ describe("flow simulator", () => {
     expect(result.messages).toHaveLength(1);
     expect(result.messages[0]?.content).toMatch(/^HEY ADA \| Win \| <t:\d+:R>$/);
   });
+
+  it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "!suite", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "prefix",
+              value: {
+                type: "coalesce",
+                value: { type: "text", value: "   " },
+                fallback: {
+                  type: "ternary",
+                  condition: {
+                    type: "var_exists",
+                    scope: "member",
+                    name: "badge",
+                  },
+                  when_true: { type: "text", value: "VIP" },
+                  when_false: { type: "text", value: "User" },
+                },
+              },
+            },
+            {
+              type: "repeat",
+              count: { type: "number", value: 4 },
+              index_var: "idx",
+              do: [
+                {
+                  type: "if",
+                  condition: {
+                    type: "compare",
+                    op: "equal",
+                    left: { type: "variable", scope: "local", name: "idx" },
+                    right: { type: "number", value: 2 },
+                  },
+                  then: [{ type: "continue" }],
+                  else: [],
+                },
+                {
+                  type: "if",
+                  condition: {
+                    type: "compare",
+                    op: "equal",
+                    left: { type: "variable", scope: "local", name: "idx" },
+                    right: { type: "number", value: 4 },
+                  },
+                  then: [{ type: "break" }],
+                  else: [],
+                },
+                {
+                  type: "set_variable",
+                  scope: "local",
+                  name: "acc",
+                  value: {
+                    type: "text_concat",
+                    left: {
+                      type: "coalesce",
+                      value: { type: "variable", scope: "local", name: "acc" },
+                      fallback: { type: "text", value: "" },
+                    },
+                    right: { type: "variable", scope: "local", name: "idx" },
+                  },
+                },
+              ],
+            },
+            {
+              type: "for_each",
+              list: { type: "text", value: "alpha, , beta" },
+              separator: ",",
+              item_var: "tag",
+              do: [
+                {
+                  type: "set_variable",
+                  scope: "local",
+                  name: "joined",
+                  value: {
+                    type: "text_concat",
+                    left: {
+                      type: "ternary",
+                      condition: {
+                        type: "is_empty",
+                        value: { type: "variable", scope: "local", name: "joined" },
+                      },
+                      when_true: { type: "text", value: "" },
+                      when_false: {
+                        type: "text_concat",
+                        left: { type: "variable", scope: "local", name: "joined" },
+                        right: { type: "text", value: "/" },
+                      },
+                    },
+                    right: { type: "variable", scope: "local", name: "tag" },
+                  },
+                },
+              ],
+            },
+            {
+              type: "reply",
+              content: "{var:prefix}:{var:acc}:{var:joined}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: { "member:badge": "gold" },
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]?.content).toBe("VIP:13:alpha/beta");
+  });
 });

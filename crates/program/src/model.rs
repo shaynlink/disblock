@@ -627,6 +627,31 @@ pub enum Statement {
     },
     /// End the handler here.
     Stop {},
+    /// Repeat a block of statements up to 25 times.
+    Repeat {
+        count: Expr,
+        #[serde(default)]
+        index_var: Option<String>,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
+    /// Iterate over a separator-delimited list (up to 25 items).
+    ForEach {
+        list: Expr,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item_var: String,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
+    /// Exit the nearest enclosing repeat or for-each loop early.
+    Break {},
+    /// Skip to the next iteration of the nearest enclosing loop.
+    Continue {},
+}
+
+fn default_comma() -> String {
+    ",".to_owned()
 }
 
 /// Where a variable lives.
@@ -806,6 +831,31 @@ pub enum Expr {
     DiscordTimestamp {
         offset_seconds: Box<Expr>,
         style: TimestampStyle,
+    },
+    /// Inline ternary expression: returns `when_true` if `condition` holds, otherwise `when_false`.
+    Ternary {
+        condition: Box<Expr>,
+        when_true: Box<Expr>,
+        when_false: Box<Expr>,
+    },
+    /// Whether a local, member, or server variable has been assigned a value.
+    VarExists {
+        scope: Scope,
+        name: String,
+    },
+    /// Whether a value renders to empty or whitespace-only text.
+    IsEmpty {
+        value: Box<Expr>,
+    },
+    /// Join two expression values into one text string.
+    TextConcat {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// Return `value` when non-empty after trimming, otherwise evaluate `fallback`.
+    Coalesce {
+        value: Box<Expr>,
+        fallback: Box<Expr>,
     },
 }
 

@@ -30,7 +30,11 @@ export interface PreviewMessage {
   attachments?: AttachmentSpec[];
   modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
-  condition?: "when the condition is met" | "otherwise";
+  condition?:
+    | "when the condition is met"
+    | "otherwise"
+    | "in each repeat iteration"
+    | "for each list item";
 }
 
 export function triggerLabel(trigger: Trigger): string {
@@ -238,6 +242,21 @@ function collectMessages(
           subflowsByName,
           visitedSubflows,
           node?.else,
+          subflowNodesByName,
+        ),
+      );
+      continue;
+    }
+    if (statement.type === "repeat" || statement.type === "for_each") {
+      messages.push(
+        ...collectMessages(
+          statement.do,
+          handlerIndex,
+          trigger,
+          statement.type === "repeat" ? "in each repeat iteration" : "for each list item",
+          subflowsByName,
+          visitedSubflows,
+          node?.then,
           subflowNodesByName,
         ),
       );

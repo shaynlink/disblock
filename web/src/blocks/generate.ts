@@ -600,6 +600,49 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [offset.node] },
       };
     }
+    case "logic_ternary": {
+      const cond = value(block, "CONDITION");
+      const whenTrue = value(block, "WHEN_TRUE");
+      const whenFalse = value(block, "WHEN_FALSE");
+      return {
+        expr: {
+          type: "ternary",
+          condition: cond.expr,
+          when_true: whenTrue.expr,
+          when_false: whenFalse.expr,
+        },
+        node: { blockId: block.id, children: [cond.node, whenTrue.node, whenFalse.node] },
+      };
+    }
+    case "logic_var_exists":
+      return leaf({
+        type: "var_exists",
+        scope: oneOf(block, "SCOPE", SCOPES),
+        name: text(block, "NAME"),
+      });
+    case "logic_is_empty": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_empty", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_concat": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "text_concat", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "value_coalesce": {
+      const val = value(block, "VALUE");
+      const fallback = value(block, "FALLBACK");
+      return {
+        expr: { type: "coalesce", value: val.expr, fallback: fallback.expr },
+        node: { blockId: block.id, children: [val.node, fallback.node] },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as a value.", block.id);
   }
@@ -1569,6 +1612,57 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "logic_if_only": {
+      const cond = value(block, "CONDITION");
+      const thenBranch = stack(block, "THEN").map(readStatement);
+      return {
+        statement: {
+          type: "if",
+          condition: cond.expr,
+          then: thenBranch.map((entry) => entry.statement),
+          else: [],
+        },
+        node: {
+          blockId: block.id,
+          expr: cond.node,
+          then: thenBranch.map((entry) => entry.node),
+          else: [],
+        },
+      };
+    }
+    case "logic_if_elseif": {
+      const cond1 = value(block, "COND1");
+      const then1 = stack(block, "THEN1").map(readStatement);
+      const cond2 = value(block, "COND2");
+      const then2 = stack(block, "THEN2").map(readStatement);
+      const elseBranch = stack(block, "ELSE").map(readStatement);
+      const nestedElseIf: Statement = {
+        type: "if",
+        condition: cond2.expr,
+        then: then2.map((entry) => entry.statement),
+        else: elseBranch.map((entry) => entry.statement),
+      };
+      const nestedNode: StatementNode = {
+        blockId: block.id,
+        expr: cond2.node,
+        then: then2.map((entry) => entry.node),
+        else: elseBranch.map((entry) => entry.node),
+      };
+      return {
+        statement: {
+          type: "if",
+          condition: cond1.expr,
+          then: then1.map((entry) => entry.statement),
+          else: [nestedElseIf],
+        },
+        node: {
+          blockId: block.id,
+          expr: cond1.node,
+          then: then1.map((entry) => entry.node),
+          else: [nestedNode],
+        },
+      };
+    }
     case "variable_set": {
       const val = value(block, "VALUE");
       return {
@@ -1605,6 +1699,46 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
+    case "flow_repeat": {
+      const count = value(block, "COUNT");
+      const indexVar = optionalText(block, "INDEX_VAR");
+      const body = stack(block, "DO").map(readStatement);
+      return {
+        statement: {
+          type: "repeat",
+          count: count.expr,
+          ...(indexVar !== undefined ? { index_var: indexVar } : {}),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: count.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
+    case "flow_for_each": {
+      const list = value(block, "LIST");
+      const body = stack(block, "DO").map(readStatement);
+      return {
+        statement: {
+          type: "for_each",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item_var: text(block, "ITEM_VAR").trim(),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: list.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
+    case "flow_break":
+      return { statement: { type: "break" }, node: { blockId: block.id } };
+    case "flow_continue":
+      return { statement: { type: "continue" }, node: { blockId: block.id } };
     default:
       throw new GenerateError("This block cannot be used as an action.", block.id);
   }

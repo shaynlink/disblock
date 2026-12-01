@@ -115,6 +115,7 @@ export const DISCORD_LIMITS = {
   MAX_WEBHOOK_NAME_LEN: 80,
   MAX_STAGE_TOPIC_LEN: 120,
   MAX_RANDOM_CHOICE_ITEMS: 50,
+  MAX_REPEAT_COUNT: 25,
 } as const;
 
 const TRIGGER_BLOCK_TYPES = new Set([
@@ -1697,6 +1698,114 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "ternary":
+      validateExpr(
+        v,
+        expr.condition,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.when_true,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.when_false,
+        node?.children[2],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "var_exists":
+      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Saved member/server variables cannot be used with a schedule trigger.",
+        );
+      }
+      if (checkIntrinsic && !isValidVariableName(expr.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          `Variable "${expr.name}" must be 1–32 lowercase letters, digits, or "_".`,
+        );
+      }
+      return;
+    case "is_empty":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_concat":
+      validateExpr(
+        v,
+        expr.left,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.right,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "coalesce":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.fallback,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "number":
     case "boolean":
       return;
@@ -1710,6 +1819,7 @@ interface SubflowEntry {
 
 interface HandlerWalkState {
   steps: number;
+  loopDepth: number;
   canShowModal: boolean;
   subflowStack: string[];
   callBlockId?: string;
@@ -3037,6 +3147,110 @@ function validateStatementList(
       }
       case "stop":
         break;
+      case "repeat":
+        validateExpr(
+          v,
+          stmt.count,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (
+          checkIntrinsic &&
+          stmt.index_var !== undefined &&
+          !isValidVariableName(stmt.index_var)
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.index_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
+      case "for_each":
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        if (checkIntrinsic && (!stmt.separator || charLen(stmt.separator) > 16)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "List separator must be 1 to 16 characters.",
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.item_var)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.item_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
+      case "break":
+      case "continue":
+        if (checkIntrinsic && state.loopDepth === 0) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type === "break" ? "Break loop" : "Next iteration"} can only be used inside a repeat or for-each loop.`,
+          );
+        }
+        break;
     }
   }
 }
@@ -3519,6 +3733,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
       0,
       {
         steps: 0,
+        loopDepth: 0,
         canShowModal: true,
         subflowStack: subflow.name ? [subflow.name] : [],
       },
@@ -3567,6 +3782,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
       0,
       {
         steps: 0,
+        loopDepth: 0,
         canShowModal:
           INTERACTION_TRIGGERS.has(handler.trigger.type) && handler.trigger.type !== "modal_submit",
         subflowStack: [],

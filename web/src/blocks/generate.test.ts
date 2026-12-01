@@ -2102,4 +2102,186 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates loops, break/continue, else-if sugar, and logic/value expressions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            id: "trig",
+            fields: { PATTERN: "!loop", CASE_SENSITIVE: false },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if_only",
+                  id: "if_only_1",
+                  inputs: {
+                    CONDITION: {
+                      block: {
+                        type: "logic_is_empty",
+                        id: "is_empty_1",
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "   " } } },
+                        },
+                      },
+                    },
+                    THEN: {
+                      block: {
+                        type: "flow_repeat",
+                        id: "repeat_1",
+                        fields: { INDEX_VAR: "idx" },
+                        inputs: {
+                          COUNT: { block: { type: "value_number", fields: { NUM: 3 } } },
+                          DO: {
+                            block: {
+                              type: "logic_if_elseif",
+                              id: "elseif_1",
+                              inputs: {
+                                COND1: {
+                                  block: {
+                                    type: "logic_var_exists",
+                                    id: "exists_1",
+                                    fields: { SCOPE: "local", NAME: "idx" },
+                                  },
+                                },
+                                THEN1: {
+                                  block: { type: "flow_continue", id: "cont_1" },
+                                },
+                                COND2: {
+                                  block: { type: "logic_boolean", fields: { VALUE: "true" } },
+                                },
+                                THEN2: {
+                                  block: { type: "flow_break", id: "brk_1" },
+                                },
+                              },
+                            },
+                          },
+                        },
+                        next: {
+                          block: {
+                            type: "flow_for_each",
+                            id: "each_1",
+                            fields: { SEPARATOR: ",", ITEM_VAR: "item" },
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "value_coalesce",
+                                  inputs: {
+                                    VALUE: { block: { type: "value_text", fields: { TEXT: "" } } },
+                                    FALLBACK: {
+                                      block: {
+                                        type: "value_concat",
+                                        inputs: {
+                                          LEFT: {
+                                            block: { type: "value_text", fields: { TEXT: "a," } },
+                                          },
+                                          RIGHT: {
+                                            block: {
+                                              type: "logic_ternary",
+                                              inputs: {
+                                                CONDITION: {
+                                                  block: {
+                                                    type: "logic_boolean",
+                                                    fields: { VALUE: "true" },
+                                                  },
+                                                },
+                                                WHEN_TRUE: {
+                                                  block: {
+                                                    type: "value_text",
+                                                    fields: { TEXT: "b" },
+                                                  },
+                                                },
+                                                WHEN_FALSE: {
+                                                  block: {
+                                                    type: "value_text",
+                                                    fields: { TEXT: "c" },
+                                                  },
+                                                },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                              DO: {
+                                block: {
+                                  type: "reply",
+                                  fields: { CONTENT: "{var:item}", EPHEMERAL: false },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "message_contains", pattern: "!loop", case_sensitive: false },
+        actions: [
+          {
+            type: "if",
+            condition: { type: "is_empty", value: { type: "text", value: "   " } },
+            then: [
+              {
+                type: "repeat",
+                count: { type: "number", value: 3 },
+                index_var: "idx",
+                do: [
+                  {
+                    type: "if",
+                    condition: { type: "var_exists", scope: "local", name: "idx" },
+                    then: [{ type: "continue" }],
+                    else: [
+                      {
+                        type: "if",
+                        condition: { type: "boolean", value: true },
+                        then: [{ type: "break" }],
+                        else: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                type: "for_each",
+                list: {
+                  type: "coalesce",
+                  value: { type: "text", value: "" },
+                  fallback: {
+                    type: "text_concat",
+                    left: { type: "text", value: "a," },
+                    right: {
+                      type: "ternary",
+                      condition: { type: "boolean", value: true },
+                      when_true: { type: "text", value: "b" },
+                      when_false: { type: "text", value: "c" },
+                    },
+                  },
+                },
+                separator: ",",
+                item_var: "item",
+                do: [{ type: "reply", content: "{var:item}", ephemeral: false }],
+              },
+            ],
+            else: [],
+          },
+        ],
+      },
+    ]);
+  });
 });

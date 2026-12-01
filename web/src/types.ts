@@ -455,7 +455,11 @@ export type Statement =
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
   | { type: "wait"; seconds: number }
   | { type: "call_subflow"; name: string }
-  | { type: "stop" };
+  | { type: "stop" }
+  | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
+  | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
+  | { type: "break" }
+  | { type: "continue" };
 
 export type Expr =
   | { type: "text"; value: string }
@@ -476,7 +480,12 @@ export type Expr =
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
   | { type: "random_choice"; items: string }
-  | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle };
+  | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
+  | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }
+  | { type: "var_exists"; scope: Scope; name: string }
+  | { type: "is_empty"; value: Expr }
+  | { type: "text_concat"; left: Expr; right: Expr }
+  | { type: "coalesce"; value: Expr; fallback: Expr };
 
 export interface User {
   id: string;
