@@ -131,6 +131,7 @@ export function createDevMockHandler(): DevMockHandler {
     },
     created_at: hoursAgo(96),
     workspace: structuredClone(starterWorkspace),
+    program_version: 2,
     program: structuredClone(INITIAL_PROGRAM),
   };
 
@@ -330,8 +331,17 @@ export function createDevMockHandler(): DevMockHandler {
       if (method === "GET" && path === `/bots/${bot.id}/resources`) {
         return resources as T;
       }
+      if (method === "GET" && path === `/bots/${bot.id}/capabilities`) {
+        const { discordCapabilityRegistry } = await import("./blocks/discordCapabilities.ts");
+        return { program_version: 2, registry: discordCapabilityRegistry, intents } as T;
+      }
       if (method === "PUT" && path === `/bots/${bot.id}/program`) {
-        const payload = body as { workspace: object; program: Program };
+        const payload = body as { version?: number; workspace: object; program: Program };
+        if (payload.version !== 2) {
+          throw new Error(
+            "this editor requires program version 2; reset the workspace before saving",
+          );
+        }
         bot = {
           ...bot,
           workspace: structuredClone(payload.workspace),

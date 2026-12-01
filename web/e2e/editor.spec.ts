@@ -17,6 +17,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await insertDialog.getByRole("option").first().click();
     await page.getByRole("tab", { name: "Block" }).click();
     await expect(page.getByRole("heading", { name: "/hello" })).toBeVisible();
+    await expect(page.getByLabel("Discord capability")).toContainText("INTERACTION_CREATE");
     await expect(page.getByRole("button", { name: "Test this trigger" })).toBeVisible();
     await page.getByRole("button", { name: "Test this trigger" }).click();
     await expect(page.getByRole("tab", { name: "Simulate" })).toHaveAttribute(
@@ -56,6 +57,25 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await docsDialog.getByRole("button", { name: "Close" }).click();
     await expect(docsDialog).toBeHidden();
 
+    errors.assertClean();
+  });
+
+  test("shows the capability inspector on mobile", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("combobox").fill("message contains");
+    await dialog.getByRole("option").first().click();
+    await page.getByRole("button", { name: "Preview & Test" }).click();
+    await page.getByRole("tab", { name: "Block" }).click();
+
+    const capability = page.getByLabel("Discord capability");
+    await expect(capability).toBeVisible();
+    await expect(capability).toContainText("MESSAGE_*");
+    await expect(capability).toContainText("Privileged intent required");
     errors.assertClean();
   });
 

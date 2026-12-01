@@ -553,7 +553,27 @@ export interface Bot {
 
 export interface BotDetail extends Bot {
   workspace: object;
+  program_version: number;
   program: Program;
+}
+
+export interface CapabilityRequirement {
+  intent?: string;
+  permission?: string;
+  limit?: string;
+}
+
+export interface CapabilityViolation {
+  capability_id: string;
+  block_id?: string;
+  requirement: CapabilityRequirement;
+  message: string;
+}
+
+export interface BotCapabilities {
+  program_version: number;
+  registry: unknown;
+  intents: BotIntents;
 }
 
 export interface BotIntents {

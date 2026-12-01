@@ -58,6 +58,7 @@ import {
   toggleSelectedBlockEnabled,
 } from "../blocks/catalog.ts";
 import { registerWorkspaceContextActions } from "../blocks/contextMenu.ts";
+import { getCapabilityForBlockType } from "../blocks/discordCapabilities.ts";
 import { setDiscordPickerResources } from "../blocks/discordPicker.ts";
 import type { BlockSnippet } from "../blocks/snippets.ts";
 import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
@@ -159,7 +160,7 @@ interface StoredDraft {
 }
 
 function draftStorageKey(botId: string): string {
-  return `disblock_draft:${botId}`;
+  return `disblock_v2_draft:${botId}`;
 }
 
 function readStoredDraft(botId: string, savedWorkspace: object): StoredDraft | null {
@@ -265,6 +266,7 @@ function getBlockDetails(
   return {
     ...summary,
     description: catalogEntry?.description ?? "",
+    capability: getCapabilityForBlockType(block.type),
     canRun: summary.isTrigger && block.getParent() === null && block.isEnabled(),
   };
 }
@@ -748,14 +750,15 @@ export function Editor({
 
     setSave({ kind: "saving" });
     const state = Blockly.serialization.workspaces.save(editor);
+    const versionedWorkspace = { schema_version: 2, ...state };
     try {
-      await api.saveProgram(bot.id, state, program);
+      await api.saveProgram(bot.id, versionedWorkspace, program);
       savedSnapshot.current = JSON.stringify(state);
       clearStoredDraft(bot.id, draftTimer);
       setPendingDraft(null);
       setDirty(false);
       setSave({ kind: "saved" });
-      onSaved(state, program);
+      onSaved(versionedWorkspace, program);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not save";
       if (error instanceof ApiError && error.location) {

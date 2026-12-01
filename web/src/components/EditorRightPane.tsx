@@ -11,6 +11,7 @@ import {
   Power,
 } from "lucide-react";
 import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
+import { capabilityTransportLabel, type DiscordCapability } from "../blocks/discordCapabilities.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -33,6 +34,7 @@ const TABS: Array<{ id: RightPaneTab; label: string; icon: typeof Eye }> = [
 export interface SelectedBlockDetails extends WorkspaceBlockSummary {
   description: string;
   canRun: boolean;
+  capability?: DiscordCapability;
 }
 
 /**
@@ -254,6 +256,45 @@ export function EditorRightPane({
                     "Use this block to define part of your bot's behavior."}
                 </p>
               </div>
+
+              {selectedBlock.capability && (
+                <section
+                  aria-label="Discord capability"
+                  className="rounded-lg border border-indigo-300/20 bg-indigo-400/10 p-3 text-xs text-[#dbdee1]"
+                >
+                  <p className="font-semibold text-indigo-100">Discord capability</p>
+                  <p className="mt-1 text-[#b5bac1]">
+                    {capabilityTransportLabel(selectedBlock.capability.transport)} ·{" "}
+                    {selectedBlock.capability.resource}
+                  </p>
+                  <code className="mt-2 block break-words font-mono text-[10px] text-indigo-100">
+                    {selectedBlock.capability.event ?? selectedBlock.capability.endpoint}
+                  </code>
+                  {selectedBlock.capability.intents.length > 0 && (
+                    <p className="mt-2 text-[#b5bac1]">
+                      Intents: {selectedBlock.capability.intents.join(", ")}
+                    </p>
+                  )}
+                  {selectedBlock.capability.permissions.length > 0 && (
+                    <p className="mt-1 text-[#b5bac1]">
+                      Permissions: {selectedBlock.capability.permissions.join(", ")}
+                    </p>
+                  )}
+                  {selectedBlock.capability.privileged && (
+                    <p className="mt-2 text-amber-200">
+                      Privileged intent required in the Discord Developer Portal.
+                    </p>
+                  )}
+                  {selectedBlock.capability.limits && (
+                    <p className="mt-2 text-[#b5bac1]">{selectedBlock.capability.limits}</p>
+                  )}
+                  {selectedBlock.capability.data.length > 0 && (
+                    <p className="mt-2 text-[#b5bac1]">
+                      Available data: {selectedBlock.capability.data.join(", ")}
+                    </p>
+                  )}
+                </section>
+              )}
 
               <div className="grid gap-2 sm:grid-cols-2">
                 {onDuplicateBlock && (

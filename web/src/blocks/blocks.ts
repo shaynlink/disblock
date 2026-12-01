@@ -2376,7 +2376,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
   contents: [
     {
       kind: "category",
-      name: "Triggers",
+      name: "Interactions",
       colour: TRIGGER_COLOUR,
       contents: [
         { kind: "block", type: "slash_command" },
@@ -2386,6 +2386,13 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "button_click" },
         { kind: "block", type: "select_menu_trigger" },
         { kind: "block", type: "modal_submit" },
+      ],
+    },
+    {
+      kind: "category",
+      name: "Gateway Events",
+      colour: TRIGGER_COLOUR,
+      contents: [
         { kind: "block", type: "member_join" },
         { kind: "block", type: "member_leave" },
         { kind: "block", type: "member_update" },
@@ -2417,7 +2424,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Options",
+      name: "Interactions · Options",
       colour: OPTION_COLOUR,
       contents: [
         { kind: "block", type: "command_option" },
@@ -2426,7 +2433,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Logic",
+      name: "Logic & State",
       colour: LOGIC_COLOUR,
       contents: [
         { kind: "block", type: "logic_if_only" },
@@ -2581,7 +2588,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Messages",
+      name: "API Messages",
       colour: ACTION_COLOUR,
       contents: [
         { kind: "block", type: "reply" },
@@ -2637,7 +2644,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Buttons, Menus & Modals",
+      name: "Interactions · Components",
       colour: COMPONENT_COLOUR,
       contents: [
         { kind: "block", type: "component_button" },
@@ -2680,7 +2687,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Threads & Forums",
+      name: "API Channels & Threads",
       colour: THREAD_COLOUR,
       contents: [
         { kind: "block", type: "create_thread_from_message" },
@@ -2698,7 +2705,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Events & Invites",
+      name: "API Webhooks & Events",
       colour: THREAD_COLOUR,
       contents: [
         { kind: "block", type: "create_invite" },
@@ -2714,7 +2721,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Roles",
+      name: "API Guild & Members",
       colour: ROLE_COLOUR,
       contents: [
         { kind: "block", type: "add_role" },
@@ -2726,7 +2733,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
     },
     {
       kind: "category",
-      name: "Moderation",
+      name: "API Moderation",
       colour: MODERATION_COLOUR,
       contents: [
         { kind: "block", type: "timeout_member" },
