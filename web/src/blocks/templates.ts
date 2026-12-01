@@ -10,7 +10,8 @@ export type TemplateId =
   | "automod_shield"
   | "event_invites"
   | "webhook_audit_relay"
-  | "stage_host_manager";
+  | "stage_host_manager"
+  | "smart_drop_formatter";
 
 export interface TemplateField {
   key: string;
@@ -1776,6 +1777,241 @@ export const BOT_TEMPLATES: BotTemplate[] = [
                       description: "**{stage.topic}** is now live in {channel}!",
                       color: "#22c55e",
                     }),
+                  },
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
+  {
+    id: "smart_drop_formatter",
+    name: "Smart Drop & Text Toolkit",
+    category: "Community",
+    summary:
+      "Run timed giveaway drops with random rarity tiers, live Discord countdowns, and smart text formatting.",
+    highlights: [
+      "/drop cleans prize text, picks a random rarity tier & posts a <t:UNIX:R> countdown",
+      "/shout replaces spaces, counts characters, and detects urgent prefixes",
+      "Showcases bold/code/spoiler Markdown & dynamic timestamps in Preview",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "announceChannelId",
+        label: "Drop channel",
+        placeholder: "Channel ID (or pick from server)",
+        hint: "Channel where formatted giveaway drops will be posted.",
+        kind: "channel",
+      },
+    ],
+    build: (values) => {
+      const announceChannelId = fieldValue(values, "announceChannelId", "123456789012345678");
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "drop", DESCRIPTION: "Launch a timed giveaway drop" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "prize",
+                  DESCRIPTION: "Prize name",
+                  KIND: "string",
+                  REQUIRED: true,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "variable_set",
+                fields: { SCOPE: "local", NAME: "clean_prize" },
+                inputs: {
+                  VALUE: {
+                    block: {
+                      type: "value_text_op",
+                      fields: { OP: "uppercase" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_text_op",
+                            fields: { OP: "trim" },
+                            inputs: {
+                              VALUE: { block: { type: "value_option", fields: { NAME: "prize" } } },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                next: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "rarity" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_random_choice",
+                          fields: { ITEMS: "Legendary, Epic, Rare, Common" },
+                        },
+                      },
+                    },
+                    next: {
+                      block: {
+                        type: "variable_set",
+                        fields: { SCOPE: "local", NAME: "ends_at" },
+                        inputs: {
+                          VALUE: {
+                            block: {
+                              type: "value_discord_timestamp",
+                              fields: { STYLE: "relative" },
+                              inputs: {
+                                OFFSET: { block: { type: "value_number", fields: { NUM: 300 } } },
+                              },
+                            },
+                          },
+                        },
+                        next: {
+                          block: {
+                            type: "send_rich_message",
+                            fields: {
+                              CHANNEL_ID: announceChannelId,
+                              CONTENT:
+                                "🎲 **{var:clean_prize}** drop! Tier: `{var:rarity}` — ends {var:ends_at} ||Bonus roll by {user}||",
+                              REPLY_TO: "",
+                            },
+                            inputs: {
+                              EMBEDS: {
+                                block: richEmbed({
+                                  title: "Drop Live: {var:clean_prize}",
+                                  description:
+                                    "> Rarity: **{var:rarity}**\nCloses {var:ends_at} in <#123456789012345678>",
+                                  color: "#a855f7",
+                                }),
+                              },
+                            },
+                            next: {
+                              block: {
+                                type: "reply",
+                                fields: {
+                                  CONTENT: "Drop posted! Tier: `{var:rarity}` — ends {var:ends_at}",
+                                  EPHEMERAL: true,
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "slash_command",
+          x: 40,
+          y: 620,
+          fields: {
+            NAME: "shout",
+            DESCRIPTION: "Format text with replace, length, and prefix check",
+          },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "text",
+                  DESCRIPTION: "Text to format",
+                  KIND: "string",
+                  REQUIRED: true,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "variable_set",
+                fields: { SCOPE: "local", NAME: "shouted" },
+                inputs: {
+                  VALUE: {
+                    block: {
+                      type: "value_text_replace",
+                      inputs: {
+                        TEXT: { block: { type: "value_option", fields: { NAME: "text" } } },
+                        FROM: { block: { type: "value_text", fields: { TEXT: " " } } },
+                        TO: { block: { type: "value_text", fields: { TEXT: " 👏 " } } },
+                      },
+                    },
+                  },
+                },
+                next: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "char_count" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_text_op",
+                          fields: { OP: "length" },
+                          inputs: {
+                            VALUE: { block: { type: "value_option", fields: { NAME: "text" } } },
+                          },
+                        },
+                      },
+                    },
+                    next: {
+                      block: {
+                        type: "logic_if",
+                        inputs: {
+                          CONDITION: {
+                            block: {
+                              type: "logic_compare",
+                              fields: { OP: "starts_with" },
+                              inputs: {
+                                LEFT: {
+                                  block: { type: "value_option", fields: { NAME: "text" } },
+                                },
+                                RIGHT: {
+                                  block: { type: "value_text", fields: { TEXT: "urgent" } },
+                                },
+                              },
+                            },
+                          },
+                          THEN: {
+                            block: {
+                              type: "reply",
+                              fields: {
+                                CONTENT: "🚨 **{var:shouted}** (`{var:char_count}` chars)",
+                                EPHEMERAL: false,
+                              },
+                            },
+                          },
+                          ELSE: {
+                            block: {
+                              type: "reply",
+                              fields: {
+                                CONTENT: "📢 {var:shouted} (`{var:char_count}` chars)",
+                                EPHEMERAL: false,
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
                   },
                 },
               },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookmarkPlus,
@@ -150,6 +150,7 @@ export function FlowSimulator({
   const [scenarioContains, setScenarioContains] = useState("");
   const [evaluations, setEvaluations] = useState<Record<string, ScenarioEvaluation>>({});
   const [chainNotice, setChainNotice] = useState<string | null>(null);
+  const outputRef = useRef<HTMLDivElement | null>(null);
   const [lastRun, setLastRun] = useState<{
     handlerIndex: number;
     result: SimulationResult;
@@ -248,6 +249,9 @@ export function FlowSimulator({
 
     const label = triggerLabel(handlers[handlerIdx].trigger);
     setTraceHistory((prev) => (overrides?.appendTrace ? [...prev.slice(-4), label] : [label]));
+    requestAnimationFrame(() => {
+      outputRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
   };
 
   const resetSessionState = () => {
@@ -379,7 +383,7 @@ export function FlowSimulator({
   const sessionEntries = Object.entries(sessionVars);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="space-y-3 border-b border-white/10 p-3.5 text-xs">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
@@ -646,7 +650,7 @@ export function FlowSimulator({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={outputRef} className="min-h-36">
         {traceHistory.length > 1 && (
           <div className="border-b border-white/10 bg-[#111214]/60 px-3.5 py-1.5 text-[11px] text-[#b5bac1]">
             Chain: {traceHistory.join(" → ")}

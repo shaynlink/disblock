@@ -2,6 +2,7 @@ import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import { generateProgramWithMap } from "./generate.ts";
+import { simulateHandler } from "./simulate.ts";
 import { BOT_TEMPLATES, hasCustomWorkspaceBlocks, insertTemplate } from "./templates.ts";
 import { validateWorkspace } from "./validate.ts";
 
@@ -29,7 +30,7 @@ const SAMPLE_IDS: Record<string, string> = {
 };
 
 describe("ready-made bot templates", () => {
-  it("provides all starter and Lot 1-4 templates", () => {
+  it("provides all starter and Lot 1-5 templates", () => {
     expect(BOT_TEMPLATES.map((template) => template.id)).toEqual([
       "welcome",
       "levels",
@@ -41,6 +42,7 @@ describe("ready-made bot templates", () => {
       "event_invites",
       "webhook_audit_relay",
       "stage_host_manager",
+      "smart_drop_formatter",
     ]);
   });
 
@@ -82,5 +84,49 @@ describe("ready-made bot templates", () => {
       "reaction_add",
       "reaction_remove",
     ]);
+  });
+
+  it("simulates smart_drop_formatter /drop and /shout handlers cleanly", () => {
+    const template = BOT_TEMPLATES.find((item) => item.id === "smart_drop_formatter")!;
+    const workspace = new Blockly.Workspace();
+    insertTemplate(workspace, template, SAMPLE_IDS, "replace");
+    const { program, map } = generateProgramWithMap(workspace);
+
+    const dropRun = simulateHandler(
+      program,
+      0,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: { prize: "  nitro boost  " },
+        variables: {},
+      },
+      map,
+    );
+    expect(dropRun.error).toBeNull();
+    expect(dropRun.messages).toHaveLength(2);
+    expect(dropRun.messages[0]?.content).toMatch(
+      /^🎲 \*\*NITRO BOOST\*\* drop! Tier: `Legendary` — ends <t:\d+:R> \|\|Bonus roll by @alice\|\|$/,
+    );
+
+    const shoutRun = simulateHandler(
+      program,
+      1,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: { text: "urgent maintenance now" },
+        variables: {},
+      },
+      map,
+    );
+    expect(shoutRun.error).toBeNull();
+    expect(shoutRun.messages[0]?.content).toBe("🚨 **urgent 👏 maintenance 👏 now** (`22` chars)");
   });
 });
