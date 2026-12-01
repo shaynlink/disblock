@@ -1,0 +1,724 @@
+export type AppLocale = "en" | "fr";
+
+export const APP_LOCALES: readonly AppLocale[] = ["en", "fr"];
+
+export const UI_LOCALE_STORAGE_KEY = "disblock_ui_locale";
+
+export function readStoredLocale(): AppLocale {
+  if (typeof window === "undefined") {
+    return "en";
+  }
+  try {
+    const saved = window.localStorage.getItem(UI_LOCALE_STORAGE_KEY);
+    if (saved === "fr" || saved === "en") {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+  return "en";
+}
+
+export function persistLocale(locale: AppLocale): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.setItem(UI_LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
+export interface AppCopy {
+  nav: {
+    bots: string;
+    account: string;
+    overview: string;
+    blocks: string;
+    activity: string;
+    billing: string;
+    settings: string;
+    dashboard: string;
+    botManagement: string;
+    main: string;
+    bot: string;
+    backToAllBots: string;
+    docsAndHelp: string;
+    signOut: string;
+    languageGroup: string;
+    betaLead: string;
+    betaBadge: string;
+    betaTail: string;
+    yourBotsTitle: string;
+  };
+  status: {
+    online: string;
+    starting: string;
+    stopped: string;
+    error: string;
+  };
+  botsPage: {
+    title: string;
+    description: string;
+    newBot: string;
+    noBotTitle: string;
+    noBotDescription: string;
+    connectFirst: string;
+    discordBotPrefix: string;
+    statusLabel: string;
+    editBlocks: string;
+  };
+  accountPage: {
+    title: string;
+    description: string;
+    exportTitle: string;
+    exportDescription: string;
+    downloadExport: string;
+    deleteTitle: string;
+    deleteDescription: string;
+    deleteAccount: string;
+    gdprWarning: string;
+    confirmTitle: string;
+    confirmDescription: string;
+    typeToConfirmPrefix: string;
+    typeToConfirmSuffix: string;
+    cancel: string;
+    deletePermanently: string;
+  };
+  botHeader: {
+    startBot: string;
+    stopBot: string;
+    addToServer: string;
+  };
+  overview: {
+    information: string;
+    applicationId: string;
+    connectedOn: string;
+    hosting: string;
+    workspaceFootprint: string;
+    triggerSingular: string;
+    triggerPlural: string;
+    subflowSingular: string;
+    subflowPlural: string;
+    programTitle: string;
+    programDescription: string;
+    simulate: string;
+    templates: string;
+    openEditor: string;
+    commandsMenus: string;
+    buttonsMenusModals: string;
+    messagesReactions: string;
+    membersVoice: string;
+    serverModEvents: string;
+    schedulesSubflows: string;
+    recentActivity: string;
+    recentDescription: string;
+    viewAll: string;
+    statusText: {
+      online: string;
+      starting: string;
+      stopped: string;
+      error: string;
+    };
+  };
+  activity: {
+    analyticsTitle: string;
+    totalRuns: string;
+    succeeded: string;
+    errorRate: string;
+    avgDuration: string;
+    dailyRuns: string;
+    success: string;
+    failed: string;
+    topTriggers: string;
+    clickToFilter: string;
+    noWindowRuns: string;
+    activityTitle: string;
+    loading: string;
+    refresh: string;
+    runs: string;
+    successRate: string;
+    avgLatency: string;
+    p95Latency: string;
+    all: string;
+    allTriggers: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    clear: string;
+    noMatch: string;
+    noRunsYet: string;
+  };
+  billing: {
+    free: string;
+    pro: string;
+    active: string;
+    currentPlan: string;
+    proDescription: string;
+    freeDescription: string;
+    cancelNotice: string;
+    pastDue: string;
+    billingPeriod: string;
+    perMonth: string;
+    perYear: string;
+    twoMonthsFree: string;
+    cancelAnytime: string;
+    upgradeBot: string;
+    manageSub: string;
+    limitsTitle: string;
+    limitsDescription: string;
+    limitsItems: [string, string, string];
+  };
+  settings: {
+    hostingTitle: string;
+    hostingDescription: string;
+    applicationId: string;
+    copied: string;
+    copyId: string;
+    presenceTitle: string;
+    presenceDescription: string;
+    statusLabel: string;
+    activityTypeLabel: string;
+    activityTextLabel: string;
+    activityPlaceholderNone: string;
+    activityPlaceholderExample: string;
+    presenceHint: string;
+    presenceSaved: string;
+    savePresence: string;
+    statuses: {
+      online: string;
+      idle: string;
+      dnd: string;
+      invisible: string;
+    };
+    activities: {
+      none: string;
+      playing: string;
+      listening: string;
+      watching: string;
+      competing: string;
+      custom: string;
+    };
+    tokenTitle: string;
+    tokenDescription: string;
+    discordBotPage: string;
+    tokenPlaceholder: string;
+    showToken: string;
+    hideToken: string;
+    replaceToken: string;
+    tokenReplaced: string;
+    serversTitle: string;
+    serversDescription: string;
+    includedPermissions: string;
+    corePermissions: string;
+    intentsTitle: string;
+    intentsDescription: string;
+    refreshStatus: string;
+    membersIntent: string;
+    membersIntentDesc: string;
+    messageIntent: string;
+    messageIntentDesc: string;
+    openIntents: string;
+    checking: string;
+    enabledOnDiscord: string;
+    requiredByTriggers: string;
+    disabledNotUsed: string;
+    removeTitle: string;
+    removeDescription: string;
+    remove: string;
+    removeConfirmDesc: string;
+    cancel: string;
+    removeBot: string;
+  };
+  editor: {
+    blockEditorTitle: string;
+    history: string;
+    templates: string;
+    save: string;
+    findBlock: string;
+    jump: string;
+    outline: string;
+    embedBuilder: string;
+    importExport: string;
+    docs: string;
+    valid: string;
+    preview: string;
+    simulate: string;
+    json: string;
+    hideRightPanel: string;
+  };
+}
+
+export const APP_COPY: Record<AppLocale, AppCopy> = {
+  en: {
+    nav: {
+      bots: "Bots",
+      account: "Account",
+      overview: "Overview",
+      blocks: "Blocks",
+      activity: "Activity",
+      billing: "Billing",
+      settings: "Settings",
+      dashboard: "Dashboard",
+      botManagement: "Bot Management",
+      main: "Main",
+      bot: "Bot",
+      backToAllBots: "Back to all bots",
+      docsAndHelp: "Docs & Help",
+      signOut: "Sign out",
+      languageGroup: "Interface language",
+      betaLead: "Disblock is in ",
+      betaBadge: "beta",
+      betaTail: ". Hosting is free while we build, and a lot is coming.",
+      yourBotsTitle: "Your bots — Disblock",
+    },
+    status: {
+      online: "Online",
+      starting: "Starting",
+      stopped: "Stopped",
+      error: "Error",
+    },
+    botsPage: {
+      title: "Your bots",
+      description: "Manage your Discord bots and their status.",
+      newBot: "New bot",
+      noBotTitle: "No bot yet",
+      noBotDescription: "Connect a Discord bot to start building it with blocks.",
+      connectFirst: "Connect your first bot",
+      discordBotPrefix: "Discord bot • ID:",
+      statusLabel: "Status",
+      editBlocks: "Edit blocks",
+    },
+    accountPage: {
+      title: "Account & data",
+      description: "Download your account data or permanently remove your Disblock account.",
+      exportTitle: "Export your data",
+      exportDescription:
+        "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included.",
+      downloadExport: "Download export",
+      deleteTitle: "Delete account",
+      deleteDescription:
+        "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion.",
+      deleteAccount: "Delete account",
+      gdprWarning:
+        "Download an export first. Payment records held by Stripe can remain subject to its legal retention duties.",
+      confirmTitle: "Permanently delete your account?",
+      confirmDescription:
+        "This cannot be undone. Your bots will stop and their Discord slash commands will be removed.",
+      typeToConfirmPrefix: "Type",
+      typeToConfirmSuffix: "to confirm",
+      cancel: "Cancel",
+      deletePermanently: "Delete permanently",
+    },
+    botHeader: {
+      startBot: "Start the bot",
+      stopBot: "Stop the bot",
+      addToServer: "Add to a server",
+    },
+    overview: {
+      information: "Information",
+      applicationId: "Application ID",
+      connectedOn: "Connected on",
+      hosting: "Hosting",
+      workspaceFootprint: "Workspace footprint",
+      triggerSingular: "trigger",
+      triggerPlural: "triggers",
+      subflowSingular: "subflow",
+      subflowPlural: "subflows",
+      programTitle: "Program",
+      programDescription: "What your bot reacts to across commands, events, and subflows.",
+      simulate: "Simulate",
+      templates: "Templates",
+      openEditor: "Open the editor",
+      commandsMenus: "Commands & menus",
+      buttonsMenusModals: "Buttons, menus & modals",
+      messagesReactions: "Messages & reactions",
+      membersVoice: "Members & voice",
+      serverModEvents: "Server & mod events",
+      schedulesSubflows: "Schedules & subflows",
+      recentActivity: "Recent activity",
+      recentDescription: "The last 5 runs of your triggers.",
+      viewAll: "View all",
+      statusText: {
+        online: "Connected to Discord",
+        starting: "Connecting to Discord…",
+        stopped: "Stopped, it does not answer",
+        error: "Stopped because of an error",
+      },
+    },
+    activity: {
+      analyticsTitle: "Usage analytics",
+      totalRuns: "Total runs",
+      succeeded: "Succeeded",
+      errorRate: "Error rate",
+      avgDuration: "Avg duration",
+      dailyRuns: "Daily runs",
+      success: "Success",
+      failed: "Failed",
+      topTriggers: "Top triggers",
+      clickToFilter: "Click to filter log",
+      noWindowRuns: "No executions recorded in this window.",
+      activityTitle: "Activity",
+      loading: "Loading…",
+      refresh: "Refresh",
+      runs: "Runs",
+      successRate: "Success rate",
+      avgLatency: "Avg latency",
+      p95Latency: "P95 latency",
+      all: "All",
+      allTriggers: "All triggers",
+      searchPlaceholder: "Search trigger or error…",
+      searchAria: "Search executions",
+      clear: "Clear",
+      noMatch: "No runs match the current filters.",
+      noRunsYet: "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
+    },
+    billing: {
+      free: "Free",
+      pro: "Pro",
+      active: "Active",
+      currentPlan: "Current plan",
+      proDescription: "This bot can use scheduled tasks and other Pro capabilities.",
+      freeDescription:
+        "Upgrade this bot to unlock scheduled tasks. The price and renewal terms are shown securely by Stripe.",
+      cancelNotice:
+        "Pro is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
+      pastDue: "A payment is required before Pro capabilities can be used again.",
+      billingPeriod: "Billing period",
+      perMonth: "per month",
+      perYear: "per year",
+      twoMonthsFree: "2 months free",
+      cancelAnytime: "Cancel anytime",
+      upgradeBot: "Upgrade this bot",
+      manageSub: "Manage subscription",
+      limitsTitle: "Server-enforced limits",
+      limitsDescription:
+        "The dashboard is only a control surface. Disblock verifies this bot's subscription on the server before it enables paid functionality.",
+      limitsItems: [
+        "Free accounts can host up to five bots.",
+        "Scheduled tasks are enabled only while this bot has an active or trialing Pro subscription.",
+        "Saved variables, up to 5 on Free and unlimited on Pro.",
+      ],
+    },
+    settings: {
+      hostingTitle: "Hosting",
+      hostingDescription: "When it is off, the bot disconnects from Discord and stops answering.",
+      applicationId: "Application ID:",
+      copied: "Copied",
+      copyId: "Copy ID",
+      presenceTitle: "Bot presence",
+      presenceDescription:
+        "Set the online status and Discord activity shown on your bot's profile.",
+      statusLabel: "Status",
+      activityTypeLabel: "Activity type",
+      activityTextLabel: "Activity text",
+      activityPlaceholderNone: "Choose an activity type",
+      activityPlaceholderExample: "e.g. /help or server tickets",
+      presenceHint: "Updates apply live while the bot is connected and persist across restarts.",
+      presenceSaved: "Presence saved",
+      savePresence: "Save presence",
+      statuses: {
+        online: "Online",
+        idle: "Idle",
+        dnd: "Do Not Disturb",
+        invisible: "Invisible",
+      },
+      activities: {
+        none: "None",
+        playing: "Playing",
+        listening: "Listening to",
+        watching: "Watching",
+        competing: "Competing in",
+        custom: "Custom Status",
+      },
+      tokenTitle: "Bot token",
+      tokenDescription:
+        "If you reset your bot token in the Discord Developer Portal, paste the replacement here without losing your blocks or variables.",
+      discordBotPage: "Discord Bot page",
+      tokenPlaceholder: "Paste replacement bot token…",
+      showToken: "Show bot token",
+      hideToken: "Hide bot token",
+      replaceToken: "Replace token",
+      tokenReplaced: "Token replaced and verified with Discord.",
+      serversTitle: "Servers",
+      serversDescription:
+        "Invite the bot with permissions automatically matched to the blocks in your program.",
+      includedPermissions: "Included permissions:",
+      corePermissions: "Core messages & roles",
+      intentsTitle: "Privileged intents",
+      intentsDescription: "Some triggers need Discord's permission to receive their events.",
+      refreshStatus: "Refresh status",
+      membersIntent: "Server Members Intent",
+      membersIntentDesc: "Needed by member join, member leave, and member update triggers.",
+      messageIntent: "Message Content Intent",
+      messageIntentDesc: "Needed by message contains and message edit triggers.",
+      openIntents: "Open the bot's intents",
+      checking: "Checking…",
+      enabledOnDiscord: "Enabled on Discord",
+      requiredByTriggers: "Required by triggers",
+      disabledNotUsed: "Disabled (not used)",
+      removeTitle: "Remove the bot",
+      removeDescription:
+        "Disblock stops hosting it and deletes its slash commands from Discord. The bot itself stays in the developer portal.",
+      remove: "Remove",
+      removeConfirmDesc:
+        "Disblock will stop hosting this bot and delete its slash commands from Discord. The application stays in your Discord Developer Portal.",
+      cancel: "Cancel",
+      removeBot: "Remove bot",
+    },
+    editor: {
+      blockEditorTitle: "Block editor",
+      history: "History",
+      templates: "Templates",
+      save: "Save",
+      findBlock: "Find block",
+      jump: "Jump",
+      outline: "Outline",
+      embedBuilder: "Embed Builder",
+      importExport: "Import / Export",
+      docs: "Docs",
+      valid: "Valid",
+      preview: "Preview",
+      simulate: "Simulate",
+      json: "JSON",
+      hideRightPanel: "Hide right panel",
+    },
+  },
+  fr: {
+    nav: {
+      bots: "Bots",
+      account: "Compte",
+      overview: "Aperçu",
+      blocks: "Blocs",
+      activity: "Activité",
+      billing: "Facturation",
+      settings: "Paramètres",
+      dashboard: "Tableau de bord",
+      botManagement: "Gestion du bot",
+      main: "Principal",
+      bot: "Bot",
+      backToAllBots: "Retour aux bots",
+      docsAndHelp: "Docs & Aide",
+      signOut: "Se déconnecter",
+      languageGroup: "Langue de l'interface",
+      betaLead: "Disblock est en ",
+      betaBadge: "bêta",
+      betaTail: ". L'hébergement est gratuit pendant le développement.",
+      yourBotsTitle: "Vos bots — Disblock",
+    },
+    status: {
+      online: "En ligne",
+      starting: "Démarrage",
+      stopped: "Arrêté",
+      error: "Erreur",
+    },
+    botsPage: {
+      title: "Vos bots",
+      description: "Gérez vos bots Discord et leur état d'hébergement.",
+      newBot: "Nouveau bot",
+      noBotTitle: "Aucun bot pour le moment",
+      noBotDescription: "Connectez un bot Discord pour le programmer visuellement par blocs.",
+      connectFirst: "Connecter votre premier bot",
+      discordBotPrefix: "Bot Discord • ID :",
+      statusLabel: "Statut",
+      editBlocks: "Éditer les blocs",
+    },
+    accountPage: {
+      title: "Compte & données",
+      description: "Téléchargez vos données ou supprimez définitivement votre compte Disblock.",
+      exportTitle: "Exporter vos données",
+      exportDescription:
+        "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus.",
+      downloadExport: "Télécharger l'export",
+      deleteTitle: "Supprimer le compte",
+      deleteDescription:
+        "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression.",
+      deleteAccount: "Supprimer le compte",
+      gdprWarning:
+        "Effectuez un export au préalable. Les factures conservées par Stripe restent soumises à ses obligations légales.",
+      confirmTitle: "Supprimer définitivement votre compte ?",
+      confirmDescription:
+        "Cette action est irréversible. Vos bots seront arrêtés et leurs commandes slash retirées de Discord.",
+      typeToConfirmPrefix: "Saisissez",
+      typeToConfirmSuffix: "pour confirmer",
+      cancel: "Annuler",
+      deletePermanently: "Supprimer définitivement",
+    },
+    botHeader: {
+      startBot: "Démarrer le bot",
+      stopBot: "Arrêter le bot",
+      addToServer: "Ajouter à un serveur",
+    },
+    overview: {
+      information: "Informations",
+      applicationId: "ID d'application",
+      connectedOn: "Connecté le",
+      hosting: "Hébergement",
+      workspaceFootprint: "Empreinte du programme",
+      triggerSingular: "déclencheur",
+      triggerPlural: "déclencheurs",
+      subflowSingular: "sous-flux",
+      subflowPlural: "sous-flux",
+      programTitle: "Programme",
+      programDescription: "Ce à quoi votre bot réagit : commandes, événements et sous-flux.",
+      simulate: "Simuler",
+      templates: "Modèles",
+      openEditor: "Ouvrir l'éditeur",
+      commandsMenus: "Commandes & menus",
+      buttonsMenusModals: "Boutons, menus & modales",
+      messagesReactions: "Messages & réactions",
+      membersVoice: "Membres & vocal",
+      serverModEvents: "Serveur & modération",
+      schedulesSubflows: "Tâches & sous-flux",
+      recentActivity: "Activité récente",
+      recentDescription: "Les 5 dernières exécutions de vos déclencheurs.",
+      viewAll: "Tout voir",
+      statusText: {
+        online: "Connecté à Discord",
+        starting: "Connexion à Discord…",
+        stopped: "Arrêté, le bot ne répond pas",
+        error: "Arrêté suite à une erreur",
+      },
+    },
+    activity: {
+      analyticsTitle: "Statistiques d'usage",
+      totalRuns: "Exécutions totales",
+      succeeded: "Réussies",
+      errorRate: "Taux d'erreur",
+      avgDuration: "Durée moy.",
+      dailyRuns: "Exécutions par jour",
+      success: "Succès",
+      failed: "Échecs",
+      topTriggers: "Déclencheurs actifs",
+      clickToFilter: "Cliquer pour filtrer",
+      noWindowRuns: "Aucune exécution enregistrée sur cette période.",
+      activityTitle: "Activité",
+      loading: "Chargement…",
+      refresh: "Actualiser",
+      runs: "Exécutions",
+      successRate: "Taux de réussite",
+      avgLatency: "Latence moy.",
+      p95Latency: "Latence P95",
+      all: "Tous",
+      allTriggers: "Tous les déclencheurs",
+      searchPlaceholder: "Rechercher déclencheur ou erreur…",
+      searchAria: "Rechercher dans les exécutions",
+      clear: "Effacer",
+      noMatch: "Aucune exécution ne correspond aux filtres.",
+      noRunsYet: "Aucune exécution pour l'instant. Utilisez un déclencheur sur Discord.",
+    },
+    billing: {
+      free: "Gratuit",
+      pro: "Pro",
+      active: "Actif",
+      currentPlan: "Offre actuelle",
+      proDescription: "Ce bot dispose des tâches planifiées et des fonctionnalités Pro.",
+      freeDescription:
+        "Passez en Pro pour débloquer les tâches planifiées. Le tarif exact et les taxes sont affichés par Stripe.",
+      cancelNotice:
+        "L'abonnement Pro sera résilié en fin de période. Vous pouvez le réactiver depuis le portail client.",
+      pastDue: "Un paiement est requis pour réactiver les fonctionnalités Pro.",
+      billingPeriod: "Période de facturation",
+      perMonth: "par mois",
+      perYear: "par an",
+      twoMonthsFree: "2 mois offerts",
+      cancelAnytime: "Sans engagement",
+      upgradeBot: "Passer ce bot en Pro",
+      manageSub: "Gérer l'abonnement",
+      limitsTitle: "Limites vérifiées côté serveur",
+      limitsDescription:
+        "Disblock vérifie l'abonnement de ce bot directement sur le serveur avant d'exécuter les fonctionnalités payantes.",
+      limitsItems: [
+        "Les comptes gratuits peuvent héberger jusqu'à 5 bots.",
+        "Les tâches planifiées fonctionnent uniquement avec un abonnement Pro actif ou à l'essai.",
+        "Variables persistées : jusqu'à 5 en Gratuit, illimitées en Pro.",
+      ],
+    },
+    settings: {
+      hostingTitle: "Hébergement",
+      hostingDescription:
+        "Une fois désactivé, le bot se déconnecte de Discord et cesse de répondre.",
+      applicationId: "ID d'application :",
+      copied: "Copié",
+      copyId: "Copier l'ID",
+      presenceTitle: "Présence du bot",
+      presenceDescription:
+        "Configurez le statut en ligne et l'activité affichés sur le profil Discord du bot.",
+      statusLabel: "Statut",
+      activityTypeLabel: "Type d'activité",
+      activityTextLabel: "Texte de l'activité",
+      activityPlaceholderNone: "Choisissez un type d'activité",
+      activityPlaceholderExample: "ex. /help ou tickets serveur",
+      presenceHint:
+        "Appliqué en direct si le bot est connecté et conservé après chaque redémarrage.",
+      presenceSaved: "Présence enregistrée",
+      savePresence: "Enregistrer la présence",
+      statuses: {
+        online: "En ligne",
+        idle: "Inactif",
+        dnd: "Ne pas déranger",
+        invisible: "Invisible",
+      },
+      activities: {
+        none: "Aucune",
+        playing: "Joue à",
+        listening: "Écoute",
+        watching: "Regarde",
+        competing: "Participe à",
+        custom: "Statut personnalisé",
+      },
+      tokenTitle: "Token du bot",
+      tokenDescription:
+        "Si vous réinitialisez votre token sur le portail développeur Discord, collez le nouveau ici sans perdre vos blocs ni vos variables.",
+      discordBotPage: "Page Bot Discord",
+      tokenPlaceholder: "Collez le nouveau token du bot…",
+      showToken: "Afficher le token",
+      hideToken: "Masquer le token",
+      replaceToken: "Remplacer le token",
+      tokenReplaced: "Token remplacé et vérifié auprès de Discord.",
+      serversTitle: "Serveurs",
+      serversDescription:
+        "Invitez le bot avec des permissions adaptées automatiquement aux blocs de votre programme.",
+      includedPermissions: "Permissions incluses :",
+      corePermissions: "Messages & rôles de base",
+      intentsTitle: "Intents privilégiés",
+      intentsDescription:
+        "Certains déclencheurs nécessitent l'autorisation Discord correspondante.",
+      refreshStatus: "Actualiser le statut",
+      membersIntent: "Intent Membres du serveur",
+      membersIntentDesc: "Requis pour arrivée, départ et mise à jour de membres.",
+      messageIntent: "Intent Contenu des messages",
+      messageIntentDesc: "Requis pour lecture et modification de messages.",
+      openIntents: "Ouvrir les intents du bot",
+      checking: "Vérification…",
+      enabledOnDiscord: "Activé sur Discord",
+      requiredByTriggers: "Requis par le programme",
+      disabledNotUsed: "Désactivé (non requis)",
+      removeTitle: "Supprimer le bot",
+      removeDescription:
+        "Disblock arrête l'hébergement et retire ses commandes slash de Discord. L'application reste sur le portail Discord.",
+      remove: "Supprimer",
+      removeConfirmDesc:
+        "Disblock arrêtera l'hébergement de ce bot et supprimera ses commandes slash de Discord. L'application reste dans votre portail Discord.",
+      cancel: "Annuler",
+      removeBot: "Supprimer le bot",
+    },
+    editor: {
+      blockEditorTitle: "Éditeur de blocs",
+      history: "Historique",
+      templates: "Modèles",
+      save: "Enregistrer",
+      findBlock: "Chercher un bloc",
+      jump: "Aller à",
+      outline: "Plan",
+      embedBuilder: "Éditeur d'Embeds",
+      importExport: "Importer / Exporter",
+      docs: "Docs",
+      valid: "Valide",
+      preview: "Aperçu",
+      simulate: "Simuler",
+      json: "JSON",
+      hideRightPanel: "Masquer le panneau",
+    },
+  },
+};

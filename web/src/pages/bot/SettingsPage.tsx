@@ -28,22 +28,24 @@ import {
   Switch,
 } from "../../components/ui.tsx";
 import { buttonClass, cn } from "../../lib/styles.ts";
+import { useI18n } from "../../lib/useI18n.ts";
 import type { BotIntents, BotPresence, PresenceActivityType, PresenceStatus } from "../../types.ts";
 import { useBot } from "./context.ts";
 
-const PRESENCE_STATUS_META: Record<PresenceStatus, { label: string; dotClass: string }> = {
-  online: { label: "Online", dotClass: "bg-emerald-500" },
-  idle: { label: "Idle", dotClass: "bg-amber-400" },
-  dnd: { label: "Do Not Disturb", dotClass: "bg-rose-500" },
-  invisible: { label: "Invisible", dotClass: "bg-zinc-400" },
+const PRESENCE_DOT_CLASS: Record<PresenceStatus, string> = {
+  online: "bg-emerald-500",
+  idle: "bg-amber-400",
+  dnd: "bg-rose-500",
+  invisible: "bg-zinc-400",
 };
 
 function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean }) {
+  const { copy } = useI18n();
   if (enabled) {
     return (
       <Badge className="bg-emerald-500/15 text-emerald-700">
         <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />
-        Enabled on Discord
+        {copy.settings.enabledOnDiscord}
       </Badge>
     );
   }
@@ -51,14 +53,15 @@ function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean })
     return (
       <Badge className="bg-amber-500/15 text-amber-800">
         <AlertTriangle className="mr-1 size-3" aria-hidden="true" />
-        Required by triggers
+        {copy.settings.requiredByTriggers}
       </Badge>
     );
   }
-  return <Badge className="bg-muted text-muted-foreground">Disabled (not used)</Badge>;
+  return <Badge className="bg-muted text-muted-foreground">{copy.settings.disabledNotUsed}</Badge>;
 }
 
 export function SettingsPage() {
+  const { copy } = useI18n();
   const { bot, detail, setEnabled, onBotUpdated } = useBot();
   const navigate = useNavigate();
   const [removing, setRemoving] = useState(false);
@@ -153,7 +156,8 @@ export function SettingsPage() {
     activity_text: activityType === "none" ? "" : activityText,
   };
   const previewActivity = formatPresenceActivity(draftPresence);
-  const presenceMeta = PRESENCE_STATUS_META[presenceStatus];
+  const presenceDotClass = PRESENCE_DOT_CLASS[presenceStatus];
+  const presenceStatusLabel = copy.settings.statuses[presenceStatus];
 
   const savePresence = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -208,19 +212,19 @@ export function SettingsPage() {
     <div className="grid gap-6">
       <Card>
         <CardHeader
-          title="Hosting"
-          description="When it is off, the bot disconnects from Discord and stops answering."
+          title={copy.settings.hostingTitle}
+          description={copy.settings.hostingDescription}
           action={
             <Switch
               checked={bot.enabled}
               onChange={setEnabled}
-              label={bot.enabled ? "Stop the bot" : "Start the bot"}
+              label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
             />
           }
         />
         <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
           <div>
-            <span className="text-muted-foreground">Application ID: </span>
+            <span className="text-muted-foreground">{copy.settings.applicationId} </span>
             <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{bot.application_id}</code>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={copyAppId}>
@@ -229,15 +233,15 @@ export function SettingsPage() {
             ) : (
               <Copy className="size-3.5" />
             )}
-            {copiedId ? "Copied" : "Copy ID"}
+            {copiedId ? copy.settings.copied : copy.settings.copyId}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader
-          title="Bot presence"
-          description="Set the online status and Discord activity shown on your bot's profile."
+          title={copy.settings.presenceTitle}
+          description={copy.settings.presenceDescription}
           action={
             <div className="flex items-center gap-2 rounded-full border bg-muted/30 px-3 py-1 text-xs">
               <div className="relative shrink-0">
@@ -249,11 +253,11 @@ export function SettingsPage() {
                 <span
                   className={cn(
                     "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-background",
-                    presenceMeta.dotClass,
+                    presenceDotClass,
                   )}
                 />
               </div>
-              <span className="font-medium text-foreground">{presenceMeta.label}</span>
+              <span className="font-medium text-foreground">{presenceStatusLabel}</span>
               {previewActivity && (
                 <span className="max-w-[200px] truncate text-muted-foreground">
                   · {previewActivity}
@@ -266,7 +270,7 @@ export function SettingsPage() {
           <form onSubmit={savePresence} className="grid gap-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-                Status
+                {copy.settings.statusLabel}
                 <select
                   aria-label="Bot presence status"
                   value={presenceStatus}
@@ -277,15 +281,15 @@ export function SettingsPage() {
                   }}
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <option value="online">Online</option>
-                  <option value="idle">Idle</option>
-                  <option value="dnd">Do Not Disturb</option>
-                  <option value="invisible">Invisible</option>
+                  <option value="online">{copy.settings.statuses.online}</option>
+                  <option value="idle">{copy.settings.statuses.idle}</option>
+                  <option value="dnd">{copy.settings.statuses.dnd}</option>
+                  <option value="invisible">{copy.settings.statuses.invisible}</option>
                 </select>
               </label>
 
               <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-                Activity type
+                {copy.settings.activityTypeLabel}
                 <select
                   aria-label="Bot activity type"
                   value={activityType}
@@ -296,18 +300,18 @@ export function SettingsPage() {
                   }}
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <option value="none">None</option>
-                  <option value="playing">Playing</option>
-                  <option value="listening">Listening to</option>
-                  <option value="watching">Watching</option>
-                  <option value="competing">Competing in</option>
-                  <option value="custom">Custom Status</option>
+                  <option value="none">{copy.settings.activities.none}</option>
+                  <option value="playing">{copy.settings.activities.playing}</option>
+                  <option value="listening">{copy.settings.activities.listening}</option>
+                  <option value="watching">{copy.settings.activities.watching}</option>
+                  <option value="competing">{copy.settings.activities.competing}</option>
+                  <option value="custom">{copy.settings.activities.custom}</option>
                 </select>
               </label>
 
               <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
                 <span className="flex items-center justify-between">
-                  <span>Activity text</span>
+                  <span>{copy.settings.activityTextLabel}</span>
                   <span className="tabular-nums">{activityText.length}/128</span>
                 </span>
                 <Input
@@ -317,8 +321,8 @@ export function SettingsPage() {
                   maxLength={128}
                   placeholder={
                     activityType === "none"
-                      ? "Choose an activity type"
-                      : "e.g. /help or server tickets"
+                      ? copy.settings.activityPlaceholderNone
+                      : copy.settings.activityPlaceholderExample
                   }
                   onChange={(event) => {
                     setActivityText(event.target.value);
@@ -336,19 +340,17 @@ export function SettingsPage() {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                Updates apply live while the bot is connected and persist across restarts.
-              </p>
+              <p className="text-xs text-muted-foreground">{copy.settings.presenceHint}</p>
               <div className="flex items-center gap-2.5">
                 {presenceSaved && (
                   <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
                     <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                    Presence saved
+                    {copy.settings.presenceSaved}
                   </span>
                 )}
                 <Button type="submit" size="sm" disabled={savingPresence}>
                   {savingPresence ? <Loader2 className="animate-spin" /> : <Radio />}
-                  Save presence
+                  {copy.settings.savePresence}
                 </Button>
               </div>
             </div>
@@ -358,8 +360,8 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader
-          title="Bot token"
-          description="If you reset your bot token in the Discord Developer Portal, paste the replacement here without losing your blocks or variables."
+          title={copy.settings.tokenTitle}
+          description={copy.settings.tokenDescription}
           action={
             <a
               href={`https://discord.com/developers/applications/${bot.application_id}/bot`}
@@ -368,7 +370,7 @@ export function SettingsPage() {
               className={buttonClass("outline", "sm")}
             >
               <ExternalLink />
-              Discord Bot page
+              {copy.settings.discordBotPage}
             </a>
           }
         />
@@ -381,7 +383,7 @@ export function SettingsPage() {
                   autoComplete="off"
                   spellCheck={false}
                   aria-label="New bot token"
-                  placeholder="Paste replacement bot token…"
+                  placeholder={copy.settings.tokenPlaceholder}
                   value={newToken}
                   onChange={(event) => {
                     setNewToken(event.target.value);
@@ -393,7 +395,7 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setShowToken((prev) => !prev)}
-                  aria-label={showToken ? "Hide bot token" : "Show bot token"}
+                  aria-label={showToken ? copy.settings.hideToken : copy.settings.showToken}
                   className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
                 >
                   {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -401,7 +403,7 @@ export function SettingsPage() {
               </div>
               <Button type="submit" size="sm" disabled={replacingToken || !newToken.trim()}>
                 {replacingToken ? <Loader2 className="animate-spin" /> : <KeyRound />}
-                Replace token
+                {copy.settings.replaceToken}
               </Button>
             </div>
             {tokenError && (
@@ -412,7 +414,7 @@ export function SettingsPage() {
             {tokenReplaced && (
               <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                Token replaced and verified with Discord.
+                {copy.settings.tokenReplaced}
               </p>
             )}
           </form>
@@ -421,8 +423,8 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader
-          title="Servers"
-          description="Invite the bot with permissions automatically matched to the blocks in your program."
+          title={copy.settings.serversTitle}
+          description={copy.settings.serversDescription}
           action={
             <a
               href={inviteUrl(bot.application_id, requiredPermissions.bitmask)}
@@ -431,13 +433,15 @@ export function SettingsPage() {
               className={buttonClass("outline")}
             >
               <ExternalLink />
-              Add to a server
+              {copy.botHeader.addToServer}
             </a>
           }
         />
         <CardContent className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Included permissions:</span>
-          <Badge className="bg-secondary text-secondary-foreground">Core messages & roles</Badge>
+          <span className="font-medium text-foreground">{copy.settings.includedPermissions}</span>
+          <Badge className="bg-secondary text-secondary-foreground">
+            {copy.settings.corePermissions}
+          </Badge>
           {requiredPermissions.extraLabels.map((label) => (
             <Badge key={label} className="bg-primary/10 text-foreground">
               {label}
@@ -448,8 +452,8 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader
-          title="Privileged intents"
-          description="Some triggers need Discord's permission to receive their events."
+          title={copy.settings.intentsTitle}
+          description={copy.settings.intentsDescription}
           action={
             <Button
               type="button"
@@ -459,7 +463,7 @@ export function SettingsPage() {
               disabled={loadingIntents}
             >
               <RefreshCw className={loadingIntents ? "animate-spin" : undefined} />
-              Refresh status
+              {copy.settings.refreshStatus}
             </Button>
           }
         />
@@ -472,23 +476,19 @@ export function SettingsPage() {
           <ul className="space-y-3 text-sm text-muted-foreground">
             <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5">
               <div>
-                <p className="font-medium text-foreground">Server Members Intent</p>
-                <p className="text-xs text-muted-foreground">
-                  Needed by member join, member leave, and member update triggers.
-                </p>
+                <p className="font-medium text-foreground">{copy.settings.membersIntent}</p>
+                <p className="text-xs text-muted-foreground">{copy.settings.membersIntentDesc}</p>
               </div>
               {intents ? (
                 <IntentBadge enabled={intents.members} needed={requiredIntents.members} />
               ) : (
-                <span className="text-xs text-muted-foreground">Checking…</span>
+                <span className="text-xs text-muted-foreground">{copy.settings.checking}</span>
               )}
             </li>
             <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5">
               <div>
-                <p className="font-medium text-foreground">Message Content Intent</p>
-                <p className="text-xs text-muted-foreground">
-                  Needed by message contains and message edit triggers.
-                </p>
+                <p className="font-medium text-foreground">{copy.settings.messageIntent}</p>
+                <p className="text-xs text-muted-foreground">{copy.settings.messageIntentDesc}</p>
               </div>
               {intents ? (
                 <IntentBadge
@@ -496,7 +496,7 @@ export function SettingsPage() {
                   needed={requiredIntents.message_content}
                 />
               ) : (
-                <span className="text-xs text-muted-foreground">Checking…</span>
+                <span className="text-xs text-muted-foreground">{copy.settings.checking}</span>
               )}
             </li>
           </ul>
@@ -507,15 +507,15 @@ export function SettingsPage() {
             className={buttonClass("outline", "sm", "mt-4")}
           >
             <ExternalLink />
-            Open the bot's intents
+            {copy.settings.openIntents}
           </a>
         </CardContent>
       </Card>
 
       <Card className="border-destructive/30">
         <CardHeader
-          title="Remove the bot"
-          description="Disblock stops hosting it and deletes its slash commands from Discord. The bot itself stays in the developer portal."
+          title={copy.settings.removeTitle}
+          description={copy.settings.removeDescription}
           action={
             <Button
               variant="destructive"
@@ -523,7 +523,7 @@ export function SettingsPage() {
               disabled={removing}
             >
               {removing ? <Loader2 className="animate-spin" /> : <Trash2 />}
-              Remove
+              {copy.settings.remove}
             </Button>
           }
         />
@@ -538,15 +538,15 @@ export function SettingsPage() {
         open={confirmRemoveOpen}
         onClose={() => !removing && setConfirmRemoveOpen(false)}
         title={`Remove ${bot.name}?`}
-        description="Disblock will stop hosting this bot and delete its slash commands from Discord. The application stays in your Discord Developer Portal."
+        description={copy.settings.removeConfirmDesc}
       >
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmRemoveOpen(false)} disabled={removing}>
-            Cancel
+            {copy.settings.cancel}
           </Button>
           <Button variant="destructive" onClick={remove} disabled={removing}>
             {removing ? <Loader2 className="animate-spin" /> : <Trash2 />}
-            Remove bot
+            {copy.settings.removeBot}
           </Button>
         </div>
       </Dialog>

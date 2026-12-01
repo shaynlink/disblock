@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from "react";
 import { Braces, Check, Copy, Eye, PanelRightClose, Play } from "lucide-react";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { cn } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
 
@@ -45,8 +46,15 @@ export function EditorRightPane({
   onFocusBlock?: (blockId: string) => void;
   className?: string;
 }) {
+  const { copy } = useI18n();
   const [internalTab, setInternalTab] = useState<RightPaneTab>("preview");
   const [copiedJson, setCopiedJson] = useState(false);
+
+  const tabLabel = (id: RightPaneTab) => {
+    if (id === "preview") return copy.editor.preview;
+    if (id === "simulate") return copy.editor.simulate;
+    return copy.editor.json;
+  };
 
   const currentTab = activeTab ?? internalTab;
   const selectTab = (tab: RightPaneTab) => {
@@ -96,7 +104,7 @@ export function EditorRightPane({
                 )}
               >
                 <Icon className="size-3.5" aria-hidden="true" />
-                {tab.label}
+                {tabLabel(tab.id)}
               </button>
             );
           })}
@@ -105,8 +113,8 @@ export function EditorRightPane({
           <button
             type="button"
             onClick={onToggleCollapse}
-            title="Hide right panel"
-            aria-label="Hide right panel"
+            title={copy.editor.hideRightPanel}
+            aria-label={copy.editor.hideRightPanel}
             className="hidden cursor-pointer items-center rounded p-1 text-[#b5bac1] transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
           >
             <PanelRightClose className="size-4" aria-hidden="true" />

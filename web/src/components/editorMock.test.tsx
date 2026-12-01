@@ -3,6 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "../blocks/blocks.ts";
 import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
+import { APP_COPY } from "../lib/i18nCopy.ts";
+import { I18nContext } from "../lib/useI18n.ts";
 import type { Bot, BotDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
 import { ActivityList } from "./ActivityList.tsx";
 import { BlockDocsDialog } from "./BlockDocsDialog.tsx";
@@ -413,5 +415,16 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(html).toContain("Block Reference &amp; Support");
     expect(html).toContain("member has permission");
     expect(html).toContain("All categories");
+  });
+
+  it("renders authenticated editor components in French via I18nContext", () => {
+    const frHtml = renderToStaticMarkup(
+      <I18nContext.Provider value={{ locale: "fr", setLocale: () => {}, copy: APP_COPY.fr }}>
+        <EditorRightPane bot={MOCK_BOT} program={{ handlers: [] }} error={null} />
+      </I18nContext.Provider>,
+    );
+    expect(frHtml).toContain("Aperçu");
+    expect(frHtml).toContain("Simuler");
+    expect(Object.keys(APP_COPY.fr)).toEqual(Object.keys(APP_COPY.en));
   });
 });

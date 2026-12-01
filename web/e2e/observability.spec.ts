@@ -33,6 +33,24 @@ test.describe("Overview & Activity Observability E2E (mock mode)", () => {
     await expect(page).toHaveURL(/\/bots\/[^/]+\/blocks/);
     await expect(page.getByRole("tab", { name: "Simulate", selected: true })).toBeVisible();
 
+    await page
+      .getByRole("group", { name: "Interface language" })
+      .getByRole("button", { name: "fr" })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.getByRole("heading", { name: "Éditeur de blocs" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Simuler", selected: true })).toBeVisible();
+
+    await page.getByRole("link", { name: "Activité" }).click();
+    await expect(page.getByRole("heading", { name: "Statistiques d'usage" })).toBeVisible();
+
+    await page
+      .getByRole("group", { name: "Langue de l'interface" })
+      .getByRole("button", { name: "en" })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { name: "Usage analytics" })).toBeVisible();
+
     errors.assertClean();
   });
 });

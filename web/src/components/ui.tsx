@@ -1,6 +1,7 @@
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { type ButtonSize, type ButtonVariant, buttonClass, cn } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import type { BotStatus } from "../types.ts";
 
 export function Button({
@@ -92,18 +93,19 @@ export function Switch({
   );
 }
 
-const STATUS: Record<BotStatus, { label: string; dot: string }> = {
-  online: { label: "Online", dot: "bg-green-500" },
-  starting: { label: "Starting", dot: "bg-amber-500 animate-pulse" },
-  stopped: { label: "Stopped", dot: "bg-gray-400" },
-  error: { label: "Error", dot: "bg-red-500" },
+const STATUS_DOT: Record<BotStatus, string> = {
+  online: "bg-green-500",
+  starting: "bg-amber-500 animate-pulse",
+  stopped: "bg-gray-400",
+  error: "bg-red-500",
 };
 
 export function StatusIndicator({ status, detail }: { status: BotStatus; detail?: string | null }) {
+  const { copy } = useI18n();
   return (
     <span className="inline-flex items-center gap-2" title={detail ?? undefined}>
-      <span className={cn("size-2 rounded-full", STATUS[status].dot)} />
-      <span className="text-xs text-muted-foreground">{STATUS[status].label}</span>
+      <span className={cn("size-2 rounded-full", STATUS_DOT[status])} />
+      <span className="text-xs text-muted-foreground">{copy.status[status]}</span>
     </span>
   );
 }

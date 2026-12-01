@@ -3,16 +3,21 @@ import { CreditCard, ExternalLink, Loader2, Sparkles } from "lucide-react";
 import { api, type BillingInterval, type BillingStatus } from "../../api.ts";
 import { cn } from "../../lib/styles.ts";
 import { Button, Card, CardContent, CardHeader, Badge } from "../../components/ui.tsx";
+import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
 
-/** Shown before Checkout, which displays the authoritative price and taxes. */
-const PLANS: { interval: BillingInterval; price: string; period: string; note?: string }[] = [
-  { interval: "month", price: "€6", period: "per month" },
-  { interval: "year", price: "€50", period: "per year", note: "2 months free" },
-];
-
 export function BillingPage() {
+  const { copy } = useI18n();
   const { bot } = useBot();
+  const plans: { interval: BillingInterval; price: string; period: string; note?: string }[] = [
+    { interval: "month", price: "€6", period: copy.billing.perMonth },
+    {
+      interval: "year",
+      price: "€50",
+      period: copy.billing.perYear,
+      note: copy.billing.twoMonthsFree,
+    },
+  ];
   const [billing, setBilling] = useState<BillingStatus | null>(null);
   const [busy, setBusy] = useState<"checkout" | "portal" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,37 +74,32 @@ export function BillingPage() {
               ) : (
                 <CreditCard className="size-5" />
               )}
-              {pro ? "Pro" : "Free"}
+              {pro ? copy.billing.pro : copy.billing.free}
               <Badge className={pro ? "bg-primary" : "bg-secondary text-secondary-foreground"}>
-                {pro ? "Active" : "Current plan"}
+                {pro ? copy.billing.active : copy.billing.currentPlan}
               </Badge>
             </span>
           }
-          description={
-            pro
-              ? "This bot can use scheduled tasks and other Pro capabilities."
-              : "Upgrade this bot to unlock scheduled tasks. The price and renewal terms are shown securely by Stripe."
-          }
+          description={pro ? copy.billing.proDescription : copy.billing.freeDescription}
         />
         <CardContent className="space-y-4">
           {cancelled && (
             <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm">
-              Pro is set to cancel at the end of the current billing period. You can resume it in
-              the billing portal.
+              {copy.billing.cancelNotice}
             </p>
           )}
           {billing?.status === "past_due" && (
             <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-              A payment is required before Pro capabilities can be used again.
+              {copy.billing.pastDue}
             </p>
           )}
           {!pro && (
             <div
               role="radiogroup"
-              aria-label="Billing period"
+              aria-label={copy.billing.billingPeriod}
               className="grid gap-3 sm:grid-cols-2"
             >
-              {PLANS.map((plan) => (
+              {plans.map((plan) => (
                 <button
                   key={plan.interval}
                   type="button"
@@ -118,7 +118,7 @@ export function BillingPage() {
                     <span className="text-sm text-muted-foreground">{plan.period}</span>
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {plan.note ?? "Cancel anytime"}
+                    {plan.note ?? copy.billing.cancelAnytime}
                   </span>
                 </button>
               ))}
@@ -129,7 +129,7 @@ export function BillingPage() {
             {!pro && (
               <Button onClick={() => void redirect("checkout")} disabled={busy !== null}>
                 {busy === "checkout" ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                Upgrade this bot
+                {copy.billing.upgradeBot}
               </Button>
             )}
             {billing?.status && (
@@ -139,7 +139,7 @@ export function BillingPage() {
                 disabled={busy !== null}
               >
                 {busy === "portal" ? <Loader2 className="animate-spin" /> : <ExternalLink />}
-                Manage subscription
+                {copy.billing.manageSub}
               </Button>
             )}
           </div>
@@ -147,21 +147,12 @@ export function BillingPage() {
       </Card>
 
       <Card>
-        <CardHeader
-          title="Server-enforced limits"
-          description="The dashboard is only a control surface. Disblock verifies this bot's subscription on the server before it enables paid functionality."
-        />
+        <CardHeader title={copy.billing.limitsTitle} description={copy.billing.limitsDescription} />
         <CardContent>
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-            <li>Free accounts can host up to five bots.</li>
-            <li>
-              Scheduled tasks are enabled only while this bot has an active or trialing Pro
-              subscription.
-            </li>
-            <li>
-              Subscription changes are reconciled from signed Stripe webhooks, not the Checkout
-              return page.
-            </li>
+            {copy.billing.limitsItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </CardContent>
       </Card>

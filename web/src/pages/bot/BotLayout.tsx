@@ -6,11 +6,13 @@ import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../blocks/programDiff.ts";
 import { StatusIndicator, Switch } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
+import { useI18n } from "../../lib/useI18n.ts";
 import type { Bot, BotDetail, Program } from "../../types.ts";
 import { usePolling } from "../../usePolling.ts";
 import type { BotOutlet } from "./context.ts";
 
 export function BotLayout() {
+  const { copy } = useI18n();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   // Keyed by bot id, so switching bots never shows the previous one.
@@ -118,7 +120,7 @@ export function BotLayout() {
                 checked={bot.enabled}
                 onChange={setEnabled}
                 disabled={busy}
-                label={bot.enabled ? "Stop the bot" : "Start the bot"}
+                label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
               />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -138,7 +140,7 @@ export function BotLayout() {
           className={buttonClass("outline")}
         >
           <ExternalLink />
-          Add to a server
+          {copy.botHeader.addToServer}
         </a>
       </div>
 

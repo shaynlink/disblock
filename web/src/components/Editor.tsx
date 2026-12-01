@@ -36,6 +36,7 @@ import {
 import { useBlocker, useSearchParams } from "react-router";
 import { ApiError, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import {
   createDarkTheme,
   createTheme,
@@ -253,6 +254,7 @@ export function Editor({
   bot: BotDetail;
   onSaved: (workspace: object, program: Program) => void;
 }) {
+  const { copy } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const workspace = useRef<Blockly.WorkspaceSvg | null>(null);
   const savedSnapshot = useRef("");
@@ -1262,7 +1264,7 @@ export function Editor({
     <div className="flex min-h-[560px] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b px-4 py-3">
         <div>
-          <h3 className="font-semibold">Block editor</h3>
+          <h3 className="font-semibold">{copy.editor.blockEditorTitle}</h3>
           <p className="text-sm text-muted-foreground">
             Drag a trigger from the left, or start from a template. Messages accept{" "}
             <code className="text-xs">{"{user}"}</code>,{" "}
@@ -1295,11 +1297,11 @@ export function Editor({
           </Button>
           <Button variant="outline" onClick={() => setHistoryOpen(true)} disabled={busy}>
             <History />
-            History
+            {copy.editor.history}
           </Button>
           <Button variant="outline" onClick={openTemplates} disabled={busy}>
             <LayoutTemplate />
-            Templates
+            {copy.editor.templates}
           </Button>
           <Button onClick={saveProgram} disabled={busy || !dirty}>
             {busy ? <Loader2 className="animate-spin" /> : <Save />}
@@ -1307,7 +1309,7 @@ export function Editor({
               ? "Checking intents…"
               : save.kind === "saving"
                 ? "Saving…"
-                : "Save"}
+                : copy.editor.save}
           </Button>
         </div>
       </div>
@@ -1402,7 +1404,7 @@ export function Editor({
                 title="Find and insert a block (⌘K / Ctrl+K)"
               >
                 <Search />
-                Find block
+                {copy.editor.findBlock}
                 <kbd className="hidden rounded border bg-muted px-1 text-[10px] font-medium text-muted-foreground sm:inline">
                   ⌘K
                 </kbd>
@@ -1414,7 +1416,7 @@ export function Editor({
                 title="Jump to a block in this workspace (⌘J / Ctrl+J)"
               >
                 <LocateFixed />
-                Jump
+                {copy.editor.jump}
               </Button>
               <Button
                 variant="outline"
@@ -1428,7 +1430,7 @@ export function Editor({
                 title="Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)"
               >
                 <ListTree className="size-3.5" aria-hidden="true" />
-                Outline
+                {copy.editor.outline}
                 {outline.orphans.length > 0 && (
                   <span className="rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-amber-800 dark:text-amber-200">
                     {outline.orphans.length}
@@ -1443,7 +1445,7 @@ export function Editor({
                 title="Open visual Embed & Rich Message builder"
               >
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                Embed Builder
+                {copy.editor.embedBuilder}
               </Button>
               <Button
                 variant="ghost"
@@ -1452,7 +1454,7 @@ export function Editor({
                 title="Import or export .disblock.json workspace"
               >
                 <Upload className="size-3.5" aria-hidden="true" />
-                Import / Export
+                {copy.editor.importExport}
               </Button>
               <Button
                 variant="ghost"
@@ -1461,12 +1463,12 @@ export function Editor({
                 title="Browse block reference, placeholders, and support guide"
               >
                 <BookOpen className="size-3.5" aria-hidden="true" />
-                Docs
+                {copy.editor.docs}
               </Button>
               {issues.length === 0 ? (
                 <span className="inline-flex items-center gap-1 px-2 text-xs text-green-700">
                   <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                  Valid
+                  {copy.editor.valid}
                 </span>
               ) : (
                 <button

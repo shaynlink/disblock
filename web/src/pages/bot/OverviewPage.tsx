@@ -6,17 +6,8 @@ import { ActivityList } from "../../components/ActivityList.tsx";
 import { useExecutions } from "../../useExecutions.ts";
 import { Badge, Card, CardContent, CardHeader } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
-import type { BotStatus } from "../../types.ts";
+import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-
-const STATUS_TEXT: Record<BotStatus, string> = {
-  online: "Connected to Discord",
-  starting: "Connecting to Discord…",
-  stopped: "Stopped, it does not answer",
-  error: "Stopped because of an error",
-};
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -28,7 +19,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function OverviewPage() {
+  const { locale, copy } = useI18n();
   const { bot, detail } = useBot();
+  const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
+    dateStyle: "medium",
+  });
   const { entries } = useExecutions(bot.id);
   const handlers = detail.program.handlers;
   const subflows = detail.program.subflows ?? [];
@@ -50,60 +45,64 @@ export function OverviewPage() {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Card>
-        <CardHeader title="Information" />
+        <CardHeader title={copy.overview.information} />
         <CardContent className="space-y-4">
-          <Field label="Application ID">
+          <Field label={copy.overview.applicationId}>
             <code>{bot.application_id}</code>
           </Field>
-          <Field label="Connected on">{dateFormat.format(new Date(bot.created_at))}</Field>
-          <Field label="Hosting">{STATUS_TEXT[bot.status]}</Field>
-          <Field label="Workspace footprint">
-            {handlers.length} {handlers.length === 1 ? "trigger" : "triggers"} · {subflows.length}{" "}
-            {subflows.length === 1 ? "subflow" : "subflows"}
+          <Field label={copy.overview.connectedOn}>
+            {dateFormat.format(new Date(bot.created_at))}
+          </Field>
+          <Field label={copy.overview.hosting}>{copy.overview.statusText[bot.status]}</Field>
+          <Field label={copy.overview.workspaceFootprint}>
+            {handlers.length}{" "}
+            {handlers.length === 1 ? copy.overview.triggerSingular : copy.overview.triggerPlural} ·{" "}
+            {subflows.length}{" "}
+            {subflows.length === 1 ? copy.overview.subflowSingular : copy.overview.subflowPlural}
           </Field>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader
-          title="Program"
-          description="What your bot reacts to across commands, events, and subflows."
+          title={copy.overview.programTitle}
+          description={copy.overview.programDescription}
           action={
             <div className="flex flex-wrap gap-2">
               {handlers.length > 0 && (
                 <Link to="blocks?simulate=0" className={buttonClass("outline", "sm")}>
                   <Play />
-                  Simulate
+                  {copy.overview.simulate}
                 </Link>
               )}
               <Link to="blocks?templates=1" className={buttonClass("outline", "sm")}>
                 <LayoutTemplate />
-                Templates
+                {copy.overview.templates}
               </Link>
               <Link to="blocks" className={buttonClass("default", "sm")}>
                 <Blocks />
-                Open the editor
+                {copy.overview.openEditor}
               </Link>
             </div>
           }
         />
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label="Commands & menus">
+          <Field label={copy.overview.commandsMenus}>
             <span className="text-2xl font-bold">{counts.commands}</span>
           </Field>
-          <Field label="Buttons, menus & modals">
+          <Field label={copy.overview.buttonsMenusModals}>
             <span className="text-2xl font-bold">{counts.interactions}</span>
           </Field>
-          <Field label="Messages & reactions">
+          <Field label={copy.overview.messagesReactions}>
             <span className="text-2xl font-bold">{counts.messages}</span>
           </Field>
-          <Field label="Members & voice">
+          <Field label={copy.overview.membersVoice}>
             <span className="text-2xl font-bold">{counts.members}</span>
           </Field>
-          <Field label="Server & mod events">
+          <Field label={copy.overview.serverModEvents}>
             <span className="text-2xl font-bold">{counts.server}</span>
           </Field>
-          <Field label="Schedules & subflows">
+          <Field label={copy.overview.schedulesSubflows}>
             <span className="text-2xl font-bold">{counts.schedules}</span>
             {subflows.length > 0 && (
               <span className="ml-1.5 text-xs font-normal text-muted-foreground">
@@ -138,8 +137,8 @@ export function OverviewPage() {
 
       <Card className="md:col-span-2">
         <CardHeader
-          title="Recent activity"
-          description="The last 5 runs of your triggers."
+          title={copy.overview.recentActivity}
+          description={copy.overview.recentDescription}
           action={
             <div className="flex flex-wrap items-center gap-2">
               {entries && entries.length > 0 && (
@@ -156,7 +155,7 @@ export function OverviewPage() {
                 </Badge>
               )}
               <Link to="activity" className={buttonClass("outline", "sm")}>
-                View all
+                {copy.overview.viewAll}
                 <ArrowRight />
               </Link>
             </div>

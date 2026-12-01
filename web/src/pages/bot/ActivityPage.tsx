@@ -10,6 +10,7 @@ import {
 import { ActivityList } from "../../components/ActivityList.tsx";
 import { Badge, Button, Card, CardContent, CardHeader, Input } from "../../components/ui.tsx";
 import { cn } from "../../lib/styles.ts";
+import { useI18n } from "../../lib/useI18n.ts";
 import type { BotUsageStats, ExecutionEntry } from "../../types.ts";
 import { useExecutions } from "../../useExecutions.ts";
 import { useBot } from "./context.ts";
@@ -27,6 +28,7 @@ function formatShortUtcDay(isoDay: string): string {
  * and one-click replay into Block Editor Simulate.
  */
 export function ActivityPage() {
+  const { locale, copy } = useI18n();
   const { bot, detail } = useBot();
   const { entries, refresh } = useExecutions(bot.id);
   const navigate = useNavigate();
@@ -122,8 +124,12 @@ export function ActivityPage() {
     <div className="grid gap-6">
       <Card>
         <CardHeader
-          title="Usage analytics"
-          description={`Aggregated runs, error rate, and top triggers over the last ${statsDays} days (UTC).`}
+          title={copy.activity.analyticsTitle}
+          description={
+            locale === "fr"
+              ? `Exécutions agrégées, taux d'erreur et déclencheurs actifs sur les ${statsDays} derniers jours (UTC).`
+              : `Aggregated runs, error rate, and top triggers over the last ${statsDays} days (UTC).`
+          }
           action={
             <div
               className="flex items-center gap-1.5"
@@ -166,17 +172,19 @@ export function ActivityPage() {
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">Total runs ({usageStats.days}d)</p>
+                  <p className="text-xs text-muted-foreground">
+                    {copy.activity.totalRuns} ({usageStats.days}d)
+                  </p>
                   <p className="mt-1 text-xl font-bold tabular-nums">{usageStats.total_runs}</p>
                 </div>
                 <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">Succeeded</p>
+                  <p className="text-xs text-muted-foreground">{copy.activity.succeeded}</p>
                   <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums">
                     {usageStats.success_runs}
                   </p>
                 </div>
                 <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">Error rate</p>
+                  <p className="text-xs text-muted-foreground">{copy.activity.errorRate}</p>
                   <p
                     className={cn(
                       "mt-1 text-xl font-bold tabular-nums",
@@ -187,7 +195,7 @@ export function ActivityPage() {
                   </p>
                 </div>
                 <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">Avg duration</p>
+                  <p className="text-xs text-muted-foreground">{copy.activity.avgDuration}</p>
                   <p className="mt-1 text-xl font-bold tabular-nums">
                     {usageStats.avg_duration_ms}ms
                   </p>
@@ -199,16 +207,16 @@ export function ActivityPage() {
                   <div className="mb-3 flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-foreground">
                       <BarChart3 className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                      Daily runs
+                      {copy.activity.dailyRuns}
                     </span>
                     <div className="flex items-center gap-3 text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <span className="inline-block size-2 rounded-xs bg-emerald-500" />
-                        Success
+                        {copy.activity.success}
                       </span>
                       <span className="flex items-center gap-1">
                         <span className="inline-block size-2 rounded-xs bg-rose-500" />
-                        Failed
+                        {copy.activity.failed}
                       </span>
                     </div>
                   </div>
@@ -254,7 +262,9 @@ export function ActivityPage() {
                   {firstDay && lastDay && (
                     <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
                       <span>{formatShortUtcDay(firstDay)}</span>
-                      <span>Peak: {maxDailyRuns} / day</span>
+                      <span>
+                        Peak: {maxDailyRuns} / {locale === "fr" ? "jour" : "day"}
+                      </span>
                       <span>{formatShortUtcDay(lastDay)}</span>
                     </div>
                   )}
@@ -262,12 +272,12 @@ export function ActivityPage() {
 
                 <div className="rounded-lg border p-3.5">
                   <div className="mb-2.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-foreground">Top triggers</span>
-                    <span className="text-muted-foreground">Click to filter log</span>
+                    <span className="font-medium text-foreground">{copy.activity.topTriggers}</span>
+                    <span className="text-muted-foreground">{copy.activity.clickToFilter}</span>
                   </div>
                   {usageStats.by_trigger.length === 0 ? (
                     <p className="py-6 text-center text-xs text-muted-foreground">
-                      No executions recorded in this window.
+                      {copy.activity.noWindowRuns}
                     </p>
                   ) : (
                     <ul className="space-y-2 text-xs">
@@ -318,14 +328,18 @@ export function ActivityPage() {
 
       <Card>
         <CardHeader
-          title="Activity"
+          title={copy.activity.activityTitle}
           description={
-            entries ? `Last ${entries.length} runs of your triggers, newest first.` : "Loading…"
+            entries
+              ? locale === "fr"
+                ? `${entries.length} dernières exécutions, les plus récentes d'abord.`
+                : `Last ${entries.length} runs of your triggers, newest first.`
+              : copy.activity.loading
           }
           action={
             <Button variant="outline" onClick={reload} disabled={refreshing}>
               <RefreshCw className={refreshing ? "animate-spin" : undefined} />
-              Refresh
+              {copy.activity.refresh}
             </Button>
           }
         />
@@ -336,11 +350,11 @@ export function ActivityPage() {
                 <>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">Runs</p>
+                      <p className="text-xs text-muted-foreground">{copy.activity.runs}</p>
                       <p className="mt-1 text-xl font-bold tabular-nums">{stats.total}</p>
                     </div>
                     <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">Success rate</p>
+                      <p className="text-xs text-muted-foreground">{copy.activity.successRate}</p>
                       <p
                         className={cn(
                           "mt-1 text-xl font-bold tabular-nums",
@@ -351,11 +365,11 @@ export function ActivityPage() {
                       </p>
                     </div>
                     <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">Avg latency</p>
+                      <p className="text-xs text-muted-foreground">{copy.activity.avgLatency}</p>
                       <p className="mt-1 text-xl font-bold tabular-nums">{stats.avgDurationMs}ms</p>
                     </div>
                     <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">P95 latency</p>
+                      <p className="text-xs text-muted-foreground">{copy.activity.p95Latency}</p>
                       <p className="mt-1 text-xl font-bold tabular-nums">{stats.p95DurationMs}ms</p>
                     </div>
                   </div>
@@ -364,9 +378,15 @@ export function ActivityPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(
                         [
-                          { id: "all", label: `All (${stats.total})` },
-                          { id: "success", label: `Success (${stats.successCount})` },
-                          { id: "failed", label: `Failed (${stats.failedCount})` },
+                          { id: "all", label: `${copy.activity.all} (${stats.total})` },
+                          {
+                            id: "success",
+                            label: `${copy.activity.success} (${stats.successCount})`,
+                          },
+                          {
+                            id: "failed",
+                            label: `${copy.activity.failed} (${stats.failedCount})`,
+                          },
                         ] as const
                       ).map((item) => (
                         <button
@@ -393,7 +413,7 @@ export function ActivityPage() {
                         onChange={(e) => setTriggerFilter(e.target.value)}
                         className="h-9 rounded-md border border-input bg-background px-2.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       >
-                        <option value="all">All triggers</option>
+                        <option value="all">{copy.activity.allTriggers}</option>
                         {stats.distinctTriggers.map((trigger) => (
                           <option key={trigger} value={trigger}>
                             {trigger}
@@ -406,8 +426,8 @@ export function ActivityPage() {
                         <Input
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
-                          placeholder="Search trigger or error…"
-                          aria-label="Search executions"
+                          placeholder={copy.activity.searchPlaceholder}
+                          aria-label={copy.activity.searchAria}
                           className="pl-8"
                         />
                       </div>
@@ -415,7 +435,7 @@ export function ActivityPage() {
                       {hasActiveFilter && (
                         <Button size="sm" variant="ghost" onClick={resetFilters}>
                           <X className="size-3.5" />
-                          Clear
+                          {copy.activity.clear}
                         </Button>
                       )}
                     </div>
@@ -427,11 +447,7 @@ export function ActivityPage() {
                 entries={filtered}
                 program={detail.program}
                 onReplay={handleReplay}
-                emptyMessage={
-                  hasActiveFilter
-                    ? "No runs match the current filters."
-                    : "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here."
-                }
+                emptyMessage={hasActiveFilter ? copy.activity.noMatch : copy.activity.noRunsYet}
               />
             </>
           ) : (
