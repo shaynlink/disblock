@@ -352,5 +352,32 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(activityHtml).toContain("Run #42");
     expect(activityHtml).toContain("Missing Permissions (HTTP 403)");
     expect(activityHtml).toContain("Replay");
+
+    const markdownWebhookProgram: Program = {
+      handlers: [
+        {
+          trigger: { type: "audit_log_entry_create" },
+          actions: [
+            {
+              type: "execute_webhook",
+              webhook_id: "123456789012345678",
+              username: "Audit Relay",
+              content:
+                "**{audit.action}** ||secret|| `code` <t:1700000120:R> <@123456789012345678>",
+              embeds: [],
+            },
+          ],
+        },
+      ],
+    };
+    const mdHtml = renderToStaticMarkup(
+      <DiscordPreview bot={MOCK_BOT} program={markdownWebhookProgram} error={null} />,
+    );
+    expect(mdHtml).toContain("Audit Relay");
+    expect(mdHtml).toContain("Webhook");
+    expect(mdHtml).toContain("<strong");
+    expect(mdHtml).toContain("MemberBanAdd");
+    expect(mdHtml).toContain("<time");
+    expect(mdHtml).toContain("@user-5678");
   });
 });

@@ -12,6 +12,7 @@ import {
 import { avatarUrl } from "../api.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { getPreviewMessages, previewText, type PreviewMessage } from "../blocks/preview.ts";
+import { DiscordText } from "./DiscordText.tsx";
 import { cn } from "../lib/styles.ts";
 import type {
   AttachmentSpec,
@@ -63,11 +64,15 @@ function EmbedPreview({ embed }: { embed: Embed }) {
       )}
       <div className="flex gap-3">
         <div className="min-w-0 flex-1">
-          {embed.title && <p className="font-semibold text-white">{previewText(embed.title)}</p>}
-          {embed.description && (
-            <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#dbdee1]">
-              {previewText(embed.description)}
+          {embed.title && (
+            <p className="font-semibold text-white">
+              <DiscordText text={previewText(embed.title)} inline />
             </p>
+          )}
+          {embed.description && (
+            <div className="mt-1 text-xs leading-relaxed text-[#dbdee1]">
+              <DiscordText text={previewText(embed.description)} />
+            </div>
           )}
           {embed.fields.length > 0 && (
             <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -76,9 +81,11 @@ function EmbedPreview({ embed }: { embed: Embed }) {
                   key={`${field.name}-${index}`}
                   className={field.inline ? undefined : "sm:col-span-2"}
                 >
-                  <dt className="text-xs font-semibold text-white">{previewText(field.name)}</dt>
-                  <dd className="mt-0.5 whitespace-pre-wrap text-xs text-[#dbdee1]">
-                    {previewText(field.value)}
+                  <dt className="text-xs font-semibold text-white">
+                    <DiscordText text={previewText(field.name)} inline />
+                  </dt>
+                  <dd className="mt-0.5 text-xs text-[#dbdee1]">
+                    <DiscordText text={previewText(field.value)} />
                   </dd>
                 </div>
               ))}
@@ -404,15 +411,19 @@ export function MessagePreview({
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm font-semibold text-white">{bot.name}</span>
+            <span className="text-sm font-semibold text-white">
+              {message.kind.startsWith("webhook (")
+                ? message.kind.slice("webhook (".length, -1)
+                : bot.name}
+            </span>
             <span className="rounded bg-[#5865f2] px-1 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">
-              App
+              {message.kind.startsWith("webhook") ? "Webhook" : "App"}
             </span>
           </div>
           {message.content && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-snug text-[#dbdee1]">
-              {previewText(message.content)}
-            </p>
+            <div className="mt-1 text-sm leading-snug text-[#dbdee1]">
+              <DiscordText text={previewText(message.content)} />
+            </div>
           )}
           {message.embeds?.map((embed, index) => (
             <EmbedPreview key={index} embed={embed} />
