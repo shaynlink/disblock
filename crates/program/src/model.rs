@@ -535,9 +535,11 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
-    /// Post a message through a webhook using an optional custom username and avatar URL.
+    /// Post a message through a webhook using an optional custom username, avatar URL, or thread ID.
     ExecuteWebhook {
         webhook_id: String,
+        #[serde(default)]
+        thread_id: String,
         #[serde(default)]
         username: String,
         #[serde(default)]
@@ -648,6 +650,14 @@ pub enum Statement {
     Break {},
     /// Skip to the next iteration of the nearest enclosing loop.
     Continue {},
+    /// Enforce a per-member, per-server, or local cooldown and optionally run a fallback branch when active.
+    Cooldown {
+        scope: Scope,
+        key: String,
+        seconds: Expr,
+        #[serde(default)]
+        on_cooldown: Vec<Statement>,
+    },
 }
 
 fn default_comma() -> String {
@@ -856,6 +866,46 @@ pub enum Expr {
     Coalesce {
         value: Box<Expr>,
         fallback: Box<Expr>,
+    },
+    /// Count trimmed non-empty items in a delimited list.
+    ListLength {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+    },
+    /// Return the 1-based item from a delimited list, or empty text when out of range.
+    ListGet {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        index: Box<Expr>,
+    },
+    /// Check whether a delimited list contains a trimmed item.
+    ListContains {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item: Box<Expr>,
+        #[serde(default)]
+        case_sensitive: bool,
+    },
+    /// Append an item to a delimited list (optionally deduplicating).
+    ListAppend {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item: Box<Expr>,
+        #[serde(default)]
+        unique: bool,
+    },
+    /// Remove matching items from a delimited list.
+    ListRemove {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+        item: Box<Expr>,
+        #[serde(default)]
+        case_sensitive: bool,
     },
 }
 

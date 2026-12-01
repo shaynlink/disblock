@@ -60,6 +60,7 @@ export const DISCORD_LIMITS = {
   MAX_WAIT_SECONDS: 300,
   MAX_TIMEOUT_SECONDS: 28 * 24 * 60 * 60,
   MAX_SCHEDULE_SECONDS: 30 * 24 * 60 * 60,
+  MAX_COOLDOWN_SECONDS: 30 * 24 * 60 * 60,
   MAX_ID_TEMPLATE_LEN: 100,
   MAX_AUDIT_REASON_LEN: 512,
   MAX_CUSTOM_ID_LEN: 100,
@@ -1806,6 +1807,55 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "list_length":
+    case "list_get":
+    case "list_contains":
+    case "list_append":
+    case "list_remove": {
+      if (checkIntrinsic && (!expr.separator || charLen(expr.separator) > 16)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "List separator must be 1 to 16 characters.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.list,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      if (expr.type === "list_get") {
+        validateExpr(
+          v,
+          expr.index,
+          node?.children[1],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      } else if (expr.type !== "list_length") {
+        validateExpr(
+          v,
+          expr.item,
+          node?.children[1],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
+    }
     case "number":
     case "boolean":
       return;
@@ -2808,6 +2858,9 @@ function validateStatementList(
           break;
         }
         v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        if (stmt.thread_id) {
+          v.checkIdOrTemplate(stmt.thread_id, "Thread ID", blockId, triggerLabel);
+        }
         if (stmt.username) {
           v.checkOptionalText(
             stmt.username,
@@ -3251,6 +3304,72 @@ function validateStatementList(
           );
         }
         break;
+      case "cooldown": {
+        validateExpr(
+          v,
+          stmt.seconds,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Saved member/server cooldowns cannot be used with a schedule trigger.",
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.key)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Cooldown key "${stmt.key}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.seconds.type === "number" &&
+          (stmt.seconds.value < 1 || stmt.seconds.value > DISCORD_LIMITS.MAX_COOLDOWN_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Cooldown duration must be between 1 and ${DISCORD_LIMITS.MAX_COOLDOWN_SECONDS} seconds.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        const savedModalGate = state.canShowModal;
+        validateStatementList(
+          v,
+          stmt.on_cooldown,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.canShowModal = savedModalGate;
+        break;
+      }
     }
   }
 }

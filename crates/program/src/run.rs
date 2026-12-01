@@ -7,14 +7,14 @@ use crate::compile::{
     Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
     CompiledMessage, CompiledModalInput, CompiledPoll, CompiledProgram, MAX_ATTACHMENT_CONTENT_LEN,
     MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
-    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_EMBED_AUTHOR_NAME_LEN,
+    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS, MAX_EMBED_AUTHOR_NAME_LEN,
     MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
     MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN,
-    MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
-    MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
-    MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
-    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
-    MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN,
+    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN,
+    MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN,
+    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
+    MAX_STAGE_TOPIC_LEN, MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
@@ -511,6 +511,7 @@ pub enum Effect {
     },
     ExecuteWebhook {
         webhook_id: WebhookTarget,
+        thread_id: Option<ChannelTarget>,
         username: Option<String>,
         avatar_url: Option<String>,
         message: MessagePayload,
@@ -591,6 +592,8 @@ pub enum RunError {
     InvalidTargetId,
     #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
     InvalidRepeatCount(i64),
+    #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
+    InvalidCooldown(i64),
 }
 
 /// One handler matched by an event: what to do, in order.
@@ -755,6 +758,8 @@ fn plan(
         roles: context.roles.to_vec(),
         effects: Vec::new(),
         waited: 0,
+        cooldown_remaining: 0,
+        cooldown_until: 0,
     };
     let error = runner.block(&handler.steps).err();
     let writes = runner
@@ -778,6 +783,26 @@ enum Flow {
     Stop,
 }
 
+fn split_list(raw: &str, separator: &str) -> Vec<String> {
+    raw.split(separator)
+        .map(|item| item.trim().to_owned())
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+fn join_list(items: &[String], separator: &str) -> String {
+    let glue = if separator == "," { ", " } else { separator };
+    truncate_chars(&items.join(glue), MAX_MESSAGE_LEN)
+}
+
+fn item_matches(entry: &str, target: &str, case_sensitive: bool) -> bool {
+    if case_sensitive {
+        entry == target
+    } else {
+        entry.eq_ignore_ascii_case(target)
+    }
+}
+
 struct Runner<'a, R> {
     context: &'a Context<'a>,
     saved: &'a SavedVariables,
@@ -789,6 +814,8 @@ struct Runner<'a, R> {
     roles: Vec<u64>,
     effects: Vec<Effect>,
     waited: u32,
+    cooldown_remaining: i64,
+    cooldown_until: i64,
 }
 
 impl<R: Random> Runner<'_, R> {
@@ -1256,15 +1283,21 @@ impl<R: Random> Runner<'_, R> {
             }
             Step::ExecuteWebhook {
                 webhook_id,
+                thread_id,
                 username,
                 avatar_url,
                 message,
             } => {
                 let webhook_id = self.webhook_target(webhook_id)?;
+                let thread_id = thread_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
                 let username = self.render_optional(username.as_deref(), MAX_WEBHOOK_NAME_LEN);
                 let message = self.message(message, true)?;
                 self.emit(Effect::ExecuteWebhook {
                     webhook_id,
+                    thread_id,
                     username,
                     avatar_url: avatar_url.clone(),
                     message,
@@ -1425,6 +1458,29 @@ impl<R: Random> Runner<'_, R> {
             }
             Step::Break => return Ok(Flow::Break),
             Step::Continue => return Ok(Flow::NextIteration),
+            Step::Cooldown {
+                scope,
+                key,
+                seconds,
+                on_cooldown,
+            } => {
+                let secs = number(&self.eval(seconds)?)?;
+                if !(1..=MAX_COOLDOWN_SECONDS).contains(&secs) {
+                    return Err(RunError::InvalidCooldown(secs));
+                }
+                let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                let storage_key = format!("__cd_{key}");
+                let until = self.get(*scope, &storage_key).as_number().unwrap_or(0);
+                if until > now {
+                    self.cooldown_remaining = until - now;
+                    self.cooldown_until = until;
+                    return self.block(on_cooldown);
+                }
+                let next_until = now.saturating_add(secs);
+                self.set(*scope, &storage_key, Value::Number(next_until));
+                self.cooldown_remaining = 0;
+                self.cooldown_until = next_until;
+            }
         }
         Ok(Flow::Continue)
     }
@@ -1539,6 +1595,74 @@ impl<R: Random> Runner<'_, R> {
                     primary
                 }
             }
+            Calc::ListLength { list, separator } => {
+                let raw = self.eval(list)?.to_string();
+                let count = split_list(&raw, separator).len();
+                Value::Number(i64::try_from(count).unwrap_or(i64::MAX))
+            }
+            Calc::ListGet {
+                list,
+                separator,
+                index,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let idx = number(&self.eval(index)?)?;
+                let items = split_list(&raw, separator);
+                let picked = usize::try_from(idx.checked_sub(1).unwrap_or(usize::MAX as i64))
+                    .ok()
+                    .and_then(|i| items.get(i))
+                    .cloned()
+                    .unwrap_or_default();
+                Value::Text(picked)
+            }
+            Calc::ListContains {
+                list,
+                separator,
+                item,
+                case_sensitive,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let needle = self.eval(item)?.to_string();
+                let target = needle.trim();
+                let matched = !target.is_empty()
+                    && split_list(&raw, separator)
+                        .iter()
+                        .any(|entry| item_matches(entry, target, *case_sensitive));
+                Value::Bool(matched)
+            }
+            Calc::ListAppend {
+                list,
+                separator,
+                item,
+                unique,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let add = self.eval(item)?.to_string();
+                let clean = add.trim();
+                let mut items = split_list(&raw, separator);
+                if !clean.is_empty()
+                    && items.len() < MAX_LIST_ITEMS
+                    && (!*unique || !items.iter().any(|entry| entry == clean))
+                {
+                    items.push(clean.to_owned());
+                }
+                Value::Text(join_list(&items, separator))
+            }
+            Calc::ListRemove {
+                list,
+                separator,
+                item,
+                case_sensitive,
+            } => {
+                let raw = self.eval(list)?.to_string();
+                let remove = self.eval(item)?.to_string();
+                let target = remove.trim();
+                let mut items = split_list(&raw, separator);
+                if !target.is_empty() {
+                    items.retain(|entry| !item_matches(entry, target, *case_sensitive));
+                }
+                Value::Text(join_list(&items, separator))
+            }
         })
     }
 
@@ -1606,7 +1730,12 @@ impl<R: Random> Runner<'_, R> {
                 Some("var") => variable(Scope::Local),
                 Some("member") => variable(Scope::Member),
                 Some("server") => variable(Scope::Server),
-                _ => self.context.builtin(key),
+                _ => match key {
+                    "cooldown.remaining" => Some(self.cooldown_remaining.to_string()),
+                    "cooldown.until" => Some(format!("<t:{}:R>", self.cooldown_until)),
+                    "cooldown.until.unix" => Some(self.cooldown_until.to_string()),
+                    _ => self.context.builtin(key),
+                },
             }
         })
     }
@@ -3264,6 +3393,7 @@ mod tests {
                 },
                 Effect::ExecuteWebhook {
                     webhook_id: WebhookTarget::LastCreated,
+                    thread_id: None,
                     username: Some("ModLog".to_owned()),
                     avatar_url: Some("https://example.com/icon.png".to_owned()),
                     message: MessagePayload::text("member_ban_add (999) - spam by 77"),
@@ -3436,6 +3566,97 @@ mod tests {
             vec![Effect::Reply {
                 message: MessagePayload::text("13:alpha:beta/READY"),
                 ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn runs_cooldown_list_ops_and_webhook_thread_id() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"slash_command","name":"daily","description":"Daily","options":[]},
+                        "actions":[
+                            {
+                                "type":"cooldown",
+                                "scope":"member",
+                                "key":"daily",
+                                "seconds":{"type":"number","value":120},
+                                "on_cooldown":[
+                                    {"type":"reply","content":"Cooldown {cooldown.remaining}s ({cooldown.until})","ephemeral":true},
+                                    {"type":"stop"}
+                                ]
+                            },
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_append","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"gem"},"unique":true}},
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_append","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"coin"},"unique":true}},
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_remove","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"GEM"},"case_sensitive":false}},
+                            {"type":"set_variable","scope":"local","name":"len","value":{"type":"list_length","list":{"type":"variable","scope":"member","name":"bag"},"separator":","}},
+                            {"type":"set_variable","scope":"local","name":"first","value":{"type":"list_get","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","index":{"type":"number","value":1}}},
+                            {"type":"set_variable","scope":"local","name":"has","value":{"type":"list_contains","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"coin"},"case_sensitive":true}},
+                            {"type":"execute_webhook","webhook_id":"123456789012345678","thread_id":"987654321098765432","content":"{var:first}#{var:len}#{var:has}"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let first = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "daily" },
+                    context: Context {
+                        now_unix: Some(1_700_000_000),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            first.effects,
+            vec![Effect::ExecuteWebhook {
+                webhook_id: WebhookTarget::Id(123_456_789_012_345_678),
+                thread_id: Some(ChannelTarget::Id(987_654_321_098_765_432)),
+                username: None,
+                avatar_url: None,
+                message: MessagePayload::text("coin#1#yes"),
+            }]
+        );
+        assert!(first.writes.iter().any(|w| {
+            w.scope == Scope::Member
+                && w.name == "__cd_daily"
+                && w.value == Value::Number(1_700_000_120)
+        }));
+
+        let mut saved = SavedVariables::default();
+        for w in first.writes {
+            if w.scope == Scope::Member {
+                saved.member.insert(w.name, w.value);
+            }
+        }
+
+        let second = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "daily" },
+                    context: Context {
+                        now_unix: Some(1_700_000_030),
+                        ..Context::default()
+                    },
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            second.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Cooldown 90s (<t:1700000120:R>)"),
+                ephemeral: true,
             }]
         );
     }

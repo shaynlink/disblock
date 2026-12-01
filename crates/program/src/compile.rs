@@ -98,6 +98,8 @@ pub(crate) const MAX_WEBHOOK_NAME_LEN: usize = 80;
 pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 pub(crate) const MAX_REPEAT_COUNT: usize = 25;
+pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
+pub(crate) const MAX_LIST_ITEMS: usize = 100;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -420,6 +422,8 @@ pub enum StepError {
     ContinueOutsideLoop,
     #[error("list separator must be 1 to 16 characters")]
     InvalidSeparator,
+    #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
+    InvalidCooldown(i64),
 }
 
 /// A slash command to register on Discord.
@@ -701,6 +705,7 @@ pub(crate) enum Step {
     },
     ExecuteWebhook {
         webhook_id: String,
+        thread_id: Option<String>,
         username: Option<String>,
         avatar_url: Option<String>,
         message: CompiledMessage,
@@ -769,6 +774,12 @@ pub(crate) enum Step {
     },
     Break,
     Continue,
+    Cooldown {
+        scope: Scope,
+        key: String,
+        seconds: Calc,
+        on_cooldown: Vec<Step>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -921,6 +932,33 @@ pub(crate) enum Calc {
     IsEmpty(Box<Calc>),
     TextConcat(Box<Calc>, Box<Calc>),
     Coalesce(Box<Calc>, Box<Calc>),
+    ListLength {
+        list: Box<Calc>,
+        separator: String,
+    },
+    ListGet {
+        list: Box<Calc>,
+        separator: String,
+        index: Box<Calc>,
+    },
+    ListContains {
+        list: Box<Calc>,
+        separator: String,
+        item: Box<Calc>,
+        case_sensitive: bool,
+    },
+    ListAppend {
+        list: Box<Calc>,
+        separator: String,
+        item: Box<Calc>,
+        unique: bool,
+    },
+    ListRemove {
+        list: Box<Calc>,
+        separator: String,
+        item: Box<Calc>,
+        case_sensitive: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2546,12 +2584,18 @@ impl Checker<'_> {
             },
             Statement::ExecuteWebhook {
                 webhook_id,
+                thread_id,
                 username,
                 avatar_url,
                 content,
                 embeds,
             } => Step::ExecuteWebhook {
                 webhook_id: self.id_or_template(webhook_id)?,
+                thread_id: if thread_id.trim().is_empty() {
+                    None
+                } else {
+                    Some(self.id_or_template(thread_id)?)
+                },
                 username: self
                     .optional_text(Some(username), MAX_WEBHOOK_NAME_LEN, "webhook username")
                     .map_err(|err| self.fail(err))?,
@@ -2715,9 +2759,7 @@ impl Checker<'_> {
                 body,
             } => {
                 let list = self.check_expr(list)?;
-                if separator.is_empty() || separator.chars().count() > 16 {
-                    return Err(self.fail(StepError::InvalidSeparator));
-                }
+                check_separator(separator).map_err(|err| self.fail(err))?;
                 let item_var = self.check_var(Scope::Local, item_var.trim())?;
                 self.can_show_modal = false;
                 self.loop_depth += 1;
@@ -2741,6 +2783,27 @@ impl Checker<'_> {
                     return Err(self.fail(StepError::ContinueOutsideLoop));
                 }
                 Step::Continue
+            }
+            Statement::Cooldown {
+                scope,
+                key,
+                seconds,
+                on_cooldown,
+            } => {
+                let key = self.check_var(*scope, key)?;
+                let seconds = self.check_expr(seconds)?;
+                if let Calc::Number(value) = seconds
+                    && !(1..=MAX_COOLDOWN_SECONDS).contains(&value)
+                {
+                    return Err(self.fail(StepError::InvalidCooldown(value)));
+                }
+                let on_cooldown = self.sub_block(Branch::Then, on_cooldown, nesting)?;
+                Step::Cooldown {
+                    scope: *scope,
+                    key,
+                    seconds,
+                    on_cooldown,
+                }
             }
         })
     }
@@ -3145,6 +3208,67 @@ impl Checker<'_> {
             Expr::Coalesce { value, fallback } => {
                 Calc::Coalesce(self.boxed(0, value, next)?, self.boxed(1, fallback, next)?)
             }
+            Expr::ListLength { list, separator } => {
+                check_separator(separator)?;
+                Calc::ListLength {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                }
+            }
+            Expr::ListGet {
+                list,
+                separator,
+                index,
+            } => {
+                check_separator(separator)?;
+                Calc::ListGet {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                    index: self.boxed(1, index, next)?,
+                }
+            }
+            Expr::ListContains {
+                list,
+                separator,
+                item,
+                case_sensitive,
+            } => {
+                check_separator(separator)?;
+                Calc::ListContains {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                    item: self.boxed(1, item, next)?,
+                    case_sensitive: *case_sensitive,
+                }
+            }
+            Expr::ListAppend {
+                list,
+                separator,
+                item,
+                unique,
+            } => {
+                check_separator(separator)?;
+                Calc::ListAppend {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                    item: self.boxed(1, item, next)?,
+                    unique: *unique,
+                }
+            }
+            Expr::ListRemove {
+                list,
+                separator,
+                item,
+                case_sensitive,
+            } => {
+                check_separator(separator)?;
+                Calc::ListRemove {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                    item: self.boxed(1, item, next)?,
+                    case_sensitive: *case_sensitive,
+                }
+            }
         })
     }
 
@@ -3152,7 +3276,16 @@ impl Checker<'_> {
         self.in_expr(slot, |this| this.expr(expr, depth))
             .map(Box::new)
     }
+}
 
+fn check_separator(separator: &str) -> Result<(), StepError> {
+    if separator.is_empty() || separator.chars().count() > 16 {
+        return Err(StepError::InvalidSeparator);
+    }
+    Ok(())
+}
+
+impl Checker<'_> {
     fn compile_embeds(&mut self, embeds: &[EmbedSpec]) -> Result<Vec<CompiledEmbed>, StepError> {
         if embeds.len() > MAX_EMBEDS {
             self.embed_loc = Some(EmbedLocation {
@@ -5696,6 +5829,62 @@ mod tests {
                 handler: 0,
                 reason: HandlerError::Step {
                     reason: StepError::ContinueOutsideLoop,
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_cooldown_list_ops_and_webhook_thread_id() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"slash_command","name":"daily","description":"Daily","options":[]},
+                        "actions":[
+                            {
+                                "type":"cooldown",
+                                "scope":"member",
+                                "key":"daily",
+                                "seconds":{"type":"number","value":300},
+                                "on_cooldown":[
+                                    {"type":"reply","content":"Wait {cooldown.remaining}s ({cooldown.until})","ephemeral":true},
+                                    {"type":"stop"}
+                                ]
+                            },
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_append","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"gem"},"unique":true}},
+                            {"type":"set_variable","scope":"member","name":"bag","value":{"type":"list_remove","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"coal"},"case_sensitive":false}},
+                            {"type":"if","condition":{"type":"list_contains","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","item":{"type":"text","value":"GEM"},"case_sensitive":false},"then":[
+                                {"type":"execute_webhook","webhook_id":"123456789012345678","thread_id":"{created.channel.id}","content":"Size={var:cnt}"},
+                                {"type":"reply","content":"Item1"}
+                            ],"else":[]},
+                            {"type":"set_variable","scope":"local","name":"cnt","value":{"type":"list_length","list":{"type":"variable","scope":"member","name":"bag"},"separator":","}},
+                            {"type":"set_variable","scope":"local","name":"first","value":{"type":"list_get","list":{"type":"variable","scope":"member","name":"bag"},"separator":",","index":{"type":"number","value":1}}}
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid Lot 8 program");
+
+        assert!(valid.uses_saved_variables());
+
+        let schedule_cooldown = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"schedule","interval":5,"unit":"minutes"},"actions":[
+                        {"type":"cooldown","scope":"server","key":"sync","seconds":{"type":"number","value":60},"on_cooldown":[]}
+                    ]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            schedule_cooldown,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable { .. },
                     ..
                 },
             })

@@ -643,6 +643,68 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [val.node, fallback.node] },
       };
     }
+    case "value_list_length": {
+      const list = value(block, "LIST");
+      return {
+        expr: { type: "list_length", list: list.expr, separator: text(block, "SEPARATOR") },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_list_get": {
+      const list = value(block, "LIST");
+      const index = value(block, "INDEX");
+      return {
+        expr: {
+          type: "list_get",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          index: index.expr,
+        },
+        node: { blockId: block.id, children: [list.node, index.node] },
+      };
+    }
+    case "logic_list_contains": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: {
+          type: "list_contains",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item: item.expr,
+          case_sensitive: checked(block, "CASE_SENSITIVE"),
+        },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_append": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: {
+          type: "list_append",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item: item.expr,
+          unique: checked(block, "UNIQUE"),
+        },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_remove": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: {
+          type: "list_remove",
+          list: list.expr,
+          separator: text(block, "SEPARATOR"),
+          item: item.expr,
+          case_sensitive: checked(block, "CASE_SENSITIVE"),
+        },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as a value.", block.id);
   }
@@ -1503,6 +1565,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "execute_webhook": {
+      const thread_id = optionalText(block, "THREAD_ID");
       const username = optionalText(block, "USERNAME");
       const avatar_url = optionalText(block, "AVATAR_URL");
       const embeds = stack(block, "EMBEDS").map(readEmbed);
@@ -1510,6 +1573,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: {
           type: "execute_webhook",
           webhook_id: text(block, "WEBHOOK_ID").trim(),
+          ...(thread_id !== undefined ? { thread_id } : {}),
           ...(username !== undefined ? { username } : {}),
           ...(avatar_url !== undefined ? { avatar_url } : {}),
           content: text(block, "CONTENT"),
@@ -1739,6 +1803,24 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       return { statement: { type: "break" }, node: { blockId: block.id } };
     case "flow_continue":
       return { statement: { type: "continue" }, node: { blockId: block.id } };
+    case "flow_cooldown": {
+      const seconds = value(block, "SECONDS");
+      const onCooldown = stack(block, "ON_COOLDOWN").map(readStatement);
+      return {
+        statement: {
+          type: "cooldown",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          key: text(block, "NAME").trim(),
+          seconds: seconds.expr,
+          on_cooldown: onCooldown.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: seconds.node,
+          then: onCooldown.map((entry) => entry.node),
+        },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as an action.", block.id);
   }

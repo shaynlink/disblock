@@ -375,4 +375,135 @@ describe("flow simulator", () => {
     expect(result.messages).toHaveLength(1);
     expect(result.messages[0]?.content).toBe("VIP:13:alpha/beta");
   });
+
+  it("simulates cooldown persistence across consecutive runs and list operations", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "daily", description: "Daily", options: [] },
+          actions: [
+            {
+              type: "cooldown",
+              scope: "member",
+              key: "daily",
+              seconds: { type: "number", value: 120 },
+              on_cooldown: [
+                {
+                  type: "reply",
+                  content: "Wait {cooldown.remaining}s ({cooldown.until})",
+                  ephemeral: true,
+                },
+                { type: "stop" },
+              ],
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "bag",
+              value: {
+                type: "list_append",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "gem" },
+                unique: true,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "bag",
+              value: {
+                type: "list_append",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "coin" },
+                unique: true,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "bag",
+              value: {
+                type: "list_remove",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "GEM" },
+                case_sensitive: false,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "len",
+              value: {
+                type: "list_length",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "first",
+              value: {
+                type: "list_get",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                index: { type: "number", value: 1 },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "has",
+              value: {
+                type: "list_contains",
+                list: { type: "variable", scope: "member", name: "bag" },
+                separator: ",",
+                item: { type: "text", value: "coin" },
+                case_sensitive: true,
+              },
+            },
+            {
+              type: "reply",
+              content: "{var:first}#{var:len}#{var:has}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const first = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(first.error).toBeNull();
+    expect(first.messages[0]?.content).toBe("coin#1#true");
+
+    const nextVars: Record<string, string | number | boolean> = {};
+    for (const w of first.variableWrites) {
+      nextVars[`${w.scope}:${w.name}`] = w.value;
+    }
+
+    const second = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: nextVars,
+    });
+    expect(second.error).toBeNull();
+    expect(second.messages).toHaveLength(1);
+    expect(second.messages[0]?.ephemeral).toBe(true);
+    expect(second.messages[0]?.content).toMatch(/^Wait \d+s \(<t:\d+:R>\)$/);
+  });
 });

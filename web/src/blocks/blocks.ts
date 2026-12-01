@@ -808,17 +808,18 @@ const definitions = [
         maxLength: 2000,
       },
     ],
-    message1: "as name %1 avatar URL %2",
+    message1: "as name %1 avatar URL %2 thread ID %3",
     args1: [
       { type: "field_input", name: "USERNAME", text: "" },
       { type: "field_input", name: "AVATAR_URL", text: "" },
+      { type: "field_input", name: "THREAD_ID", text: "" },
     ],
     message2: "embeds %1",
     args2: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
     previousStatement: "action",
     nextStatement: "action",
     colour: ACTION_COLOUR,
-    tooltip: `Posts a message through a webhook on this server (supports {created.webhook.id}). ${PLACEHOLDERS}`,
+    tooltip: `Posts a message through a webhook on this server (supports {created.webhook.id} and optional thread ID such as {created.channel.id}). ${PLACEHOLDERS}`,
   },
   {
     type: "delete_webhook",
@@ -1794,6 +1795,20 @@ const definitions = [
     tooltip: "Checks whether a local, member, or server variable has been assigned a value.",
   },
   {
+    type: "logic_list_contains",
+    message0: "list %1 split by %2 contains %3 (case-sensitive %4)",
+    args0: [
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "SEPARATOR", text: "," },
+      { type: "input_value", name: "ITEM" },
+      { type: "field_checkbox", name: "CASE_SENSITIVE", checked: false },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Checks whether a trimmed delimited list contains the given item.",
+  },
+  {
     type: "logic_compare",
     message0: "%1 %2 %3",
     args0: [
@@ -2056,6 +2071,59 @@ const definitions = [
     tooltip: "Returns the first value when non-empty, or the fallback otherwise.",
   },
   {
+    type: "value_list_length",
+    message0: "length of list %1 split by %2",
+    args0: [
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "SEPARATOR", text: "," },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Counts non-empty items in a delimited list.",
+  },
+  {
+    type: "value_list_get",
+    message0: "item #%1 from list %2 split by %3",
+    args0: [
+      { type: "input_value", name: "INDEX" },
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "SEPARATOR", text: "," },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Gets the 1-based item from a delimited list (empty text if out of range).",
+  },
+  {
+    type: "value_list_append",
+    message0: "add %1 to list %2 split by %3 (unique %4)",
+    args0: [
+      { type: "input_value", name: "ITEM" },
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "SEPARATOR", text: "," },
+      { type: "field_checkbox", name: "UNIQUE", checked: true },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Appends an item to a delimited list (skipping duplicates when unique is checked).",
+  },
+  {
+    type: "value_list_remove",
+    message0: "remove %1 from list %2 split by %3 (case-sensitive %4)",
+    args0: [
+      { type: "input_value", name: "ITEM" },
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "SEPARATOR", text: "," },
+      { type: "field_checkbox", name: "CASE_SENSITIVE", checked: false },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Removes matching items from a delimited list.",
+  },
+  {
     type: "variable_get",
     message0: "%1 %2",
     args0: [
@@ -2147,6 +2215,23 @@ const definitions = [
     previousStatement: "action",
     colour: FLOW_COLOUR,
     tooltip: "Skips the rest of the current loop pass and moves to the next iteration.",
+  },
+  {
+    type: "flow_cooldown",
+    message0: "cooldown %1 %2 for %3 s",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "daily" },
+      { type: "input_value", name: "SECONDS" },
+    ],
+    message1: "if active do %1",
+    args1: [{ type: "input_statement", name: "ON_COOLDOWN", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Rate-limits runs using {scope} cooldown state (persists for member/server). Use {cooldown.remaining} and {cooldown.until} inside the active branch.",
   },
   {
     type: "flow_stop",
@@ -2301,6 +2386,14 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           },
         },
         { kind: "block", type: "logic_var_exists" },
+        {
+          kind: "block",
+          type: "logic_list_contains",
+          inputs: {
+            LIST: { block: { type: "value_text", fields: { TEXT: "alpha, beta, gamma" } } },
+            ITEM: { block: { type: "value_text", fields: { TEXT: "beta" } } },
+          },
+        },
         { kind: "block", type: "has_role" },
         { kind: "block", type: "logic_boolean" },
       ],
@@ -2360,6 +2453,35 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           kind: "block",
           type: "value_discord_timestamp",
           inputs: { OFFSET: { block: { type: "value_number", fields: { NUM: 300 } } } },
+        },
+        {
+          kind: "block",
+          type: "value_list_length",
+          inputs: { LIST: { block: { type: "value_text", fields: { TEXT: "a, b, c" } } } },
+        },
+        {
+          kind: "block",
+          type: "value_list_get",
+          inputs: {
+            INDEX: { block: { type: "value_number", fields: { NUM: 1 } } },
+            LIST: { block: { type: "value_text", fields: { TEXT: "a, b, c" } } },
+          },
+        },
+        {
+          kind: "block",
+          type: "value_list_append",
+          inputs: {
+            ITEM: { block: { type: "value_text", fields: { TEXT: "new" } } },
+            LIST: { block: { type: "value_text", fields: { TEXT: "a, b" } } },
+          },
+        },
+        {
+          kind: "block",
+          type: "value_list_remove",
+          inputs: {
+            ITEM: { block: { type: "value_text", fields: { TEXT: "a" } } },
+            LIST: { block: { type: "value_text", fields: { TEXT: "a, b" } } },
+          },
         },
       ],
     },
@@ -2563,6 +2685,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "flow_break" },
         { kind: "block", type: "flow_continue" },
+        {
+          kind: "block",
+          type: "flow_cooldown",
+          inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
+        },
         { kind: "block", type: "flow_wait" },
         { kind: "block", type: "flow_stop" },
         { kind: "block", type: "subflow_def" },

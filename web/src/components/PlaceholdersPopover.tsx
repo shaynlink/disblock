@@ -196,6 +196,18 @@ const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "1735689600",
   },
   {
+    token: "{cooldown.remaining}",
+    category: "Variables",
+    description: "Whole seconds remaining inside an active cooldown branch",
+    example: "42",
+  },
+  {
+    token: "{cooldown.until}",
+    category: "Variables",
+    description: "Dynamic Discord countdown (<t:UNIX:R>) when an active cooldown ends",
+    example: "<t:1735689900:R>",
+  },
+  {
     token: "{var:NAME}",
     category: "Variables",
     description: "Reads a local variable from the current flow",

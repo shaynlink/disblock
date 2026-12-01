@@ -898,4 +898,73 @@ describe("validateWorkspace", () => {
       true,
     );
   });
+
+  it("validates cooldown bounds, schedule restrictions, list separators, and webhook thread_id", () => {
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "schedule",
+            fields: { INTERVAL: 5, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_cooldown",
+                  id: "bad_cd_sched",
+                  fields: { SCOPE: "server", NAME: "sync" },
+                  inputs: {
+                    SECONDS: { block: { type: "value_number", fields: { NUM: 0 } } },
+                  },
+                  next: {
+                    block: {
+                      type: "execute_webhook",
+                      id: "bad_wh_thread",
+                      fields: {
+                        WEBHOOK_ID: "123456789012345678",
+                        THREAD_ID: "not-a-thread-id",
+                        CONTENT: "hi",
+                        USERNAME: "",
+                        AVATAR_URL: "",
+                      },
+                      next: {
+                        block: {
+                          type: "variable_set",
+                          fields: { SCOPE: "local", NAME: "cnt" },
+                          inputs: {
+                            VALUE: {
+                              block: {
+                                type: "value_list_length",
+                                id: "bad_list_sep",
+                                fields: { SEPARATOR: "" },
+                                inputs: {
+                                  LIST: { block: { type: "value_text", fields: { TEXT: "a,b" } } },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "bad_cd_sched" && i.category === "compatibility")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "bad_cd_sched" && i.category === "discord_limit")).toBe(
+      true,
+    );
+    expect(issues.some((i) => i.blockId === "bad_wh_thread" && i.category === "id")).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_list_sep" && i.category === "missing_value")).toBe(
+      true,
+    );
+  });
 });

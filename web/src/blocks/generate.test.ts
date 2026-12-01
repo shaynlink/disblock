@@ -2284,4 +2284,225 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates cooldown, list expressions, and webhook thread_id", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "bag", DESCRIPTION: "Bag" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_cooldown",
+                  fields: { SCOPE: "member", NAME: "bag" },
+                  inputs: {
+                    SECONDS: { block: { type: "value_number", fields: { NUM: 120 } } },
+                    ON_COOLDOWN: {
+                      block: {
+                        type: "reply",
+                        fields: { CONTENT: "Wait {cooldown.remaining}s", EPHEMERAL: true },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "bag" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_list_remove",
+                            fields: { SEPARATOR: ",", CASE_SENSITIVE: false },
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "value_list_append",
+                                  fields: { SEPARATOR: ",", UNIQUE: true },
+                                  inputs: {
+                                    LIST: {
+                                      block: { type: "value_text", fields: { TEXT: "a" } },
+                                    },
+                                    ITEM: {
+                                      block: { type: "value_text", fields: { TEXT: "b" } },
+                                    },
+                                  },
+                                },
+                              },
+                              ITEM: { block: { type: "value_text", fields: { TEXT: "A" } } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "logic_if_only",
+                          inputs: {
+                            CONDITION: {
+                              block: {
+                                type: "logic_list_contains",
+                                fields: { SEPARATOR: ",", CASE_SENSITIVE: true },
+                                inputs: {
+                                  LIST: {
+                                    block: {
+                                      type: "variable_get",
+                                      fields: { SCOPE: "local", NAME: "bag" },
+                                    },
+                                  },
+                                  ITEM: { block: { type: "value_text", fields: { TEXT: "b" } } },
+                                },
+                              },
+                            },
+                            THEN: {
+                              block: {
+                                type: "execute_webhook",
+                                fields: {
+                                  WEBHOOK_ID: "123456789012345678",
+                                  THREAD_ID: "{created.channel.id}",
+                                  CONTENT: "Len={var:len}",
+                                  USERNAME: "BagBot",
+                                  AVATAR_URL: "",
+                                },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "variable_set",
+                              fields: { SCOPE: "local", NAME: "len" },
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_list_length",
+                                    fields: { SEPARATOR: "," },
+                                    inputs: {
+                                      LIST: {
+                                        block: {
+                                          type: "variable_get",
+                                          fields: { SCOPE: "local", NAME: "bag" },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                              next: {
+                                block: {
+                                  type: "variable_set",
+                                  fields: { SCOPE: "local", NAME: "first" },
+                                  inputs: {
+                                    VALUE: {
+                                      block: {
+                                        type: "value_list_get",
+                                        fields: { SEPARATOR: "," },
+                                        inputs: {
+                                          LIST: {
+                                            block: {
+                                              type: "variable_get",
+                                              fields: { SCOPE: "local", NAME: "bag" },
+                                            },
+                                          },
+                                          INDEX: {
+                                            block: { type: "value_number", fields: { NUM: 1 } },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "slash_command", name: "bag", description: "Bag", options: [] },
+        actions: [
+          {
+            type: "cooldown",
+            scope: "member",
+            key: "bag",
+            seconds: { type: "number", value: 120 },
+            on_cooldown: [
+              { type: "reply", content: "Wait {cooldown.remaining}s", ephemeral: true },
+            ],
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "bag",
+            value: {
+              type: "list_remove",
+              list: {
+                type: "list_append",
+                list: { type: "text", value: "a" },
+                separator: ",",
+                item: { type: "text", value: "b" },
+                unique: true,
+              },
+              separator: ",",
+              item: { type: "text", value: "A" },
+              case_sensitive: false,
+            },
+          },
+          {
+            type: "if",
+            condition: {
+              type: "list_contains",
+              list: { type: "variable", scope: "local", name: "bag" },
+              separator: ",",
+              item: { type: "text", value: "b" },
+              case_sensitive: true,
+            },
+            then: [
+              {
+                type: "execute_webhook",
+                webhook_id: "123456789012345678",
+                thread_id: "{created.channel.id}",
+                username: "BagBot",
+                content: "Len={var:len}",
+                embeds: [],
+              },
+            ],
+            else: [],
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "len",
+            value: {
+              type: "list_length",
+              list: { type: "variable", scope: "local", name: "bag" },
+              separator: ",",
+            },
+          },
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "first",
+            value: {
+              type: "list_get",
+              list: { type: "variable", scope: "local", name: "bag" },
+              separator: ",",
+              index: { type: "number", value: 1 },
+            },
+          },
+        ],
+      },
+    ]);
+  });
 });

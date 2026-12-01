@@ -439,6 +439,38 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
       },
     },
   },
+  {
+    id: "cooldown_daily",
+    title: "Member cooldown guard + feedback",
+    category: "Flow",
+    colour: "#06b6d4",
+    description:
+      "Prevent spam by enforcing a 60s member cooldown and replying with live remaining countdown.",
+    searchText: "cooldown rate limit anti spam daily member timer remaining until stop",
+    state: {
+      type: "flow_cooldown",
+      fields: { SCOPE: "member", NAME: "daily" },
+      inputs: {
+        SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } },
+        ON_COOLDOWN: {
+          block: {
+            type: "reply",
+            fields: {
+              CONTENT: "⏳ Slow down! Available {cooldown.until} (`{cooldown.remaining}s` left).",
+              EPHEMERAL: true,
+            },
+            next: { block: { type: "flow_stop" } },
+          },
+        },
+      },
+      next: {
+        block: {
+          type: "reply",
+          fields: { CONTENT: "✅ Ready! Executed successfully.", EPHEMERAL: false },
+        },
+      },
+    },
+  },
 ];
 
 /** Inserts a multi-block snippet into the workspace and auto-connects when possible. */

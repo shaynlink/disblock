@@ -430,6 +430,7 @@ export type Statement =
   | {
       type: "execute_webhook";
       webhook_id: string;
+      thread_id?: string;
       username?: string;
       avatar_url?: string;
       content: string;
@@ -459,7 +460,8 @@ export type Statement =
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
   | { type: "break" }
-  | { type: "continue" };
+  | { type: "continue" }
+  | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] };
 
 export type Expr =
   | { type: "text"; value: string }
@@ -485,7 +487,12 @@ export type Expr =
   | { type: "var_exists"; scope: Scope; name: string }
   | { type: "is_empty"; value: Expr }
   | { type: "text_concat"; left: Expr; right: Expr }
-  | { type: "coalesce"; value: Expr; fallback: Expr };
+  | { type: "coalesce"; value: Expr; fallback: Expr }
+  | { type: "list_length"; list: Expr; separator: string }
+  | { type: "list_get"; list: Expr; separator: string; index: Expr }
+  | { type: "list_contains"; list: Expr; separator: string; item: Expr; case_sensitive: boolean }
+  | { type: "list_append"; list: Expr; separator: string; item: Expr; unique: boolean }
+  | { type: "list_remove"; list: Expr; separator: string; item: Expr; case_sensitive: boolean };
 
 export interface User {
   id: string;

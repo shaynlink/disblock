@@ -70,6 +70,27 @@ interface SimState {
   subflowDepth: number;
   stopped: boolean;
   loopSignal?: "break" | "continue";
+  cooldownRemaining?: number;
+  cooldownUntil?: number;
+}
+
+const MAX_LIST_ITEMS = 100;
+
+function splitSimList(raw: string, separator: string): string[] {
+  const sep = separator || ",";
+  return raw
+    .split(sep)
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+function joinSimList(items: string[], separator: string): string {
+  const sep = separator || ",";
+  return items.join(sep === "," ? ", " : sep).slice(0, 2000);
+}
+
+function simListItemMatches(entry: string, target: string, caseSensitive: boolean): boolean {
+  return caseSensitive ? entry === target : entry.toLowerCase() === target.toLowerCase();
 }
 
 function asNumber(value: SimValue | undefined): number {
@@ -289,6 +310,41 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const primary = evalExpr(expr.value, input, state);
       return String(primary).trim().length === 0 ? evalExpr(expr.fallback, input, state) : primary;
     }
+    case "list_length":
+      return splitSimList(String(evalExpr(expr.list, input, state)), expr.separator).length;
+    case "list_get": {
+      const items = splitSimList(String(evalExpr(expr.list, input, state)), expr.separator);
+      const idx = Math.trunc(asNumber(evalExpr(expr.index, input, state)));
+      return idx >= 1 && idx <= items.length ? (items[idx - 1] ?? "") : "";
+    }
+    case "list_contains": {
+      const items = splitSimList(String(evalExpr(expr.list, input, state)), expr.separator);
+      const target = String(evalExpr(expr.item, input, state)).trim();
+      return (
+        target.length > 0 &&
+        items.some((entry) => simListItemMatches(entry, target, expr.case_sensitive))
+      );
+    }
+    case "list_append": {
+      const items = splitSimList(String(evalExpr(expr.list, input, state)), expr.separator);
+      const item = String(evalExpr(expr.item, input, state)).trim();
+      if (
+        item.length > 0 &&
+        items.length < MAX_LIST_ITEMS &&
+        (!expr.unique || !items.includes(item))
+      ) {
+        items.push(item);
+      }
+      return joinSimList(items, expr.separator);
+    }
+    case "list_remove": {
+      const items = splitSimList(String(evalExpr(expr.list, input, state)), expr.separator);
+      const target = String(evalExpr(expr.item, input, state)).trim();
+      const remaining = target
+        ? items.filter((entry) => !simListItemMatches(entry, target, expr.case_sensitive))
+        : items;
+      return joinSimList(remaining, expr.separator);
+    }
   }
 }
 
@@ -345,6 +401,12 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return "42";
       case "now.unix":
         return String(Math.floor(Date.now() / 1000));
+      case "cooldown.remaining":
+        return String(state.cooldownRemaining ?? 0);
+      case "cooldown.until":
+        return `<t:${state.cooldownUntil ?? Math.floor(Date.now() / 1000)}:R>`;
+      case "cooldown.until.unix":
+        return String(state.cooldownUntil ?? Math.floor(Date.now() / 1000));
       case "selected":
         return input.selected ?? "First option";
       case "server.id":
@@ -668,6 +730,35 @@ export function simulateHandler(
           state.loopSignal = "continue";
           pushTrace(blockId, "continue", "ran", "Next loop iteration");
           return null;
+        case "cooldown": {
+          const secs = Math.trunc(asNumber(evalExpr(stmt.seconds, input, state)));
+          if (secs < 1 || secs > 2_592_000) {
+            pushTrace(blockId, "cooldown", "error", `Cooldown ${secs}s out of 1..2592000`);
+            return `Cooldown duration ${secs}s must be between 1 and 2592000s.`;
+          }
+          const nowSec = Math.floor(Date.now() / 1000);
+          const storageKey = `__cd_${stmt.key}`;
+          const storedUntil = asNumber(getVar(state, stmt.scope, storageKey));
+          if (storedUntil > nowSec) {
+            state.cooldownRemaining = storedUntil - nowSec;
+            state.cooldownUntil = storedUntil;
+            pushTrace(
+              blockId,
+              "cooldown",
+              "branch_then",
+              `Cooldown "${stmt.key}" active (${state.cooldownRemaining}s left)`,
+            );
+            const err = runStatements(stmt.on_cooldown, node?.then);
+            if (err) return err;
+            break;
+          }
+          const nextUntil = nowSec + secs;
+          setVar(state, stmt.scope, storageKey, nextUntil);
+          state.cooldownRemaining = 0;
+          state.cooldownUntil = nextUntil;
+          pushTrace(blockId, "cooldown", "ran", `Cooldown "${stmt.key}" set for ${secs}s`);
+          break;
+        }
         case "wait":
           if (!trackEffect()) return "Reached simulated effect cap.";
           actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
@@ -836,11 +927,12 @@ export function simulateHandler(
             embeds: renderEmbeds(stmt.embeds, input, state),
             ephemeral: false,
           });
+          const threadId = stmt.thread_id ? renderSimText(stmt.thread_id, input, state) : undefined;
           pushTrace(
             blockId,
             stmt.type,
             "ran",
-            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
+            `Sent ${kind}${threadId ? ` (thread ${threadId})` : ""}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
           );
           break;
         }

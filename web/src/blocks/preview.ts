@@ -34,7 +34,8 @@ export interface PreviewMessage {
     | "when the condition is met"
     | "otherwise"
     | "in each repeat iteration"
-    | "for each list item";
+    | "for each list item"
+    | "while on cooldown";
 }
 
 export function triggerLabel(trigger: Trigger): string {
@@ -254,6 +255,21 @@ function collectMessages(
           handlerIndex,
           trigger,
           statement.type === "repeat" ? "in each repeat iteration" : "for each list item",
+          subflowsByName,
+          visitedSubflows,
+          node?.then,
+          subflowNodesByName,
+        ),
+      );
+      continue;
+    }
+    if (statement.type === "cooldown") {
+      messages.push(
+        ...collectMessages(
+          statement.on_cooldown,
+          handlerIndex,
+          trigger,
+          "while on cooldown",
           subflowsByName,
           visitedSubflows,
           node?.then,

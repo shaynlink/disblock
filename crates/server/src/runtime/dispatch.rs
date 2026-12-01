@@ -2231,19 +2231,26 @@ async fn perform(
         }
         Effect::ExecuteWebhook {
             webhook_id,
+            thread_id,
             username,
             avatar_url,
             message,
         } => {
+            let thread_id = thread_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
             let message = apply_created_placeholders(message, created_state);
             perform_execute_webhook(
                 http,
                 guild_id()?,
-                *webhook_id,
-                created_state.webhook.as_ref(),
-                username.as_deref(),
-                avatar_url.as_deref(),
-                &message,
+                WebhookExecution {
+                    target: *webhook_id,
+                    thread_id,
+                    last_created: created_state.webhook.as_ref(),
+                    username: username.as_deref(),
+                    avatar_url: avatar_url.as_deref(),
+                    message: &message,
+                },
             )
             .await
         }
@@ -2634,27 +2641,35 @@ async fn resolve_webhook_credentials(
     }
 }
 
+struct WebhookExecution<'a> {
+    target: WebhookTarget,
+    thread_id: Option<Id<ChannelMarker>>,
+    last_created: Option<&'a (Id<WebhookMarker>, Option<String>)>,
+    username: Option<&'a str>,
+    avatar_url: Option<&'a str>,
+    message: &'a MessagePayload,
+}
+
 async fn perform_execute_webhook(
     http: &twilight_http::Client,
     guild_id: Id<GuildMarker>,
-    target: WebhookTarget,
-    last_created: Option<&(Id<WebhookMarker>, Option<String>)>,
-    username: Option<&str>,
-    avatar_url: Option<&str>,
-    message: &MessagePayload,
+    exec: WebhookExecution<'_>,
 ) -> Result<(), String> {
     let (webhook_id, token) =
-        resolve_webhook_credentials(http, guild_id, target, last_created).await?;
+        resolve_webhook_credentials(http, guild_id, exec.target, exec.last_created).await?;
     let token = token.ok_or_else(|| "this webhook has no execution token".to_owned())?;
-    let (embeds, _) = build_rich(message)?;
+    let (embeds, _) = build_rich(exec.message)?;
     let mut req = http.execute_webhook(webhook_id, &token);
-    if let Some(username) = username {
+    if let Some(thread_id) = exec.thread_id {
+        req = req.thread_id(thread_id);
+    }
+    if let Some(username) = exec.username {
         req = req.username(username);
     }
-    if let Some(avatar_url) = avatar_url {
+    if let Some(avatar_url) = exec.avatar_url {
         req = req.avatar_url(avatar_url);
     }
-    if let Some(content) = message.content.as_deref() {
+    if let Some(content) = exec.message.content.as_deref() {
         req = req.content(content);
     }
     if !embeds.is_empty() {
