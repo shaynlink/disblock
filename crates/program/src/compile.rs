@@ -6,10 +6,10 @@ use thiserror::Error;
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec,
-    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, MathOp, ModalInputSpec,
-    OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpMethod, MathOp,
+    ModalInputSpec, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
+    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -100,6 +100,9 @@ const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 pub(crate) const MAX_REPEAT_COUNT: usize = 25;
 pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
+const MAX_HTTP_HEADERS: usize = 10;
+pub(crate) const MAX_HTTP_BODY_LEN: usize = 4_000;
+pub(crate) const MAX_HTTP_REQUESTS_PER_RUN: usize = 3;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -424,6 +427,10 @@ pub enum StepError {
     InvalidSeparator,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
     InvalidCooldown(i64),
+    #[error("HTTP request URL {0}")]
+    InvalidHttpUrl(&'static str),
+    #[error("invalid HTTP header: {0}")]
+    InvalidHttpHeader(String),
 }
 
 /// A slash command to register on Discord.
@@ -781,6 +788,12 @@ pub(crate) enum Step {
         key: String,
         seconds: Calc,
         on_cooldown: Vec<Step>,
+    },
+    HttpRequest {
+        method: HttpMethod,
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Option<String>,
     },
 }
 
@@ -2841,6 +2854,27 @@ impl Checker<'_> {
                     on_cooldown,
                 }
             }
+            Statement::HttpRequest {
+                method,
+                url,
+                headers,
+                body,
+            } => {
+                let url = validate_http_url_template(url).map_err(|reason| self.fail(reason))?;
+                let parsed_headers =
+                    parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
+                let body = body.trim().to_owned();
+                if body.chars().count() > MAX_HTTP_BODY_LEN {
+                    return Err(self.fail(StepError::TextTooLong));
+                }
+                let body = (!body.is_empty()).then_some(body);
+                Step::HttpRequest {
+                    method: *method,
+                    url,
+                    headers: parsed_headers,
+                    body,
+                }
+            }
         })
     }
 
@@ -4344,6 +4378,137 @@ fn parse_url(value: &str, max_len: usize) -> Result<String, StepError> {
         return Err(StepError::InvalidUrl(value.to_owned()));
     }
     Ok(trimmed.to_owned())
+}
+
+const MAX_HTTP_URL_LEN: usize = 2_048;
+
+fn validate_http_url_template(value: &str) -> Result<String, StepError> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Err(StepError::InvalidHttpUrl("cannot be empty"));
+    }
+    if trimmed.chars().count() > MAX_HTTP_URL_LEN {
+        return Err(StepError::InvalidHttpUrl("must be at most 2048 characters"));
+    }
+    if trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(StepError::InvalidHttpUrl(
+            "cannot contain whitespace or control characters",
+        ));
+    }
+    if trimmed.starts_with("http://") {
+        return Err(StepError::InvalidHttpUrl(
+            "must use https:// (http:// is not allowed)",
+        ));
+    }
+    if let Some(rest) = trimmed.strip_prefix("https://") {
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+        if authority.is_empty() {
+            return Err(StepError::InvalidHttpUrl("must include a hostname"));
+        }
+        if authority.contains('@') {
+            return Err(StepError::InvalidHttpUrl(
+                "cannot include username or password credentials",
+            ));
+        }
+        let host = if let Some(after_open) = authority.strip_prefix('[') {
+            after_open.split(']').next().unwrap_or("")
+        } else {
+            authority.split(':').next().unwrap_or("")
+        };
+        let host_lower = host.trim_end_matches('.').to_ascii_lowercase();
+        if host_lower.is_empty()
+            || host_lower == "localhost"
+            || host_lower.ends_with(".localhost")
+            || host_lower.ends_with(".local")
+            || host_lower.ends_with(".internal")
+            || host_lower == "127.0.0.1"
+            || host_lower == "0.0.0.0"
+            || host_lower == "::1"
+        {
+            return Err(StepError::InvalidHttpUrl(
+                "cannot target localhost or internal addresses",
+            ));
+        }
+        return Ok(trimmed.to_owned());
+    }
+    if trimmed.starts_with('{') {
+        return Ok(trimmed.to_owned());
+    }
+    Err(StepError::InvalidHttpUrl(
+        "must start with https:// or a template placeholder",
+    ))
+}
+
+fn is_http_token_char(c: char) -> bool {
+    c.is_ascii_alphanumeric()
+        || matches!(
+            c,
+            '!' | '#'
+                | '$'
+                | '%'
+                | '&'
+                | '\''
+                | '*'
+                | '+'
+                | '-'
+                | '.'
+                | '^'
+                | '_'
+                | '`'
+                | '|'
+                | '~'
+        )
+}
+
+fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, StepError> {
+    let mut headers = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if headers.len() >= MAX_HTTP_HEADERS {
+            return Err(StepError::InvalidHttpHeader(format!(
+                "at most {MAX_HTTP_HEADERS} headers are allowed"
+            )));
+        }
+        let Some((raw_name, raw_value)) = line.split_once(':') else {
+            return Err(StepError::InvalidHttpHeader(format!(
+                "`{line}` must use `Name: Value` format"
+            )));
+        };
+        let name = raw_name.trim();
+        let value = raw_value.trim();
+        if name.is_empty() || !name.chars().all(is_http_token_char) {
+            return Err(StepError::InvalidHttpHeader(format!(
+                "`{name}` is not a valid header name"
+            )));
+        }
+        let lower = name.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "host"
+                | "content-length"
+                | "transfer-encoding"
+                | "connection"
+                | "te"
+                | "upgrade"
+                | "keep-alive"
+                | "trailer"
+        ) || lower.starts_with("proxy-")
+        {
+            return Err(StepError::InvalidHttpHeader(format!(
+                "header `{name}` is managed automatically and cannot be overridden"
+            )));
+        }
+        if value.chars().any(|c| c.is_control() && c != '\t') {
+            return Err(StepError::InvalidHttpHeader(format!(
+                "header `{name}` contains invalid control characters"
+            )));
+        }
+        headers.push((name.to_owned(), value.to_owned()));
+    }
+    Ok(headers)
 }
 
 fn optional_emoji(value: Option<&str>) -> Result<Option<EmojiRef>, StepError> {
@@ -6012,6 +6177,116 @@ mod tests {
                     },
                     ..
                 },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_http_requests() {
+        let valid = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "slash_command", "name": "weather", "description": "Get weather", "options": []},
+                        "actions": [
+                            {
+                                "type": "http_request",
+                                "method": "post",
+                                "url": "https://api.example.com/v1/weather?city={option.city}",
+                                "headers": "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+                                "body": "{\"city\":\"{option.city}\"}"
+                            },
+                            {
+                                "type": "reply",
+                                "content": "Status {http.status}: {http.json.current.temp_c}"
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid http request");
+        assert!(matches!(
+            &valid.handlers[0].steps[0],
+            Step::HttpRequest {
+                method: HttpMethod::Post,
+                headers,
+                body: Some(_),
+                ..
+            } if headers.len() == 2
+        ));
+
+        let http_err = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "slash_command", "name": "bad", "description": "Bad", "options": []},
+                        "actions": [
+                            {"type": "http_request", "method": "get", "url": "http://api.example.com/test"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            http_err,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidHttpUrl(_),
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let localhost_err = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "slash_command", "name": "bad", "description": "Bad", "options": []},
+                        "actions": [
+                            {"type": "http_request", "method": "get", "url": "https://localhost:8080/secret"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            localhost_err,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidHttpUrl(_),
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let host_header_err = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "slash_command", "name": "bad", "description": "Bad", "options": []},
+                        "actions": [
+                            {
+                                "type": "http_request",
+                                "method": "get",
+                                "url": "https://api.example.com/data",
+                                "headers": "Host: evil.example"
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            host_header_err,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidHttpHeader(_),
+                    ..
+                },
+                ..
             })
         ));
     }

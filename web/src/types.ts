@@ -115,6 +115,7 @@ export interface CommandOption {
 
 /** Where a variable lives: this run only, the member, or the whole server. */
 export type Scope = "local" | "member" | "server";
+export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";
 
@@ -478,7 +479,8 @@ export type Statement =
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
   | { type: "break" }
   | { type: "continue" }
-  | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] };
+  | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] }
+  | { type: "http_request"; method: HttpMethod; url: string; headers?: string; body?: string };
 
 export type Expr =
   | { type: "text"; value: string }

@@ -1,17 +1,18 @@
 //! Turns gateway events into program executions and performs their effects.
 
 use std::borrow::Cow;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use disblock_program::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget, CompiledProgram, Context,
     Effect, EmojiRef, EntitySelectKind, Event, EventEmoji, EventKind, Execution,
-    ExpressionEventKind, GuildChannelKind, InviteTarget, MessagePayload, PermissionTargetKind,
-    Random, RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed,
-    RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables, ScheduleSpec,
-    ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle, VoiceModAction,
-    WebhookTarget,
+    ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget, MessagePayload,
+    PermissionTargetKind, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
+    RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables,
+    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle,
+    VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -1704,12 +1705,21 @@ async fn save_writes(
 }
 
 #[derive(Clone, Default)]
+struct HttpResponseState {
+    status: u16,
+    ok: bool,
+    body: String,
+    json: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Default)]
 struct RunCreatedState {
     channel: Option<Id<ChannelMarker>>,
     role: Option<Id<RoleMarker>>,
     invite_code: Option<String>,
     scheduled_event: Option<Id<ScheduledEventMarker>>,
     webhook: Option<(Id<WebhookMarker>, Option<String>)>,
+    http_response: Option<HttpResponseState>,
 }
 
 async fn perform(
@@ -2342,8 +2352,21 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "send the typing indicator"))
         }
-        Effect::DirectMessage { member_id, content } => perform_dm(http, *member_id, content).await,
+        Effect::DirectMessage { member_id, content } => {
+            let content = replace_created_placeholders(content, created_state);
+            perform_dm(http, *member_id, &content).await
+        }
         Effect::React { emoji } => perform_react(http, reply, emoji).await,
+        Effect::HttpRequest {
+            method,
+            url,
+            headers,
+            body,
+        } => {
+            let response = perform_http_request(*method, url, headers, body.as_deref()).await?;
+            created_state.http_response = Some(response);
+            Ok(())
+        }
     }
 }
 
@@ -2459,7 +2482,247 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
     if let Some((webhook_id, _)) = created.webhook {
         out = out.replace("{created.webhook.id}", &webhook_id.get().to_string());
     }
+    if let Some(http) = created.http_response.as_ref() {
+        out = expand_http_placeholders(&out, http);
+    }
     out
+}
+
+const MAX_HTTP_PLACEHOLDER_LEN: usize = 1_900;
+const MAX_HTTP_RESPONSE_BYTES: usize = 16_384;
+const HTTP_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
+
+fn truncate_str_chars(text: &str, max_chars: usize) -> String {
+    let mut chars = text.chars();
+    let prefix: String = chars.by_ref().take(max_chars).collect();
+    prefix
+}
+
+fn lookup_json_path(value: &serde_json::Value, path: &str) -> Option<String> {
+    if path.is_empty() {
+        return None;
+    }
+    let mut current = value;
+    for segment in path.split('.') {
+        if segment.is_empty() {
+            return None;
+        }
+        current = match current {
+            serde_json::Value::Object(map) => map.get(segment)?,
+            serde_json::Value::Array(items) => {
+                let idx = segment.parse::<usize>().ok()?;
+                items.get(idx)?
+            }
+            _ => return None,
+        };
+    }
+    Some(match current {
+        serde_json::Value::String(s) => s.clone(),
+        serde_json::Value::Number(n) => n.to_string(),
+        serde_json::Value::Bool(b) => b.to_string(),
+        serde_json::Value::Null => String::new(),
+        other => other.to_string(),
+    })
+}
+
+fn expand_http_placeholders(text: &str, http: &HttpResponseState) -> String {
+    let mut out = text
+        .replace("{http.status}", &http.status.to_string())
+        .replace("{http.ok}", if http.ok { "true" } else { "false" })
+        .replace(
+            "{http.body}",
+            &truncate_str_chars(&http.body, MAX_HTTP_PLACEHOLDER_LEN),
+        );
+
+    let prefix = "{http.json.";
+    let mut result = String::with_capacity(out.len());
+    let mut cursor = 0;
+    while let Some(rel_start) = out[cursor..].find(prefix) {
+        let start = cursor + rel_start;
+        result.push_str(&out[cursor..start]);
+        let path_start = start + prefix.len();
+        let Some(rel_end) = out[path_start..].find('}') else {
+            result.push_str(&out[start..]);
+            cursor = out.len();
+            break;
+        };
+        let end = path_start + rel_end;
+        let path = &out[path_start..end];
+        if path.contains('{') || path.chars().any(char::is_whitespace) {
+            result.push_str(&out[start..=end]);
+        } else {
+            let value = http
+                .json
+                .as_ref()
+                .and_then(|json| lookup_json_path(json, path))
+                .map(|raw| truncate_str_chars(&raw, MAX_HTTP_PLACEHOLDER_LEN))
+                .unwrap_or_default();
+            result.push_str(&value);
+        }
+        cursor = end + 1;
+    }
+    if cursor < out.len() {
+        result.push_str(&out[cursor..]);
+    }
+    out = result;
+    out
+}
+
+fn is_public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let octets = v4.octets();
+            let is_cgnat = octets[0] == 100 && (octets[1] & 0b1100_0000) == 64;
+            let is_benchmark = octets[0] == 198 && matches!(octets[1], 18 | 19);
+            let is_ietf_protocol = octets[0] == 192 && octets[1] == 0 && octets[2] == 0;
+            let is_reserved_or_zero = octets[0] == 0 || octets[0] >= 240;
+            !(v4.is_private()
+                || v4.is_loopback()
+                || v4.is_link_local()
+                || v4.is_broadcast()
+                || v4.is_documentation()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || is_cgnat
+                || is_benchmark
+                || is_ietf_protocol
+                || is_reserved_or_zero)
+        }
+        IpAddr::V6(v6) => {
+            if let Some(mapped) = v6.to_ipv4_mapped() {
+                return is_public_ip(IpAddr::V4(mapped));
+            }
+            let segments = v6.segments();
+            if segments[0..6] == [0, 0, 0, 0, 0, 0]
+                && segments[6..8] != [0, 0]
+                && segments[6..8] != [0, 1]
+            {
+                let compat = std::net::Ipv4Addr::new(
+                    (segments[6] >> 8) as u8,
+                    (segments[6] & 0xff) as u8,
+                    (segments[7] >> 8) as u8,
+                    (segments[7] & 0xff) as u8,
+                );
+                return is_public_ip(IpAddr::V4(compat));
+            }
+            let is_documentation = segments[0] == 0x2001 && segments[1] == 0x0db8;
+            !(v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || v6.is_unique_local()
+                || v6.is_unicast_link_local()
+                || is_documentation)
+        }
+    }
+}
+
+async fn perform_http_request(
+    method: HttpMethod,
+    raw_url: &str,
+    headers: &[(String, String)],
+    body: Option<&str>,
+) -> Result<HttpResponseState, String> {
+    let parsed = reqwest::Url::parse(raw_url)
+        .map_err(|_| "HTTP request URL could not be parsed".to_owned())?;
+    if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("HTTP request URL must use https:// without credentials".to_owned());
+    }
+    let port = parsed.port_or_known_default().unwrap_or(443);
+    let host_str = parsed
+        .host_str()
+        .ok_or_else(|| "HTTP request URL is missing a hostname".to_owned())?;
+    let host_unbracketed = host_str
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(host_str);
+    let mut domain_to_pin: Option<String> = None;
+    let resolved_addrs: Vec<SocketAddr> = if let Ok(ip) = host_unbracketed.parse::<IpAddr>() {
+        if !is_public_ip(ip) {
+            return Err("HTTP requests cannot target private or local IP addresses".to_owned());
+        }
+        vec![SocketAddr::new(ip, port)]
+    } else {
+        let lower = host_str.trim_end_matches('.').to_ascii_lowercase();
+        if lower.is_empty()
+            || lower == "localhost"
+            || lower.ends_with(".localhost")
+            || lower.ends_with(".local")
+            || lower.ends_with(".internal")
+        {
+            return Err("HTTP requests cannot target localhost or internal domains".to_owned());
+        }
+        domain_to_pin = Some(host_str.to_owned());
+        let resolved: Vec<SocketAddr> = tokio::net::lookup_host((host_str, port))
+            .await
+            .map_err(|e| format!("failed to resolve HTTP request host: {e}"))?
+            .collect();
+        if resolved.is_empty() {
+            return Err("HTTP request host resolved to no addresses".to_owned());
+        }
+        if resolved.iter().any(|addr| !is_public_ip(addr.ip())) {
+            return Err(
+                "HTTP requests cannot connect to private or internal network addresses".to_owned(),
+            );
+        }
+        resolved
+    };
+
+    let mut client_builder = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(HTTP_REQUEST_TIMEOUT)
+        .user_agent("disblock-bot/1.0");
+    if let Some(domain) = domain_to_pin.as_deref() {
+        client_builder = client_builder.resolve_to_addrs(domain, &resolved_addrs);
+    }
+    let client = client_builder
+        .build()
+        .map_err(|e| format!("failed to configure HTTP client: {e}"))?;
+
+    let reqwest_method = match method {
+        HttpMethod::Get => reqwest::Method::GET,
+        HttpMethod::Post => reqwest::Method::POST,
+        HttpMethod::Put => reqwest::Method::PUT,
+        HttpMethod::Patch => reqwest::Method::PATCH,
+        HttpMethod::Delete => reqwest::Method::DELETE,
+    };
+    let mut request = client.request(reqwest_method, parsed);
+    for (name, value) in headers {
+        request = request.header(name.as_str(), value.as_str());
+    }
+    if let Some(body_text) = body {
+        request = request.body(body_text.to_owned());
+    }
+
+    let mut response = request
+        .send()
+        .await
+        .map_err(|e| format!("HTTP request failed: {e}"))?;
+    let status = response.status().as_u16();
+    let ok = response.status().is_success();
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|e| format!("failed while reading HTTP response: {e}"))?
+    {
+        let remaining = MAX_HTTP_RESPONSE_BYTES.saturating_sub(bytes.len());
+        if remaining == 0 {
+            break;
+        }
+        let take = chunk.len().min(remaining);
+        bytes.extend_from_slice(&chunk[..take]);
+        if bytes.len() >= MAX_HTTP_RESPONSE_BYTES {
+            break;
+        }
+    }
+    let body_str = String::from_utf8_lossy(&bytes).into_owned();
+    let json = serde_json::from_str::<serde_json::Value>(&body_str).ok();
+    Ok(HttpResponseState {
+        status,
+        ok,
+        body: body_str,
+        json,
+    })
 }
 
 fn apply_created_placeholders<'a>(
@@ -2471,6 +2734,7 @@ fn apply_created_placeholders<'a>(
         && created.invite_code.is_none()
         && created.scheduled_event.is_none()
         && created.webhook.is_none()
+        && created.http_response.is_none()
     {
         return Cow::Borrowed(message);
     }
@@ -3945,6 +4209,59 @@ mod tests {
                 ("reason".to_owned(), "Spamming".to_owned()),
                 ("notes".to_owned(), "Second warning".to_owned()),
             ]
+        );
+    }
+
+    #[test]
+    fn validates_public_ips_for_outbound_http() {
+        use std::net::{Ipv4Addr, Ipv6Addr};
+        assert!(is_public_ip(IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))));
+        assert!(is_public_ip(IpAddr::V6(
+            "2606:4700:4700::1111".parse::<Ipv6Addr>().unwrap()
+        )));
+
+        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1))));
+        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5))));
+        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(172, 16, 0, 1))));
+        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 1))));
+        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 169, 254))));
+        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(100, 64, 0, 1))));
+        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::LOCALHOST)));
+        assert!(!is_public_ip(IpAddr::V6(
+            "fc00::1".parse::<Ipv6Addr>().unwrap()
+        )));
+        assert!(!is_public_ip(IpAddr::V6(
+            "fe80::1".parse::<Ipv6Addr>().unwrap()
+        )));
+        assert!(!is_public_ip(IpAddr::V6(
+            "::ffff:127.0.0.1".parse::<Ipv6Addr>().unwrap()
+        )));
+    }
+
+    #[test]
+    fn expands_http_placeholders_and_json_paths() {
+        let created = RunCreatedState {
+            http_response: Some(HttpResponseState {
+                status: 200,
+                ok: true,
+                body: "{\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}".to_owned(),
+                json: Some(serde_json::json!({
+                    "user": {"name": "Ada"},
+                    "items": [{"score": 42}],
+                    "enabled": true,
+                    "empty": null
+                })),
+            }),
+            ..RunCreatedState::default()
+        };
+
+        let rendered = replace_created_placeholders(
+            "status={http.status} ok={http.ok} who={http.json.user.name} score={http.json.items.0.score} missing={http.json.missing} raw={http.body}",
+            &created,
+        );
+        assert_eq!(
+            rendered,
+            "status=200 ok=true who=Ada score=42 missing= raw={\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}"
         );
     }
 }

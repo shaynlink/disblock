@@ -21,6 +21,7 @@ import type {
   ExpressionEventKind,
   GuildChannelKind,
   Handler,
+  HttpMethod,
   MathOp,
   ModalInputSpec,
   OptionKind,
@@ -179,6 +180,7 @@ const TARGET_FIELDS: readonly TargetField[] = [
   "author_mention",
 ];
 const SCOPES: readonly Scope[] = ["local", "member", "server"];
+const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
 const MATH_OPS: readonly MathOp[] = ["add", "subtract", "multiply", "divide", "modulo"];
 const COMPARE_OPS: readonly CompareOp[] = [
   "equal",
@@ -1853,6 +1855,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           expr: seconds.node,
           then: onCooldown.map((entry) => entry.node),
         },
+      };
+    }
+    case "flow_http_request": {
+      const headers = text(block, "HEADERS");
+      const body = text(block, "BODY");
+      return {
+        statement: {
+          type: "http_request",
+          method: oneOf(block, "METHOD", HTTP_METHODS),
+          url: text(block, "URL").trim(),
+          ...(headers.trim() ? { headers } : {}),
+          ...(body.trim() ? { body } : {}),
+        },
+        node: { blockId: block.id },
       };
     }
     default:

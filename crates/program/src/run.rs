@@ -10,17 +10,18 @@ use crate::compile::{
     MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS, MAX_EMBED_AUTHOR_NAME_LEN,
     MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
     MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN,
-    MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN,
-    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN,
-    MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN,
-    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
-    MAX_STAGE_TOPIC_LEN, MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_REQUESTS_PER_RUN,
+    MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN,
+    MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
+    MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
+    MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
-    ExpressionEventKind, GuildChannelKind, MathOp, PermissionTargetKind, RoleChangeAction,
-    ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, VoiceModAction,
+    ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, PermissionTargetKind,
+    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
 };
 use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use crate::value::Value;
@@ -554,6 +555,12 @@ pub enum Effect {
     Wait {
         seconds: u32,
     },
+    HttpRequest {
+        method: HttpMethod,
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Option<String>,
+    },
 }
 
 /// A member or server variable to save once the run is planned.
@@ -594,6 +601,10 @@ pub enum RunError {
     InvalidRepeatCount(i64),
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
     InvalidCooldown(i64),
+    #[error("at most {MAX_HTTP_REQUESTS_PER_RUN} HTTP requests can run in a single trigger")]
+    TooManyHttpRequests,
+    #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
+    InvalidHttpUrl,
 }
 
 /// One handler matched by an event: what to do, in order.
@@ -760,6 +771,7 @@ fn plan(
         waited: 0,
         cooldown_remaining: 0,
         cooldown_until: 0,
+        http_requests: 0,
     };
     let error = runner.block(&handler.steps).err();
     let writes = runner
@@ -816,6 +828,7 @@ struct Runner<'a, R> {
     waited: u32,
     cooldown_remaining: i64,
     cooldown_until: i64,
+    http_requests: usize,
 }
 
 impl<R: Random> Runner<'_, R> {
@@ -1480,6 +1493,42 @@ impl<R: Random> Runner<'_, R> {
                 self.set(*scope, &storage_key, Value::Number(next_until));
                 self.cooldown_remaining = 0;
                 self.cooldown_until = next_until;
+            }
+            Step::HttpRequest {
+                method,
+                url,
+                headers,
+                body,
+            } => {
+                if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
+                    return Err(RunError::TooManyHttpRequests);
+                }
+                self.http_requests += 1;
+                let rendered_url = self.render(url).trim().to_owned();
+                if !rendered_url.starts_with("https://")
+                    || rendered_url.len() <= "https://".len()
+                    || rendered_url
+                        .chars()
+                        .any(|c| c.is_whitespace() || c.is_control())
+                {
+                    return Err(RunError::InvalidHttpUrl);
+                }
+                let rendered_headers = headers
+                    .iter()
+                    .map(|(name, value)| {
+                        (name.clone(), self.render(value).replace(['\r', '\n'], " "))
+                    })
+                    .collect();
+                let rendered_body = body
+                    .as_ref()
+                    .map(|template| truncate_chars(&self.render(template), MAX_HTTP_BODY_LEN))
+                    .filter(|text| !text.is_empty());
+                self.effects.push(Effect::HttpRequest {
+                    method: *method,
+                    url: rendered_url,
+                    headers: rendered_headers,
+                    body: rendered_body,
+                });
             }
         }
         Ok(Flow::Continue)
@@ -3749,5 +3798,112 @@ mod tests {
                 ephemeral: false,
             }]
         );
+    }
+
+    #[test]
+    fn plans_http_request_and_enforces_https_and_limit() {
+        let compiled = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "slash_command",
+                            "name": "fetch",
+                            "description": "Fetch API",
+                            "options": [{"name": "endpoint", "description": "URL", "kind": "string", "required": true}]
+                        },
+                        "actions": [
+                            {
+                                "type": "http_request",
+                                "method": "post",
+                                "url": "{option.endpoint}",
+                                "headers": "X-User: {user.name}",
+                                "body": "{\"who\":\"{user.name}\"}"
+                            },
+                            {"type": "reply", "content": "Temp: {http.json.temp}"}
+                        ]
+                    },
+                    {
+                        "trigger": {"type": "slash_command", "name": "burst", "description": "Burst", "options": []},
+                        "actions": [
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/1"},
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/2"},
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/3"},
+                            {"type": "http_request", "method": "get", "url": "https://api.example.com/4"}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let ok = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "fetch" },
+                    context: Context {
+                        user_name: Some("Alice"),
+                        options: &[(
+                            "endpoint".to_owned(),
+                            "https://api.example.com/v1/user".to_owned(),
+                        )],
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(ok.error, None);
+        assert_eq!(
+            ok.effects,
+            vec![
+                Effect::HttpRequest {
+                    method: crate::HttpMethod::Post,
+                    url: "https://api.example.com/v1/user".to_owned(),
+                    headers: vec![("X-User".to_owned(), "Alice".to_owned())],
+                    body: Some("{\"who\":\"Alice\"}".to_owned()),
+                },
+                Effect::Reply {
+                    message: MessagePayload::text("Temp: {http.json.temp}"),
+                    ephemeral: false,
+                },
+            ]
+        );
+
+        let insecure = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "fetch" },
+                    context: Context {
+                        user_name: Some("Alice"),
+                        options: &[(
+                            "endpoint".to_owned(),
+                            "http://api.example.com/insecure".to_owned(),
+                        )],
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(insecure.error, Some(RunError::InvalidHttpUrl));
+        assert!(insecure.effects.is_empty());
+
+        let burst = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "burst" },
+                    context: Context::default(),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(burst.error, Some(RunError::TooManyHttpRequests));
+        assert_eq!(burst.effects.len(), 3);
     }
 }

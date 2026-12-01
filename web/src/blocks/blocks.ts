@@ -17,7 +17,7 @@ const VARIABLE_COLOUR = "#a855f7";
 const FLOW_COLOUR = "#64748b";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
+  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -26,6 +26,14 @@ const SCOPES = [
   ["this run's", "local"],
   ["member's", "member"],
   ["server's", "server"],
+];
+
+const HTTP_METHODS = [
+  ["GET", "get"],
+  ["POST", "post"],
+  ["PUT", "put"],
+  ["PATCH", "patch"],
+  ["DELETE", "delete"],
 ];
 
 const ARCHIVE_DURATIONS = [
@@ -2268,6 +2276,37 @@ const definitions = [
       "Rate-limits runs using {scope} cooldown state (persists for member/server). Use {cooldown.remaining} and {cooldown.until} inside the active branch.",
   },
   {
+    type: "flow_http_request",
+    message0: "HTTP %1 %2",
+    args0: [
+      { type: "field_dropdown", name: "METHOD", options: HTTP_METHODS },
+      { type: "field_input", name: "URL", text: "https://api.example.com/data" },
+    ],
+    message1: "headers %1",
+    args1: [
+      {
+        type: "field_multiline_text",
+        name: "HEADERS",
+        text: "",
+        maxLength: 2000,
+      },
+    ],
+    message2: "body %1",
+    args2: [
+      {
+        type: "field_multiline_text",
+        name: "BODY",
+        text: "",
+        maxLength: 4000,
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Calls an external HTTPS API (max 3 per run, 5s timeout). Read responses afterwards with {http.status}, {http.ok}, {http.body}, and {http.json.PATH}.",
+  },
+  {
     type: "flow_stop",
     message0: "stop",
     previousStatement: "action",
@@ -2725,6 +2764,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           type: "flow_cooldown",
           inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
         },
+        { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_wait" },
         { kind: "block", type: "flow_stop" },
         { kind: "block", type: "subflow_def" },

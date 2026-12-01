@@ -61,6 +61,9 @@ export const DISCORD_LIMITS = {
   MAX_TIMEOUT_SECONDS: 28 * 24 * 60 * 60,
   MAX_SCHEDULE_SECONDS: 30 * 24 * 60 * 60,
   MAX_COOLDOWN_SECONDS: 30 * 24 * 60 * 60,
+  MAX_HTTP_HEADERS: 10,
+  MAX_HTTP_BODY_LEN: 4000,
+  MAX_HTTP_REQUESTS_PER_RUN: 3,
   MAX_ID_TEMPLATE_LEN: 100,
   MAX_AUDIT_REASON_LEN: 512,
   MAX_CUSTOM_ID_LEN: 100,
@@ -3381,8 +3384,123 @@ function validateStatementList(
         state.canShowModal = savedModalGate;
         break;
       }
+      case "http_request": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        const urlErr = validateHttpUrlTemplate(stmt.url);
+        if (urlErr) {
+          v.push("error", "discord_limit", blockId, triggerLabel, urlErr);
+        }
+        if (stmt.headers) {
+          const headerErr = validateHttpHeaders(stmt.headers);
+          if (headerErr) {
+            v.push("error", "discord_limit", blockId, triggerLabel, headerErr);
+          }
+        }
+        if ((stmt.body?.trim().length ?? 0) > DISCORD_LIMITS.MAX_HTTP_BODY_LEN) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `HTTP request body must be at most ${DISCORD_LIMITS.MAX_HTTP_BODY_LEN} characters.`,
+          );
+        }
+        break;
+      }
     }
   }
+}
+
+const RESTRICTED_HTTP_HEADERS = new Set([
+  "host",
+  "content-length",
+  "transfer-encoding",
+  "connection",
+  "te",
+  "upgrade",
+  "keep-alive",
+  "trailer",
+]);
+
+function validateHttpUrlTemplate(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "HTTP request URL cannot be empty.";
+  }
+  if (trimmed.length > DISCORD_LIMITS.MAX_URL_LEN) {
+    return `HTTP request URL must be at most ${DISCORD_LIMITS.MAX_URL_LEN} characters.`;
+  }
+  if (/[\s\p{Cc}]/u.test(trimmed)) {
+    return "HTTP request URL cannot contain whitespace or control characters.";
+  }
+  if (trimmed.startsWith("http://")) {
+    return "HTTP request URL must use https:// (http:// is not allowed).";
+  }
+  if (trimmed.startsWith("https://")) {
+    const rest = trimmed.slice("https://".length);
+    const authority = rest.split(/[/?#]/, 1)[0] ?? "";
+    if (!authority) {
+      return "HTTP request URL must include a hostname.";
+    }
+    if (authority.includes("@")) {
+      return "HTTP request URL cannot contain username or password credentials.";
+    }
+    const host = authority.startsWith("[")
+      ? authority.slice(
+          1,
+          authority.indexOf("]") === -1 ? authority.length : authority.indexOf("]"),
+        )
+      : (authority.split(":", 1)[0] ?? "");
+    const lower = host.replace(/\.+$/, "").toLowerCase();
+    if (
+      !lower ||
+      lower === "localhost" ||
+      lower.endsWith(".localhost") ||
+      lower.endsWith(".local") ||
+      lower.endsWith(".internal") ||
+      lower === "127.0.0.1" ||
+      lower === "0.0.0.0" ||
+      lower === "::1"
+    ) {
+      return "HTTP request URL cannot target localhost or internal addresses.";
+    }
+    return null;
+  }
+  if (trimmed.startsWith("{")) {
+    return null;
+  }
+  return "HTTP request URL must start with https:// or a template placeholder.";
+}
+
+function validateHttpHeaders(raw: string): string | null {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length > DISCORD_LIMITS.MAX_HTTP_HEADERS) {
+    return `HTTP requests can include at most ${DISCORD_LIMITS.MAX_HTTP_HEADERS} headers.`;
+  }
+  for (const line of lines) {
+    const colon = line.indexOf(":");
+    if (colon <= 0) {
+      return `Invalid HTTP header "${line}": expected "Name: Value".`;
+    }
+    const name = line.slice(0, colon).trim();
+    const value = line.slice(colon + 1).trim();
+    if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name)) {
+      return `Invalid HTTP header name "${name}".`;
+    }
+    const lower = name.toLowerCase();
+    if (RESTRICTED_HTTP_HEADERS.has(lower) || lower.startsWith("proxy-")) {
+      return `HTTP header "${name}" is managed automatically and cannot be overridden.`;
+    }
+    if (/[\r\n\0]/.test(value)) {
+      return `HTTP header "${name}" contains invalid control characters.`;
+    }
+  }
+  return null;
 }
 
 function validateTrigger(

@@ -668,6 +668,25 @@ pub enum Statement {
         #[serde(default)]
         on_cooldown: Vec<Statement>,
     },
+    /// Send an outbound HTTPS request to an external JSON API and populate `{http.*}` placeholders.
+    HttpRequest {
+        method: HttpMethod,
+        url: String,
+        #[serde(default)]
+        headers: String,
+        #[serde(default)]
+        body: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HttpMethod {
+    Get,
+    Post,
+    Put,
+    Patch,
+    Delete,
 }
 
 fn default_comma() -> String {

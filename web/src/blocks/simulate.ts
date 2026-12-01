@@ -47,6 +47,12 @@ export interface SimulationInput {
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
+  httpResponse?: {
+    status: number;
+    ok?: boolean;
+    body?: string;
+    json?: unknown;
+  };
 }
 
 export interface SimulatedAction {
@@ -95,6 +101,49 @@ interface SimState {
   loopSignal?: "break" | "continue";
   cooldownRemaining?: number;
   cooldownUntil?: number;
+  httpRequests: number;
+  httpResponse?: {
+    status: number;
+    ok: boolean;
+    body: string;
+    json?: unknown;
+  };
+}
+
+function lookupSimJsonPath(value: unknown, path: string): string | null {
+  if (!path) {
+    return null;
+  }
+  let current: unknown = value;
+  for (const segment of path.split(".")) {
+    if (!segment || current == null) {
+      return null;
+    }
+    if (Array.isArray(current)) {
+      if (!/^\d+$/.test(segment)) {
+        return null;
+      }
+      const idx = Number(segment);
+      if (idx < 0 || idx >= current.length) {
+        return null;
+      }
+      current = current[idx];
+    } else if (typeof current === "object") {
+      if (!Object.prototype.hasOwnProperty.call(current, segment)) {
+        return null;
+      }
+      current = (current as Record<string, unknown>)[segment];
+    } else {
+      return null;
+    }
+  }
+  if (current === null || current === undefined) {
+    return "";
+  }
+  if (typeof current === "string" || typeof current === "number" || typeof current === "boolean") {
+    return String(current);
+  }
+  return JSON.stringify(current);
 }
 
 const MAX_LIST_ITEMS = 100;
@@ -432,6 +481,12 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return `<t:${state.cooldownUntil ?? Math.floor(Date.now() / 1000)}:R>`;
       case "cooldown.until.unix":
         return String(state.cooldownUntil ?? Math.floor(Date.now() / 1000));
+      case "http.status":
+        return state.httpResponse ? String(state.httpResponse.status) : full;
+      case "http.ok":
+        return state.httpResponse ? String(state.httpResponse.ok) : full;
+      case "http.body":
+        return state.httpResponse ? state.httpResponse.body.slice(0, 1900) : full;
       case "selected":
         return input.selected ?? "First option";
       case "server.id":
@@ -466,6 +521,11 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         }
         if (key.startsWith("modal.")) {
           return input.options[key] ?? "Submitted text";
+        }
+        if (key.startsWith("http.json.") && state.httpResponse) {
+          const path = key.slice("http.json.".length);
+          const resolved = lookupSimJsonPath(state.httpResponse.json, path);
+          return resolved === null ? "" : resolved.slice(0, 1900);
         }
         if (key.startsWith("var:")) {
           return String(getVar(state, "local", key.slice(4)) ?? "");
@@ -594,6 +654,7 @@ export function simulateHandler(
     writes: new Map(),
     subflowDepth: 0,
     stopped: false,
+    httpRequests: 0,
   };
   for (const [key, value] of Object.entries(input.variables)) {
     if (key.startsWith("member:")) {
@@ -783,6 +844,53 @@ export function simulateHandler(
           state.cooldownRemaining = 0;
           state.cooldownUntil = nextUntil;
           pushTrace(blockId, "cooldown", "ran", `Cooldown "${stmt.key}" set for ${secs}s`);
+          break;
+        }
+        case "http_request": {
+          if (state.httpRequests >= 3) {
+            pushTrace(blockId, "http_request", "error", "Reached 3 HTTP requests per run limit");
+            return "At most 3 HTTP requests can run in a single trigger.";
+          }
+          state.httpRequests += 1;
+          const renderedUrl = renderSimText(stmt.url, input, state).trim();
+          if (
+            !renderedUrl.startsWith("https://") ||
+            renderedUrl.length <= "https://".length ||
+            /[\s\p{Cc}]/u.test(renderedUrl)
+          ) {
+            pushTrace(blockId, "http_request", "error", `Invalid HTTPS URL: ${renderedUrl}`);
+            return "HTTP request URL must use https:// without spaces after replacing placeholders.";
+          }
+          const mock = input.httpResponse;
+          const status = mock?.status ?? 200;
+          const ok = mock?.ok ?? (status >= 200 && status < 300);
+          let parsedJson: unknown = mock?.json;
+          let body = mock?.body ?? "";
+          if (parsedJson === undefined && body) {
+            try {
+              parsedJson = JSON.parse(body);
+            } catch {
+              parsedJson = undefined;
+            }
+          }
+          if (!body && parsedJson !== undefined) {
+            body = JSON.stringify(parsedJson);
+          } else if (!body && parsedJson === undefined) {
+            parsedJson = { status: 200, ok: true, message: "Hello from mock API" };
+            body = JSON.stringify(parsedJson);
+          }
+          state.httpResponse = { status, ok, body, json: parsedJson };
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          actions.push({
+            type: "http_request",
+            summary: `${stmt.method.toUpperCase()} ${renderedUrl} → ${status}`,
+          });
+          pushTrace(
+            blockId,
+            "http_request",
+            "ran",
+            `${stmt.method.toUpperCase()} ${renderedUrl} (${status})`,
+          );
           break;
         }
         case "wait":

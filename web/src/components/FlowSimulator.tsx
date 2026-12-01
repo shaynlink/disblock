@@ -37,6 +37,7 @@ import type {
   CommandOption,
   CommandPermission,
   Program,
+  Statement,
   Trigger,
 } from "../types.ts";
 import { type InteractivePreviewActions, MessagePreview } from "./DiscordPreview.tsx";
@@ -101,6 +102,28 @@ function parseVariableOverrides(raw: string): Record<string, SimValue> {
   return result;
 }
 
+function statementsContainHttpRequest(statements: Statement[]): boolean {
+  for (const stmt of statements) {
+    if (stmt.type === "http_request") {
+      return true;
+    }
+    if (stmt.type === "if") {
+      if (statementsContainHttpRequest(stmt.then) || statementsContainHttpRequest(stmt.else)) {
+        return true;
+      }
+    } else if (stmt.type === "repeat" || stmt.type === "for_each") {
+      if (statementsContainHttpRequest(stmt.do)) {
+        return true;
+      }
+    } else if (stmt.type === "cooldown") {
+      if (statementsContainHttpRequest(stmt.on_cooldown)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function buildInput(params: {
   userName: string;
   userId: string;
@@ -112,11 +135,23 @@ function buildInput(params: {
   variablesText: string;
   selectedValue: string;
   modalValues?: Record<string, string>;
+  httpStatus?: number;
+  httpBody?: string;
 }): SimulationInput {
   const mergedOptions: Record<string, string> = { ...params.optionValues };
   if (params.modalValues) {
     for (const [key, value] of Object.entries(params.modalValues)) {
       mergedOptions[`modal.${key}`] = value;
+    }
+  }
+  const status = params.httpStatus ?? 200;
+  const body = params.httpBody ?? "";
+  let parsedJson: unknown;
+  if (body.trim()) {
+    try {
+      parsedJson = JSON.parse(body);
+    } catch {
+      parsedJson = undefined;
     }
   }
   return {
@@ -134,6 +169,16 @@ function buildInput(params: {
       ...parseVariableOverrides(params.variablesText),
     },
     selected: params.selectedValue.trim() || "option_1",
+    ...(body.trim() || status !== 200
+      ? {
+          httpResponse: {
+            status,
+            ok: status >= 200 && status < 300,
+            body,
+            ...(parsedJson !== undefined ? { json: parsedJson } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -172,6 +217,10 @@ export function FlowSimulator({
   const [memberPermissions, setMemberPermissions] = useState<CommandPermission[]>([]);
   const [selectedValue, setSelectedValue] = useState("support");
   const [variablesText, setVariablesText] = useState("");
+  const [httpStatusText, setHttpStatusText] = useState("200");
+  const [httpBodyText, setHttpBodyText] = useState(
+    '{"user":{"name":"Ada"},"items":[{"score":42}]}',
+  );
   const [optionValues, setOptionValues] = useState<Record<string, string>>({});
   const [sessionVars, setSessionVars] = useState<Record<string, SimValue>>({});
   const [traceHistory, setTraceHistory] = useState<string[]>(() => {
@@ -247,6 +296,13 @@ export function FlowSimulator({
   };
 
   const currentOptions = activeHandler ? triggerOptions(activeHandler.trigger) : [];
+  const hasHttpRequests = useMemo(() => {
+    if (!program) return false;
+    return (
+      program.handlers.some((h) => statementsContainHttpRequest(h.actions)) ||
+      (program.subflows ?? []).some((s) => statementsContainHttpRequest(s.actions))
+    );
+  }, [program]);
 
   const executeHandler = (
     handlerIdx: number,
@@ -256,6 +312,7 @@ export function FlowSimulator({
       return;
     }
     const nextSelected = overrides?.selected ?? selectedValue;
+    const parsedStatus = Number.parseInt(httpStatusText, 10);
     const input = buildInput({
       userName,
       userId,
@@ -267,6 +324,8 @@ export function FlowSimulator({
       variablesText,
       selectedValue: nextSelected,
       modalValues: overrides?.modalValues,
+      httpStatus: Number.isFinite(parsedStatus) ? parsedStatus : 200,
+      httpBody: httpBodyText,
     });
     const simulated = simulateHandler(program, handlerIdx, input, programMap);
     setSelectedIndex(handlerIdx);
@@ -601,6 +660,34 @@ export function FlowSimulator({
             />
           </label>
         </div>
+
+        {hasHttpRequests && (
+          <div className="space-y-1.5 rounded-md border border-white/10 bg-[#111214]/70 p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#dbdee1]">
+                Mock HTTP response ({`{http.*}`})
+              </span>
+              <label className="flex items-center gap-1.5 text-[10px] text-[#b5bac1]">
+                Status
+                <input
+                  type="number"
+                  min={100}
+                  max={599}
+                  value={httpStatusText}
+                  onChange={(event) => setHttpStatusText(event.target.value)}
+                  className="h-6 w-16 rounded border border-white/15 bg-[#1e1f22] px-1.5 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                />
+              </label>
+            </div>
+            <textarea
+              rows={2}
+              value={httpBodyText}
+              onChange={(event) => setHttpBodyText(event.target.value)}
+              placeholder='{"user":{"name":"Ada"}}'
+              className="w-full rounded border border-white/15 bg-[#1e1f22] px-2 py-1 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+            />
+          </div>
+        )}
 
         {sessionEntries.length > 0 && (
           <div className="flex flex-wrap items-center gap-1 rounded border border-white/10 bg-[#111214]/60 px-2 py-1.5 text-[10px] text-[#b5bac1]">

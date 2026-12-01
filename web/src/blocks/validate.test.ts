@@ -1003,4 +1003,61 @@ describe("validateWorkspace", () => {
       true,
     );
   });
+
+  it("validates HTTP request URLs and headers (SSRF & header guards)", () => {
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "fetch", DESCRIPTION: "Fetch API" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_http_request",
+                  id: "bad_http_scheme",
+                  fields: {
+                    METHOD: "get",
+                    URL: "http://api.example.com/data",
+                    HEADERS: "",
+                    BODY: "",
+                  },
+                  next: {
+                    block: {
+                      type: "flow_http_request",
+                      id: "bad_http_localhost",
+                      fields: {
+                        METHOD: "get",
+                        URL: "https://localhost:8080/internal",
+                        HEADERS: "",
+                        BODY: "",
+                      },
+                      next: {
+                        block: {
+                          type: "flow_http_request",
+                          id: "bad_http_host_hdr",
+                          fields: {
+                            METHOD: "get",
+                            URL: "https://api.example.com/ok",
+                            HEADERS: "Host: evil.example",
+                            BODY: "",
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "bad_http_scheme")).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_http_localhost")).toBe(true);
+    expect(issues.some((i) => i.blockId === "bad_http_host_hdr")).toBe(true);
+  });
 });

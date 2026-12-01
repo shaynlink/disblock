@@ -553,4 +553,48 @@ describe("flow simulator", () => {
     });
     expect(allowedAdmin.messages[0]?.content).toBe("Allowed");
   });
+
+  it("simulates external HTTP requests and expands {http.*} JSON placeholders", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "weather", description: "Weather", options: [] },
+          actions: [
+            {
+              type: "http_request",
+              method: "get",
+              url: "https://api.example.com/weather?user={user.name}",
+            },
+            {
+              type: "reply",
+              content:
+                "status={http.status} ok={http.ok} city={http.json.location.name} score={http.json.items.0.score}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+      httpResponse: {
+        status: 201,
+        body: '{"location":{"name":"Paris"},"items":[{"score":99}]}',
+      },
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions).toContainEqual({
+      type: "http_request",
+      summary: "GET https://api.example.com/weather?user=ada → 201",
+    });
+    expect(result.messages[0]?.content).toBe("status=201 ok=true city=Paris score=99");
+  });
 });

@@ -2585,4 +2585,67 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates external HTTP request blocks with headers and body", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "weather", DESCRIPTION: "Get weather" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_http_request",
+                  fields: {
+                    METHOD: "post",
+                    URL: "https://api.example.com/v1/weather",
+                    HEADERS:
+                      "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+                    BODY: '{"city":"Paris"}',
+                  },
+                  next: {
+                    block: {
+                      type: "reply",
+                      fields: {
+                        CONTENT: "Status {http.status} ({http.ok}): {http.json.current.temp_c}",
+                        EPHEMERAL: false,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: {
+          type: "slash_command",
+          name: "weather",
+          description: "Get weather",
+          options: [],
+        },
+        actions: [
+          {
+            type: "http_request",
+            method: "post",
+            url: "https://api.example.com/v1/weather",
+            headers: "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+            body: '{"city":"Paris"}',
+          },
+          {
+            type: "reply",
+            content: "Status {http.status} ({http.ok}): {http.json.current.temp_c}",
+            ephemeral: false,
+          },
+        ],
+      },
+    ]);
+  });
 });

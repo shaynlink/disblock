@@ -156,6 +156,31 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "666666666666666666",
   },
   {
+    token: "{http.status}",
+    category: "Created Resources",
+    description: "HTTP status code returned by the latest HTTP request step",
+    example: "200",
+  },
+  {
+    token: "{http.ok}",
+    category: "Created Resources",
+    description: "Whether the latest HTTP request succeeded (true for 2xx, else false)",
+    example: "true",
+  },
+  {
+    token: "{http.body}",
+    category: "Created Resources",
+    description: "Raw text response body from the latest HTTP request (truncated to 1900 chars)",
+    example: '{"status":"ok"}',
+  },
+  {
+    token: "{http.json.PATH}",
+    category: "Created Resources",
+    description:
+      "Extracts a nested JSON value by dot path (e.g. {http.json.user.name} or {http.json.items.0.id})",
+    example: "{http.json.current.temp_c}",
+  },
+  {
     token: "{audit.action}",
     category: "Channel & Message",
     description: "Audit log action type (e.g. MemberBanAdd, ChannelUpdate)",

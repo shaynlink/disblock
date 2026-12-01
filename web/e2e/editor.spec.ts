@@ -33,6 +33,10 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(docsDialog).toBeVisible();
     await docsDialog.getByLabel("Search documentation").fill("permission");
     await expect(docsDialog.getByText(/member has permission/i).first()).toBeVisible();
+    await docsDialog.getByLabel("Search documentation").fill("HTTP");
+    await expect(docsDialog.getByText(/external HTTPS API/i).first()).toBeVisible();
+    await docsDialog.getByRole("tab", { name: "Placeholders" }).click();
+    await expect(docsDialog.getByText("{http.json.PATH}").first()).toBeVisible();
     await docsDialog.getByRole("tab", { name: "Help & Support" }).click();
     await expect(docsDialog.getByText(/Privileged intents/i)).toBeVisible();
     await docsDialog.getByRole("button", { name: "Close" }).click();
