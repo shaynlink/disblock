@@ -10,12 +10,14 @@
 //! [`Effect`]s to perform and the [`VariableWrite`]s to save. The runtime does
 //! the I/O.
 
+mod capabilities;
 mod compile;
 mod model;
 mod run;
 mod template;
 mod value;
 
+pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
     Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation, ContextCommandKind,
     ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds, HandlerError,

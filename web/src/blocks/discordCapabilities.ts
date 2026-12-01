@@ -1,0 +1,53 @@
+import registry from "../../../discord-capabilities.json";
+
+export type CapabilityTransport = "gateway" | "interaction" | "rest" | "runtime";
+
+export interface DiscordCapability {
+  id: string;
+  transport: CapabilityTransport;
+  resource: string;
+  event?: string;
+  endpoint?: string;
+  intents: string[];
+  privileged: boolean;
+  permissions: string[];
+  limits: string;
+  blocks: string[];
+  data: string[];
+}
+
+export interface DiscordCapabilityRegistry {
+  revision: string;
+  program_version: number;
+  capabilities: DiscordCapability[];
+}
+
+export const discordCapabilityRegistry = registry as DiscordCapabilityRegistry;
+
+const capabilityByBlockType = new Map<string, DiscordCapability>();
+for (const capability of discordCapabilityRegistry.capabilities) {
+  for (const blockType of capability.blocks) {
+    if (capabilityByBlockType.has(blockType)) {
+      throw new Error(`Block ${blockType} is declared by more than one Discord capability`);
+    }
+    capabilityByBlockType.set(blockType, capability);
+  }
+}
+
+/** Returns the official Discord surface used by a guided block, if any. */
+export function getCapabilityForBlockType(blockType: string): DiscordCapability | undefined {
+  return capabilityByBlockType.get(blockType);
+}
+
+export function capabilityTransportLabel(transport: CapabilityTransport): string {
+  switch (transport) {
+    case "gateway":
+      return "Gateway event";
+    case "interaction":
+      return "Interaction";
+    case "rest":
+      return "REST action";
+    case "runtime":
+      return "Runtime event";
+  }
+}

@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vite-plus/test";
+import { getBlockCatalog } from "./catalog.ts";
+import { discordCapabilityRegistry, getCapabilityForBlockType } from "./discordCapabilities.ts";
+
+describe("Discord capability registry", () => {
+  it("declares program v2 and maps every Discord block in the editor", () => {
+    expect(discordCapabilityRegistry.program_version).toBe(2);
+    const ids = discordCapabilityRegistry.capabilities.map((capability) => capability.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const capability of discordCapabilityRegistry.capabilities) {
+      expect(capability.blocks.length).toBeGreaterThan(0);
+      for (const blockType of capability.blocks) {
+        expect(getBlockCatalog().some((block) => block.type === blockType)).toBe(true);
+        expect(getCapabilityForBlockType(blockType)?.id).toBe(capability.id);
+      }
+    }
+  });
+
+  it("covers every trigger and every Discord API family in the toolbox", () => {
+    const capabilityCategories = new Set([
+      "Interactions",
+      "Interactions · Options",
+      "Gateway Events",
+      "Interactions · Components",
+      "API Messages",
+      "API Channels & Threads",
+      "API Guild & Members",
+      "API Moderation",
+      "API Webhooks & Events",
+      "Embeds",
+    ]);
+    for (const block of getBlockCatalog()) {
+      if (capabilityCategories.has(block.category)) {
+        expect(getCapabilityForBlockType(block.type), block.type).toBeDefined();
+      }
+    }
+  });
+});

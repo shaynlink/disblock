@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/react";
 import type {
   Bot,
+  BotCapabilities,
   BotDetail,
   BotIntents,
   BotPresence,
@@ -129,9 +130,10 @@ export const api = {
   replaceToken: (id: string, token: string) => request<Bot>("PUT", `/bots/${id}/token`, { token }),
   deleteBot: (id: string) => request<void>("DELETE", `/bots/${id}`),
   botIntents: (id: string) => request<BotIntents>("GET", `/bots/${id}/intents`),
+  botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
   botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
   saveProgram: (id: string, workspace: object, program: Program) =>
-    request<void>("PUT", `/bots/${id}/program`, { workspace, program }),
+    request<void>("PUT", `/bots/${id}/program`, { version: 2, workspace, program }),
   botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
   botVersion: (id: string, versionId: number) =>
     request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),

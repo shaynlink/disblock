@@ -5,7 +5,14 @@ import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
 import { APP_COPY } from "../lib/i18nCopy.ts";
 import { I18nContext } from "../lib/useI18n.ts";
-import type { Bot, BotDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
+import type {
+  Bot,
+  BotCapabilities,
+  BotDetail,
+  BotVersionSummary,
+  Program,
+  RestoredProgram,
+} from "../types.ts";
 import { ActivityList } from "./ActivityList.tsx";
 import { BlockDocsDialog } from "./BlockDocsDialog.tsx";
 import { BlockSearchDialog } from "./BlockSearchDialog.tsx";
@@ -113,7 +120,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
       />,
     );
     expect(searchHtml).toContain("Block palette");
-    expect(searchHtml).toContain("Events &amp; Invites");
+    expect(searchHtml).toContain("API Webhooks &amp; Events");
 
     const shortcutsHtml = renderToStaticMarkup(<ShortcutsDialog open onClose={() => {}} />);
     expect(shortcutsHtml).toContain("Navigation &amp; palette");
@@ -128,6 +135,13 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
 
     const initialDetail = await mockApi.request<BotDetail>("GET", `/bots/${botId}`);
     expect(initialDetail.name).toBe("Disblock Demo Bot");
+    expect(initialDetail.program_version).toBe(2);
+
+    const capabilities = await mockApi.request<BotCapabilities>(
+      "GET",
+      `/bots/${botId}/capabilities`,
+    );
+    expect(capabilities.program_version).toBe(2);
 
     const updatedProgram: Program = {
       handlers: [
@@ -144,6 +158,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
       ],
     };
     await mockApi.request<void>("PUT", `/bots/${botId}/program`, {
+      version: 2,
       workspace: { blocks: { languageVersion: 0, blocks: [] } },
       program: updatedProgram,
     });
@@ -198,7 +213,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         selectedBlock={{
           blockId: "trigger-1",
           type: "slash_command",
-          category: "Triggers",
+          category: "Interactions",
           colour: "#5b80a5",
           label: "/ping",
           isTrigger: true,
@@ -421,6 +436,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     ).resolves.toBeUndefined();
     await expect(
       mock.request<void>("PUT", `/bots/${MOCK_BOT.id}/program`, {
+        version: 2,
         workspace: {},
         program: { handlers: [] },
       }),

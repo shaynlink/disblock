@@ -33,7 +33,7 @@ export function describeWorkspaceBlock(block: Blockly.Block): WorkspaceBlockSumm
     category: meta.category,
     colour: meta.colour,
     label: summarizeWorkspaceBlock(block),
-    isTrigger: meta.category === "Triggers",
+    isTrigger: meta.category === "Interactions" || meta.category === "Gateway Events",
     disabled: !block.isEnabled(),
   };
 }
@@ -256,7 +256,8 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
 }
 
 export function isTriggerBlock(type: string): boolean {
-  return categoryByType.get(type)?.category === "Triggers";
+  const category = categoryByType.get(type)?.category;
+  return category === "Interactions" || category === "Gateway Events";
 }
 
 export function listWorkspaceBlocks(

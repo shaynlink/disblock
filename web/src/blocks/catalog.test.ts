@@ -25,9 +25,10 @@ function workspaceFrom(state: object): Blockly.Workspace {
 describe("block catalog", () => {
   it("indexes every toolbox category and preserves pre-wired toolbox blocks", () => {
     const categories = getBlockCategories();
-    expect(categories).toContain("Triggers");
-    expect(categories).toContain("Messages");
-    expect(categories).toContain("Buttons, Menus & Modals");
+    expect(categories).toContain("Interactions");
+    expect(categories).toContain("Gateway Events");
+    expect(categories).toContain("API Messages");
+    expect(categories).toContain("Interactions · Components");
 
     const catalog = getBlockCatalog();
     const poll = catalog.find((entry) => entry.type === "message_poll");
@@ -41,7 +42,7 @@ describe("block catalog", () => {
     expect(replyMatches[0]?.type).toBe("reply");
     expect(replyMatches.some((item) => item.type === "reply_rich")).toBe(true);
 
-    const moderationMatches = searchBlockCatalog("ban", "Moderation");
+    const moderationMatches = searchBlockCatalog("ban", "API Moderation");
     expect(moderationMatches.map((item) => item.type)).toEqual(["ban_member", "unban_user"]);
 
     const scheduledMatches = searchBlockCatalog("scheduled event");

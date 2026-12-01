@@ -3,7 +3,9 @@ use std::collections::HashMap;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Json, Router, routing};
-use disblock_program::{ErrorLocation, GatewayNeeds, Program, Trigger};
+use disblock_program::{
+    CAPABILITY_REGISTRY_JSON, ErrorLocation, GatewayNeeds, PROGRAM_VERSION, Program, Trigger,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json as DbJson;
@@ -33,6 +35,7 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/presence", routing::put(update_presence))
         .route("/bots/{id}/token", routing::put(replace_token))
         .route("/bots/{id}/intents", routing::get(intents))
+        .route("/bots/{id}/capabilities", routing::get(capabilities))
         .route("/bots/{id}/resources", routing::get(resources))
         .route("/bots/{id}/program", routing::put(save_program))
         .route("/bots/{id}/versions", routing::get(list_versions))
@@ -101,6 +104,7 @@ struct BotDetail {
     #[serde(flatten)]
     summary: BotSummary,
     workspace: serde_json::Value,
+    program_version: u8,
     program: Program,
 }
 
@@ -154,6 +158,7 @@ async fn get(
             created_at: row.created_at,
         },
         workspace: row.workspace,
+        program_version: PROGRAM_VERSION,
         program: row.program.0,
     }))
 }
@@ -449,8 +454,46 @@ async fn resources(
     Ok(Json(resources))
 }
 
+/// Capability registry and the bot's currently available privileged intents.
+async fn capabilities(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<BotCapabilities>, ApiError> {
+    let owned = sqlx::query_scalar!(
+        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?;
+    if owned.is_none() {
+        return Err(ApiError::NotFound);
+    }
+    let intents = state
+        .runtime
+        .fetch_intents(id)
+        .await
+        .map_err(runtime_error)?;
+    let registry = serde_json::from_str(CAPABILITY_REGISTRY_JSON)
+        .expect("checked-in Discord capability registry is valid JSON");
+    Ok(Json(BotCapabilities {
+        program_version: PROGRAM_VERSION,
+        registry,
+        intents,
+    }))
+}
+
+#[derive(Serialize)]
+struct BotCapabilities {
+    program_version: u8,
+    registry: serde_json::Value,
+    intents: BotIntents,
+}
+
 #[derive(Deserialize)]
 struct SaveProgram {
+    version: u8,
     workspace: serde_json::Value,
     program: Program,
 }
@@ -643,6 +686,11 @@ async fn save_program(
     Path(id): Path<Uuid>,
     Json(body): Json<SaveProgram>,
 ) -> Result<StatusCode, ApiError> {
+    if body.version != PROGRAM_VERSION {
+        return Err(ApiError::BadRequest(format!(
+            "this editor requires program version {PROGRAM_VERSION}; reset the workspace before saving"
+        )));
+    }
     validate_program_for_bot(&state, id, user.id, &body.program).await?;
     let summary = summarize_program(&body.program);
     let (enabled, _) = persist_program_version(
@@ -1082,6 +1130,23 @@ mod tests {
             }
             other => panic!("unexpected error: {other:?}"),
         }
+    }
+
+    #[test]
+    fn save_payload_requires_the_current_program_version() {
+        let program = r#"{"handlers":[]}"#;
+        assert!(
+            serde_json::from_str::<SaveProgram>(&format!(
+                r#"{{"workspace":{{}},"program":{program}}}"#
+            ))
+            .is_err()
+        );
+
+        let payload: SaveProgram = serde_json::from_str(&format!(
+            r#"{{"version":{PROGRAM_VERSION},"workspace":{{"schema_version":2}},"program":{program}}}"#
+        ))
+        .expect("v2 payload");
+        assert_eq!(payload.version, PROGRAM_VERSION);
     }
 
     #[sqlx::test(migrations = "../../migrations")]
