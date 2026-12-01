@@ -12,7 +12,8 @@ export type TemplateId =
   | "webhook_audit_relay"
   | "stage_host_manager"
   | "smart_drop_formatter"
-  | "logic_flow_toolkit";
+  | "logic_flow_toolkit"
+  | "daily_bag_quest";
 
 export interface TemplateField {
   key: string;
@@ -2454,6 +2455,261 @@ export const BOT_TEMPLATES: BotTemplate[] = [
                               CONTENT: "{user} is now **{var:rank}** (`{member:points}` pts)",
                               EPHEMERAL: false,
                             },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ];
+
+      return {
+        blocks: {
+          languageVersion: 0,
+          blocks,
+        },
+      };
+    },
+  },
+  {
+    id: "daily_bag_quest",
+    name: "Daily Loot, Cooldown & Bag Lists",
+    category: "Engagement",
+    summary:
+      "Grant daily random rewards gated by a persistent member cooldown and manage each member's inventory list.",
+    highlights: [
+      "/daily enforces a persistent 60s member cooldown and appends unique loot via list_append",
+      "/use checks list_contains, removes items with list_remove, or peeks via list_get",
+      "Ready to test two consecutive runs in Simulate to watch cooldown feedback live",
+    ],
+    intents: [],
+    fields: [],
+    build: () => {
+      const blocks: TemplateBlockState[] = [
+        {
+          type: "slash_command",
+          x: 40,
+          y: 40,
+          fields: { NAME: "daily", DESCRIPTION: "Claim a daily random item into your bag" },
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "flow_cooldown",
+                fields: { SCOPE: "member", NAME: "daily" },
+                inputs: {
+                  SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } },
+                  ON_COOLDOWN: {
+                    block: {
+                      type: "reply",
+                      fields: {
+                        CONTENT:
+                          "⏳ Already claimed! Come back {cooldown.until} (`{cooldown.remaining}s` left).",
+                        EPHEMERAL: true,
+                      },
+                      next: { block: { type: "flow_stop" } },
+                    },
+                  },
+                },
+                next: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "loot" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_random_choice",
+                          fields: { ITEMS: "Ruby, Compass, Shield, Lantern" },
+                        },
+                      },
+                    },
+                    next: {
+                      block: {
+                        type: "variable_set",
+                        fields: { SCOPE: "member", NAME: "inventory" },
+                        inputs: {
+                          VALUE: {
+                            block: {
+                              type: "value_list_append",
+                              fields: { SEPARATOR: ",", UNIQUE: true },
+                              inputs: {
+                                LIST: {
+                                  block: {
+                                    type: "variable_get",
+                                    fields: { SCOPE: "member", NAME: "inventory" },
+                                  },
+                                },
+                                ITEM: {
+                                  block: {
+                                    type: "variable_get",
+                                    fields: { SCOPE: "local", NAME: "loot" },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                        next: {
+                          block: {
+                            type: "variable_set",
+                            fields: { SCOPE: "local", NAME: "bag_count" },
+                            inputs: {
+                              VALUE: {
+                                block: {
+                                  type: "value_list_length",
+                                  fields: { SEPARATOR: "," },
+                                  inputs: {
+                                    LIST: {
+                                      block: {
+                                        type: "variable_get",
+                                        fields: { SCOPE: "member", NAME: "inventory" },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                            next: {
+                              block: {
+                                type: "reply",
+                                fields: {
+                                  CONTENT:
+                                    "🎒 Found **{var:loot}**! Bag (`{var:bag_count}` item(s)): `{member:inventory}`",
+                                  EPHEMERAL: false,
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: "slash_command",
+          x: 40,
+          y: 440,
+          fields: { NAME: "use", DESCRIPTION: "Use an item from your inventory bag" },
+          inputs: {
+            OPTIONS: {
+              block: {
+                type: "command_option",
+                fields: {
+                  NAME: "item",
+                  DESCRIPTION: "Item name to use",
+                  KIND: "string",
+                  REQUIRED: true,
+                },
+              },
+            },
+            ACTIONS: {
+              block: {
+                type: "logic_if",
+                inputs: {
+                  CONDITION: {
+                    block: {
+                      type: "logic_list_contains",
+                      fields: { SEPARATOR: ",", CASE_SENSITIVE: false },
+                      inputs: {
+                        LIST: {
+                          block: {
+                            type: "variable_get",
+                            fields: { SCOPE: "member", NAME: "inventory" },
+                          },
+                        },
+                        ITEM: { block: { type: "value_option", fields: { NAME: "item" } } },
+                      },
+                    },
+                  },
+                  THEN: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "member", NAME: "inventory" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_list_remove",
+                            fields: { SEPARATOR: ",", CASE_SENSITIVE: false },
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "variable_get",
+                                  fields: { SCOPE: "member", NAME: "inventory" },
+                                },
+                              },
+                              ITEM: { block: { type: "value_option", fields: { NAME: "item" } } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "variable_set",
+                          fields: { SCOPE: "local", NAME: "remaining_count" },
+                          inputs: {
+                            VALUE: {
+                              block: {
+                                type: "value_list_length",
+                                fields: { SEPARATOR: "," },
+                                inputs: {
+                                  LIST: {
+                                    block: {
+                                      type: "variable_get",
+                                      fields: { SCOPE: "member", NAME: "inventory" },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "reply",
+                              fields: {
+                                CONTENT:
+                                  "✨ Used **{option.item}** (`{var:remaining_count}` item(s) left).",
+                                EPHEMERAL: false,
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  ELSE: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "first_item" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_list_get",
+                            fields: { SEPARATOR: "," },
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "variable_get",
+                                  fields: { SCOPE: "member", NAME: "inventory" },
+                                },
+                              },
+                              INDEX: { block: { type: "value_number", fields: { NUM: 1 } } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "reply",
+                          fields: {
+                            CONTENT: "❌ Item not in bag. Next slot: `{var:first_item}`",
+                            EPHEMERAL: true,
                           },
                         },
                       },

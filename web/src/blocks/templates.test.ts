@@ -44,6 +44,7 @@ describe("ready-made bot templates", () => {
       "stage_host_manager",
       "smart_drop_formatter",
       "logic_flow_toolkit",
+      "daily_bag_quest",
     ]);
   });
 
@@ -173,5 +174,89 @@ describe("ready-made bot templates", () => {
     );
     expect(rankRun.error).toBeNull();
     expect(rankRun.messages[0]?.content).toBe("@alice is now **Silver** (`30` pts)");
+  });
+
+  it("simulates daily_bag_quest /daily cooldown and /use inventory management cleanly", () => {
+    const template = BOT_TEMPLATES.find((item) => item.id === "daily_bag_quest")!;
+    const workspace = new Blockly.Workspace();
+    insertTemplate(workspace, template, SAMPLE_IDS, "replace");
+    const { program, map } = generateProgramWithMap(workspace);
+
+    const firstDaily = simulateHandler(
+      program,
+      0,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: {},
+        variables: {},
+      },
+      map,
+    );
+    expect(firstDaily.error).toBeNull();
+    expect(firstDaily.messages[0]?.content).toBe("🎒 Found **Ruby**! Bag (`1` item(s)): `Ruby`");
+
+    const savedVars: Record<string, string | number | boolean> = {};
+    for (const w of firstDaily.variableWrites) {
+      savedVars[`${w.scope}:${w.name}`] = w.value;
+    }
+
+    const secondDaily = simulateHandler(
+      program,
+      0,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: {},
+        variables: savedVars,
+      },
+      map,
+    );
+    expect(secondDaily.error).toBeNull();
+    expect(secondDaily.messages[0]?.ephemeral).toBe(true);
+    expect(secondDaily.messages[0]?.content).toMatch(
+      /^⏳ Already claimed! Come back <t:\d+:R> \(`\d+s` left\)\.$/,
+    );
+
+    const useMiss = simulateHandler(
+      program,
+      1,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: { item: "Sword" },
+        variables: savedVars,
+      },
+      map,
+    );
+    expect(useMiss.error).toBeNull();
+    expect(useMiss.messages[0]?.ephemeral).toBe(true);
+    expect(useMiss.messages[0]?.content).toBe("❌ Item not in bag. Next slot: `Ruby`");
+
+    const useHit = simulateHandler(
+      program,
+      1,
+      {
+        userName: "alice",
+        userId: "100",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: { item: "ruby" },
+        variables: savedVars,
+      },
+      map,
+    );
+    expect(useHit.error).toBeNull();
+    expect(useHit.messages[0]?.content).toBe("✨ Used **ruby** (`0` item(s) left).");
   });
 });
