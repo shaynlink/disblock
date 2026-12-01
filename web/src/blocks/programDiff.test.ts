@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Program } from "../types.ts";
-import { categorizeTrigger, diffPrograms, formatTriggerLabel } from "./programDiff.ts";
+import {
+  categorizeTrigger,
+  diffPrograms,
+  formatTriggerLabel,
+  programRequiredIntents,
+} from "./programDiff.ts";
 
 describe("programDiff and trigger helpers", () => {
   it("categorizes and formats modern Lot 1-4 triggers accurately", () => {
@@ -88,5 +93,27 @@ describe("programDiff and trigger helpers", () => {
     });
 
     expect(diffPrograms(current, current).hasChanges).toBe(false);
+  });
+
+  it("detects privileged gateway intents required by a program", () => {
+    expect(
+      programRequiredIntents({
+        handlers: [
+          {
+            trigger: { type: "slash_command", name: "ping", description: "Ping", options: [] },
+            actions: [],
+          },
+        ],
+      }),
+    ).toEqual({ members: false, message_content: false });
+
+    expect(
+      programRequiredIntents({
+        handlers: [
+          { trigger: { type: "member_update" }, actions: [] },
+          { trigger: { type: "message_edit" }, actions: [] },
+        ],
+      }),
+    ).toEqual({ members: true, message_content: true });
   });
 });

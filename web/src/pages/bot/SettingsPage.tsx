@@ -1,16 +1,100 @@
-import { useState } from "react";
-import { ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { useNavigate } from "react-router";
 import { api, inviteUrl } from "../../api.ts";
-import { Button, Card, CardContent, CardHeader, Switch } from "../../components/ui.tsx";
+import { programRequiredIntents } from "../../blocks/programDiff.ts";
+import { Badge, Button, Card, CardContent, CardHeader, Switch } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
+import type { BotIntents } from "../../types.ts";
 import { useBot } from "./context.ts";
 
+function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean }) {
+  if (enabled) {
+    return (
+      <Badge className="bg-emerald-500/15 text-emerald-700">
+        <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />
+        Enabled on Discord
+      </Badge>
+    );
+  }
+  if (needed) {
+    return (
+      <Badge className="bg-amber-500/15 text-amber-800">
+        <AlertTriangle className="mr-1 size-3" aria-hidden="true" />
+        Required by triggers
+      </Badge>
+    );
+  }
+  return <Badge className="bg-muted text-muted-foreground">Disabled (not used)</Badge>;
+}
+
 export function SettingsPage() {
-  const { bot, setEnabled } = useBot();
+  const { bot, detail, setEnabled } = useBot();
   const navigate = useNavigate();
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
+  const [intents, setIntents] = useState<BotIntents | null>(null);
+  const [intentsError, setIntentsError] = useState<string | null>(null);
+  const [loadingIntents, setLoadingIntents] = useState(true);
+
+  const requiredIntents = programRequiredIntents(detail.program);
+
+  const refreshIntents = useCallback(async () => {
+    setLoadingIntents(true);
+    setIntentsError(null);
+    try {
+      setIntents(await api.botIntents(bot.id));
+    } catch (failure) {
+      setIntentsError(
+        failure instanceof Error ? failure.message : "Could not check Discord intents.",
+      );
+    } finally {
+      setLoadingIntents(false);
+    }
+  }, [bot.id]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .botIntents(bot.id)
+      .then((loaded) => {
+        if (!active) return;
+        setIntents(loaded);
+        setIntentsError(null);
+      })
+      .catch((failure) => {
+        if (!active) return;
+        setIntentsError(
+          failure instanceof Error ? failure.message : "Could not check Discord intents.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingIntents(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [bot.id]);
+
+  const copyAppId = async () => {
+    try {
+      await navigator.clipboard.writeText(bot.application_id);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // Clipboard API unavailable in restricted contexts.
+    }
+  };
 
   const remove = async () => {
     if (
@@ -45,6 +129,20 @@ export function SettingsPage() {
             />
           }
         />
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+          <div>
+            <span className="text-muted-foreground">Application ID: </span>
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{bot.application_id}</code>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={copyAppId}>
+            {copiedId ? (
+              <Check className="size-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+            {copiedId ? "Copied" : "Copy ID"}
+          </Button>
+        </CardContent>
       </Card>
 
       <Card>
@@ -69,16 +167,54 @@ export function SettingsPage() {
         <CardHeader
           title="Privileged intents"
           description="Some triggers need Discord's permission to receive their events."
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={refreshIntents}
+              disabled={loadingIntents}
+            >
+              <RefreshCw className={loadingIntents ? "animate-spin" : undefined} />
+              Refresh status
+            </Button>
+          }
         />
         <CardContent>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-            <li>
-              <span className="font-medium text-foreground">When a member joins / leaves</span>{" "}
-              needs the <span className="font-medium text-foreground">Server Members Intent</span>.
+          {intentsError && (
+            <p className="mb-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+              {intentsError}
+            </p>
+          )}
+          <ul className="space-y-3 text-sm text-muted-foreground">
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5">
+              <div>
+                <p className="font-medium text-foreground">Server Members Intent</p>
+                <p className="text-xs text-muted-foreground">
+                  Needed by member join, member leave, and member update triggers.
+                </p>
+              </div>
+              {intents ? (
+                <IntentBadge enabled={intents.members} needed={requiredIntents.members} />
+              ) : (
+                <span className="text-xs text-muted-foreground">Checking…</span>
+              )}
             </li>
-            <li>
-              <span className="font-medium text-foreground">When a message contains</span> needs the{" "}
-              <span className="font-medium text-foreground">Message Content Intent</span>.
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5">
+              <div>
+                <p className="font-medium text-foreground">Message Content Intent</p>
+                <p className="text-xs text-muted-foreground">
+                  Needed by message contains and message edit triggers.
+                </p>
+              </div>
+              {intents ? (
+                <IntentBadge
+                  enabled={intents.message_content}
+                  needed={requiredIntents.message_content}
+                />
+              ) : (
+                <span className="text-xs text-muted-foreground">Checking…</span>
+              )}
             </li>
           </ul>
           <a

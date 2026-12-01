@@ -1,4 +1,4 @@
-import type { Handler, Program, Subflow, Trigger } from "../types.ts";
+import type { BotIntents, Handler, Program, Subflow, Trigger } from "../types.ts";
 
 export type TriggerCategory =
   | "commands"
@@ -241,4 +241,26 @@ export function diffPrograms(baseline: Program, target: Program): ProgramDiff {
     unchangedCount,
     hasChanges,
   };
+}
+
+/** Detect which privileged Discord Gateway intents a compiled program requires. */
+export function programRequiredIntents(program: Program): BotIntents {
+  let members = false;
+  let message_content = false;
+  for (const handler of program.handlers) {
+    switch (handler.trigger.type) {
+      case "member_join":
+      case "member_leave":
+      case "member_update":
+        members = true;
+        break;
+      case "message_contains":
+      case "message_edit":
+        message_content = true;
+        break;
+      default:
+        break;
+    }
+  }
+  return { members, message_content };
 }
