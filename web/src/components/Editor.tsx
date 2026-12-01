@@ -3,6 +3,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   AlertCircle,
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -95,6 +96,9 @@ const ImportExportDialog = lazy(() =>
 );
 const ShortcutsDialog = lazy(() =>
   import("./ShortcutsDialog.tsx").then((mod) => ({ default: mod.ShortcutsDialog })),
+);
+const BlockDocsDialog = lazy(() =>
+  import("./BlockDocsDialog.tsx").then((mod) => ({ default: mod.BlockDocsDialog })),
 );
 const TemplateDialog = lazy(() =>
   import("./TemplateDialog.tsx").then((mod) => ({ default: mod.TemplateDialog })),
@@ -277,6 +281,7 @@ export function Editor({
   const [searchMode, setSearchMode] = useState<BlockSearchMode | null>(null);
   const [workspaceBlocks, setWorkspaceBlocks] = useState<WorkspaceBlockSummary[]>([]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
   const [embedBuilderOpen, setEmbedBuilderOpen] = useState(false);
@@ -841,6 +846,7 @@ export function Editor({
         templatesOpen ||
         searchMode !== null ||
         shortcutsOpen ||
+        docsOpen ||
         historyOpen ||
         importExportOpen ||
         embedBuilderOpen ||
@@ -896,6 +902,7 @@ export function Editor({
     outlineOpen,
     saveProgram,
     searchMode,
+    docsOpen,
     shortcutsOpen,
     templatesOpen,
   ]);
@@ -1447,6 +1454,15 @@ export function Editor({
                 <Upload className="size-3.5" aria-hidden="true" />
                 Import / Export
               </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDocsOpen(true)}
+                title="Browse block reference, placeholders, and support guide"
+              >
+                <BookOpen className="size-3.5" aria-hidden="true" />
+                Docs
+              </Button>
               {issues.length === 0 ? (
                 <span className="inline-flex items-center gap-1 px-2 text-xs text-green-700">
                   <CheckCircle2 aria-hidden="true" className="size-3.5" />
@@ -1711,6 +1727,13 @@ export function Editor({
         )}
         {shortcutsOpen && (
           <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        )}
+        {docsOpen && (
+          <BlockDocsDialog
+            open={docsOpen}
+            onClose={() => setDocsOpen(false)}
+            onInsertBlock={handleInsertCatalogBlock}
+          />
         )}
         {historyOpen && (
           <HistoryDialog

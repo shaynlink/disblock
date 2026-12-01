@@ -506,4 +506,51 @@ describe("flow simulator", () => {
     expect(second.messages[0]?.ephemeral).toBe(true);
     expect(second.messages[0]?.content).toMatch(/^Wait \d+s \(<t:\d+:R>\)$/);
   });
+
+  it("evaluates has_permission including Administrator override", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: {
+            type: "slash_command",
+            name: "purge",
+            description: "Purge",
+            options: [],
+            default_permission: "manage_messages",
+          },
+          actions: [
+            {
+              type: "if",
+              condition: { type: "has_permission", permission: "manage_messages" },
+              then: [{ type: "reply", content: "Allowed", ephemeral: false }],
+              else: [{ type: "reply", content: "Denied", ephemeral: true }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const denied = simulateHandler(program, 0, {
+      userName: "bob",
+      userId: "420000000000000002",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(denied.messages[0]?.content).toBe("Denied");
+
+    const allowedAdmin = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      memberPermissions: ["administrator"],
+      options: {},
+      variables: {},
+    });
+    expect(allowedAdmin.messages[0]?.content).toBe("Allowed");
+  });
 });

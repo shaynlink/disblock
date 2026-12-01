@@ -24,12 +24,12 @@ pub use compile::{
 };
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
-    CommandOptionChoiceSpec, CompareOp, ComponentRow, EmbedAuthorSpec, EmbedFieldSpec,
-    EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind,
-    Handler, MathOp, ModalInputSpec, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
-    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
-    TimestampStyle, Trigger, VoiceModAction,
+    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedAuthorSpec,
+    EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
+    GuildChannelKind, Handler, MathOp, ModalInputSpec, OptionKind, PermissionTargetKind,
+    PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
+    SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
+    TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,

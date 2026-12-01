@@ -1529,6 +1529,9 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::Not(value) => Value::Bool(!self.eval(value)?.is_truthy()),
             Calc::HasRole(role_id) => Value::Bool(self.roles.contains(role_id)),
+            Calc::HasPermission(permission) => {
+                Value::Bool(permission.is_satisfied_by(self.context.permissions))
+            }
             Calc::TextOp(op, value) => {
                 let rendered = self.eval(value)?.to_string();
                 match op {
@@ -3657,6 +3660,93 @@ mod tests {
             vec![Effect::Reply {
                 message: MessagePayload::text("Cooldown 90s (<t:1700000120:R>)"),
                 ephemeral: true,
+            }]
+        );
+    }
+
+    #[test]
+    fn evaluates_has_permission_and_admin_override() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"slash_command","name":"purge","description":"Purge","options":[]},
+                        "actions":[
+                            {
+                                "type":"if",
+                                "condition":{"type":"has_permission","permission":"manage_messages"},
+                                "then":[{"type":"reply","content":"Cleaned"}],
+                                "else":[{"type":"reply","content":"Missing Manage Messages","ephemeral":true}]
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        );
+
+        let no_perms = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "purge" },
+                    context: Context {
+                        permissions: 0,
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            no_perms.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Missing Manage Messages"),
+                ephemeral: true,
+            }]
+        );
+
+        let mod_perms = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "purge" },
+                    context: Context {
+                        permissions: crate::model::CommandPermission::ManageMessages.discord_bit(),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            mod_perms.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Cleaned"),
+                ephemeral: false,
+            }]
+        );
+
+        let admin_perms = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "purge" },
+                    context: Context {
+                        permissions: crate::model::CommandPermission::Administrator.discord_bit(),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(
+            admin_perms.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Cleaned"),
+                ephemeral: false,
             }]
         );
     }

@@ -53,6 +53,18 @@ export function sanitizeName(value: string): string {
     .slice(0, 32);
 }
 
+const COMMAND_PERMISSION_OPTIONS = [
+  ["Everyone", "EVERYONE"],
+  ["Manage Messages", "MANAGE_MESSAGES"],
+  ["Kick Members", "KICK_MEMBERS"],
+  ["Ban Members", "BAN_MEMBERS"],
+  ["Moderate Members (Timeout)", "MODERATE_MEMBERS"],
+  ["Manage Channels", "MANAGE_CHANNELS"],
+  ["Manage Roles", "MANAGE_ROLES"],
+  ["Manage Server", "MANAGE_GUILD"],
+  ["Administrator", "ADMINISTRATOR"],
+] as const;
+
 const definitions = [
   {
     type: "slash_command",
@@ -60,13 +72,16 @@ const definitions = [
     args0: [{ type: "field_input", name: "NAME", text: "hello" }],
     message1: "description %1",
     args1: [{ type: "field_input", name: "DESCRIPTION", text: "Say hello" }],
-    message2: "options %1",
-    args2: [{ type: "input_statement", name: "OPTIONS", check: "option" }],
-    message3: "do %1",
-    args3: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message2: "who can run %1",
+    args2: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],
+    message3: "options %1",
+    args3: [{ type: "input_statement", name: "OPTIONS", check: "option" }],
+    message4: "do %1",
+    args4: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     extensions: [NAME_EXTENSION],
-    tooltip: "A slash command members can type in your server.",
+    tooltip:
+      "A slash command members can type in your server. Restrict 'who can run' to hide it from non-staff by default.",
   },
   {
     type: "slash_subcommand",
@@ -91,8 +106,10 @@ const definitions = [
     type: "user_command",
     message0: "when user menu %1 is used",
     args0: [{ type: "field_input", name: "NAME", text: "Inspect User" }],
-    message1: "do %1",
-    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message1: "who can run %1",
+    args1: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],
+    message2: "do %1",
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip:
       "Appears when right-clicking a user → Apps. Use {target}, {target.id}, or {target.name}.",
@@ -101,8 +118,10 @@ const definitions = [
     type: "message_command",
     message0: "when message menu %1 is used",
     args0: [{ type: "field_input", name: "NAME", text: "Bookmark Message" }],
-    message1: "do %1",
-    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message1: "who can run %1",
+    args1: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],
+    message2: "do %1",
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip:
       "Appears when right-clicking a message → Apps. Use {target.id}, {target.content}, {target.author}, or {target.author.id}.",
@@ -1886,6 +1905,21 @@ const definitions = [
     tooltip: "Whether the member who triggered this has the role.",
   },
   {
+    type: "has_permission",
+    message0: "member has permission %1",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "PERMISSION",
+        options: COMMAND_PERMISSION_OPTIONS.slice(1),
+      },
+    ],
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip:
+      "True when the member running a command, button, menu, or modal holds this Discord permission (or Administrator).",
+  },
+  {
     type: "value_text",
     message0: "“ %1 ”",
     args0: [{ type: "field_input", name: "TEXT", text: "" }],
@@ -2395,6 +2429,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           },
         },
         { kind: "block", type: "has_role" },
+        { kind: "block", type: "has_permission" },
         { kind: "block", type: "logic_boolean" },
       ],
     },
@@ -2752,7 +2787,11 @@ export const starterWorkspace = {
         type: "slash_command",
         x: 40,
         y: 40,
-        fields: { NAME: "ping", DESCRIPTION: "Check that the bot is alive" },
+        fields: {
+          NAME: "ping",
+          DESCRIPTION: "Check that the bot is alive",
+          PERMISSION: "EVERYONE",
+        },
         inputs: {
           ACTIONS: {
             block: { type: "reply", fields: { CONTENT: "Pong! 🏓", EPHEMERAL: false } },

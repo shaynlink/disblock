@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
   Blocks,
+  BookOpen,
   Bot,
   CreditCard,
   History,
@@ -17,6 +18,10 @@ import { cn } from "../lib/styles.ts";
 import type { User } from "../types.ts";
 import { Logo } from "./Logo.tsx";
 import { Button } from "./ui.tsx";
+
+const BlockDocsDialog = lazy(() =>
+  import("./BlockDocsDialog.tsx").then((mod) => ({ default: mod.BlockDocsDialog })),
+);
 
 export { Logo };
 
@@ -98,6 +103,7 @@ function Sidebar({ user }: { user: User }) {
 
 export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
   const isBotRoute = Boolean(useMatch("/bots/:id/*"));
+  const [docsOpen, setDocsOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = "en";
@@ -113,15 +119,21 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
           <Link to="/">
             <Logo />
           </Link>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onLogout}
-            aria-label="Sign out"
-            title="Sign out"
-          >
-            <LogOut />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDocsOpen(true)}>
+              <BookOpen className="size-4" aria-hidden="true" />
+              Docs & Help
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onLogout}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut />
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -140,6 +152,9 @@ export function Shell({ user, onLogout }: { user: User; onLogout: () => void }) 
           </main>
         </div>
       </div>
+      <Suspense fallback={null}>
+        {docsOpen && <BlockDocsDialog open={docsOpen} onClose={() => setDocsOpen(false)} />}
+      </Suspense>
     </div>
   );
 }

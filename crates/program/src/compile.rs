@@ -5,11 +5,11 @@ use thiserror::Error;
 
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
-    CommandOptionChoiceSpec, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec, EntitySelectKind,
-    Expr, ExpressionEventKind, GuildChannelKind, Handler, MathOp, ModalInputSpec, OptionKind,
-    PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind,
-    Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec,
+    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, MathOp, ModalInputSpec,
+    OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -434,6 +434,7 @@ pub struct SlashCommandSpec {
     pub options: Vec<CommandOption>,
     pub subcommands: Vec<SlashSubcommandSpec>,
     pub groups: Vec<SlashSubcommandGroupSpec>,
+    pub default_permission: CommandPermission,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -460,6 +461,7 @@ pub enum ContextCommandKind {
 pub struct ContextCommandSpec {
     pub name: String,
     pub kind: ContextCommandKind,
+    pub default_permission: CommandPermission,
 }
 
 /// A scheduled trigger to tick periodically while the bot is online.
@@ -923,6 +925,7 @@ pub(crate) enum Calc {
     Or(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
     HasRole(u64),
+    HasPermission(CommandPermission),
     TextOp(TextTransformOp, Box<Calc>),
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
     RandomChoice(String),
@@ -1267,6 +1270,20 @@ impl TriggerKind {
                 | Self::Schedule
         )
     }
+
+    const fn supports_interaction_permissions(self) -> bool {
+        matches!(
+            self,
+            Self::Slash
+                | Self::SlashSubcommand
+                | Self::UserCommand
+                | Self::MessageCommand
+                | Self::ButtonClick
+                | Self::SelectMenu
+                | Self::ModalSubmit
+                | Self::SubflowStandalone
+        )
+    }
 }
 
 impl Program {
@@ -1442,8 +1459,16 @@ fn compile_trigger<'a>(
             name,
             description,
             options,
+            default_permission,
         } => {
-            compile_slash_trigger(compiled, index, name, description, options)?;
+            compile_slash_trigger(
+                compiled,
+                index,
+                name,
+                description,
+                options,
+                *default_permission,
+            )?;
             (TriggerKind::Slash, format!("/{name}"), options.as_slice())
         }
         Trigger::SlashSubcommand {
@@ -1464,7 +1489,10 @@ fn compile_trigger<'a>(
             )?;
             (TriggerKind::SlashSubcommand, label, options.as_slice())
         }
-        Trigger::UserCommand { name } => {
+        Trigger::UserCommand {
+            name,
+            default_permission,
+        } => {
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
                 return Err(at_trigger(HandlerError::InvalidContextName));
@@ -1482,6 +1510,7 @@ fn compile_trigger<'a>(
             compiled.context_commands.push(ContextCommandSpec {
                 name: trimmed.to_owned(),
                 kind: ContextCommandKind::User,
+                default_permission: *default_permission,
             });
             (
                 TriggerKind::UserCommand,
@@ -1489,7 +1518,10 @@ fn compile_trigger<'a>(
                 &[],
             )
         }
-        Trigger::MessageCommand { name } => {
+        Trigger::MessageCommand {
+            name,
+            default_permission,
+        } => {
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
                 return Err(at_trigger(HandlerError::InvalidContextName));
@@ -1507,6 +1539,7 @@ fn compile_trigger<'a>(
             compiled.context_commands.push(ContextCommandSpec {
                 name: trimmed.to_owned(),
                 kind: ContextCommandKind::Message,
+                default_permission: *default_permission,
             });
             (
                 TriggerKind::MessageCommand,
@@ -1757,6 +1790,7 @@ fn compile_slash_trigger(
     name: &str,
     description: &str,
     options: &[CommandOption],
+    default_permission: CommandPermission,
 ) -> Result<(), CompileFailure> {
     let at_trigger = |reason| handler_failure(index, None, reason);
     check_name(name).map_err(at_trigger)?;
@@ -1778,6 +1812,7 @@ fn compile_slash_trigger(
         options: options.to_vec(),
         subcommands: Vec::new(),
         groups: Vec::new(),
+        default_permission,
     });
     Ok(())
 }
@@ -1831,6 +1866,7 @@ fn compile_subcommand_trigger(
                 options: Vec::new(),
                 subcommands: Vec::new(),
                 groups: Vec::new(),
+                default_permission: CommandPermission::Everyone,
             });
             compiled
                 .commands
@@ -3164,6 +3200,15 @@ impl Checker<'_> {
                 }
                 Calc::HasRole(parse_id(role_id)?)
             }
+            Expr::HasPermission { permission } => {
+                if !self.trigger.supports_interaction_permissions() {
+                    return Err(StepError::NotAvailable {
+                        action: "permission check",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::HasPermission(*permission)
+            }
             Expr::TextOp { op, value } => Calc::TextOp(*op, self.boxed(0, value, next)?),
             Expr::TextReplace { text, from, to } => Calc::TextReplace(
                 self.boxed(0, text, next)?,
@@ -4450,6 +4495,7 @@ mod tests {
                 name: name.to_owned(),
                 description: "A command".to_owned(),
                 options: Vec::new(),
+                default_permission: CommandPermission::Everyone,
             },
             actions,
         }
@@ -4690,6 +4736,7 @@ mod tests {
                     name: "say".to_owned(),
                     description: "Say something".to_owned(),
                     options: vec![option("a", false), option("b", true)],
+                    default_permission: CommandPermission::Everyone,
                 },
                 actions: vec![reply("{option.a}")],
             }],
@@ -5198,12 +5245,14 @@ mod tests {
                 Handler {
                     trigger: Trigger::UserCommand {
                         name: "Inspect Member".to_owned(),
+                        default_permission: CommandPermission::Everyone,
                     },
                     actions: vec![reply("User {target} ({target.id})")],
                 },
                 Handler {
                     trigger: Trigger::MessageCommand {
                         name: "Create Poll Thread".to_owned(),
+                        default_permission: CommandPermission::Everyone,
                     },
                     actions: vec![
                         Statement::CreateThreadFromMessage {
@@ -5885,6 +5934,82 @@ mod tests {
                 handler: 0,
                 reason: HandlerError::Step {
                     reason: StepError::NotAvailable { .. },
+                    ..
+                },
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_command_permissions_and_rejects_has_permission_on_gateway_events() {
+        let valid = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "slash_command",
+                            "name": "purge",
+                            "description": "Delete recent messages",
+                            "options": [],
+                            "default_permission": "manage_messages"
+                        },
+                        "actions": [
+                            {
+                                "type": "if",
+                                "condition": {"type": "has_permission", "permission": "manage_messages"},
+                                "then": [{"type": "reply", "content": "Allowed", "ephemeral": true}],
+                                "else": [{"type": "reply", "content": "Denied", "ephemeral": true}]
+                            }
+                        ]
+                    },
+                    {
+                        "trigger": {
+                            "type": "user_command",
+                            "name": "Warn Member",
+                            "default_permission": "moderate_members"
+                        },
+                        "actions": [{"type": "reply", "content": "Warned"}]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid command permissions");
+
+        assert_eq!(
+            valid.commands()[0].default_permission,
+            CommandPermission::ManageMessages
+        );
+        assert_eq!(
+            valid.context_commands()[0].default_permission,
+            CommandPermission::ModerateMembers
+        );
+
+        let gateway_err = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "message_contains", "pattern": "hi"},
+                        "actions": [
+                            {
+                                "type": "if",
+                                "condition": {"type": "has_permission", "permission": "manage_messages"},
+                                "then": [{"type": "stop"}],
+                                "else": []
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            gateway_err,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "permission check",
+                        ..
+                    },
                     ..
                 },
             })

@@ -8,6 +8,7 @@ import type {
   ChannelPermissionPreset,
   CommandOption,
   CommandOptionChoice,
+  CommandPermission,
   CompareOp,
   ComponentRow,
   Embed,
@@ -320,18 +321,37 @@ function readOptions(block: Blockly.Block): {
   return { options, optionBlockIds };
 }
 
+function readCommandPermission(block: Blockly.Block): CommandPermission {
+  const raw = String(block.getFieldValue("PERMISSION") ?? "EVERYONE").toLowerCase();
+  switch (raw) {
+    case "manage_messages":
+    case "kick_members":
+    case "ban_members":
+    case "moderate_members":
+    case "manage_channels":
+    case "manage_roles":
+    case "manage_guild":
+    case "administrator":
+      return raw;
+    default:
+      return "everyone";
+  }
+}
+
 function readTriggerWithMap(
   block: Blockly.Block,
 ): { trigger: Trigger; optionBlockIds: string[] } | null {
   switch (block.type) {
     case "slash_command": {
       const { options, optionBlockIds } = readOptions(block);
+      const default_permission = readCommandPermission(block);
       return {
         trigger: {
           type: "slash_command",
           name: text(block, "NAME"),
           description: text(block, "DESCRIPTION"),
           options,
+          ...(default_permission !== "everyone" ? { default_permission } : {}),
         },
         optionBlockIds,
       };
@@ -351,16 +371,28 @@ function readTriggerWithMap(
         optionBlockIds,
       };
     }
-    case "user_command":
+    case "user_command": {
+      const default_permission = readCommandPermission(block);
       return {
-        trigger: { type: "user_command", name: text(block, "NAME").trim() },
+        trigger: {
+          type: "user_command",
+          name: text(block, "NAME").trim(),
+          ...(default_permission !== "everyone" ? { default_permission } : {}),
+        },
         optionBlockIds: [],
       };
-    case "message_command":
+    }
+    case "message_command": {
+      const default_permission = readCommandPermission(block);
       return {
-        trigger: { type: "message_command", name: text(block, "NAME").trim() },
+        trigger: {
+          type: "message_command",
+          name: text(block, "NAME").trim(),
+          ...(default_permission !== "everyone" ? { default_permission } : {}),
+        },
         optionBlockIds: [],
       };
+    }
     case "modal_submit":
       return {
         trigger: { type: "modal_submit", id: text(block, "ID").trim() },
@@ -562,6 +594,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
     }
     case "has_role":
       return leaf({ type: "has_role", role_id: text(block, "ROLE_ID").trim() });
+    case "has_permission":
+      return leaf({ type: "has_permission", permission: readCommandPermission(block) });
     case "value_text_op": {
       const inner = value(block, "VALUE");
       return {

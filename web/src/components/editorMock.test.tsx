@@ -5,6 +5,7 @@ import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
 import type { Bot, BotDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
 import { ActivityList } from "./ActivityList.tsx";
+import { BlockDocsDialog } from "./BlockDocsDialog.tsx";
 import { BlockSearchDialog } from "./BlockSearchDialog.tsx";
 import { DiscordPreview } from "./DiscordPreview.tsx";
 import { EditorRightPane } from "./EditorRightPane.tsx";
@@ -403,5 +404,14 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(versions[0]?.version).toBe(3);
     await expect(mock.request<void>("DELETE", `/bots/${MOCK_BOT.id}`)).resolves.toBeUndefined();
+  });
+
+  it("renders BlockDocsDialog with block reference, placeholders, and support guide", () => {
+    const html = renderToStaticMarkup(
+      <BlockDocsDialog open={true} onClose={() => {}} onInsertBlock={() => {}} />,
+    );
+    expect(html).toContain("Block Reference &amp; Support");
+    expect(html).toContain("member has permission");
+    expect(html).toContain("All categories");
   });
 });

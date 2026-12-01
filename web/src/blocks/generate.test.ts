@@ -2505,4 +2505,84 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates command default_permission and has_permission expressions", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: {
+              NAME: "purge",
+              DESCRIPTION: "Clean chat",
+              PERMISSION: "MANAGE_MESSAGES",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if_only",
+                  inputs: {
+                    CONDITION: {
+                      block: {
+                        type: "has_permission",
+                        fields: { PERMISSION: "MANAGE_MESSAGES" },
+                      },
+                    },
+                    THEN: {
+                      block: {
+                        type: "reply",
+                        fields: { CONTENT: "Allowed", EPHEMERAL: true },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "user_command",
+            fields: { NAME: "Mod Check", PERMISSION: "MODERATE_MEMBERS" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: { CONTENT: "Checked {target}", EPHEMERAL: true },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const program = generateProgram(workspace);
+    expect(program.handlers).toEqual([
+      {
+        trigger: {
+          type: "slash_command",
+          name: "purge",
+          description: "Clean chat",
+          options: [],
+          default_permission: "manage_messages",
+        },
+        actions: [
+          {
+            type: "if",
+            condition: { type: "has_permission", permission: "manage_messages" },
+            then: [{ type: "reply", content: "Allowed", ephemeral: true }],
+            else: [],
+          },
+        ],
+      },
+      {
+        trigger: {
+          type: "user_command",
+          name: "Mod Check",
+          default_permission: "moderate_members",
+        },
+        actions: [{ type: "reply", content: "Checked {target}", ephemeral: true }],
+      },
+    ]);
+  });
 });

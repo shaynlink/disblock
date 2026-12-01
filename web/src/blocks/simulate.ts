@@ -1,4 +1,5 @@
 import type {
+  CommandPermission,
   ComponentRow,
   Embed,
   Expr,
@@ -11,6 +12,26 @@ import type {
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
 
+export const COMMAND_PERMISSION_LABELS: Record<CommandPermission, string> = {
+  everyone: "Everyone",
+  manage_messages: "Manage Messages",
+  kick_members: "Kick Members",
+  ban_members: "Ban Members",
+  moderate_members: "Moderate Members",
+  manage_channels: "Manage Channels",
+  manage_roles: "Manage Roles",
+  manage_guild: "Manage Server",
+  administrator: "Administrator",
+};
+
+export function hasSimulatedPermission(
+  permission: CommandPermission,
+  granted: ReadonlySet<CommandPermission>,
+): boolean {
+  if (permission === "everyone") return true;
+  return granted.has("administrator") || granted.has(permission);
+}
+
 const MAX_SIMULATED_EFFECTS = 50;
 const MAX_SUBFLOW_DEPTH = 8;
 
@@ -22,6 +43,7 @@ export interface SimulationInput {
   channelId: string;
   channelName: string;
   roleIds: string[];
+  memberPermissions?: CommandPermission[];
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -56,6 +78,7 @@ export interface SimulationResult {
 
 interface SimState {
   roles: Set<string>;
+  permissions: Set<CommandPermission>;
   locals: Map<string, SimValue>;
   memberVars: Map<string, SimValue>;
   serverVars: Map<string, SimValue>;
@@ -252,6 +275,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return !isTruthy(evalExpr(expr.value, input, state));
     case "has_role":
       return state.roles.has(expr.role_id.trim());
+    case "has_permission":
+      return hasSimulatedPermission(expr.permission, state.permissions);
     case "text_op": {
       const text = String(evalExpr(expr.value, input, state));
       switch (expr.op) {
@@ -562,6 +587,7 @@ export function simulateHandler(
   );
   const state: SimState = {
     roles: new Set(input.roleIds),
+    permissions: new Set(input.memberPermissions ?? []),
     locals: new Map(),
     memberVars: new Map(),
     serverVars: new Map(),

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { ProgramMap } from "../blocks/generate.ts";
 import {
+  COMMAND_PERMISSION_LABELS,
   simulateHandler,
   type SimValue,
   type SimulationInput,
@@ -30,8 +31,39 @@ import {
   loadScenarios,
   saveScenarios,
 } from "../blocks/testScenarios.ts";
-import type { Bot as BotRecord, BotResources, CommandOption, Program, Trigger } from "../types.ts";
+import type {
+  Bot as BotRecord,
+  BotResources,
+  CommandOption,
+  CommandPermission,
+  Program,
+  Trigger,
+} from "../types.ts";
 import { type InteractivePreviewActions, MessagePreview } from "./DiscordPreview.tsx";
+
+const SIMULATABLE_PERMISSIONS: CommandPermission[] = [
+  "manage_messages",
+  "kick_members",
+  "ban_members",
+  "moderate_members",
+  "manage_channels",
+  "manage_roles",
+  "manage_guild",
+  "administrator",
+];
+
+function commandRequiredPermission(trigger: Trigger): CommandPermission | null {
+  if (
+    (trigger.type === "slash_command" ||
+      trigger.type === "user_command" ||
+      trigger.type === "message_command") &&
+    trigger.default_permission &&
+    trigger.default_permission !== "everyone"
+  ) {
+    return trigger.default_permission;
+  }
+  return null;
+}
 
 function triggerOptions(trigger: Trigger): CommandOption[] {
   if (trigger.type === "slash_command" || trigger.type === "slash_subcommand") {
@@ -74,6 +106,7 @@ function buildInput(params: {
   userId: string;
   channelName: string;
   roleIds: string[];
+  memberPermissions?: CommandPermission[];
   optionValues: Record<string, string>;
   sessionVars: Record<string, SimValue>;
   variablesText: string;
@@ -92,6 +125,9 @@ function buildInput(params: {
     channelId: "123456789012345678",
     channelName: params.channelName.trim() || "general",
     roleIds: params.roleIds,
+    ...(params.memberPermissions && params.memberPermissions.length > 0
+      ? { memberPermissions: params.memberPermissions }
+      : {}),
     options: mergedOptions,
     variables: {
       ...params.sessionVars,
@@ -133,6 +169,7 @@ export function FlowSimulator({
   const [userId, setUserId] = useState("100000000000000001");
   const [channelName, setChannelName] = useState("general");
   const [roleIdsText, setRoleIdsText] = useState("");
+  const [memberPermissions, setMemberPermissions] = useState<CommandPermission[]>([]);
   const [selectedValue, setSelectedValue] = useState("support");
   const [variablesText, setVariablesText] = useState("");
   const [optionValues, setOptionValues] = useState<Record<string, string>>({});
@@ -224,6 +261,7 @@ export function FlowSimulator({
       userId,
       channelName,
       roleIds: [...activeRoleSet],
+      memberPermissions,
       optionValues,
       sessionVars,
       variablesText,
@@ -276,6 +314,7 @@ export function FlowSimulator({
         userId,
         channelName,
         roleIds: [...activeRoleSet],
+        memberPermissions,
         optionValues,
         sessionVars,
         variablesText,
@@ -472,6 +511,42 @@ export function FlowSimulator({
               })}
             </div>
           )}
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-[#b5bac1]">
+            <span>Simulated member permissions</span>
+            {activeHandler && commandRequiredPermission(activeHandler.trigger) && (
+              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                Requires{" "}
+                {COMMAND_PERMISSION_LABELS[commandRequiredPermission(activeHandler.trigger)!]}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {SIMULATABLE_PERMISSIONS.map((perm) => {
+              const active = memberPermissions.includes(perm);
+              return (
+                <button
+                  key={perm}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    setMemberPermissions((prev) =>
+                      prev.includes(perm) ? prev.filter((item) => item !== perm) : [...prev, perm],
+                    )
+                  }
+                  className={
+                    active
+                      ? "cursor-pointer rounded bg-[#5865f2] px-1.5 py-0.5 text-[10px] font-medium text-white"
+                      : "cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[#b5bac1] hover:bg-white/10"
+                  }
+                >
+                  {COMMAND_PERMISSION_LABELS[perm]}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {currentOptions.length > 0 && (

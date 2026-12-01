@@ -28,6 +28,16 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Switch canvas to dark theme" }).click();
     await expect(page.locator(".disblock-dark-canvas")).toBeVisible();
 
+    await page.getByRole("button", { name: "Docs", exact: true }).click();
+    const docsDialog = page.getByRole("dialog", { name: "Block Reference & Support" });
+    await expect(docsDialog).toBeVisible();
+    await docsDialog.getByLabel("Search documentation").fill("permission");
+    await expect(docsDialog.getByText(/member has permission/i).first()).toBeVisible();
+    await docsDialog.getByRole("tab", { name: "Help & Support" }).click();
+    await expect(docsDialog.getByText(/Privileged intents/i)).toBeVisible();
+    await docsDialog.getByRole("button", { name: "Close" }).click();
+    await expect(docsDialog).toBeHidden();
+
     errors.assertClean();
   });
 

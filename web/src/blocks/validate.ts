@@ -1555,6 +1555,17 @@ function validateExpr(
         );
       }
       return;
+    case "has_permission":
+      if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Permission check cannot be used with "${triggerLabel}" (only commands, buttons, menus, and modals include permissions).`,
+        );
+      }
+      return;
     case "random":
       validateExpr(
         v,

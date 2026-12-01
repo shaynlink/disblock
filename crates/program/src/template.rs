@@ -15,6 +15,8 @@ pub struct Context<'a> {
     pub user_name: Option<&'a str>,
     /// Roles of the member, when the event happened in a server.
     pub roles: &'a [u64],
+    /// Member guild permissions bitset reported by Discord interactions.
+    pub permissions: u64,
     pub guild_id: Option<u64>,
     pub channel_id: Option<u64>,
     /// Message ID when the event happened on a message (message, component, reaction).

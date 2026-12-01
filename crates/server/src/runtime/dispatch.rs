@@ -352,6 +352,11 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
         .as_ref()
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
+    let permissions = interaction
+        .member
+        .as_ref()
+        .and_then(|member| member.permissions)
+        .map_or(0, |perms| perms.bits());
     let channel_id = interaction.channel.as_ref().map(|c| c.id);
 
     match (interaction.kind, &interaction.data) {
@@ -366,7 +371,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                                 .map(|value| (option.name.clone(), value))
                         })
                         .collect();
-                    let context = context_for(
+                    let mut context = context_for(
                         user,
                         &roles,
                         interaction.guild_id,
@@ -375,6 +380,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                         &options,
                         None,
                     );
+                    context.permissions = permissions;
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -422,6 +428,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                         &[],
                         None,
                     );
+                    context.permissions = permissions;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -460,6 +467,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                         &[],
                         None,
                     );
+                    context.permissions = permissions;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
@@ -516,7 +524,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                 _ => return,
             };
             let source_message = interaction.message.as_ref().map(|m| (m.channel_id, m.id));
-            let context = context_for(
+            let mut context = context_for(
                 user,
                 &roles,
                 interaction.guild_id,
@@ -525,6 +533,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                 &[],
                 selected_ref,
             );
+            context.permissions = permissions;
             run_interaction(
                 bot,
                 program,
@@ -549,6 +558,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                 &[],
                 None,
             );
+            context.permissions = permissions;
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,

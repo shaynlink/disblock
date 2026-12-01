@@ -967,4 +967,40 @@ describe("validateWorkspace", () => {
       true,
     );
   });
+
+  it("rejects has_permission outside interaction triggers", () => {
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            fields: { PATTERN: "mod", CASE_SENSITIVE: false },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if_only",
+                  inputs: {
+                    CONDITION: {
+                      block: {
+                        type: "has_permission",
+                        id: "bad_perm_msg",
+                        fields: { PERMISSION: "MANAGE_MESSAGES" },
+                      },
+                    },
+                    THEN: { block: { type: "flow_stop" } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    expect(issues.some((i) => i.blockId === "bad_perm_msg" && i.category === "compatibility")).toBe(
+      true,
+    );
+  });
 });

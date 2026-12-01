@@ -1,4 +1,5 @@
 import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
+import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
 
 export type TriggerCategory =
   | "commands"
@@ -56,17 +57,22 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
 
 /** Format a compact, user-readable badge label for any trigger variant. */
 export function formatTriggerLabel(trigger: Trigger): string {
+  const withPerm = (base: string, perm?: Trigger["type"] extends never ? never : string) =>
+    perm && perm !== "everyone"
+      ? `${base} [${COMMAND_PERMISSION_LABELS[perm as keyof typeof COMMAND_PERMISSION_LABELS] ?? perm}]`
+      : base;
+
   switch (trigger.type) {
     case "slash_command":
-      return `/${trigger.name}`;
+      return withPerm(`/${trigger.name}`, trigger.default_permission);
     case "slash_subcommand":
       return trigger.group
         ? `/${trigger.command} ${trigger.group} ${trigger.subcommand}`
         : `/${trigger.command} ${trigger.subcommand}`;
     case "user_command":
-      return `user: ${trigger.name}`;
+      return withPerm(`user: ${trigger.name}`, trigger.default_permission);
     case "message_command":
-      return `msg: ${trigger.name}`;
+      return withPerm(`msg: ${trigger.name}`, trigger.default_permission);
     case "modal_submit":
       return `modal: ${trigger.id}`;
     case "button_click":

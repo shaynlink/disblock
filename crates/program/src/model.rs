@@ -34,6 +34,8 @@ pub enum Trigger {
         description: String,
         #[serde(default)]
         options: Vec<CommandOption>,
+        #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
+        default_permission: CommandPermission,
     },
     /// A slash subcommand (optionally inside a group), merged into its parent command.
     SlashSubcommand {
@@ -46,9 +48,17 @@ pub enum Trigger {
         options: Vec<CommandOption>,
     },
     /// Right-click context menu command on a Discord user.
-    UserCommand { name: String },
+    UserCommand {
+        name: String,
+        #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
+        default_permission: CommandPermission,
+    },
     /// Right-click context menu command on a Discord message.
-    MessageCommand { name: String },
+    MessageCommand {
+        name: String,
+        #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
+        default_permission: CommandPermission,
+    },
     /// A modal dialog submitted by a user.
     ModalSubmit { id: String },
     /// A member joins a server the bot is in.
@@ -714,6 +724,58 @@ pub enum MathOp {
     Modulo,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandPermission {
+    #[default]
+    Everyone,
+    ManageMessages,
+    KickMembers,
+    BanMembers,
+    ModerateMembers,
+    ManageChannels,
+    ManageRoles,
+    ManageGuild,
+    Administrator,
+}
+
+impl CommandPermission {
+    #[must_use]
+    pub const fn is_everyone(&self) -> bool {
+        matches!(self, Self::Everyone)
+    }
+
+    /// Discord permission bit corresponding to this preset (`0` means unrestricted).
+    #[must_use]
+    pub const fn discord_bit(self) -> u64 {
+        match self {
+            Self::Everyone => 0,
+            Self::KickMembers => 1 << 1,
+            Self::BanMembers => 1 << 2,
+            Self::Administrator => 1 << 3,
+            Self::ManageChannels => 1 << 4,
+            Self::ManageGuild => 1 << 5,
+            Self::ManageMessages => 1 << 13,
+            Self::ManageRoles => 1 << 28,
+            Self::ModerateMembers => 1 << 40,
+        }
+    }
+
+    /// Returns whether a member permission bitmask satisfies this preset.
+    #[must_use]
+    pub const fn is_satisfied_by(self, bits: u64) -> bool {
+        if self.is_everyone() {
+            return true;
+        }
+        let admin = Self::Administrator.discord_bit();
+        if (bits & admin) == admin {
+            return true;
+        }
+        let required = self.discord_bit();
+        (bits & required) == required
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CompareOp {
@@ -821,6 +883,10 @@ pub enum Expr {
     /// Whether the member who triggered the handler has the role.
     HasRole {
         role_id: String,
+    },
+    /// Whether the invoking member holds a guild permission (available on Discord interactions).
+    HasPermission {
+        permission: CommandPermission,
     },
     /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
     TextOp {

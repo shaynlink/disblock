@@ -1,17 +1,30 @@
 use disblock_program::{
-    CommandOption, ContextCommandKind, ContextCommandSpec, OptionKind, SlashCommandSpec,
-    SlashSubcommandSpec,
+    CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, OptionKind,
+    SlashCommandSpec, SlashSubcommandSpec,
 };
 use twilight_model::application::command::{
     Command, CommandOption as TwilightCommandOption, CommandType,
 };
 use twilight_model::application::interaction::InteractionContextType;
 use twilight_model::channel::ChannelType;
+use twilight_model::guild::Permissions;
 use twilight_util::builder::command::{
     AttachmentBuilder, BooleanBuilder, ChannelBuilder, CommandBuilder, IntegerBuilder,
     MentionableBuilder, NumberBuilder, RoleBuilder, StringBuilder, SubCommandBuilder,
     SubCommandGroupBuilder, UserBuilder,
 };
+
+fn apply_default_permissions(
+    builder: CommandBuilder,
+    permission: CommandPermission,
+) -> CommandBuilder {
+    if permission.is_everyone() {
+        builder
+    } else {
+        builder
+            .default_member_permissions(Permissions::from_bits_truncate(permission.discord_bit()))
+    }
+}
 
 /// Discord command payloads for a program's slash and context menu commands.
 /// Commands only work inside servers, since actions target a server member or channel.
@@ -19,9 +32,11 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
     let mut commands: Vec<Command> = specs
         .iter()
         .map(|spec| {
-            let mut builder =
+            let mut builder = apply_default_permissions(
                 CommandBuilder::new(&spec.name, &spec.description, CommandType::ChatInput)
-                    .contexts([InteractionContextType::Guild]);
+                    .contexts([InteractionContextType::Guild]),
+                spec.default_permission,
+            );
 
             for option in &spec.options {
                 builder = builder.option(build_option(option));
@@ -47,11 +62,11 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
             ContextCommandKind::User => CommandType::User,
             ContextCommandKind::Message => CommandType::Message,
         };
-        commands.push(
-            CommandBuilder::new(&spec.name, "", kind)
-                .contexts([InteractionContextType::Guild])
-                .build(),
+        let builder = apply_default_permissions(
+            CommandBuilder::new(&spec.name, "", kind).contexts([InteractionContextType::Guild]),
+            spec.default_permission,
         );
+        commands.push(builder.build());
     }
 
     commands
@@ -268,6 +283,7 @@ mod tests {
             .collect(),
             subcommands: Vec::new(),
             groups: Vec::new(),
+            default_permission: CommandPermission::Everyone,
         }];
 
         let commands = build(&specs, &[]);
@@ -366,21 +382,28 @@ mod tests {
                     }],
                 }],
             }],
+            default_permission: CommandPermission::ManageMessages,
         }];
         let context_specs = [
             ContextCommandSpec {
                 name: "Inspect User".to_owned(),
                 kind: ContextCommandKind::User,
+                default_permission: CommandPermission::ModerateMembers,
             },
             ContextCommandSpec {
                 name: "Bookmark".to_owned(),
                 kind: ContextCommandKind::Message,
+                default_permission: CommandPermission::Everyone,
             },
         ];
 
         let commands = build(&specs, &context_specs);
         assert_eq!(commands.len(), 3);
         assert_eq!(commands[0].kind, CommandType::ChatInput);
+        assert_eq!(
+            commands[0].default_member_permissions,
+            Some(Permissions::MANAGE_MESSAGES)
+        );
         assert_eq!(commands[0].options.len(), 2);
         assert_eq!(commands[0].options[0].kind, CommandOptionType::SubCommand);
         assert_eq!(
@@ -388,8 +411,13 @@ mod tests {
             CommandOptionType::SubCommandGroup
         );
         assert_eq!(commands[1].kind, CommandType::User);
+        assert_eq!(
+            commands[1].default_member_permissions,
+            Some(Permissions::MODERATE_MEMBERS)
+        );
         assert_eq!(commands[1].description, "");
         assert_eq!(commands[2].kind, CommandType::Message);
+        assert_eq!(commands[2].default_member_permissions, None);
         assert_eq!(commands[2].description, "");
     }
 }

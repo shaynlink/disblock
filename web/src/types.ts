@@ -22,8 +22,25 @@ export type StageEventKind = "create" | "update" | "delete";
 
 export type ExpressionEventKind = "emojis" | "stickers";
 
+export type CommandPermission =
+  | "everyone"
+  | "manage_messages"
+  | "kick_members"
+  | "ban_members"
+  | "moderate_members"
+  | "manage_channels"
+  | "manage_roles"
+  | "manage_guild"
+  | "administrator";
+
 export type Trigger =
-  | { type: "slash_command"; name: string; description: string; options: CommandOption[] }
+  | {
+      type: "slash_command";
+      name: string;
+      description: string;
+      options: CommandOption[];
+      default_permission?: CommandPermission;
+    }
   | {
       type: "slash_subcommand";
       command: string;
@@ -32,8 +49,8 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     }
-  | { type: "user_command"; name: string }
-  | { type: "message_command"; name: string }
+  | { type: "user_command"; name: string; default_permission?: CommandPermission }
+  | { type: "message_command"; name: string; default_permission?: CommandPermission }
   | { type: "modal_submit"; id: string }
   | { type: "member_join" }
   | { type: "member_leave" }
@@ -479,6 +496,7 @@ export type Expr =
   | { type: "or"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }
   | { type: "has_role"; role_id: string }
+  | { type: "has_permission"; permission: CommandPermission }
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
   | { type: "random_choice"; items: string }
