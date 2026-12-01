@@ -396,14 +396,16 @@ export function setDevMockEnabled(enabled: boolean): void {
   }
 }
 
+export type DevMockResult<T> = { handled: true; data: T } | { handled: false };
+
 export async function tryDevMockRequest<T>(
   method: string,
   path: string,
   body?: unknown,
-): Promise<T | undefined> {
+): Promise<DevMockResult<T>> {
   if (!isDevMockEnabled()) {
-    return undefined;
+    return { handled: false };
   }
   singletonHandler ??= createDevMockHandler();
-  return singletonHandler.request<T>(method, path, body);
+  return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

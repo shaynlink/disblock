@@ -47,8 +47,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (param === "1" || param === "0" || hasSessionMock) {
       const { tryDevMockRequest } = await import("./devMock.ts");
       const mocked = await tryDevMockRequest<T>(method, path, body);
-      if (mocked !== undefined) {
-        return mocked;
+      if (mocked.handled) {
+        return mocked.data;
       }
     }
   }
@@ -144,11 +144,11 @@ export const LOGIN_URL = "/api/auth/login";
 /** Send Messages, Add Reactions, Manage Roles, Read Message History, View Channels. */
 const BOT_PERMISSIONS = "268504128";
 
-export function inviteUrl(applicationId: string): string {
+export function inviteUrl(applicationId: string, permissions = BOT_PERMISSIONS): string {
   const params = new URLSearchParams({
     client_id: applicationId,
     scope: "bot applications.commands",
-    permissions: BOT_PERMISSIONS,
+    permissions,
   });
   return `https://discord.com/oauth2/authorize?${params.toString()}`;
 }

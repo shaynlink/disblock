@@ -1,4 +1,4 @@
-import type { BotIntents, Handler, Program, Subflow, Trigger } from "../types.ts";
+import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
 
 export type TriggerCategory =
   | "commands"
@@ -263,4 +263,146 @@ export function programRequiredIntents(program: Program): BotIntents {
     }
   }
   return { members, message_content };
+}
+
+export interface RequiredPermissions {
+  bitmask: string;
+  extraLabels: string[];
+}
+
+const BASE_PERMISSIONS = (1n << 6n) | (1n << 10n) | (1n << 11n) | (1n << 16n) | (1n << 28n);
+
+/** Compute the Discord OAuth2 permissions bitmask and human labels required by a program. */
+export function programRequiredPermissions(program: Program): RequiredPermissions {
+  let mask = BASE_PERMISSIONS;
+  const extras = new Set<string>();
+
+  const grant = (bit: bigint, label?: string) => {
+    mask |= bit;
+    if (label) {
+      extras.add(label);
+    }
+  };
+
+  for (const handler of program.handlers) {
+    if (handler.trigger.type === "audit_log_entry_create") {
+      grant(1n << 7n, "View Audit Log");
+    }
+  }
+
+  const visitStatements = (stmts: Statement[]) => {
+    for (const stmt of stmts) {
+      switch (stmt.type) {
+        case "reply":
+        case "send_message":
+          if (stmt.embeds && stmt.embeds.length > 0) {
+            grant(1n << 14n, "Embed Links");
+          }
+          if (stmt.attachments && stmt.attachments.length > 0) {
+            grant(1n << 15n, "Attach Files");
+          }
+          break;
+        case "update_message":
+          if (stmt.embeds && stmt.embeds.length > 0) {
+            grant(1n << 14n, "Embed Links");
+          }
+          break;
+        case "create_thread":
+        case "create_thread_from_message":
+        case "create_forum_post":
+        case "join_thread":
+        case "update_thread":
+        case "add_thread_member":
+        case "remove_thread_member":
+          grant(1n << 34n, "Manage Threads");
+          grant(1n << 38n, "Send Messages in Threads");
+          break;
+        case "delete_message":
+        case "delete_message_by_id":
+        case "bulk_delete_messages":
+        case "pin_message":
+        case "unpin_message":
+        case "publish_message":
+        case "clear_reactions":
+          grant(1n << 13n, "Manage Messages");
+          break;
+        case "create_channel":
+        case "delete_channel":
+        case "update_channel":
+        case "set_channel_permission":
+          grant(1n << 4n, "Manage Channels");
+          break;
+        case "kick":
+          grant(1n << 1n, "Kick Members");
+          break;
+        case "ban":
+        case "unban":
+          grant(1n << 2n, "Ban Members");
+          break;
+        case "timeout":
+        case "remove_timeout":
+          grant(1n << 40n, "Moderate Members");
+          break;
+        case "set_nickname":
+          grant(1n << 27n, "Manage Nicknames");
+          break;
+        case "moderate_voice":
+          if (stmt.action === "mute" || stmt.action === "unmute") {
+            grant(1n << 22n, "Mute Members");
+          } else if (stmt.action === "deafen" || stmt.action === "undeafen") {
+            grant(1n << 23n, "Deafen Members");
+          } else {
+            grant(1n << 24n, "Move Members");
+          }
+          break;
+        case "create_webhook":
+        case "execute_webhook":
+        case "delete_webhook":
+          grant(1n << 29n, "Manage Webhooks");
+          break;
+        case "create_invite":
+          grant(1n << 0n, "Create Invite");
+          break;
+        case "delete_invite":
+          grant(1n << 5n, "Manage Server");
+          break;
+        case "create_scheduled_event":
+        case "delete_scheduled_event":
+          grant(1n << 33n, "Manage Events");
+          break;
+        case "create_stage_instance":
+        case "update_stage_instance":
+        case "delete_stage_instance":
+          grant(1n << 4n, "Manage Channels");
+          grant(1n << 22n, "Mute Members");
+          grant(1n << 24n, "Move Members");
+          break;
+        case "create_automod_rule":
+          grant(1n << 5n, "Manage Server");
+          break;
+        case "if":
+          visitStatements(stmt.then);
+          visitStatements(stmt.else);
+          break;
+        case "repeat":
+        case "for_each":
+          visitStatements(stmt.do);
+          break;
+        default:
+          break;
+      }
+    }
+  };
+
+  for (const handler of program.handlers) {
+    visitStatements(handler.actions);
+  }
+  for (const subflow of program.subflows ?? []) {
+    visitStatements(subflow.actions);
+  }
+
+  return {
+    bitmask: mask.toString(),
+    extraLabels: [...extras].sort(),
+  };
 }

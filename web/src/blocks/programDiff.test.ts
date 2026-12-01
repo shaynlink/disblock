@@ -5,6 +5,7 @@ import {
   diffPrograms,
   formatTriggerLabel,
   programRequiredIntents,
+  programRequiredPermissions,
 } from "./programDiff.ts";
 
 describe("programDiff and trigger helpers", () => {
@@ -115,5 +116,51 @@ describe("programDiff and trigger helpers", () => {
         ],
       }),
     ).toEqual({ members: true, message_content: true });
+  });
+
+  it("computes dynamic Discord permission bitmasks and labels for actions inside loops/subflows", () => {
+    expect(
+      programRequiredPermissions({
+        handlers: [
+          {
+            trigger: { type: "slash_command", name: "hi", description: "Hi", options: [] },
+            actions: [{ type: "reply", content: "Hi", ephemeral: false }],
+          },
+        ],
+      }),
+    ).toEqual({ bitmask: "268504128", extraLabels: [] });
+
+    const rich = programRequiredPermissions({
+      handlers: [
+        { trigger: { type: "audit_log_entry_create" }, actions: [] },
+        {
+          trigger: { type: "slash_command", name: "mod", description: "Mod", options: [] },
+          actions: [
+            {
+              type: "repeat",
+              count: { type: "number", value: 2 },
+              do: [{ type: "ban", member_id: "1", reason: "spam" }],
+            },
+          ],
+        },
+      ],
+      subflows: [
+        {
+          name: "relay",
+          actions: [
+            {
+              type: "execute_webhook",
+              webhook_id: "1",
+              content: "ok",
+              embeds: [],
+            },
+          ],
+        },
+      ],
+    });
+    expect(rich.extraLabels).toEqual(["Ban Members", "Manage Webhooks", "View Audit Log"]);
+    expect(BigInt(rich.bitmask) & (1n << 2n)).toBe(1n << 2n);
+    expect(BigInt(rich.bitmask) & (1n << 29n)).toBe(1n << 29n);
+    expect(BigInt(rich.bitmask) & (1n << 7n)).toBe(1n << 7n);
   });
 });

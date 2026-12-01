@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ExternalLink, Loader2 } from "lucide-react";
 import { Outlet, useNavigate, useParams } from "react-router";
 import { ApiError, api, avatarUrl, inviteUrl } from "../../api.ts";
+import { programRequiredPermissions } from "../../blocks/programDiff.ts";
 import { StatusIndicator, Switch } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
 import type { Bot, BotDetail, Program } from "../../types.ts";
@@ -118,7 +119,7 @@ export function BotLayout() {
           </div>
         </div>
         <a
-          href={inviteUrl(bot.application_id)}
+          href={inviteUrl(bot.application_id, programRequiredPermissions(detail.program).bitmask)}
           target="_blank"
           rel="noreferrer"
           className={buttonClass("outline")}

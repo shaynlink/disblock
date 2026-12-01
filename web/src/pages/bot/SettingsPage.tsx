@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { api, inviteUrl } from "../../api.ts";
-import { programRequiredIntents } from "../../blocks/programDiff.ts";
+import { programRequiredIntents, programRequiredPermissions } from "../../blocks/programDiff.ts";
 import { Badge, Button, Card, CardContent, CardHeader, Switch } from "../../components/ui.tsx";
 import { buttonClass } from "../../lib/styles.ts";
 import type { BotIntents } from "../../types.ts";
@@ -48,6 +48,7 @@ export function SettingsPage() {
   const [loadingIntents, setLoadingIntents] = useState(true);
 
   const requiredIntents = programRequiredIntents(detail.program);
+  const requiredPermissions = programRequiredPermissions(detail.program);
 
   const refreshIntents = useCallback(async () => {
     setLoadingIntents(true);
@@ -148,10 +149,10 @@ export function SettingsPage() {
       <Card>
         <CardHeader
           title="Servers"
-          description="Invite the bot with the permissions its blocks need: send messages, react and manage roles."
+          description="Invite the bot with permissions automatically matched to the blocks in your program."
           action={
             <a
-              href={inviteUrl(bot.application_id)}
+              href={inviteUrl(bot.application_id, requiredPermissions.bitmask)}
               target="_blank"
               rel="noreferrer"
               className={buttonClass("outline")}
@@ -161,6 +162,15 @@ export function SettingsPage() {
             </a>
           }
         />
+        <CardContent className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">Included permissions:</span>
+          <Badge className="bg-secondary text-secondary-foreground">Core messages & roles</Badge>
+          {requiredPermissions.extraLabels.map((label) => (
+            <Badge key={label} className="bg-primary/10 text-foreground">
+              {label}
+            </Badge>
+          ))}
+        </CardContent>
       </Card>
 
       <Card>
