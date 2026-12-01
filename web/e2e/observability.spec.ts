@@ -1,0 +1,29 @@
+import { expect, test } from "@playwright/test";
+import { DEMO_BOT_ID, watchPageErrors } from "./helpers.ts";
+
+test.describe("Overview & Activity Observability E2E (mock mode)", () => {
+  test("navigates from Overview trigger summary to Activity filters, error drawer, and Replay in Simulate", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}?mock=1`);
+    await expect(page.getByText("1 trigger · 0 subflows")).toBeVisible();
+    await expect(page.getByText("Commands & menus")).toBeVisible();
+    await expect(page.getByText("2 errors in last 6")).toBeVisible();
+    await expect(page.getByRole("link", { name: "/hello" })).toBeVisible();
+
+    await page.getByRole("link", { name: "View all" }).click();
+    await expect(page.getByText("Success rate")).toBeVisible();
+    await expect(page.getByText("Avg latency")).toBeVisible();
+
+    await page.getByRole("button", { name: /^Failed/ }).click();
+    await page.getByRole("button", { name: "Show run details" }).first().click();
+    await page.getByRole("button", { name: "Replay" }).first().click();
+
+    await expect(page).toHaveURL(/\/bots\/[^/]+\/blocks/);
+    await expect(page.getByRole("tab", { name: "Simulate", selected: true })).toBeVisible();
+
+    errors.assertClean();
+  });
+});

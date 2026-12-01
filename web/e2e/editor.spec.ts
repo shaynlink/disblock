@@ -1,0 +1,111 @@
+import { expect, test } from "@playwright/test";
+import { DEMO_BOT_ID, applyTemplateByTitle, watchPageErrors } from "./helpers.ts";
+
+test.describe("Block Editor & Settings E2E (mock mode)", () => {
+  test("boots editor cleanly, opens Logic/Values/Flow flyouts, toggles dark canvas & Block Search", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+
+    for (const category of ["Logic", "Values", "Flow"]) {
+      await page.getByRole("treeitem", { name: category }).click();
+      await expect(page.locator(".blocklyToolboxFlyout")).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const searchDialog = page.getByRole("dialog");
+    await expect(searchDialog).toBeVisible();
+    await searchDialog.getByRole("button", { name: /^Snippets/ }).click();
+    await searchDialog.getByRole("combobox").fill("cooldown");
+    await expect(searchDialog.getByText(/Member cooldown guard/i)).toBeVisible();
+    await searchDialog.getByRole("button", { name: "Close" }).click();
+    await expect(searchDialog).toBeHidden();
+
+    await page.getByRole("button", { name: "Switch canvas to dark theme" }).click();
+    await expect(page.locator(".disblock-dark-canvas")).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("applies Daily Loot template and simulates persistent cooldown + bag list operations", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&templates=1`);
+    await applyTemplateByTitle(page, "Daily Loot, Cooldown & Bag Lists");
+    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Simulate" }).click();
+    await page.getByRole("button", { name: "Run simulation" }).click();
+    await expect(page.getByText("Found Ruby! Bag (1 item(s)): Ruby")).toBeVisible();
+
+    await page.getByRole("button", { name: "Run simulation" }).click();
+    await expect(page.getByText(/Already claimed! Come back/).first()).toBeVisible();
+    await expect(page.getByText("Only you")).toBeVisible();
+
+    await page.locator("#sim-handler-select").selectOption("1");
+    await page.getByPlaceholder("Sample item").fill("Ruby");
+    await page.getByRole("button", { name: "Run simulation" }).click();
+    await expect(page.getByText("Used Ruby (0 item(s) left).")).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("saves template in mock mode, compares History diff, checks dynamic permissions & Remove Dialog", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&templates=1`);
+    await applyTemplateByTitle(page, "Moderation Safety");
+    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved and live")).toBeVisible();
+
+    await page.getByRole("button", { name: "History" }).click();
+    const historyDialog = page.getByRole("dialog", { name: "Version history" });
+    await expect(historyDialog).toBeVisible();
+    await expect(historyDialog.getByText("Compared to current editor")).toBeVisible();
+    await historyDialog.getByRole("button", { name: /Version 2/ }).click();
+    await expect(historyDialog.getByText(/Welcome to Discord\./)).toBeVisible();
+    await historyDialog.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByText("Included permissions:")).toBeVisible();
+    await expect(page.getByText("Kick Members")).toBeVisible();
+    await expect(page.getByText("Manage Messages")).toBeVisible();
+    await expect(page.getByText("Moderate Members")).toBeVisible();
+
+    const inviteHref = await page
+      .getByRole("link", { name: "Add to a server" })
+      .first()
+      .getAttribute("href");
+    expect(inviteHref).toContain("permissions=1099780156482");
+
+    await expect(page.getByText("Enabled on Discord").first()).toBeVisible();
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await expect(page.getByText("Enabled on Discord")).toHaveCount(2);
+
+    await page.getByRole("button", { name: "Remove" }).click();
+    const removeDialog = page.getByRole("dialog", { name: /Remove Disblock Demo Bot\?/ });
+    await expect(removeDialog).toBeVisible();
+    await removeDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(removeDialog).toBeHidden();
+
+    await page.getByRole("button", { name: "Remove" }).click();
+    await page
+      .getByRole("dialog", { name: /Remove Disblock Demo Bot\?/ })
+      .getByRole("button", { name: "Remove bot" })
+      .click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "Your bots" })).toBeVisible();
+
+    errors.assertClean();
+  });
+});

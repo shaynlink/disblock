@@ -246,6 +246,9 @@ function disblockSeoPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
   fmt: {
     ignorePatterns: ["worker/worker-configuration.d.ts"],
   },
