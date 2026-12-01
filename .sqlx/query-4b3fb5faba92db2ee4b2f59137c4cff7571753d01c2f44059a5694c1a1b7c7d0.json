@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail, created_at\n         FROM bots WHERE owner_id = $1 ORDER BY created_at",
+  "query": "INSERT INTO bots (id, owner_id, application_id, name, avatar, token_nonce, token_ciphertext)\n         VALUES ($1, $2, $3, $4, $5, $6, $7)\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at",
   "describe": {
     "columns": [
       {
@@ -82,6 +82,39 @@
       },
       {
         "ordinal": 7,
+        "name": "presence_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "presence_activity_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_activity_type"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "presence_activity_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_activity_text"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -94,7 +127,13 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bytea",
+        "Bytea"
       ]
     },
     "nullable": [
@@ -105,8 +144,11 @@
       false,
       false,
       true,
+      false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "584996126ce3b6a97f8d41d84f1b10e7473206b32d4f813c92cd12a9977553c5"
+  "hash": "4b3fb5faba92db2ee4b2f59137c4cff7571753d01c2f44059a5694c1a1b7c7d0"
 }

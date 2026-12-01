@@ -23,6 +23,7 @@ const MOCK_BOT: Bot = {
   enabled: true,
   status: "online",
   status_detail: null,
+  presence: { status: "online", activity_type: "watching", activity_text: "for /hello" },
   created_at: "2026-11-30T00:00:00Z",
 };
 

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ExecutionEntry, Program } from "../types.ts";
 import {
   computeExecutionStats,
+  computeUsageStatsFromEntries,
   filterExecutions,
   findHandlerIndexByTriggerLabel,
+  formatPresenceActivity,
 } from "./activity.ts";
 
 const SAMPLE_ENTRIES: ExecutionEntry[] = [
@@ -102,5 +104,62 @@ describe("activity analytics and replay helpers", () => {
     expect(findHandlerIndexByTriggerLabel(program, "audit log entry created")).toBe(2);
     expect(findHandlerIndexByTriggerLabel(program, "button close_ticket")).toBe(3);
     expect(findHandlerIndexByTriggerLabel(program, "/unknown")).toBeNull();
+  });
+
+  it("formats Discord presence activity labels cleanly", () => {
+    expect(
+      formatPresenceActivity({ status: "online", activity_type: "none", activity_text: "ignored" }),
+    ).toBeNull();
+    expect(
+      formatPresenceActivity({ status: "idle", activity_type: "watching", activity_text: "/help" }),
+    ).toBe("Watching /help");
+    expect(
+      formatPresenceActivity({
+        status: "dnd",
+        activity_type: "custom",
+        activity_text: "Maintenance",
+      }),
+    ).toBe("Maintenance");
+  });
+
+  it("aggregates daily usage series and trigger breakdown inside UTC windows", () => {
+    const now = new Date("2026-12-01T12:00:00Z");
+    const stats = computeUsageStatsFromEntries(
+      [
+        ...SAMPLE_ENTRIES,
+        {
+          id: 1,
+          trigger: "/ancient",
+          success: false,
+          error: "Old",
+          duration_ms: 999,
+          created_at: "2026-10-01T10:00:00Z",
+        },
+      ],
+      7,
+      now,
+    );
+
+    expect(stats.days).toBe(7);
+    expect(stats.total_runs).toBe(4);
+    expect(stats.success_runs).toBe(3);
+    expect(stats.failed_runs).toBe(1);
+    expect(stats.error_rate).toBe(25);
+    expect(stats.avg_duration_ms).toBe(50);
+    expect(stats.daily).toHaveLength(7);
+    expect(stats.daily.find((d) => d.day === "2026-11-30")).toEqual({
+      day: "2026-11-30",
+      total_runs: 4,
+      success_runs: 3,
+      failed_runs: 1,
+      avg_duration_ms: 50,
+    });
+    expect(stats.by_trigger[0]).toEqual({
+      trigger: "/ticket",
+      total_runs: 2,
+      failed_runs: 0,
+      error_rate: 0,
+      avg_duration_ms: 35,
+    });
   });
 });

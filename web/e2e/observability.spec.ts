@@ -14,6 +14,15 @@ test.describe("Overview & Activity Observability E2E (mock mode)", () => {
     await expect(page.getByRole("link", { name: "/hello" })).toBeVisible();
 
     await page.getByRole("link", { name: "View all" }).click();
+    await expect(page.getByText("Usage analytics")).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Daily executions chart over the last 14 days" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "7d" }).click();
+    await expect(
+      page.getByRole("img", { name: "Daily executions chart over the last 7 days" }),
+    ).toBeVisible();
+
     await expect(page.getByText("Success rate")).toBeVisible();
     await expect(page.getByText("Avg latency")).toBeVisible();
 

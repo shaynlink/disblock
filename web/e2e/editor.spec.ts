@@ -92,6 +92,21 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(page.getByText("Enabled on Discord")).toHaveCount(2);
 
+    await page.getByLabel("Bot presence status").selectOption("dnd");
+    await page.getByLabel("Bot activity type").selectOption("custom");
+    await page.getByLabel("Bot activity text").fill("Helping community members");
+    await page.getByRole("button", { name: "Save presence" }).click();
+    await expect(page.getByText("Presence saved")).toBeVisible();
+    await expect(page.getByText("Helping community members").first()).toBeVisible();
+
+    await page.getByLabel("New bot token").fill("different-app-token");
+    await page.getByRole("button", { name: "Replace token" }).click();
+    await expect(page.getByText(/different Discord application/)).toBeVisible();
+
+    await page.getByLabel("New bot token").fill("Bot mock.valid.token");
+    await page.getByRole("button", { name: "Replace token" }).click();
+    await expect(page.getByText("Token replaced and verified with Discord.")).toBeVisible();
+
     await page.getByRole("button", { name: "Remove" }).click();
     const removeDialog = page.getByRole("dialog", { name: /Remove Disblock Demo Bot\?/ });
     await expect(removeDialog).toBeVisible();

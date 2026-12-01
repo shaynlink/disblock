@@ -3,7 +3,9 @@ import type {
   Bot,
   BotDetail,
   BotIntents,
+  BotPresence,
   BotResources,
+  BotUsageStats,
   BotVersionDetail,
   BotVersionSummary,
   ErrorLocation,
@@ -122,6 +124,9 @@ export const api = {
   bot: (id: string) => request<BotDetail>("GET", `/bots/${id}`),
   addBot: (token: string) => request<Bot>("POST", "/bots", { token }),
   setEnabled: (id: string, enabled: boolean) => request<void>("PATCH", `/bots/${id}`, { enabled }),
+  updatePresence: (id: string, presence: BotPresence) =>
+    request<Bot>("PUT", `/bots/${id}/presence`, presence),
+  replaceToken: (id: string, token: string) => request<Bot>("PUT", `/bots/${id}/token`, { token }),
   deleteBot: (id: string) => request<void>("DELETE", `/bots/${id}`),
   botIntents: (id: string) => request<BotIntents>("GET", `/bots/${id}/intents`),
   botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
@@ -133,6 +138,8 @@ export const api = {
   restoreBotVersion: (id: string, versionId: number) =>
     request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
+  botStats: (id: string, days = 14) =>
+    request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, interval: BillingInterval) =>
     request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, interval }),

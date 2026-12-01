@@ -1,27 +1,37 @@
-use axum::extract::{Path, State};
+use std::collections::HashMap;
+
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Json, Router, routing};
 use disblock_program::{ErrorLocation, GatewayNeeds, Program, Trigger};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json as DbJson;
-use time::OffsetDateTime;
+use time::{
+    Duration, OffsetDateTime, format_description::BorrowedFormatItem, macros::format_description,
+};
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
-use crate::runtime::{BotIntents, BotResources, RuntimeError, bot_client, is_unauthorized};
+use crate::runtime::{
+    BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
+};
 
 /// Hosting is free during the beta, so accounts are capped.
 const MAX_BOTS_PER_USER: i64 = 5;
 const MAX_EXECUTIONS: i64 = 100;
 const MAX_VERSIONS_PER_BOT: i64 = 50;
 
+const DAY_FORMAT: &[BorrowedFormatItem<'_>] = format_description!("[year]-[month]-[day]");
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/bots", routing::get(list).post(create))
         .route("/bots/{id}", routing::get(get).patch(update).delete(remove))
+        .route("/bots/{id}/presence", routing::put(update_presence))
+        .route("/bots/{id}/token", routing::put(replace_token))
         .route("/bots/{id}/intents", routing::get(intents))
         .route("/bots/{id}/resources", routing::get(resources))
         .route("/bots/{id}/program", routing::put(save_program))
@@ -35,6 +45,7 @@ pub fn routes() -> Router<AppState> {
             routing::post(restore_version),
         )
         .route("/bots/{id}/executions", routing::get(executions))
+        .route("/bots/{id}/stats", routing::get(usage_stats))
 }
 
 #[derive(Serialize)]
@@ -46,8 +57,43 @@ struct BotSummary {
     enabled: bool,
     status: String,
     status_detail: Option<String>,
+    presence: BotPresence,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+}
+
+struct BotSummaryRow {
+    id: Uuid,
+    application_id: String,
+    name: String,
+    avatar: Option<String>,
+    enabled: bool,
+    status: String,
+    status_detail: Option<String>,
+    presence_status: String,
+    presence_activity_type: String,
+    presence_activity_text: String,
+    created_at: OffsetDateTime,
+}
+
+impl From<BotSummaryRow> for BotSummary {
+    fn from(row: BotSummaryRow) -> Self {
+        Self {
+            id: row.id,
+            application_id: row.application_id,
+            name: row.name,
+            avatar: row.avatar,
+            enabled: row.enabled,
+            status: row.status,
+            status_detail: row.status_detail,
+            presence: BotPresence {
+                status: row.presence_status,
+                activity_type: row.presence_activity_type,
+                activity_text: row.presence_activity_text,
+            },
+            created_at: row.created_at,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -63,14 +109,15 @@ async fn list(
     user: CurrentUser,
 ) -> Result<Json<Vec<BotSummary>>, ApiError> {
     let bots = sqlx::query_as!(
-        BotSummary,
-        "SELECT id, application_id, name, avatar, enabled, status, status_detail, created_at
+        BotSummaryRow,
+        "SELECT id, application_id, name, avatar, enabled, status, status_detail,
+                presence_status, presence_activity_type, presence_activity_text, created_at
          FROM bots WHERE owner_id = $1 ORDER BY created_at",
         user.id,
     )
     .fetch_all(&state.db)
     .await?;
-    Ok(Json(bots))
+    Ok(Json(bots.into_iter().map(BotSummary::from).collect()))
 }
 
 async fn get(
@@ -79,7 +126,8 @@ async fn get(
     Path(id): Path<Uuid>,
 ) -> Result<Json<BotDetail>, ApiError> {
     let row = sqlx::query!(
-        r#"SELECT id, application_id, name, avatar, enabled, status, status_detail, created_at,
+        r#"SELECT id, application_id, name, avatar, enabled, status, status_detail,
+                  presence_status, presence_activity_type, presence_activity_text, created_at,
                   workspace, program AS "program: DbJson<Program>"
            FROM bots WHERE id = $1 AND owner_id = $2"#,
         id,
@@ -98,6 +146,11 @@ async fn get(
             enabled: row.enabled,
             status: row.status,
             status_detail: row.status_detail,
+            presence: BotPresence {
+                status: row.presence_status,
+                activity_type: row.presence_activity_type,
+                activity_text: row.presence_activity_text,
+            },
             created_at: row.created_at,
         },
         workspace: row.workspace,
@@ -106,28 +159,19 @@ async fn get(
 }
 
 #[derive(Deserialize)]
-struct CreateBot {
+struct TokenBody {
     token: String,
 }
 
-async fn create(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Json(body): Json<CreateBot>,
-) -> Result<(StatusCode, Json<BotSummary>), ApiError> {
-    let owned: i64 = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM bots WHERE owner_id = $1"#,
-        user.id
-    )
-    .fetch_one(&state.db)
-    .await?;
-    if owned >= MAX_BOTS_PER_USER {
-        return Err(ApiError::BadRequest(format!(
-            "you can host up to {MAX_BOTS_PER_USER} bots during the beta"
-        )));
-    }
+struct VerifiedBotToken {
+    token: String,
+    application_id: String,
+    name: String,
+    avatar: Option<String>,
+}
 
-    let token = body.token.trim();
+fn sanitize_token(raw: &str) -> Result<String, ApiError> {
+    let token = raw.trim();
     let token = token
         .strip_prefix("Bot ")
         .unwrap_or(token)
@@ -138,7 +182,11 @@ async fn create(
             "paste the bot token from the Discord developer portal".to_owned(),
         ));
     }
+    Ok(token)
+}
 
+async fn verify_bot_token(raw: &str) -> Result<VerifiedBotToken, ApiError> {
+    let token = sanitize_token(raw)?;
     let http = bot_client(&token);
     let (bot_user, application) =
         tokio::join!(http.current_user(), http.current_user_application());
@@ -163,18 +211,45 @@ async fn create(
         .await
         .map_err(|error| ApiError::Discord(error.to_string()))?;
 
+    Ok(VerifiedBotToken {
+        token,
+        application_id: application.id.to_string(),
+        name: bot_user.global_name.unwrap_or(bot_user.name),
+        avatar: bot_user.avatar.map(|hash| hash.to_string()),
+    })
+}
+
+async fn create(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(body): Json<TokenBody>,
+) -> Result<(StatusCode, Json<BotSummary>), ApiError> {
+    let owned: i64 = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM bots WHERE owner_id = $1"#,
+        user.id
+    )
+    .fetch_one(&state.db)
+    .await?;
+    if owned >= MAX_BOTS_PER_USER {
+        return Err(ApiError::BadRequest(format!(
+            "you can host up to {MAX_BOTS_PER_USER} bots during the beta"
+        )));
+    }
+
+    let verified = verify_bot_token(&body.token).await?;
     let id = Uuid::new_v4();
-    let sealed = state.cipher.seal(id, &token)?;
+    let sealed = state.cipher.seal(id, &verified.token)?;
     let inserted = sqlx::query_as!(
-        BotSummary,
+        BotSummaryRow,
         "INSERT INTO bots (id, owner_id, application_id, name, avatar, token_nonce, token_ciphertext)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING id, application_id, name, avatar, enabled, status, status_detail, created_at",
+         RETURNING id, application_id, name, avatar, enabled, status, status_detail,
+                   presence_status, presence_activity_type, presence_activity_text, created_at",
         id,
         user.id,
-        application.id.to_string(),
-        bot_user.global_name.unwrap_or(bot_user.name),
-        bot_user.avatar.map(|hash| hash.to_string()),
+        verified.application_id,
+        verified.name,
+        verified.avatar,
         sealed.nonce,
         sealed.ciphertext,
     )
@@ -189,7 +264,86 @@ async fn create(
 
     // Disblock owns the bot's slash commands from now on.
     state.runtime.start(id, true).await.map_err(runtime_error)?;
-    Ok((StatusCode::CREATED, Json(inserted)))
+    Ok((StatusCode::CREATED, Json(BotSummary::from(inserted))))
+}
+
+async fn replace_token(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(body): Json<TokenBody>,
+) -> Result<Json<BotSummary>, ApiError> {
+    let existing = sqlx::query!(
+        "SELECT application_id, enabled FROM bots WHERE id = $1 AND owner_id = $2",
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+
+    let verified = verify_bot_token(&body.token).await?;
+    if verified.application_id != existing.application_id {
+        return Err(ApiError::BadRequest(
+            "This token belongs to a different Discord application. Paste a reset token for this bot, or add the other bot from the dashboard."
+                .to_owned(),
+        ));
+    }
+
+    let sealed = state.cipher.seal(id, &verified.token)?;
+    let updated = sqlx::query_as!(
+        BotSummaryRow,
+        "UPDATE bots
+         SET name = $3, avatar = $4, token_nonce = $5, token_ciphertext = $6, updated_at = now()
+         WHERE id = $1 AND owner_id = $2
+         RETURNING id, application_id, name, avatar, enabled, status, status_detail,
+                   presence_status, presence_activity_type, presence_activity_text, created_at",
+        id,
+        user.id,
+        verified.name,
+        verified.avatar,
+        sealed.nonce,
+        sealed.ciphertext,
+    )
+    .fetch_one(&state.db)
+    .await?;
+
+    if existing.enabled {
+        state.runtime.start(id, true).await.map_err(runtime_error)?;
+    }
+
+    Ok(Json(BotSummary::from(updated)))
+}
+
+async fn update_presence(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(body): Json<BotPresence>,
+) -> Result<Json<BotSummary>, ApiError> {
+    let presence = body.validated().map_err(ApiError::BadRequest)?;
+    let updated = sqlx::query_as!(
+        BotSummaryRow,
+        "UPDATE bots
+         SET presence_status = $3,
+             presence_activity_type = $4,
+             presence_activity_text = $5,
+             updated_at = now()
+         WHERE id = $1 AND owner_id = $2
+         RETURNING id, application_id, name, avatar, enabled, status, status_detail,
+                   presence_status, presence_activity_type, presence_activity_text, created_at",
+        id,
+        user.id,
+        presence.status,
+        presence.activity_type,
+        presence.activity_text,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+
+    state.runtime.update_presence(id, presence).await;
+    Ok(Json(BotSummary::from(updated)))
 }
 
 #[derive(Deserialize)]
@@ -694,6 +848,178 @@ async fn executions(
     Ok(Json(entries))
 }
 
+#[derive(Deserialize)]
+struct StatsQuery {
+    days: Option<i32>,
+}
+
+#[derive(Debug, Serialize)]
+struct DailyUsagePoint {
+    day: String,
+    total_runs: i64,
+    success_runs: i64,
+    failed_runs: i64,
+    avg_duration_ms: i32,
+}
+
+#[derive(Debug, Serialize)]
+struct TriggerUsageStat {
+    trigger: String,
+    total_runs: i64,
+    failed_runs: i64,
+    error_rate: i32,
+    avg_duration_ms: i32,
+}
+
+#[derive(Debug, Serialize)]
+struct BotUsageStats {
+    days: i32,
+    total_runs: i64,
+    success_runs: i64,
+    failed_runs: i64,
+    error_rate: i32,
+    avg_duration_ms: i32,
+    daily: Vec<DailyUsagePoint>,
+    by_trigger: Vec<TriggerUsageStat>,
+}
+
+async fn usage_stats(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Query(query): Query<StatsQuery>,
+) -> Result<Json<BotUsageStats>, ApiError> {
+    let owned = sqlx::query_scalar!(
+        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?;
+    if owned.is_none() {
+        return Err(ApiError::NotFound);
+    }
+
+    let days = query.days.unwrap_or(14).clamp(7, 30);
+    let stats = compute_bot_usage_stats(&state.db, id, days).await?;
+    Ok(Json(stats))
+}
+
+async fn compute_bot_usage_stats(
+    db: &PgPool,
+    bot_id: Uuid,
+    days: i32,
+) -> Result<BotUsageStats, ApiError> {
+    let today = OffsetDateTime::now_utc().date();
+    let start_date = today - Duration::days(i64::from(days - 1));
+    let since = start_date.midnight().assume_utc();
+
+    let daily_rows = sqlx::query!(
+        r#"SELECT to_char((created_at AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS "day!",
+                  count(*)::bigint AS "total_runs!",
+                  count(*) FILTER (WHERE success)::bigint AS "success_runs!",
+                  count(*) FILTER (WHERE NOT success)::bigint AS "failed_runs!",
+                  COALESCE(round(avg(duration_ms))::int4, 0) AS "avg_duration_ms!"
+           FROM executions
+           WHERE bot_id = $1 AND created_at >= $2
+           GROUP BY 1
+           ORDER BY 1 ASC"#,
+        bot_id,
+        since,
+    )
+    .fetch_all(db)
+    .await?;
+
+    let mut by_day: HashMap<String, (i64, i64, i64, i32)> =
+        HashMap::with_capacity(daily_rows.len());
+    let mut total_runs = 0_i64;
+    let mut success_runs = 0_i64;
+    let mut failed_runs = 0_i64;
+    let mut weighted_duration = 0_i64;
+    for row in daily_rows {
+        total_runs += row.total_runs;
+        success_runs += row.success_runs;
+        failed_runs += row.failed_runs;
+        weighted_duration += row.total_runs * i64::from(row.avg_duration_ms);
+        by_day.insert(
+            row.day,
+            (
+                row.total_runs,
+                row.success_runs,
+                row.failed_runs,
+                row.avg_duration_ms,
+            ),
+        );
+    }
+
+    let mut daily = Vec::with_capacity(days as usize);
+    for offset in 0..days {
+        let day_date = start_date + Duration::days(i64::from(offset));
+        let day_key = day_date
+            .format(DAY_FORMAT)
+            .unwrap_or_else(|_| day_date.to_string());
+        let (runs, ok, err, avg_ms) = by_day.get(&day_key).copied().unwrap_or((0, 0, 0, 0));
+        daily.push(DailyUsagePoint {
+            day: day_key,
+            total_runs: runs,
+            success_runs: ok,
+            failed_runs: err,
+            avg_duration_ms: avg_ms,
+        });
+    }
+
+    let trigger_rows = sqlx::query!(
+        r#"SELECT trigger,
+                  count(*)::bigint AS "total_runs!",
+                  count(*) FILTER (WHERE NOT success)::bigint AS "failed_runs!",
+                  COALESCE(round(avg(duration_ms))::int4, 0) AS "avg_duration_ms!"
+           FROM executions
+           WHERE bot_id = $1 AND created_at >= $2
+           GROUP BY trigger
+           ORDER BY 2 DESC, trigger ASC
+           LIMIT 12"#,
+        bot_id,
+        since,
+    )
+    .fetch_all(db)
+    .await?;
+
+    let by_trigger = trigger_rows
+        .into_iter()
+        .map(|row| TriggerUsageStat {
+            trigger: row.trigger,
+            total_runs: row.total_runs,
+            failed_runs: row.failed_runs,
+            error_rate: percent_rate(row.failed_runs, row.total_runs),
+            avg_duration_ms: row.avg_duration_ms,
+        })
+        .collect();
+
+    let avg_duration_ms = if total_runs > 0 {
+        i32::try_from((weighted_duration + total_runs / 2) / total_runs).unwrap_or(i32::MAX)
+    } else {
+        0
+    };
+
+    Ok(BotUsageStats {
+        days,
+        total_runs,
+        success_runs,
+        failed_runs,
+        error_rate: percent_rate(failed_runs, total_runs),
+        avg_duration_ms,
+        daily,
+        by_trigger,
+    })
+}
+
+fn percent_rate(part: i64, total: i64) -> i32 {
+    if total <= 0 {
+        return 0;
+    }
+    i32::try_from((part * 100 + total / 2) / total).unwrap_or(100)
+}
+
 fn runtime_error(error: RuntimeError) -> ApiError {
     match error {
         RuntimeError::NotFound => ApiError::NotFound,
@@ -842,5 +1168,66 @@ mod tests {
         .await
         .expect("versions");
         assert_eq!(versions, vec![3, 2]);
+    }
+
+    #[test]
+    fn sanitizes_bot_tokens_cleanly() {
+        assert_eq!(
+            sanitize_token("  Bot abc.def.ghi  ").unwrap(),
+            "abc.def.ghi"
+        );
+        assert_eq!(sanitize_token("xyz.123").unwrap(), "xyz.123");
+        assert!(sanitize_token("   ").is_err());
+        assert!(sanitize_token("bad token with space").is_err());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn aggregates_usage_stats_by_day_and_trigger(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'stats_tester')",
+            owner,
+            owner.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
+             VALUES ($1, $2, $3, 'stats_bot', '\\x00'::bytea, '\\x00'::bytea)",
+            bot,
+            owner,
+            bot.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("bot");
+
+        sqlx::query!(
+            "INSERT INTO executions (bot_id, trigger, success, error, duration_ms, created_at)
+             VALUES
+                ($1, '/ping', true, NULL, 20, now()),
+                ($1, '/ping', false, 'Missing permission', 40, now()),
+                ($1, '/daily', true, NULL, 60, now() - interval '2 days')",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("executions");
+
+        let stats = compute_bot_usage_stats(&db, bot, 7).await.expect("stats");
+        assert_eq!(stats.days, 7);
+        assert_eq!(stats.total_runs, 3);
+        assert_eq!(stats.success_runs, 2);
+        assert_eq!(stats.failed_runs, 1);
+        assert_eq!(stats.error_rate, 33);
+        assert_eq!(stats.avg_duration_ms, 40);
+        assert_eq!(stats.daily.len(), 7);
+        assert_eq!(stats.by_trigger.len(), 2);
+        assert_eq!(stats.by_trigger[0].trigger, "/ping");
+        assert_eq!(stats.by_trigger[0].total_runs, 2);
+        assert_eq!(stats.by_trigger[0].failed_runs, 1);
+        assert_eq!(stats.by_trigger[0].error_rate, 50);
     }
 }

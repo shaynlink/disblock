@@ -1,4 +1,12 @@
-import type { ExecutionEntry, Program, Trigger } from "../types.ts";
+import type {
+  BotPresence,
+  BotUsageStats,
+  DailyUsagePoint,
+  ExecutionEntry,
+  Program,
+  Trigger,
+  TriggerUsageStat,
+} from "../types.ts";
 import { triggerLabel } from "./preview.ts";
 
 export type ExecutionStatusFilter = "all" | "success" | "failed";
@@ -201,4 +209,113 @@ export function findHandlerIndexByTriggerLabel(
   }
 
   return null;
+}
+
+/** Human-readable label for a configured Discord presence activity. */
+export function formatPresenceActivity(presence: BotPresence): string | null {
+  const text = presence.activity_text.trim();
+  if (presence.activity_type === "none" || !text) {
+    return null;
+  }
+  switch (presence.activity_type) {
+    case "playing":
+      return `Playing ${text}`;
+    case "listening":
+      return `Listening to ${text}`;
+    case "watching":
+      return `Watching ${text}`;
+    case "competing":
+      return `Competing in ${text}`;
+    case "custom":
+      return text;
+  }
+}
+
+/** Aggregate daily series and per-trigger usage stats over a UTC window. */
+export function computeUsageStatsFromEntries(
+  entries: readonly ExecutionEntry[],
+  days = 14,
+  now = new Date(),
+): BotUsageStats {
+  const clampedDays = Math.min(30, Math.max(7, Math.round(days)));
+  const utcToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dayMs = 86_400_000;
+  const startMs = utcToday.getTime() - (clampedDays - 1) * dayMs;
+
+  const dayMap = new Map<
+    string,
+    { total: number; success: number; failed: number; durationSum: number }
+  >();
+  const triggerMap = new Map<string, { total: number; failed: number; durationSum: number }>();
+
+  let totalRuns = 0;
+  let successRuns = 0;
+  let failedRuns = 0;
+  let durationSum = 0;
+
+  for (const entry of entries) {
+    const ts = Date.parse(entry.created_at);
+    if (!Number.isFinite(ts) || ts < startMs) {
+      continue;
+    }
+    const dayKey = new Date(ts).toISOString().slice(0, 10);
+    const ms = Math.max(0, entry.duration_ms);
+
+    totalRuns += 1;
+    durationSum += ms;
+    if (entry.success) {
+      successRuns += 1;
+    } else {
+      failedRuns += 1;
+    }
+
+    const dayBucket = dayMap.get(dayKey) ?? { total: 0, success: 0, failed: 0, durationSum: 0 };
+    dayBucket.total += 1;
+    dayBucket.success += entry.success ? 1 : 0;
+    dayBucket.failed += entry.success ? 0 : 1;
+    dayBucket.durationSum += ms;
+    dayMap.set(dayKey, dayBucket);
+
+    const trigBucket = triggerMap.get(entry.trigger) ?? { total: 0, failed: 0, durationSum: 0 };
+    trigBucket.total += 1;
+    trigBucket.failed += entry.success ? 0 : 1;
+    trigBucket.durationSum += ms;
+    triggerMap.set(entry.trigger, trigBucket);
+  }
+
+  const daily: DailyUsagePoint[] = [];
+  for (let offset = 0; offset < clampedDays; offset += 1) {
+    const dayKey = new Date(startMs + offset * dayMs).toISOString().slice(0, 10);
+    const bucket = dayMap.get(dayKey);
+    daily.push({
+      day: dayKey,
+      total_runs: bucket?.total ?? 0,
+      success_runs: bucket?.success ?? 0,
+      failed_runs: bucket?.failed ?? 0,
+      avg_duration_ms:
+        bucket && bucket.total > 0 ? Math.round(bucket.durationSum / bucket.total) : 0,
+    });
+  }
+
+  const by_trigger: TriggerUsageStat[] = Array.from(triggerMap.entries())
+    .map(([trigger, bucket]) => ({
+      trigger,
+      total_runs: bucket.total,
+      failed_runs: bucket.failed,
+      error_rate: bucket.total > 0 ? Math.round((bucket.failed / bucket.total) * 100) : 0,
+      avg_duration_ms: bucket.total > 0 ? Math.round(bucket.durationSum / bucket.total) : 0,
+    }))
+    .sort((a, b) => b.total_runs - a.total_runs || a.trigger.localeCompare(b.trigger))
+    .slice(0, 12);
+
+  return {
+    days: clampedDays,
+    total_runs: totalRuns,
+    success_runs: successRuns,
+    failed_runs: failedRuns,
+    error_rate: totalRuns > 0 ? Math.round((failedRuns / totalRuns) * 100) : 0,
+    avg_duration_ms: totalRuns > 0 ? Math.round(durationSum / totalRuns) : 0,
+    daily,
+    by_trigger,
+  };
 }

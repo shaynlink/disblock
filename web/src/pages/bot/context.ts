@@ -9,6 +9,7 @@ export interface BotOutlet {
   detail: BotDetail;
   setEnabled: (enabled: boolean) => Promise<void>;
   onProgramSaved: (workspace: object, program: Program) => void;
+  onBotUpdated: (summary: Bot) => void;
 }
 
 export function useBot(): BotOutlet {

@@ -503,6 +503,22 @@ export interface User {
 
 export type BotStatus = "stopped" | "starting" | "online" | "error";
 
+export type PresenceStatus = "online" | "idle" | "dnd" | "invisible";
+
+export type PresenceActivityType =
+  | "none"
+  | "playing"
+  | "listening"
+  | "watching"
+  | "competing"
+  | "custom";
+
+export interface BotPresence {
+  status: PresenceStatus;
+  activity_type: PresenceActivityType;
+  activity_text: string;
+}
+
 export interface Bot {
   id: string;
   application_id: string;
@@ -511,6 +527,7 @@ export interface Bot {
   enabled: boolean;
   status: BotStatus;
   status_detail: string | null;
+  presence: BotPresence;
   created_at: string;
 }
 
@@ -618,4 +635,31 @@ export interface RestoredProgram {
   workspace: object;
   program: Program;
   version: BotVersionSummary;
+}
+
+export interface DailyUsagePoint {
+  day: string;
+  total_runs: number;
+  success_runs: number;
+  failed_runs: number;
+  avg_duration_ms: number;
+}
+
+export interface TriggerUsageStat {
+  trigger: string;
+  total_runs: number;
+  failed_runs: number;
+  error_rate: number;
+  avg_duration_ms: number;
+}
+
+export interface BotUsageStats {
+  days: number;
+  total_runs: number;
+  success_runs: number;
+  failed_runs: number;
+  error_rate: number;
+  avg_duration_ms: number;
+  daily: DailyUsagePoint[];
+  by_trigger: TriggerUsageStat[];
 }

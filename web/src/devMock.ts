@@ -1,8 +1,10 @@
+import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
   Bot,
   BotDetail,
   BotIntents,
+  BotPresence,
   BotResources,
   BotVersionDetail,
   BotVersionSummary,
@@ -111,6 +113,9 @@ export function createDevMockHandler(): DevMockHandler {
     avatar: null,
   };
 
+  const hoursAgo = (hours: number): string =>
+    new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
+
   let bot: BotDetail = {
     id: DEMO_BOT_ID,
     application_id: "987654321098765432",
@@ -119,7 +124,12 @@ export function createDevMockHandler(): DevMockHandler {
     enabled: false,
     status: "stopped",
     status_detail: null,
-    created_at: new Date("2026-11-29T12:00:00Z").toISOString(),
+    presence: {
+      status: "online",
+      activity_type: "watching",
+      activity_text: "for /hello",
+    },
+    created_at: hoursAgo(96),
     workspace: structuredClone(starterWorkspace),
     program: structuredClone(INITIAL_PROGRAM),
   };
@@ -185,7 +195,7 @@ export function createDevMockHandler(): DevMockHandler {
       success: true,
       error: null,
       duration_ms: 42,
-      created_at: new Date("2026-11-30T15:58:00Z").toISOString(),
+      created_at: hoursAgo(0.1),
     },
     {
       id: 5,
@@ -194,7 +204,7 @@ export function createDevMockHandler(): DevMockHandler {
       error:
         "Missing Permissions (HTTP 403): bot needs Manage Webhooks in #mod-logs to execute relay webhook 123456789012345688.",
       duration_ms: 118,
-      created_at: new Date("2026-11-30T15:46:12Z").toISOString(),
+      created_at: hoursAgo(0.4),
     },
     {
       id: 4,
@@ -202,7 +212,7 @@ export function createDevMockHandler(): DevMockHandler {
       success: true,
       error: null,
       duration_ms: 19,
-      created_at: new Date("2026-11-30T15:10:04Z").toISOString(),
+      created_at: hoursAgo(2),
     },
     {
       id: 3,
@@ -210,7 +220,7 @@ export function createDevMockHandler(): DevMockHandler {
       success: false,
       error: "Channel category 999888777666555444 was not found on this server.",
       duration_ms: 85,
-      created_at: new Date("2026-11-30T14:22:30Z").toISOString(),
+      created_at: hoursAgo(26),
     },
     {
       id: 2,
@@ -218,7 +228,7 @@ export function createDevMockHandler(): DevMockHandler {
       success: true,
       error: null,
       duration_ms: 11,
-      created_at: new Date("2026-11-30T12:40:00Z").toISOString(),
+      created_at: hoursAgo(28),
     },
     {
       id: 1,
@@ -226,7 +236,7 @@ export function createDevMockHandler(): DevMockHandler {
       success: true,
       error: null,
       duration_ms: 14,
-      created_at: new Date("2026-11-29T12:06:00Z").toISOString(),
+      created_at: hoursAgo(72),
     },
   ];
 
@@ -247,6 +257,7 @@ export function createDevMockHandler(): DevMockHandler {
     enabled: bot.enabled,
     status: bot.status,
     status_detail: bot.status_detail,
+    presence: structuredClone(bot.presence),
     created_at: bot.created_at,
   });
 
@@ -270,6 +281,48 @@ export function createDevMockHandler(): DevMockHandler {
         const enabled = Boolean(payload?.enabled);
         bot = { ...bot, enabled, status: enabled ? "online" : "stopped" };
         return undefined as T;
+      }
+      if (method === "PUT" && path === `/bots/${bot.id}/presence`) {
+        const payload = (body ?? {}) as Partial<BotPresence>;
+        const status = payload.status ?? "online";
+        const activityType = payload.activity_type ?? "none";
+        const rawText = (payload.activity_text ?? "").trim();
+        if (activityType !== "none" && !rawText) {
+          throw new Error("Enter activity text or choose None for activity type.");
+        }
+        if (rawText.length > 128) {
+          throw new Error("Activity text must be 128 characters or fewer.");
+        }
+        bot = {
+          ...bot,
+          presence: {
+            status,
+            activity_type: activityType,
+            activity_text: activityType === "none" ? "" : rawText,
+          },
+        };
+        return botSummary() as T;
+      }
+      if (method === "PUT" && path === `/bots/${bot.id}/token`) {
+        const payload = (body ?? {}) as { token?: string };
+        const token = (payload.token ?? "")
+          .trim()
+          .replace(/^Bot\s+/i, "")
+          .trim();
+        if (!token || /\s/.test(token)) {
+          throw new Error("Paste the bot token from the Discord developer portal.");
+        }
+        if (token === "different-app-token") {
+          throw new Error(
+            "This token belongs to a different Discord application. Paste a reset token for this bot, or add the other bot from the dashboard.",
+          );
+        }
+        bot = {
+          ...bot,
+          status: bot.enabled ? "online" : bot.status,
+          status_detail: null,
+        };
+        return botSummary() as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/intents`) {
         return intents as T;
@@ -344,6 +397,11 @@ export function createDevMockHandler(): DevMockHandler {
       }
       if (method === "GET" && path === `/bots/${bot.id}/executions`) {
         return executions as T;
+      }
+      if (method === "GET" && path.startsWith(`/bots/${bot.id}/stats`)) {
+        const query = path.includes("?") ? path.slice(path.indexOf("?")) : "";
+        const days = Number(new URLSearchParams(query).get("days") ?? "14") || 14;
+        return computeUsageStatsFromEntries(executions, days) as T;
       }
       if (method === "GET" && path === `/billing/bots/${bot.id}`) {
         return { plan: "pro", status: "active", cancel_at_period_end: false } as T;
