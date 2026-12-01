@@ -245,6 +245,7 @@ export interface AppCopy {
     preview: string;
     simulate: string;
     json: string;
+    block: string;
     hideRightPanel: string;
   };
 }
@@ -481,6 +482,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       preview: "Preview",
       simulate: "Simulate",
       json: "JSON",
+      block: "Block",
       hideRightPanel: "Hide right panel",
     },
   },
@@ -718,6 +720,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       preview: "Aperçu",
       simulate: "Simuler",
       json: "JSON",
+      block: "Bloc",
       hideRightPanel: "Masquer le panneau",
     },
   },

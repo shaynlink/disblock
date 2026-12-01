@@ -11,6 +11,20 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(page.locator(".blocklySvg").first()).toBeVisible();
     await expect(page.getByText("Valid", { exact: true })).toBeVisible();
 
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const insertDialog = page.getByRole("dialog");
+    await insertDialog.getByRole("combobox").fill("slash command");
+    await insertDialog.getByRole("option").first().click();
+    await page.getByRole("tab", { name: "Block" }).click();
+    await expect(page.getByRole("heading", { name: "/hello" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Test this trigger" })).toBeVisible();
+    await page.getByRole("button", { name: "Test this trigger" }).click();
+    await expect(page.getByRole("tab", { name: "Simulate" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByText("Run simulation")).toBeVisible();
+
     for (const category of ["Logic", "Values", "Flow"]) {
       await page.getByRole("treeitem", { name: category }).click();
       await expect(page.locator(".blocklyToolboxFlyout")).toBeVisible();

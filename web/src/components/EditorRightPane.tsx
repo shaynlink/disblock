@@ -1,5 +1,16 @@
 import { Suspense, lazy, useState } from "react";
-import { Braces, Check, Copy, Eye, PanelRightClose, Play } from "lucide-react";
+import {
+  Braces,
+  Check,
+  CircleDot,
+  Copy,
+  CopyPlus,
+  Eye,
+  PanelRightClose,
+  Play,
+  Power,
+} from "lucide-react";
+import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -10,13 +21,19 @@ const FlowSimulator = lazy(() =>
   import("./FlowSimulator.tsx").then((mod) => ({ default: mod.FlowSimulator })),
 );
 
-export type RightPaneTab = "preview" | "simulate" | "json";
+export type RightPaneTab = "preview" | "simulate" | "json" | "block";
 
 const TABS: Array<{ id: RightPaneTab; label: string; icon: typeof Eye }> = [
   { id: "preview", label: "Preview", icon: Eye },
   { id: "simulate", label: "Simulate", icon: Play },
   { id: "json", label: "JSON", icon: Braces },
+  { id: "block", label: "Block", icon: CircleDot },
 ];
+
+export interface SelectedBlockDetails extends WorkspaceBlockSummary {
+  description: string;
+  canRun: boolean;
+}
 
 /**
  * Multi-tabbed right panel for live Discord message previews, flow simulation, and generated JSON.
@@ -32,6 +49,10 @@ export function EditorRightPane({
   onTabChange,
   simulatorFocus,
   onFocusBlock,
+  selectedBlock,
+  onDuplicateBlock,
+  onToggleBlockEnabled,
+  onTestBlock,
   className,
 }: {
   bot: BotRecord;
@@ -44,6 +65,10 @@ export function EditorRightPane({
   onTabChange?: (tab: RightPaneTab) => void;
   simulatorFocus?: { handlerIndex: number; key: number } | null;
   onFocusBlock?: (blockId: string) => void;
+  selectedBlock?: SelectedBlockDetails | null;
+  onDuplicateBlock?: (blockId: string) => void;
+  onToggleBlockEnabled?: (blockId: string) => void;
+  onTestBlock?: (blockId: string) => void;
   className?: string;
 }) {
   const { copy } = useI18n();
@@ -53,6 +78,7 @@ export function EditorRightPane({
   const tabLabel = (id: RightPaneTab) => {
     if (id === "preview") return copy.editor.preview;
     if (id === "simulate") return copy.editor.simulate;
+    if (id === "block") return copy.editor.block;
     return copy.editor.json;
   };
 
@@ -194,6 +220,82 @@ export function EditorRightPane({
             <pre className="min-h-0 flex-1 overflow-auto p-3.5 font-mono text-[11px] leading-relaxed text-[#dbdee1]">
               {formattedJson || "{}"}
             </pre>
+          )}
+        </div>
+      )}
+
+      {currentTab === "block" && (
+        <div className="flex min-h-0 flex-1 flex-col p-4">
+          {selectedBlock ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <span
+                  className="mt-1 size-3 shrink-0 rounded-full ring-4 ring-white/5"
+                  style={{ backgroundColor: selectedBlock.colour }}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold tracking-wide text-[#b5bac1] uppercase">
+                    {selectedBlock.category}
+                  </p>
+                  <h2 className="mt-0.5 text-sm font-semibold text-white">{selectedBlock.label}</h2>
+                  <code className="mt-1 block truncate font-mono text-[11px] text-[#b5bac1]">
+                    {selectedBlock.type}
+                  </code>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-[#dbdee1]">
+                <p className="font-medium text-[#f2f3f5]">
+                  {selectedBlock.disabled ? "Disabled" : "Active"}
+                </p>
+                <p className="mt-1 text-[#b5bac1]">
+                  {selectedBlock.description ||
+                    "Use this block to define part of your bot's behavior."}
+                </p>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {onDuplicateBlock && (
+                  <button
+                    type="button"
+                    onClick={() => onDuplicateBlock(selectedBlock.blockId)}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-medium text-[#f2f3f5] transition-colors hover:bg-white/10"
+                  >
+                    <CopyPlus className="size-3.5" aria-hidden="true" />
+                    Duplicate
+                  </button>
+                )}
+                {onToggleBlockEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleBlockEnabled(selectedBlock.blockId)}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-medium text-[#f2f3f5] transition-colors hover:bg-white/10"
+                  >
+                    <Power className="size-3.5" aria-hidden="true" />
+                    {selectedBlock.disabled ? "Enable" : "Disable"}
+                  </button>
+                )}
+                {selectedBlock.canRun && onTestBlock && (
+                  <button
+                    type="button"
+                    onClick={() => onTestBlock(selectedBlock.blockId)}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#5865f2] px-2.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4752c4] sm:col-span-2"
+                  >
+                    <Play className="size-3.5" aria-hidden="true" />
+                    Test this trigger
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-48 flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-white/15 p-6 text-center">
+              <CircleDot className="size-5 text-[#b5bac1]" aria-hidden="true" />
+              <h2 className="mt-3 text-sm font-medium text-[#f2f3f5]">No block selected</h2>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#b5bac1]">
+                Select a block on the canvas to inspect it and access quick actions.
+              </p>
+            </div>
           )}
         </div>
       )}

@@ -21,6 +21,23 @@ export interface WorkspaceBlockSummary {
   disabled: boolean;
 }
 
+/** Builds display metadata shared by workspace search and the block inspector. */
+export function describeWorkspaceBlock(block: Blockly.Block): WorkspaceBlockSummary {
+  const meta = categoryByType.get(block.type) ?? {
+    category: "Blocks",
+    colour: "#64748b",
+  };
+  return {
+    blockId: block.id,
+    type: block.type,
+    category: meta.category,
+    colour: meta.colour,
+    label: summarizeWorkspaceBlock(block),
+    isTrigger: meta.category === "Triggers",
+    disabled: !block.isEnabled(),
+  };
+}
+
 const MANUALLY_DISABLED_REASON = "MANUALLY_DISABLED";
 
 interface RawDefinition {
@@ -253,26 +270,13 @@ export function listWorkspaceBlocks(
     if (block.isShadow()) {
       continue;
     }
-    const meta = categoryByType.get(block.type) ?? {
-      category: "Blocks",
-      colour: "#64748b",
-    };
-    const isTrigger = meta.category === "Triggers";
-    const label = summarizeWorkspaceBlock(block);
+    const item = describeWorkspaceBlock(block);
     const searchable =
-      `${label} ${meta.category} ${block.type} ${block.type.replace(/_/g, " ")}`.toLowerCase();
+      `${item.label} ${item.category} ${item.type} ${item.type.replace(/_/g, " ")}`.toLowerCase();
     if (!tokens.every((token) => searchable.includes(token))) {
       continue;
     }
-    items.push({
-      blockId: block.id,
-      type: block.type,
-      category: meta.category,
-      colour: meta.colour,
-      label,
-      isTrigger,
-      disabled: !block.isEnabled(),
-    });
+    items.push(item);
   }
 
   return items.sort((a, b) => Number(b.isTrigger) - Number(a.isTrigger));
@@ -381,7 +385,7 @@ function runGrouped<T>(fn: () => T): T {
 
 function focusBlockIfSvg(workspace: Blockly.Workspace, block: Blockly.Block): void {
   if (block instanceof Blockly.BlockSvg) {
-    Blockly.common.setSelected(block);
+    block.select();
   }
   if (workspace instanceof Blockly.WorkspaceSvg) {
     workspace.centerOnBlock(block.id);

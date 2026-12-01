@@ -189,6 +189,32 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(rightPaneJsonHtml).toContain("1 handler");
     expect(rightPaneJsonHtml).toContain("&quot;name&quot;: &quot;ping&quot;");
 
+    const blockInspectorHtml = renderToStaticMarkup(
+      <EditorRightPane
+        bot={MOCK_BOT}
+        program={sampleProgram}
+        error={null}
+        activeTab="block"
+        selectedBlock={{
+          blockId: "trigger-1",
+          type: "slash_command",
+          category: "Triggers",
+          colour: "#5b80a5",
+          label: "/ping",
+          isTrigger: true,
+          disabled: false,
+          description: "Runs when a member uses this slash command.",
+          canRun: true,
+        }}
+        onDuplicateBlock={() => {}}
+        onToggleBlockEnabled={() => {}}
+        onTestBlock={() => {}}
+      />,
+    );
+    expect(blockInspectorHtml).toContain("/ping");
+    expect(blockInspectorHtml).toContain("Test this trigger");
+    expect(blockInspectorHtml).toContain("Duplicate");
+
     const simHtml = renderToStaticMarkup(
       <FlowSimulator bot={MOCK_BOT} program={sampleProgram} error={null} />,
     );

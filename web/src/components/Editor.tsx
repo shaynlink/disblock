@@ -47,8 +47,10 @@ import {
 } from "../blocks/blocks.ts";
 import {
   type BlockCatalogEntry,
+  describeWorkspaceBlock,
   type WorkspaceBlockSummary,
   duplicateSelectedBlock,
+  getBlockCatalog,
   hasCustomWorkspaceBlocks,
   insertBlockState,
   insertCatalogBlock,
@@ -79,7 +81,11 @@ import { type EditorIssue, validateWorkspace } from "../blocks/validate.ts";
 import { buttonClass } from "../lib/styles.ts";
 import type { BotDetail, BotIntents, BotResources, Program, RestoredProgram } from "../types.ts";
 import type { BlockSearchMode } from "./BlockSearchDialog.tsx";
-import { EditorRightPane, type RightPaneTab } from "./EditorRightPane.tsx";
+import {
+  EditorRightPane,
+  type RightPaneTab,
+  type SelectedBlockDetails,
+} from "./EditorRightPane.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
 
@@ -225,7 +231,7 @@ function hasBlocks(workspace: object): boolean {
 }
 
 function focusWarningBlock(editor: Blockly.WorkspaceSvg, block: Blockly.BlockSvg) {
-  Blockly.common.setSelected(block);
+  block.select();
   editor.centerOnBlock(block.id);
   const icon = block.getIcon(Blockly.icons.IconType.WARNING);
   if (icon instanceof Blockly.icons.WarningIcon) {
@@ -245,6 +251,27 @@ function isEditableTarget(target: EventTarget | null): boolean {
     return true;
   }
   return Boolean(target.closest(".blocklyHtmlInput, .blocklyWidgetDiv"));
+}
+
+function getBlockDetails(
+  editor: Blockly.WorkspaceSvg,
+  block: Blockly.Block | null,
+): SelectedBlockDetails | null {
+  if (!block || block.workspace !== editor || block.isShadow()) {
+    return null;
+  }
+  const summary = describeWorkspaceBlock(block);
+  const catalogEntry = getBlockCatalog().find((entry) => entry.type === block.type);
+  return {
+    ...summary,
+    description: catalogEntry?.description ?? "",
+    canRun: summary.isTrigger && block.getParent() === null && block.isEnabled(),
+  };
+}
+
+function getSelectedBlockDetails(editor: Blockly.WorkspaceSvg): SelectedBlockDetails | null {
+  const selected = Blockly.common.getSelected();
+  return selected instanceof Blockly.Block ? getBlockDetails(editor, selected) : null;
 }
 
 export function Editor({
@@ -312,6 +339,7 @@ export function Editor({
   const draftTimer = useRef<number | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [selectedBlock, setSelectedBlock] = useState<SelectedBlockDetails | null>(null);
 
   // The workspace is loaded once per bot: later saves update `bot.workspace`
   // through `onSaved`, and must not reload the editor under the user.
@@ -437,6 +465,7 @@ export function Editor({
     syncValidationWarnings(editor);
     syncPreview(editor);
     setOutline(analyzeWorkspace(editor));
+    setSelectedBlock(getSelectedBlockDetails(editor));
 
     const unregisterContextMenu = registerWorkspaceContextActions(editor, {
       onTestTrigger: (triggerBlock) => {
@@ -451,7 +480,7 @@ export function Editor({
       },
       onJumpToTarget: (_sourceBlock, targetBlock) => {
         if (targetBlock instanceof Blockly.BlockSvg) {
-          Blockly.common.setSelected(targetBlock);
+          targetBlock.select();
         }
         editor.centerOnBlock(targetBlock.id);
       },
@@ -465,12 +494,19 @@ export function Editor({
     });
 
     editor.addChangeListener((event) => {
+      if (event.type === Blockly.Events.SELECTED) {
+        const selectedEvent = event as Blockly.Events.Selected;
+        setSelectedBlock(
+          getBlockDetails(editor, editor.getBlockById(selectedEvent.newElementId ?? "")),
+        );
+      }
       if (event.type === Blockly.Events.VIEWPORT_CHANGE) {
         setZoomPercent(Math.round(editor.scale * 100));
       }
       if (event.isUiEvent) {
         return;
       }
+      setSelectedBlock(getSelectedBlockDetails(editor));
       const serialized = Blockly.serialization.workspaces.save(editor);
       const isNowDirty = JSON.stringify(serialized) !== savedSnapshot.current;
       setDirty(isNowDirty);
@@ -592,7 +628,7 @@ export function Editor({
         if (blockId) {
           const targetBlock = editor.getBlockById(blockId);
           if (targetBlock instanceof Blockly.BlockSvg) {
-            Blockly.common.setSelected(targetBlock);
+            targetBlock.select();
           }
           editor.centerOnBlock(blockId);
         }
@@ -754,7 +790,11 @@ export function Editor({
     if (!editor) {
       return;
     }
-    insertCatalogBlock(editor, entry);
+    const inserted = insertCatalogBlock(editor, entry);
+    if (inserted instanceof Blockly.BlockSvg) {
+      inserted.select();
+    }
+    setSelectedBlock(getBlockDetails(editor, inserted));
   }, []);
 
   const handleInsertSnippet = useCallback((snippet: BlockSnippet) => {
@@ -776,7 +816,9 @@ export function Editor({
     if (!block) {
       return;
     }
-    Blockly.common.setSelected(block);
+    if (block instanceof Blockly.BlockSvg) {
+      block.select();
+    }
     editor.centerOnBlock(block.id);
   }, []);
 
@@ -794,6 +836,40 @@ export function Editor({
 
   const handleZoomToFit = useCallback(() => {
     workspace.current?.zoomToFit();
+  }, []);
+
+  const handleDuplicateBlock = useCallback((blockId: string) => {
+    const editor = workspace.current;
+    const block = editor?.getBlockById(blockId);
+    if (editor && block) {
+      const duplicate = duplicateSelectedBlock(editor, block);
+      setSelectedBlock(getBlockDetails(editor, duplicate));
+    }
+  }, []);
+
+  const handleToggleBlockEnabled = useCallback((blockId: string) => {
+    const editor = workspace.current;
+    const block = editor?.getBlockById(blockId);
+    if (editor && block) {
+      toggleSelectedBlockEnabled(editor, block);
+      setSelectedBlock(getBlockDetails(editor, block));
+    }
+  }, []);
+
+  const handleTestBlock = useCallback((blockId: string) => {
+    const editor = workspace.current;
+    const block = editor?.getBlockById(blockId);
+    if (!editor || !block) {
+      return;
+    }
+    const handlerIndex = findHandlerIndexForTriggerBlock(editor, block.id);
+    if (handlerIndex === null) {
+      return;
+    }
+    setSimulatorFocus((prev) => ({ handlerIndex, key: (prev?.key ?? 0) + 1 }));
+    setRightPaneOpen(true);
+    setRightPaneTab("simulate");
+    setMobilePane("inspector");
   }, []);
 
   useEffect(() => {
@@ -1192,7 +1268,7 @@ export function Editor({
     const created = createMissingTargetBlock(editor, kind, targetId);
     Blockly.svgResize(editor);
     if (created instanceof Blockly.BlockSvg) {
-      Blockly.common.setSelected(created);
+      created.select();
     }
     editor.centerOnBlock(created.id);
   }, []);
@@ -1244,7 +1320,7 @@ export function Editor({
         if (result) {
           Blockly.svgResize(editor);
           if (result.callBlock instanceof Blockly.BlockSvg) {
-            Blockly.common.setSelected(result.callBlock);
+            result.callBlock.select();
           }
           editor.centerOnBlock(result.callBlock.id);
         }
@@ -1685,6 +1761,10 @@ export function Editor({
           onTabChange={setRightPaneTab}
           simulatorFocus={simulatorFocus}
           onFocusBlock={handleFocusWorkspaceBlock}
+          selectedBlock={selectedBlock}
+          onDuplicateBlock={handleDuplicateBlock}
+          onToggleBlockEnabled={handleToggleBlockEnabled}
+          onTestBlock={handleTestBlock}
           onToggleCollapse={toggleRightPane}
           className={
             rightPaneOpen
