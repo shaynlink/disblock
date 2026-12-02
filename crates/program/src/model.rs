@@ -940,6 +940,38 @@ pub enum TimestampStyle {
     LongDateTime,
 }
 
+/// A duration unit used by timestamp arithmetic. Timestamps are Unix seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateUnit {
+    Seconds,
+    Minutes,
+    Hours,
+    Days,
+}
+
+/// A calendar component read from a UTC Unix timestamp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DatePart {
+    Day,
+    Month,
+    Year,
+    Hour,
+    Minute,
+    Weekday,
+}
+
+/// A stable UTC representation for a Unix timestamp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateFormat {
+    Iso,
+    Date,
+    Time,
+    DateTime,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TargetField {
@@ -1212,6 +1244,39 @@ pub enum Expr {
     /// Format a Discord dynamic timestamp tag (`<t:UNIX:style>`) relative to now.
     DiscordTimestamp {
         offset_seconds: Box<Expr>,
+        style: TimestampStyle,
+    },
+    /// The current Unix timestamp in seconds for this event/run.
+    DateNow {},
+    /// Parse an ISO-8601 timestamp (or `YYYY-MM-DD` in UTC) into Unix seconds.
+    DateParseIso {
+        value: Box<Expr>,
+    },
+    /// Add a number of seconds, minutes, hours, or days to a Unix timestamp.
+    DateAdd {
+        timestamp: Box<Expr>,
+        amount: Box<Expr>,
+        unit: DateUnit,
+    },
+    /// Return the signed whole-unit difference between two Unix timestamps.
+    DateDifference {
+        from: Box<Expr>,
+        to: Box<Expr>,
+        unit: DateUnit,
+    },
+    /// Read one UTC calendar component from a Unix timestamp. Weekday is Monday=1 through Sunday=7.
+    DatePart {
+        timestamp: Box<Expr>,
+        part: DatePart,
+    },
+    /// Format a Unix timestamp in a stable UTC representation.
+    DateFormat {
+        timestamp: Box<Expr>,
+        format: DateFormat,
+    },
+    /// Build a Discord dynamic timestamp tag from a Unix timestamp.
+    DiscordTimestampAt {
+        timestamp: Box<Expr>,
         style: TimestampStyle,
     },
     /// Inline ternary expression: returns `when_true` if `condition` holds, otherwise `when_false`.

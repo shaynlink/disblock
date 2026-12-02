@@ -5,12 +5,12 @@ use thiserror::Error;
 
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
-    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec,
-    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpMethod, MathOp,
-    ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec,
-    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    StageEventKind, Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp,
-    TimestampStyle, Trigger, VoiceModAction,
+    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
+    DateUnit, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
+    GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec, NumberBinaryOp, NumberUnaryOp,
+    OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, SwitchCase,
+    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -1064,6 +1064,13 @@ pub(crate) enum Calc {
     ObjectKeys(Box<Calc>),
     RandomChoice(String),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
+    DateNow,
+    DateParseIso(Box<Calc>),
+    DateAdd(Box<Calc>, Box<Calc>, DateUnit),
+    DateDifference(Box<Calc>, Box<Calc>, DateUnit),
+    DatePart(Box<Calc>, DatePart),
+    DateFormat(Box<Calc>, DateFormat),
+    DiscordTimestampAt(Box<Calc>, TimestampStyle),
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
     VarExists(Scope, String),
     IsEmpty(Box<Calc>),
@@ -3688,6 +3695,29 @@ impl Checker<'_> {
                 offset_seconds,
                 style,
             } => Calc::DiscordTimestamp(self.boxed(0, offset_seconds, next)?, *style),
+            Expr::DateNow {} => Calc::DateNow,
+            Expr::DateParseIso { value } => Calc::DateParseIso(self.boxed(0, value, next)?),
+            Expr::DateAdd {
+                timestamp,
+                amount,
+                unit,
+            } => Calc::DateAdd(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, amount, next)?,
+                *unit,
+            ),
+            Expr::DateDifference { from, to, unit } => {
+                Calc::DateDifference(self.boxed(0, from, next)?, self.boxed(1, to, next)?, *unit)
+            }
+            Expr::DatePart { timestamp, part } => {
+                Calc::DatePart(self.boxed(0, timestamp, next)?, *part)
+            }
+            Expr::DateFormat { timestamp, format } => {
+                Calc::DateFormat(self.boxed(0, timestamp, next)?, *format)
+            }
+            Expr::DiscordTimestampAt { timestamp, style } => {
+                Calc::DiscordTimestampAt(self.boxed(0, timestamp, next)?, *style)
+            }
             Expr::Ternary {
                 condition,
                 when_true,

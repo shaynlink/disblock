@@ -165,6 +165,10 @@ export type TimestampStyle =
   | "short_date_time"
   | "long_date_time";
 
+export type DateUnit = "seconds" | "minutes" | "hours" | "days";
+export type DatePart = "day" | "month" | "year" | "hour" | "minute" | "weekday";
+export type DateFormat = "iso" | "date" | "time" | "date_time";
+
 export type TargetField = "id" | "mention" | "name" | "content" | "author_id" | "author_mention";
 
 export interface EmbedAuthor {
@@ -589,6 +593,13 @@ export type Expr =
   | { type: "object_keys"; object: Expr }
   | { type: "random_choice"; items: string }
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
+  | { type: "date_now" }
+  | { type: "date_parse_iso"; value: Expr }
+  | { type: "date_add"; timestamp: Expr; amount: Expr; unit: DateUnit }
+  | { type: "date_difference"; from: Expr; to: Expr; unit: DateUnit }
+  | { type: "date_part"; timestamp: Expr; part: DatePart }
+  | { type: "date_format"; timestamp: Expr; format: DateFormat }
+  | { type: "discord_timestamp_at"; timestamp: Expr; style: TimestampStyle }
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }
   | { type: "var_exists"; scope: Scope; name: string }
   | { type: "is_empty"; value: Expr }

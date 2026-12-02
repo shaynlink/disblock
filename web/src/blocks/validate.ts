@@ -1713,6 +1713,78 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "date_now":
+      return;
+    case "date_parse_iso":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_add":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.amount,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_difference":
+      validateExpr(
+        v,
+        expr.from,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.to,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_part":
+    case "date_format":
+    case "discord_timestamp_at":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "ternary":
       validateExpr(
         v,

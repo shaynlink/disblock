@@ -660,6 +660,69 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       };
       return `<t:${unix}:${codes[expr.style]}>`;
     }
+    case "date_now":
+      return Math.floor(Date.now() / 1000);
+    case "date_parse_iso": {
+      const text = String(evalExpr(expr.value, input, state)).trim();
+      const millis = Date.parse(text.length === 10 ? `${text}T00:00:00Z` : text);
+      return Number.isNaN(millis) ? 0 : Math.floor(millis / 1000);
+    }
+    case "date_add": {
+      const timestamp = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
+      const amount = Math.trunc(asNumber(evalExpr(expr.amount, input, state)));
+      const seconds = { seconds: 1, minutes: 60, hours: 3600, days: 86400 }[expr.unit];
+      return timestamp + amount * seconds;
+    }
+    case "date_difference": {
+      const from = Math.trunc(asNumber(evalExpr(expr.from, input, state)));
+      const to = Math.trunc(asNumber(evalExpr(expr.to, input, state)));
+      const seconds = { seconds: 1, minutes: 60, hours: 3600, days: 86400 }[expr.unit];
+      return Math.trunc((to - from) / seconds);
+    }
+    case "date_part": {
+      const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
+      switch (expr.part) {
+        case "day":
+          return date.getUTCDate();
+        case "month":
+          return date.getUTCMonth() + 1;
+        case "year":
+          return date.getUTCFullYear();
+        case "hour":
+          return date.getUTCHours();
+        case "minute":
+          return date.getUTCMinutes();
+        case "weekday":
+          return ((date.getUTCDay() + 6) % 7) + 1;
+      }
+    }
+    case "date_format": {
+      const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const y = date.getUTCFullYear();
+      const m = pad(date.getUTCMonth() + 1);
+      const d = pad(date.getUTCDate());
+      const h = pad(date.getUTCHours());
+      const min = pad(date.getUTCMinutes());
+      const sec = pad(date.getUTCSeconds());
+      if (expr.format === "iso") return `${y}-${m}-${d}T${h}:${min}:${sec}Z`;
+      if (expr.format === "date") return `${y}-${m}-${d}`;
+      if (expr.format === "time") return `${h}:${min}:${sec}Z`;
+      return `${y}-${m}-${d} ${h}:${min}:${sec} UTC`;
+    }
+    case "discord_timestamp_at": {
+      const unix = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
+      const codes: Record<typeof expr.style, string> = {
+        relative: "R",
+        short_time: "t",
+        long_time: "T",
+        short_date: "d",
+        long_date: "D",
+        short_date_time: "f",
+        long_date_time: "F",
+      };
+      return `<t:${unix}:${codes[expr.style]}>`;
+    }
     case "ternary":
       return isTruthy(evalExpr(expr.condition, input, state))
         ? evalExpr(expr.when_true, input, state)

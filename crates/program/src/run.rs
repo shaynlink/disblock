@@ -4,6 +4,9 @@ use std::collections::{BTreeMap, HashMap};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use thiserror::Error;
+use time::{
+    Date, OffsetDateTime, Time, format_description, format_description::well_known::Rfc3339,
+};
 
 use crate::compile::{
     Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
@@ -20,9 +23,9 @@ use crate::compile::{
     MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
-    ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
-    ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, NumberBinaryOp, NumberUnaryOp,
-    PermissionTargetKind, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
+    ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
+    EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, NumberBinaryOp,
+    NumberUnaryOp, PermissionTargetKind, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
     StageEventKind, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
 };
 use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
@@ -592,6 +595,10 @@ pub enum RunError {
     InvalidNumericOperation,
     #[error("invalid JSON value")]
     InvalidJson,
+    #[error("invalid Unix timestamp")]
+    InvalidTimestamp,
+    #[error("invalid ISO-8601 date")]
+    InvalidIsoDate,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
@@ -2076,6 +2083,39 @@ impl<R: Random> Runner<'_, R> {
                 let target = base.saturating_add(offset.clamp(-31_536_000_000, 31_536_000_000));
                 Value::Text(format!("<t:{target}:{}>", timestamp_style_code(*style)))
             }
+            Calc::DateNow => {
+                Value::Number(self.context.now_unix.unwrap_or_else(current_unix_seconds))
+            }
+            Calc::DateParseIso(value) => {
+                Value::Number(parse_iso_timestamp(&self.eval(value)?.to_string())?)
+            }
+            Calc::DateAdd(timestamp, amount, unit) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let amount = number(&self.eval(amount)?)?;
+                let seconds = amount
+                    .checked_mul(date_unit_seconds(*unit))
+                    .ok_or(RunError::Overflow)?;
+                let target = timestamp.checked_add(seconds).ok_or(RunError::Overflow)?;
+                validate_timestamp(target)?;
+                Value::Number(target)
+            }
+            Calc::DateDifference(from, to, unit) => {
+                let from = timestamp_value(&self.eval(from)?)?;
+                let to = timestamp_value(&self.eval(to)?)?;
+                Value::Number(to.saturating_sub(from) / date_unit_seconds(*unit))
+            }
+            Calc::DatePart(timestamp, part) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                Value::Number(date_part(timestamp, *part)?)
+            }
+            Calc::DateFormat(timestamp, format) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                Value::Text(format_timestamp(timestamp, *format)?)
+            }
+            Calc::DiscordTimestampAt(timestamp, style) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                Value::Text(format!("<t:{timestamp}:{}>", timestamp_style_code(*style)))
+            }
             Calc::Ternary(condition, when_true, when_false) => {
                 if self.eval(condition)?.is_truthy() {
                     self.eval(when_true)?
@@ -2878,6 +2918,73 @@ const fn timestamp_style_code(style: TimestampStyle) -> char {
     }
 }
 
+const fn date_unit_seconds(unit: DateUnit) -> i64 {
+    match unit {
+        DateUnit::Seconds => 1,
+        DateUnit::Minutes => 60,
+        DateUnit::Hours => 60 * 60,
+        DateUnit::Days => 24 * 60 * 60,
+    }
+}
+
+fn validate_timestamp(timestamp: i64) -> Result<OffsetDateTime, RunError> {
+    OffsetDateTime::from_unix_timestamp(timestamp).map_err(|_| RunError::InvalidTimestamp)
+}
+
+fn timestamp_value(value: &Value) -> Result<i64, RunError> {
+    validate_timestamp(number(value)?).map(|timestamp| timestamp.unix_timestamp())
+}
+
+fn parse_iso_timestamp(value: &str) -> Result<i64, RunError> {
+    let value = value.trim();
+    if let Ok(timestamp) = OffsetDateTime::parse(value, &Rfc3339) {
+        return Ok(timestamp.unix_timestamp());
+    }
+    let format =
+        format_description::parse("[year]-[month]-[day]").map_err(|_| RunError::InvalidIsoDate)?;
+    Date::parse(value, &format)
+        .map(|date| date.with_time(Time::MIDNIGHT).assume_utc().unix_timestamp())
+        .map_err(|_| RunError::InvalidIsoDate)
+}
+
+fn date_part(timestamp: i64, part: DatePart) -> Result<i64, RunError> {
+    let date = validate_timestamp(timestamp)?;
+    Ok(match part {
+        DatePart::Day => i64::from(date.day()),
+        DatePart::Month => i64::from(u8::from(date.month())),
+        DatePart::Year => i64::from(date.year()),
+        DatePart::Hour => i64::from(date.hour()),
+        DatePart::Minute => i64::from(date.minute()),
+        DatePart::Weekday => i64::from(date.weekday().number_from_monday()),
+    })
+}
+
+fn format_timestamp(timestamp: i64, format: DateFormat) -> Result<String, RunError> {
+    let date = validate_timestamp(timestamp)?;
+    let month = u8::from(date.month());
+    Ok(match format {
+        DateFormat::Iso => date
+            .format(&Rfc3339)
+            .map_err(|_| RunError::InvalidTimestamp)?,
+        DateFormat::Date => format!("{:04}-{:02}-{:02}", date.year(), month, date.day()),
+        DateFormat::Time => format!(
+            "{:02}:{:02}:{:02}Z",
+            date.hour(),
+            date.minute(),
+            date.second()
+        ),
+        DateFormat::DateTime => format!(
+            "{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC",
+            date.year(),
+            month,
+            date.day(),
+            date.hour(),
+            date.minute(),
+            date.second()
+        ),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3399,6 +3506,35 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("decimal/yes"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn parses_and_formats_utc_timestamps() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"dates","description":"Dates"},"actions":[
+                {"type":"set_variable","scope":"local","name":"parsed","value":{"type":"date_parse_iso","value":{"type":"text","value":"2024-01-01T23:30:00Z"}}},
+                {"type":"set_variable","scope":"local","name":"tomorrow","value":{"type":"date_add","timestamp":{"type":"variable","scope":"local","name":"parsed"},"amount":{"type":"number","value":1},"unit":"days"}},
+                {"type":"set_variable","scope":"local","name":"date","value":{"type":"date_format","timestamp":{"type":"variable","scope":"local","name":"tomorrow"},"format":"date"}},
+                {"type":"set_variable","scope":"local","name":"weekday","value":{"type":"date_part","timestamp":{"type":"variable","scope":"local","name":"tomorrow"},"part":"weekday"}},
+                {"type":"set_variable","scope":"local","name":"difference","value":{"type":"date_difference","from":{"type":"variable","scope":"local","name":"parsed"},"to":{"type":"variable","scope":"local","name":"tomorrow"},"unit":"hours"}},
+                {"type":"set_variable","scope":"local","name":"discord","value":{"type":"discord_timestamp_at","timestamp":{"type":"variable","scope":"local","name":"tomorrow"},"style":"long_date_time"}},
+                {"type":"reply","content":"{var:date}/{var:weekday}/{var:difference}/{var:discord}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "dates",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("2024-01-02/2/24/<t:1704238200:F>"),
                 ephemeral: false,
             }]
         );

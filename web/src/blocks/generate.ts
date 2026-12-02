@@ -11,6 +11,9 @@ import type {
   CommandPermission,
   CompareOp,
   ComponentRow,
+  DateFormat,
+  DatePart,
+  DateUnit,
   Embed,
   EmbedAuthor,
   EmbedField,
@@ -235,6 +238,9 @@ const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
   "short_date_time",
   "long_date_time",
 ];
+const DATE_UNITS: readonly DateUnit[] = ["seconds", "minutes", "hours", "days"];
+const DATE_PARTS: readonly DatePart[] = ["day", "month", "year", "hour", "minute", "weekday"];
+const DATE_FORMATS: readonly DateFormat[] = ["iso", "date", "time", "date_time"];
 
 function text(block: Blockly.Block, field: string): string {
   return String(block.getFieldValue(field) ?? "");
@@ -978,6 +984,74 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           style: oneOf(block, "STYLE", TIMESTAMP_STYLES),
         },
         node: { blockId: block.id, children: [offset.node] },
+      };
+    }
+    case "value_date_now":
+      return leaf({ type: "date_now" });
+    case "value_date_parse_iso": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "date_parse_iso", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_date_add": {
+      const timestamp = value(block, "TIMESTAMP");
+      const amount = value(block, "AMOUNT");
+      return {
+        expr: {
+          type: "date_add",
+          timestamp: timestamp.expr,
+          amount: amount.expr,
+          unit: oneOf(block, "UNIT", DATE_UNITS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, amount.node] },
+      };
+    }
+    case "value_date_difference": {
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: {
+          type: "date_difference",
+          from: from.expr,
+          to: to.expr,
+          unit: oneOf(block, "UNIT", DATE_UNITS),
+        },
+        node: { blockId: block.id, children: [from.node, to.node] },
+      };
+    }
+    case "value_date_part": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "date_part",
+          timestamp: timestamp.expr,
+          part: oneOf(block, "PART", DATE_PARTS),
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
+      };
+    }
+    case "value_date_format": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "date_format",
+          timestamp: timestamp.expr,
+          format: oneOf(block, "FORMAT", DATE_FORMATS),
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
+      };
+    }
+    case "value_discord_timestamp_at": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "discord_timestamp_at",
+          timestamp: timestamp.expr,
+          style: oneOf(block, "STYLE", TIMESTAMP_STYLES),
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
       };
     }
     case "logic_ternary": {
