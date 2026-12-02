@@ -1518,8 +1518,7 @@ impl<R: Random> Runner<'_, R> {
                     .collect::<Result<Vec<_>, _>>()?;
                 let previous: Vec<_> = parameters
                     .iter()
-                    .cloned()
-                    .map(|parameter| (parameter.clone(), self.locals.get(&parameter).cloned()))
+                    .map(|parameter| (parameter.clone(), self.locals.get(parameter).cloned()))
                     .collect();
                 for (parameter, argument) in parameters.iter().zip(arguments) {
                     self.locals.insert(parameter.clone(), argument);
@@ -2751,9 +2750,9 @@ fn strip_mentions(value: &str) -> String {
     value
         .replace("@everyone", "everyone")
         .replace("@here", "here")
-        .replace("<@", "<@​")
-        .replace("<@&", "<@&​")
-        .replace("<#", "<#​")
+        .replace("<@", "<@\u{200B}")
+        .replace("<@&", "<@&\u{200B}")
+        .replace("<#", "<#\u{200B}")
 }
 
 fn strip_markdown(value: &str) -> String {
@@ -3157,7 +3156,7 @@ mod tests {
             ]}]}"#,
         );
 
-        let mut saved = SavedVariables::default();
+        let saved = SavedVariables::default();
         let execution = compiled
             .handle(
                 &Event {
