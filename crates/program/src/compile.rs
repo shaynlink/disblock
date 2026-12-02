@@ -975,6 +975,34 @@ pub(crate) enum Calc {
         value: Box<Calc>,
         integer: bool,
     },
+    SplitText {
+        text: Box<Calc>,
+        separator: String,
+    },
+    JoinList {
+        list: Box<Calc>,
+        separator: String,
+    },
+    ListFirst(Box<Calc>),
+    ListLast(Box<Calc>),
+    ListSlice(Box<Calc>, Box<Calc>, Box<Calc>),
+    ListReverse(Box<Calc>),
+    ListSort(Box<Calc>),
+    ListShuffle(Box<Calc>),
+    ListUnique(Box<Calc>),
+    ListFilterEmpty(Box<Calc>),
+    ListLengthNative(Box<Calc>),
+    ListContainsValue(Box<Calc>, Box<Calc>),
+    ListIndexOf(Box<Calc>, Box<Calc>),
+    ListSet(Box<Calc>, Box<Calc>, Box<Calc>),
+    ListRemoveAt(Box<Calc>, Box<Calc>),
+    JsonParse(Box<Calc>),
+    JsonStringify(Box<Calc>),
+    ObjectCreate(Box<Calc>, Box<Calc>),
+    ObjectGet(Box<Calc>, Box<Calc>),
+    ObjectSet(Box<Calc>, Box<Calc>, Box<Calc>),
+    ObjectRemove(Box<Calc>, Box<Calc>),
+    ObjectKeys(Box<Calc>),
     RandomChoice(String),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3375,6 +3403,68 @@ impl Checker<'_> {
                 value: self.boxed(0, value, next)?,
                 integer: *integer,
             },
+            Expr::SplitText { text, separator } => {
+                check_separator(separator)?;
+                Calc::SplitText {
+                    text: self.boxed(0, text, next)?,
+                    separator: separator.clone(),
+                }
+            }
+            Expr::JoinList { list, separator } => {
+                check_separator(separator)?;
+                Calc::JoinList {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                }
+            }
+            Expr::ListFirst { list } => Calc::ListFirst(self.boxed(0, list, next)?),
+            Expr::ListLast { list } => Calc::ListLast(self.boxed(0, list, next)?),
+            Expr::ListSlice {
+                list,
+                start,
+                length,
+            } => Calc::ListSlice(
+                self.boxed(0, list, next)?,
+                self.boxed(1, start, next)?,
+                self.boxed(2, length, next)?,
+            ),
+            Expr::ListReverse { list } => Calc::ListReverse(self.boxed(0, list, next)?),
+            Expr::ListSort { list } => Calc::ListSort(self.boxed(0, list, next)?),
+            Expr::ListShuffle { list } => Calc::ListShuffle(self.boxed(0, list, next)?),
+            Expr::ListUnique { list } => Calc::ListUnique(self.boxed(0, list, next)?),
+            Expr::ListFilterEmpty { list } => Calc::ListFilterEmpty(self.boxed(0, list, next)?),
+            Expr::ListLengthNative { list } => Calc::ListLengthNative(self.boxed(0, list, next)?),
+            Expr::ListContainsValue { list, item } => {
+                Calc::ListContainsValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListIndexOf { list, item } => {
+                Calc::ListIndexOf(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListSet { list, index, item } => Calc::ListSet(
+                self.boxed(0, list, next)?,
+                self.boxed(1, index, next)?,
+                self.boxed(2, item, next)?,
+            ),
+            Expr::ListRemoveAt { list, index } => {
+                Calc::ListRemoveAt(self.boxed(0, list, next)?, self.boxed(1, index, next)?)
+            }
+            Expr::JsonParse { value } => Calc::JsonParse(self.boxed(0, value, next)?),
+            Expr::JsonStringify { value } => Calc::JsonStringify(self.boxed(0, value, next)?),
+            Expr::ObjectCreate { key, value } => {
+                Calc::ObjectCreate(self.boxed(0, key, next)?, self.boxed(1, value, next)?)
+            }
+            Expr::ObjectGet { object, key } => {
+                Calc::ObjectGet(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
+            }
+            Expr::ObjectSet { object, key, value } => Calc::ObjectSet(
+                self.boxed(0, object, next)?,
+                self.boxed(1, key, next)?,
+                self.boxed(2, value, next)?,
+            ),
+            Expr::ObjectRemove { object, key } => {
+                Calc::ObjectRemove(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
+            }
+            Expr::ObjectKeys { object } => Calc::ObjectKeys(self.boxed(0, object, next)?),
             Expr::RandomChoice { items } => {
                 if items.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);

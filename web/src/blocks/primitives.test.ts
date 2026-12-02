@@ -34,6 +34,71 @@ describe("primitive utility blocks", () => {
     }
   });
 
+  it("publishes and generates native collection and JSON primitives", () => {
+    const types = new Set(getBlockCatalog().map((entry) => entry.type));
+    for (const type of [
+      "value_list_split",
+      "value_list_slice",
+      "value_list_unique",
+      "logic_list_contains_value",
+      "value_json_parse",
+      "value_object_set",
+      "value_object_keys",
+    ]) {
+      expect(types.has(type)).toBe(true);
+    }
+
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "items" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_list_unique",
+                        inputs: {
+                          LIST: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: { type: "value_text", fields: { TEXT: "[1,1,2]" } },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "items",
+        value: {
+          type: "list_unique",
+          list: { type: "json_parse", value: { type: "text", value: "[1,1,2]" } },
+        },
+      },
+    ]);
+  });
+
   it("generates an exact-decimal expression tree from composed utility blocks", () => {
     const workspace = workspaceFrom({
       blocks: {

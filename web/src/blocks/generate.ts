@@ -809,6 +809,128 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "value_list_split": {
+      const textValue = value(block, "TEXT");
+      return {
+        expr: { type: "split_text", text: textValue.expr, separator: text(block, "SEPARATOR") },
+        node: { blockId: block.id, children: [textValue.node] },
+      };
+    }
+    case "value_list_join": {
+      const list = value(block, "LIST");
+      return {
+        expr: { type: "join_list", list: list.expr, separator: text(block, "SEPARATOR") },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_list_first":
+    case "value_list_last":
+    case "value_list_reverse":
+    case "value_list_sort":
+    case "value_list_shuffle":
+    case "value_list_unique":
+    case "value_list_filter_empty":
+    case "value_list_length_native": {
+      const list = value(block, "LIST");
+      const type = block.type.replace("value_", "") as
+        | "list_first"
+        | "list_last"
+        | "list_reverse"
+        | "list_sort"
+        | "list_shuffle"
+        | "list_unique"
+        | "list_filter_empty"
+        | "list_length_native";
+      return {
+        expr: { type, list: list.expr },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_list_slice": {
+      const list = value(block, "LIST");
+      const start = value(block, "START");
+      const length = value(block, "LENGTH");
+      return {
+        expr: { type: "list_slice", list: list.expr, start: start.expr, length: length.expr },
+        node: { blockId: block.id, children: [list.node, start.node, length.node] },
+      };
+    }
+    case "logic_list_contains_value":
+    case "value_list_index_of": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      const type =
+        block.type === "logic_list_contains_value" ? "list_contains_value" : "list_index_of";
+      return {
+        expr: { type, list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_set": {
+      const list = value(block, "LIST");
+      const index = value(block, "INDEX");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_set", list: list.expr, index: index.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, index.node, item.node] },
+      };
+    }
+    case "value_list_remove_at": {
+      const list = value(block, "LIST");
+      const index = value(block, "INDEX");
+      return {
+        expr: { type: "list_remove_at", list: list.expr, index: index.expr },
+        node: { blockId: block.id, children: [list.node, index.node] },
+      };
+    }
+    case "value_json_parse": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "json_parse", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_json_stringify": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "json_stringify", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_object_create": {
+      const key = value(block, "KEY");
+      const objectValue = value(block, "VALUE");
+      return {
+        expr: { type: "object_create", key: key.expr, value: objectValue.expr },
+        node: { blockId: block.id, children: [key.node, objectValue.node] },
+      };
+    }
+    case "value_object_get":
+    case "value_object_remove": {
+      const object = value(block, "OBJECT");
+      const key = value(block, "KEY");
+      const type = block.type === "value_object_get" ? "object_get" : "object_remove";
+      return {
+        expr: { type, object: object.expr, key: key.expr },
+        node: { blockId: block.id, children: [object.node, key.node] },
+      };
+    }
+    case "value_object_set": {
+      const object = value(block, "OBJECT");
+      const key = value(block, "KEY");
+      const objectValue = value(block, "VALUE");
+      return {
+        expr: { type: "object_set", object: object.expr, key: key.expr, value: objectValue.expr },
+        node: { blockId: block.id, children: [object.node, key.node, objectValue.node] },
+      };
+    }
+    case "value_object_keys": {
+      const object = value(block, "OBJECT");
+      return {
+        expr: { type: "object_keys", object: object.expr },
+        node: { blockId: block.id, children: [object.node] },
+      };
+    }
     case "value_random_choice":
       return leaf({ type: "random_choice", items: text(block, "ITEMS") });
     case "value_discord_timestamp": {

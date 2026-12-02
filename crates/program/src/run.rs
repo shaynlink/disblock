@@ -583,6 +583,8 @@ pub enum RunError {
     Overflow,
     #[error("invalid numeric operation")]
     InvalidNumericOperation,
+    #[error("invalid JSON value")]
+    InvalidJson,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
@@ -804,6 +806,24 @@ fn split_list(raw: &str, separator: &str) -> Vec<String> {
         .map(|item| item.trim().to_owned())
         .filter(|item| !item.is_empty())
         .collect()
+}
+
+fn native_list(value: Value) -> Vec<Value> {
+    match value {
+        Value::List(items) => items,
+        _ => Vec::new(),
+    }
+}
+
+fn native_object(value: Value) -> BTreeMap<String, Value> {
+    match value {
+        Value::Object(entries) => entries,
+        _ => BTreeMap::new(),
+    }
+}
+
+fn native_index(index: i64) -> usize {
+    usize::try_from(index.max(0)).unwrap_or(usize::MAX)
 }
 
 fn join_list(items: &[String], separator: &str) -> String {
@@ -1759,6 +1779,135 @@ impl<R: Random> Runner<'_, R> {
                 }
                 Value::Decimal(parsed)
             }
+            Calc::SplitText { text, separator } => {
+                let text = self.eval(text)?.to_string();
+                Value::List(
+                    text.split(separator)
+                        .map(|item| Value::Text(item.to_owned()))
+                        .take(MAX_LIST_ITEMS)
+                        .collect(),
+                )
+            }
+            Calc::JoinList { list, separator } => {
+                let items = native_list(self.eval(list)?);
+                Value::Text(
+                    items
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(separator),
+                )
+            }
+            Calc::ListFirst(list) => native_list(self.eval(list)?)
+                .into_iter()
+                .next()
+                .unwrap_or(Value::Null(())),
+            Calc::ListLast(list) => native_list(self.eval(list)?)
+                .into_iter()
+                .last()
+                .unwrap_or(Value::Null(())),
+            Calc::ListSlice(list, start, length) => {
+                let items = native_list(self.eval(list)?);
+                let start = native_index(number(&self.eval(start)?)?);
+                let length = native_index(number(&self.eval(length)?)?);
+                Value::List(items.into_iter().skip(start).take(length).collect())
+            }
+            Calc::ListReverse(list) => {
+                let mut items = native_list(self.eval(list)?);
+                items.reverse();
+                Value::List(items)
+            }
+            Calc::ListSort(list) => {
+                let mut items = native_list(self.eval(list)?);
+                items.sort_by_key(ToString::to_string);
+                Value::List(items)
+            }
+            Calc::ListShuffle(list) => {
+                let mut items = native_list(self.eval(list)?);
+                for index in (1..items.len()).rev() {
+                    let picked = self.random.between(0, index as i64) as usize;
+                    items.swap(index, picked);
+                }
+                Value::List(items)
+            }
+            Calc::ListUnique(list) => {
+                let mut unique = Vec::new();
+                for item in native_list(self.eval(list)?) {
+                    if !unique.contains(&item) {
+                        unique.push(item);
+                    }
+                }
+                Value::List(unique)
+            }
+            Calc::ListFilterEmpty(list) => Value::List(
+                native_list(self.eval(list)?)
+                    .into_iter()
+                    .filter(|item| !item.to_string().trim().is_empty())
+                    .collect(),
+            ),
+            Calc::ListLengthNative(list) => Value::Number(
+                i64::try_from(native_list(self.eval(list)?).len()).unwrap_or(i64::MAX),
+            ),
+            Calc::ListContainsValue(list, item) => {
+                Value::Bool(native_list(self.eval(list)?).contains(&self.eval(item)?))
+            }
+            Calc::ListIndexOf(list, item) => {
+                let item = self.eval(item)?;
+                let index = native_list(self.eval(list)?)
+                    .iter()
+                    .position(|entry| entry == &item)
+                    .and_then(|index| i64::try_from(index).ok())
+                    .unwrap_or(-1);
+                Value::Number(index)
+            }
+            Calc::ListSet(list, index, item) => {
+                let mut items = native_list(self.eval(list)?);
+                if let Some(entry) = items.get_mut(native_index(number(&self.eval(index)?)?)) {
+                    *entry = self.eval(item)?;
+                }
+                Value::List(items)
+            }
+            Calc::ListRemoveAt(list, index) => {
+                let mut items = native_list(self.eval(list)?);
+                let index = native_index(number(&self.eval(index)?)?);
+                if index < items.len() {
+                    items.remove(index);
+                }
+                Value::List(items)
+            }
+            Calc::JsonParse(value) => serde_json::from_str(&self.eval(value)?.to_string())
+                .map_err(|_| RunError::InvalidJson)?,
+            Calc::JsonStringify(value) => Value::Text(
+                serde_json::to_string(&self.eval(value)?).map_err(|_| RunError::InvalidJson)?,
+            ),
+            Calc::ObjectCreate(key, value) => {
+                let mut object = BTreeMap::new();
+                object.insert(self.eval(key)?.to_string(), self.eval(value)?);
+                Value::Object(object)
+            }
+            Calc::ObjectGet(object, key) => match self.eval(object)? {
+                Value::Object(object) => object
+                    .get(&self.eval(key)?.to_string())
+                    .cloned()
+                    .unwrap_or(Value::Null(())),
+                _ => Value::Null(()),
+            },
+            Calc::ObjectSet(object, key, value) => {
+                let mut object = native_object(self.eval(object)?);
+                object.insert(self.eval(key)?.to_string(), self.eval(value)?);
+                Value::Object(object)
+            }
+            Calc::ObjectRemove(object, key) => {
+                let mut object = native_object(self.eval(object)?);
+                object.remove(&self.eval(key)?.to_string());
+                Value::Object(object)
+            }
+            Calc::ObjectKeys(object) => Value::List(
+                native_object(self.eval(object)?)
+                    .into_keys()
+                    .map(Value::Text)
+                    .collect(),
+            ),
             Calc::RandomChoice(items) => {
                 let rendered = self.render(items);
                 let choices: Vec<&str> = rendered
@@ -4242,5 +4391,48 @@ mod tests {
             execution.writes.iter().any(|write| write.name == "clean"
                 && write.value == Value::Text("\\*safe\\*".to_owned()))
         );
+    }
+
+    #[test]
+    fn evaluates_native_list_object_and_json_expressions() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"collections","description":"Collections","options":[]},
+                  "actions":[
+                    {"type":"set_variable","scope":"member","name":"items","value":{"type":"list_unique","list":{"type":"json_parse","value":{"type":"text","value":"[1,2,2,null]"}}}},
+                    {"type":"set_variable","scope":"member","name":"slice","value":{"type":"list_slice","list":{"type":"split_text","text":{"type":"text","value":"alpha,beta,gamma"},"separator":","},"start":{"type":"number","value":1},"length":{"type":"number","value":2}}},
+                    {"type":"set_variable","scope":"member","name":"mode","value":{"type":"object_get","object":{"type":"object_set","object":{"type":"object_create","key":{"type":"text","value":"mode"},"value":{"type":"text","value":"draft"}},"key":{"type":"text","value":"mode"},"value":{"type":"text","value":"strict"}},"key":{"type":"text","value":"mode"}}},
+                    {"type":"set_variable","scope":"member","name":"json","value":{"type":"json_stringify","value":{"type":"object_create","key":{"type":"text","value":"ok"},"value":{"type":"boolean","value":true}}}}
+                  ]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "collections",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "items"
+                && write.value
+                    == Value::List(vec![Value::Number(1), Value::Number(2), Value::Null(())])
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "slice"
+                && write.value
+                    == Value::List(vec![
+                        Value::Text("beta".to_owned()),
+                        Value::Text("gamma".to_owned()),
+                    ])
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "mode" && write.value == Value::Text("strict".to_owned())
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "json" && write.value == Value::Text(r#"{"ok":true}"#.to_owned())
+        }));
     }
 }

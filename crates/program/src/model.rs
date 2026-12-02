@@ -1035,6 +1035,91 @@ pub enum Expr {
         #[serde(default)]
         integer: bool,
     },
+    /// Split text into a native list. Empty separator is rejected at compile time.
+    SplitText {
+        text: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+    },
+    /// Join a native list into text. Non-list values produce empty text.
+    JoinList {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+    },
+    ListFirst {
+        list: Box<Expr>,
+    },
+    ListLast {
+        list: Box<Expr>,
+    },
+    ListSlice {
+        list: Box<Expr>,
+        start: Box<Expr>,
+        length: Box<Expr>,
+    },
+    ListReverse {
+        list: Box<Expr>,
+    },
+    ListSort {
+        list: Box<Expr>,
+    },
+    ListShuffle {
+        list: Box<Expr>,
+    },
+    ListUnique {
+        list: Box<Expr>,
+    },
+    ListFilterEmpty {
+        list: Box<Expr>,
+    },
+    ListLengthNative {
+        list: Box<Expr>,
+    },
+    ListContainsValue {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    ListIndexOf {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    ListSet {
+        list: Box<Expr>,
+        index: Box<Expr>,
+        item: Box<Expr>,
+    },
+    ListRemoveAt {
+        list: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// Parse JSON into a native null, boolean, number, text, list or object.
+    JsonParse {
+        value: Box<Expr>,
+    },
+    JsonStringify {
+        value: Box<Expr>,
+    },
+    ObjectCreate {
+        key: Box<Expr>,
+        value: Box<Expr>,
+    },
+    ObjectGet {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
+    ObjectSet {
+        object: Box<Expr>,
+        key: Box<Expr>,
+        value: Box<Expr>,
+    },
+    ObjectRemove {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
+    ObjectKeys {
+        object: Box<Expr>,
+    },
     /// Pick a random entry from a comma-separated list of choices.
     RandomChoice {
         items: String,

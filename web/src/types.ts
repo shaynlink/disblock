@@ -541,6 +541,28 @@ export type Expr =
   | { type: "text_pad"; text: Expr; length: Expr; fill: Expr; end: boolean }
   | { type: "text_repeat"; text: Expr; count: Expr }
   | { type: "parse_number"; value: Expr; integer: boolean }
+  | { type: "split_text"; text: Expr; separator: string }
+  | { type: "join_list"; list: Expr; separator: string }
+  | { type: "list_first"; list: Expr }
+  | { type: "list_last"; list: Expr }
+  | { type: "list_slice"; list: Expr; start: Expr; length: Expr }
+  | { type: "list_reverse"; list: Expr }
+  | { type: "list_sort"; list: Expr }
+  | { type: "list_shuffle"; list: Expr }
+  | { type: "list_unique"; list: Expr }
+  | { type: "list_filter_empty"; list: Expr }
+  | { type: "list_length_native"; list: Expr }
+  | { type: "list_contains_value"; list: Expr; item: Expr }
+  | { type: "list_index_of"; list: Expr; item: Expr }
+  | { type: "list_set"; list: Expr; index: Expr; item: Expr }
+  | { type: "list_remove_at"; list: Expr; index: Expr }
+  | { type: "json_parse"; value: Expr }
+  | { type: "json_stringify"; value: Expr }
+  | { type: "object_create"; key: Expr; value: Expr }
+  | { type: "object_get"; object: Expr; key: Expr }
+  | { type: "object_set"; object: Expr; key: Expr; value: Expr }
+  | { type: "object_remove"; object: Expr; key: Expr }
+  | { type: "object_keys"; object: Expr }
   | { type: "random_choice"; items: string }
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }

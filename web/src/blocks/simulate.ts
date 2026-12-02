@@ -189,6 +189,52 @@ function isTruthy(value: SimValue | undefined): boolean {
   return false;
 }
 
+function decodeNativeList(value: SimValue): unknown[] {
+  if (typeof value !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function decodeNativeObject(value: SimValue): Record<string, unknown> {
+  if (typeof value !== "string") return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function nativeIndex(value: SimValue): number {
+  return Math.max(0, Math.trunc(asNumber(value)));
+}
+
+function encodeNative(value: unknown): string {
+  return JSON.stringify(value);
+}
+
+function nativeItem(value: unknown): SimValue {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  return encodeNative(value);
+}
+
+function nativeText(value: unknown): string {
+  return nativeItem(value).toString();
+}
+
+function nativeEquals(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 function getVar(state: SimState, scope: Scope, name: string): SimValue | undefined {
   if (scope === "local") return state.locals.get(name);
   if (scope === "member") return state.memberVars.get(name);
@@ -484,6 +530,100 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const value = Number(evalExpr(expr.value, input, state));
       return expr.integer ? Math.trunc(value) : value;
     }
+    case "split_text":
+      return encodeNative(String(evalExpr(expr.text, input, state)).split(expr.separator || ","));
+    case "join_list":
+      return decodeNativeList(evalExpr(expr.list, input, state))
+        .map(nativeText)
+        .join(expr.separator || ",");
+    case "list_first":
+      return nativeItem(decodeNativeList(evalExpr(expr.list, input, state))[0]);
+    case "list_last": {
+      const list = decodeNativeList(evalExpr(expr.list, input, state));
+      return nativeItem(list.at(-1));
+    }
+    case "list_slice": {
+      const list = decodeNativeList(evalExpr(expr.list, input, state));
+      const start = nativeIndex(evalExpr(expr.start, input, state));
+      const length = nativeIndex(evalExpr(expr.length, input, state));
+      return encodeNative(list.slice(start, start + length));
+    }
+    case "list_reverse":
+      return encodeNative([...decodeNativeList(evalExpr(expr.list, input, state))].reverse());
+    case "list_sort":
+      return encodeNative(
+        [...decodeNativeList(evalExpr(expr.list, input, state))].sort((a, b) =>
+          nativeText(a).localeCompare(nativeText(b)),
+        ),
+      );
+    case "list_shuffle":
+      return encodeNative([...decodeNativeList(evalExpr(expr.list, input, state))].reverse());
+    case "list_unique":
+      return encodeNative(
+        decodeNativeList(evalExpr(expr.list, input, state)).filter(
+          (value, index, list) =>
+            list.findIndex((candidate) => nativeEquals(candidate, value)) === index,
+        ),
+      );
+    case "list_filter_empty":
+      return encodeNative(
+        decodeNativeList(evalExpr(expr.list, input, state)).filter(
+          (value) => value !== null && nativeText(value).trim().length > 0,
+        ),
+      );
+    case "list_length_native":
+      return decodeNativeList(evalExpr(expr.list, input, state)).length;
+    case "list_contains_value":
+      return decodeNativeList(evalExpr(expr.list, input, state)).some((value) =>
+        nativeEquals(value, evalExpr(expr.item, input, state)),
+      );
+    case "list_index_of":
+      return decodeNativeList(evalExpr(expr.list, input, state)).findIndex((value) =>
+        nativeEquals(value, evalExpr(expr.item, input, state)),
+      );
+    case "list_set": {
+      const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
+      const index = nativeIndex(evalExpr(expr.index, input, state));
+      if (index < list.length) list[index] = evalExpr(expr.item, input, state);
+      return encodeNative(list);
+    }
+    case "list_remove_at": {
+      const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
+      const index = nativeIndex(evalExpr(expr.index, input, state));
+      if (index < list.length) list.splice(index, 1);
+      return encodeNative(list);
+    }
+    case "json_parse": {
+      try {
+        return encodeNative(JSON.parse(String(evalExpr(expr.value, input, state))));
+      } catch {
+        return "";
+      }
+    }
+    case "json_stringify":
+      return String(evalExpr(expr.value, input, state));
+    case "object_create":
+      return encodeNative({
+        [String(evalExpr(expr.key, input, state))]: evalExpr(expr.value, input, state),
+      });
+    case "object_get":
+      return nativeItem(
+        decodeNativeObject(evalExpr(expr.object, input, state))[
+          String(evalExpr(expr.key, input, state))
+        ],
+      );
+    case "object_set":
+      return encodeNative({
+        ...decodeNativeObject(evalExpr(expr.object, input, state)),
+        [String(evalExpr(expr.key, input, state))]: evalExpr(expr.value, input, state),
+      });
+    case "object_remove": {
+      const object = { ...decodeNativeObject(evalExpr(expr.object, input, state)) };
+      delete object[String(evalExpr(expr.key, input, state))];
+      return encodeNative(object);
+    }
+    case "object_keys":
+      return encodeNative(Object.keys(decodeNativeObject(evalExpr(expr.object, input, state))));
     case "random_choice": {
       const choices = renderSimText(expr.items, input, state)
         .split(",")
