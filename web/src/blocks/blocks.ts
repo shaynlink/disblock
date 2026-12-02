@@ -2894,6 +2894,18 @@ const definitions = [
       "Calls an external HTTPS API (max 3 per run, 5s timeout). Read responses afterwards with {http.status}, {http.ok}, {http.body}, and {http.json.PATH}.",
   },
   {
+    type: "flow_assert",
+    message0: "assert %1 otherwise fail %2",
+    args0: [
+      { type: "input_value", name: "CONDITION", check: "Boolean" },
+      { type: "input_value", name: "MESSAGE" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip: "Stops the current run with this message when the condition is false.",
+  },
+  {
     type: "flow_stop",
     message0: "stop",
     previousStatement: "action",
@@ -3439,6 +3451,14 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_wait" },
+        {
+          kind: "block",
+          type: "flow_assert",
+          inputs: {
+            CONDITION: { block: { type: "logic_boolean", fields: { VALUE: "true" } } },
+            MESSAGE: { block: { type: "value_text", fields: { TEXT: "Assertion failed" } } },
+          },
+        },
         { kind: "block", type: "flow_return" },
         { kind: "block", type: "flow_stop" },
         { kind: "block", type: "subflow_def" },

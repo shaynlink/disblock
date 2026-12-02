@@ -775,6 +775,10 @@ pub(crate) enum Step {
         then_steps: Vec<Step>,
         else_steps: Vec<Step>,
     },
+    Assert {
+        condition: Calc,
+        message: Calc,
+    },
     Switch {
         value: Calc,
         cases: Vec<(Calc, Vec<Step>)>,
@@ -2870,6 +2874,10 @@ impl Checker<'_> {
                 then_branch,
                 else_branch,
             } => self.if_statement(condition, then_branch, else_branch, nesting)?,
+            Statement::Assert { condition, message } => Step::Assert {
+                condition: self.check_expr(condition)?,
+                message: self.check_expr(message)?,
+            },
             Statement::Switch {
                 value,
                 cases,

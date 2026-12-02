@@ -622,6 +622,11 @@ pub enum Statement {
         #[serde(default, rename = "else")]
         else_branch: Vec<Statement>,
     },
+    /// Stop the current run with a descriptive error when `condition` is false.
+    Assert {
+        condition: Expr,
+        message: Expr,
+    },
     /// Compare one value against ordered cases, with an optional default branch.
     Switch {
         value: Expr,

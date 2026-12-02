@@ -1007,6 +1007,17 @@ export function simulateHandler(
           if (branchErr) return branchErr;
           break;
         }
+        case "assert": {
+          const passed = isTruthy(evalExpr(stmt.condition, input, state));
+          if (!passed) {
+            const message =
+              String(evalExpr(stmt.message, input, state)).trim() || "Assertion failed";
+            pushTrace(blockId, stmt.type, "error", message);
+            return message;
+          }
+          pushTrace(blockId, stmt.type, "ran", "Assertion passed");
+          break;
+        }
         case "switch": {
           const switchValue = evalExpr(stmt.value, input, state);
           const matchIndex = stmt.cases.findIndex((entry) =>

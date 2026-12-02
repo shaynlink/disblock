@@ -2210,6 +2210,18 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "wait", seconds: Math.trunc(num(block, "SECONDS")) },
         node: { blockId: block.id },
       };
+    case "flow_assert": {
+      const condition = value(block, "CONDITION");
+      const message = optionalValue(block, "MESSAGE");
+      return {
+        statement: {
+          type: "assert",
+          condition: condition.expr,
+          message: message?.expr ?? { type: "text", value: "Assertion failed" },
+        },
+        node: { blockId: block.id, expr: condition.node },
+      };
+    }
     case "subflow_call": {
       const callArguments = ["ARG1", "ARG2", "ARG3"].map((input) => optionalValue(block, input));
       const lastArgument = callArguments.reduce(

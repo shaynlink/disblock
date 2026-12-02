@@ -618,6 +618,8 @@ pub enum RunError {
     TooManyHttpRequests,
     #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
     InvalidHttpUrl,
+    #[error("assertion failed: {0}")]
+    AssertionFailed(String),
 }
 
 /// One handler matched by an event: what to do, in order.
@@ -1432,6 +1434,16 @@ impl<R: Random> Runner<'_, R> {
                     else_steps
                 };
                 return self.block(branch);
+            }
+            Step::Assert { condition, message } => {
+                if !self.eval(condition)?.is_truthy() {
+                    let message = truncate_chars(&self.eval(message)?.to_string(), 256);
+                    return Err(RunError::AssertionFailed(if message.trim().is_empty() {
+                        "Assertion failed".to_owned()
+                    } else {
+                        message
+                    }));
+                }
             }
             Step::Switch {
                 value,
@@ -3248,6 +3260,36 @@ mod tests {
             ]
         );
         assert_eq!(execution.error, Some(RunError::DivisionByZero));
+    }
+
+    #[test]
+    fn stops_a_run_when_an_assertion_fails() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"check","description":"Check"},"actions":[
+                {"type":"reply","content":"Checking…"},
+                {"type":"assert","condition":{"type":"boolean","value":false},"message":{"type":"text","value":"Missing moderator role"}},
+                {"type":"reply","content":"unreachable"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "check",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Checking…"),
+                ephemeral: false,
+            }]
+        );
+        assert_eq!(
+            execution.error,
+            Some(RunError::AssertionFailed(
+                "Missing moderator role".to_owned()
+            ))
+        );
     }
 
     #[test]
