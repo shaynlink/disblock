@@ -3,7 +3,8 @@ FROM rust:1.98-slim-bookworm AS build
 WORKDIR /app
 # Queries are checked against .sqlx (cargo sqlx prepare --workspace), not a live database.
 ENV SQLX_OFFLINE=true
-COPY Cargo.toml Cargo.lock ./
+# crates/program embeds the Discord capability registry the web editor also reads.
+COPY Cargo.toml Cargo.lock discord-capabilities.json ./
 COPY crates crates
 COPY migrations migrations
 COPY .sqlx .sqlx
