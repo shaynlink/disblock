@@ -1,6 +1,8 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
+use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
 use thiserror::Error;
 
 use crate::compile::{
@@ -19,9 +21,9 @@ use crate::compile::{
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, EntitySelectKind,
-    ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, PermissionTargetKind,
-    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
+    ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, NumberBinaryOp, NumberUnaryOp,
+    PermissionTargetKind, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
+    StageEventKind, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
 };
 use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use crate::value::Value;
@@ -579,6 +581,8 @@ pub enum RunError {
     DivisionByZero,
     #[error("a number got too big")]
     Overflow,
+    #[error("invalid numeric operation")]
+    InvalidNumericOperation,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
@@ -1538,6 +1542,11 @@ impl<R: Random> Runner<'_, R> {
         Ok(match calc {
             Calc::Text(template) => Value::Text(self.render(template)),
             Calc::Number(value) => Value::Number(*value),
+            Calc::Decimal(value) => Value::Decimal(
+                value
+                    .parse()
+                    .map_err(|_| RunError::InvalidNumericOperation)?,
+            ),
             Calc::Bool(value) => Value::Bool(*value),
             Calc::Variable(scope, name) => self.get(*scope, name),
             Calc::Option(name) => {
@@ -1566,6 +1575,57 @@ impl<R: Random> Runner<'_, R> {
                 let (left, right) = (number(&self.eval(left)?)?, number(&self.eval(right)?)?);
                 Value::Number(math(*op, left, right)?)
             }
+            Calc::NumberUnary(op, value) => {
+                Value::Decimal(number_unary(*op, decimal(&self.eval(value)?)?)?)
+            }
+            Calc::NumberBinary(op, left, right) => Value::Decimal(number_binary(
+                *op,
+                decimal(&self.eval(left)?)?,
+                decimal(&self.eval(right)?)?,
+            )?),
+            Calc::Clamp(value, min, max) => {
+                let value = decimal(&self.eval(value)?)?;
+                let min = decimal(&self.eval(min)?)?;
+                let max = decimal(&self.eval(max)?)?;
+                Value::Decimal(value.clamp(min.min(max), min.max(max)))
+            }
+            Calc::MapRange(value, from_min, from_max, to_min, to_max) => {
+                let value = decimal(&self.eval(value)?)?;
+                let from_min = decimal(&self.eval(from_min)?)?;
+                let from_max = decimal(&self.eval(from_max)?)?;
+                let to_min = decimal(&self.eval(to_min)?)?;
+                let to_max = decimal(&self.eval(to_max)?)?;
+                let span = from_max - from_min;
+                if span.is_zero() {
+                    return Err(RunError::DivisionByZero);
+                }
+                Value::Decimal(to_min + ((value - from_min) * (to_max - to_min) / span))
+            }
+            Calc::RandomDecimal(min, max) => {
+                let min = decimal(&self.eval(min)?)?;
+                let max = decimal(&self.eval(max)?)?;
+                let fraction = Decimal::new(self.random.between(0, 1_000_000), 6);
+                Value::Decimal(min.min(max) + ((min.max(max) - min.min(max)) * fraction))
+            }
+            Calc::IsEven(value) => Value::Bool(number(&self.eval(value)?)?.rem_euclid(2) == 0),
+            Calc::IsOdd(value) => Value::Bool(number(&self.eval(value)?)?.rem_euclid(2) != 0),
+            Calc::IsNumber(value) => Value::Bool(self.eval(value)?.as_decimal().is_some()),
+            Calc::Between {
+                value,
+                min,
+                max,
+                inclusive,
+            } => {
+                let value = decimal(&self.eval(value)?)?;
+                let min = decimal(&self.eval(min)?)?;
+                let max = decimal(&self.eval(max)?)?;
+                let (min, max) = (min.min(max), min.max(max));
+                Value::Bool(if *inclusive {
+                    value >= min && value <= max
+                } else {
+                    value > min && value < max
+                })
+            }
             Calc::Compare(op, left, right) => {
                 let (left, right) = (self.eval(left)?, self.eval(right)?);
                 Value::Bool(compare(*op, &left, &right)?)
@@ -1590,6 +1650,14 @@ impl<R: Random> Runner<'_, R> {
                     TextTransformOp::Uppercase => Value::Text(rendered.to_uppercase()),
                     TextTransformOp::Lowercase => Value::Text(rendered.to_lowercase()),
                     TextTransformOp::Trim => Value::Text(rendered.trim().to_owned()),
+                    TextTransformOp::Capitalize => Value::Text(capitalize(&rendered)),
+                    TextTransformOp::TitleCase => Value::Text(title_case(&rendered)),
+                    TextTransformOp::Reverse => Value::Text(rendered.chars().rev().collect()),
+                    TextTransformOp::UrlEncode => Value::Text(url_encode(&rendered)),
+                    TextTransformOp::UrlDecode => Value::Text(url_decode(&rendered)),
+                    TextTransformOp::EscapeMarkdown => Value::Text(escape_markdown(&rendered)),
+                    TextTransformOp::StripMentions => Value::Text(strip_mentions(&rendered)),
+                    TextTransformOp::StripMarkdown => Value::Text(strip_markdown(&rendered)),
                 }
             }
             Calc::TextReplace(text, from, to) => {
@@ -1602,6 +1670,94 @@ impl<R: Random> Runner<'_, R> {
                     source.replace(&needle, &replacement)
                 };
                 Value::Text(truncate_chars(&out, MAX_MESSAGE_LEN))
+            }
+            Calc::TextReplaceFirst(text, from, to) => {
+                let source = self.eval(text)?.to_string();
+                let needle = self.eval(from)?.to_string();
+                let replacement = self.eval(to)?.to_string();
+                let out = if needle.is_empty() {
+                    source
+                } else {
+                    source.replacen(&needle, &replacement, 1)
+                };
+                Value::Text(truncate_chars(&out, MAX_MESSAGE_LEN))
+            }
+            Calc::TextSubstring(text, start, length) => {
+                let text = self.eval(text)?.to_string();
+                let start =
+                    usize::try_from(number(&self.eval(start)?)?.max(0)).unwrap_or(usize::MAX);
+                let length = usize::try_from(number(&self.eval(length)?)?.max(0)).unwrap_or(0);
+                Value::Text(text.chars().skip(start).take(length).collect())
+            }
+            Calc::TextCharAt(text, index) => {
+                let text = self.eval(text)?.to_string();
+                let index =
+                    usize::try_from(number(&self.eval(index)?)?.max(0)).unwrap_or(usize::MAX);
+                Value::Text(
+                    text.chars()
+                        .nth(index)
+                        .map(|char| char.to_string())
+                        .unwrap_or_default(),
+                )
+            }
+            Calc::TextIndexOf(text, search) => {
+                let text = self.eval(text)?.to_string();
+                let search = self.eval(search)?.to_string();
+                let index = text
+                    .find(&search)
+                    .map(|bytes| text[..bytes].chars().count() as i64)
+                    .unwrap_or(-1);
+                Value::Number(index)
+            }
+            Calc::TextTruncate(text, length, suffix) => {
+                let text = self.eval(text)?.to_string();
+                let length = usize::try_from(number(&self.eval(length)?)?.max(0)).unwrap_or(0);
+                let chars = text.chars().count();
+                let out = if chars <= length {
+                    text
+                } else {
+                    let suffix_len = suffix.chars().count().min(length);
+                    let prefix: String = text.chars().take(length - suffix_len).collect();
+                    format!("{prefix}{suffix}")
+                };
+                Value::Text(out)
+            }
+            Calc::TextPad {
+                text,
+                length,
+                fill,
+                end,
+            } => {
+                let text = self.eval(text)?.to_string();
+                let length = usize::try_from(number(&self.eval(length)?)?.max(0))
+                    .unwrap_or(0)
+                    .min(MAX_MESSAGE_LEN);
+                let fill = self.eval(fill)?.to_string();
+                if fill.is_empty() || text.chars().count() >= length {
+                    Value::Text(text)
+                } else {
+                    let needed = length - text.chars().count();
+                    let padding: String = fill.chars().cycle().take(needed).collect();
+                    Value::Text(if *end {
+                        format!("{text}{padding}")
+                    } else {
+                        format!("{padding}{text}")
+                    })
+                }
+            }
+            Calc::TextRepeat(text, count) => {
+                let text = self.eval(text)?.to_string();
+                let count =
+                    usize::try_from(number(&self.eval(count)?)?.clamp(0, MAX_MESSAGE_LEN as i64))
+                        .unwrap_or(0);
+                Value::Text(truncate_chars(&text.repeat(count), MAX_MESSAGE_LEN))
+            }
+            Calc::ParseNumber { value, integer } => {
+                let mut parsed = decimal(&self.eval(value)?)?;
+                if *integer {
+                    parsed = parsed.trunc();
+                }
+                Value::Decimal(parsed)
             }
             Calc::RandomChoice(items) => {
                 let rendered = self.render(items);
@@ -2193,6 +2349,138 @@ fn math(op: MathOp, left: i64, right: i64) -> Result<i64, RunError> {
         MathOp::Modulo => left.checked_rem(right),
     };
     result.ok_or(RunError::Overflow)
+}
+
+fn decimal(value: &Value) -> Result<Decimal, RunError> {
+    match value {
+        Value::Text(text) if text.trim().is_empty() => Ok(Decimal::ZERO),
+        _ => value
+            .as_decimal()
+            .ok_or_else(|| RunError::NotANumber(value.to_string())),
+    }
+}
+
+fn number_unary(op: NumberUnaryOp, value: Decimal) -> Result<Decimal, RunError> {
+    match op {
+        NumberUnaryOp::Abs => Ok(value.abs()),
+        NumberUnaryOp::Round => Ok(value.round()),
+        NumberUnaryOp::Floor => Ok(value.floor()),
+        NumberUnaryOp::Ceil => Ok(value.ceil()),
+        NumberUnaryOp::Sqrt | NumberUnaryOp::Log => {
+            let raw = value.to_f64().ok_or(RunError::InvalidNumericOperation)?;
+            let result = match op {
+                NumberUnaryOp::Sqrt if raw >= 0.0 => raw.sqrt(),
+                NumberUnaryOp::Log if raw > 0.0 => raw.ln(),
+                _ => return Err(RunError::InvalidNumericOperation),
+            };
+            Decimal::from_f64_retain(result).ok_or(RunError::Overflow)
+        }
+    }
+}
+
+fn number_binary(op: NumberBinaryOp, left: Decimal, right: Decimal) -> Result<Decimal, RunError> {
+    match op {
+        NumberBinaryOp::Min => Ok(left.min(right)),
+        NumberBinaryOp::Max => Ok(left.max(right)),
+        NumberBinaryOp::Percentage => {
+            if right.is_zero() {
+                return Err(RunError::DivisionByZero);
+            }
+            Ok(left * Decimal::ONE_HUNDRED / right)
+        }
+        NumberBinaryOp::PercentOf => Ok(left * right / Decimal::ONE_HUNDRED),
+        NumberBinaryOp::Power => {
+            let base = left.to_f64().ok_or(RunError::InvalidNumericOperation)?;
+            let exponent = right.to_f64().ok_or(RunError::InvalidNumericOperation)?;
+            Decimal::from_f64_retain(base.powf(exponent)).ok_or(RunError::Overflow)
+        }
+    }
+}
+
+fn capitalize(value: &str) -> String {
+    let mut chars = value.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
+
+fn title_case(value: &str) -> String {
+    let mut word_start = true;
+    value
+        .chars()
+        .flat_map(|ch| {
+            let output: String = if word_start && ch.is_alphabetic() {
+                word_start = false;
+                ch.to_uppercase().collect()
+            } else {
+                if !ch.is_alphanumeric() {
+                    word_start = true;
+                }
+                ch.to_lowercase().collect()
+            };
+            output.chars().collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+fn url_encode(value: &str) -> String {
+    let mut out = String::new();
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            use std::fmt::Write;
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
+}
+
+fn url_decode(value: &str) -> String {
+    let mut bytes = Vec::with_capacity(value.len());
+    let raw = value.as_bytes();
+    let mut index = 0;
+    while index < raw.len() {
+        if raw[index] == b'%' && index + 2 < raw.len() {
+            let hex = std::str::from_utf8(&raw[index + 1..index + 3]).ok();
+            if let Some(parsed) = hex.and_then(|hex| u8::from_str_radix(hex, 16).ok()) {
+                bytes.push(parsed);
+                index += 3;
+                continue;
+            }
+        }
+        bytes.push(if raw[index] == b'+' { b' ' } else { raw[index] });
+        index += 1;
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+fn escape_markdown(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        if matches!(ch, '\\' | '*' | '_' | '~' | '`' | '|' | '>' | '[' | ']') {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
+}
+
+fn strip_mentions(value: &str) -> String {
+    value
+        .replace("@everyone", "everyone")
+        .replace("@here", "here")
+        .replace("<@", "<@​")
+        .replace("<@&", "<@&​")
+        .replace("<#", "<#​")
+}
+
+fn strip_markdown(value: &str) -> String {
+    value
+        .chars()
+        .filter(|ch| !matches!(ch, '*' | '_' | '~' | '`' | '|' | '>' | '[' | ']'))
+        .collect()
 }
 
 /// Equality compares numbers when both sides read as numbers, text otherwise.
@@ -3905,5 +4193,54 @@ mod tests {
             .expect("matched");
         assert_eq!(burst.error, Some(RunError::TooManyHttpRequests));
         assert_eq!(burst.effects.len(), 3);
+    }
+
+    #[test]
+    fn evaluates_exact_numeric_and_text_utility_expressions() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"utility","description":"Utility","options":[]},
+                  "actions":[
+                    {"type":"set_variable","scope":"member","name":"clamped","value":{"type":"clamp","value":{"type":"decimal","value":"12.50"},"min":{"type":"number","value":0},"max":{"type":"number","value":10}}},
+                    {"type":"set_variable","scope":"member","name":"percent","value":{"type":"number_binary","op":"percentage","left":{"type":"number","value":1},"right":{"type":"number","value":4}}},
+                    {"type":"set_variable","scope":"member","name":"title","value":{"type":"text_op","op":"title_case","value":{"type":"text","value":"hello DISBLOCK"}}},
+                    {"type":"set_variable","scope":"member","name":"piece","value":{"type":"text_substring","text":{"type":"text","value":"abcdef"},"start":{"type":"number","value":2},"length":{"type":"number","value":3}}},
+                    {"type":"set_variable","scope":"member","name":"clean","value":{"type":"text_op","op":"escape_markdown","value":{"type":"text","value":"*safe*"}}}
+                  ]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "utility",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert!(
+            execution
+                .writes
+                .iter()
+                .any(|write| write.name == "clamped" && write.value.to_string() == "10")
+        );
+        assert!(
+            execution
+                .writes
+                .iter()
+                .any(|write| write.name == "percent" && write.value.to_string() == "25")
+        );
+        assert!(execution.writes.iter().any(|write| write.name == "title"
+            && write.value == Value::Text("Hello Disblock".to_owned())));
+        assert!(
+            execution
+                .writes
+                .iter()
+                .any(|write| write.name == "piece" && write.value == Value::Text("cde".to_owned()))
+        );
+        assert!(
+            execution.writes.iter().any(|write| write.name == "clean"
+                && write.value == Value::Text("\\*safe\\*".to_owned()))
+        );
     }
 }

@@ -28,10 +28,10 @@ pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedAuthorSpec,
     EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
-    GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec, OptionKind,
-    PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec, NumberBinaryOp, NumberUnaryOp,
+    OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
+    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,

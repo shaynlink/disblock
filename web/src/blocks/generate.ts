@@ -23,6 +23,8 @@ import type {
   Handler,
   HttpMethod,
   MathOp,
+  NumberBinaryOp,
+  NumberUnaryOp,
   ModalInputSpec,
   OptionKind,
   PermissionTargetKind,
@@ -182,6 +184,14 @@ const TARGET_FIELDS: readonly TargetField[] = [
 const SCOPES: readonly Scope[] = ["local", "member", "server"];
 const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
 const MATH_OPS: readonly MathOp[] = ["add", "subtract", "multiply", "divide", "modulo"];
+const NUMBER_UNARY_OPS: readonly NumberUnaryOp[] = ["abs", "round", "floor", "ceil", "sqrt", "log"];
+const NUMBER_BINARY_OPS: readonly NumberBinaryOp[] = [
+  "power",
+  "min",
+  "max",
+  "percentage",
+  "percent_of",
+];
 const COMPARE_OPS: readonly CompareOp[] = [
   "equal",
   "not_equal",
@@ -193,7 +203,20 @@ const COMPARE_OPS: readonly CompareOp[] = [
   "starts_with",
   "ends_with",
 ];
-const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = ["length", "uppercase", "lowercase", "trim"];
+const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
+  "length",
+  "uppercase",
+  "lowercase",
+  "trim",
+  "capitalize",
+  "title_case",
+  "reverse",
+  "url_encode",
+  "url_decode",
+  "escape_markdown",
+  "strip_mentions",
+  "strip_markdown",
+];
 const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
   "relative",
   "short_time",
@@ -525,6 +548,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "text", value: text(block, "TEXT") });
     case "value_number":
       return leaf({ type: "number", value: Math.trunc(num(block, "NUM")) });
+    case "value_decimal":
+      return leaf({ type: "decimal", value: text(block, "VALUE").trim() });
     case "logic_boolean":
       return leaf({ type: "boolean", value: text(block, "VALUE") === "true" });
     case "variable_get":
@@ -560,6 +585,85 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           right: right.expr,
         },
         node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "value_number_unary": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "number_unary", op: oneOf(block, "OP", NUMBER_UNARY_OPS), value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_number_binary": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: {
+          type: "number_binary",
+          op: oneOf(block, "OP", NUMBER_BINARY_OPS),
+          left: left.expr,
+          right: right.expr,
+        },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "value_clamp": {
+      const inner = value(block, "VALUE");
+      const min = value(block, "MIN");
+      const max = value(block, "MAX");
+      return {
+        expr: { type: "clamp", value: inner.expr, min: min.expr, max: max.expr },
+        node: { blockId: block.id, children: [inner.node, min.node, max.node] },
+      };
+    }
+    case "value_map_range": {
+      const entries = ["VALUE", "FROM_MIN", "FROM_MAX", "TO_MIN", "TO_MAX"].map((input) =>
+        value(block, input),
+      );
+      return {
+        expr: {
+          type: "map_range",
+          value: entries[0]!.expr,
+          from_min: entries[1]!.expr,
+          from_max: entries[2]!.expr,
+          to_min: entries[3]!.expr,
+          to_max: entries[4]!.expr,
+        },
+        node: { blockId: block.id, children: entries.map((entry) => entry.node) },
+      };
+    }
+    case "value_random_decimal": {
+      const min = value(block, "MIN");
+      const max = value(block, "MAX");
+      return {
+        expr: { type: "random_decimal", min: min.expr, max: max.expr },
+        node: { blockId: block.id, children: [min.node, max.node] },
+      };
+    }
+    case "logic_number_test": {
+      const inner = value(block, "VALUE");
+      const test = text(block, "TEST");
+      const expr =
+        test === "even"
+          ? { type: "is_even" as const, value: inner.expr }
+          : test === "odd"
+            ? { type: "is_odd" as const, value: inner.expr }
+            : { type: "is_number" as const, value: inner.expr };
+      return { expr, node: { blockId: block.id, children: [inner.node] } };
+    }
+    case "logic_between": {
+      const inner = value(block, "VALUE");
+      const min = value(block, "MIN");
+      const max = value(block, "MAX");
+      return {
+        expr: {
+          type: "between",
+          value: inner.expr,
+          min: min.expr,
+          max: max.expr,
+          inclusive: checked(block, "INCLUSIVE"),
+        },
+        node: { blockId: block.id, children: [inner.node, min.node, max.node] },
       };
     }
     case "logic_compare": {
@@ -621,6 +725,88 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           to: to.expr,
         },
         node: { blockId: block.id, children: [source.node, from.node, to.node] },
+      };
+    }
+    case "value_text_replace_first": {
+      const textValue = value(block, "TEXT");
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: { type: "text_replace_first", text: textValue.expr, from: from.expr, to: to.expr },
+        node: { blockId: block.id, children: [textValue.node, from.node, to.node] },
+      };
+    }
+    case "value_text_substring": {
+      const textValue = value(block, "TEXT");
+      const start = value(block, "START");
+      const length = value(block, "LENGTH");
+      return {
+        expr: {
+          type: "text_substring",
+          text: textValue.expr,
+          start: start.expr,
+          length: length.expr,
+        },
+        node: { blockId: block.id, children: [textValue.node, start.node, length.node] },
+      };
+    }
+    case "value_text_char_at": {
+      const textValue = value(block, "TEXT");
+      const index = value(block, "INDEX");
+      return {
+        expr: { type: "text_char_at", text: textValue.expr, index: index.expr },
+        node: { blockId: block.id, children: [textValue.node, index.node] },
+      };
+    }
+    case "value_text_index_of": {
+      const textValue = value(block, "TEXT");
+      const search = value(block, "SEARCH");
+      return {
+        expr: { type: "text_index_of", text: textValue.expr, search: search.expr },
+        node: { blockId: block.id, children: [textValue.node, search.node] },
+      };
+    }
+    case "value_text_truncate": {
+      const textValue = value(block, "TEXT");
+      const length = value(block, "LENGTH");
+      return {
+        expr: {
+          type: "text_truncate",
+          text: textValue.expr,
+          length: length.expr,
+          ...(optionalText(block, "SUFFIX") ? { suffix: text(block, "SUFFIX") } : {}),
+        },
+        node: { blockId: block.id, children: [textValue.node, length.node] },
+      };
+    }
+    case "value_text_pad": {
+      const textValue = value(block, "TEXT");
+      const length = value(block, "LENGTH");
+      const fill = value(block, "FILL");
+      return {
+        expr: {
+          type: "text_pad",
+          text: textValue.expr,
+          length: length.expr,
+          fill: fill.expr,
+          end: text(block, "SIDE") === "end",
+        },
+        node: { blockId: block.id, children: [textValue.node, length.node, fill.node] },
+      };
+    }
+    case "value_text_repeat": {
+      const textValue = value(block, "TEXT");
+      const count = value(block, "COUNT");
+      return {
+        expr: { type: "text_repeat", text: textValue.expr, count: count.expr },
+        node: { blockId: block.id, children: [textValue.node, count.node] },
+      };
+    }
+    case "value_parse_number": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "parse_number", value: inner.expr, integer: checked(block, "INTEGER") },
+        node: { blockId: block.id, children: [inner.node] },
       };
     }
     case "value_random_choice":

@@ -220,6 +220,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return renderSimText(expr.value, input, state);
     case "number":
       return expr.value;
+    case "decimal":
+      return Number(expr.value);
     case "boolean":
       return expr.value;
     case "variable":
@@ -268,6 +270,73 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         case "modulo":
           return right === 0 ? 0 : left % right;
       }
+    }
+    case "number_unary": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      switch (expr.op) {
+        case "abs":
+          return Math.abs(value);
+        case "round":
+          return Math.round(value);
+        case "floor":
+          return Math.floor(value);
+        case "ceil":
+          return Math.ceil(value);
+        case "sqrt":
+          return value < 0 ? 0 : Math.sqrt(value);
+        case "log":
+          return value <= 0 ? 0 : Math.log(value);
+      }
+    }
+    case "number_binary": {
+      const left = asNumber(evalExpr(expr.left, input, state));
+      const right = asNumber(evalExpr(expr.right, input, state));
+      switch (expr.op) {
+        case "power":
+          return left ** right;
+        case "min":
+          return Math.min(left, right);
+        case "max":
+          return Math.max(left, right);
+        case "percentage":
+          return right === 0 ? 0 : (left * 100) / right;
+        case "percent_of":
+          return (left * right) / 100;
+      }
+    }
+    case "clamp": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const min = asNumber(evalExpr(expr.min, input, state));
+      const max = asNumber(evalExpr(expr.max, input, state));
+      return Math.min(Math.max(value, Math.min(min, max)), Math.max(min, max));
+    }
+    case "map_range": {
+      const fromMin = asNumber(evalExpr(expr.from_min, input, state));
+      const fromMax = asNumber(evalExpr(expr.from_max, input, state));
+      if (fromMin === fromMax) return 0;
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const toMin = asNumber(evalExpr(expr.to_min, input, state));
+      const toMax = asNumber(evalExpr(expr.to_max, input, state));
+      return toMin + ((value - fromMin) * (toMax - toMin)) / (fromMax - fromMin);
+    }
+    case "random_decimal": {
+      const min = asNumber(evalExpr(expr.min, input, state));
+      const max = asNumber(evalExpr(expr.max, input, state));
+      return (min + max) / 2;
+    }
+    case "is_even":
+      return Math.trunc(asNumber(evalExpr(expr.value, input, state))) % 2 === 0;
+    case "is_odd":
+      return Math.trunc(asNumber(evalExpr(expr.value, input, state))) % 2 !== 0;
+    case "is_number":
+      return !Number.isNaN(Number(evalExpr(expr.value, input, state)));
+    case "between": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const min = asNumber(evalExpr(expr.min, input, state));
+      const max = asNumber(evalExpr(expr.max, input, state));
+      return expr.inclusive
+        ? value >= Math.min(min, max) && value <= Math.max(min, max)
+        : value > Math.min(min, max) && value < Math.max(min, max);
     }
     case "compare": {
       const left = evalExpr(expr.left, input, state);
@@ -337,6 +406,32 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           return text.toLowerCase();
         case "trim":
           return text.trim();
+        case "capitalize":
+          return text ? `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}` : "";
+        case "title_case":
+          return text
+            .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase())
+            .replace(/(\p{L})(\p{L}*)/gu, (_word, first, rest) => `${first}${rest.toLowerCase()}`);
+        case "reverse":
+          return Array.from(text).reverse().join("");
+        case "url_encode":
+          return encodeURIComponent(text);
+        case "url_decode":
+          try {
+            return decodeURIComponent(text.replaceAll("+", " "));
+          } catch {
+            return text;
+          }
+        case "escape_markdown":
+          return text.replace(/[\\*_~`|>[\]]/g, "\\$&");
+        case "strip_mentions":
+          return text
+            .replaceAll("@everyone", "everyone")
+            .replaceAll("@here", "here")
+            .replaceAll("<@", "<@\u200B")
+            .replaceAll("<#", "<#\u200B");
+        case "strip_markdown":
+          return text.replace(/[\\*_~`|>[\]]/g, "");
       }
     }
     case "text_replace": {
@@ -344,6 +439,50 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const from = String(evalExpr(expr.from, input, state));
       const to = String(evalExpr(expr.to, input, state));
       return from ? source.replaceAll(from, to).slice(0, 2000) : source.slice(0, 2000);
+    }
+    case "text_replace_first": {
+      const source = String(evalExpr(expr.text, input, state));
+      const from = String(evalExpr(expr.from, input, state));
+      return from
+        ? source.replace(from, String(evalExpr(expr.to, input, state))).slice(0, 2000)
+        : source.slice(0, 2000);
+    }
+    case "text_substring": {
+      const text = Array.from(String(evalExpr(expr.text, input, state)));
+      const start = Math.max(0, Math.trunc(asNumber(evalExpr(expr.start, input, state))));
+      const length = Math.max(0, Math.trunc(asNumber(evalExpr(expr.length, input, state))));
+      return text.slice(start, start + length).join("");
+    }
+    case "text_char_at": {
+      const text = Array.from(String(evalExpr(expr.text, input, state)));
+      return text[Math.max(0, Math.trunc(asNumber(evalExpr(expr.index, input, state))))] ?? "";
+    }
+    case "text_index_of":
+      return String(evalExpr(expr.text, input, state)).indexOf(
+        String(evalExpr(expr.search, input, state)),
+      );
+    case "text_truncate": {
+      const text = Array.from(String(evalExpr(expr.text, input, state)));
+      const length = Math.max(0, Math.trunc(asNumber(evalExpr(expr.length, input, state))));
+      if (text.length <= length) return text.join("");
+      const suffix = expr.suffix ?? "";
+      return `${text.slice(0, Math.max(0, length - Array.from(suffix).length)).join("")}${suffix}`;
+    }
+    case "text_pad": {
+      const text = String(evalExpr(expr.text, input, state));
+      const length = Math.max(0, Math.trunc(asNumber(evalExpr(expr.length, input, state))));
+      const fill = String(evalExpr(expr.fill, input, state)) || " ";
+      return expr.end ? text.padEnd(length, fill) : text.padStart(length, fill);
+    }
+    case "text_repeat":
+      return String(evalExpr(expr.text, input, state))
+        .repeat(
+          Math.max(0, Math.min(2000, Math.trunc(asNumber(evalExpr(expr.count, input, state))))),
+        )
+        .slice(0, 2000);
+    case "parse_number": {
+      const value = Number(evalExpr(expr.value, input, state));
+      return expr.integer ? Math.trunc(value) : value;
     }
     case "random_choice": {
       const choices = renderSimText(expr.items, input, state)

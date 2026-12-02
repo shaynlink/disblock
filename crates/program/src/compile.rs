@@ -7,9 +7,10 @@ use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec,
     EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpMethod, MathOp,
-    ModalInputSpec, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
-    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
-    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec,
+    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
+    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
+    TimestampStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -320,6 +321,8 @@ pub enum StepError {
     TextTooLong,
     #[error("`{0}` is not a valid Discord ID")]
     InvalidId(String),
+    #[error("`{0}` is not a valid exact decimal")]
+    InvalidDecimal(String),
     #[error("`{0}` is not a unicode emoji or a custom emoji written `name:id`")]
     InvalidEmoji(String),
     #[error("`{action}` cannot be used with a `{trigger}` trigger")]
@@ -925,6 +928,7 @@ pub(crate) struct CompiledSelectOption {
 pub(crate) enum Calc {
     Text(String),
     Number(i64),
+    Decimal(String),
     Bool(bool),
     Variable(Scope, String),
     Option(String),
@@ -933,6 +937,20 @@ pub(crate) enum Calc {
     Target(TargetField),
     Random(Box<Calc>, Box<Calc>),
     Math(MathOp, Box<Calc>, Box<Calc>),
+    NumberUnary(NumberUnaryOp, Box<Calc>),
+    NumberBinary(NumberBinaryOp, Box<Calc>, Box<Calc>),
+    Clamp(Box<Calc>, Box<Calc>, Box<Calc>),
+    MapRange(Box<Calc>, Box<Calc>, Box<Calc>, Box<Calc>, Box<Calc>),
+    RandomDecimal(Box<Calc>, Box<Calc>),
+    IsEven(Box<Calc>),
+    IsOdd(Box<Calc>),
+    IsNumber(Box<Calc>),
+    Between {
+        value: Box<Calc>,
+        min: Box<Calc>,
+        max: Box<Calc>,
+        inclusive: bool,
+    },
     Compare(CompareOp, Box<Calc>, Box<Calc>),
     And(Box<Calc>, Box<Calc>),
     Or(Box<Calc>, Box<Calc>),
@@ -941,6 +959,22 @@ pub(crate) enum Calc {
     HasPermission(CommandPermission),
     TextOp(TextTransformOp, Box<Calc>),
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextReplaceFirst(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextSubstring(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextCharAt(Box<Calc>, Box<Calc>),
+    TextIndexOf(Box<Calc>, Box<Calc>),
+    TextTruncate(Box<Calc>, Box<Calc>, String),
+    TextPad {
+        text: Box<Calc>,
+        length: Box<Calc>,
+        fill: Box<Calc>,
+        end: bool,
+    },
+    TextRepeat(Box<Calc>, Box<Calc>),
+    ParseNumber {
+        value: Box<Calc>,
+        integer: bool,
+    },
     RandomChoice(String),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3146,6 +3180,12 @@ impl Checker<'_> {
                 Calc::Text(value.clone())
             }
             Expr::Number { value } => Calc::Number(*value),
+            Expr::Decimal { value } => {
+                if value.trim().parse::<rust_decimal::Decimal>().is_err() {
+                    return Err(StepError::InvalidDecimal(value.clone()));
+                }
+                Calc::Decimal(value.clone())
+            }
             Expr::Boolean { value } => Calc::Bool(*value),
             Expr::Variable { scope, name } => Calc::Variable(*scope, self.variable(*scope, name)?),
             Expr::Option { name } => {
@@ -3214,6 +3254,45 @@ impl Checker<'_> {
             Expr::Math { op, left, right } => {
                 Calc::Math(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
+            Expr::NumberUnary { op, value } => Calc::NumberUnary(*op, self.boxed(0, value, next)?),
+            Expr::NumberBinary { op, left, right } => {
+                Calc::NumberBinary(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
+            Expr::Clamp { value, min, max } => Calc::Clamp(
+                self.boxed(0, value, next)?,
+                self.boxed(1, min, next)?,
+                self.boxed(2, max, next)?,
+            ),
+            Expr::MapRange {
+                value,
+                from_min,
+                from_max,
+                to_min,
+                to_max,
+            } => Calc::MapRange(
+                self.boxed(0, value, next)?,
+                self.boxed(1, from_min, next)?,
+                self.boxed(2, from_max, next)?,
+                self.boxed(3, to_min, next)?,
+                self.boxed(4, to_max, next)?,
+            ),
+            Expr::RandomDecimal { min, max } => {
+                Calc::RandomDecimal(self.boxed(0, min, next)?, self.boxed(1, max, next)?)
+            }
+            Expr::IsEven { value } => Calc::IsEven(self.boxed(0, value, next)?),
+            Expr::IsOdd { value } => Calc::IsOdd(self.boxed(0, value, next)?),
+            Expr::IsNumber { value } => Calc::IsNumber(self.boxed(0, value, next)?),
+            Expr::Between {
+                value,
+                min,
+                max,
+                inclusive,
+            } => Calc::Between {
+                value: self.boxed(0, value, next)?,
+                min: self.boxed(1, min, next)?,
+                max: self.boxed(2, max, next)?,
+                inclusive: *inclusive,
+            },
             Expr::Compare { op, left, right } => {
                 Calc::Compare(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
@@ -3249,6 +3328,53 @@ impl Checker<'_> {
                 self.boxed(1, from, next)?,
                 self.boxed(2, to, next)?,
             ),
+            Expr::TextReplaceFirst { text, from, to } => Calc::TextReplaceFirst(
+                self.boxed(0, text, next)?,
+                self.boxed(1, from, next)?,
+                self.boxed(2, to, next)?,
+            ),
+            Expr::TextSubstring {
+                text,
+                start,
+                length,
+            } => Calc::TextSubstring(
+                self.boxed(0, text, next)?,
+                self.boxed(1, start, next)?,
+                self.boxed(2, length, next)?,
+            ),
+            Expr::TextCharAt { text, index } => {
+                Calc::TextCharAt(self.boxed(0, text, next)?, self.boxed(1, index, next)?)
+            }
+            Expr::TextIndexOf { text, search } => {
+                Calc::TextIndexOf(self.boxed(0, text, next)?, self.boxed(1, search, next)?)
+            }
+            Expr::TextTruncate {
+                text,
+                length,
+                suffix,
+            } => Calc::TextTruncate(
+                self.boxed(0, text, next)?,
+                self.boxed(1, length, next)?,
+                suffix.clone(),
+            ),
+            Expr::TextPad {
+                text,
+                length,
+                fill,
+                end,
+            } => Calc::TextPad {
+                text: self.boxed(0, text, next)?,
+                length: self.boxed(1, length, next)?,
+                fill: self.boxed(2, fill, next)?,
+                end: *end,
+            },
+            Expr::TextRepeat { text, count } => {
+                Calc::TextRepeat(self.boxed(0, text, next)?, self.boxed(1, count, next)?)
+            }
+            Expr::ParseNumber { value, integer } => Calc::ParseNumber {
+                value: self.boxed(0, value, next)?,
+                integer: *integer,
+            },
             Expr::RandomChoice { items } => {
                 if items.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);

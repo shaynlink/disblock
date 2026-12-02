@@ -119,6 +119,9 @@ export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";
 
+export type NumberUnaryOp = "abs" | "round" | "floor" | "ceil" | "sqrt" | "log";
+export type NumberBinaryOp = "power" | "min" | "max" | "percentage" | "percent_of";
+
 export type CompareOp =
   | "equal"
   | "not_equal"
@@ -130,7 +133,19 @@ export type CompareOp =
   | "starts_with"
   | "ends_with";
 
-export type TextTransformOp = "length" | "uppercase" | "lowercase" | "trim";
+export type TextTransformOp =
+  | "length"
+  | "uppercase"
+  | "lowercase"
+  | "trim"
+  | "capitalize"
+  | "title_case"
+  | "reverse"
+  | "url_encode"
+  | "url_decode"
+  | "escape_markdown"
+  | "strip_mentions"
+  | "strip_markdown";
 
 export type TimestampStyle =
   | "relative"
@@ -485,6 +500,7 @@ export type Statement =
 export type Expr =
   | { type: "text"; value: string }
   | { type: "number"; value: number }
+  | { type: "decimal"; value: string }
   | { type: "boolean"; value: boolean }
   | { type: "variable"; scope: Scope; name: string }
   | { type: "option"; name: string }
@@ -493,6 +509,22 @@ export type Expr =
   | { type: "target"; field: TargetField }
   | { type: "random"; min: Expr; max: Expr }
   | { type: "math"; op: MathOp; left: Expr; right: Expr }
+  | { type: "number_unary"; op: NumberUnaryOp; value: Expr }
+  | { type: "number_binary"; op: NumberBinaryOp; left: Expr; right: Expr }
+  | { type: "clamp"; value: Expr; min: Expr; max: Expr }
+  | {
+      type: "map_range";
+      value: Expr;
+      from_min: Expr;
+      from_max: Expr;
+      to_min: Expr;
+      to_max: Expr;
+    }
+  | { type: "random_decimal"; min: Expr; max: Expr }
+  | { type: "is_even"; value: Expr }
+  | { type: "is_odd"; value: Expr }
+  | { type: "is_number"; value: Expr }
+  | { type: "between"; value: Expr; min: Expr; max: Expr; inclusive: boolean }
   | { type: "compare"; op: CompareOp; left: Expr; right: Expr }
   | { type: "and"; left: Expr; right: Expr }
   | { type: "or"; left: Expr; right: Expr }
@@ -501,6 +533,14 @@ export type Expr =
   | { type: "has_permission"; permission: CommandPermission }
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
+  | { type: "text_replace_first"; text: Expr; from: Expr; to: Expr }
+  | { type: "text_substring"; text: Expr; start: Expr; length: Expr }
+  | { type: "text_char_at"; text: Expr; index: Expr }
+  | { type: "text_index_of"; text: Expr; search: Expr }
+  | { type: "text_truncate"; text: Expr; length: Expr; suffix?: string }
+  | { type: "text_pad"; text: Expr; length: Expr; fill: Expr; end: boolean }
+  | { type: "text_repeat"; text: Expr; count: Expr }
+  | { type: "parse_number"; value: Expr; integer: boolean }
   | { type: "random_choice"; items: string }
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }

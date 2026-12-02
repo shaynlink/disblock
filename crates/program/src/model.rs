@@ -743,6 +743,29 @@ pub enum MathOp {
     Modulo,
 }
 
+/// A unary operation on an exact decimal value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NumberUnaryOp {
+    Abs,
+    Round,
+    Floor,
+    Ceil,
+    Sqrt,
+    Log,
+}
+
+/// A binary operation on exact decimal values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NumberBinaryOp {
+    Power,
+    Min,
+    Max,
+    Percentage,
+    PercentOf,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CommandPermission {
@@ -816,6 +839,14 @@ pub enum TextTransformOp {
     Uppercase,
     Lowercase,
     Trim,
+    Capitalize,
+    TitleCase,
+    Reverse,
+    UrlEncode,
+    UrlDecode,
+    EscapeMarkdown,
+    StripMentions,
+    StripMarkdown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -852,6 +883,11 @@ pub enum Expr {
     Number {
         value: i64,
     },
+    /// An exact decimal literal. Kept as text at the JSON boundary so browser
+    /// number parsing cannot change its value.
+    Decimal {
+        value: String,
+    },
     Boolean {
         value: bool,
     },
@@ -882,6 +918,47 @@ pub enum Expr {
         op: MathOp,
         left: Box<Expr>,
         right: Box<Expr>,
+    },
+    NumberUnary {
+        op: NumberUnaryOp,
+        value: Box<Expr>,
+    },
+    NumberBinary {
+        op: NumberBinaryOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    Clamp {
+        value: Box<Expr>,
+        min: Box<Expr>,
+        max: Box<Expr>,
+    },
+    MapRange {
+        value: Box<Expr>,
+        from_min: Box<Expr>,
+        from_max: Box<Expr>,
+        to_min: Box<Expr>,
+        to_max: Box<Expr>,
+    },
+    RandomDecimal {
+        min: Box<Expr>,
+        max: Box<Expr>,
+    },
+    IsEven {
+        value: Box<Expr>,
+    },
+    IsOdd {
+        value: Box<Expr>,
+    },
+    IsNumber {
+        value: Box<Expr>,
+    },
+    Between {
+        value: Box<Expr>,
+        min: Box<Expr>,
+        max: Box<Expr>,
+        #[serde(default)]
+        inclusive: bool,
     },
     Compare {
         op: CompareOp,
@@ -917,6 +994,46 @@ pub enum Expr {
         text: Box<Expr>,
         from: Box<Expr>,
         to: Box<Expr>,
+    },
+    TextReplaceFirst {
+        text: Box<Expr>,
+        from: Box<Expr>,
+        to: Box<Expr>,
+    },
+    TextSubstring {
+        text: Box<Expr>,
+        start: Box<Expr>,
+        length: Box<Expr>,
+    },
+    TextCharAt {
+        text: Box<Expr>,
+        index: Box<Expr>,
+    },
+    TextIndexOf {
+        text: Box<Expr>,
+        search: Box<Expr>,
+    },
+    TextTruncate {
+        text: Box<Expr>,
+        length: Box<Expr>,
+        #[serde(default)]
+        suffix: String,
+    },
+    TextPad {
+        text: Box<Expr>,
+        length: Box<Expr>,
+        fill: Box<Expr>,
+        #[serde(default)]
+        end: bool,
+    },
+    TextRepeat {
+        text: Box<Expr>,
+        count: Box<Expr>,
+    },
+    ParseNumber {
+        value: Box<Expr>,
+        #[serde(default)]
+        integer: bool,
     },
     /// Pick a random entry from a comma-separated list of choices.
     RandomChoice {

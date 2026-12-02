@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
 use std::fmt;
 
+use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
 use serde::{Deserialize, Serialize};
 
 /// A value held by a variable or computed by an expression.
@@ -9,9 +12,15 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Value {
+    Null(()),
     Bool(bool),
     Number(i64),
+    /// Exact base-10 number. It serializes as a JSON string to avoid losing
+    /// precision when a workspace is opened in JavaScript.
+    Decimal(Decimal),
     Text(String),
+    List(Vec<Value>),
+    Object(BTreeMap<String, Value>),
 }
 
 impl Default for Value {
@@ -25,8 +34,23 @@ impl Value {
     #[must_use]
     pub fn as_number(&self) -> Option<i64> {
         match self {
+            Self::Null(()) => None,
             Self::Number(number) => Some(*number),
+            Self::Decimal(number) => number.to_i64(),
             Self::Bool(value) => Some(i64::from(*value)),
+            Self::Text(text) => text.trim().parse().ok(),
+            Self::List(_) | Self::Object(_) => None,
+        }
+    }
+
+    /// The value as an exact decimal, if it is numeric or reads as one.
+    #[must_use]
+    pub fn as_decimal(&self) -> Option<Decimal> {
+        match self {
+            Self::Null(()) | Self::List(_) | Self::Object(_) => None,
+            Self::Number(number) => Some(Decimal::from(*number)),
+            Self::Decimal(number) => Some(*number),
+            Self::Bool(value) => Some(Decimal::from(u8::from(*value))),
             Self::Text(text) => text.trim().parse().ok(),
         }
     }
@@ -36,8 +60,10 @@ impl Value {
     #[must_use]
     pub fn is_truthy(&self) -> bool {
         match self {
+            Self::Null(()) => false,
             Self::Bool(value) => *value,
             Self::Number(number) => *number != 0,
+            Self::Decimal(number) => !number.is_zero(),
             Self::Text(text) => {
                 let text = text.trim();
                 !(text.is_empty()
@@ -45,6 +71,8 @@ impl Value {
                     || text.eq_ignore_ascii_case("false")
                     || text.eq_ignore_ascii_case("no"))
             }
+            Self::List(items) => !items.is_empty(),
+            Self::Object(entries) => !entries.is_empty(),
         }
     }
 }
@@ -52,10 +80,18 @@ impl Value {
 impl fmt::Display for Value {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Null(()) => formatter.write_str(""),
             Self::Bool(true) => formatter.write_str("yes"),
             Self::Bool(false) => formatter.write_str("no"),
             Self::Number(number) => write!(formatter, "{number}"),
+            Self::Decimal(number) => write!(formatter, "{}", number.normalize()),
             Self::Text(text) => formatter.write_str(text),
+            Self::List(items) => serde_json::to_string(items)
+                .map_err(|_| fmt::Error)
+                .and_then(|json| formatter.write_str(&json)),
+            Self::Object(entries) => serde_json::to_string(entries)
+                .map_err(|_| fmt::Error)
+                .and_then(|json| formatter.write_str(&json)),
         }
     }
 }
@@ -85,5 +121,17 @@ mod tests {
             serde_json::from_str::<Value>("true").unwrap(),
             Value::Bool(true)
         );
+    }
+
+    #[test]
+    fn supports_native_collections_and_exact_decimals() {
+        let decimal = Value::Decimal("12.50".parse().unwrap());
+        assert_eq!(decimal.as_decimal().unwrap().to_string(), "12.50");
+        assert_eq!(decimal.to_string(), "12.5");
+
+        let list = Value::List(vec![Value::Number(1), Value::Text("two".to_owned())]);
+        assert_eq!(list.to_string(), r#"[1,"two"]"#);
+        assert!(list.is_truthy());
+        assert!(!Value::Object(BTreeMap::new()).is_truthy());
     }
 }
