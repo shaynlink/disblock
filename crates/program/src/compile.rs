@@ -9,7 +9,7 @@ use crate::model::{
     EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpMethod, MathOp,
     ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec,
     Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
+    StageEventKind, Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp,
     TimestampStyle, Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
@@ -338,6 +338,8 @@ pub enum StepError {
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
     InvalidWait,
+    #[error("a switch needs 1 to 10 cases")]
+    InvalidSwitchCases,
     #[error("timeouts must last 1 to {MAX_TIMEOUT_SECONDS} seconds")]
     InvalidTimeout,
     #[error("values can be nested at most {MAX_EXPR_DEPTH} times")]
@@ -759,6 +761,11 @@ pub(crate) enum Step {
         condition: Calc,
         then_steps: Vec<Step>,
         else_steps: Vec<Step>,
+    },
+    Switch {
+        value: Calc,
+        cases: Vec<(Calc, Vec<Step>)>,
+        default_steps: Vec<Step>,
     },
     Set {
         scope: Scope,
@@ -2844,6 +2851,11 @@ impl Checker<'_> {
                 then_branch,
                 else_branch,
             } => self.if_statement(condition, then_branch, else_branch, nesting)?,
+            Statement::Switch {
+                value,
+                cases,
+                default_branch,
+            } => self.switch_statement(value, cases, default_branch, nesting)?,
             Statement::SetVariable { scope, name, value } => Step::Set {
                 scope: *scope,
                 name: self.check_var(*scope, name)?,
@@ -3213,6 +3225,37 @@ impl Checker<'_> {
             condition,
             then_steps,
             else_steps,
+        })
+    }
+
+    fn switch_statement(
+        &mut self,
+        value: &Expr,
+        cases: &[SwitchCase],
+        default_branch: &[Statement],
+        nesting: usize,
+    ) -> Result<Step, CompileFailure> {
+        if cases.is_empty() || cases.len() > 10 {
+            return Err(self.fail(StepError::InvalidSwitchCases));
+        }
+        let value = self.check_expr(value)?;
+        let saved_modal_gate = self.can_show_modal;
+        let mut compiled_cases = Vec::with_capacity(cases.len());
+        let mut can_show_modal = true;
+        for case in cases {
+            self.can_show_modal = saved_modal_gate;
+            let case_value = self.check_expr(&case.value)?;
+            let steps = self.sub_block(Branch::Then, &case.then_branch, nesting)?;
+            can_show_modal &= self.can_show_modal;
+            compiled_cases.push((case_value, steps));
+        }
+        self.can_show_modal = saved_modal_gate;
+        let default_steps = self.sub_block(Branch::Else, default_branch, nesting)?;
+        self.can_show_modal = can_show_modal && self.can_show_modal;
+        Ok(Step::Switch {
+            value,
+            cases: compiled_cases,
+            default_steps,
         })
     }
 

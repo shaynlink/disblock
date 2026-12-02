@@ -493,6 +493,12 @@ export type Statement =
   | { type: "direct_message"; member_id: string; content: string }
   | { type: "react"; emoji: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
+  | {
+      type: "switch";
+      value: Expr;
+      cases: { value: Expr; then: Statement[] }[];
+      default: Statement[];
+    }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
   | { type: "delete_variable"; scope: Scope; name: string }

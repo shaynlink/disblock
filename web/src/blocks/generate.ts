@@ -2092,6 +2092,32 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "logic_switch_three": {
+      const valueExpr = value(block, "VALUE");
+      const cases = ["1", "2", "3"].map((index) => {
+        const caseValue = value(block, `CASE${index}`);
+        const thenBranch = stack(block, `THEN${index}`).map(readStatement);
+        return { value: caseValue, thenBranch };
+      });
+      const defaultBranch = stack(block, "DEFAULT").map(readStatement);
+      return {
+        statement: {
+          type: "switch",
+          value: valueExpr.expr,
+          cases: cases.map((entry) => ({
+            value: entry.value.expr,
+            then: entry.thenBranch.map((statement) => statement.statement),
+          })),
+          default: defaultBranch.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: valueExpr.node,
+          then: cases.flatMap((entry) => entry.thenBranch.map((statement) => statement.node)),
+          else: defaultBranch.map((entry) => entry.node),
+        },
+      };
+    }
     case "variable_set": {
       const val = value(block, "VALUE");
       return {

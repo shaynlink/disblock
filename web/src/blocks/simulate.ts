@@ -1004,6 +1004,22 @@ export function simulateHandler(
           if (branchErr) return branchErr;
           break;
         }
+        case "switch": {
+          const switchValue = evalExpr(stmt.value, input, state);
+          const matchIndex = stmt.cases.findIndex((entry) =>
+            nativeEquals(switchValue, evalExpr(entry.value, input, state)),
+          );
+          const branch = matchIndex >= 0 ? stmt.cases[matchIndex]!.then : stmt.default;
+          pushTrace(
+            blockId,
+            "switch",
+            matchIndex >= 0 ? "branch_then" : "branch_else",
+            matchIndex >= 0 ? `Matched case ${matchIndex + 1}` : "No case matched → default branch",
+          );
+          const branchErr = runStatements(branch, matchIndex >= 0 ? node?.then : node?.else);
+          if (branchErr) return branchErr;
+          break;
+        }
         case "set_variable": {
           const val = evalExpr(stmt.value, input, state);
           setVar(state, stmt.scope, stmt.name, val);

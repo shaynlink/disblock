@@ -1430,6 +1430,19 @@ impl<R: Random> Runner<'_, R> {
                 };
                 return self.block(branch);
             }
+            Step::Switch {
+                value,
+                cases,
+                default_steps,
+            } => {
+                let value = self.eval(value)?;
+                for (case_value, steps) in cases {
+                    if compare(CompareOp::Equal, &value, &self.eval(case_value)?)? {
+                        return self.block(steps);
+                    }
+                }
+                return self.block(default_steps);
+            }
             Step::Set { scope, name, value } => {
                 let value = self.eval(value)?;
                 self.set(*scope, name, value);
@@ -3074,6 +3087,68 @@ mod tests {
             vec![Effect::Reply {
                 message: MessagePayload::text("on|!|help|4|blue|2|works"),
                 ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn runs_only_the_first_matching_switch_case_or_default() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"message_contains","pattern":"switch"},"actions":[
+                {"type":"switch","value":{"type":"variable","scope":"local","name":"mode"},"cases":[
+                    {"value":{"type":"number","value":1},"then":[{"type":"reply","content":"one"}]},
+                    {"value":{"type":"number","value":2},"then":[{"type":"reply","content":"two"}]},
+                    {"value":{"type":"number","value":2},"then":[{"type":"reply","content":"duplicate"}]}
+                ],"default":[{"type":"reply","content":"other"}]}
+            ]}]}"#,
+        );
+
+        let mut saved = SavedVariables::default();
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "switch" },
+                    context: context(&[], &[]),
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("message matched");
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("other"),
+                ephemeral: false
+            }]
+        );
+
+        let with_match = program(
+            r#"{"handlers":[{"trigger":{"type":"message_contains","pattern":"switch"},"actions":[
+                {"type":"set_variable","scope":"local","name":"mode","value":{"type":"number","value":2}},
+                {"type":"switch","value":{"type":"variable","scope":"local","name":"mode"},"cases":[
+                    {"value":{"type":"number","value":1},"then":[{"type":"reply","content":"one"}]},
+                    {"value":{"type":"number","value":2},"then":[{"type":"reply","content":"two"}]},
+                    {"value":{"type":"number","value":2},"then":[{"type":"reply","content":"duplicate"}]}
+                ],"default":[{"type":"reply","content":"other"}]}
+            ]}]}"#,
+        );
+        let execution = with_match
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "switch" },
+                    context: context(&[], &[]),
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("message matched");
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("two"),
+                ephemeral: false
             }]
         );
     }

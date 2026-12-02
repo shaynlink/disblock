@@ -1793,6 +1793,32 @@ const definitions = [
     tooltip: "Checks two conditions in sequence with a fallback else branch.",
   },
   {
+    type: "logic_switch_three",
+    message0: "switch %1",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    message1: "case %1 then %2",
+    args1: [
+      { type: "input_value", name: "CASE1" },
+      { type: "input_statement", name: "THEN1", check: "action" },
+    ],
+    message2: "case %1 then %2",
+    args2: [
+      { type: "input_value", name: "CASE2" },
+      { type: "input_statement", name: "THEN2", check: "action" },
+    ],
+    message3: "case %1 then %2",
+    args3: [
+      { type: "input_value", name: "CASE3" },
+      { type: "input_statement", name: "THEN3", check: "action" },
+    ],
+    message4: "default %1",
+    args4: [{ type: "input_statement", name: "DEFAULT", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: LOGIC_COLOUR,
+    tooltip: "Evaluates the value once, then runs the first matching case or the default branch.",
+  },
+  {
     type: "logic_ternary",
     message0: "if %1 then %2 else %3",
     args0: [
@@ -3000,6 +3026,16 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_if_only" },
         { kind: "block", type: "logic_if" },
         { kind: "block", type: "logic_if_elseif" },
+        {
+          kind: "block",
+          type: "logic_switch_three",
+          inputs: {
+            VALUE: { block: { type: "variable_get", fields: { SCOPE: "member", NAME: "level" } } },
+            CASE1: { block: { type: "value_number", fields: { NUM: 1 } } },
+            CASE2: { block: { type: "value_number", fields: { NUM: 2 } } },
+            CASE3: { block: { type: "value_number", fields: { NUM: 3 } } },
+          },
+        },
         {
           kind: "block",
           type: "logic_compare",

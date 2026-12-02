@@ -619,6 +619,13 @@ pub enum Statement {
         #[serde(default, rename = "else")]
         else_branch: Vec<Statement>,
     },
+    /// Compare one value against ordered cases, with an optional default branch.
+    Switch {
+        value: Expr,
+        cases: Vec<SwitchCase>,
+        #[serde(default, rename = "default")]
+        default_branch: Vec<Statement>,
+    },
     SetVariable {
         scope: Scope,
         name: String,
@@ -703,6 +710,14 @@ pub enum Statement {
         #[serde(default)]
         body: String,
     },
+}
+
+/// One branch of a `switch` statement.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SwitchCase {
+    pub value: Expr,
+    #[serde(default, rename = "then")]
+    pub then_branch: Vec<Statement>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
