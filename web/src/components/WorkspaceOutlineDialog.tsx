@@ -80,7 +80,7 @@ export function WorkspaceOutlineDialog({
             onClick={() => setTab("handlers")}
             className={
               tab === "handlers"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink shadow-raise"
                 : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
             }
           >
@@ -94,7 +94,7 @@ export function WorkspaceOutlineDialog({
             onClick={() => setTab("variables")}
             className={
               tab === "variables"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink shadow-raise"
                 : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
             }
           >
@@ -108,7 +108,7 @@ export function WorkspaceOutlineDialog({
             onClick={() => setTab("orphans")}
             className={
               tab === "orphans"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink shadow-raise"
                 : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
             }
           >
@@ -275,7 +275,7 @@ export function WorkspaceOutlineDialog({
                       className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
                     >
                       <div className="min-w-0 space-y-0.5">
-                        <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                        <p className="text-xs font-medium text-warning">
                           {ORPHAN_LABEL[orphan.kind]}
                         </p>
                         <code className="font-mono text-xs font-semibold text-foreground">

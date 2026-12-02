@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Bot as BotIcon, Loader2, Pencil, Plus, Settings } from "lucide-react";
+import { Loader2, Pencil, Plus, Settings } from "lucide-react";
 import { Link } from "react-router";
 import { api, avatarUrl } from "../api.ts";
 import { AddBotDialog } from "../components/AddBotDialog.tsx";
-import { Button, Card, PageHeader, StatusIndicator, Switch } from "../components/ui.tsx";
-import { buttonClass } from "../lib/styles.ts";
+import { TopBar } from "../components/AppChrome.tsx";
+import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch } from "../components/ui.tsx";
+import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot } from "../types.ts";
 import { usePolling } from "../usePolling.ts";
@@ -37,6 +38,7 @@ export function BotsPage() {
 
   return (
     <>
+      <TopBar crumbs={[{ label: copy.nav.bots }]} />
       <PageHeader
         title={copy.botsPage.title}
         description={copy.botsPage.description}
@@ -51,32 +53,46 @@ export function BotsPage() {
       />
 
       {error && (
-        <p className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <Notice tone="danger" className="mb-6">
           {error}
-        </p>
+        </Notice>
       )}
 
       {bots === null ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="size-8 animate-spin text-primary" />
+          <Loader2 className="size-8 animate-spin text-spark-ink" />
         </div>
       ) : bots.length === 0 ? (
-        <Card className="flex flex-col items-center p-12 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-muted">
-            <BotIcon className="size-6" />
-          </span>
-          <h3 className="mt-4 text-lg font-semibold">{copy.botsPage.noBotTitle}</h3>
-          <p className="mt-1 mb-6 text-muted-foreground">{copy.botsPage.noBotDescription}</p>
-          <Button onClick={() => setAdding(true)}>
+        <div className="flex flex-col items-center rounded-lg border border-dashed border-line-strong px-6 py-16 text-center">
+          <div className="mb-6 flex gap-1" aria-hidden="true">
+            <span className="h-5 w-7 rounded-xs bg-surface-3" />
+            <span className="h-5 w-7 rounded-xs bg-spark shadow-base" />
+            <span className="h-5 w-7 rounded-xs bg-surface-3" />
+          </div>
+          <h2 className="max-w-[18ch] font-display text-[30px] leading-[34px] font-[750] tracking-[-0.02em]">
+            {copy.botsPage.noBotTitle}
+          </h2>
+          <p className="mt-3 mb-6 max-w-[44ch] text-[15px] leading-[22px] text-ink-muted">
+            {copy.botsPage.noBotDescription}
+          </p>
+          <Button size="lg" onClick={() => setAdding(true)}>
             <Plus />
             {copy.botsPage.connectFirst}
           </Button>
-        </Card>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {bots.map((bot) => (
             <BotCard key={bot.id} bot={bot} onToggle={(enabled) => setEnabled(bot, enabled)} />
           ))}
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="flex min-h-[136px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong text-[13px] leading-[18px] font-medium text-ink-muted transition-colors hover:border-ink-muted hover:bg-surface-1 hover:text-ink"
+          >
+            <Plus className="size-5" aria-hidden="true" />
+            {copy.botsPage.newBot}
+          </button>
         </div>
       )}
 
@@ -88,42 +104,42 @@ export function BotsPage() {
 function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => void }) {
   const { copy } = useI18n();
   return (
-    <Card className="overflow-hidden transition-shadow hover:shadow-lg">
-      <div className="flex items-start justify-between p-6 pb-3">
-        <Link to={`/bots/${bot.id}`} className="flex min-w-0 items-center gap-3">
-          <img
-            className="size-12 shrink-0 rounded-full bg-muted"
-            src={avatarUrl(bot.application_id, bot.avatar)}
-            alt=""
-          />
+    <article className="flex flex-col rounded-lg border border-line bg-surface-1 transition-colors hover:border-line-strong">
+      <div className="flex items-start gap-3 p-4">
+        <Link to={`/bots/${bot.id}`} className="flex min-w-0 flex-1 items-start gap-3 rounded-md">
+          <Avatar src={avatarUrl(bot.application_id, bot.avatar)} kind="bot" size={40} />
           <div className="min-w-0">
-            <h3 className="truncate text-lg leading-tight font-semibold">{bot.name}</h3>
-            <StatusIndicator status={bot.status} detail={bot.status_detail} />
+            <h3 className="truncate text-[15px] leading-5 font-semibold">{bot.name}</h3>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+              <StatusBadge status={bot.status} detail={bot.status_detail} />
+              <span className="text-ink-faint" aria-hidden="true">
+                ·
+              </span>
+              <span className="truncate font-mono">{bot.application_id}</span>
+            </div>
           </div>
         </Link>
         <Link
           to={`/bots/${bot.id}/settings`}
-          className={buttonClass("ghost", "icon", "size-8")}
-          aria-label={`${bot.name} settings`}
+          className={appButtonClass("ghost", "icon", "size-7")}
+          aria-label={`${bot.name} ${copy.nav.settings}`}
         >
           <Settings />
         </Link>
       </div>
-      <div className="space-y-4 px-6 pb-6">
-        <p className="truncate text-sm text-muted-foreground">
-          {copy.botsPage.discordBotPrefix} {bot.application_id}
-        </p>
-        <div className="flex items-center justify-between border-t pt-4">
-          <label className="flex items-center gap-2 text-sm font-medium">
-            {copy.botsPage.statusLabel}
-            <Switch checked={bot.enabled} onChange={onToggle} label={`Run ${bot.name}`} />
-          </label>
-          <Link to={`/bots/${bot.id}/blocks`} className={buttonClass("outline", "sm")}>
-            <Pencil />
-            {copy.botsPage.editBlocks}
-          </Link>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+        <Switch
+          checked={bot.enabled}
+          onChange={onToggle}
+          label={`${copy.botsPage.statusLabel} ${bot.name}`}
+        >
+          {copy.nav.running}
+        </Switch>
+        <Link to={`/bots/${bot.id}/blocks`} className={appButtonClass("outline", "sm")}>
+          <Pencil />
+          {copy.botsPage.editBlocks}
+        </Link>
       </div>
-    </Card>
+    </article>
   );
 }

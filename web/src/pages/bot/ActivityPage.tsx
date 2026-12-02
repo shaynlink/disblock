@@ -8,8 +8,19 @@ import {
   filterExecutions,
 } from "../../blocks/activity.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
-import { Badge, Button, Card, CardContent, CardHeader, Input } from "../../components/ui.tsx";
-import { cn } from "../../lib/styles.ts";
+import {
+  Button,
+  Input,
+  Notice,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Segmented,
+  Stat,
+  StatGrid,
+  Tag,
+} from "../../components/ui.tsx";
+import { SELECT_CLASS, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { BotUsageStats, ExecutionEntry } from "../../types.ts";
 import { useExecutions } from "../../useExecutions.ts";
@@ -122,8 +133,8 @@ export function ActivityPage() {
 
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.activity.analyticsTitle}
           description={
             locale === "fr"
@@ -131,79 +142,50 @@ export function ActivityPage() {
               : `Aggregated runs, error rate, and top triggers over the last ${statsDays} days (UTC).`
           }
           action={
-            <div
-              className="flex items-center gap-1.5"
-              role="group"
-              aria-label="Analytics time range"
-            >
-              {STATS_WINDOWS.map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  aria-pressed={statsDays === days}
-                  onClick={() => {
-                    setStatsDays(days);
-                    setStatsError(null);
-                    setLoadingStats(true);
-                  }}
-                  className={cn(
-                    "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                    statsDays === days
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {days}d
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="Analytics time range"
+              value={String(statsDays)}
+              onChange={(next) => {
+                const days = STATS_WINDOWS.find((window) => String(window) === next);
+                if (days) {
+                  setStatsDays(days);
+                  setStatsError(null);
+                  setLoadingStats(true);
+                }
+              }}
+              options={STATS_WINDOWS.map((days) => ({ value: String(days), label: `${days}d` }))}
+            />
           }
         />
-        <CardContent className="space-y-4">
+        <PanelBody className="space-y-4">
           {statsError ? (
-            <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-              {statsError}
-            </p>
+            <Notice tone="danger">{statsError}</Notice>
           ) : loadingStats && !usageStats ? (
             <div className="flex justify-center py-6">
-              <Loader2 className="size-5 animate-spin text-primary" />
+              <Loader2 className="size-5 animate-spin text-spark-ink" />
             </div>
           ) : usageStats ? (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">
-                    {copy.activity.totalRuns} ({usageStats.days}d)
-                  </p>
-                  <p className="mt-1 text-xl font-bold tabular-nums">{usageStats.total_runs}</p>
-                </div>
-                <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">{copy.activity.succeeded}</p>
-                  <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums">
-                    {usageStats.success_runs}
-                  </p>
-                </div>
-                <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">{copy.activity.errorRate}</p>
-                  <p
-                    className={cn(
-                      "mt-1 text-xl font-bold tabular-nums",
-                      usageStats.failed_runs > 0 ? "text-rose-600" : "text-emerald-700",
-                    )}
-                  >
-                    {usageStats.error_rate}%
-                  </p>
-                </div>
-                <div className="rounded-lg border bg-muted/20 p-3">
-                  <p className="text-xs text-muted-foreground">{copy.activity.avgDuration}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums">
-                    {usageStats.avg_duration_ms}ms
-                  </p>
-                </div>
-              </div>
+              <StatGrid className="grid-cols-2 overflow-hidden rounded-lg border border-line sm:grid-cols-4">
+                <Stat
+                  label={`${copy.activity.totalRuns} (${usageStats.days}d)`}
+                  value={usageStats.total_runs}
+                />
+                <Stat
+                  label={copy.activity.succeeded}
+                  value={usageStats.success_runs}
+                  tone="positive"
+                />
+                <Stat
+                  label={copy.activity.errorRate}
+                  value={`${usageStats.error_rate}%`}
+                  tone={usageStats.failed_runs > 0 ? "danger" : "positive"}
+                />
+                <Stat label={copy.activity.avgDuration} value={`${usageStats.avg_duration_ms}ms`} />
+              </StatGrid>
 
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                <div className="rounded-lg border p-3.5">
+                <div className="rounded-lg border border-line bg-surface-0 p-3.5">
                   <div className="mb-3 flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-foreground">
                       <BarChart3 className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -211,11 +193,11 @@ export function ActivityPage() {
                     </span>
                     <div className="flex items-center gap-3 text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <span className="inline-block size-2 rounded-xs bg-emerald-500" />
+                        <span className="inline-block size-2 rounded-xs bg-status-online" />
                         {copy.activity.success}
                       </span>
                       <span className="flex items-center gap-1">
-                        <span className="inline-block size-2 rounded-xs bg-rose-500" />
+                        <span className="inline-block size-2 rounded-xs bg-danger" />
                         {copy.activity.failed}
                       </span>
                     </div>
@@ -245,13 +227,13 @@ export function ActivityPage() {
                             style={{ height: `${heightPct}%` }}
                             className={cn(
                               "flex w-full flex-col overflow-hidden rounded-t-xs transition-opacity group-hover:opacity-85",
-                              point.total_runs === 0 ? "bg-muted/70" : "bg-emerald-500",
+                              point.total_runs === 0 ? "bg-surface-3" : "bg-status-online",
                             )}
                           >
                             {failPct > 0 && (
                               <div
                                 style={{ height: `${failPct}%` }}
-                                className="w-full shrink-0 bg-rose-500"
+                                className="w-full shrink-0 bg-danger"
                               />
                             )}
                           </div>
@@ -270,7 +252,7 @@ export function ActivityPage() {
                   )}
                 </div>
 
-                <div className="rounded-lg border p-3.5">
+                <div className="rounded-lg border border-line bg-surface-0 p-3.5">
                   <div className="mb-2.5 flex items-center justify-between text-xs">
                     <span className="font-medium text-foreground">{copy.activity.topTriggers}</span>
                     <span className="text-muted-foreground">{copy.activity.clickToFilter}</span>
@@ -294,7 +276,7 @@ export function ActivityPage() {
                               }
                               className={cn(
                                 "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors",
-                                selected ? "bg-primary/10 text-foreground" : "hover:bg-muted/60",
+                                selected ? "bg-spark-soft text-foreground" : "hover:bg-surface-3",
                               )}
                             >
                               <span className="truncate font-mono text-[11px] font-medium">
@@ -305,9 +287,7 @@ export function ActivityPage() {
                                   {row.avg_duration_ms}ms
                                 </span>
                                 {row.failed_runs > 0 && (
-                                  <Badge className="bg-rose-500/15 px-1.5 py-0 text-[10px] text-rose-700">
-                                    {row.error_rate}% err
-                                  </Badge>
+                                  <Tag tone="danger">{row.error_rate}% err</Tag>
                                 )}
                                 <span className="font-semibold text-foreground">
                                   {row.total_runs}
@@ -323,11 +303,11 @@ export function ActivityPage() {
               </div>
             </>
           ) : null}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.activity.activityTitle}
           description={
             entries
@@ -337,81 +317,54 @@ export function ActivityPage() {
               : copy.activity.loading
           }
           action={
-            <Button variant="outline" onClick={reload} disabled={refreshing}>
+            <Button variant="outline" size="sm" onClick={reload} disabled={refreshing}>
               <RefreshCw className={refreshing ? "animate-spin" : undefined} />
               {copy.activity.refresh}
             </Button>
           }
         />
-        <CardContent className="space-y-4">
+        <PanelBody className="space-y-4">
           {entries ? (
             <>
               {stats.total > 0 && (
                 <>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">{copy.activity.runs}</p>
-                      <p className="mt-1 text-xl font-bold tabular-nums">{stats.total}</p>
-                    </div>
-                    <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">{copy.activity.successRate}</p>
-                      <p
-                        className={cn(
-                          "mt-1 text-xl font-bold tabular-nums",
-                          stats.failedCount > 0 ? "text-amber-600" : "text-green-600",
-                        )}
-                      >
-                        {stats.successRate}%
-                      </p>
-                    </div>
-                    <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">{copy.activity.avgLatency}</p>
-                      <p className="mt-1 text-xl font-bold tabular-nums">{stats.avgDurationMs}ms</p>
-                    </div>
-                    <div className="rounded-lg border bg-muted/20 p-3">
-                      <p className="text-xs text-muted-foreground">{copy.activity.p95Latency}</p>
-                      <p className="mt-1 text-xl font-bold tabular-nums">{stats.p95DurationMs}ms</p>
-                    </div>
-                  </div>
+                  <StatGrid className="grid-cols-2 overflow-hidden rounded-lg border border-line sm:grid-cols-4">
+                    <Stat label={copy.activity.runs} value={stats.total} />
+                    <Stat
+                      label={copy.activity.successRate}
+                      value={`${stats.successRate}%`}
+                      tone={stats.failedCount > 0 ? "warning" : "positive"}
+                    />
+                    <Stat label={copy.activity.avgLatency} value={`${stats.avgDurationMs}ms`} />
+                    <Stat label={copy.activity.p95Latency} value={`${stats.p95DurationMs}ms`} />
+                  </StatGrid>
 
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(
+                    <Segmented<ExecutionStatusFilter>
+                      label={copy.activity.all}
+                      value={status}
+                      onChange={setStatus}
+                      options={
                         [
-                          { id: "all", label: `${copy.activity.all} (${stats.total})` },
+                          { value: "all", label: `${copy.activity.all} (${stats.total})` },
                           {
-                            id: "success",
+                            value: "success",
                             label: `${copy.activity.success} (${stats.successCount})`,
                           },
                           {
-                            id: "failed",
+                            value: "failed",
                             label: `${copy.activity.failed} (${stats.failedCount})`,
                           },
                         ] as const
-                      ).map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setStatus(item.id)}
-                          aria-pressed={status === item.id}
-                          className={cn(
-                            "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                            status === item.id
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                          )}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
+                      }
+                    />
 
                     <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
                       <select
                         aria-label="Filter by trigger"
                         value={triggerFilter}
                         onChange={(e) => setTriggerFilter(e.target.value)}
-                        className="h-9 rounded-md border border-input bg-background px-2.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className={SELECT_CLASS}
                       >
                         <option value="all">{copy.activity.allTriggers}</option>
                         {stats.distinctTriggers.map((trigger) => (
@@ -422,7 +375,7 @@ export function ActivityPage() {
                       </select>
 
                       <div className="relative min-w-[190px] flex-1 sm:max-w-[260px]">
-                        <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+                        <Search className="pointer-events-none absolute top-[9px] left-2.5 size-4 text-ink-muted" />
                         <Input
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
@@ -452,11 +405,11 @@ export function ActivityPage() {
             </>
           ) : (
             <div className="flex justify-center py-8">
-              <Loader2 className="size-6 animate-spin text-primary" />
+              <Loader2 className="size-6 animate-spin text-spark-ink" />
             </div>
           )}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
     </div>
   );
 }

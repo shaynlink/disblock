@@ -2,7 +2,8 @@ import { useId, useState } from "react";
 import { AlertTriangle, Check, Layers, Plus, Replace } from "lucide-react";
 import { BOT_TEMPLATES, type BotTemplate, type TemplateId } from "../blocks/templates.ts";
 import type { BotIntents, BotResources } from "../types.ts";
-import { Badge, Button, Dialog, Input } from "./ui.tsx";
+import { SELECT_CLASS } from "../lib/styles.ts";
+import { Button, Dialog, Input, Tag } from "./ui.tsx";
 
 const INTENT_LABELS: Record<"members" | "message_content", string> = {
   members: "Server Members Intent",
@@ -97,15 +98,13 @@ export function TemplateDialog({
                   }}
                   className={`flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
                     active
-                      ? "border-primary bg-primary/5 text-foreground"
-                      : "border-transparent hover:bg-muted/70"
+                      ? "border-line-strong bg-surface-3 text-ink shadow-raise"
+                      : "border-transparent hover:bg-surface-3"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="text-sm font-semibold">{template.name}</span>
-                    <Badge className="bg-secondary text-secondary-foreground">
-                      {template.category}
-                    </Badge>
+                    <Tag>{template.category}</Tag>
                   </div>
                   {template.intents.length > 0 && (
                     <span className="text-xs text-muted-foreground">
@@ -118,14 +117,12 @@ export function TemplateDialog({
           })}
         </ul>
 
-        <div className="flex flex-col justify-between gap-5 rounded-xl border bg-muted/20 p-5">
+        <div className="flex flex-col justify-between gap-5 rounded-lg border bg-surface-1 p-5">
           <div className="space-y-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold">{selected.name}</h2>
-                <Badge className="bg-secondary text-secondary-foreground">
-                  {selected.category}
-                </Badge>
+                <h2 className="font-display text-lg font-semibold">{selected.name}</h2>
+                <Tag>{selected.category}</Tag>
               </div>
               <p className="mt-1.5 text-sm text-muted-foreground">{selected.summary}</p>
             </div>
@@ -133,7 +130,7 @@ export function TemplateDialog({
             <ul className="space-y-1.5 text-sm">
               {selected.highlights.map((item) => (
                 <li key={item} className="flex items-center gap-2">
-                  <Check className="size-4 shrink-0 text-green-600" aria-hidden="true" />
+                  <Check className="size-4 shrink-0 text-spark-ink" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -143,13 +140,13 @@ export function TemplateDialog({
               <div
                 className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs ${
                   missingIntents.length > 0
-                    ? "border-amber-500/40 bg-amber-500/10 text-amber-950"
-                    : "border-border bg-background text-muted-foreground"
+                    ? "bg-warning-soft text-ink"
+                    : "bg-surface-1 text-ink-muted"
                 }`}
               >
                 <AlertTriangle
                   className={`mt-0.5 size-4 shrink-0 ${
-                    missingIntents.length > 0 ? "text-amber-600" : "text-muted-foreground"
+                    missingIntents.length > 0 ? "text-warning" : "text-muted-foreground"
                   }`}
                   aria-hidden="true"
                 />
@@ -203,7 +200,7 @@ export function TemplateDialog({
                               updateField(field.key, event.target.value);
                             }
                           }}
-                          className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                          className={SELECT_CLASS}
                         >
                           <option value="">
                             Choose a {field.kind === "channel" ? "channel" : "role"}…

@@ -5,7 +5,7 @@ import { diffPrograms } from "../blocks/programDiff.ts";
 import { getPreviewMessages, previewText } from "../blocks/preview.ts";
 import type { BotVersionDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
 import { DiscordText } from "./DiscordText.tsx";
-import { Badge, Button, Dialog } from "./ui.tsx";
+import { Button, Dialog, Tag } from "./ui.tsx";
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
@@ -235,7 +235,7 @@ function HistoryBody({
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-sm font-semibold">Version {item.version}</span>
                   {index === 0 ? (
-                    <Badge className="bg-primary text-primary-foreground">Latest</Badge>
+                    <Tag tone="accent">Latest</Tag>
                   ) : (
                     <span className="text-[11px] text-muted-foreground">
                       {formatTimestamp(item.created_at)}
@@ -282,11 +282,7 @@ function HistoryBody({
                       : ""}
                   </p>
                 </div>
-                {activeDetail.summary && (
-                  <Badge className="bg-secondary text-secondary-foreground">
-                    {activeDetail.summary}
-                  </Badge>
-                )}
+                {activeDetail.summary && <Tag>{activeDetail.summary}</Tag>}
               </div>
 
               {diff && (
@@ -302,40 +298,34 @@ function HistoryBody({
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {diff.addedHandlers.map((label, i) => (
-                        <Badge key={`add-h-${i}`} className="bg-emerald-500/15 text-emerald-700">
+                        <Tag key={`add-h-${i}`} tone="accent">
                           + {label}
-                        </Badge>
+                        </Tag>
                       ))}
                       {diff.addedSubflows.map((name) => (
-                        <Badge
-                          key={`add-sf-${name}`}
-                          className="bg-emerald-500/15 text-emerald-700"
-                        >
+                        <Tag key={`add-sf-${name}`} tone="accent">
                           + subflow: {name}
-                        </Badge>
+                        </Tag>
                       ))}
                       {diff.modifiedHandlers.map((label, i) => (
-                        <Badge key={`mod-h-${i}`} className="bg-amber-500/15 text-amber-800">
+                        <Tag key={`mod-h-${i}`} tone="warning">
                           ~ {label}
-                        </Badge>
+                        </Tag>
                       ))}
                       {diff.modifiedSubflows.map((name) => (
-                        <Badge key={`mod-sf-${name}`} className="bg-amber-500/15 text-amber-800">
+                        <Tag key={`mod-sf-${name}`} tone="warning">
                           ~ subflow: {name}
-                        </Badge>
+                        </Tag>
                       ))}
                       {diff.removedHandlers.map((label, i) => (
-                        <Badge key={`rem-h-${i}`} className="bg-destructive/15 text-destructive">
+                        <Tag key={`rem-h-${i}`} tone="danger">
                           - {label}
-                        </Badge>
+                        </Tag>
                       ))}
                       {diff.removedSubflows.map((name) => (
-                        <Badge
-                          key={`rem-sf-${name}`}
-                          className="bg-destructive/15 text-destructive"
-                        >
+                        <Tag key={`rem-sf-${name}`} tone="danger">
                           - subflow: {name}
-                        </Badge>
+                        </Tag>
                       ))}
                     </div>
                   )}
@@ -363,9 +353,7 @@ function HistoryBody({
                           <span className="font-semibold text-foreground">{msg.trigger}</span>
                           <span>→</span>
                           <span>{msg.kind}</span>
-                          {msg.ephemeral && (
-                            <Badge className="bg-muted text-foreground">Only user</Badge>
-                          )}
+                          {msg.ephemeral && <Tag>Only user</Tag>}
                         </div>
                         {msg.content && (
                           <div className="rounded bg-[#313338] px-2.5 py-1.5 text-xs text-[#dbdee1]">
@@ -393,11 +381,11 @@ function HistoryBody({
               <div
                 id={confirmMessageId}
                 role="status"
-                className={`flex min-h-8 items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-950 ${
+                className={`flex min-h-8 items-center gap-2 rounded-md bg-warning-soft px-2.5 py-1.5 text-xs text-ink ${
                   confirmMode ? "visible" : "invisible"
                 }`}
               >
-                <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0 text-amber-600" />
+                <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0 text-warning" />
                 <span>
                   {confirmMode === "restore"
                     ? "You have unsaved blocks. Click Restore & deploy again to discard them and switch to this version."

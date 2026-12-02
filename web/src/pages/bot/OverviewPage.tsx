@@ -4,16 +4,16 @@ import { Link } from "react-router";
 import { categorizeTrigger, formatTriggerLabel } from "../../blocks/programDiff.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
 import { useExecutions } from "../../useExecutions.ts";
-import { Badge, Card, CardContent, CardHeader } from "../../components/ui.tsx";
-import { buttonClass } from "../../lib/styles.ts";
+import { Panel, PanelBody, PanelHeader, Stat, StatGrid, Tag } from "../../components/ui.tsx";
+import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <div className="mt-0.5 text-sm font-medium">{children}</div>
+    <div className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-4 border-b border-line py-2.5 text-[13px] leading-[18px] last:border-b-0">
+      <dt className="text-ink-muted">{label}</dt>
+      <dd className="min-w-0 font-medium break-words">{children}</dd>
     </div>
   );
 }
@@ -43,134 +43,117 @@ export function OverviewPage() {
   const recentFailures = entries?.filter((entry) => !entry.success).length ?? 0;
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card>
-        <CardHeader title={copy.overview.information} />
-        <CardContent className="space-y-4">
-          <Field label={copy.overview.applicationId}>
-            <code>{bot.application_id}</code>
-          </Field>
-          <Field label={copy.overview.connectedOn}>
-            {dateFormat.format(new Date(bot.created_at))}
-          </Field>
-          <Field label={copy.overview.hosting}>{copy.overview.statusText[bot.status]}</Field>
-          <Field label={copy.overview.workspaceFootprint}>
-            {handlers.length}{" "}
-            {handlers.length === 1 ? copy.overview.triggerSingular : copy.overview.triggerPlural} ·{" "}
-            {subflows.length}{" "}
-            {subflows.length === 1 ? copy.overview.subflowSingular : copy.overview.subflowPlural}
-          </Field>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader
+    <div className="grid gap-6 lg:grid-cols-3">
+      <Panel className="lg:col-span-2">
+        <PanelHeader
           title={copy.overview.programTitle}
           description={copy.overview.programDescription}
           action={
-            <div className="flex flex-wrap gap-2">
+            <>
               {handlers.length > 0 && (
-                <Link to="blocks?simulate=0" className={buttonClass("outline", "sm")}>
+                <Link to="blocks?simulate=0" className={appButtonClass("ghost", "sm")}>
                   <Play />
                   {copy.overview.simulate}
                 </Link>
               )}
-              <Link to="blocks?templates=1" className={buttonClass("outline", "sm")}>
+              <Link to="blocks?templates=1" className={appButtonClass("outline", "sm")}>
                 <LayoutTemplate />
                 {copy.overview.templates}
               </Link>
-              <Link to="blocks" className={buttonClass("default", "sm")}>
+              <Link to="blocks" className={appButtonClass("default", "sm")}>
                 <Blocks />
                 {copy.overview.openEditor}
               </Link>
-            </div>
+            </>
           }
         />
-        <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label={copy.overview.commandsMenus}>
-            <span className="text-2xl font-bold">{counts.commands}</span>
-          </Field>
-          <Field label={copy.overview.buttonsMenusModals}>
-            <span className="text-2xl font-bold">{counts.interactions}</span>
-          </Field>
-          <Field label={copy.overview.messagesReactions}>
-            <span className="text-2xl font-bold">{counts.messages}</span>
-          </Field>
-          <Field label={copy.overview.membersVoice}>
-            <span className="text-2xl font-bold">{counts.members}</span>
-          </Field>
-          <Field label={copy.overview.serverModEvents}>
-            <span className="text-2xl font-bold">{counts.server}</span>
-          </Field>
-          <Field label={copy.overview.schedulesSubflows}>
-            <span className="text-2xl font-bold">{counts.schedules}</span>
-            {subflows.length > 0 && (
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                + {subflows.length} sf
+        <StatGrid className="grid-cols-2 border-b border-line sm:grid-cols-3">
+          <Stat label={copy.overview.commandsMenus} value={counts.commands} />
+          <Stat label={copy.overview.buttonsMenusModals} value={counts.interactions} />
+          <Stat label={copy.overview.messagesReactions} value={counts.messages} />
+          <Stat label={copy.overview.membersVoice} value={counts.members} />
+          <Stat label={copy.overview.serverModEvents} value={counts.server} />
+          <Stat
+            label={copy.overview.schedulesSubflows}
+            value={counts.schedules}
+            hint={subflows.length > 0 ? `+ ${subflows.length} sf` : undefined}
+          />
+        </StatGrid>
+        {(handlers.length > 0 || subflows.length > 0) && (
+          <PanelBody className="flex flex-wrap gap-2">
+            {handlers.map((handler, index) => (
+              <Link
+                key={`handler:${index}:${handler.trigger.type}`}
+                to={`blocks?simulate=${index}`}
+                title="Open in Block Editor simulator"
+                className="inline-flex h-6 items-center rounded-xs bg-block-trigger px-2 text-xs leading-4 font-semibold text-white shadow-base transition-[filter] hover:brightness-110"
+              >
+                {formatTriggerLabel(handler.trigger)}
+              </Link>
+            ))}
+            {subflows.map((subflow) => (
+              <span
+                key={`subflow:${subflow.name}`}
+                className="inline-flex h-6 items-center rounded-xs bg-block-flow px-2 text-xs leading-4 font-semibold text-white shadow-base"
+              >
+                subflow: {subflow.name}
               </span>
-            )}
-          </Field>
-          {(handlers.length > 0 || subflows.length > 0) && (
-            <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-3">
-              {handlers.map((handler, index) => (
-                <Link
-                  key={`handler:${index}:${handler.trigger.type}`}
-                  to={`blocks?simulate=${index}`}
-                  title="Open in Block Editor simulator"
-                  className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-primary/15 hover:text-foreground"
-                >
-                  {formatTriggerLabel(handler.trigger)}
-                </Link>
-              ))}
-              {subflows.map((subflow) => (
-                <Badge
-                  key={`subflow:${subflow.name}`}
-                  className="border border-border bg-background text-muted-foreground"
-                >
-                  subflow: {subflow.name}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            ))}
+          </PanelBody>
+        )}
+      </Panel>
 
-      <Card className="md:col-span-2">
-        <CardHeader
+      <Panel>
+        <PanelHeader title={copy.overview.information} />
+        <PanelBody className="py-2">
+          <dl>
+            <Field label={copy.overview.applicationId}>
+              <code className="font-mono text-xs">{bot.application_id}</code>
+            </Field>
+            <Field label={copy.overview.connectedOn}>
+              {dateFormat.format(new Date(bot.created_at))}
+            </Field>
+            <Field label={copy.overview.hosting}>{copy.overview.statusText[bot.status]}</Field>
+            <Field label={copy.overview.workspaceFootprint}>
+              {handlers.length}{" "}
+              {handlers.length === 1 ? copy.overview.triggerSingular : copy.overview.triggerPlural}{" "}
+              · {subflows.length}{" "}
+              {subflows.length === 1 ? copy.overview.subflowSingular : copy.overview.subflowPlural}
+            </Field>
+          </dl>
+        </PanelBody>
+      </Panel>
+
+      <Panel className="lg:col-span-3">
+        <PanelHeader
           title={copy.overview.recentActivity}
           description={copy.overview.recentDescription}
           action={
-            <div className="flex flex-wrap items-center gap-2">
+            <>
               {entries && entries.length > 0 && (
-                <Badge
-                  className={
-                    recentFailures > 0
-                      ? "bg-destructive/15 text-destructive"
-                      : "bg-emerald-500/15 text-emerald-700"
-                  }
-                >
+                <Tag tone={recentFailures > 0 ? "danger" : "accent"}>
                   {recentFailures > 0
                     ? `${recentFailures} error${recentFailures === 1 ? "" : "s"} in last ${entries.length}`
                     : `${entries.length} healthy runs`}
-                </Badge>
+                </Tag>
               )}
-              <Link to="activity" className={buttonClass("outline", "sm")}>
+              <Link to="activity" className={appButtonClass("ghost", "sm")}>
                 {copy.overview.viewAll}
                 <ArrowRight />
               </Link>
-            </div>
+            </>
           }
         />
-        <CardContent>
+        <PanelBody>
           {entries ? (
             <ActivityList entries={entries.slice(0, 5)} />
           ) : (
             <div className="flex justify-center py-8">
-              <Loader2 className="size-6 animate-spin text-primary" />
+              <Loader2 className="size-6 animate-spin text-spark-ink" />
             </div>
           )}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
     </div>
   );
 }
