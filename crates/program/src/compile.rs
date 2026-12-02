@@ -344,6 +344,12 @@ pub enum StepError {
     AtomicVariableMustBePersistent,
     #[error("a variable TTL needs a persistent variable scope")]
     TtlVariableMustBePersistent,
+    #[error("listing variable keys needs a persistent variable scope")]
+    VariableKeysMustBePersistent,
+    #[error(
+        "`{0}` is not a valid variable key prefix: use up to 32 lowercase letters, digits or `_`"
+    )]
+    InvalidVariablePrefix(String),
     #[error("this command has no option named `{0}`")]
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
@@ -1010,6 +1016,7 @@ pub(crate) enum Calc {
     Bool(bool),
     Variable(Scope, String),
     VariableDefault(Scope, String, Box<Calc>),
+    VariableKeys(Scope, String),
     Option(String),
     Selected,
     ModalField(String),
@@ -3489,6 +3496,12 @@ impl Checker<'_> {
                 self.variable(*scope, name)?,
                 self.boxed(0, fallback, next)?,
             ),
+            Expr::VariableKeys { scope, prefix } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::VariableKeysMustBePersistent);
+                }
+                Calc::VariableKeys(*scope, self.variable_prefix(*scope, prefix)?)
+            }
             Expr::Option { name } => {
                 if !matches!(
                     self.trigger,
@@ -4475,6 +4488,23 @@ impl Checker<'_> {
         Ok(name.to_owned())
     }
 
+    fn variable_prefix(&mut self, scope: Scope, prefix: &str) -> Result<String, StepError> {
+        if scope != Scope::Local && matches!(self.trigger, TriggerKind::Schedule) {
+            return Err(StepError::NotAvailable {
+                action: "saved variable",
+                trigger: self.trigger.name(),
+            });
+        }
+        let valid = prefix.len() <= MAX_NAME_LEN
+            && prefix
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+        if !valid {
+            return Err(StepError::InvalidVariablePrefix(prefix.to_owned()));
+        }
+        Ok(prefix.to_owned())
+    }
+
     /// Record persistent variable placeholders of a template.
     fn note_template(&mut self, template: &str) {
         for (prefix, scope) in [
@@ -5354,6 +5384,22 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::TtlVariableMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_variable_keys = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_variable","scope":"member","name":"keys","value":{"type":"variable_keys","scope":"local","prefix":"ticket_"}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_variable_keys,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::VariableKeysMustBePersistent,
                     ..
                 },
                 ..

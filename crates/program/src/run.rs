@@ -1772,6 +1772,7 @@ impl<R: Random> Runner<'_, R> {
                     self.eval(fallback)?
                 }
             }
+            Calc::VariableKeys(scope, prefix) => self.variable_keys(*scope, prefix),
             Calc::Option(name) => {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }
@@ -2302,6 +2303,40 @@ impl<R: Random> Runner<'_, R> {
             Scope::Local => self.locals.contains_key(name),
             _ => self.get_optional(scope, name).is_some(),
         }
+    }
+
+    fn variable_keys(&self, scope: Scope, prefix: &str) -> Value {
+        let saved = match scope {
+            Scope::Bot => &self.saved.bot,
+            Scope::Guild => &self.saved.guild,
+            Scope::Channel => &self.saved.channel,
+            Scope::Member => &self.saved.member,
+            Scope::User => &self.saved.user,
+            Scope::Message => &self.saved.message,
+            Scope::Server => &self.saved.server,
+            Scope::Local => return Value::List(Vec::new()),
+        };
+        let mut names: BTreeMap<&str, ()> = saved
+            .keys()
+            .filter(|name| name.starts_with(prefix))
+            .map(|name| (name.as_str(), ()))
+            .collect();
+        for ((changed_scope, name), changed) in &self.changed {
+            if *changed_scope == scope && name.starts_with(prefix) {
+                if changed.value.is_some() {
+                    names.insert(name, ());
+                } else {
+                    names.remove(name.as_str());
+                }
+            }
+        }
+        Value::List(
+            names
+                .into_keys()
+                .take(MAX_LIST_ITEMS)
+                .map(|name| Value::Text(name.to_owned()))
+                .collect(),
+        )
     }
 
     fn set(&mut self, scope: Scope, name: &str, value: Value) {
@@ -3673,6 +3708,45 @@ mod tests {
                 value: Some(Value::Text("123456".to_owned())),
                 expires_at: Some(1_700_000_300),
             }]
+        );
+    }
+
+    #[test]
+    fn lists_persistent_variable_keys_by_prefix() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"tickets","description":"Tickets"},"actions":[
+                {"type":"set_variable","scope":"member","name":"ticket_open","value":{"type":"number","value":1}},
+                {"type":"set_variable","scope":"member","name":"keys","value":{"type":"variable_keys","scope":"member","prefix":"ticket_"}}
+            ]}]}"#,
+        );
+        let mut saved = SavedVariables::default();
+        saved
+            .member
+            .insert("ticket_closed".to_owned(), Value::Number(2));
+        saved
+            .member
+            .insert("profile".to_owned(), Value::Text("ignored".to_owned()));
+        let execution = run_slash(&compiled, "tickets", context(&[], &[]), &saved);
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.writes,
+            vec![
+                VariableWrite {
+                    scope: Scope::Member,
+                    name: "keys".to_owned(),
+                    value: Some(Value::List(vec![
+                        Value::Text("ticket_closed".to_owned()),
+                        Value::Text("ticket_open".to_owned()),
+                    ])),
+                    expires_at: None,
+                },
+                VariableWrite {
+                    scope: Scope::Member,
+                    name: "ticket_open".to_owned(),
+                    value: Some(Value::Number(1)),
+                    expires_at: None,
+                },
+            ]
         );
     }
 

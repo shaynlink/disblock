@@ -540,6 +540,7 @@ export type Expr =
   | { type: "boolean"; value: boolean }
   | { type: "variable"; scope: Scope; name: string }
   | { type: "variable_default"; scope: Scope; name: string; fallback: Expr }
+  | { type: "variable_keys"; scope: Scope; prefix: string }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }

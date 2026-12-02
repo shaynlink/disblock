@@ -180,6 +180,45 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates stored keys by prefix", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("variable_keys");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "ticket_keys" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "variable_keys",
+                        fields: { SCOPE: "guild", PREFIX: "ticket_" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "ticket_keys",
+        value: { type: "variable_keys", scope: "guild", prefix: "ticket_" },
+      },
+    ]);
+  });
+
   it("generates an exact-decimal expression tree from composed utility blocks", () => {
     const workspace = workspaceFrom({
       blocks: {

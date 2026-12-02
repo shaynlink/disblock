@@ -600,6 +600,12 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [fallback.node] },
       };
     }
+    case "variable_keys":
+      return leaf({
+        type: "variable_keys",
+        scope: oneOf(block, "SCOPE", SCOPES),
+        prefix: text(block, "PREFIX").trim(),
+      });
     case "value_option":
       return leaf({ type: "option", name: text(block, "NAME") });
     case "value_selected":

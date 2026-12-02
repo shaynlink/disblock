@@ -286,6 +286,15 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return getVar(state, expr.scope, expr.name) ?? "";
     case "variable_default":
       return getVar(state, expr.scope, expr.name) ?? evalExpr(expr.fallback, input, state);
+    case "variable_keys": {
+      if (expr.scope === "local") return encodeNative([]);
+      return encodeNative(
+        [...(state.persistentVars.get(expr.scope)?.keys() ?? [])]
+          .filter((name) => name.startsWith(expr.prefix))
+          .sort()
+          .slice(0, 100),
+      );
+    }
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":

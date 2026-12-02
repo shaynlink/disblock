@@ -1028,6 +1028,11 @@ pub enum Expr {
         name: String,
         fallback: Box<Expr>,
     },
+    /// List stored variable names in a persistent scope whose names begin with `prefix`.
+    VariableKeys {
+        scope: Scope,
+        prefix: String,
+    },
     /// A slash command option, empty when it was not given.
     Option {
         name: String,

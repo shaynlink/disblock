@@ -1478,6 +1478,35 @@ function validateExpr(
         );
       }
       return;
+    case "variable_keys":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Listing variable keys needs a persistent variable scope.",
+        );
+      }
+      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Saved member/server variables cannot be used with a schedule trigger.",
+        );
+      }
+      if (checkIntrinsic && !/^[a-z0-9_]{0,32}$/.test(expr.prefix)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          `Variable key prefix "${expr.prefix}" must use up to 32 lowercase letters, digits, or "_".`,
+        );
+      }
+      return;
     case "option":
       if (trigger) {
         if (trigger.type !== "slash_command" && trigger.type !== "slash_subcommand") {
