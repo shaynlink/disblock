@@ -2341,7 +2341,9 @@ export const blockDefinitions = definitions;
 
 let registered = false;
 
-/** Define Disblock's blocks once per page load. */
+/** Zoom the canvas opens at, and the fixed zoom of the toolbox flyout. */
+export const CANVAS_START_SCALE = 0.85;
+
 /** Toolbox rows show their category colour as a small swatch instead of Blockly's side bar. */
 class DisblockToolboxCategory extends Blockly.ToolboxCategory {
   protected override addColourBorder_(colour: string): void {
@@ -2349,6 +2351,17 @@ class DisblockToolboxCategory extends Blockly.ToolboxCategory {
   }
 }
 
+/**
+ * The toolbox flyout keeps one size: Blockly otherwise scales it with the canvas zoom, so
+ * zooming in on the workspace blew the block palette up as well.
+ */
+class DisblockToolboxFlyout extends Blockly.VerticalFlyout {
+  override getFlyoutScale(): number {
+    return CANVAS_START_SCALE;
+  }
+}
+
+/** Define Disblock's blocks once per page load. */
 export function registerBlocks(): void {
   if (registered) {
     return;
@@ -2357,6 +2370,12 @@ export function registerBlocks(): void {
     Blockly.registry.Type.TOOLBOX_ITEM,
     Blockly.ToolboxCategory.registrationName,
     DisblockToolboxCategory,
+    true,
+  );
+  Blockly.registry.register(
+    Blockly.registry.Type.FLYOUTS_VERTICAL_TOOLBOX,
+    Blockly.registry.DEFAULT,
+    DisblockToolboxFlyout,
     true,
   );
   registerDiscordPickerField();
@@ -2839,6 +2858,7 @@ export function createBlocklyTheme(theme: keyof typeof CANVAS_COLOURS): Blockly.
       insertionMarkerColour: colours.insertion,
       insertionMarkerOpacity: 0.25,
       cursorColour: colours.cursor,
+      selectedGlowColour: colours.cursor,
     },
     fontStyle: {
       family: '"Instrument Sans Variable", system-ui, sans-serif',

@@ -262,6 +262,12 @@ html[data-theme="day"] {
     outline-offset: 2px;
   }
 
+  /* Blockly focuses its toolbox rows, flyout and canvas itself and draws its own keyboard
+     indicators (below); the app ring, clipped by those containers, only left stray lines. */
+  html[data-theme] .injectionDiv :focus-visible {
+    outline: none;
+  }
+
   dialog:modal {
     overscroll-behavior: contain;
   }
@@ -456,6 +462,26 @@ html[data-theme="day"] {
 }
 
 /* Blockly, aligned with the design system. Canvas colours come from `createBlocklyTheme`. */
+
+/* Blockly's keyboard-navigation indicators, in the design system's focus colour: an inset
+   ring on the focused tree (toolbox, flyout or canvas) and on the focused row or block. */
+html[data-theme] .injectionDiv {
+  --blockly-active-node-color: var(--focus);
+  --blockly-active-tree-color: color-mix(in oklab, var(--focus) 55%, transparent);
+  --blockly-selection-width: 2px;
+}
+
+.blocklyKeyboardNavigation
+  .blocklyToolboxCategoryContainer.blocklyActiveFocus
+  > .blocklyToolboxCategory {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+/* Blockly hides SVG parts with the display="none" attribute, which Tailwind's preflight
+   (svg { display: block }) overrides: a closed flyout would leave its scrollbar behind. */
+.injectionDiv svg[display="none"] {
+  display: none;
+}
 .blocklyToolbox,
 .blocklyToolboxDiv {
   border-right: 1px solid var(--line, var(--border));

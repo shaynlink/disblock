@@ -38,6 +38,7 @@ import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
   CANVAS_COLOURS,
+  CANVAS_START_SCALE,
   createBlocklyTheme,
   registerBlocks,
   sanitizeName,
@@ -384,7 +385,13 @@ export function Editor({
         snap: DEFAULT_EDITOR_PREFS.gridSnap,
       },
       // Zoom buttons live in the canvas view island.
-      zoom: { controls: false, wheel: true, startScale: 0.85, maxScale: 2, minScale: 0.4 },
+      zoom: {
+        controls: false,
+        wheel: true,
+        startScale: CANVAS_START_SCALE,
+        maxScale: 2,
+        minScale: 0.4,
+      },
       move: { scrollbars: true, drag: true, wheel: false },
     });
     workspace.current = editor;
