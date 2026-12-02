@@ -17,6 +17,7 @@ use crate::template::MAX_MESSAGE_LEN;
 
 const MAX_HANDLERS: usize = 200;
 const MAX_SUBFLOWS: usize = 50;
+const MAX_SUBFLOW_PARAMETERS: usize = 3;
 const MAX_SUBFLOW_DEPTH: usize = 8;
 /// Discord allows 100 global chat input commands per application.
 const MAX_COMMANDS: usize = 100;
@@ -303,6 +304,10 @@ pub enum HandlerError {
     DuplicateSubflow(String),
     #[error("subflow `{0}` needs at least one action")]
     EmptySubflow(String),
+    #[error(
+        "subflow `{0}` has invalid or duplicate parameters (use up to {MAX_SUBFLOW_PARAMETERS} lowercase names)"
+    )]
+    InvalidSubflowParameters(String),
     #[error("`if` blocks can be nested at most {MAX_NESTING} times")]
     TooDeep,
     #[error("{path}: {reason}")]
@@ -418,6 +423,12 @@ pub enum StepError {
     InvalidEventTiming,
     #[error("no subflow named `{0}` is defined")]
     UnknownSubflow(String),
+    #[error("subflow `{name}` expects {expected} argument(s), got {actual}")]
+    SubflowArgumentCount {
+        name: String,
+        expected: usize,
+        actual: usize,
+    },
     #[error("subflow `{0}` cannot call itself recursively")]
     SubflowCycle(String),
     #[error("subflows can be nested at most {MAX_SUBFLOW_DEPTH} levels deep")]
@@ -801,7 +812,11 @@ pub(crate) enum Step {
         value: Calc,
     },
     Wait(u32),
-    Subflow(Vec<Step>),
+    Subflow {
+        parameters: Vec<String>,
+        arguments: Vec<Calc>,
+        steps: Vec<Step>,
+    },
     Return,
     Stop,
     Repeat {
@@ -1427,6 +1442,7 @@ impl Program {
             HashMap::with_capacity(self.subflows.len());
         for (index, subflow) in self.subflows.iter().enumerate() {
             check_name(&subflow.name).map_err(|reason| subflow_failure(index, reason))?;
+            check_subflow_parameters(subflow).map_err(|reason| subflow_failure(index, reason))?;
             if subflow.actions.is_empty() {
                 return Err(subflow_failure(
                     index,
@@ -2907,7 +2923,9 @@ impl Checker<'_> {
                 self.can_show_modal = false;
                 Step::Wait(*seconds)
             }
-            Statement::CallSubflow { name } => self.call_subflow(name, nesting)?,
+            Statement::CallSubflow { name, arguments } => {
+                self.call_subflow(name, arguments, nesting)?
+            }
             Statement::Return {} => {
                 if self.subflow_stack.is_empty() {
                     return Err(self.fail(StepError::ReturnOutsideSubflow));
@@ -3014,13 +3032,29 @@ impl Checker<'_> {
         })
     }
 
-    fn call_subflow(&mut self, name: &str, nesting: usize) -> Result<Step, CompileFailure> {
+    fn call_subflow(
+        &mut self,
+        name: &str,
+        arguments: &[Expr],
+        nesting: usize,
+    ) -> Result<Step, CompileFailure> {
         let Some(&(sub_idx, subflow)) = self.subflows.get(name) else {
             return Err(self.fail(StepError::UnknownSubflow(name.to_owned())));
         };
         if self.subflow_stack.contains(&sub_idx) {
             return Err(self.fail(StepError::SubflowCycle(subflow.name.clone())));
         }
+        if arguments.len() != subflow.parameters.len() {
+            return Err(self.fail(StepError::SubflowArgumentCount {
+                name: subflow.name.clone(),
+                expected: subflow.parameters.len(),
+                actual: arguments.len(),
+            }));
+        }
+        let arguments = arguments
+            .iter()
+            .map(|argument| self.check_expr(argument))
+            .collect::<Result<Vec<_>, _>>()?;
         let call_depth = self.subflow_stack.len() - usize::from(self.subflow.is_some());
         if call_depth >= MAX_SUBFLOW_DEPTH {
             return Err(self.fail(StepError::SubflowTooDeep));
@@ -3028,7 +3062,11 @@ impl Checker<'_> {
         self.subflow_stack.push(sub_idx);
         let result = self.block(&subflow.actions, nesting);
         self.subflow_stack.pop();
-        Ok(Step::Subflow(result?))
+        Ok(Step::Subflow {
+            parameters: subflow.parameters.clone(),
+            arguments,
+            steps: result?,
+        })
     }
 
     fn reply_step(
@@ -4326,6 +4364,24 @@ fn check_name(name: &str) -> Result<(), HandlerError> {
     } else {
         Err(HandlerError::InvalidName(name.to_owned()))
     }
+}
+
+fn check_subflow_parameters(subflow: &Subflow) -> Result<(), HandlerError> {
+    if subflow.parameters.len() > MAX_SUBFLOW_PARAMETERS {
+        return Err(HandlerError::InvalidSubflowParameters(subflow.name.clone()));
+    }
+    let mut seen = HashSet::new();
+    for parameter in &subflow.parameters {
+        let valid = !parameter.is_empty()
+            && parameter.len() <= MAX_NAME_LEN
+            && parameter
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+        if !valid || !seen.insert(parameter) {
+            return Err(HandlerError::InvalidSubflowParameters(subflow.name.clone()));
+        }
+    }
+    Ok(())
 }
 
 fn check_description(description: &str) -> Result<(), HandlerError> {

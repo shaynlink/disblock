@@ -2909,24 +2909,33 @@ const definitions = [
   },
   {
     type: "subflow_def",
-    message0: "subflow %1",
-    args0: [{ type: "field_input", name: "NAME", text: "helper" }],
+    message0: "helper %1 parameters %2",
+    args0: [
+      { type: "field_input", name: "NAME", text: "helper" },
+      { type: "field_input", name: "PARAMETERS", text: "" },
+    ],
     message1: "do %1",
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: FLOW_COLOUR,
     extensions: [NAME_EXTENSION],
     tooltip:
-      "Define a reusable sequence of actions you can call from any trigger with 'run subflow'.",
+      "Define a reusable helper. List up to three local parameter names separated by commas.",
   },
   {
     type: "subflow_call",
     message0: "run subflow %1",
     args0: [{ type: "field_input", name: "NAME", text: "helper" }],
+    message1: "arguments %1 %2 %3",
+    args1: [
+      { type: "input_value", name: "ARG1" },
+      { type: "input_value", name: "ARG2" },
+      { type: "input_value", name: "ARG3" },
+    ],
     previousStatement: "action",
     nextStatement: "action",
     colour: FLOW_COLOUR,
     extensions: [NAME_EXTENSION],
-    tooltip: "Run a named subflow defined elsewhere in the workspace.",
+    tooltip: "Run a helper with up to three typed arguments. Arguments are isolated local values.",
   },
 ];
 

@@ -1495,11 +1495,37 @@ impl<R: Random> Runner<'_, R> {
                 }
                 self.emit(Effect::Wait { seconds: *seconds })?;
             }
-            Step::Subflow(steps) => match self.block(steps)? {
-                Flow::Stop => return Ok(Flow::Stop),
-                Flow::Return | Flow::Continue => {}
-                Flow::Break | Flow::NextIteration => unreachable!("validated loop control"),
-            },
+            Step::Subflow {
+                parameters,
+                arguments,
+                steps,
+            } => {
+                let arguments = arguments
+                    .iter()
+                    .map(|argument| self.eval(argument))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let previous: Vec<_> = parameters
+                    .iter()
+                    .cloned()
+                    .map(|parameter| (parameter.clone(), self.locals.get(&parameter).cloned()))
+                    .collect();
+                for (parameter, argument) in parameters.iter().zip(arguments) {
+                    self.locals.insert(parameter.clone(), argument);
+                }
+                let flow = self.block(steps)?;
+                for (parameter, prior) in previous {
+                    if let Some(prior) = prior {
+                        self.locals.insert(parameter, prior);
+                    } else {
+                        self.locals.remove(&parameter);
+                    }
+                }
+                match flow {
+                    Flow::Stop => return Ok(Flow::Stop),
+                    Flow::Return | Flow::Continue => {}
+                    Flow::Break | Flow::NextIteration => unreachable!("validated loop control"),
+                }
+            }
             Step::Return => return Ok(Flow::Return),
             Step::Stop => return Ok(Flow::Stop),
             Step::Repeat {
@@ -3651,6 +3677,45 @@ mod tests {
             })
             .collect();
         assert_eq!(replies, ["before return", "after return"]);
+    }
+
+    #[test]
+    fn binds_typed_subflow_arguments_without_leaking_local_parameters() {
+        let compiled = program(
+            r#"{
+                "subflows":[{"name":"announce","parameters":["name","count"],"actions":[
+                    {"type":"reply","content":"{var:name} has {var:count}"}
+                ]}],
+                "handlers":[{"trigger":{"type":"slash_command","name":"run","description":"Run"},"actions":[
+                    {"type":"set_variable","scope":"local","name":"name","value":{"type":"text","value":"caller"}},
+                    {"type":"call_subflow","name":"announce","arguments":[
+                        {"type":"text","value":"Ada"},{"type":"number","value":3}
+                    ]},
+                    {"type":"reply","content":"back to {var:name}"}
+                ]}]
+            }"#,
+        );
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "run" },
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash command matched");
+        let replies: Vec<_> = execution
+            .effects
+            .into_iter()
+            .filter_map(|effect| match effect {
+                Effect::Reply { message, .. } => message.content,
+                _ => None,
+            })
+            .collect();
+        assert_eq!(replies, ["Ada has 3", "back to caller"]);
     }
 
     #[test]

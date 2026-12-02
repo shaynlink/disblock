@@ -927,7 +927,7 @@ export function simulateHandler(
   }
 
   const trigger = triggerLabel(handler.trigger);
-  const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item.actions]));
+  const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item]));
   const subflowNodesByName = new Map(
     (program.subflows ?? []).map((item, idx) => [item.name, map?.subflows?.[idx]?.actions]),
   );
@@ -1089,7 +1089,28 @@ export function simulateHandler(
           }
           pushTrace(blockId, stmt.type, "subflow", `Call subflow "${stmt.name}"`);
           state.subflowDepth += 1;
-          const err = runStatements(target, subflowNodesByName.get(stmt.name));
+          const parameters = target.parameters ?? [];
+          const callArguments = stmt.arguments ?? [];
+          if (parameters.length !== callArguments.length) {
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              `Expected ${parameters.length} argument(s), got ${callArguments.length}`,
+            );
+            return `Helper "${stmt.name}" expects ${parameters.length} argument(s).`;
+          }
+          const previous = parameters.map(
+            (parameter) => [parameter, state.locals.get(parameter)] as const,
+          );
+          for (let index = 0; index < parameters.length; index += 1) {
+            state.locals.set(parameters[index]!, evalExpr(callArguments[index]!, input, state));
+          }
+          const err = runStatements(target.actions, subflowNodesByName.get(stmt.name));
+          for (const [parameter, value] of previous) {
+            if (value === undefined) state.locals.delete(parameter);
+            else state.locals.set(parameter, value);
+          }
           state.subflowDepth -= 1;
           if (err) return err;
           if (state.returning) {

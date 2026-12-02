@@ -14,6 +14,9 @@ pub struct Program {
 #[serde(deny_unknown_fields)]
 pub struct Subflow {
     pub name: String,
+    /// Local parameter names, bound from the caller for the duration of this helper.
+    #[serde(default)]
+    pub parameters: Vec<String>,
     pub actions: Vec<Statement>,
 }
 
@@ -669,6 +672,8 @@ pub enum Statement {
     /// Run a reusable subflow defined in `Program::subflows`.
     CallSubflow {
         name: String,
+        #[serde(default)]
+        arguments: Vec<Expr>,
     },
     /// Exit the current reusable subflow and continue the caller after it.
     Return {},

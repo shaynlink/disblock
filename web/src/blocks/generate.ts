@@ -547,6 +547,21 @@ function value(block: Blockly.Block, input: string): { expr: Expr; node: ExprNod
   return readExpr(target);
 }
 
+function optionalValue(
+  block: Blockly.Block,
+  input: string,
+): { expr: Expr; node?: ExprNode } | null {
+  const target = block.getInputTargetBlock(input);
+  return target && target.isEnabled() ? readExpr(target) : null;
+}
+
+function subflowParameters(block: Blockly.Block): string[] {
+  return text(block, "PARAMETERS")
+    .split(",")
+    .map((parameter) => parameter.trim())
+    .filter(Boolean);
+}
+
 function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
   const leaf = (expr: Expr): { expr: Expr; node: ExprNode } => ({
     expr,
@@ -2195,11 +2210,30 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "wait", seconds: Math.trunc(num(block, "SECONDS")) },
         node: { blockId: block.id },
       };
-    case "subflow_call":
+    case "subflow_call": {
+      const callArguments = ["ARG1", "ARG2", "ARG3"].map((input) => optionalValue(block, input));
+      const lastArgument = callArguments.reduce(
+        (last, argument, index) => (argument ? index : last),
+        -1,
+      );
       return {
-        statement: { type: "call_subflow", name: text(block, "NAME").trim() },
-        node: { blockId: block.id },
+        statement: {
+          type: "call_subflow",
+          name: text(block, "NAME").trim(),
+          ...(lastArgument >= 0
+            ? {
+                arguments: callArguments
+                  .slice(0, lastArgument + 1)
+                  .map((argument) => argument?.expr ?? { type: "text", value: "" }),
+              }
+            : {}),
+        },
+        node: {
+          blockId: block.id,
+          expr: callArguments[0]?.node,
+        },
       };
+    }
     case "flow_return":
       return { statement: { type: "return" }, node: { blockId: block.id } };
     case "flow_stop":
@@ -2302,8 +2336,10 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
     }
     if (block.type === "subflow_def") {
       const actions = stack(block, "ACTIONS").map(readStatement);
+      const parameters = subflowParameters(block);
       subflows.push({
         name: text(block, "NAME").trim(),
+        ...(parameters.length > 0 ? { parameters } : {}),
         actions: actions.map((entry) => entry.statement),
       });
       subflowNodes.push({

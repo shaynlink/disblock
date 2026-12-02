@@ -1,5 +1,6 @@
 export interface Subflow {
   name: string;
+  parameters?: string[];
   actions: Statement[];
 }
 
@@ -506,7 +507,7 @@ export type Statement =
   | { type: "remove_variable_list"; scope: Scope; name: string; item: Expr }
   | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
   | { type: "wait"; seconds: number }
-  | { type: "call_subflow"; name: string }
+  | { type: "call_subflow"; name: string; arguments?: Expr[] }
   | { type: "return" }
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
