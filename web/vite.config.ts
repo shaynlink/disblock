@@ -329,6 +329,11 @@ export default defineConfig({
       },
     },
   },
+  optimizeDeps: {
+    // Pre-bundled at startup: the editor only imports LiliaDB lazily, and discovering it
+    // mid-session would make the dev server reload the page.
+    include: ["@liliadb/wasm", "@liliadb/wasm/worker"],
+  },
   server: {
     // The Rust API, as Cloudflare routes /api in production.
     proxy: { "/api": "http://localhost:8080" },

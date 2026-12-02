@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { AlertCircle, Database, Layers, LocateFixed, Plus, Workflow } from "lucide-react";
-import type { MissingTargetKind, WorkspaceOutline } from "../blocks/workspaceAnalysis.ts";
+import {
+  type MissingTargetKind,
+  type OutlineNodeId,
+  type WorkspaceOutline,
+  subflowNodeId,
+  variableNodeId,
+} from "../blocks/workspaceAnalysis.ts";
 import { Button, Dialog } from "./ui.tsx";
 
 type OutlineTab = "handlers" | "variables" | "orphans";
@@ -21,21 +27,41 @@ const ORPHAN_CREATE_LABEL: Record<MissingTargetKind, string> = {
 
 /**
  * Structured navigator over handlers, reusable subflows, variables, and unlinked IDs.
+ * `usage` maps subflow and variable nodes to the trigger blocks that reach them;
+ * it is left out until the dependency graph has been computed.
  */
 export function WorkspaceOutlineDialog({
   open,
   outline,
+  usage,
   onClose,
   onFocusBlock,
   onCreateMissingTarget,
 }: {
   open: boolean;
   outline: WorkspaceOutline;
+  usage?: ReadonlyMap<OutlineNodeId, readonly string[]> | null;
   onClose: () => void;
   onFocusBlock: (blockId: string) => void;
   onCreateMissingTarget: (kind: MissingTargetKind, targetId: string) => void;
 }) {
   const [tab, setTab] = useState<OutlineTab>("handlers");
+  const handlerLabels = new Map(
+    outline.handlers.map((handler) => [handler.blockId, handler.label]),
+  );
+  const usedBy = (node: OutlineNodeId) => {
+    const triggers = usage?.get(node);
+    if (!triggers) {
+      return null;
+    }
+    return (
+      <p className="text-xs text-muted-foreground">
+        {triggers.length === 0
+          ? "Not reached by any trigger"
+          : `Used by ${triggers.map((id) => handlerLabels.get(id) ?? id).join(", ")}`}
+      </p>
+    );
+  };
 
   return (
     <Dialog
@@ -169,6 +195,7 @@ export function WorkspaceOutlineDialog({
                             {subflow.actionCount} step{subflow.actionCount === 1 ? "" : "s"} ·{" "}
                             {subflow.callerCount} caller{subflow.callerCount === 1 ? "" : "s"}
                           </p>
+                          {usedBy(subflowNodeId(subflow.name))}
                         </div>
                         <Button
                           variant="outline"
@@ -212,6 +239,7 @@ export function WorkspaceOutlineDialog({
                           {item.writes} write{item.writes === 1 ? "" : "s"} · {item.reads} read
                           {item.reads === 1 ? "" : "s"}
                         </p>
+                        {usedBy(variableNodeId(item.scope, item.name))}
                       </div>
                       {item.blockIds[0] && (
                         <Button
