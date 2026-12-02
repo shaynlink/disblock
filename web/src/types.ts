@@ -496,6 +496,7 @@ export type Statement =
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "assert"; condition: Expr; message: Expr }
   | { type: "throw"; message: Expr }
+  | { type: "try_catch"; try: Statement[]; catch: Statement[]; error_var: string }
   | {
       type: "switch";
       value: Expr;

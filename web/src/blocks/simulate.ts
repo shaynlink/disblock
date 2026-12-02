@@ -1024,6 +1024,18 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "error", message);
           return message;
         }
+        case "try_catch": {
+          const tryError = runStatements(stmt.try, node?.then);
+          if (!tryError) {
+            pushTrace(blockId, stmt.type, "ran", "Protected actions completed");
+            break;
+          }
+          setVar(state, "local", stmt.error_var, tryError);
+          pushTrace(blockId, stmt.type, "branch_else", `Caught: ${tryError}`);
+          const catchError = runStatements(stmt.catch, node?.else);
+          if (catchError) return catchError;
+          break;
+        }
         case "switch": {
           const switchValue = evalExpr(stmt.value, input, state);
           const matchIndex = stmt.cases.findIndex((entry) =>

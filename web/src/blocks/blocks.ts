@@ -2914,6 +2914,21 @@ const definitions = [
     tooltip: "Stops the current run immediately with this error message.",
   },
   {
+    type: "flow_try_catch",
+    message0: "try %1",
+    args0: [{ type: "input_statement", name: "TRY", check: "action" }],
+    message1: "catch error in local %1 %2",
+    args1: [
+      { type: "field_input", name: "ERROR_VAR", text: "error" },
+      { type: "input_statement", name: "CATCH", check: "action" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Runs the catch actions when a protected action fails. The error text is stored locally.",
+  },
+  {
     type: "flow_stop",
     message0: "stop",
     previousStatement: "action",
@@ -3472,6 +3487,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           type: "flow_throw",
           inputs: { MESSAGE: { block: { type: "value_text", fields: { TEXT: "Error" } } } },
         },
+        { kind: "block", type: "flow_try_catch" },
         { kind: "block", type: "flow_return" },
         { kind: "block", type: "flow_stop" },
         { kind: "block", type: "subflow_def" },

@@ -631,6 +631,14 @@ pub enum Statement {
     Throw {
         message: Expr,
     },
+    /// Run a recovery branch when the protected actions fail at runtime.
+    TryCatch {
+        #[serde(rename = "try")]
+        try_branch: Vec<Statement>,
+        #[serde(rename = "catch")]
+        catch_branch: Vec<Statement>,
+        error_var: String,
+    },
     /// Compare one value against ordered cases, with an optional default branch.
     Switch {
         value: Expr,

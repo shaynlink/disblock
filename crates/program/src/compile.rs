@@ -782,6 +782,11 @@ pub(crate) enum Step {
     Throw {
         message: Calc,
     },
+    TryCatch {
+        try_steps: Vec<Step>,
+        catch_steps: Vec<Step>,
+        error_var: String,
+    },
     Switch {
         value: Calc,
         cases: Vec<(Calc, Vec<Step>)>,
@@ -2884,6 +2889,11 @@ impl Checker<'_> {
             Statement::Throw { message } => Step::Throw {
                 message: self.check_expr(message)?,
             },
+            Statement::TryCatch {
+                try_branch,
+                catch_branch,
+                error_var,
+            } => self.try_catch_statement(try_branch, catch_branch, error_var, nesting)?,
             Statement::Switch {
                 value,
                 cases,
@@ -3291,6 +3301,27 @@ impl Checker<'_> {
             condition,
             then_steps,
             else_steps,
+        })
+    }
+
+    fn try_catch_statement(
+        &mut self,
+        try_branch: &[Statement],
+        catch_branch: &[Statement],
+        error_var: &str,
+        nesting: usize,
+    ) -> Result<Step, CompileFailure> {
+        let error_var = self.check_var(Scope::Local, error_var)?;
+        let saved_modal_gate = self.can_show_modal;
+        let try_steps = self.sub_block(Branch::Then, try_branch, nesting)?;
+        let after_try = self.can_show_modal;
+        self.can_show_modal = saved_modal_gate;
+        let catch_steps = self.sub_block(Branch::Else, catch_branch, nesting)?;
+        self.can_show_modal = after_try && self.can_show_modal;
+        Ok(Step::TryCatch {
+            try_steps,
+            catch_steps,
+            error_var,
         })
     }
 

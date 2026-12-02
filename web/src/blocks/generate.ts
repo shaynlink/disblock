@@ -2229,6 +2229,23 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: message?.node },
       };
     }
+    case "flow_try_catch": {
+      const tryBranch = stack(block, "TRY").map(readStatement);
+      const catchBranch = stack(block, "CATCH").map(readStatement);
+      return {
+        statement: {
+          type: "try_catch",
+          try: tryBranch.map((entry) => entry.statement),
+          catch: catchBranch.map((entry) => entry.statement),
+          error_var: text(block, "ERROR_VAR").trim(),
+        },
+        node: {
+          blockId: block.id,
+          then: tryBranch.map((entry) => entry.node),
+          else: catchBranch.map((entry) => entry.node),
+        },
+      };
+    }
     case "subflow_call": {
       const callArguments = ["ARG1", "ARG2", "ARG3"].map((input) => optionalValue(block, input));
       const lastArgument = callArguments.reduce(

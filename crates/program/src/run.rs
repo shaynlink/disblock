@@ -1455,6 +1455,18 @@ impl<R: Random> Runner<'_, R> {
                     message
                 }));
             }
+            Step::TryCatch {
+                try_steps,
+                catch_steps,
+                error_var,
+            } => match self.block(try_steps) {
+                Ok(flow) => return Ok(flow),
+                Err(error) => {
+                    self.locals
+                        .insert(error_var.clone(), Value::Text(error.to_string()));
+                    return self.block(catch_steps);
+                }
+            },
             Step::Switch {
                 value,
                 cases,
@@ -3321,6 +3333,33 @@ mod tests {
             Some(RunError::Thrown(
                 "Upstream API rejected the request".to_owned()
             ))
+        );
+    }
+
+    #[test]
+    fn catches_a_flow_error_and_exposes_its_message_locally() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"recover","description":"Recover"},"actions":[
+                {"type":"try_catch","try":[
+                    {"type":"throw","message":{"type":"text","value":"no quota"}}
+                ],"catch":[
+                    {"type":"reply","content":"Recovered: {var:problem}"}
+                ],"error_var":"problem"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "recover",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Recovered: thrown error: no quota"),
+                ephemeral: false,
+            }]
         );
     }
 
