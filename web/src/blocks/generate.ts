@@ -1007,6 +1007,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "logic_same_type": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "same_type", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
     case "value_concat": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");
@@ -1021,6 +1029,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return {
         expr: { type: "coalesce", value: val.expr, fallback: fallback.expr },
         node: { blockId: block.id, children: [val.node, fallback.node] },
+      };
+    }
+    case "value_type_of": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "value_type", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
       };
     }
     case "value_list_length": {

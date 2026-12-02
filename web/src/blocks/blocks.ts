@@ -1841,6 +1841,18 @@ const definitions = [
     tooltip: "Returns true when text has no visible characters.",
   },
   {
+    type: "logic_same_type",
+    message0: "%1 has same type as %2",
+    args0: [
+      { type: "input_value", name: "LEFT" },
+      { type: "input_value", name: "RIGHT" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Returns true only when both values share the same primitive runtime type.",
+  },
+  {
     type: "logic_var_exists",
     message0: "%1 %2 is set",
     args0: [
@@ -2404,6 +2416,15 @@ const definitions = [
     output: null,
     colour: VALUE_COLOUR,
     tooltip: "Returns the first value when non-empty, or the fallback otherwise.",
+  },
+  {
+    type: "value_type_of",
+    message0: "type of %1",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns null, boolean, integer, decimal, text, list, or object.",
   },
   {
     type: "value_list_length",
@@ -3116,6 +3137,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           },
         },
         { kind: "block", type: "logic_var_exists" },
+        { kind: "block", type: "logic_same_type" },
         { kind: "block", type: "logic_number_test" },
         { kind: "block", type: "logic_between" },
         {
@@ -3197,6 +3219,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
             FALLBACK: { block: { type: "value_text", fields: { TEXT: "default" } } },
           },
         },
+        { kind: "block", type: "value_type_of" },
         {
           kind: "block",
           type: "value_discord_timestamp",

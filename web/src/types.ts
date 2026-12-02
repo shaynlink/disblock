@@ -592,6 +592,8 @@ export type Expr =
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }
   | { type: "var_exists"; scope: Scope; name: string }
   | { type: "is_empty"; value: Expr }
+  | { type: "value_type"; value: Expr }
+  | { type: "same_type"; left: Expr; right: Expr }
   | { type: "text_concat"; left: Expr; right: Expr }
   | { type: "coalesce"; value: Expr; fallback: Expr }
   | { type: "list_length"; list: Expr; separator: string }

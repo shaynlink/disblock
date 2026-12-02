@@ -834,6 +834,18 @@ fn native_object(value: Value) -> BTreeMap<String, Value> {
     }
 }
 
+fn value_type_name(value: &Value) -> &'static str {
+    match value {
+        Value::Null(()) => "null",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "integer",
+        Value::Decimal(_) => "decimal",
+        Value::Text(_) => "text",
+        Value::List(_) => "list",
+        Value::Object(_) => "object",
+    }
+}
+
 fn native_index(index: i64) -> usize {
     usize::try_from(index.max(0)).unwrap_or(usize::MAX)
 }
@@ -2073,6 +2085,10 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::VarExists(scope, name) => Value::Bool(self.has_var(*scope, name)),
             Calc::IsEmpty(value) => Value::Bool(self.eval(value)?.to_string().trim().is_empty()),
+            Calc::ValueType(value) => Value::Text(value_type_name(&self.eval(value)?).to_owned()),
+            Calc::SameType(left, right) => Value::Bool(
+                value_type_name(&self.eval(left)?) == value_type_name(&self.eval(right)?),
+            ),
             Calc::TextConcat(left, right) => {
                 let mut combined = self.eval(left)?.to_string();
                 combined.push_str(&self.eval(right)?.to_string());
@@ -3358,6 +3374,31 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("Recovered: thrown error: no quota"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_primitive_value_types_and_compares_them() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"types","description":"Types"},"actions":[
+                {"type":"set_variable","scope":"local","name":"kind","value":{"type":"value_type","value":{"type":"decimal","value":"1.50"}}},
+                {"type":"set_variable","scope":"local","name":"same","value":{"type":"same_type","left":{"type":"number","value":1},"right":{"type":"number","value":2}}},
+                {"type":"reply","content":"{var:kind}/{var:same}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "types",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("decimal/yes"),
                 ephemeral: false,
             }]
         );

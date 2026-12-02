@@ -1067,6 +1067,8 @@ pub(crate) enum Calc {
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
     VarExists(Scope, String),
     IsEmpty(Box<Calc>),
+    ValueType(Box<Calc>),
+    SameType(Box<Calc>, Box<Calc>),
     TextConcat(Box<Calc>, Box<Calc>),
     Coalesce(Box<Calc>, Box<Calc>),
     ListLength {
@@ -3699,6 +3701,10 @@ impl Checker<'_> {
                 Calc::VarExists(*scope, self.variable(*scope, name)?)
             }
             Expr::IsEmpty { value } => Calc::IsEmpty(self.boxed(0, value, next)?),
+            Expr::ValueType { value } => Calc::ValueType(self.boxed(0, value, next)?),
+            Expr::SameType { left, right } => {
+                Calc::SameType(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
             Expr::TextConcat { left, right } => {
                 Calc::TextConcat(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }

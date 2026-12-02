@@ -1229,6 +1229,15 @@ pub enum Expr {
     IsEmpty {
         value: Box<Expr>,
     },
+    /// Return the primitive runtime type: `null`, `boolean`, `integer`, `decimal`, `text`, `list`, or `object`.
+    ValueType {
+        value: Box<Expr>,
+    },
+    /// Whether both values have the same primitive runtime type.
+    SameType {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     /// Join two expression values into one text string.
     TextConcat {
         left: Box<Expr>,

@@ -166,6 +166,12 @@ function simListItemMatches(entry: string, target: string, caseSensitive: boolea
   return caseSensitive ? entry === target : entry.toLowerCase() === target.toLowerCase();
 }
 
+function simValueType(value: SimValue): string {
+  if (typeof value === "boolean") return "boolean";
+  if (typeof value === "number") return "integer";
+  return "text";
+}
+
 function asNumber(value: SimValue | undefined): number {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : 0;
@@ -662,6 +668,13 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return hasVar(state, expr.scope, expr.name);
     case "is_empty":
       return String(evalExpr(expr.value, input, state)).trim().length === 0;
+    case "value_type":
+      return simValueType(evalExpr(expr.value, input, state));
+    case "same_type":
+      return (
+        simValueType(evalExpr(expr.left, input, state)) ===
+        simValueType(evalExpr(expr.right, input, state))
+      );
     case "text_concat":
       return `${String(evalExpr(expr.left, input, state))}${String(evalExpr(expr.right, input, state))}`.slice(
         0,
