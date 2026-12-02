@@ -2,7 +2,7 @@
 //! process, with programs swapped in place when their owner saves them.
 
 mod commands;
-mod dispatch;
+pub(crate) mod dispatch;
 pub mod log;
 mod quota;
 mod sessions;
@@ -27,12 +27,14 @@ use twilight_gateway::{
 };
 use twilight_http::Client;
 use twilight_http::error::ErrorType;
+use twilight_model::application::interaction::Interaction;
 use twilight_model::channel::ChannelType;
 use twilight_model::channel::message::{AllowedMentions, MentionType};
 use twilight_model::gateway::event::Event;
 use twilight_model::gateway::payload::outgoing::UpdatePresence;
 use twilight_model::gateway::payload::outgoing::update_presence::UpdatePresencePayload;
 use twilight_model::gateway::presence::{Activity, ActivityType, MinimalActivity, Status};
+use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::id::Id;
 use twilight_model::id::marker::{ApplicationMarker, GuildMarker, UserMarker};
 use twilight_model::oauth::ApplicationFlags;
@@ -341,6 +343,14 @@ impl Runtime {
         }
 
         let needs = loaded.program.gateway_needs();
+        // Commands, components, and modal submissions arrive through Discord's
+        // outgoing-interaction webhook. Keep the old gateway worker only for
+        // programs that actually subscribe to a gateway event.
+        if needs == GatewayNeeds::default() && loaded.program.schedules().is_empty() {
+            drop(bots);
+            self.set_status(id, "online", None).await;
+            return Ok(());
+        }
         let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
         let (presence_tx, presence_rx) = watch::channel(loaded.presence);
         let cancel = CancellationToken::new();
@@ -378,6 +388,9 @@ impl Runtime {
         let running = self.inner.bots.lock().await.remove(&id);
         if let Some(running) = running {
             stop_bot(running).await;
+        } else {
+            // HTTP-only bots have no gateway task to transition their status.
+            self.set_status(id, "stopped", None).await;
         }
     }
 
@@ -452,6 +465,41 @@ impl Runtime {
                 tracing::warn!(%error, "bot task panicked");
             }
         }
+    }
+
+    /// Run a verified interaction delivered by Discord without requiring a
+    /// gateway connection. The route has already sent Discord the defer ACK.
+    pub async fn dispatch_http_interaction(
+        &self,
+        id: Uuid,
+        interaction: Interaction,
+    ) -> Result<(), RuntimeError> {
+        let loaded = self.load(id).await?;
+        let context = Arc::new(BotContext {
+            id,
+            application_id: loaded.application_id,
+            bot_user_id: OnceLock::new(),
+            http: bot_client(&loaded.token),
+            db: self.inner.db.clone(),
+            log: self.inner.log.clone(),
+        });
+        tokio::spawn(async move {
+            dispatch::handle_http_interaction(context, Arc::new(loaded.program), interaction).await;
+        });
+        Ok(())
+    }
+
+    /// Build Discord's required immediate autocomplete response.
+    pub async fn http_autocomplete(
+        &self,
+        id: Uuid,
+        interaction: Interaction,
+    ) -> Result<Option<InteractionResponse>, RuntimeError> {
+        let loaded = self.load(id).await?;
+        Ok(dispatch::http_autocomplete_response(
+            &loaded.program,
+            &interaction,
+        ))
     }
 
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {

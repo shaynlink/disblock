@@ -215,6 +215,13 @@ export interface AppCopy {
     hideToken: string;
     replaceToken: string;
     tokenReplaced: string;
+    interactionsTitle: string;
+    interactionsDescription: string;
+    interactionsEndpointLabel: string;
+    copyEndpoint: string;
+    interactionsStepOne: string;
+    interactionsStepTwo: string;
+    interactionsStepThree: string;
     serversTitle: string;
     serversDescription: string;
     includedPermissions: string;
@@ -457,6 +464,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       hideToken: "Hide bot token",
       replaceToken: "Replace token",
       tokenReplaced: "Token replaced and verified with Discord.",
+      interactionsTitle: "HTTP interactions",
+      interactionsDescription:
+        "Receive slash commands, buttons, menus, and modals without keeping a Gateway connection open.",
+      interactionsEndpointLabel: "Interactions Endpoint URL",
+      copyEndpoint: "Copy URL",
+      interactionsStepOne:
+        "Open this application's General Information page in the Discord Developer Portal.",
+      interactionsStepTwo:
+        "Paste this URL into Interactions Endpoint URL and save the application.",
+      interactionsStepThree:
+        "Discord verifies the URL immediately; return here after the check succeeds.",
       serversTitle: "Servers",
       serversDescription:
         "Invite the bot with permissions automatically matched to the blocks in your program.",
@@ -702,6 +720,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       hideToken: "Masquer le token",
       replaceToken: "Remplacer le token",
       tokenReplaced: "Token remplacé et vérifié auprès de Discord.",
+      interactionsTitle: "Interactions HTTP",
+      interactionsDescription:
+        "Recevez les commandes slash, boutons, menus et modales sans conserver de connexion Gateway ouverte.",
+      interactionsEndpointLabel: "URL du point de terminaison Interactions",
+      copyEndpoint: "Copier l’URL",
+      interactionsStepOne:
+        "Ouvrez la page General Information de cette application dans le portail développeur Discord.",
+      interactionsStepTwo:
+        "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application.",
+      interactionsStepThree:
+        "Discord vérifie immédiatement l’URL ; revenez ici lorsque la vérification a réussi.",
       serversTitle: "Serveurs",
       serversDescription:
         "Invitez le bot avec des permissions adaptées automatiquement aux blocs de votre programme.",

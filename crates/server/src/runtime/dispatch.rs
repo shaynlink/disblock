@@ -132,7 +132,7 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
     match event {
         GatewayEvent::InteractionCreate(interaction) => {
             // Boxed: this future is large and would bloat every event task.
-            Box::pin(on_interaction(&bot, &program, interaction.0)).await;
+            Box::pin(on_interaction(&bot, &program, interaction.0, None)).await;
         }
         GatewayEvent::MemberAdd(member) => {
             on_member_add(&bot, &program, member.guild_id, &member.member).await;
@@ -298,6 +298,80 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
     }
 }
 
+/// Continue a webhook interaction after the HTTP route has acknowledged it.
+pub async fn handle_http_interaction(
+    bot: Arc<BotContext>,
+    program: Arc<CompiledProgram>,
+    interaction: Interaction,
+) {
+    let initial_reply = http_reply_state(&interaction);
+    Box::pin(on_interaction(
+        &bot,
+        &program,
+        interaction,
+        Some(initial_reply),
+    ))
+    .await;
+}
+
+/// The first response returned to Discord's outgoing-interaction request.
+#[must_use]
+pub fn http_deferred_response(interaction: &Interaction) -> InteractionResponse {
+    if matches!(interaction.kind, InteractionType::MessageComponent) {
+        InteractionResponse {
+            kind: InteractionResponseType::DeferredUpdateMessage,
+            data: None,
+        }
+    } else {
+        InteractionResponse {
+            kind: InteractionResponseType::DeferredChannelMessageWithSource,
+            data: None,
+        }
+    }
+}
+
+/// Build autocomplete data synchronously: Discord does not allow it to defer.
+#[must_use]
+pub fn http_autocomplete_response(
+    program: &CompiledProgram,
+    interaction: &Interaction,
+) -> Option<InteractionResponse> {
+    let InteractionData::ApplicationCommand(data) = interaction.data.as_ref()? else {
+        return None;
+    };
+    let (group, subcommand, leaf_options) = split_command_options(&data.options);
+    let (option_name, query, kind) = leaf_options.iter().find_map(|opt| match &opt.value {
+        CommandOptionValue::Focused(query, kind) => {
+            Some((opt.name.as_str(), query.as_str(), *kind))
+        }
+        _ => None,
+    })?;
+    let suggestions = program.autocomplete_choices(&data.name, group, subcommand, option_name);
+    let lowered = query.to_lowercase();
+    let choices: Vec<CommandOptionChoice> = suggestions
+        .iter()
+        .filter(|item| lowered.is_empty() || item.to_lowercase().contains(&lowered))
+        .take(25)
+        .filter_map(|item| {
+            let value = match kind {
+                twilight_model::application::command::CommandOptionType::Integer => {
+                    CommandOptionChoiceValue::Integer(item.trim().parse::<i64>().ok()?)
+                }
+                twilight_model::application::command::CommandOptionType::Number => {
+                    CommandOptionChoiceValue::Number(item.trim().parse::<f64>().ok()?)
+                }
+                _ => CommandOptionChoiceValue::String(item.clone()),
+            };
+            Some(CommandOptionChoice {
+                name: item.clone(),
+                name_localizations: None,
+                value,
+            })
+        })
+        .collect();
+    Some(AutocompleteBuilder::new(choices).build())
+}
+
 pub async fn on_schedule(bot: &BotContext, program: &CompiledProgram, spec: ScheduleSpec) {
     let event = Event {
         kind: EventKind::Schedule {
@@ -339,7 +413,12 @@ async fn run_many(
     }
 }
 
-async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction: Interaction) {
+async fn on_interaction(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    interaction: Interaction,
+    initial_reply: Option<InitialInteractionReply>,
+) {
     let Some(user) = interaction
         .member
         .as_ref()
@@ -405,6 +484,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                         None,
                         &label,
                         "This command is not available anymore.",
+                        initial_reply,
                     )
                     .await;
                 }
@@ -446,6 +526,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                         None,
                         &format!("user menu \"{}\"", data.name),
                         "This command is not available anymore.",
+                        initial_reply,
                     )
                     .await;
                 }
@@ -487,6 +568,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                         None,
                         &format!("message menu \"{}\"", data.name),
                         "This command is not available anymore.",
+                        initial_reply,
                     )
                     .await;
                 }
@@ -545,6 +627,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                 source_message,
                 &label,
                 missing,
+                initial_reply,
             )
             .await;
         }
@@ -576,6 +659,7 @@ async fn on_interaction(bot: &BotContext, program: &CompiledProgram, interaction
                 None,
                 &format!("modal \"{}\"", data.custom_id),
                 "This form is not available anymore.",
+                initial_reply,
             )
             .await;
         }
@@ -731,6 +815,7 @@ async fn run_interaction(
     source_message: Option<(Id<ChannelMarker>, Id<MessageMarker>)>,
     trigger_label: &str,
     missing_notice: &str,
+    initial_reply: Option<InitialInteractionReply>,
 ) {
     let planned = plan(bot, program, event).await;
     let mut reply = Reply::Interaction(InteractionReply {
@@ -738,8 +823,8 @@ async fn run_interaction(
         token: &interaction.token,
         is_component,
         source_message,
-        original_is_source: false,
-        state: ReplyState::Pending,
+        original_is_source: initial_reply.is_some_and(|reply| reply.original_is_source),
+        state: initial_reply.map_or(ReplyState::Pending, |reply| reply.state),
     });
     let target = Target {
         guild_id: interaction.guild_id,
@@ -3671,6 +3756,26 @@ enum Reply<'a> {
         message_id: Id<MessageMarker>,
     },
     Unavailable,
+}
+
+#[derive(Clone, Copy)]
+struct InitialInteractionReply {
+    state: ReplyState,
+    original_is_source: bool,
+}
+
+fn http_reply_state(interaction: &Interaction) -> InitialInteractionReply {
+    if matches!(interaction.kind, InteractionType::MessageComponent) {
+        InitialInteractionReply {
+            state: ReplyState::DeferredUpdate,
+            original_is_source: true,
+        }
+    } else {
+        InitialInteractionReply {
+            state: ReplyState::DeferredMessage,
+            original_is_source: false,
+        }
+    }
 }
 
 struct InteractionReply<'a> {

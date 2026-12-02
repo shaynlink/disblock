@@ -4,6 +4,7 @@ mod bots;
 mod config;
 mod crypto;
 mod error;
+mod interactions;
 mod monitoring;
 mod ratelimit;
 mod runtime;
@@ -133,6 +134,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         .merge(bots::routes())
         .route("/health", routing::get(|| async { "ok" }));
     let app = Router::new()
+        .merge(interactions::routes())
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
