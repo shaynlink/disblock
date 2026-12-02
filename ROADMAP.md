@@ -53,7 +53,7 @@ which bots need the gateway.
 
 | # | Feature | Status |
 | --- | --- | --- |
-| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress |
+| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21); part 2 answers inside the HTTP response, backfills public keys, adds route tests |
 | 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | to do |
 | 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
 | 31 | Per-account subscriptions ("all bots" plan) and prepaid credit wallet in Stripe; existing per-bot Pro subscribers keep their price | to do |
@@ -140,7 +140,8 @@ Before shipping them:
 
 ## Order
 
-Current V1 workstream: 28, the HTTP interactions runtime. It establishes the
+Current V1 workstream: 28, the HTTP interactions runtime, part 2 (see the
+remaining work in docs/v1-blueprint.md, workstream A). It establishes the
 gateway-free Free plan transport and blocks plans, limits and cost guards.
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 20 (it reuses the existing graph and catches real bugs), 23 (the simulator),

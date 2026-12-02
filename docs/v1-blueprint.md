@@ -9,7 +9,7 @@ the files it touches, what it depends on, and when it is done. Read
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
-| A. HTTP interactions runtime (#28) | in progress | Signed endpoint, deferred dispatch, then gateway-free runtime validation. |
+| A. HTTP interactions runtime (#28) | in progress, part 1 merged (PR #21) | Part 2: answer inside the HTTP response (modals, ephemeral replies), public-key backfill, route tests, program cache, then staging validation. |
 | B. Plans, limits and billing (#29, #31) | blocked by A | Start after HTTP-only transport is proven. |
 | C. Cost guards (#32) | blocked by B | Start once plans and quota ownership are modelled. |
 | D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
@@ -117,6 +117,48 @@ Tasks:
 4. Choose the transport per bot from the program's derived intents: no
    gateway trigger means HTTP only and no gateway session.
 5. Execution quota and activity logging identical to the gateway path.
+
+Progress (PR #21, 2 December 2026):
+
+- Done: task 1 (`crates/server/src/interactions.rs`: Ed25519 and timestamp
+  checks, `PING`, synchronous autocomplete, dispatch to the shared
+  interpreter); task 3 through the guided manual flow recorded above (the
+  public key is stored on connect and token replacement, the endpoint URL and
+  steps are shown in bot settings); task 4 (`Runtime::start` opens no gateway
+  session when the program has no gateway trigger and no schedule); task 5
+  (the HTTP path reuses `run_interaction`, so quota and logging match).
+- Partial: task 2. The route always answers with a deferred response, which
+  breaks modals (they must be the first response), makes ephemeral replies
+  public (the defer carries no flag), shows "thinking…" for instant replies,
+  and leaves the defer unresolved when the quota is refused.
+
+Remaining for A (part 2, branch `feat/v1-http-interactions-sync`):
+
+1. Answer inside the HTTP response: `InteractionReply` in
+   `runtime/dispatch.rs` gets an HTTP mode where the initial response
+   (reply, update, modal or the defer chosen by `Reply::prepare`) goes back
+   to the route through a `oneshot` channel instead of `create_response`.
+   The route waits up to 2.5 seconds, then returns the defer `prepare` would
+   send and tells the task to continue with `update_response` and
+   follow-ups. A refused quota or a program error before any response
+   becomes an ephemeral error reply. Remove `http_deferred_response` and
+   `http_reply_state`. Unit tests: ephemeral first reply, modal first, `wait`
+   first.
+2. Backfill `interaction_public_key` for enabled bots with an empty key in
+   `Runtime::start_enabled`, with `GET /applications/@me` as in
+   `bots.rs::verify_bot_token`; log failures and leave the bot unchanged.
+3. Route tests in `interactions.rs` (`sqlx::test` and a generated Ed25519
+   key): valid `PING` returns `PONG`; tampered body, stale timestamp,
+   disabled bot and empty key return 401.
+4. Keep the compiled program and HTTP client of HTTP-only bots in the
+   runtime's bot map, refreshed by `start` and `stop`, so a request no longer
+   decrypts the token and reloads the program. Store
+   `interactions_verified_at` on the first valid `PING` and show "Verified by
+   Discord" or "Waiting for Discord" in bot settings (EN and FR copy, e2e
+   assertion).
+5. Staging validation with a real Discord application: the "Done when" below,
+   plus an ephemeral reply and a modal over HTTP. Record the results in the
+   pull request.
 
 Done when: a Free bot with a slash command and a button works with its
 gateway session closed, the signature check rejects tampered requests (test),
