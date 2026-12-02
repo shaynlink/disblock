@@ -428,6 +428,8 @@ pub enum StepError {
     BreakOutsideLoop,
     #[error("next iteration can only be used inside a repeat or for-each loop")]
     ContinueOutsideLoop,
+    #[error("return can only be used inside a reusable subflow")]
+    ReturnOutsideSubflow,
     #[error("list separator must be 1 to 16 characters")]
     InvalidSeparator,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
@@ -800,6 +802,7 @@ pub(crate) enum Step {
     },
     Wait(u32),
     Subflow(Vec<Step>),
+    Return,
     Stop,
     Repeat {
         count: Calc,
@@ -2905,6 +2908,12 @@ impl Checker<'_> {
                 Step::Wait(*seconds)
             }
             Statement::CallSubflow { name } => self.call_subflow(name, nesting)?,
+            Statement::Return {} => {
+                if self.subflow_stack.is_empty() {
+                    return Err(self.fail(StepError::ReturnOutsideSubflow));
+                }
+                Step::Return
+            }
             Statement::Stop {} => Step::Stop,
             Statement::Repeat {
                 count,
@@ -6372,6 +6381,24 @@ mod tests {
                 handler: 0,
                 reason: HandlerError::Step {
                     reason: StepError::ContinueOutsideLoop,
+                    ..
+                },
+            })
+        ));
+
+        let return_outside = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[{"type":"return"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            return_outside,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::ReturnOutsideSubflow,
                     ..
                 },
             })

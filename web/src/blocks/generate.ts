@@ -2200,6 +2200,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "call_subflow", name: text(block, "NAME").trim() },
         node: { blockId: block.id },
       };
+    case "flow_return":
+      return { statement: { type: "return" }, node: { blockId: block.id } };
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
     case "flow_repeat": {

@@ -805,6 +805,7 @@ enum Flow {
     Continue,
     Break,
     NextIteration,
+    Return,
     Stop,
 }
 
@@ -867,7 +868,9 @@ impl<R: Random> Runner<'_, R> {
         for step in steps {
             match self.step(step)? {
                 Flow::Continue => {}
-                other @ (Flow::Break | Flow::NextIteration | Flow::Stop) => return Ok(other),
+                other @ (Flow::Break | Flow::NextIteration | Flow::Return | Flow::Stop) => {
+                    return Ok(other);
+                }
             }
         }
         Ok(Flow::Continue)
@@ -1492,11 +1495,12 @@ impl<R: Random> Runner<'_, R> {
                 }
                 self.emit(Effect::Wait { seconds: *seconds })?;
             }
-            Step::Subflow(steps) => {
-                if matches!(self.block(steps)?, Flow::Stop) {
-                    return Ok(Flow::Stop);
-                }
-            }
+            Step::Subflow(steps) => match self.block(steps)? {
+                Flow::Stop => return Ok(Flow::Stop),
+                Flow::Return | Flow::Continue => {}
+                Flow::Break | Flow::NextIteration => unreachable!("validated loop control"),
+            },
+            Step::Return => return Ok(Flow::Return),
             Step::Stop => return Ok(Flow::Stop),
             Step::Repeat {
                 count,
@@ -1515,6 +1519,7 @@ impl<R: Random> Runner<'_, R> {
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
+                        Flow::Return => return Ok(Flow::Return),
                         Flow::Stop => return Ok(Flow::Stop),
                     }
                 }
@@ -1541,6 +1546,7 @@ impl<R: Random> Runner<'_, R> {
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
+                        Flow::Return => return Ok(Flow::Return),
                         Flow::Stop => return Ok(Flow::Stop),
                     }
                 }
@@ -3607,6 +3613,44 @@ mod tests {
                 }
             ]
         );
+    }
+
+    #[test]
+    fn returns_from_a_subflow_without_stopping_its_caller() {
+        let compiled = program(
+            r#"{
+                "subflows":[{"name":"guard","actions":[
+                    {"type":"reply","content":"before return"},
+                    {"type":"return"},
+                    {"type":"reply","content":"unreachable"}
+                ]}],
+                "handlers":[{"trigger":{"type":"slash_command","name":"run","description":"Run"},"actions":[
+                    {"type":"call_subflow","name":"guard"},
+                    {"type":"reply","content":"after return"}
+                ]}]
+            }"#,
+        );
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "run" },
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash command matched");
+        let replies: Vec<_> = execution
+            .effects
+            .into_iter()
+            .filter_map(|effect| match effect {
+                Effect::Reply { message, .. } => message.content,
+                _ => None,
+            })
+            .collect();
+        assert_eq!(replies, ["before return", "after return"]);
     }
 
     #[test]

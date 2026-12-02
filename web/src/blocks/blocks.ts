@@ -2901,6 +2901,13 @@ const definitions = [
     tooltip: "Ends this trigger's run here.",
   },
   {
+    type: "flow_return",
+    message0: "return from helper",
+    previousStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip: "Ends the current reusable helper and continues the calling trigger after it.",
+  },
+  {
     type: "subflow_def",
     message0: "subflow %1",
     args0: [{ type: "field_input", name: "NAME", text: "helper" }],
@@ -3421,6 +3428,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_wait" },
+        { kind: "block", type: "flow_return" },
         { kind: "block", type: "flow_stop" },
         { kind: "block", type: "subflow_def" },
         { kind: "block", type: "subflow_call" },

@@ -96,6 +96,7 @@ interface SimState {
   createdEventId?: string;
   createdWebhookId?: string;
   subflowDepth: number;
+  returning: boolean;
   stopped: boolean;
   loopSignal?: "break" | "continue";
   cooldownRemaining?: number;
@@ -945,6 +946,7 @@ export function simulateHandler(
     ]),
     writes: new Map(),
     subflowDepth: 0,
+    returning: false,
     stopped: false,
     httpRequests: 0,
   };
@@ -1090,8 +1092,15 @@ export function simulateHandler(
           const err = runStatements(target, subflowNodesByName.get(stmt.name));
           state.subflowDepth -= 1;
           if (err) return err;
+          if (state.returning) {
+            state.returning = false;
+          }
           break;
         }
+        case "return":
+          state.returning = true;
+          pushTrace(blockId, "return", "stopped", "Returned from reusable helper");
+          return null;
         case "stop":
           state.stopped = true;
           actions.push({ type: "stop", summary: "Stopped handler execution." });

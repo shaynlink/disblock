@@ -670,6 +670,8 @@ pub enum Statement {
     CallSubflow {
         name: String,
     },
+    /// Exit the current reusable subflow and continue the caller after it.
+    Return {},
     /// End the handler here.
     Stop {},
     /// Repeat a block of statements up to 25 times.
