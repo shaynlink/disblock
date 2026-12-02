@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use disblock_program::{Execution, SavedVariables, Scope, Value, VariableWrite};
 use sqlx::{PgPool, Postgres, Row, Transaction};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::quota;
@@ -204,7 +205,8 @@ const LOAD_SQL: &str = "SELECT value.scope, value.name, value.value
     FROM bot_variables AS value
     JOIN UNNEST($2::int8[], $3::int8[], $4::text[]) AS requested (guild_id, user_id, scope)
       ON value.guild_id = requested.guild_id AND value.user_id = requested.user_id AND value.scope = requested.scope
-    WHERE value.bot_id = $1";
+    WHERE value.bot_id = $1
+      AND (value.expires_at IS NULL OR value.expires_at > now())";
 
 async fn query_saved(
     db: &PgPool,
@@ -282,7 +284,7 @@ async fn save_tx(
         if write.scope != Scope::Local {
             unique.insert(
                 (key(write.scope, context)?, write.name.clone()),
-                write.value.clone(),
+                write.clone(),
             );
         }
     }
@@ -291,18 +293,26 @@ async fn save_tx(
     let mut write_scopes = Vec::new();
     let mut write_names = Vec::new();
     let mut values = Vec::new();
+    let mut expirations = Vec::new();
     let mut delete_guilds = Vec::new();
     let mut delete_owners = Vec::new();
     let mut delete_scopes = Vec::new();
     let mut delete_names = Vec::new();
-    for ((key, name), value) in unique {
-        if let Some(value) = value {
+    for ((key, name), write) in unique {
+        if let Some(value) = write.value {
             write_guilds.push(key.guild_id);
             write_owners.push(key.owner_id);
             write_scopes.push(key.scope);
             write_names.push(name);
             values.push(
                 serde_json::to_value(value)
+                    .map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
+            );
+            expirations.push(
+                write
+                    .expires_at
+                    .map(OffsetDateTime::from_unix_timestamp)
+                    .transpose()
                     .map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
             );
         } else {
@@ -319,8 +329,8 @@ async fn save_tx(
     if write_names.is_empty() {
         return Ok(());
     }
-    sqlx::query("INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value) SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[]) AS w (guild_id, user_id, scope, name, value) ON CONFLICT (bot_id, guild_id, user_id, scope, name) DO UPDATE SET value = EXCLUDED.value, updated_at = now()")
-        .bind(bot_id).bind(write_guilds).bind(write_owners).bind(write_scopes).bind(write_names).bind(values).execute(&mut **transaction).await?;
+    sqlx::query("INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value, expires_at) SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value, w.expires_at FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[], $7::timestamptz[]) AS w (guild_id, user_id, scope, name, value, expires_at) ON CONFLICT (bot_id, guild_id, user_id, scope, name) DO UPDATE SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at, updated_at = now()")
+        .bind(bot_id).bind(write_guilds).bind(write_owners).bind(write_scopes).bind(write_names).bind(values).bind(expirations).execute(&mut **transaction).await?;
     Ok(())
 }
 
@@ -345,6 +355,7 @@ mod tests {
             scope,
             name: name.to_owned(),
             value: Some(value),
+            expires_at: None,
         }
     }
     #[sqlx::test(migrations = "../../migrations")]
@@ -410,6 +421,7 @@ mod tests {
                 scope: Scope::Member,
                 name: "remove".to_owned(),
                 value: None,
+                expires_at: None,
             }],
         )
         .await
@@ -417,5 +429,24 @@ mod tests {
         let saved = load(&db, bot, 10, 20).await.expect("load");
         assert!(!saved.member.contains_key("remove"));
         assert_eq!(saved.member.get("keep_null"), Some(&Value::Null(())));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn hides_expired_values_when_loading(db: PgPool) {
+        let bot = bot(&db).await;
+        let mut expired = write(Scope::Member, "code", Value::Text("old".to_owned()));
+        expired.expires_at = Some(OffsetDateTime::now_utc().unix_timestamp() - 1);
+        let mut live = write(Scope::Member, "session", Value::Text("active".to_owned()));
+        live.expires_at = Some(OffsetDateTime::now_utc().unix_timestamp() + 60);
+        save(&db, bot, 10, 20, &[expired, live])
+            .await
+            .expect("save");
+
+        let saved = load(&db, bot, 10, 20).await.expect("load");
+        assert!(!saved.member.contains_key("code"));
+        assert_eq!(
+            saved.member.get("session"),
+            Some(&Value::Text("active".to_owned()))
+        );
     }
 }

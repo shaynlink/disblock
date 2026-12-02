@@ -61,6 +61,7 @@ export const DISCORD_LIMITS = {
   MAX_TIMEOUT_SECONDS: 28 * 24 * 60 * 60,
   MAX_SCHEDULE_SECONDS: 30 * 24 * 60 * 60,
   MAX_COOLDOWN_SECONDS: 30 * 24 * 60 * 60,
+  MAX_VARIABLE_TTL_SECONDS: 30 * 24 * 60 * 60,
   MAX_HTTP_HEADERS: 10,
   MAX_HTTP_BODY_LEN: 4000,
   MAX_HTTP_REQUESTS_PER_RUN: 3,
@@ -3183,6 +3184,7 @@ function validateStatementList(
         break;
       }
       case "set_variable":
+      case "set_variable_ttl":
       case "change_variable":
         if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
           v.push(
@@ -3204,7 +3206,7 @@ function validateStatementList(
         }
         validateExpr(
           v,
-          stmt.type === "set_variable" ? stmt.value : stmt.by,
+          stmt.type === "change_variable" ? stmt.by : stmt.value,
           node.expr,
           trigger,
           triggerLabel,
@@ -3212,6 +3214,41 @@ function validateStatementList(
           blockId,
           state.callBlockId,
         );
+        if (stmt.type === "set_variable_ttl") {
+          if (stmt.scope === "local") {
+            v.push(
+              "error",
+              "compatibility",
+              blockId,
+              triggerLabel,
+              "A variable TTL needs a persistent variable scope.",
+            );
+          }
+          validateExpr(
+            v,
+            stmt.ttl_seconds,
+            undefined,
+            trigger,
+            triggerLabel,
+            0,
+            blockId,
+            state.callBlockId,
+          );
+          if (
+            checkIntrinsic &&
+            stmt.ttl_seconds.type === "number" &&
+            (stmt.ttl_seconds.value < 1 ||
+              stmt.ttl_seconds.value > DISCORD_LIMITS.MAX_VARIABLE_TTL_SECONDS)
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              `Variable TTL must be between 1 and ${DISCORD_LIMITS.MAX_VARIABLE_TTL_SECONDS} seconds.`,
+            );
+          }
+        }
         break;
       case "compare_and_set_variable":
         if (stmt.scope === "local") {

@@ -144,6 +144,42 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates persistent variable TTL actions", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("variable_set_ttl");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set_ttl",
+                  fields: { SCOPE: "member", NAME: "verification_code" },
+                  inputs: {
+                    VALUE: { block: { type: "value_text", fields: { TEXT: "123456" } } },
+                    TTL: { block: { type: "value_number", fields: { NUM: 300 } } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable_ttl",
+        scope: "member",
+        name: "verification_code",
+        value: { type: "text", value: "123456" },
+        ttl_seconds: { type: "number", value: 300 },
+      },
+    ]);
+  });
+
   it("generates an exact-decimal expression tree from composed utility blocks", () => {
     const workspace = workspaceFrom({
       blocks: {

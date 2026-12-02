@@ -2871,6 +2871,22 @@ const definitions = [
     tooltip: "Member and server variables are saved between runs.",
   },
   {
+    type: "variable_set_ttl",
+    message0: "set %1 %2 to %3 for %4 seconds (expires)",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "verification_code" },
+      { type: "input_value", name: "VALUE" },
+      { type: "input_value", name: "TTL" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Stores a persistent value that expires automatically. The duration must be between 1 second and 30 days.",
+  },
+  {
     type: "variable_change",
     message0: "change %1 %2 by %3",
     args0: [
@@ -3456,6 +3472,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "variable_get", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_default", fields: { SCOPE: "member" } },
+        { kind: "block", type: "variable_set_ttl", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_compare_and_set", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_delete", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_list_append", fields: { SCOPE: "member" } },

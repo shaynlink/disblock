@@ -2234,6 +2234,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: val.node },
       };
     }
+    case "variable_set_ttl": {
+      const val = value(block, "VALUE");
+      const ttl = value(block, "TTL");
+      return {
+        statement: {
+          type: "set_variable_ttl",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          value: val.expr,
+          ttl_seconds: ttl.expr,
+        },
+        node: { blockId: block.id, expr: val.node },
+      };
+    }
     case "variable_change": {
       const by = value(block, "BY");
       return {

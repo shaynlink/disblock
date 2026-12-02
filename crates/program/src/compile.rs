@@ -101,6 +101,7 @@ pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 pub(crate) const MAX_REPEAT_COUNT: usize = 25;
 pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
+pub(crate) const MAX_VARIABLE_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
 const MAX_HTTP_HEADERS: usize = 10;
 pub(crate) const MAX_HTTP_BODY_LEN: usize = 4_000;
@@ -341,6 +342,8 @@ pub enum StepError {
     InvalidVariableName(String),
     #[error("atomic compare-and-set needs a persistent variable scope")]
     AtomicVariableMustBePersistent,
+    #[error("a variable TTL needs a persistent variable scope")]
+    TtlVariableMustBePersistent,
     #[error("this command has no option named `{0}`")]
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
@@ -447,6 +450,8 @@ pub enum StepError {
     InvalidSeparator,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
     InvalidCooldown(i64),
+    #[error("variable TTL must be between 1 and {MAX_VARIABLE_TTL_SECONDS} seconds")]
+    InvalidVariableTtl(i64),
     #[error("HTTP request URL {0}")]
     InvalidHttpUrl(&'static str),
     #[error("invalid HTTP header: {0}")]
@@ -798,6 +803,12 @@ pub(crate) enum Step {
         scope: Scope,
         name: String,
         value: Calc,
+    },
+    SetWithTtl {
+        scope: Scope,
+        name: String,
+        value: Calc,
+        ttl_seconds: Calc,
     },
     Change {
         scope: Scope,
@@ -2922,6 +2933,28 @@ impl Checker<'_> {
                 name: self.check_var(*scope, name)?,
                 value: self.check_expr(value)?,
             },
+            Statement::SetVariableTtl {
+                scope,
+                name,
+                value,
+                ttl_seconds,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::TtlVariableMustBePersistent));
+                }
+                let ttl_seconds = self.check_expr(ttl_seconds)?;
+                if let Calc::Number(seconds) = &ttl_seconds
+                    && !(1..=MAX_VARIABLE_TTL_SECONDS).contains(&seconds)
+                {
+                    return Err(self.fail(StepError::InvalidVariableTtl(*seconds)));
+                }
+                Step::SetWithTtl {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    value: self.check_expr(value)?,
+                    ttl_seconds,
+                }
+            }
             Statement::ChangeVariable { scope, name, by } => Step::Change {
                 scope: *scope,
                 name: self.check_var(*scope, name)?,
@@ -5305,6 +5338,22 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::AtomicVariableMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_ttl = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_variable_ttl","scope":"local","name":"code","value":{"type":"text","value":"123456"},"ttl_seconds":{"type":"number","value":60}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_ttl,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::TtlVariableMustBePersistent,
                     ..
                 },
                 ..

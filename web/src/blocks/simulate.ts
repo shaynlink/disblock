@@ -1134,6 +1134,18 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} = ${String(val)}`);
           break;
         }
+        case "set_variable_ttl": {
+          const val = evalExpr(stmt.value, input, state);
+          const ttl = asNumber(evalExpr(stmt.ttl_seconds, input, state));
+          setVar(state, stmt.scope, stmt.name, val);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `${stmt.scope}:${stmt.name} = ${String(val)} (expires in ${ttl}s)`,
+          );
+          break;
+        }
         case "change_variable": {
           const current = asNumber(getVar(state, stmt.scope, stmt.name));
           const delta = asNumber(evalExpr(stmt.by, input, state));

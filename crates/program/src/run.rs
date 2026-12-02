@@ -20,7 +20,7 @@ use crate::compile::{
     MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
     MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
     MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
-    MAX_THREAD_NAME_LEN, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
@@ -581,6 +581,9 @@ pub struct VariableWrite {
     pub name: String,
     /// `None` deletes the variable; `Some` stores a value, including `null`.
     pub value: Option<Value>,
+    /// Unix timestamp after which a stored value is no longer visible.
+    /// `None` means the value does not expire.
+    pub expires_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -621,6 +624,8 @@ pub enum RunError {
     InvalidRepeatCount(i64),
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
     InvalidCooldown(i64),
+    #[error("variable TTL {0}s must be between 1 and {MAX_VARIABLE_TTL_SECONDS}s")]
+    InvalidVariableTtl(i64),
     #[error("at most {MAX_HTTP_REQUESTS_PER_RUN} HTTP requests can run in a single trigger")]
     TooManyHttpRequests,
     #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
@@ -801,7 +806,12 @@ fn plan(
     let writes = runner
         .changed
         .into_iter()
-        .map(|((scope, name), value)| VariableWrite { scope, name, value })
+        .map(|((scope, name), changed)| VariableWrite {
+            scope,
+            name,
+            value: changed.value,
+            expires_at: changed.expires_at,
+        })
         .collect();
 
     Execution {
@@ -876,7 +886,7 @@ struct Runner<'a, R> {
     random: &'a mut R,
     locals: HashMap<String, Value>,
     /// Member and server variable mutations planned by this run.
-    changed: BTreeMap<(Scope, String), Option<Value>>,
+    changed: BTreeMap<(Scope, String), ChangedVariable>,
     /// The member's roles, including the ones this run adds or removes.
     roles: Vec<u64>,
     effects: Vec<Effect>,
@@ -884,6 +894,12 @@ struct Runner<'a, R> {
     cooldown_remaining: i64,
     cooldown_until: i64,
     http_requests: usize,
+}
+
+#[derive(Debug, Clone)]
+struct ChangedVariable {
+    value: Option<Value>,
+    expires_at: Option<i64>,
 }
 
 impl<R: Random> Runner<'_, R> {
@@ -1502,6 +1518,25 @@ impl<R: Random> Runner<'_, R> {
             Step::Set { scope, name, value } => {
                 let value = self.eval(value)?;
                 self.set(*scope, name, value);
+            }
+            Step::SetWithTtl {
+                scope,
+                name,
+                value,
+                ttl_seconds,
+            } => {
+                let ttl_seconds = number(&self.eval(ttl_seconds)?)?;
+                if !(1..=MAX_VARIABLE_TTL_SECONDS).contains(&ttl_seconds) {
+                    return Err(RunError::InvalidVariableTtl(ttl_seconds));
+                }
+                let expires_at = self
+                    .context
+                    .now_unix
+                    .unwrap_or_else(current_unix_seconds)
+                    .checked_add(ttl_seconds)
+                    .ok_or(RunError::Overflow)?;
+                let value = self.eval(value)?;
+                self.set_with_expiry(*scope, name, value, expires_at);
             }
             Step::Change { scope, name, by } => {
                 let current = number(&self.get(*scope, name))?;
@@ -2244,8 +2279,8 @@ impl<R: Random> Runner<'_, R> {
         match scope {
             Scope::Local => self.locals.get(name).cloned(),
             scope => {
-                if let Some(value) = self.changed.get(&(scope, name.to_owned())) {
-                    return value.clone();
+                if let Some(changed) = self.changed.get(&(scope, name.to_owned())) {
+                    return changed.value.clone();
                 }
                 let saved = match scope {
                     Scope::Bot => &self.saved.bot,
@@ -2275,9 +2310,26 @@ impl<R: Random> Runner<'_, R> {
                 self.locals.insert(name.to_owned(), value);
             }
             _ => {
-                self.changed.insert((scope, name.to_owned()), Some(value));
+                self.changed.insert(
+                    (scope, name.to_owned()),
+                    ChangedVariable {
+                        value: Some(value),
+                        expires_at: None,
+                    },
+                );
             }
         }
+    }
+
+    fn set_with_expiry(&mut self, scope: Scope, name: &str, value: Value, expires_at: i64) {
+        debug_assert_ne!(scope, Scope::Local);
+        self.changed.insert(
+            (scope, name.to_owned()),
+            ChangedVariable {
+                value: Some(value),
+                expires_at: Some(expires_at),
+            },
+        );
     }
 
     fn delete(&mut self, scope: Scope, name: &str) {
@@ -2286,7 +2338,13 @@ impl<R: Random> Runner<'_, R> {
                 self.locals.remove(name);
             }
             _ => {
-                self.changed.insert((scope, name.to_owned()), None);
+                self.changed.insert(
+                    (scope, name.to_owned()),
+                    ChangedVariable {
+                        value: None,
+                        expires_at: None,
+                    },
+                );
             }
         }
     }
@@ -3246,12 +3304,14 @@ mod tests {
                 VariableWrite {
                     scope: Scope::Member,
                     name: "xp".to_owned(),
-                    value: Some(Value::Number(105))
+                    value: Some(Value::Number(105)),
+                    expires_at: None,
                 },
                 VariableWrite {
                     scope: Scope::Server,
                     name: "messages".to_owned(),
-                    value: Some(Value::Number(1))
+                    value: Some(Value::Number(1)),
+                    expires_at: None,
                 },
             ]
         );
@@ -3581,6 +3641,37 @@ mod tests {
                 scope: Scope::Member,
                 name: "count".to_owned(),
                 value: Some(Value::Number(5)),
+                expires_at: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn stores_a_persistent_value_with_a_ttl() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"verify","description":"Verify"},"actions":[
+                {"type":"set_variable_ttl","scope":"member","name":"code","value":{"type":"text","value":"123456"},"ttl_seconds":{"type":"number","value":300}}
+            ]}]}"#,
+        );
+        let event = Event {
+            kind: EventKind::SlashCommand { name: "verify" },
+            context: Context {
+                now_unix: Some(1_700_000_000),
+                ..Context::default()
+            },
+        };
+        let execution = compiled
+            .handle(&event, &SavedVariables::default(), &mut Highest)
+            .pop()
+            .expect("command matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.writes,
+            vec![VariableWrite {
+                scope: Scope::Member,
+                name: "code".to_owned(),
+                value: Some(Value::Text("123456".to_owned())),
+                expires_at: Some(1_700_000_300),
             }]
         );
     }

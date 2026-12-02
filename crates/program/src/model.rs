@@ -651,6 +651,13 @@ pub enum Statement {
         name: String,
         value: Expr,
     },
+    /// Store a persistent value that becomes unavailable after the given duration.
+    SetVariableTtl {
+        scope: Scope,
+        name: String,
+        value: Expr,
+        ttl_seconds: Expr,
+    },
     /// Add a number to a variable, which counts as 0 when it is not set.
     ChangeVariable {
         scope: Scope,
