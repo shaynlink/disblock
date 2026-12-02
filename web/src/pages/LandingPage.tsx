@@ -17,6 +17,7 @@ import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
 import { Logo } from "../components/Logo.tsx";
 import { Tag } from "../components/ui.tsx";
+import { HELP_COPY } from "../data/docsData.ts";
 import {
   LANDING_COPY,
   LOCALE_META,
@@ -226,6 +227,10 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     { href: "#pricing", label: copy.nav.pricing },
     { href: "#faq", label: copy.nav.faq },
   ];
+  const resourceLinks = [
+    { to: publicRoutePath(locale, "help"), label: HELP_COPY[locale].nav.helpCenter },
+    { to: publicRoutePath(locale, "docs/getting-started"), label: HELP_COPY[locale].nav.docs },
+  ];
   const legalLinks = [
     { to: publicRoutePath(locale, "legal"), label: copy.nav.legal },
     { to: publicRoutePath(locale, "privacy"), label: copy.nav.privacy },
@@ -278,6 +283,15 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                   </a>
                 </li>
               ))}
+              <li>
+                <Link
+                  to={publicRoutePath(locale, "help")}
+                  onClick={closePopoverIfOpen}
+                  className={NAV_LINK}
+                >
+                  {HELP_COPY[locale].nav.helpCenter}
+                </Link>
+              </li>
 
               <li className="flex items-center">
                 <label htmlFor={langSelectId} className="visually-hidden">
@@ -618,6 +632,13 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                   <a href={link.href} className="text-ink-muted transition-colors hover:text-ink">
                     {link.label}
                   </a>
+                </li>
+              ))}
+              {resourceLinks.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>

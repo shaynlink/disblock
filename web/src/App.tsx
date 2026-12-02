@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { ApiError, api } from "./api.ts";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
 import { LandingPage } from "./pages/LandingPage.tsx";
-import { LegalPage } from "./pages/LegalPage.tsx";
+import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
 import type { User } from "./types.ts";
 
@@ -102,7 +102,13 @@ export default function App() {
   }, []);
 
   if (publicRoute && publicRoute.page !== "landing") {
-    return <LegalPage locale={publicRoute.locale} kind={publicRoute.page} />;
+    return (
+      <PublicPage
+        locale={publicRoute.locale}
+        page={publicRoute.page}
+        signedIn={session.state === "signed-in"}
+      />
+    );
   }
 
   if (publicRoute?.page === "landing" && publicRoute.locale !== DEFAULT_LOCALE) {
