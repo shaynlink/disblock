@@ -1507,6 +1507,36 @@ function validateExpr(
         );
       }
       return;
+    case "stored_variable":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Reading a computed stored value needs a persistent variable scope.",
+        );
+      }
+      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Saved member/server variables cannot be used with a schedule trigger.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.name,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "option":
       if (trigger) {
         if (trigger.type !== "slash_command" && trigger.type !== "slash_subcommand") {

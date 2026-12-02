@@ -606,6 +606,17 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         scope: oneOf(block, "SCOPE", SCOPES),
         prefix: text(block, "PREFIX").trim(),
       });
+    case "stored_variable": {
+      const name = value(block, "NAME");
+      return {
+        expr: {
+          type: "stored_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: name.expr,
+        },
+        node: { blockId: block.id, children: [name.node] },
+      };
+    }
     case "value_option":
       return leaf({ type: "option", name: text(block, "NAME") });
     case "value_selected":

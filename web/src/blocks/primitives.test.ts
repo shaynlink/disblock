@@ -219,6 +219,52 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a computed stored-variable read", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("stored_variable");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "current_ticket" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "stored_variable",
+                        fields: { SCOPE: "member" },
+                        inputs: {
+                          NAME: { block: { type: "value_text", fields: { TEXT: "ticket_open" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "current_ticket",
+        value: {
+          type: "stored_variable",
+          scope: "member",
+          name: { type: "text", value: "ticket_open" },
+        },
+      },
+    ]);
+  });
+
   it("generates an exact-decimal expression tree from composed utility blocks", () => {
     const workspace = workspaceFrom({
       blocks: {

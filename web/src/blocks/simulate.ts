@@ -295,6 +295,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           .slice(0, 100),
       );
     }
+    case "stored_variable": {
+      const name = String(evalExpr(expr.name, input, state));
+      return expr.scope === "local" ? "" : (getVar(state, expr.scope, name) ?? "");
+    }
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":

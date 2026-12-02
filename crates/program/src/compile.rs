@@ -346,6 +346,8 @@ pub enum StepError {
     TtlVariableMustBePersistent,
     #[error("listing variable keys needs a persistent variable scope")]
     VariableKeysMustBePersistent,
+    #[error("reading a computed stored value needs a persistent variable scope")]
+    StoredVariableMustBePersistent,
     #[error(
         "`{0}` is not a valid variable key prefix: use up to 32 lowercase letters, digits or `_`"
     )]
@@ -1017,6 +1019,7 @@ pub(crate) enum Calc {
     Variable(Scope, String),
     VariableDefault(Scope, String, Box<Calc>),
     VariableKeys(Scope, String),
+    StoredVariable(Scope, Box<Calc>),
     Option(String),
     Selected,
     ModalField(String),
@@ -3502,6 +3505,18 @@ impl Checker<'_> {
                 }
                 Calc::VariableKeys(*scope, self.variable_prefix(*scope, prefix)?)
             }
+            Expr::StoredVariable { scope, name } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::StoredVariableMustBePersistent);
+                }
+                if matches!(self.trigger, TriggerKind::Schedule) {
+                    return Err(StepError::NotAvailable {
+                        action: "saved variable",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::StoredVariable(*scope, self.boxed(0, name, next)?)
+            }
             Expr::Option { name } => {
                 if !matches!(
                     self.trigger,
@@ -5400,6 +5415,22 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::VariableKeysMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_computed_variable = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_variable","scope":"member","name":"value","value":{"type":"stored_variable","scope":"local","name":{"type":"text","value":"ticket_1"}}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_computed_variable,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::StoredVariableMustBePersistent,
                     ..
                 },
                 ..

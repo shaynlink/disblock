@@ -2869,6 +2869,18 @@ const definitions = [
       "Returns up to 100 stored key names in alphabetical order. Use an empty prefix to list every key in this scope.",
   },
   {
+    type: "stored_variable",
+    message0: "stored %1 value named %2",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "input_value", name: "NAME" },
+    ],
+    output: null,
+    colour: VARIABLE_COLOUR,
+    tooltip:
+      "Reads a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
+  },
+  {
     type: "variable_set",
     message0: "set %1 %2 to %3",
     args0: [
@@ -3485,6 +3497,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "variable_get", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_default", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_keys", fields: { SCOPE: "guild" } },
+        { kind: "block", type: "stored_variable", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_set_ttl", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_compare_and_set", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_delete", fields: { SCOPE: "member" } },

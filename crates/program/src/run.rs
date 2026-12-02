@@ -594,6 +594,8 @@ pub enum RunError {
     DivisionByZero,
     #[error("a number got too big")]
     Overflow,
+    #[error("`{0}` is not a valid variable name")]
+    InvalidVariableName(String),
     #[error("invalid numeric operation")]
     InvalidNumericOperation,
     #[error("invalid JSON value")]
@@ -835,6 +837,20 @@ fn split_list(raw: &str, separator: &str) -> Vec<String> {
         .map(|item| item.trim().to_owned())
         .filter(|item| !item.is_empty())
         .collect()
+}
+
+fn variable_name(value: Value) -> Result<String, RunError> {
+    let name = value.to_string();
+    let valid = !name.is_empty()
+        && name.len() <= 32
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+    if valid {
+        Ok(name)
+    } else {
+        Err(RunError::InvalidVariableName(name))
+    }
 }
 
 fn native_list(value: Value) -> Vec<Value> {
@@ -1773,6 +1789,10 @@ impl<R: Random> Runner<'_, R> {
                 }
             }
             Calc::VariableKeys(scope, prefix) => self.variable_keys(*scope, prefix),
+            Calc::StoredVariable(scope, name) => {
+                let name = variable_name(self.eval(name)?)?;
+                self.get(*scope, &name)
+            }
             Calc::Option(name) => {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }
@@ -3747,6 +3767,59 @@ mod tests {
                     expires_at: None,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn reads_a_persistent_variable_from_a_computed_name() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ticket","description":"Ticket"},"actions":[
+                {"type":"set_variable","scope":"member","name":"ticket_open","value":{"type":"number","value":8}},
+                {"type":"set_variable","scope":"member","name":"current_ticket","value":{"type":"stored_variable","scope":"member","name":{"type":"text","value":"ticket_open"}}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "ticket",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.writes,
+            vec![
+                VariableWrite {
+                    scope: Scope::Member,
+                    name: "current_ticket".to_owned(),
+                    value: Some(Value::Number(8)),
+                    expires_at: None,
+                },
+                VariableWrite {
+                    scope: Scope::Member,
+                    name: "ticket_open".to_owned(),
+                    value: Some(Value::Number(8)),
+                    expires_at: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_an_invalid_computed_variable_name() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ticket","description":"Ticket"},"actions":[
+                {"type":"set_variable","scope":"member","name":"current_ticket","value":{"type":"stored_variable","scope":"member","name":{"type":"text","value":"Ticket Open"}}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "ticket",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.error,
+            Some(RunError::InvalidVariableName("Ticket Open".to_owned()))
         );
     }
 

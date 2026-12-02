@@ -1033,6 +1033,11 @@ pub enum Expr {
         scope: Scope,
         prefix: String,
     },
+    /// Read a stored value using a name computed when the handler runs.
+    StoredVariable {
+        scope: Scope,
+        name: Box<Expr>,
+    },
     /// A slash command option, empty when it was not given.
     Option {
         name: String,

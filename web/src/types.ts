@@ -541,6 +541,7 @@ export type Expr =
   | { type: "variable"; scope: Scope; name: string }
   | { type: "variable_default"; scope: Scope; name: string; fallback: Expr }
   | { type: "variable_keys"; scope: Scope; prefix: string }
+  | { type: "stored_variable"; scope: Scope; name: Expr }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }
