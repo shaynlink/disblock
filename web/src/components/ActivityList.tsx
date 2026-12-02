@@ -3,7 +3,7 @@ import { Check, ChevronDown, Clock, Copy, Play } from "lucide-react";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { cn } from "../lib/styles.ts";
 import type { ExecutionEntry, Program } from "../types.ts";
-import { Badge, Button } from "./ui.tsx";
+import { Button, Tag } from "./ui.tsx";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "medium" });
 
@@ -26,7 +26,7 @@ export function ActivityList({
 
   if (entries.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-ink-muted">
         {emptyMessage}
       </p>
     );
@@ -46,55 +46,57 @@ export function ActivityList({
   };
 
   return (
-    <ul className="space-y-2">
+    <ul className="overflow-hidden rounded-lg border border-line">
       {entries.map((entry) => {
         const expanded = expandedId === entry.id;
         const matchedIndex = program
           ? findHandlerIndexByTriggerLabel(program, entry.trigger)
           : null;
         return (
-          <li key={entry.id} className="rounded-lg border bg-card">
+          <li
+            key={entry.id}
+            className={cn(
+              "border-b border-line bg-surface-1 last:border-b-0",
+              !entry.success && "bg-danger-soft",
+            )}
+          >
             <div className="flex flex-wrap items-start gap-3 p-3">
               <span
                 className={cn(
-                  "mt-1.5 size-2 shrink-0 rounded-full",
-                  entry.success ? "bg-green-500" : "bg-red-500",
+                  "mt-1.5 shrink-0",
+                  entry.success
+                    ? "size-2 rounded-full bg-status-online"
+                    : "size-[7px] rotate-45 rounded-[1px] bg-status-error",
                 )}
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <Badge
-                    className={
-                      entry.success
-                        ? "bg-green-500/15 text-green-700"
-                        : "bg-destructive/15 text-destructive"
-                    }
-                  >
+                  <Tag tone={entry.success ? "accent" : "danger"}>
                     {entry.success ? "Success" : "Failed"}
-                  </Badge>
-                  <code className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">
+                  </Tag>
+                  <code className="rounded-xs bg-surface-3 px-1.5 py-0.5 font-mono text-xs font-medium">
                     {entry.trigger}
                   </code>
                   <span className="text-xs text-muted-foreground">Run #{entry.id}</span>
                 </div>
                 {entry.error && (
-                  <p className={cn("mt-1.5 text-sm text-destructive", !expanded && "line-clamp-2")}>
+                  <p className={cn("mt-1.5 text-sm text-danger", !expanded && "line-clamp-2")}>
                     {entry.error}
                   </p>
                 )}
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-ink-muted">
                   <Clock className="size-3" />
                   <span>{timeFormat.format(new Date(entry.created_at))}</span>
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="mr-1 text-sm font-semibold tabular-nums whitespace-nowrap">
+                <span className="mr-1 font-mono text-xs font-medium text-ink-muted tabular-nums whitespace-nowrap">
                   {entry.duration_ms}ms
                 </span>
                 {onReplay && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="ghost"
                     onClick={() => onReplay(entry, matchedIndex)}
                     title={
                       matchedIndex !== null
@@ -111,7 +113,7 @@ export function ActivityList({
                   onClick={() => setExpandedId(expanded ? null : entry.id)}
                   aria-expanded={expanded}
                   aria-label={expanded ? "Hide run details" : "Show run details"}
-                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink"
                 >
                   <ChevronDown
                     className={cn("size-4 transition-transform", expanded && "rotate-180")}
@@ -120,7 +122,7 @@ export function ActivityList({
               </div>
             </div>
             {expanded && (
-              <div className="space-y-2 border-t bg-muted/30 px-3 py-2.5 text-xs">
+              <div className="space-y-2 border-t border-line bg-surface-0 px-3 py-2.5 text-xs">
                 <dl className="grid gap-2 sm:grid-cols-4">
                   <div>
                     <dt className="text-muted-foreground">Execution ID</dt>
@@ -140,17 +142,17 @@ export function ActivityList({
                   </div>
                 </dl>
                 {entry.error && (
-                  <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2.5">
+                  <div className="rounded-md bg-danger-soft p-2.5">
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="font-medium text-destructive">Error output</span>
+                      <span className="font-medium text-danger">Error output</span>
                       <button
                         type="button"
                         onClick={() => copyError(entry)}
-                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-xs px-1.5 py-0.5 text-[11px] text-ink-muted hover:bg-surface-3 hover:text-ink"
                       >
                         {copiedId === entry.id ? (
                           <>
-                            <Check className="size-3 text-green-600" />
+                            <Check className="size-3 text-spark-ink" />
                             Copied
                           </>
                         ) : (
@@ -161,7 +163,7 @@ export function ActivityList({
                         )}
                       </button>
                     </div>
-                    <pre className="whitespace-pre-wrap break-words font-mono text-[11px] text-destructive">
+                    <pre className="font-mono text-[11px] break-words whitespace-pre-wrap text-danger">
                       {entry.error}
                     </pre>
                   </div>

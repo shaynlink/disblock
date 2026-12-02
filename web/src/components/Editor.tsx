@@ -20,7 +20,6 @@ import {
   Magnet,
   Maximize2,
   Minus,
-  Moon,
   PanelRightOpen,
   Plus,
   Redo2,
@@ -29,7 +28,6 @@ import {
   Save,
   Search,
   Sparkles,
-  Sun,
   Undo2,
   Upload,
 } from "lucide-react";
@@ -37,9 +35,10 @@ import { useBlocker, useSearchParams } from "react-router";
 import { ApiError, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
-  createDarkTheme,
-  createTheme,
+  CANVAS_COLOURS,
+  createBlocklyTheme,
   registerBlocks,
   sanitizeName,
   starterWorkspace,
@@ -84,7 +83,7 @@ import { type EditorIssue, validateWorkspace } from "../blocks/validate.ts";
 import { DraftAutosave, type StoredDraft, pruneDrafts, readDraft } from "../lib/drafts.ts";
 import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
 import { localStore } from "../lib/localStore.ts";
-import { buttonClass } from "../lib/styles.ts";
+import { appButtonClass, cn } from "../lib/styles.ts";
 import type { BotDetail, BotIntents, BotResources, Program, RestoredProgram } from "../types.ts";
 import type { BlockSearchMode } from "./BlockSearchDialog.tsx";
 import {
@@ -93,7 +92,7 @@ import {
   type SelectedBlockDetails,
 } from "./EditorRightPane.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
-import { Button, Dialog, Input } from "./ui.tsx";
+import { Button, Dialog, Input, Notice, Segmented, Tag } from "./ui.tsx";
 
 const BlockSearchDialog = lazy(() =>
   import("./BlockSearchDialog.tsx").then((mod) => ({ default: mod.BlockSearchDialog })),
@@ -134,15 +133,13 @@ type IntentsState =
 
 type PreviewState = { program: Program | null; map: ProgramMap | null; error: string | null };
 
-const CANVAS_GRID_COLOURS = { light: "#e5e5e5", dark: "#3f3f46" } as const;
-
-/** Applies a canvas theme, including the grid lines that Blockly only colours at injection. */
-function applyCanvasTheme(editor: Blockly.WorkspaceSvg, theme: "light" | "dark") {
-  editor.setTheme(theme === "dark" ? createDarkTheme() : createTheme());
+/** Applies the app theme to the canvas, including the grid lines Blockly only colours at injection. */
+function applyCanvasTheme(editor: Blockly.WorkspaceSvg, theme: AppTheme) {
+  editor.setTheme(createBlocklyTheme(theme));
   const patternId = editor.getGrid()?.getPatternId();
   if (patternId) {
     for (const line of document.getElementById(patternId)?.querySelectorAll("line") ?? []) {
-      line.setAttribute("stroke", CANVAS_GRID_COLOURS[theme]);
+      line.setAttribute("stroke", CANVAS_COLOURS[theme].grid);
     }
   }
 }
@@ -251,7 +248,9 @@ export function Editor({
   const [embedBuilderOpen, setEmbedBuilderOpen] = useState(false);
   const [extractSubflowBlockId, setExtractSubflowBlockId] = useState<string | null>(null);
   const [extractSubflowName, setExtractSubflowName] = useState("helper");
-  const [canvasTheme, setCanvasTheme] = useState(DEFAULT_EDITOR_PREFS.canvasTheme);
+  const { theme } = useTheme();
+  // Read once at injection; later changes go through `applyCanvasTheme`.
+  const injectionTheme = useRef(theme);
   const [gridSnap, setGridSnap] = useState(DEFAULT_EDITOR_PREFS.gridSnap);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [outline, setOutline] = useState<WorkspaceOutline>({
@@ -375,16 +374,17 @@ export function Editor({
     // Stored preferences arrive from LiliaDB once it is open, see the effect below.
     const editor = Blockly.inject(element, {
       toolbox,
-      theme: createTheme(),
+      theme: createBlocklyTheme(injectionTheme.current),
       renderer: "zelos",
       trashcan: true,
       grid: {
         spacing: 24,
         length: 2,
-        colour: CANVAS_GRID_COLOURS[DEFAULT_EDITOR_PREFS.canvasTheme],
+        colour: CANVAS_COLOURS[injectionTheme.current].grid,
         snap: DEFAULT_EDITOR_PREFS.gridSnap,
       },
-      zoom: { controls: true, wheel: true, startScale: 0.85, maxScale: 2, minScale: 0.4 },
+      // Zoom buttons live in the canvas view island.
+      zoom: { controls: false, wheel: true, startScale: 0.85, maxScale: 2, minScale: 0.4 },
       move: { scrollbars: true, drag: true, wheel: false },
     });
     workspace.current = editor;
@@ -548,13 +548,8 @@ export function Editor({
         const { db } = await localStore();
         const prefs = await readEditorPrefs(db);
         if (active) {
-          setCanvasTheme(prefs.canvasTheme);
           setGridSnap(prefs.gridSnap);
-          const editor = workspace.current;
-          if (editor) {
-            applyCanvasTheme(editor, prefs.canvasTheme);
-            editor.getGrid()?.setSnapToGrid(prefs.gridSnap);
-          }
+          workspace.current?.getGrid()?.setSnapToGrid(prefs.gridSnap);
         }
         await pruneDrafts(db, new Date());
         const draft = recoverableDraft(await readDraft(db, bot.id), initialWorkspace.current);
@@ -1270,17 +1265,12 @@ export function Editor({
     editor.centerOnBlock(created.id);
   }, []);
 
-  const handleToggleCanvasTheme = useCallback(() => {
-    const next = canvasTheme === "dark" ? "light" : "dark";
-    setCanvasTheme(next);
-    void localStore()
-      .then(({ db }) => writeEditorPref(db, "canvasTheme", next))
-      .catch((error: unknown) => console.warn("LiliaDB: could not save the canvas theme.", error));
+  useEffect(() => {
     const editor = workspace.current;
-    if (editor) {
-      applyCanvasTheme(editor, next);
+    if (editor && editor.getTheme().name !== `disblock_${theme}`) {
+      applyCanvasTheme(editor, theme);
     }
-  }, [canvasTheme]);
+  }, [theme]);
 
   const handleToggleGridSnap = useCallback(() => {
     const next = !gridSnap;
@@ -1329,32 +1319,226 @@ export function Editor({
   );
   const warningCount = issues.length - errorCount;
 
+  const saveState =
+    save.kind === "error" ? (
+      <span className="truncate text-xs font-medium text-danger" title={save.message}>
+        {save.message}
+      </span>
+    ) : save.kind === "saved" && !dirty ? (
+      <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
+        <Check className="size-3.5" aria-hidden="true" />
+        Saved and live
+      </span>
+    ) : dirty && !busy ? (
+      <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-warning">
+        <AlertCircle className="size-3.5" aria-hidden="true" />
+        Unsaved changes
+      </span>
+    ) : null;
+
   return (
-    <div className="flex min-h-[560px] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b px-4 py-3">
-        <div>
-          <h3 className="font-semibold">{copy.editor.blockEditorTitle}</h3>
-          <p className="text-sm text-muted-foreground">
-            Drag a trigger from the left, or start from a template. Messages accept{" "}
-            <code className="text-xs">{"{user}"}</code>,{" "}
-            <code className="text-xs">{"{option.NAME}"}</code>,{" "}
-            <code className="text-xs">{"{selected}"}</code> and saved variables like{" "}
-            <code className="text-xs">{"{member:points}"}</code>.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {save.kind === "error" && (
-            <span className="text-sm text-destructive">{save.message}</span>
-          )}
-          {save.kind === "saved" && !dirty && (
-            <span className="flex items-center gap-1 text-sm text-green-600">
-              <Check className="size-4" />
-              Saved and live
-            </span>
-          )}
-          {dirty && !busy && <span className="text-sm text-muted-foreground">Unsaved changes</span>}
+    <div className="flex min-h-[560px] flex-1 flex-col overflow-hidden bg-surface-0">
+      {intentsState.kind === "ready" && uniqueMissingIntents.length > 0 && (
+        <Notice
+          tone="warning"
+          className="rounded-none border-b border-line px-4"
+          title={`Missing Discord ${uniqueMissingIntents.length === 1 ? "intent" : "intents"}`}
+          action={
+            <>
+              <a
+                href={`https://discord.com/developers/applications/${bot.application_id}/bot`}
+                target="_blank"
+                rel="noreferrer"
+                className={appButtonClass("outline", "sm")}
+              >
+                <ExternalLink />
+                Open Discord intents
+              </a>
+              <Button variant="ghost" size="sm" onClick={recheckIntents} disabled={checkingIntents}>
+                <RefreshCw className={checkingIntents ? "animate-spin" : undefined} />
+                Re-check
+              </Button>
+            </>
+          }
+        >
+          Enable {uniqueMissingIntents.map((item) => item.label).join(" and ")} under{" "}
+          <span className="font-medium">Bot → Privileged Gateway Intents</span> before saving.
+        </Notice>
+      )}
+      {pendingDraft && (
+        <Notice
+          tone="info"
+          className="rounded-none border-b border-line px-4"
+          title="Unsaved local draft recovered"
+          action={
+            <>
+              <Button variant="ghost" size="sm" onClick={handleDiscardDraft}>
+                Discard
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleRestoreDraft}>
+                <RotateCcw aria-hidden="true" />
+                Restore draft
+              </Button>
+            </>
+          }
+        >
+          You have edits from an earlier browser session that have not been saved to this bot yet.
+        </Notice>
+      )}
+      <div
+        role="toolbar"
+        aria-label={copy.editor.blockEditorTitle}
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface-1 px-3 py-2"
+      >
+        <div className="flex flex-wrap items-center gap-0.5">
           <Button
-            variant="outline"
+            variant="ghost"
+            size="sm"
+            onClick={handleUndo}
+            disabled={!canUndo}
+            aria-label="Undo"
+            title="Undo (⌘Z / Ctrl+Z)"
+            className="w-7 px-0"
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleRedo}
+            disabled={!canRedo}
+            aria-label="Redo"
+            title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
+            className="w-7 px-0"
+          >
+            <Redo2 />
+          </Button>
+          <span className="mx-1 h-[18px] w-px bg-line" aria-hidden="true" />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => openBlockSearch("add")}
+            title="Find and insert a block (⌘K / Ctrl+K)"
+          >
+            <Search />
+            {copy.editor.findBlock}
+            <kbd className="hidden rounded-xs bg-surface-3 px-[5px] font-mono text-[11px] leading-4 font-medium text-ink-muted sm:inline">
+              ⌘K
+            </kbd>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => openBlockSearch("workspace")}
+            title="Jump to a block in this workspace (⌘J / Ctrl+J)"
+            aria-label={copy.editor.jump}
+            className="w-7 px-0"
+          >
+            <LocateFixed />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={openTemplates} disabled={busy}>
+            <LayoutTemplate />
+            {copy.editor.templates}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (workspace.current) {
+                setOutline(analyzeWorkspace(workspace.current));
+              }
+              setOutlineOpen(true);
+            }}
+            title="Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)"
+            aria-label={copy.editor.outline}
+            className={outline.orphans.length > 0 ? "px-1.5" : "w-7 px-0"}
+          >
+            <ListTree aria-hidden="true" />
+            {outline.orphans.length > 0 && <Tag tone="warning">{outline.orphans.length}</Tag>}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setHistoryOpen(true)}
+            disabled={busy}
+            aria-label={copy.editor.history}
+            title={copy.editor.history}
+            className="w-7 px-0"
+          >
+            <History />
+          </Button>
+          <PlaceholdersPopover />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setEmbedBuilderOpen(true)}
+            title="Open visual Embed & Rich Message builder"
+            aria-label={copy.editor.embedBuilder}
+            className="w-7 px-0"
+          >
+            <Sparkles aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setImportExportOpen(true)}
+            title="Import or export .disblock.json workspace"
+            aria-label={copy.editor.importExport}
+            className="w-7 px-0"
+          >
+            <Upload aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDocsOpen(true)}
+            title="Browse block reference, placeholders, and support guide"
+            aria-label={copy.editor.docs}
+            className="w-7 px-0"
+          >
+            <BookOpen aria-hidden="true" />
+          </Button>
+          <span className="mx-1 h-[18px] w-px bg-line" aria-hidden="true" />
+          {issues.length === 0 ? (
+            <span className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-spark-ink">
+              <CheckCircle2 aria-hidden="true" className="size-3.5" />
+              {copy.editor.valid}
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-expanded={issuesOpen}
+              onClick={() => setIssuesOpen((open) => !open)}
+              className={cn(
+                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-[filter] hover:brightness-110",
+                errorCount > 0 ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning",
+              )}
+            >
+              {errorCount > 0 ? (
+                <AlertCircle aria-hidden="true" className="size-3.5" />
+              ) : (
+                <AlertTriangle aria-hidden="true" className="size-3.5" />
+              )}
+              <span>
+                {errorCount > 0
+                  ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}`
+                  : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
+                {errorCount > 0 && warningCount > 0
+                  ? ` · ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`
+                  : ""}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("size-3.5 transition-transform", issuesOpen && "rotate-180")}
+              />
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {saveState}
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={refreshResources}
             disabled={busy || refreshingResources}
             title="Reload Discord servers, channels, and roles"
@@ -1364,15 +1548,7 @@ export function Editor({
               ? `${resources.guilds.length} server${resources.guilds.length === 1 ? "" : "s"}`
               : "Sync Discord"}
           </Button>
-          <Button variant="outline" onClick={() => setHistoryOpen(true)} disabled={busy}>
-            <History />
-            {copy.editor.history}
-          </Button>
-          <Button variant="outline" onClick={openTemplates} disabled={busy}>
-            <LayoutTemplate />
-            {copy.editor.templates}
-          </Button>
-          <Button onClick={saveProgram} disabled={busy || !dirty}>
+          <Button size="sm" onClick={saveProgram} disabled={busy || !dirty}>
             {busy ? <Loader2 className="animate-spin" /> : <Save />}
             {save.kind === "checking"
               ? "Checking intents…"
@@ -1382,79 +1558,16 @@ export function Editor({
           </Button>
         </div>
       </div>
-      {intentsState.kind === "ready" && uniqueMissingIntents.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm">
-          <div className="flex items-start gap-2 text-amber-950">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
-            <p>
-              <span className="font-medium">
-                Missing Discord {uniqueMissingIntents.length === 1 ? "intent" : "intents"}:
-              </span>{" "}
-              {uniqueMissingIntents.map((item) => item.label).join(" and ")}. Enable{" "}
-              {uniqueMissingIntents.length === 1 ? "it" : "them"} under{" "}
-              <span className="font-medium">Bot → Privileged Gateway Intents</span> before saving.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={`https://discord.com/developers/applications/${bot.application_id}/bot`}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonClass("outline", "sm")}
-            >
-              <ExternalLink />
-              Open Discord intents
-            </a>
-            <Button variant="outline" size="sm" onClick={recheckIntents} disabled={checkingIntents}>
-              <RefreshCw className={checkingIntents ? "animate-spin" : undefined} />
-              Re-check
-            </Button>
-          </div>
-        </div>
-      )}
-      {pendingDraft && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-500/30 bg-sky-500/10 px-4 py-2 text-sm"
-        >
-          <p className="text-sky-950 dark:text-sky-100">
-            <span className="font-medium">Unsaved local draft recovered.</span> You have edits from
-            an earlier browser session that have not been saved to this bot yet.
-          </p>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleDiscardDraft}>
-              Discard
-            </Button>
-            <Button size="sm" onClick={handleRestoreDraft}>
-              <RotateCcw className="size-3.5" aria-hidden="true" />
-              Restore draft
-            </Button>
-          </div>
-        </div>
-      )}
-      <div className="flex items-center gap-1 border-b bg-muted/20 px-3 py-2 lg:hidden">
-        <button
-          type="button"
-          onClick={() => selectMobilePane("blocks")}
-          className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-            mobilePane === "blocks"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:bg-muted"
-          }`}
-        >
-          Blocks
-        </button>
-        <button
-          type="button"
-          onClick={() => selectMobilePane("inspector")}
-          className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-            mobilePane === "inspector"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:bg-muted"
-          }`}
-        >
-          Preview & Test
-        </button>
+      <div className="flex justify-center border-b border-line bg-surface-1 px-3 py-2 lg:hidden">
+        <Segmented<"blocks" | "inspector">
+          label="Editor panes"
+          value={mobilePane}
+          onChange={selectMobilePane}
+          options={[
+            { value: "blocks", label: "Blocks" },
+            { value: "inspector", label: "Preview & Test" },
+          ]}
+        />
       </div>
       <div className="flex min-h-0 flex-col lg:flex-1 lg:flex-row">
         <div
@@ -1464,242 +1577,10 @@ export function Editor({
               : "flex min-w-0 flex-col lg:flex-1"
           }
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => openBlockSearch("add")}
-                title="Find and insert a block (⌘K / Ctrl+K)"
-              >
-                <Search />
-                {copy.editor.findBlock}
-                <kbd className="hidden rounded border bg-muted px-1 text-[10px] font-medium text-muted-foreground sm:inline">
-                  ⌘K
-                </kbd>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => openBlockSearch("workspace")}
-                title="Jump to a block in this workspace (⌘J / Ctrl+J)"
-              >
-                <LocateFixed />
-                {copy.editor.jump}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (workspace.current) {
-                    setOutline(analyzeWorkspace(workspace.current));
-                  }
-                  setOutlineOpen(true);
-                }}
-                title="Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)"
-              >
-                <ListTree className="size-3.5" aria-hidden="true" />
-                {copy.editor.outline}
-                {outline.orphans.length > 0 && (
-                  <span className="rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-amber-800 dark:text-amber-200">
-                    {outline.orphans.length}
-                  </span>
-                )}
-              </Button>
-              <PlaceholdersPopover />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setEmbedBuilderOpen(true)}
-                title="Open visual Embed & Rich Message builder"
-              >
-                <Sparkles className="size-3.5" aria-hidden="true" />
-                {copy.editor.embedBuilder}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setImportExportOpen(true)}
-                title="Import or export .disblock.json workspace"
-              >
-                <Upload className="size-3.5" aria-hidden="true" />
-                {copy.editor.importExport}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDocsOpen(true)}
-                title="Browse block reference, placeholders, and support guide"
-              >
-                <BookOpen className="size-3.5" aria-hidden="true" />
-                {copy.editor.docs}
-              </Button>
-              {issues.length === 0 ? (
-                <span className="inline-flex items-center gap-1 px-2 text-xs text-green-700">
-                  <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                  {copy.editor.valid}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  aria-expanded={issuesOpen}
-                  onClick={() => setIssuesOpen((open) => !open)}
-                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                    errorCount > 0
-                      ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
-                      : "border-amber-500/40 bg-amber-500/10 text-amber-900 hover:bg-amber-500/15"
-                  }`}
-                >
-                  {errorCount > 0 ? (
-                    <AlertCircle aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    <AlertTriangle aria-hidden="true" className="size-3.5" />
-                  )}
-                  <span>
-                    {errorCount > 0
-                      ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}`
-                      : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
-                    {errorCount > 0 && warningCount > 0
-                      ? ` · ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`
-                      : ""}
-                  </span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`size-3.5 transition-transform ${issuesOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleUndo}
-                disabled={!canUndo}
-                aria-label="Undo"
-                title="Undo (⌘Z / Ctrl+Z)"
-              >
-                <Undo2 />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleRedo}
-                disabled={!canRedo}
-                aria-label="Redo"
-                title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
-              >
-                <Redo2 />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCleanUp}
-                aria-label="Clean up blocks"
-                title="Tidy up workspace layout"
-              >
-                <LayoutGrid />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleToggleCollapseAll}
-                aria-label={allTopCollapsed ? "Expand all handlers" : "Collapse all handlers"}
-                title={
-                  allTopCollapsed ? "Expand all top-level blocks" : "Collapse all top-level blocks"
-                }
-              >
-                {allTopCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
-              </Button>
-              <div className="hidden items-center rounded-md border bg-background px-0.5 sm:inline-flex">
-                <button
-                  type="button"
-                  onClick={() => handleZoomStep(-1)}
-                  aria-label="Zoom out"
-                  title="Zoom out"
-                  className="inline-flex h-7 w-6 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Minus className="size-3" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleZoomReset}
-                  title="Reset zoom to 100%"
-                  className="min-w-10 cursor-pointer px-1 text-center font-mono text-[11px] font-medium text-muted-foreground hover:text-foreground"
-                >
-                  {zoomPercent}%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleZoomStep(1)}
-                  aria-label="Zoom in"
-                  title="Zoom in"
-                  className="inline-flex h-7 w-6 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Plus className="size-3" aria-hidden="true" />
-                </button>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleToggleGridSnap}
-                aria-pressed={gridSnap}
-                aria-label={gridSnap ? "Disable grid snap" : "Enable grid snap"}
-                title={
-                  gridSnap ? "Snap to grid enabled (click to toggle)" : "Snap to grid disabled"
-                }
-              >
-                <Magnet className={gridSnap ? "text-primary" : "text-muted-foreground"} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleToggleCanvasTheme}
-                aria-label={
-                  canvasTheme === "dark"
-                    ? "Switch canvas to light theme"
-                    : "Switch canvas to dark theme"
-                }
-                title={canvasTheme === "dark" ? "Switch to light canvas" : "Switch to dark canvas"}
-              >
-                {canvasTheme === "dark" ? <Sun /> : <Moon />}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleZoomToFit}
-                aria-label="Zoom to fit"
-                title="Fit all blocks in view"
-              >
-                <Maximize2 />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShortcutsOpen(true)}
-                aria-label="Keyboard shortcuts"
-                title="Keyboard shortcuts (?)"
-              >
-                <Keyboard />
-              </Button>
-              {!rightPaneOpen && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleRightPane}
-                  className="hidden lg:inline-flex"
-                  title="Show Preview, Simulator & JSON panel"
-                >
-                  <PanelRightOpen className="size-3.5" aria-hidden="true" />
-                  Inspector
-                </Button>
-              )}
-            </div>
-          </div>
           {issuesOpen && issues.length > 0 && (
             <ul
               aria-label="Editor validation issues"
-              className="max-h-40 divide-y overflow-y-auto border-b bg-muted/20"
+              className="max-h-40 divide-y divide-line overflow-y-auto border-b border-line bg-surface-1"
             >
               {issues.map((issue) => (
                 <li key={issue.id}>
@@ -1712,37 +1593,132 @@ export function Editor({
                         focusWarningBlock(editor, block);
                       }
                     }}
-                    className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-surface-3"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       {issue.severity === "error" ? (
-                        <AlertCircle
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 text-destructive"
-                        />
+                        <AlertCircle aria-hidden="true" className="size-3.5 shrink-0 text-danger" />
                       ) : (
                         <AlertTriangle
                           aria-hidden="true"
-                          className="size-3.5 shrink-0 text-amber-600"
+                          className="size-3.5 shrink-0 text-warning"
                         />
                       )}
-                      <span className="shrink-0 rounded border bg-background px-1.5 py-0.5 font-medium text-foreground">
-                        {issue.triggerLabel}
-                      </span>
-                      <span className="truncate text-foreground">{issue.message}</span>
+                      <Tag tone="outline">{issue.triggerLabel}</Tag>
+                      <span className="truncate text-ink">{issue.message}</span>
                     </span>
-                    <span className="shrink-0 font-medium text-muted-foreground">Focus</span>
+                    <span className="shrink-0 font-medium text-ink-muted">Focus</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <div
-            className={`relative h-[560px] min-w-0 lg:min-h-[560px] lg:flex-1 lg:h-auto [&>.injectionDiv]:h-full [&>.injectionDiv]:w-full ${
-              canvasTheme === "dark" ? "disblock-dark-canvas" : ""
-            }`}
-            ref={container}
-          />
+          <div className="relative h-[560px] min-w-0 lg:h-auto lg:min-h-0 lg:flex-1">
+            <div
+              className="absolute inset-0 [&>.injectionDiv]:h-full [&>.injectionDiv]:w-full"
+              ref={container}
+            />
+            <div
+              role="toolbar"
+              aria-label="Canvas view"
+              className="absolute top-3 right-3 z-10 inline-flex items-center gap-0.5 rounded-md border border-line bg-surface-2 p-1 shadow-float"
+            >
+              <button
+                type="button"
+                onClick={() => handleZoomStep(-1)}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className={appButtonClass("ghost", "icon", "size-7")}
+              >
+                <Minus aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleZoomReset}
+                title="Reset zoom to 100%"
+                className="h-7 min-w-11 cursor-pointer rounded-sm px-1 text-center font-mono text-[11px] font-medium text-ink-muted hover:bg-surface-3 hover:text-ink"
+              >
+                {zoomPercent}%
+              </button>
+              <button
+                type="button"
+                onClick={() => handleZoomStep(1)}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className={appButtonClass("ghost", "icon", "size-7")}
+              >
+                <Plus aria-hidden="true" />
+              </button>
+              <span className="mx-1 h-[18px] w-px bg-line" aria-hidden="true" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleZoomToFit}
+                aria-label="Zoom to fit"
+                title="Fit all blocks in view"
+                className="w-7 px-0"
+              >
+                <Maximize2 />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCleanUp}
+                aria-label="Clean up blocks"
+                title="Tidy up workspace layout"
+                className="w-7 px-0"
+              >
+                <LayoutGrid />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleToggleCollapseAll}
+                aria-label={allTopCollapsed ? "Expand all handlers" : "Collapse all handlers"}
+                title={
+                  allTopCollapsed ? "Expand all top-level blocks" : "Collapse all top-level blocks"
+                }
+                className="w-7 px-0"
+              >
+                {allTopCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleToggleGridSnap}
+                aria-pressed={gridSnap}
+                aria-label={gridSnap ? "Disable grid snap" : "Enable grid snap"}
+                title={
+                  gridSnap ? "Snap to grid enabled (click to toggle)" : "Snap to grid disabled"
+                }
+                className={cn("w-7 px-0", gridSnap && "bg-surface-3 text-spark-ink")}
+              >
+                <Magnet />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShortcutsOpen(true)}
+                aria-label="Keyboard shortcuts"
+                title="Keyboard shortcuts (?)"
+                className="w-7 px-0"
+              >
+                <Keyboard />
+              </Button>
+              {!rightPaneOpen && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleRightPane}
+                  className="hidden lg:inline-flex"
+                  title="Show Preview, Simulator & JSON panel"
+                >
+                  <PanelRightOpen aria-hidden="true" />
+                  Inspector
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
         <EditorRightPane
           bot={bot}
@@ -1858,7 +1834,7 @@ export function Editor({
               onChange={(event) => setExtractSubflowName(event.target.value)}
               placeholder="audit_log"
             />
-            <span className="block text-xs text-muted-foreground">
+            <span className="block text-xs text-ink-muted">
               Normalized ID:{" "}
               <code className="font-mono">{sanitizeName(extractSubflowName) || "helper"}</code>
             </span>

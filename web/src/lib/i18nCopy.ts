@@ -39,8 +39,6 @@ export interface AppCopy {
     activity: string;
     billing: string;
     settings: string;
-    dashboard: string;
-    botManagement: string;
     main: string;
     bot: string;
     backToAllBots: string;
@@ -51,6 +49,15 @@ export interface AppCopy {
     betaBadge: string;
     betaTail: string;
     yourBotsTitle: string;
+    workspace: string;
+    breadcrumb: string;
+    themeGroup: string;
+    themeNight: string;
+    themeDay: string;
+    running: string;
+  };
+  common: {
+    close: string;
   };
   status: {
     online: string;
@@ -65,7 +72,6 @@ export interface AppCopy {
     noBotTitle: string;
     noBotDescription: string;
     connectFirst: string;
-    discordBotPrefix: string;
     statusLabel: string;
     editBlocks: string;
   };
@@ -260,8 +266,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       activity: "Activity",
       billing: "Billing",
       settings: "Settings",
-      dashboard: "Dashboard",
-      botManagement: "Bot Management",
       main: "Main",
       bot: "Bot",
       backToAllBots: "Back to all bots",
@@ -272,6 +276,15 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       betaBadge: "beta",
       betaTail: ". Hosting is free while we build, and a lot is coming.",
       yourBotsTitle: "Your bots — Disblock",
+      workspace: "Workspace",
+      breadcrumb: "Breadcrumb",
+      themeGroup: "Theme",
+      themeNight: "Night",
+      themeDay: "Day",
+      running: "Running",
+    },
+    common: {
+      close: "Close",
     },
     status: {
       online: "Online",
@@ -286,7 +299,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noBotTitle: "No bot yet",
       noBotDescription: "Connect a Discord bot to start building it with blocks.",
       connectFirst: "Connect your first bot",
-      discordBotPrefix: "Discord bot • ID:",
       statusLabel: "Status",
       editBlocks: "Edit blocks",
     },
@@ -495,8 +507,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       activity: "Activité",
       billing: "Facturation",
       settings: "Paramètres",
-      dashboard: "Tableau de bord",
-      botManagement: "Gestion du bot",
       main: "Principal",
       bot: "Bot",
       backToAllBots: "Retour aux bots",
@@ -507,6 +517,15 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       betaBadge: "bêta",
       betaTail: ". L'hébergement est gratuit pendant le développement.",
       yourBotsTitle: "Vos bots — Disblock",
+      workspace: "Espace de travail",
+      breadcrumb: "Fil d'Ariane",
+      themeGroup: "Thème",
+      themeNight: "Nuit",
+      themeDay: "Jour",
+      running: "En marche",
+    },
+    common: {
+      close: "Fermer",
     },
     status: {
       online: "En ligne",
@@ -521,7 +540,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noBotTitle: "Aucun bot pour le moment",
       noBotDescription: "Connectez un bot Discord pour le programmer visuellement par blocs.",
       connectFirst: "Connecter votre premier bot",
-      discordBotPrefix: "Bot Discord • ID :",
       statusLabel: "Statut",
       editBlocks: "Éditer les blocs",
     },

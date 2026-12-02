@@ -5,6 +5,7 @@ import { ApiError, api } from "./api.ts";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { LegalPage } from "./pages/LegalPage.tsx";
+import { ThemeProvider } from "./components/ThemeProvider.tsx";
 import type { User } from "./types.ts";
 
 const Shell = lazy(() => import("./components/Shell.tsx").then((mod) => ({ default: mod.Shell })));
@@ -117,15 +118,19 @@ export default function App() {
   switch (session.state) {
     case "loading":
       return (
-        <div className="flex min-h-screen items-center justify-center">
-          <Loader2 className="size-8 animate-spin text-primary" />
-        </div>
+        <ThemeProvider>
+          <div className="flex min-h-screen items-center justify-center bg-surface-0">
+            <Loader2 className="size-8 animate-spin text-spark-ink" />
+          </div>
+        </ThemeProvider>
       );
     case "error":
       return (
-        <div className="flex min-h-screen items-center justify-center p-6 text-center text-muted-foreground">
-          {session.message}. Refresh the page to try again.
-        </div>
+        <ThemeProvider>
+          <div className="flex min-h-screen items-center justify-center bg-surface-0 p-6 text-center text-ink-muted">
+            {session.message}. Refresh the page to try again.
+          </div>
+        </ThemeProvider>
       );
     case "signed-out":
       return <LandingPage locale={DEFAULT_LOCALE} />;
@@ -133,9 +138,11 @@ export default function App() {
       return (
         <Suspense
           fallback={
-            <div className="flex min-h-screen items-center justify-center">
-              <Loader2 className="size-8 animate-spin text-primary" />
-            </div>
+            <ThemeProvider>
+              <div className="flex min-h-screen items-center justify-center bg-surface-0">
+                <Loader2 className="size-8 animate-spin text-spark-ink" />
+              </div>
+            </ThemeProvider>
           }
         >
           <Shell user={session.user} onLogout={logout} />

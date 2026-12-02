@@ -23,9 +23,8 @@ afterEach(async () => {
 describe("editor preferences (key/value)", () => {
   it("defaults until written, then round-trips", async () => {
     expect(await readEditorPrefs(db)).toEqual(DEFAULT_EDITOR_PREFS);
-    await writeEditorPref(db, "canvasTheme", "dark");
     await writeEditorPref(db, "gridSnap", false);
-    expect(await readEditorPrefs(db)).toEqual({ canvasTheme: "dark", gridSnap: false });
+    expect(await readEditorPrefs(db)).toEqual({ gridSnap: false });
   });
 });
 

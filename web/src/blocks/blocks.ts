@@ -3,18 +3,19 @@ import { registerColorField } from "./colorField.ts";
 import { registerDiscordPickerField } from "./discordPicker.ts";
 import { registerMultilineField } from "./multilineField.ts";
 
-const TRIGGER_COLOUR = "#6366f1";
-const OPTION_COLOUR = "#ec4899";
-const ACTION_COLOUR = "#22c55e";
-const EMBED_COLOUR = "#2563eb";
-const COMPONENT_COLOUR = "#f97316";
-const THREAD_COLOUR = "#0d9488";
-const ROLE_COLOUR = "#f59e0b";
-const MODERATION_COLOUR = "#ef4444";
-const LOGIC_COLOUR = "#0ea5e9";
-const VALUE_COLOUR = "#14b8a6";
-const VARIABLE_COLOUR = "#a855f7";
-const FLOW_COLOUR = "#64748b";
+// The design system's `block-*` tokens: every colour keeps white labels at 4.5:1 or more.
+const TRIGGER_COLOUR = "#5450d6";
+const OPTION_COLOUR = "#c2337a";
+const ACTION_COLOUR = "#1b7f45";
+const EMBED_COLOUR = "#2b63d9";
+const COMPONENT_COLOUR = "#c25412";
+const THREAD_COLOUR = "#0f7f78";
+const ROLE_COLOUR = "#9a6100";
+const MODERATION_COLOUR = "#cc3333";
+const LOGIC_COLOUR = "#1873b8";
+const VALUE_COLOUR = "#0c7a86";
+const VARIABLE_COLOUR = "#8b45c7";
+const FLOW_COLOUR = "#5c6570";
 
 const PLACEHOLDERS =
   "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
@@ -2341,10 +2342,23 @@ export const blockDefinitions = definitions;
 let registered = false;
 
 /** Define Disblock's blocks once per page load. */
+/** Toolbox rows show their category colour as a small swatch instead of Blockly's side bar. */
+class DisblockToolboxCategory extends Blockly.ToolboxCategory {
+  protected override addColourBorder_(colour: string): void {
+    this.rowDiv_?.style.setProperty("--category-colour", colour);
+  }
+}
+
 export function registerBlocks(): void {
   if (registered) {
     return;
   }
+  Blockly.registry.register(
+    Blockly.registry.Type.TOOLBOX_ITEM,
+    Blockly.ToolboxCategory.registrationName,
+    DisblockToolboxCategory,
+    true,
+  );
   registerDiscordPickerField();
   registerColorField();
   registerMultilineField();
@@ -2781,47 +2795,56 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
   ],
 };
 
-/** Light theme matching the app's neutral palette. */
-export function createTheme(): Blockly.Theme {
-  return Blockly.Theme.defineTheme("disblock", {
-    name: "disblock",
-    base: Blockly.Themes.Classic,
-    componentStyles: {
-      workspaceBackgroundColour: "#ffffff",
-      toolboxBackgroundColour: "#ffffff",
-      toolboxForegroundColour: "#171717",
-      flyoutBackgroundColour: "#f5f5f5",
-      flyoutForegroundColour: "#404040",
-      flyoutOpacity: 1,
-      scrollbarColour: "#a3a3a3",
-      scrollbarOpacity: 0.5,
-      insertionMarkerColour: "#171717",
-      insertionMarkerOpacity: 0.2,
-      cursorColour: "#171717",
-    },
-    fontStyle: { family: "Inter Variable, system-ui, sans-serif", size: 11 },
-  });
-}
+/** Canvas colours per app theme, from the design system's surface, line and ink tokens. */
+export const CANVAS_COLOURS = {
+  night: {
+    workspace: "#0f100e",
+    toolbox: "#151713",
+    toolboxInk: "#eef0e8",
+    flyout: "#1c1e1a",
+    flyoutInk: "#a5aa9c",
+    scrollbar: "#41463c",
+    insertion: "#eef0e8",
+    cursor: "#c6f135",
+    grid: "#252822",
+  },
+  day: {
+    workspace: "#f3f4ee",
+    toolbox: "#f9faf6",
+    toolboxInk: "#151713",
+    flyout: "#ffffff",
+    flyoutInk: "#585e52",
+    scrollbar: "#c3c8b8",
+    insertion: "#151713",
+    cursor: "#4a6500",
+    grid: "#dfe2d7",
+  },
+} as const;
 
-/** Dark canvas theme aligned with the Discord dark inspector panel. */
-export function createDarkTheme(): Blockly.Theme {
-  return Blockly.Theme.defineTheme("disblock_dark", {
-    name: "disblock_dark",
+/** The Blockly theme for the app's Night or Day theme. */
+export function createBlocklyTheme(theme: keyof typeof CANVAS_COLOURS): Blockly.Theme {
+  const colours = CANVAS_COLOURS[theme];
+  return Blockly.Theme.defineTheme(`disblock_${theme}`, {
+    name: `disblock_${theme}`,
     base: Blockly.Themes.Classic,
     componentStyles: {
-      workspaceBackgroundColour: "#18191c",
-      toolboxBackgroundColour: "#111214",
-      toolboxForegroundColour: "#e4e4e7",
-      flyoutBackgroundColour: "#1e1f22",
-      flyoutForegroundColour: "#dbdee1",
-      flyoutOpacity: 0.98,
-      scrollbarColour: "#52525b",
-      scrollbarOpacity: 0.6,
-      insertionMarkerColour: "#5865f2",
-      insertionMarkerOpacity: 0.35,
-      cursorColour: "#f4f4f5",
+      workspaceBackgroundColour: colours.workspace,
+      toolboxBackgroundColour: colours.toolbox,
+      toolboxForegroundColour: colours.toolboxInk,
+      flyoutBackgroundColour: colours.flyout,
+      flyoutForegroundColour: colours.flyoutInk,
+      flyoutOpacity: 1,
+      scrollbarColour: colours.scrollbar,
+      scrollbarOpacity: 0.7,
+      insertionMarkerColour: colours.insertion,
+      insertionMarkerOpacity: 0.25,
+      cursorColour: colours.cursor,
     },
-    fontStyle: { family: "Inter Variable, system-ui, sans-serif", size: 11 },
+    fontStyle: {
+      family: '"Instrument Sans Variable", system-ui, sans-serif',
+      weight: "600",
+      size: 12,
+    },
   });
 }
 

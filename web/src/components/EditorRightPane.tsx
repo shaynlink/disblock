@@ -108,11 +108,11 @@ export function EditorRightPane({
   return (
     <aside
       className={cn(
-        "flex min-h-[280px] w-full flex-col border-t bg-[#1e1f22] text-[#f2f3f5] lg:min-h-0 lg:w-[390px] lg:shrink-0 lg:border-t-0 lg:border-l",
+        "flex min-h-[280px] w-full flex-col border-t bg-surface-1 text-ink lg:min-h-0 lg:w-[390px] lg:shrink-0 lg:border-t-0 lg:border-l",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#18191c] px-2.5 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-1 px-2">
         <div role="tablist" aria-label="Inspector tabs" className="flex items-center gap-1">
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -125,10 +125,10 @@ export function EditorRightPane({
                 aria-selected={active}
                 onClick={() => selectTab(tab.id)}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                  "relative inline-flex h-10 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] leading-[18px] font-medium transition-colors",
                   active
-                    ? "bg-[#5865f2] text-white"
-                    : "text-[#b5bac1] hover:bg-white/10 hover:text-white",
+                    ? "text-ink after:absolute after:inset-x-1.5 after:-bottom-px after:h-0.5 after:rounded-t-[2px] after:bg-spark-ink"
+                    : "text-ink-muted hover:text-ink",
                 )}
               >
                 <Icon className="size-3.5" aria-hidden="true" />
@@ -143,7 +143,7 @@ export function EditorRightPane({
             onClick={onToggleCollapse}
             title={copy.editor.hideRightPanel}
             aria-label={copy.editor.hideRightPanel}
-            className="hidden cursor-pointer items-center rounded p-1 text-[#b5bac1] transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+            className="hidden cursor-pointer items-center rounded p-1 text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink lg:inline-flex"
           >
             <PanelRightClose className="size-4" aria-hidden="true" />
           </button>
@@ -164,7 +164,7 @@ export function EditorRightPane({
       {currentTab === "simulate" && (
         <Suspense
           fallback={
-            <div className="flex min-h-40 items-center justify-center p-4 text-xs text-[#b5bac1]">
+            <div className="flex min-h-40 items-center justify-center p-4 text-xs text-ink-muted">
               Loading simulator…
             </div>
           }
@@ -185,7 +185,7 @@ export function EditorRightPane({
 
       {currentTab === "json" && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2 text-xs text-[#b5bac1]">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-3.5 py-2 text-xs text-ink-muted">
             <span>
               {program
                 ? `${program.handlers.length} handler${program.handlers.length === 1 ? "" : "s"}${
@@ -199,11 +199,11 @@ export function EditorRightPane({
               type="button"
               onClick={() => void copyJson()}
               disabled={!program}
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-[#f2f3f5] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-line-strong bg-surface-2 px-2 py-1 text-[11px] font-medium text-ink transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {copiedJson ? (
                 <>
-                  <Check className="size-3 text-emerald-400" aria-hidden="true" />
+                  <Check className="size-3 text-spark-ink" aria-hidden="true" />
                   Copied
                 </>
               ) : (
@@ -215,11 +215,11 @@ export function EditorRightPane({
             </button>
           </div>
           {error ? (
-            <div className="m-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
+            <div className="m-4 rounded-lg border bg-warning-soft p-3 text-xs text-ink">
               Complete incomplete blocks to inspect compiled program JSON. {error}
             </div>
           ) : (
-            <pre className="min-h-0 flex-1 overflow-auto p-3.5 font-mono text-[11px] leading-relaxed text-[#dbdee1]">
+            <pre className="min-h-0 flex-1 overflow-auto p-3.5 font-mono text-[11px] leading-relaxed text-ink">
               {formattedJson || "{}"}
             </pre>
           )}
@@ -232,26 +232,26 @@ export function EditorRightPane({
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <span
-                  className="mt-1 size-3 shrink-0 rounded-full ring-4 ring-white/5"
+                  className="mt-1 size-3 shrink-0 rounded-full ring-4 ring-line"
                   style={{ backgroundColor: selectedBlock.colour }}
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wide text-[#b5bac1] uppercase">
+                  <p className="text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
                     {selectedBlock.category}
                   </p>
-                  <h2 className="mt-0.5 text-sm font-semibold text-white">{selectedBlock.label}</h2>
-                  <code className="mt-1 block truncate font-mono text-[11px] text-[#b5bac1]">
+                  <h2 className="mt-0.5 text-sm font-semibold text-ink">{selectedBlock.label}</h2>
+                  <code className="mt-1 block truncate font-mono text-[11px] text-ink-muted">
                     {selectedBlock.type}
                   </code>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-[#dbdee1]">
-                <p className="font-medium text-[#f2f3f5]">
+              <div className="rounded-lg border border-line bg-surface-2 p-3 text-xs leading-relaxed text-ink">
+                <p className="font-medium text-ink">
                   {selectedBlock.disabled ? "Disabled" : "Active"}
                 </p>
-                <p className="mt-1 text-[#b5bac1]">
+                <p className="mt-1 text-ink-muted">
                   {selectedBlock.description ||
                     "Use this block to define part of your bot's behavior."}
                 </p>
@@ -260,36 +260,36 @@ export function EditorRightPane({
               {selectedBlock.capability && (
                 <section
                   aria-label="Discord capability"
-                  className="rounded-lg border border-indigo-300/20 bg-indigo-400/10 p-3 text-xs text-[#dbdee1]"
+                  className="rounded-lg border bg-info-soft p-3 text-xs text-ink"
                 >
-                  <p className="font-semibold text-indigo-100">Discord capability</p>
-                  <p className="mt-1 text-[#b5bac1]">
+                  <p className="font-semibold text-ink">Discord capability</p>
+                  <p className="mt-1 text-ink-muted">
                     {capabilityTransportLabel(selectedBlock.capability.transport)} ·{" "}
                     {selectedBlock.capability.resource}
                   </p>
-                  <code className="mt-2 block break-words font-mono text-[10px] text-indigo-100">
+                  <code className="mt-2 block break-words font-mono text-[10px] text-ink">
                     {selectedBlock.capability.event ?? selectedBlock.capability.endpoint}
                   </code>
                   {selectedBlock.capability.intents.length > 0 && (
-                    <p className="mt-2 text-[#b5bac1]">
+                    <p className="mt-2 text-ink-muted">
                       Intents: {selectedBlock.capability.intents.join(", ")}
                     </p>
                   )}
                   {selectedBlock.capability.permissions.length > 0 && (
-                    <p className="mt-1 text-[#b5bac1]">
+                    <p className="mt-1 text-ink-muted">
                       Permissions: {selectedBlock.capability.permissions.join(", ")}
                     </p>
                   )}
                   {selectedBlock.capability.privileged && (
-                    <p className="mt-2 text-amber-200">
+                    <p className="mt-2 text-warning">
                       Privileged intent required in the Discord Developer Portal.
                     </p>
                   )}
                   {selectedBlock.capability.limits && (
-                    <p className="mt-2 text-[#b5bac1]">{selectedBlock.capability.limits}</p>
+                    <p className="mt-2 text-ink-muted">{selectedBlock.capability.limits}</p>
                   )}
                   {selectedBlock.capability.data.length > 0 && (
-                    <p className="mt-2 text-[#b5bac1]">
+                    <p className="mt-2 text-ink-muted">
                       Available data: {selectedBlock.capability.data.join(", ")}
                     </p>
                   )}
@@ -301,7 +301,7 @@ export function EditorRightPane({
                   <button
                     type="button"
                     onClick={() => onDuplicateBlock(selectedBlock.blockId)}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-medium text-[#f2f3f5] transition-colors hover:bg-white/10"
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-3"
                   >
                     <CopyPlus className="size-3.5" aria-hidden="true" />
                     Duplicate
@@ -311,7 +311,7 @@ export function EditorRightPane({
                   <button
                     type="button"
                     onClick={() => onToggleBlockEnabled(selectedBlock.blockId)}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-medium text-[#f2f3f5] transition-colors hover:bg-white/10"
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-3"
                   >
                     <Power className="size-3.5" aria-hidden="true" />
                     {selectedBlock.disabled ? "Enable" : "Disable"}
@@ -321,7 +321,7 @@ export function EditorRightPane({
                   <button
                     type="button"
                     onClick={() => onTestBlock(selectedBlock.blockId)}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#5865f2] px-2.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4752c4] sm:col-span-2"
+                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-spark-edge bg-spark px-2.5 py-2 text-xs font-semibold text-on-spark shadow-base transition-colors hover:bg-spark-hover sm:col-span-2"
                   >
                     <Play className="size-3.5" aria-hidden="true" />
                     Test this trigger
@@ -330,10 +330,10 @@ export function EditorRightPane({
               </div>
             </div>
           ) : (
-            <div className="flex min-h-48 flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-white/15 p-6 text-center">
-              <CircleDot className="size-5 text-[#b5bac1]" aria-hidden="true" />
-              <h2 className="mt-3 text-sm font-medium text-[#f2f3f5]">No block selected</h2>
-              <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#b5bac1]">
+            <div className="flex min-h-48 flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-line-strong p-6 text-center">
+              <CircleDot className="size-5 text-ink-muted" aria-hidden="true" />
+              <h2 className="mt-3 text-sm font-medium text-ink">No block selected</h2>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-muted">
                 Select a block on the canvas to inspect it and access quick actions.
               </p>
             </div>

@@ -6,7 +6,7 @@ import {
   searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
-import { Badge, Button, Dialog, Input } from "./ui.tsx";
+import { Button, Dialog, Input, Tag } from "./ui.tsx";
 
 type DocsTab = "blocks" | "placeholders" | "support";
 
@@ -137,7 +137,7 @@ export function BlockDocsDialog({
                 onClick={() => setCategory(null)}
                 className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
                   category === null
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-line-strong bg-surface-3 text-ink shadow-raise"
                     : "border-border bg-background text-muted-foreground hover:bg-muted/70"
                 }`}
               >
@@ -151,7 +151,7 @@ export function BlockDocsDialog({
                   onClick={() => setCategory(category === cat ? null : cat)}
                   className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
                     category === cat
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-line-strong bg-surface-3 text-ink shadow-raise"
                       : "border-border bg-background text-muted-foreground hover:bg-muted/70"
                   }`}
                 >
@@ -179,7 +179,7 @@ export function BlockDocsDialog({
                           aria-hidden="true"
                         />
                         <span className="text-sm font-medium text-foreground">{entry.label}</span>
-                        <Badge className="bg-muted text-muted-foreground">{entry.category}</Badge>
+                        <Tag>{entry.category}</Tag>
                       </div>
                       {entry.description && (
                         <p className="text-xs text-muted-foreground">{entry.description}</p>
@@ -218,9 +218,7 @@ export function BlockDocsDialog({
                     <code className="rounded bg-muted px-1.5 py-0.5 font-mono font-semibold text-foreground">
                       {entry.token}
                     </code>
-                    <Badge className="bg-secondary text-secondary-foreground">
-                      {entry.category}
-                    </Badge>
+                    <Tag>{entry.category}</Tag>
                   </div>
                   <p className="text-muted-foreground">{entry.description}</p>
                 </div>
@@ -256,7 +254,7 @@ export function BlockDocsDialog({
                 href="/legal"
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-spark-ink hover:underline"
               >
                 Terms & Legal notice
               </a>

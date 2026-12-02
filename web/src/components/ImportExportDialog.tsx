@@ -106,7 +106,7 @@ export function ImportExportDialog({
       <div className="space-y-5">
         <section className="space-y-2 rounded-lg border bg-muted/20 p-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <FileJson className="size-4 text-primary" aria-hidden="true" />
+            <FileJson className="size-4 text-spark-ink" aria-hidden="true" />
             Export current workspace
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export function ImportExportDialog({
             <Button variant="outline" size="sm" onClick={() => void handleCopyExport()}>
               {copiedExport ? (
                 <>
-                  <Check className="size-4 text-emerald-600" aria-hidden="true" />
+                  <Check className="size-4 text-spark-ink" aria-hidden="true" />
                   Copied
                 </>
               ) : (
@@ -172,7 +172,7 @@ export function ImportExportDialog({
           )}
 
           {validated && !validationError && (
-            <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
+            <div className="rounded-md bg-spark-soft px-3 py-2 text-xs text-ink">
               Valid workspace: {validated.handlerCount} handler
               {validated.handlerCount === 1 ? "" : "s"}, {validated.subflowCount} subflow
               {validated.subflowCount === 1 ? "" : "s"} ({validated.topBlockCount} top-level block

@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Download, Loader2, ShieldAlert, Trash2 } from "lucide-react";
+import { Download, Loader2, Trash2 } from "lucide-react";
 import { ApiError, api } from "../api.ts";
+import { TopBar } from "../components/AppChrome.tsx";
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
   Dialog,
   Input,
+  Notice,
   PageHeader,
+  Panel,
+  PanelBody,
+  PanelHeader,
 } from "../components/ui.tsx";
 import { useI18n } from "../lib/useI18n.ts";
 
@@ -56,16 +58,13 @@ export function AccountPage() {
   };
 
   return (
-    <div className="grid max-w-2xl gap-6">
+    <div className="grid max-w-[720px] gap-6">
+      <TopBar crumbs={[{ label: copy.nav.account }]} />
       <PageHeader title={copy.accountPage.title} description={copy.accountPage.description} />
-      {error && (
-        <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="danger">{error}</Notice>}
 
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.accountPage.exportTitle}
           description={copy.accountPage.exportDescription}
           action={
@@ -75,10 +74,10 @@ export function AccountPage() {
             </Button>
           }
         />
-      </Card>
+      </Panel>
 
-      <Card className="border-destructive/30">
-        <CardHeader
+      <Panel className="border-danger/40">
+        <PanelHeader
           title={copy.accountPage.deleteTitle}
           description={copy.accountPage.deleteDescription}
           action={
@@ -88,13 +87,10 @@ export function AccountPage() {
             </Button>
           }
         />
-        <CardContent>
-          <p className="flex gap-2 text-sm text-muted-foreground">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
-            {copy.accountPage.gdprWarning}
-          </p>
-        </CardContent>
-      </Card>
+        <PanelBody>
+          <Notice tone="warning">{copy.accountPage.gdprWarning}</Notice>
+        </PanelBody>
+      </Panel>
 
       <Dialog
         open={confirmOpen}
@@ -104,7 +100,8 @@ export function AccountPage() {
       >
         <label className="grid gap-2 text-sm font-medium">
           <span>
-            {copy.accountPage.typeToConfirmPrefix} <code>DELETE</code>{" "}
+            {copy.accountPage.typeToConfirmPrefix}{" "}
+            <code className="font-mono text-[13px]">DELETE</code>{" "}
             {copy.accountPage.typeToConfirmSuffix}
           </span>
           <Input
@@ -113,8 +110,8 @@ export function AccountPage() {
             autoFocus
           />
         </label>
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={deleting}>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirmOpen(false)} disabled={deleting}>
             {copy.accountPage.cancel}
           </Button>
           <Button

@@ -459,10 +459,7 @@ export function FlowSimulator({
 
   if (error) {
     return (
-      <div
-        className="m-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100"
-        role="status"
-      >
+      <div className="m-4 rounded-lg border bg-warning-soft p-3 text-sm text-ink" role="status">
         Fix the incomplete block before running the simulator. {error}
       </div>
     );
@@ -470,7 +467,7 @@ export function FlowSimulator({
 
   if (!program || handlers.length === 0) {
     return (
-      <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center text-sm text-[#b5bac1]">
+      <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center text-sm text-ink-muted">
         <Sparkles className="mb-3 size-7" aria-hidden="true" />
         Add a trigger block with actions to test how your bot responds.
       </div>
@@ -482,17 +479,17 @@ export function FlowSimulator({
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="space-y-3 border-b border-white/10 p-3.5 text-xs">
+      <div className="space-y-3 border-b border-line p-3.5 text-xs">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="sim-handler-select" className="block font-medium text-[#dbdee1]">
+            <label htmlFor="sim-handler-select" className="block font-medium text-ink">
               Trigger to test
             </label>
             {(sessionEntries.length > 0 || traceHistory.length > 0) && (
               <button
                 type="button"
                 onClick={resetSessionState}
-                className="inline-flex cursor-pointer items-center gap-1 text-[10px] text-[#b5bac1] hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 text-[10px] text-ink-muted hover:text-ink"
               >
                 <RotateCcw className="size-3" aria-hidden="true" />
                 Reset state
@@ -503,7 +500,7 @@ export function FlowSimulator({
             id="sim-handler-select"
             value={activeIndex}
             onChange={(event) => setSelectedIndex(Number(event.target.value))}
-            className="h-8 w-full rounded-md border border-white/15 bg-[#111214] px-2.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+            className="h-8 w-full rounded-md border border-line-strong bg-surface-0 px-2.5 text-xs text-ink outline-none focus:border-focus"
           >
             {handlers.map((handler, idx) => (
               <option key={idx} value={idx}>
@@ -515,30 +512,30 @@ export function FlowSimulator({
 
         <div className="grid grid-cols-2 gap-2">
           <label className="space-y-1">
-            <span className="block text-[11px] text-[#b5bac1]">User name</span>
+            <span className="block text-[11px] text-ink-muted">User name</span>
             <input
               type="text"
               value={userName}
               onChange={(event) => setUserName(event.target.value)}
               placeholder="alice"
-              className="h-7 w-full rounded border border-white/15 bg-[#111214] px-2 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+              className="h-7 w-full rounded border border-line-strong bg-surface-0 px-2 text-xs text-ink outline-none focus:border-focus"
             />
           </label>
           <label className="space-y-1">
-            <span className="block text-[11px] text-[#b5bac1]">Channel name</span>
+            <span className="block text-[11px] text-ink-muted">Channel name</span>
             <input
               type="text"
               value={channelName}
               onChange={(event) => setChannelName(event.target.value)}
               placeholder="general"
-              className="h-7 w-full rounded border border-white/15 bg-[#111214] px-2 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+              className="h-7 w-full rounded border border-line-strong bg-surface-0 px-2 text-xs text-ink outline-none focus:border-focus"
             />
           </label>
         </div>
 
         <div className="space-y-1">
           <label className="block space-y-1">
-            <span className="block text-[11px] text-[#b5bac1]">
+            <span className="block text-[11px] text-ink-muted">
               User role IDs (comma-separated)
             </span>
             <input
@@ -546,7 +543,7 @@ export function FlowSimulator({
               value={roleIdsText}
               onChange={(event) => setRoleIdsText(event.target.value)}
               placeholder="e.g. 222222222222222222"
-              className="h-7 w-full rounded border border-white/15 bg-[#111214] px-2 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+              className="h-7 w-full rounded border border-line-strong bg-surface-0 px-2 font-mono text-[11px] text-ink outline-none focus:border-focus"
             />
           </label>
           {availableRoles.length > 0 && (
@@ -560,8 +557,8 @@ export function FlowSimulator({
                     onClick={() => toggleRoleChip(role.id)}
                     className={
                       active
-                        ? "cursor-pointer rounded bg-[#5865f2] px-1.5 py-0.5 text-[10px] font-medium text-white"
-                        : "cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[#b5bac1] hover:bg-white/10"
+                        ? "cursor-pointer rounded-xs bg-surface-3 px-1.5 py-0.5 text-[10px] font-medium text-ink shadow-raise"
+                        : "cursor-pointer rounded border border-line-strong bg-surface-2 px-1.5 py-0.5 text-[10px] text-ink-muted hover:bg-surface-3"
                     }
                   >
                     @{role.name}
@@ -573,10 +570,10 @@ export function FlowSimulator({
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-[#b5bac1]">
+          <div className="flex items-center justify-between text-[11px] text-ink-muted">
             <span>Simulated member permissions</span>
             {activeHandler && commandRequiredPermission(activeHandler.trigger) && (
-              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+              <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-medium text-warning">
                 Requires{" "}
                 {COMMAND_PERMISSION_LABELS[commandRequiredPermission(activeHandler.trigger)!]}
               </span>
@@ -597,8 +594,8 @@ export function FlowSimulator({
                   }
                   className={
                     active
-                      ? "cursor-pointer rounded bg-[#5865f2] px-1.5 py-0.5 text-[10px] font-medium text-white"
-                      : "cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[#b5bac1] hover:bg-white/10"
+                      ? "cursor-pointer rounded-xs bg-surface-3 px-1.5 py-0.5 text-[10px] font-medium text-ink shadow-raise"
+                      : "cursor-pointer rounded border border-line-strong bg-surface-2 px-1.5 py-0.5 text-[10px] text-ink-muted hover:bg-surface-3"
                   }
                 >
                   {COMMAND_PERMISSION_LABELS[perm]}
@@ -609,12 +606,12 @@ export function FlowSimulator({
         </div>
 
         {currentOptions.length > 0 && (
-          <div className="space-y-1.5 rounded-md border border-white/10 bg-[#111214]/70 p-2">
-            <p className="text-[11px] font-medium text-[#dbdee1]">Slash options</p>
+          <div className="space-y-1.5 rounded-md border border-line bg-surface-0 p-2">
+            <p className="text-[11px] font-medium text-ink">Slash options</p>
             <div className="grid grid-cols-2 gap-2">
               {currentOptions.map((option) => (
                 <label key={option.name} className="space-y-0.5">
-                  <span className="block truncate text-[10px] text-[#b5bac1]">
+                  <span className="block truncate text-[10px] text-ink-muted">
                     {option.name} ({option.kind})
                   </span>
                   <input
@@ -627,7 +624,7 @@ export function FlowSimulator({
                       }))
                     }
                     placeholder={option.choices?.[0]?.value ?? `Sample ${option.name}`}
-                    className="h-7 w-full rounded border border-white/15 bg-[#1e1f22] px-2 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                    className="h-7 w-full rounded border border-line-strong bg-surface-1 px-2 text-xs text-ink outline-none focus:border-focus"
                   />
                 </label>
               ))}
@@ -637,7 +634,7 @@ export function FlowSimulator({
 
         <div className="grid grid-cols-2 gap-2">
           <label className="space-y-1">
-            <span className="block text-[11px] text-[#b5bac1]">Select / User ID</span>
+            <span className="block text-[11px] text-ink-muted">Select / User ID</span>
             <input
               type="text"
               value={activeHandler?.trigger.type === "select_menu" ? selectedValue : userId}
@@ -646,28 +643,28 @@ export function FlowSimulator({
                   ? setSelectedValue(event.target.value)
                   : setUserId(event.target.value)
               }
-              className="h-7 w-full rounded border border-white/15 bg-[#111214] px-2 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+              className="h-7 w-full rounded border border-line-strong bg-surface-0 px-2 font-mono text-[11px] text-ink outline-none focus:border-focus"
             />
           </label>
           <label className="space-y-1">
-            <span className="block text-[11px] text-[#b5bac1]">Variables (k=v)</span>
+            <span className="block text-[11px] text-ink-muted">Variables (k=v)</span>
             <input
               type="text"
               value={variablesText}
               onChange={(event) => setVariablesText(event.target.value)}
               placeholder="member:xp=10, tier=vip"
-              className="h-7 w-full rounded border border-white/15 bg-[#111214] px-2 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+              className="h-7 w-full rounded border border-line-strong bg-surface-0 px-2 font-mono text-[11px] text-ink outline-none focus:border-focus"
             />
           </label>
         </div>
 
         {hasHttpRequests && (
-          <div className="space-y-1.5 rounded-md border border-white/10 bg-[#111214]/70 p-2.5">
+          <div className="space-y-1.5 rounded-md border border-line bg-surface-0 p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-[#dbdee1]">
+              <span className="text-[11px] font-medium text-ink">
                 Mock HTTP response ({`{http.*}`})
               </span>
-              <label className="flex items-center gap-1.5 text-[10px] text-[#b5bac1]">
+              <label className="flex items-center gap-1.5 text-[10px] text-ink-muted">
                 Status
                 <input
                   type="number"
@@ -675,7 +672,7 @@ export function FlowSimulator({
                   max={599}
                   value={httpStatusText}
                   onChange={(event) => setHttpStatusText(event.target.value)}
-                  className="h-6 w-16 rounded border border-white/15 bg-[#1e1f22] px-1.5 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                  className="h-6 w-16 rounded border border-line-strong bg-surface-1 px-1.5 font-mono text-[11px] text-ink outline-none focus:border-focus"
                 />
               </label>
             </div>
@@ -684,19 +681,16 @@ export function FlowSimulator({
               value={httpBodyText}
               onChange={(event) => setHttpBodyText(event.target.value)}
               placeholder='{"user":{"name":"Ada"}}'
-              className="w-full rounded border border-white/15 bg-[#1e1f22] px-2 py-1 font-mono text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+              className="w-full rounded border border-line-strong bg-surface-1 px-2 py-1 font-mono text-[11px] text-ink outline-none focus:border-focus"
             />
           </div>
         )}
 
         {sessionEntries.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1 rounded border border-white/10 bg-[#111214]/60 px-2 py-1.5 text-[10px] text-[#b5bac1]">
-            <span className="font-semibold text-[#dbdee1]">Session:</span>
+          <div className="flex flex-wrap items-center gap-1 rounded border border-line bg-surface-0 px-2 py-1.5 text-[10px] text-ink-muted">
+            <span className="font-semibold text-ink">Session:</span>
             {sessionEntries.map(([key, val]) => (
-              <span
-                key={key}
-                className="rounded bg-[#5865f2]/20 px-1.5 py-0.5 font-mono text-[#c9d0ff]"
-              >
+              <span key={key} className="rounded bg-info-soft px-1.5 py-0.5 font-mono text-info">
                 {key}={String(val)}
               </span>
             ))}
@@ -706,20 +700,20 @@ export function FlowSimulator({
         <button
           type="button"
           onClick={() => executeHandler(activeIndex)}
-          className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#5865f2] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4]"
+          className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-semibold text-ink shadow-raise transition-colors hover:bg-surface-3"
         >
           <Play className="size-3.5" aria-hidden="true" />
           Run simulation
         </button>
 
-        <div className="rounded-md border border-white/10 bg-[#111214]/60">
+        <div className="rounded-md border border-line bg-surface-0">
           <button
             type="button"
             onClick={() => setScenariosOpen((open) => !open)}
-            className="flex w-full cursor-pointer items-center justify-between px-2.5 py-1.5 text-[11px] font-medium text-[#dbdee1] hover:bg-white/5"
+            className="flex w-full cursor-pointer items-center justify-between px-2.5 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-2"
           >
             <span className="flex items-center gap-1.5">
-              <ListChecks className="size-3.5 text-emerald-400" aria-hidden="true" />
+              <ListChecks className="size-3.5 text-spark-ink" aria-hidden="true" />
               Test suite ({scenarios.length})
             </span>
             <ChevronDown
@@ -728,28 +722,28 @@ export function FlowSimulator({
             />
           </button>
           {scenariosOpen && (
-            <div className="space-y-2 border-t border-white/10 p-2.5">
+            <div className="space-y-2 border-t border-line p-2.5">
               <div className="grid grid-cols-2 gap-1.5">
                 <input
                   type="text"
                   value={scenarioName}
                   onChange={(event) => setScenarioName(event.target.value)}
                   placeholder="Scenario name"
-                  className="h-7 rounded border border-white/15 bg-[#1e1f22] px-2 text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                  className="h-7 rounded border border-line-strong bg-surface-1 px-2 text-[11px] text-ink outline-none focus:border-focus"
                 />
                 <input
                   type="text"
                   value={scenarioContains}
                   onChange={(event) => setScenarioContains(event.target.value)}
                   placeholder="Expect reply contains…"
-                  className="h-7 rounded border border-white/15 bg-[#1e1f22] px-2 text-[11px] text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+                  className="h-7 rounded border border-line-strong bg-surface-1 px-2 text-[11px] text-ink outline-none focus:border-focus"
                 />
               </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={handleSaveScenario}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-[#f2f3f5] hover:bg-white/10"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded border border-line-strong bg-surface-2 px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-3"
                 >
                   <BookmarkPlus className="size-3" aria-hidden="true" />
                   Save test
@@ -758,7 +752,7 @@ export function FlowSimulator({
                   type="button"
                   disabled={scenarios.length === 0}
                   onClick={handleRunAllScenarios}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-sm border border-spark-edge bg-spark px-2 py-1 text-[11px] font-semibold text-on-spark hover:bg-spark-hover disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Play className="size-3" aria-hidden="true" />
                   Run all
@@ -771,34 +765,34 @@ export function FlowSimulator({
                     return (
                       <li
                         key={sc.id}
-                        className="flex items-start justify-between gap-2 rounded border border-white/10 bg-[#1e1f22] px-2 py-1.5 text-[11px]"
+                        className="flex items-start justify-between gap-2 rounded border border-line bg-surface-1 px-2 py-1.5 text-[11px]"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             {ev ? (
                               ev.passed ? (
                                 <CheckCircle2
-                                  className="size-3 shrink-0 text-emerald-400"
+                                  className="size-3 shrink-0 text-spark-ink"
                                   aria-hidden="true"
                                 />
                               ) : (
                                 <XCircle
-                                  className="size-3 shrink-0 text-rose-400"
+                                  className="size-3 shrink-0 text-danger"
                                   aria-hidden="true"
                                 />
                               )
                             ) : null}
-                            <span className="truncate font-medium text-[#f2f3f5]">{sc.name}</span>
+                            <span className="truncate font-medium text-ink">{sc.name}</span>
                           </div>
                           {ev && !ev.passed && ev.reasons[0] && (
-                            <p className="mt-0.5 text-[10px] text-rose-300">{ev.reasons[0]}</p>
+                            <p className="mt-0.5 text-[10px] text-danger">{ev.reasons[0]}</p>
                           )}
                         </div>
                         <button
                           type="button"
                           aria-label={`Delete scenario ${sc.name}`}
                           onClick={() => handleDeleteScenario(sc.id)}
-                          className="cursor-pointer text-[#949ba4] hover:text-rose-400"
+                          className="cursor-pointer text-ink-faint hover:text-danger"
                         >
                           <Trash2 className="size-3" aria-hidden="true" />
                         </button>
@@ -814,34 +808,35 @@ export function FlowSimulator({
 
       <div ref={outputRef} className="min-h-36">
         {traceHistory.length > 1 && (
-          <div className="border-b border-white/10 bg-[#111214]/60 px-3.5 py-1.5 text-[11px] text-[#b5bac1]">
+          <div className="border-b border-line bg-surface-0 px-3.5 py-1.5 text-[11px] text-ink-muted">
             Chain: {traceHistory.join(" → ")}
           </div>
         )}
         {chainNotice && (
-          <div className="m-3 rounded-md border border-sky-400/30 bg-sky-400/10 px-3 py-2 text-xs text-sky-100">
+          <div className="m-3 rounded-md border bg-info-soft px-3 py-2 text-xs text-ink">
             {chainNotice}
           </div>
         )}
 
         {!activeResult ? (
-          <div className="flex min-h-36 flex-col items-center justify-center px-6 text-center text-xs text-[#b5bac1]">
-            <Terminal className="mb-2 size-6 text-[#949ba4]" aria-hidden="true" />
-            Adjust sample inputs and click{" "}
-            <strong className="mx-1 text-[#f2f3f5]">Run simulation</strong> to trace branches,
-            variables, and interactive components.
+          <div className="flex min-h-36 flex-col items-center justify-center px-6 text-center text-xs text-ink-muted">
+            <Terminal className="mb-2 size-6 text-ink-faint" aria-hidden="true" />
+            Adjust sample inputs and click <strong className="mx-1 text-ink">
+              Run simulation
+            </strong>{" "}
+            to trace branches, variables, and interactive components.
           </div>
         ) : (
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-line">
             {activeResult.error && (
-              <div className="m-3 flex items-start gap-2 rounded-md border border-amber-400/30 bg-amber-400/10 p-2.5 text-xs text-amber-100">
+              <div className="m-3 flex items-start gap-2 rounded-md border bg-warning-soft p-2.5 text-xs text-ink">
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 <span>{activeResult.error}</span>
               </div>
             )}
 
             {activeResult.messages.length === 0 && activeResult.actions.length === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-[#b5bac1]">
+              <p className="px-4 py-6 text-center text-xs text-ink-muted">
                 This branch completed with no Discord messages or actions.
               </p>
             ) : (
@@ -861,7 +856,7 @@ export function FlowSimulator({
                 <button
                   type="button"
                   onClick={() => setTraceOpen((open) => !open)}
-                  className="flex w-full cursor-pointer items-center justify-between text-[11px] font-semibold tracking-wide text-[#b5bac1] uppercase hover:text-white"
+                  className="flex w-full cursor-pointer items-center justify-between text-[11px] font-semibold tracking-wide text-ink-muted uppercase hover:text-ink"
                 >
                   <span>Execution trace ({activeResult.trace.length})</span>
                   <ChevronDown
@@ -874,18 +869,18 @@ export function FlowSimulator({
                     {activeResult.trace.map((step, idx) => {
                       const badgeClass =
                         step.outcome === "branch_then"
-                          ? "bg-emerald-500/20 text-emerald-300"
+                          ? "bg-spark-soft text-spark-ink"
                           : step.outcome === "branch_else"
-                            ? "bg-amber-500/20 text-amber-300"
+                            ? "bg-warning-soft text-warning"
                             : step.outcome === "subflow"
-                              ? "bg-sky-500/20 text-sky-300"
+                              ? "bg-info-soft text-info"
                               : step.outcome === "error" || step.outcome === "stopped"
-                                ? "bg-rose-500/20 text-rose-300"
-                                : "bg-white/10 text-[#dbdee1]";
+                                ? "bg-danger-soft text-danger"
+                                : "bg-surface-3 text-ink";
                       return (
                         <li
                           key={idx}
-                          className="flex items-center justify-between gap-2 rounded border border-white/10 bg-[#111214]/80 px-2 py-1 text-[11px]"
+                          className="flex items-center justify-between gap-2 rounded border border-line bg-surface-0 px-2 py-1 text-[11px]"
                         >
                           <div className="flex min-w-0 items-center gap-1.5">
                             <span
@@ -893,14 +888,14 @@ export function FlowSimulator({
                             >
                               {step.stepType}
                             </span>
-                            <span className="truncate text-[#dbdee1]">{step.detail}</span>
+                            <span className="truncate text-ink">{step.detail}</span>
                           </div>
                           {step.blockId && onFocusBlock && (
                             <button
                               type="button"
                               onClick={() => onFocusBlock(step.blockId!)}
                               title="Focus block on canvas"
-                              className="shrink-0 cursor-pointer text-[#b5bac1] hover:text-white"
+                              className="shrink-0 cursor-pointer text-ink-muted hover:text-ink"
                             >
                               <LocateFixed className="size-3" aria-hidden="true" />
                             </button>
@@ -915,20 +910,20 @@ export function FlowSimulator({
 
             {activeResult.actions.length > 0 && (
               <div className="space-y-1.5 px-4 py-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#b5bac1] uppercase">
-                  <Zap className="size-3 text-amber-300" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+                  <Zap className="size-3 text-warning" aria-hidden="true" />
                   Side effects ({activeResult.actions.length})
                 </p>
                 <ul className="space-y-1">
                   {activeResult.actions.map((action, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2 rounded border border-white/10 bg-[#111214]/80 px-2.5 py-1.5 text-xs"
+                      className="flex items-start gap-2 rounded border border-line bg-surface-0 px-2.5 py-1.5 text-xs"
                     >
-                      <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#dbdee1]">
+                      <span className="shrink-0 rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px] text-ink">
                         {action.type}
                       </span>
-                      <span className="min-w-0 break-words text-[#dbdee1]">{action.summary}</span>
+                      <span className="min-w-0 break-words text-ink">{action.summary}</span>
                     </li>
                   ))}
                 </ul>
@@ -937,20 +932,20 @@ export function FlowSimulator({
 
             {activeResult.variableWrites.length > 0 && (
               <div className="space-y-1.5 px-4 py-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#b5bac1] uppercase">
-                  <Database className="size-3 text-sky-300" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+                  <Database className="size-3 text-info" aria-hidden="true" />
                   Variable writes ({activeResult.variableWrites.length})
                 </p>
                 <ul className="space-y-1">
                   {activeResult.variableWrites.map((write, idx) => (
                     <li
                       key={idx}
-                      className="flex items-center justify-between gap-2 rounded border border-white/10 bg-[#111214]/80 px-2.5 py-1 text-xs"
+                      className="flex items-center justify-between gap-2 rounded border border-line bg-surface-0 px-2.5 py-1 text-xs"
                     >
-                      <span className="truncate font-mono text-[11px] text-[#dbdee1]">
+                      <span className="truncate font-mono text-[11px] text-ink">
                         {write.scope}:{write.name}
                       </span>
-                      <span className="shrink-0 rounded bg-[#5865f2]/20 px-1.5 py-0.5 font-mono text-[11px] text-[#c9d0ff]">
+                      <span className="shrink-0 rounded bg-info-soft px-1.5 py-0.5 font-mono text-[11px] text-info">
                         {String(write.value)}
                       </span>
                     </li>
