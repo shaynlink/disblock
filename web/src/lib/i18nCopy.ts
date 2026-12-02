@@ -54,6 +54,8 @@ export interface AppCopy {
     themeGroup: string;
     themeNight: string;
     themeDay: string;
+    expandSidebar: string;
+    collapseSidebar: string;
     running: string;
   };
   common: {
@@ -281,6 +283,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       themeGroup: "Theme",
       themeNight: "Night",
       themeDay: "Day",
+      expandSidebar: "Expand sidebar",
+      collapseSidebar: "Collapse sidebar",
       running: "Running",
     },
     common: {
@@ -522,6 +526,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       themeGroup: "Thème",
       themeNight: "Nuit",
       themeDay: "Jour",
+      expandSidebar: "Déplier la barre latérale",
+      collapseSidebar: "Replier la barre latérale",
       running: "En marche",
     },
     common: {

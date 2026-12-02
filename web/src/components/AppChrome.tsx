@@ -4,6 +4,7 @@ import { ChevronRight, ChevronsUpDown } from "lucide-react";
 import { Link } from "react-router";
 import { useI18n } from "../lib/useI18n.ts";
 import { useShellSlots } from "../lib/shellSlots.ts";
+import { cn } from "../lib/styles.ts";
 import { Avatar } from "./ui.tsx";
 
 export interface Crumb {
@@ -61,15 +62,22 @@ export function SidebarBot({ name, avatar }: { name: string; avatar: string }) {
   if (!slots.sidebarBot) {
     return null;
   }
+  const rail = slots.sidebarCollapsed;
   return createPortal(
     <Link
       to="/"
-      title={copy.nav.backToAllBots}
-      className="flex items-center gap-2.5 rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[13px] leading-[18px] font-semibold text-ink transition-colors hover:border-line-strong"
+      title={rail ? `${name} — ${copy.nav.backToAllBots}` : copy.nav.backToAllBots}
+      className={cn(
+        "flex items-center gap-2.5 rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[13px] leading-[18px] font-semibold text-ink transition-colors hover:border-line-strong",
+        rail && "md:size-9 md:justify-center md:p-0",
+      )}
     >
       <Avatar src={avatar} kind="bot" size={24} />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      <ChevronsUpDown className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+      <span className={cn("min-w-0 flex-1 truncate", rail && "md:hidden")}>{name}</span>
+      <ChevronsUpDown
+        className={cn("size-4 shrink-0 text-ink-muted", rail && "md:hidden")}
+        aria-hidden="true"
+      />
       <span className="visually-hidden">{copy.nav.backToAllBots}</span>
     </Link>,
     slots.sidebarBot,

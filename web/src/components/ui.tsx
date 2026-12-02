@@ -366,17 +366,23 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  orientation = "horizontal",
 }: {
   label: string;
   value: T;
   options: ReadonlyArray<{ value: T; label: ReactNode; title?: string }>;
   onChange: (value: T) => void;
+  /** Vertical stacks the options, for the editor's icon rail. */
+  orientation?: "horizontal" | "vertical";
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="inline-flex gap-0.5 rounded-md border border-line bg-surface-0 p-0.5"
+      className={cn(
+        "inline-flex gap-0.5 rounded-md border border-line bg-surface-0 p-0.5",
+        orientation === "vertical" && "flex-col",
+      )}
     >
       {options.map((option) => (
         <button
@@ -386,7 +392,8 @@ export function Segmented<T extends string>({
           title={option.title}
           onClick={() => onChange(option.value)}
           className={cn(
-            "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-xs leading-4 font-medium transition-colors [&_svg]:size-3.5",
+            "inline-flex h-6 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2.5 text-xs leading-4 font-medium transition-colors [&_svg]:size-3.5",
+            orientation === "vertical" && "w-8 px-0",
             value === option.value
               ? "bg-surface-3 text-ink shadow-raise"
               : "text-ink-muted hover:text-ink",

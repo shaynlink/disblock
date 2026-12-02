@@ -380,8 +380,8 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(autoSimHtml).toContain("Choose action:");
     expect(autoSimHtml).toContain("Simulate click on button &quot;open_btn&quot;");
-    expect(autoSimHtml).toContain("Execution trace (1)");
-    expect(autoSimHtml).toContain("Test suite (0)");
+    expect(autoSimHtml).toContain('aria-label="Trace (1)"');
+    expect(autoSimHtml).toContain('aria-label="Tests (0)"');
 
     const embedBuilderHtml = renderToStaticMarkup(
       <EmbedBuilderDialog open bot={MOCK_BOT} onClose={() => {}} onInsertStack={() => {}} />,
