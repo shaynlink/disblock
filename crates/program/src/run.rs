@@ -620,6 +620,8 @@ pub enum RunError {
     InvalidHttpUrl,
     #[error("assertion failed: {0}")]
     AssertionFailed(String),
+    #[error("thrown error: {0}")]
+    Thrown(String),
 }
 
 /// One handler matched by an event: what to do, in order.
@@ -1444,6 +1446,14 @@ impl<R: Random> Runner<'_, R> {
                         message
                     }));
                 }
+            }
+            Step::Throw { message } => {
+                let message = truncate_chars(&self.eval(message)?.to_string(), 256);
+                return Err(RunError::Thrown(if message.trim().is_empty() {
+                    "Error thrown by flow".to_owned()
+                } else {
+                    message
+                }));
             }
             Step::Switch {
                 value,
@@ -3287,6 +3297,29 @@ mod tests {
             execution.error,
             Some(RunError::AssertionFailed(
                 "Missing moderator role".to_owned()
+            ))
+        );
+    }
+
+    #[test]
+    fn stops_a_run_when_a_flow_throws_an_error() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"abort","description":"Abort"},"actions":[
+                {"type":"throw","message":{"type":"text","value":"Upstream API rejected the request"}},
+                {"type":"reply","content":"unreachable"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "abort",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert!(execution.effects.is_empty());
+        assert_eq!(
+            execution.error,
+            Some(RunError::Thrown(
+                "Upstream API rejected the request".to_owned()
             ))
         );
     }

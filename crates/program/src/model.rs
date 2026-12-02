@@ -627,6 +627,10 @@ pub enum Statement {
         condition: Expr,
         message: Expr,
     },
+    /// Stop the current run with a caller-provided error message.
+    Throw {
+        message: Expr,
+    },
     /// Compare one value against ordered cases, with an optional default branch.
     Switch {
         value: Expr,

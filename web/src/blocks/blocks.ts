@@ -2906,6 +2906,14 @@ const definitions = [
     tooltip: "Stops the current run with this message when the condition is false.",
   },
   {
+    type: "flow_throw",
+    message0: "throw error %1",
+    args0: [{ type: "input_value", name: "MESSAGE" }],
+    previousStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip: "Stops the current run immediately with this error message.",
+  },
+  {
     type: "flow_stop",
     message0: "stop",
     previousStatement: "action",
@@ -3458,6 +3466,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
             CONDITION: { block: { type: "logic_boolean", fields: { VALUE: "true" } } },
             MESSAGE: { block: { type: "value_text", fields: { TEXT: "Assertion failed" } } },
           },
+        },
+        {
+          kind: "block",
+          type: "flow_throw",
+          inputs: { MESSAGE: { block: { type: "value_text", fields: { TEXT: "Error" } } } },
         },
         { kind: "block", type: "flow_return" },
         { kind: "block", type: "flow_stop" },

@@ -779,6 +779,9 @@ pub(crate) enum Step {
         condition: Calc,
         message: Calc,
     },
+    Throw {
+        message: Calc,
+    },
     Switch {
         value: Calc,
         cases: Vec<(Calc, Vec<Step>)>,
@@ -2876,6 +2879,9 @@ impl Checker<'_> {
             } => self.if_statement(condition, then_branch, else_branch, nesting)?,
             Statement::Assert { condition, message } => Step::Assert {
                 condition: self.check_expr(condition)?,
+                message: self.check_expr(message)?,
+            },
+            Statement::Throw { message } => Step::Throw {
                 message: self.check_expr(message)?,
             },
             Statement::Switch {

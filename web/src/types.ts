@@ -495,6 +495,7 @@ export type Statement =
   | { type: "react"; emoji: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "assert"; condition: Expr; message: Expr }
+  | { type: "throw"; message: Expr }
   | {
       type: "switch";
       value: Expr;

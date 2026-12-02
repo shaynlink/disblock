@@ -2222,6 +2222,13 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: condition.node },
       };
     }
+    case "flow_throw": {
+      const message = optionalValue(block, "MESSAGE");
+      return {
+        statement: { type: "throw", message: message?.expr ?? { type: "text", value: "Error" } },
+        node: { blockId: block.id, expr: message?.node },
+      };
+    }
     case "subflow_call": {
       const callArguments = ["ARG1", "ARG2", "ARG3"].map((input) => optionalValue(block, input));
       const lastArgument = callArguments.reduce(

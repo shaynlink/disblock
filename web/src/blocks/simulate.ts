@@ -1018,6 +1018,12 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", "Assertion passed");
           break;
         }
+        case "throw": {
+          const message =
+            String(evalExpr(stmt.message, input, state)).trim() || "Error thrown by flow";
+          pushTrace(blockId, stmt.type, "error", message);
+          return message;
+        }
         case "switch": {
           const switchValue = evalExpr(stmt.value, input, state);
           const matchIndex = stmt.cases.findIndex((entry) =>
