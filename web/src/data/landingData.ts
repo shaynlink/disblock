@@ -442,7 +442,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       items: [
         {
           category: "Triggers",
-          color: "#6366f1",
+          color: "var(--block-trigger)",
           title: "Slash commands & events",
           description:
             "React when members run /commands with typed options, join the server, or send messages matching text patterns.",
@@ -450,7 +450,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           category: "Logic & Roles",
-          color: "#0ea5e9",
+          color: "var(--block-logic)",
           title: "Conditions & permission checks",
           description:
             "Branch flows with if/else, number and text comparisons, boolean operators (and/or/not), and role membership checks.",
@@ -458,7 +458,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           category: "Variables",
-          color: "#a855f7",
+          color: "var(--block-variable)",
           title: "Persistent server & member state",
           description:
             "Store points, counters, or custom values scoped to a single run, a specific member, or the entire server.",
@@ -466,7 +466,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           category: "Actions & Flow",
-          color: "#22c55e",
+          color: "var(--block-action)",
           title: "Messages, reactions, roles & timing",
           description:
             "Send channel messages or ephemeral replies, add emoji reactions, grant or remove roles, roll random numbers, or wait between steps.",
@@ -748,7 +748,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       items: [
         {
           category: "Déclencheurs",
-          color: "#6366f1",
+          color: "var(--block-trigger)",
           title: "Commandes slash & événements",
           description:
             "Déclenchez des actions sur les /commandes avec options typées, l'arrivée d'un membre ou un mot-clé dans un message.",
@@ -756,7 +756,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           category: "Logique & Rôles",
-          color: "#0ea5e9",
+          color: "var(--block-logic)",
           title: "Conditions & contrôles d'accès",
           description:
             "Branchez vos flux avec si/sinon, comparaisons numériques ou textuelles, opérateurs (et/ou/non) et vérification de rôle.",
@@ -764,7 +764,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           category: "Variables",
-          color: "#a855f7",
+          color: "var(--block-variable)",
           title: "Données persistantes par membre ou serveur",
           description:
             "Mémorisez des points, compteurs ou états sur l'exécution courante, par membre ou pour tout le serveur.",
@@ -772,7 +772,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           category: "Actions & Flux",
-          color: "#22c55e",
+          color: "var(--block-action)",
           title: "Messages, réactions, rôles & délais",
           description:
             "Répondez en public ou en message éphémère, envoyez dans un salon, ajoutez des réactions, gérez les rôles et temporisez l'exécution.",

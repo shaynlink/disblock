@@ -219,7 +219,7 @@ function disblockSeoPlugin(): Plugin {
             const seoHead = buildSeoHead(siteUrl, locale, page, mod);
 
             const localizedHtml = template
-              .replace(/<html lang="[^"]*">/, `<html lang="${escapeHtml(meta.htmlLang)}">`)
+              .replace(/<html lang="[^"]*"/, `<html lang="${escapeHtml(meta.htmlLang)}"`)
               .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(seo.title)}</title>`)
               .replace(
                 /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,

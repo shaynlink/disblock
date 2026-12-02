@@ -4,32 +4,6 @@ import { type ButtonSize, type ButtonVariant, appButtonClass, cn } from "../lib/
 import { useI18n } from "../lib/useI18n.ts";
 import type { BotStatus } from "../types.ts";
 
-/*
- * `Card` and `Badge` keep the landing page's look. Everything else here follows the Disblock
- * design system and is meant for the signed-in app, where `data-theme` is set on <html>.
- */
-
-export function Card({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("rounded-xl border bg-card text-card-foreground shadow-sm", className)}
-      {...props}
-    />
-  );
-}
-
-export function Badge({ className, ...props }: ComponentProps<"span">) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border border-transparent bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 export function Button({
   variant,
   size,

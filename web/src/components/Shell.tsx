@@ -23,26 +23,13 @@ import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import type { User } from "../types.ts";
 import { I18nProvider } from "./I18nProvider.tsx";
+import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
 import { Avatar, Segmented, Tag } from "./ui.tsx";
 
 const BlockDocsDialog = lazy(() =>
   import("./BlockDocsDialog.tsx").then((mod) => ({ default: mod.BlockDocsDialog })),
 );
-
-/** The Disblock mark: a block with its notch and tab, lime on a dark tile in both themes. */
-function LogoMark({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
-      <rect width="32" height="32" rx="8" fill="#151713" />
-      <path
-        transform="translate(0 -0.5)"
-        fill="#c6f135"
-        d="M8 10a2 2 0 0 1 2-2h2l2 3h4l2-3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2l-2 3h-4l-2-3h-2a2 2 0 0 1-2-2z"
-      />
-    </svg>
-  );
-}
 
 interface NavItem {
   to: string;
