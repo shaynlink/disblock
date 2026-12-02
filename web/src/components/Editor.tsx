@@ -65,11 +65,13 @@ import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
 import type { BotTemplate } from "../blocks/templates.ts";
 import {
   type MissingTargetKind,
+  type OutlineNodeId,
   type WorkspaceOutline,
   analyzeWorkspace,
   createMissingTargetBlock,
   findHandlerIndexForTriggerBlock,
 } from "../blocks/workspaceAnalysis.ts";
+import { workspaceUsage } from "../blocks/workspaceGraph.ts";
 import {
   GenerateError,
   type MissingIntent,
@@ -79,6 +81,9 @@ import {
   resolveErrorBlockId,
 } from "../blocks/generate.ts";
 import { type EditorIssue, validateWorkspace } from "../blocks/validate.ts";
+import { DraftAutosave, type StoredDraft, pruneDrafts, readDraft } from "../lib/drafts.ts";
+import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
+import { localStore } from "../lib/localStore.ts";
 import { buttonClass } from "../lib/styles.ts";
 import type { BotDetail, BotIntents, BotResources, Program, RestoredProgram } from "../types.ts";
 import type { BlockSearchMode } from "./BlockSearchDialog.tsx";
@@ -129,24 +134,16 @@ type IntentsState =
 
 type PreviewState = { program: Program | null; map: ProgramMap | null; error: string | null };
 
-function readCanvasThemePref(): "light" | "dark" {
-  try {
-    return typeof window !== "undefined" &&
-      window.localStorage.getItem("disblock_canvas_theme") === "dark"
-      ? "dark"
-      : "light";
-  } catch {
-    return "light";
-  }
-}
+const CANVAS_GRID_COLOURS = { light: "#e5e5e5", dark: "#3f3f46" } as const;
 
-function readGridSnapPref(): boolean {
-  try {
-    return typeof window !== "undefined"
-      ? window.localStorage.getItem("disblock_grid_snap") !== "false"
-      : true;
-  } catch {
-    return true;
+/** Applies a canvas theme, including the grid lines that Blockly only colours at injection. */
+function applyCanvasTheme(editor: Blockly.WorkspaceSvg, theme: "light" | "dark") {
+  editor.setTheme(theme === "dark" ? createDarkTheme() : createTheme());
+  const patternId = editor.getGrid()?.getPatternId();
+  if (patternId) {
+    for (const line of document.getElementById(patternId)?.querySelectorAll("line") ?? []) {
+      line.setAttribute("stroke", CANVAS_GRID_COLOURS[theme]);
+    }
   }
 }
 
@@ -154,77 +151,13 @@ const INTENT_WARNING_ID = "disblock_intent";
 const SAVE_WARNING_ID = "disblock_save";
 const VALIDATION_WARNING_ID = "disblock_validation";
 
-interface StoredDraft {
-  workspace: object;
-  savedAt: string;
-}
-
-function draftStorageKey(botId: string): string {
-  return `disblock_v2_draft:${botId}`;
-}
-
-function readStoredDraft(botId: string, savedWorkspace: object): StoredDraft | null {
-  try {
-    if (typeof window === "undefined") {
-      return null;
-    }
-    const raw = window.localStorage.getItem(draftStorageKey(botId));
-    if (!raw) {
-      return null;
-    }
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return null;
-    }
-    const rec = parsed as Record<string, unknown>;
-    if (!rec.workspace || typeof rec.workspace !== "object") {
-      return null;
-    }
-    const savedJson = hasBlocks(savedWorkspace) ? JSON.stringify(savedWorkspace) : "";
-    if (savedJson && JSON.stringify(rec.workspace) === savedJson) {
-      return null;
-    }
-    return {
-      workspace: rec.workspace,
-      savedAt: typeof rec.savedAt === "string" ? rec.savedAt : "",
-    };
-  } catch {
+/** A local draft worth offering: one that differs from the bot's saved workspace. */
+function recoverableDraft(draft: StoredDraft | null, savedWorkspace: object): StoredDraft | null {
+  if (!draft) {
     return null;
   }
-}
-
-function clearStoredDraft(botId: string, timerRef: { current: number | null }): void {
-  if (timerRef.current !== null && typeof window !== "undefined") {
-    window.clearTimeout(timerRef.current);
-    timerRef.current = null;
-  }
-  try {
-    window.localStorage.removeItem(draftStorageKey(botId));
-  } catch {
-    // Storage may be unavailable in private browsing or restricted iframes.
-  }
-}
-
-function scheduleStoredDraft(
-  botId: string,
-  state: object,
-  timerRef: { current: number | null },
-): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  if (timerRef.current !== null) {
-    window.clearTimeout(timerRef.current);
-  }
-  timerRef.current = window.setTimeout(() => {
-    timerRef.current = null;
-    try {
-      const payload: StoredDraft = { workspace: state, savedAt: new Date().toISOString() };
-      window.localStorage.setItem(draftStorageKey(botId), JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors so editing keeps working smoothly.
-    }
-  }, 400);
+  const savedJson = hasBlocks(savedWorkspace) ? JSON.stringify(savedWorkspace) : "";
+  return savedJson && JSON.stringify(draft.workspace) === savedJson ? null : draft;
 }
 
 function hasBlocks(workspace: object): boolean {
@@ -318,14 +251,15 @@ export function Editor({
   const [embedBuilderOpen, setEmbedBuilderOpen] = useState(false);
   const [extractSubflowBlockId, setExtractSubflowBlockId] = useState<string | null>(null);
   const [extractSubflowName, setExtractSubflowName] = useState("helper");
-  const [canvasTheme, setCanvasTheme] = useState<"light" | "dark">(() => readCanvasThemePref());
-  const [gridSnap, setGridSnap] = useState<boolean>(() => readGridSnapPref());
+  const [canvasTheme, setCanvasTheme] = useState(DEFAULT_EDITOR_PREFS.canvasTheme);
+  const [gridSnap, setGridSnap] = useState(DEFAULT_EDITOR_PREFS.gridSnap);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [outline, setOutline] = useState<WorkspaceOutline>({
     handlers: [],
     subflows: [],
     variables: [],
     orphans: [],
+    links: [],
   });
   const [rightPaneOpen, setRightPaneOpen] = useState(true);
   const [rightPaneTab, setRightPaneTab] = useState<RightPaneTab>("preview");
@@ -335,10 +269,12 @@ export function Editor({
   } | null>(null);
   const [zoomPercent, setZoomPercent] = useState(85);
   const [mobilePane, setMobilePane] = useState<"blocks" | "inspector">("blocks");
-  const [pendingDraft, setPendingDraft] = useState<StoredDraft | null>(() =>
-    readStoredDraft(bot.id, bot.workspace),
+  const [pendingDraft, setPendingDraft] = useState<StoredDraft | null>(null);
+  const draftAutosave = useMemo(
+    () => new DraftAutosave(async () => (await localStore()).db, bot.id),
+    [bot.id],
   );
-  const draftTimer = useRef<number | null>(null);
+  const [usage, setUsage] = useState<ReadonlyMap<OutlineNodeId, readonly string[]> | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState<SelectedBlockDetails | null>(null);
@@ -436,18 +372,17 @@ export function Editor({
       return;
     }
     registerBlocks();
-    const initialTheme = readCanvasThemePref();
-    const initialSnap = readGridSnapPref();
+    // Stored preferences arrive from LiliaDB once it is open, see the effect below.
     const editor = Blockly.inject(element, {
       toolbox,
-      theme: initialTheme === "dark" ? createDarkTheme() : createTheme(),
+      theme: createTheme(),
       renderer: "zelos",
       trashcan: true,
       grid: {
         spacing: 24,
         length: 2,
-        colour: initialTheme === "dark" ? "#3f3f46" : "#e5e5e5",
-        snap: initialSnap,
+        colour: CANVAS_GRID_COLOURS[DEFAULT_EDITOR_PREFS.canvasTheme],
+        snap: DEFAULT_EDITOR_PREFS.gridSnap,
       },
       zoom: { controls: true, wheel: true, startScale: 0.85, maxScale: 2, minScale: 0.4 },
       move: { scrollbars: true, drag: true, wheel: false },
@@ -513,9 +448,9 @@ export function Editor({
       const isNowDirty = JSON.stringify(serialized) !== savedSnapshot.current;
       setDirty(isNowDirty);
       if (isNowDirty) {
-        scheduleStoredDraft(bot.id, serialized, draftTimer);
+        draftAutosave.schedule(serialized);
       } else {
-        clearStoredDraft(bot.id, draftTimer);
+        void draftAutosave.clear();
       }
       setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
       setCanUndo(editor.getUndoStack().length > 0);
@@ -585,10 +520,6 @@ export function Editor({
 
     return () => {
       active = false;
-      if (draftTimer.current !== null) {
-        window.clearTimeout(draftTimer.current);
-        draftTimer.current = null;
-      }
       resize.disconnect();
       unregisterContextMenu();
       editor.dispose();
@@ -598,7 +529,69 @@ export function Editor({
       trackedValidationWarnings.clear();
       saveWarningBlock.current = null;
     };
-  }, [bot.id, clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings]);
+  }, [
+    bot.id,
+    clearSaveWarning,
+    draftAutosave,
+    syncIntentWarnings,
+    syncPreview,
+    syncValidationWarnings,
+  ]);
+
+  useEffect(() => () => draftAutosave.dispose(), [draftAutosave]);
+
+  // Preferences (key/value) and the bot's unsaved draft (JSON) come from LiliaDB.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { db } = await localStore();
+        const prefs = await readEditorPrefs(db);
+        if (active) {
+          setCanvasTheme(prefs.canvasTheme);
+          setGridSnap(prefs.gridSnap);
+          const editor = workspace.current;
+          if (editor) {
+            applyCanvasTheme(editor, prefs.canvasTheme);
+            editor.getGrid()?.setSnapToGrid(prefs.gridSnap);
+          }
+        }
+        await pruneDrafts(db, new Date());
+        const draft = recoverableDraft(await readDraft(db, bot.id), initialWorkspace.current);
+        if (active) {
+          setPendingDraft(draft);
+        }
+      } catch (error) {
+        console.warn("LiliaDB: could not load editor preferences and drafts.", error);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [bot.id]);
+
+  // The outline's dependency graph, stored in the LiliaDB graph model, tells which
+  // triggers end up using each subflow or variable.
+  useEffect(() => {
+    if (!outlineOpen) {
+      return;
+    }
+    let active = true;
+    void (async () => {
+      try {
+        const { db } = await localStore();
+        const next = await workspaceUsage(db, bot.id, outline);
+        if (active) {
+          setUsage(next);
+        }
+      } catch (error) {
+        console.warn("LiliaDB: could not analyse workspace usage.", error);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [bot.id, outline, outlineOpen]);
 
   useEffect(() => {
     const editor = workspace.current;
@@ -754,7 +747,7 @@ export function Editor({
     try {
       await api.saveProgram(bot.id, versionedWorkspace, program);
       savedSnapshot.current = JSON.stringify(state);
-      clearStoredDraft(bot.id, draftTimer);
+      void draftAutosave.clear();
       setPendingDraft(null);
       setDirty(false);
       setSave({ kind: "saved" });
@@ -771,6 +764,7 @@ export function Editor({
   }, [
     bot.id,
     clearSaveWarning,
+    draftAutosave,
     onSaved,
     showSaveError,
     syncIntentWarnings,
@@ -1087,11 +1081,11 @@ export function Editor({
 
   const handleRestoredVersion = useCallback(
     (restored: RestoredProgram) => {
-      clearStoredDraft(bot.id, draftTimer);
+      void draftAutosave.clear();
       setPendingDraft(null);
       loadWorkspaceIntoEditor(restored.workspace, true, restored.program);
     },
-    [bot.id, loadWorkspaceIntoEditor],
+    [draftAutosave, loadWorkspaceIntoEditor],
   );
 
   const handleImportWorkspace = useCallback(
@@ -1165,9 +1159,9 @@ export function Editor({
   }, [loadWorkspaceIntoEditor, pendingDraft]);
 
   const handleDiscardDraft = useCallback(() => {
-    clearStoredDraft(bot.id, draftTimer);
+    void draftAutosave.clear();
     setPendingDraft(null);
-  }, [bot.id]);
+  }, [draftAutosave]);
 
   const openTemplates = () => {
     const editor = workspace.current;
@@ -1279,25 +1273,21 @@ export function Editor({
   const handleToggleCanvasTheme = useCallback(() => {
     const next = canvasTheme === "dark" ? "light" : "dark";
     setCanvasTheme(next);
-    try {
-      window.localStorage.setItem("disblock_canvas_theme", next);
-    } catch {
-      // Ignore storage errors.
-    }
+    void localStore()
+      .then(({ db }) => writeEditorPref(db, "canvasTheme", next))
+      .catch((error: unknown) => console.warn("LiliaDB: could not save the canvas theme.", error));
     const editor = workspace.current;
     if (editor) {
-      editor.setTheme(next === "dark" ? createDarkTheme() : createTheme());
+      applyCanvasTheme(editor, next);
     }
   }, [canvasTheme]);
 
   const handleToggleGridSnap = useCallback(() => {
     const next = !gridSnap;
     setGridSnap(next);
-    try {
-      window.localStorage.setItem("disblock_grid_snap", String(next));
-    } catch {
-      // Ignore storage errors.
-    }
+    void localStore()
+      .then(({ db }) => writeEditorPref(db, "gridSnap", next))
+      .catch((error: unknown) => console.warn("LiliaDB: could not save grid snapping.", error));
     workspace.current?.getGrid()?.setSnapToGrid(next);
   }, [gridSnap]);
 
@@ -1805,6 +1795,7 @@ export function Editor({
           <WorkspaceOutlineDialog
             open={outlineOpen}
             outline={outline}
+            usage={usage}
             onClose={() => setOutlineOpen(false)}
             onFocusBlock={handleFocusWorkspaceBlock}
             onCreateMissingTarget={handleCreateMissingTarget}

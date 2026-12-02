@@ -4,9 +4,9 @@ import {
   type BlockCatalogEntry,
   type WorkspaceBlockSummary,
   getBlockCategories,
-  searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
+import { useBlockSearch } from "../blocks/useBlockSearch.ts";
 import { Badge, Dialog, Input } from "./ui.tsx";
 
 export type BlockSearchMode = "add" | "workspace" | "snippets";
@@ -83,10 +83,7 @@ function BlockSearchBody({
     inputRef.current?.focus();
   }, []);
 
-  const addResults = useMemo(
-    () => searchBlockCatalog(query, selectedCategory),
-    [query, selectedCategory],
-  );
+  const addResults = useBlockSearch(query, selectedCategory);
 
   const workspaceResults = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

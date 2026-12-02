@@ -23,6 +23,7 @@ Neon               ──  Postgres
 | `crates/server` | API, Discord login, encrypted bot tokens, bot runtime (twilight), batched execution history. |
 | `migrations` | SQL schema, applied at startup. |
 | `web` | Vite+ React app, the Blockly editor, and `worker/` for Cloudflare. |
+| `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
 
 Notes on the runtime:
 
@@ -31,6 +32,20 @@ Notes on the runtime:
 - Bot tokens are encrypted with AES-256-GCM, bound to the bot's id.
 - User content can only mention users, never `@everyone` or roles.
 - Run **one** Fly machine: a second one would answer every event twice.
+
+Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shaynlink/liliadb)
+(WebAssembly, persisted in OPFS by a dedicated worker, `web/src/lib/localStore.ts`):
+
+- key/value: canvas preferences; JSON documents: unsaved drafts per bot, pruned
+  after 30 days with a SQL query;
+- full-text (BM25) and vector search fused by Reciprocal Rank Fusion: the block
+  palette, which also finds misspelt names;
+- graph: the workspace's trigger → subflow → variable dependencies, so the outline
+  shows which triggers use each subflow and variable.
+
+The OPFS database belongs to one tab at a time: a second editor tab falls back to
+memory, without the first tab's drafts and preferences. Nothing in it is sent to
+the server.
 
 ## Local development
 
