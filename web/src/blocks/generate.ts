@@ -2246,6 +2246,21 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: by.node },
       };
     }
+    case "variable_compare_and_set": {
+      const expected = value(block, "EXPECTED");
+      const next = value(block, "VALUE");
+      return {
+        statement: {
+          type: "compare_and_set_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          expected: expected.expr,
+          value: next.expr,
+          result_var: text(block, "RESULT_VAR").trim(),
+        },
+        node: { blockId: block.id, expr: expected.node },
+      };
+    }
     case "variable_delete":
       return {
         statement: {

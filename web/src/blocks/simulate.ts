@@ -1147,6 +1147,19 @@ export function simulateHandler(
           );
           break;
         }
+        case "compare_and_set_variable": {
+          const expected = evalExpr(stmt.expected, input, state);
+          const matched = nativeEquals(getVar(state, stmt.scope, stmt.name), expected);
+          if (matched) setVar(state, stmt.scope, stmt.name, evalExpr(stmt.value, input, state));
+          setVar(state, "local", stmt.result_var, matched);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `${stmt.scope}:${stmt.name} ${matched ? "updated" : "unchanged"}`,
+          );
+          break;
+        }
         case "delete_variable": {
           deleteVar(state, stmt.scope, stmt.name);
           pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} deleted`);

@@ -657,6 +657,15 @@ pub enum Statement {
         name: String,
         by: Expr,
     },
+    /// Atomically replace a stored value only when it exactly equals `expected`.
+    /// `result_var` receives whether the write happened during this run.
+    CompareAndSetVariable {
+        scope: Scope,
+        name: String,
+        expected: Expr,
+        value: Expr,
+        result_var: String,
+    },
     /// Remove a variable. A later read behaves as if it had never been set.
     DeleteVariable {
         scope: Scope,

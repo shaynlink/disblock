@@ -1509,6 +1509,21 @@ impl<R: Random> Runner<'_, R> {
                 let value = current.checked_add(by).ok_or(RunError::Overflow)?;
                 self.set(*scope, name, Value::Number(value));
             }
+            Step::CompareAndSet {
+                scope,
+                name,
+                expected,
+                value,
+                result_var,
+            } => {
+                let expected = self.eval(expected)?;
+                let matched = self.get(*scope, name) == expected;
+                if matched {
+                    let value = self.eval(value)?;
+                    self.set(*scope, name, value);
+                }
+                self.set(Scope::Local, result_var, Value::Bool(matched));
+            }
             Step::Delete { scope, name } => self.delete(*scope, name),
             Step::AppendList {
                 scope,
@@ -2940,8 +2955,8 @@ fn parse_iso_timestamp(value: &str) -> Result<i64, RunError> {
     if let Ok(timestamp) = OffsetDateTime::parse(value, &Rfc3339) {
         return Ok(timestamp.unix_timestamp());
     }
-    let format =
-        format_description::parse("[year]-[month]-[day]").map_err(|_| RunError::InvalidIsoDate)?;
+    let format = format_description::parse_borrowed::<3>("[year]-[month]-[day]")
+        .map_err(|_| RunError::InvalidIsoDate)?;
     Date::parse(value, &format)
         .map(|date| date.with_time(Time::MIDNIGHT).assume_utc().unix_timestamp())
         .map_err(|_| RunError::InvalidIsoDate)
@@ -3536,6 +3551,36 @@ mod tests {
             vec![Effect::Reply {
                 message: MessagePayload::text("2024-01-02/2/24/<t:1704238200:F>"),
                 ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn compares_and_sets_a_persistent_value_once() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"claim","description":"Claim"},"actions":[
+                {"type":"compare_and_set_variable","scope":"member","name":"count","expected":{"type":"number","value":4},"value":{"type":"number","value":5},"result_var":"claimed"},
+                {"type":"compare_and_set_variable","scope":"member","name":"count","expected":{"type":"number","value":4},"value":{"type":"number","value":6},"result_var":"stale"},
+                {"type":"reply","content":"{var:claimed}/{var:stale}/{member:count}"}
+            ]}]}"#,
+        );
+        let mut saved = SavedVariables::default();
+        saved.member.insert("count".to_owned(), Value::Number(4));
+        let execution = run_slash(&compiled, "claim", context(&[], &[]), &saved);
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no/5"),
+                ephemeral: false,
+            }]
+        );
+        assert_eq!(
+            execution.writes,
+            vec![VariableWrite {
+                scope: Scope::Member,
+                name: "count".to_owned(),
+                value: Some(Value::Number(5)),
             }]
         );
     }

@@ -3213,6 +3213,64 @@ function validateStatementList(
           state.callBlockId,
         );
         break;
+      case "compare_and_set_variable":
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Compare-and-set needs a persistent variable scope.",
+          );
+        }
+        if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Saved member/server variables cannot be used with a schedule trigger.",
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.name}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.result_var)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Local result "${stmt.result_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        validateExpr(
+          v,
+          stmt.expected,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        validateExpr(
+          v,
+          stmt.value,
+          undefined,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
       case "wait":
         if (
           checkIntrinsic &&

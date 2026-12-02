@@ -339,6 +339,8 @@ pub enum StepError {
     ModalNotFirstResponse,
     #[error("`{0}` is not a valid variable name: use 1-32 lowercase letters, digits or `_`")]
     InvalidVariableName(String),
+    #[error("atomic compare-and-set needs a persistent variable scope")]
+    AtomicVariableMustBePersistent,
     #[error("this command has no option named `{0}`")]
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
@@ -801,6 +803,13 @@ pub(crate) enum Step {
         scope: Scope,
         name: String,
         by: Calc,
+    },
+    CompareAndSet {
+        scope: Scope,
+        name: String,
+        expected: Calc,
+        value: Calc,
+        result_var: String,
     },
     Delete {
         scope: Scope,
@@ -2918,6 +2927,26 @@ impl Checker<'_> {
                 name: self.check_var(*scope, name)?,
                 by: self.check_expr(by)?,
             },
+            Statement::CompareAndSetVariable {
+                scope,
+                name,
+                expected,
+                value,
+                result_var,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::AtomicVariableMustBePersistent));
+                }
+                Step::CompareAndSet {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    expected: self.check_expr(expected)?,
+                    value: self.check_expr(value)?,
+                    result_var: self
+                        .variable(Scope::Local, result_var)
+                        .map_err(|reason| self.fail(reason))?,
+                }
+            }
             Statement::DeleteVariable { scope, name } => Step::Delete {
                 scope: *scope,
                 name: self.check_var(*scope, name)?,
@@ -5260,6 +5289,22 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::UnknownOption(_),
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_compare_and_set = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"compare_and_set_variable","scope":"local","name":"count","expected":{"type":"number","value":0},"value":{"type":"number","value":1},"result_var":"updated"}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_compare_and_set,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::AtomicVariableMustBePersistent,
                     ..
                 },
                 ..

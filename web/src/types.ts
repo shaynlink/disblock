@@ -509,6 +509,14 @@ export type Statement =
     }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
+  | {
+      type: "compare_and_set_variable";
+      scope: Scope;
+      name: string;
+      expected: Expr;
+      value: Expr;
+      result_var: string;
+    }
   | { type: "delete_variable"; scope: Scope; name: string }
   | { type: "append_variable_list"; scope: Scope; name: string; item: Expr; unique: boolean }
   | { type: "remove_variable_list"; scope: Scope; name: string; item: Expr }

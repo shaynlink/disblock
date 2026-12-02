@@ -2885,6 +2885,23 @@ const definitions = [
     tooltip: "Adds a number to the variable, which starts at 0.",
   },
   {
+    type: "variable_compare_and_set",
+    message0: "atomically if %1 %2 equals %3 write %4; result local %5",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "count" },
+      { type: "input_value", name: "EXPECTED" },
+      { type: "input_value", name: "VALUE" },
+      { type: "field_input", name: "RESULT_VAR", text: "updated" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Compare-and-set is serialized with every persistent write for this bot. It writes only when the current value exactly matches, then stores true or false in the local result.",
+  },
+  {
     type: "variable_delete",
     message0: "delete %1 %2",
     args0: [
@@ -3439,6 +3456,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "variable_get", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_default", fields: { SCOPE: "member" } },
+        { kind: "block", type: "variable_compare_and_set", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_delete", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_list_append", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_list_remove", fields: { SCOPE: "member" } },
