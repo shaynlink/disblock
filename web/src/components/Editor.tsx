@@ -1385,6 +1385,7 @@ export function Editor({
           You have edits from an earlier browser session that have not been saved to this bot yet.
         </Notice>
       )}
+      <h1 className="sr-only">{copy.editor.blockEditorTitle}</h1>
       <div
         role="toolbar"
         aria-label={copy.editor.blockEditorTitle}
