@@ -675,8 +675,11 @@ pub enum Statement {
         #[serde(default)]
         arguments: Vec<Expr>,
     },
-    /// Exit the current reusable subflow and continue the caller after it.
-    Return {},
+    /// Exit the current reusable subflow and optionally expose a value to its caller.
+    Return {
+        #[serde(default)]
+        value: Option<Expr>,
+    },
     /// End the handler here.
     Stop {},
     /// Repeat a block of statements up to 25 times.

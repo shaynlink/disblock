@@ -805,7 +805,7 @@ enum Flow {
     Continue,
     Break,
     NextIteration,
-    Return,
+    Return(Option<Value>),
     Stop,
 }
 
@@ -868,7 +868,7 @@ impl<R: Random> Runner<'_, R> {
         for step in steps {
             match self.step(step)? {
                 Flow::Continue => {}
-                other @ (Flow::Break | Flow::NextIteration | Flow::Return | Flow::Stop) => {
+                other @ (Flow::Break | Flow::NextIteration | Flow::Return(_) | Flow::Stop) => {
                     return Ok(other);
                 }
             }
@@ -1512,7 +1512,7 @@ impl<R: Random> Runner<'_, R> {
                 for (parameter, argument) in parameters.iter().zip(arguments) {
                     self.locals.insert(parameter.clone(), argument);
                 }
-                let flow = self.block(steps)?;
+                let flow = self.block(steps);
                 for (parameter, prior) in previous {
                     if let Some(prior) = prior {
                         self.locals.insert(parameter, prior);
@@ -1520,13 +1520,23 @@ impl<R: Random> Runner<'_, R> {
                         self.locals.remove(&parameter);
                     }
                 }
+                let flow = flow?;
                 match flow {
                     Flow::Stop => return Ok(Flow::Stop),
-                    Flow::Return | Flow::Continue => {}
+                    Flow::Return(value) => {
+                        if let Some(value) = value {
+                            self.locals.insert("result".to_owned(), value);
+                        }
+                    }
+                    Flow::Continue => {}
                     Flow::Break | Flow::NextIteration => unreachable!("validated loop control"),
                 }
             }
-            Step::Return => return Ok(Flow::Return),
+            Step::Return(value) => {
+                return Ok(Flow::Return(
+                    value.as_ref().map(|value| self.eval(value)).transpose()?,
+                ));
+            }
             Step::Stop => return Ok(Flow::Stop),
             Step::Repeat {
                 count,
@@ -1545,7 +1555,7 @@ impl<R: Random> Runner<'_, R> {
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
-                        Flow::Return => return Ok(Flow::Return),
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
                         Flow::Stop => return Ok(Flow::Stop),
                     }
                 }
@@ -1572,7 +1582,7 @@ impl<R: Random> Runner<'_, R> {
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
-                        Flow::Return => return Ok(Flow::Return),
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
                         Flow::Stop => return Ok(Flow::Stop),
                     }
                 }
@@ -3716,6 +3726,42 @@ mod tests {
             })
             .collect();
         assert_eq!(replies, ["Ada has 3", "back to caller"]);
+    }
+
+    #[test]
+    fn exposes_a_subflow_return_value_to_the_caller() {
+        let compiled = program(
+            r#"{
+                "subflows":[{"name":"identity","parameters":["value"],"actions":[
+                    {"type":"return","value":{"type":"variable","scope":"local","name":"value"}}
+                ]}],
+                "handlers":[{"trigger":{"type":"slash_command","name":"run","description":"Run"},"actions":[
+                    {"type":"call_subflow","name":"identity","arguments":[{"type":"number","value":7}]},
+                    {"type":"reply","content":"result={var:result}"}
+                ]}]
+            }"#,
+        );
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "run" },
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash command matched");
+        let replies: Vec<_> = execution
+            .effects
+            .into_iter()
+            .filter_map(|effect| match effect {
+                Effect::Reply { message, .. } => message.content,
+                _ => None,
+            })
+            .collect();
+        assert_eq!(replies, ["result=7"]);
     }
 
     #[test]

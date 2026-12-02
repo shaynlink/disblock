@@ -817,7 +817,7 @@ pub(crate) enum Step {
         arguments: Vec<Calc>,
         steps: Vec<Step>,
     },
-    Return,
+    Return(Option<Calc>),
     Stop,
     Repeat {
         count: Calc,
@@ -2926,11 +2926,16 @@ impl Checker<'_> {
             Statement::CallSubflow { name, arguments } => {
                 self.call_subflow(name, arguments, nesting)?
             }
-            Statement::Return {} => {
+            Statement::Return { value } => {
                 if self.subflow_stack.is_empty() {
                     return Err(self.fail(StepError::ReturnOutsideSubflow));
                 }
-                Step::Return
+                Step::Return(
+                    value
+                        .as_ref()
+                        .map(|value| self.check_expr(value))
+                        .transpose()?,
+                )
             }
             Statement::Stop {} => Step::Stop,
             Statement::Repeat {

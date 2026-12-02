@@ -2902,10 +2902,12 @@ const definitions = [
   },
   {
     type: "flow_return",
-    message0: "return from helper",
+    message0: "return from helper value %1",
+    args0: [{ type: "input_value", name: "VALUE" }],
     previousStatement: "action",
     colour: FLOW_COLOUR,
-    tooltip: "Ends the current reusable helper and continues the calling trigger after it.",
+    tooltip:
+      "Ends the current reusable helper. Its optional value becomes the caller's local variable result.",
   },
   {
     type: "subflow_def",

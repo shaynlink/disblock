@@ -2234,8 +2234,13 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
-    case "flow_return":
-      return { statement: { type: "return" }, node: { blockId: block.id } };
+    case "flow_return": {
+      const result = optionalValue(block, "VALUE");
+      return {
+        statement: { type: "return", ...(result ? { value: result.expr } : {}) },
+        node: { blockId: block.id, expr: result?.node },
+      };
+    }
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
     case "flow_repeat": {

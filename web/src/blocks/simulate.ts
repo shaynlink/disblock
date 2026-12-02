@@ -97,6 +97,7 @@ interface SimState {
   createdWebhookId?: string;
   subflowDepth: number;
   returning: boolean;
+  returnValue?: SimValue;
   stopped: boolean;
   loopSignal?: "break" | "continue";
   cooldownRemaining?: number;
@@ -1114,11 +1115,14 @@ export function simulateHandler(
           state.subflowDepth -= 1;
           if (err) return err;
           if (state.returning) {
+            if (state.returnValue !== undefined) state.locals.set("result", state.returnValue);
             state.returning = false;
+            state.returnValue = undefined;
           }
           break;
         }
         case "return":
+          state.returnValue = stmt.value ? evalExpr(stmt.value, input, state) : undefined;
           state.returning = true;
           pushTrace(blockId, "return", "stopped", "Returned from reusable helper");
           return null;

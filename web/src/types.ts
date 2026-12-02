@@ -508,7 +508,7 @@ export type Statement =
   | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
   | { type: "wait"; seconds: number }
   | { type: "call_subflow"; name: string; arguments?: Expr[] }
-  | { type: "return" }
+  | { type: "return"; value?: Expr }
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
