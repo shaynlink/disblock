@@ -753,8 +753,19 @@ pub enum ChannelPermissionPreset {
 pub enum Scope {
     /// Only during this run of the handler.
     Local,
+    /// Saved once for the bot, across every server.
+    Bot,
+    /// Saved once for the server (guild).
+    Guild,
+    /// Saved once for the current channel in its server.
+    Channel,
     /// Saved for the member, in the server they triggered the handler in.
     Member,
+    /// Saved for the Discord user, across every server.
+    User,
+    /// Saved for the current message in its server.
+    Message,
+    /// Backwards-compatible spelling for the guild scope in existing programs.
     /// Saved for the whole server.
     Server,
 }

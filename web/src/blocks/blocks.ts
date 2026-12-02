@@ -17,15 +17,20 @@ const VARIABLE_COLOUR = "#a855f7";
 const FLOW_COLOUR = "#64748b";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {member:NAME}, {server:NAME}";
+  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
 
 const SCOPES = [
   ["this run's", "local"],
+  ["bot global", "bot"],
+  ["server's (guild)", "guild"],
+  ["channel's", "channel"],
   ["member's", "member"],
-  ["server's", "server"],
+  ["user's (global)", "user"],
+  ["message's", "message"],
+  ["server's (legacy)", "server"],
 ];
 
 const HTTP_METHODS = [

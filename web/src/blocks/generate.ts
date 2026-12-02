@@ -181,7 +181,16 @@ const TARGET_FIELDS: readonly TargetField[] = [
   "author_id",
   "author_mention",
 ];
-const SCOPES: readonly Scope[] = ["local", "member", "server"];
+const SCOPES: readonly Scope[] = [
+  "local",
+  "bot",
+  "guild",
+  "channel",
+  "member",
+  "user",
+  "message",
+  "server",
+];
 const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
 const MATH_OPS: readonly MathOp[] = ["add", "subtract", "multiply", "divide", "modulo"];
 const NUMBER_UNARY_OPS: readonly NumberUnaryOp[] = ["abs", "round", "floor", "ceil", "sqrt", "log"];

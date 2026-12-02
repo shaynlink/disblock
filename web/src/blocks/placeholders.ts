@@ -235,15 +235,46 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "{var:step_count}",
   },
   {
+    token: "{bot:NAME}",
+    category: "Variables",
+    description: "Reads a persistent variable shared by every server using this bot",
+    example: "{bot:maintenance_mode}",
+  },
+  {
+    token: "{guild:NAME}",
+    category: "Variables",
+    description: "Reads a persistent variable for the current server",
+    example: "{guild:ticket_counter}",
+  },
+  {
+    token: "{channel:NAME}",
+    category: "Variables",
+    description: "Reads a persistent variable for the current channel",
+    example: "{channel:topic_count}",
+  },
+  {
     token: "{member:NAME}",
     category: "Variables",
     description: "Reads a persistent per-member variable",
     example: "{member:xp}",
   },
   {
+    token: "{user:NAME}",
+    category: "Variables",
+    description: "Reads a persistent variable for the Discord user across servers",
+    example: "{user:profile_color}",
+  },
+  {
+    token: "{message:NAME}",
+    category: "Variables",
+    description: "Reads a persistent variable for the current message",
+    example: "{message:reaction_count}",
+  },
+  {
     token: "{server:NAME}",
     category: "Variables",
-    description: "Reads a persistent per-server variable",
+    description:
+      "Legacy spelling for a persistent per-server variable; use {guild:NAME} in new flows",
     example: "{server:ticket_counter}",
   },
 ];

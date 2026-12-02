@@ -85,9 +85,17 @@ async fn plan(
 ) -> Result<Vec<Execution>, String> {
     match (event.context.guild_id, event.context.user_id) {
         (Some(guild_id), Some(user_id)) if program.uses_saved_variables() => {
-            variables::plan_and_save(&bot.db, bot.id, guild_id, user_id, |saved| {
-                program.handle(event, saved, &mut ThreadRandom)
-            })
+            variables::plan_and_save(
+                &bot.db,
+                bot.id,
+                variables::VariableContext {
+                    guild_id,
+                    user_id,
+                    channel_id: event.context.channel_id,
+                    message_id: event.context.message_id,
+                },
+                |saved| program.handle(event, saved, &mut ThreadRandom),
+            )
             .await
             .map_err(|error| {
                 tracing::error!(bot = %bot.id, %error, "failed to load variables");

@@ -17,7 +17,7 @@ export interface Handler {
 export type ScheduleUnit = "minutes" | "hours" | "days";
 
 export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
-  
+
 export type StageEventKind = "create" | "update" | "delete";
 
 export type ExpressionEventKind = "emojis" | "stickers";
@@ -113,8 +113,16 @@ export interface CommandOption {
   file_types?: string[];
 }
 
-/** Where a variable lives: this run only, the member, or the whole server. */
-export type Scope = "local" | "member" | "server";
+/** Where a variable lives: this run only or a durable Discord context. */
+export type Scope =
+  | "local"
+  | "bot"
+  | "guild"
+  | "channel"
+  | "member"
+  | "user"
+  | "message"
+  | "server";
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";

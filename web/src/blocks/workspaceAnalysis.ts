@@ -117,7 +117,7 @@ function extractPlaceholderVars(
   addVar: (scope: Scope, name: string, kind: "read" | "write", blockId: string) => void,
   blockId: string,
 ): void {
-  const regex = /\{(var|member|server):([^{}]+)\}/g;
+  const regex = /\{(bot|guild|channel|member|user|message|server):([^{}]+)\}/g;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(text)) !== null) {
     const rawScope = match[1];
@@ -125,7 +125,7 @@ function extractPlaceholderVars(
     if (!name) {
       continue;
     }
-    const scope: Scope = rawScope === "var" ? "local" : rawScope === "member" ? "member" : "server";
+    const scope = rawScope as Scope;
     addVar(scope, name, "read", blockId);
   }
 }

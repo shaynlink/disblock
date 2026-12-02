@@ -4237,9 +4237,17 @@ impl Checker<'_> {
         Ok(name.to_owned())
     }
 
-    /// Record the `{member:NAME}` and `{server:NAME}` placeholders of a template.
+    /// Record persistent variable placeholders of a template.
     fn note_template(&mut self, template: &str) {
-        for (prefix, scope) in [("{member:", Scope::Member), ("{server:", Scope::Server)] {
+        for (prefix, scope) in [
+            ("{bot:", Scope::Bot),
+            ("{guild:", Scope::Guild),
+            ("{channel:", Scope::Channel),
+            ("{member:", Scope::Member),
+            ("{user:", Scope::User),
+            ("{message:", Scope::Message),
+            ("{server:", Scope::Server),
+        ] {
             let mut rest = template;
             while let Some(start) = rest.find(prefix) {
                 rest = &rest[start + prefix.len()..];

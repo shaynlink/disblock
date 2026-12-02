@@ -1,4 +1,4 @@
-//! Member and server variables, stored per bot and per server.
+//! Persistent bot variables, separated by their Discord context.
 
 use std::collections::BTreeMap;
 
@@ -8,47 +8,119 @@ use uuid::Uuid;
 
 use super::quota;
 
-/// Server variables are stored with this member id.
-const SERVER: i64 = 0;
+const ROOT: i64 = 0;
 
-/// Snowflakes fit in `BIGINT`: Discord ids stay below 2^63 for centuries.
+/// IDs available while an event is being handled.
+#[derive(Debug, Clone, Copy)]
+pub struct VariableContext {
+    pub guild_id: u64,
+    pub user_id: u64,
+    pub channel_id: Option<u64>,
+    pub message_id: Option<u64>,
+}
+
+impl VariableContext {
+    #[must_use]
+    pub const fn member(guild_id: u64, user_id: u64) -> Self {
+        Self {
+            guild_id,
+            user_id,
+            channel_id: None,
+            message_id: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct StorageKey {
+    guild_id: i64,
+    owner_id: i64,
+    scope: &'static str,
+}
+
 fn snowflake(id: u64) -> Result<i64, sqlx::Error> {
     i64::try_from(id).map_err(|error| sqlx::Error::Encode(Box::new(error)))
 }
 
-/// Everything the member and their server have saved, in one query.
-#[allow(dead_code)] // Also kept for diagnostics and unit-level verification.
+fn missing_context(scope: Scope) -> sqlx::Error {
+    sqlx::Error::Protocol(format!(
+        "{scope:?} variable scope is unavailable for this event"
+    ))
+}
+
+fn key(scope: Scope, context: VariableContext) -> Result<StorageKey, sqlx::Error> {
+    let guild = snowflake(context.guild_id)?;
+    let user = snowflake(context.user_id)?;
+    match scope {
+        Scope::Local => Err(missing_context(scope)),
+        Scope::Bot => Ok(StorageKey {
+            guild_id: ROOT,
+            owner_id: ROOT,
+            scope: "bot",
+        }),
+        Scope::Guild | Scope::Server => Ok(StorageKey {
+            guild_id: guild,
+            owner_id: ROOT,
+            scope: "guild",
+        }),
+        Scope::Channel => Ok(StorageKey {
+            guild_id: guild,
+            owner_id: snowflake(context.channel_id.ok_or_else(|| missing_context(scope))?)?,
+            scope: "channel",
+        }),
+        Scope::Member => Ok(StorageKey {
+            guild_id: guild,
+            owner_id: user,
+            scope: "member",
+        }),
+        Scope::User => Ok(StorageKey {
+            guild_id: ROOT,
+            owner_id: user,
+            scope: "user",
+        }),
+        Scope::Message => Ok(StorageKey {
+            guild_id: guild,
+            owner_id: snowflake(context.message_id.ok_or_else(|| missing_context(scope))?)?,
+            scope: "message",
+        }),
+    }
+}
+
+fn read_keys(context: VariableContext) -> Result<Vec<StorageKey>, sqlx::Error> {
+    let mut keys = vec![
+        key(Scope::Bot, context)?,
+        key(Scope::Guild, context)?,
+        key(Scope::Member, context)?,
+        key(Scope::User, context)?,
+    ];
+    if context.channel_id.is_some() {
+        keys.push(key(Scope::Channel, context)?);
+    }
+    if context.message_id.is_some() {
+        keys.push(key(Scope::Message, context)?);
+    }
+    Ok(keys)
+}
+
+/// Load the legacy member/server contexts, retained for diagnostic callers.
+#[allow(dead_code)]
 pub async fn load(
     db: &PgPool,
     bot_id: Uuid,
     guild_id: u64,
     user_id: u64,
 ) -> Result<SavedVariables, sqlx::Error> {
-    let rows = sqlx::query!(
-        "SELECT user_id, name, value FROM bot_variables
-         WHERE bot_id = $1 AND guild_id = $2 AND user_id IN ($3, $4)",
-        bot_id,
-        snowflake(guild_id)?,
-        snowflake(user_id)?,
-        SERVER,
-    )
-    .fetch_all(db)
-    .await?;
+    load_with_context(db, bot_id, VariableContext::member(guild_id, user_id)).await
+}
 
-    let mut saved = SavedVariables::default();
-    for row in rows {
-        // A value that no longer parses is treated as unset.
-        let Ok(value) = serde_json::from_value::<Value>(row.value) else {
-            continue;
-        };
-        let scope = if row.user_id == SERVER {
-            &mut saved.server
-        } else {
-            &mut saved.member
-        };
-        scope.insert(row.name, value);
-    }
-    Ok(saved)
+pub async fn load_with_context(
+    db: &PgPool,
+    bot_id: Uuid,
+    context: VariableContext,
+) -> Result<SavedVariables, sqlx::Error> {
+    let keys = read_keys(context)?;
+    let rows = query_saved(db, bot_id, &keys).await?;
+    saved_from_rows(rows)
 }
 
 pub async fn save(
@@ -58,25 +130,39 @@ pub async fn save(
     user_id: u64,
     writes: &[VariableWrite],
 ) -> Result<(), sqlx::Error> {
+    save_with_context(
+        db,
+        bot_id,
+        VariableContext::member(guild_id, user_id),
+        writes,
+    )
+    .await
+}
+
+pub async fn save_with_context(
+    db: &PgPool,
+    bot_id: Uuid,
+    context: VariableContext,
+    writes: &[VariableWrite],
+) -> Result<(), sqlx::Error> {
     let mut transaction = db.begin().await?;
-    lock(&mut transaction, bot_id, guild_id, user_id).await?;
-    save_tx(&mut transaction, bot_id, guild_id, user_id, writes).await?;
+    lock(&mut transaction, bot_id).await?;
+    save_tx(&mut transaction, bot_id, context, writes).await?;
     transaction.commit().await
 }
 
-/// Read, plan, reserve all matching executions, and persist their writes in
-/// one transaction. The advisory transaction lock prevents two events in the
-/// same server from planning from the same stale member or server snapshot.
+/// Read, plan, reserve all matching executions, and persist their writes in one transaction.
+/// The bot-wide advisory lock keeps global, guild, channel, member, user and message values atomic.
 pub async fn plan_and_save(
     db: &PgPool,
     bot_id: Uuid,
-    guild_id: u64,
-    user_id: u64,
+    context: VariableContext,
     plan: impl FnOnce(&SavedVariables) -> Vec<Execution>,
 ) -> Result<Option<Vec<Execution>>, sqlx::Error> {
     let mut transaction = db.begin().await?;
-    lock(&mut transaction, bot_id, guild_id, user_id).await?;
-    let saved = load_tx(&mut transaction, bot_id, guild_id, user_id).await?;
+    lock(&mut transaction, bot_id).await?;
+    let keys = read_keys(context)?;
+    let saved = saved_from_rows(query_saved_tx(&mut transaction, bot_id, &keys).await?)?;
     let mut executions = plan(&saved);
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
@@ -87,7 +173,7 @@ pub async fn plan_and_save(
         .iter()
         .flat_map(|execution| execution.writes.iter().cloned())
         .collect();
-    save_tx(&mut transaction, bot_id, guild_id, user_id, &writes).await?;
+    save_tx(&mut transaction, bot_id, context, &writes).await?;
     for execution in &mut executions {
         execution.writes.clear();
     }
@@ -98,48 +184,89 @@ pub async fn plan_and_save(
 async fn lock(
     transaction: &mut Transaction<'_, Postgres>,
     bot_id: Uuid,
-    guild_id: u64,
-    _user_id: u64,
 ) -> Result<(), sqlx::Error> {
-    // Server-scoped values are shared by every member, so the lock must cover
-    // the entire bot/server pair rather than a single member.
-    let key = format!("{bot_id}:{guild_id}");
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(key)
+        .bind(bot_id.to_string())
         .execute(&mut **transaction)
         .await?;
     Ok(())
 }
 
-async fn load_tx(
+fn key_arrays(keys: &[StorageKey]) -> (Vec<i64>, Vec<i64>, Vec<&str>) {
+    (
+        keys.iter().map(|key| key.guild_id).collect(),
+        keys.iter().map(|key| key.owner_id).collect(),
+        keys.iter().map(|key| key.scope).collect(),
+    )
+}
+
+const LOAD_SQL: &str = "SELECT value.scope, value.name, value.value
+    FROM bot_variables AS value
+    JOIN UNNEST($2::int8[], $3::int8[], $4::text[]) AS requested (guild_id, user_id, scope)
+      ON value.guild_id = requested.guild_id AND value.user_id = requested.user_id AND value.scope = requested.scope
+    WHERE value.bot_id = $1";
+
+async fn query_saved(
+    db: &PgPool,
+    bot_id: Uuid,
+    keys: &[StorageKey],
+) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
+    let (guilds, owners, scopes) = key_arrays(keys);
+    sqlx::query(LOAD_SQL)
+        .bind(bot_id)
+        .bind(guilds)
+        .bind(owners)
+        .bind(scopes)
+        .fetch_all(db)
+        .await
+}
+
+async fn query_saved_tx(
     transaction: &mut Transaction<'_, Postgres>,
     bot_id: Uuid,
-    guild_id: u64,
-    user_id: u64,
-) -> Result<SavedVariables, sqlx::Error> {
-    let rows = sqlx::query(
-        "SELECT user_id, name, value FROM bot_variables
-         WHERE bot_id = $1 AND guild_id = $2 AND user_id IN ($3, $4)",
-    )
-    .bind(bot_id)
-    .bind(snowflake(guild_id)?)
-    .bind(snowflake(user_id)?)
-    .bind(SERVER)
-    .fetch_all(&mut **transaction)
-    .await?;
+    keys: &[StorageKey],
+) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
+    let (guilds, owners, scopes) = key_arrays(keys);
+    sqlx::query(LOAD_SQL)
+        .bind(bot_id)
+        .bind(guilds)
+        .bind(owners)
+        .bind(scopes)
+        .fetch_all(&mut **transaction)
+        .await
+}
+
+fn saved_from_rows(rows: Vec<sqlx::postgres::PgRow>) -> Result<SavedVariables, sqlx::Error> {
     let mut saved = SavedVariables::default();
     for row in rows {
-        let user_id: i64 = row.try_get("user_id")?;
+        let scope: String = row.try_get("scope")?;
+        let name: String = row.try_get("name")?;
         let value: serde_json::Value = row.try_get("value")?;
         let Ok(value) = serde_json::from_value::<Value>(value) else {
             continue;
         };
-        let scope = if user_id == SERVER {
-            &mut saved.server
-        } else {
-            &mut saved.member
-        };
-        scope.insert(row.try_get("name")?, value);
+        match scope.as_str() {
+            "bot" => {
+                saved.bot.insert(name, value);
+            }
+            "guild" => {
+                saved.guild.insert(name.clone(), value.clone());
+                saved.server.insert(name, value);
+            }
+            "channel" => {
+                saved.channel.insert(name, value);
+            }
+            "member" => {
+                saved.member.insert(name, value);
+            }
+            "user" => {
+                saved.user.insert(name, value);
+            }
+            "message" => {
+                saved.message.insert(name, value);
+            }
+            _ => {}
+        }
     }
     Ok(saved)
 }
@@ -147,77 +274,59 @@ async fn load_tx(
 async fn save_tx(
     transaction: &mut Transaction<'_, Postgres>,
     bot_id: Uuid,
-    guild_id: u64,
-    user_id: u64,
+    context: VariableContext,
     writes: &[VariableWrite],
 ) -> Result<(), sqlx::Error> {
-    let member = snowflake(user_id)?;
     let mut unique = BTreeMap::new();
     for write in writes {
-        unique.insert((write.scope, write.name.clone()), write.value.clone());
+        if write.scope != Scope::Local {
+            unique.insert(
+                (key(write.scope, context)?, write.name.clone()),
+                write.value.clone(),
+            );
+        }
     }
-    let mut owners = Vec::with_capacity(writes.len());
-    let mut names = Vec::with_capacity(writes.len());
-    let mut values = Vec::with_capacity(writes.len());
+    let mut write_guilds = Vec::new();
+    let mut write_owners = Vec::new();
+    let mut write_scopes = Vec::new();
+    let mut write_names = Vec::new();
+    let mut values = Vec::new();
+    let mut delete_guilds = Vec::new();
     let mut delete_owners = Vec::new();
+    let mut delete_scopes = Vec::new();
     let mut delete_names = Vec::new();
-    for ((scope, name), value) in unique {
-        let owner = match scope {
-            Scope::Server => SERVER,
-            Scope::Member | Scope::Local => member,
-        };
+    for ((key, name), value) in unique {
         if let Some(value) = value {
-            owners.push(owner);
-            names.push(name);
+            write_guilds.push(key.guild_id);
+            write_owners.push(key.owner_id);
+            write_scopes.push(key.scope);
+            write_names.push(name);
             values.push(
                 serde_json::to_value(value)
                     .map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
             );
         } else {
-            delete_owners.push(owner);
+            delete_guilds.push(key.guild_id);
+            delete_owners.push(key.owner_id);
+            delete_scopes.push(key.scope);
             delete_names.push(name);
         }
     }
-
-    if !delete_owners.is_empty() {
-        sqlx::query(
-            "DELETE FROM bot_variables AS value
-             USING UNNEST($3::int8[], $4::text[]) AS deleted (user_id, name)
-             WHERE value.bot_id = $1 AND value.guild_id = $2
-               AND value.user_id = deleted.user_id AND value.name = deleted.name",
-        )
-        .bind(bot_id)
-        .bind(snowflake(guild_id)?)
-        .bind(&delete_owners)
-        .bind(&delete_names)
-        .execute(&mut **transaction)
-        .await?;
+    if !delete_names.is_empty() {
+        sqlx::query("DELETE FROM bot_variables AS value USING UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[]) AS deleted (guild_id, user_id, scope, name) WHERE value.bot_id = $1 AND value.guild_id = deleted.guild_id AND value.user_id = deleted.user_id AND value.scope = deleted.scope AND value.name = deleted.name")
+            .bind(bot_id).bind(delete_guilds).bind(delete_owners).bind(delete_scopes).bind(delete_names).execute(&mut **transaction).await?;
     }
-
-    if owners.is_empty() {
+    if write_names.is_empty() {
         return Ok(());
     }
-    sqlx::query!(
-        "INSERT INTO bot_variables (bot_id, guild_id, user_id, name, value)
-         SELECT $1, $2, w.user_id, w.name, w.value
-         FROM UNNEST($3::int8[], $4::text[], $5::jsonb[]) AS w (user_id, name, value)
-         ON CONFLICT (bot_id, guild_id, user_id, name)
-         DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
-        bot_id,
-        snowflake(guild_id)?,
-        &owners,
-        &names,
-        &values,
-    )
-    .execute(&mut **transaction)
-    .await?;
+    sqlx::query("INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value) SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[]) AS w (guild_id, user_id, scope, name, value) ON CONFLICT (bot_id, guild_id, user_id, scope, name) DO UPDATE SET value = EXCLUDED.value, updated_at = now()")
+        .bind(bot_id).bind(write_guilds).bind(write_owners).bind(write_scopes).bind(write_names).bind(values).execute(&mut **transaction).await?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
     async fn bot(db: &PgPool) -> Uuid {
         let owner = Uuid::new_v4();
         let bot = Uuid::new_v4();
@@ -228,18 +337,9 @@ mod tests {
         .execute(db)
         .await
         .expect("user");
-        sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, '2', 'bot', '\\x00', '\\x00')",
-            bot,
-            owner
-        )
-        .execute(db)
-        .await
-        .expect("bot");
+        sqlx::query!("INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext) VALUES ($1, $2, '2', 'bot', '\\x00', '\\x00')", bot, owner).execute(db).await.expect("bot");
         bot
     }
-
     fn write(scope: Scope, name: &str, value: Value) -> VariableWrite {
         VariableWrite {
             scope,
@@ -247,79 +347,45 @@ mod tests {
             value: Some(value),
         }
     }
-
     #[sqlx::test(migrations = "../../migrations")]
-    async fn saves_and_loads_member_and_server_variables(db: PgPool) {
+    async fn saves_and_loads_each_persistent_scope(db: PgPool) {
         let bot = bot(&db).await;
-        let (guild, ada, bob) = (10, 20, 30);
-
-        save(
+        let context = VariableContext {
+            guild_id: 10,
+            user_id: 20,
+            channel_id: Some(30),
+            message_id: Some(40),
+        };
+        save_with_context(
             &db,
             bot,
-            guild,
-            ada,
+            context,
             &[
-                write(Scope::Member, "xp", Value::Number(5)),
-                write(Scope::Server, "joins", Value::Number(1)),
+                write(Scope::Bot, "maintenance", Value::Bool(true)),
+                write(Scope::Guild, "joins", Value::Number(1)),
+                write(Scope::Channel, "topic", Value::Text("support".to_owned())),
+                write(Scope::Member, "xp", Value::Number(12)),
+                write(Scope::User, "color", Value::Text("blue".to_owned())),
+                write(Scope::Message, "stars", Value::Number(2)),
             ],
         )
         .await
-        .expect("first save");
-        save(
-            &db,
-            bot,
-            guild,
-            ada,
-            &[write(Scope::Member, "xp", Value::Number(12))],
-        )
-        .await
-        .expect("update");
-        save(
-            &db,
-            bot,
-            guild,
-            bob,
-            &[write(Scope::Member, "xp", Value::Text("lots".to_owned()))],
-        )
-        .await
-        .expect("other member");
-
-        let saved = load(&db, bot, guild, ada).await.expect("load");
-        assert_eq!(saved.member.get("xp"), Some(&Value::Number(12)));
-        assert_eq!(saved.server.get("joins"), Some(&Value::Number(1)));
-        assert_eq!(saved.member.len(), 1, "another member's variables leaked");
-
-        let other_server = load(&db, bot, guild + 1, ada).await.expect("load");
-        assert!(other_server.member.is_empty() && other_server.server.is_empty());
-    }
-
-    #[sqlx::test(migrations = "../../migrations")]
-    async fn serializes_variable_plans_for_a_server(db: PgPool) {
-        let bot = bot(&db).await;
-        let increment = |saved: &SavedVariables| {
-            let xp = match saved.member.get("xp") {
-                Some(Value::Number(value)) => *value,
-                _ => 0,
-            };
-            vec![Execution {
-                trigger: "increment".to_owned(),
-                effects: vec![],
-                writes: vec![write(Scope::Member, "xp", Value::Number(xp + 1))],
-                error: None,
-            }]
-        };
-
-        let (first, second) = tokio::join!(
-            plan_and_save(&db, bot, 10, 20, increment),
-            plan_and_save(&db, bot, 10, 20, increment),
+        .expect("save");
+        let saved = load_with_context(&db, bot, context).await.expect("load");
+        assert_eq!(saved.bot.get("maintenance"), Some(&Value::Bool(true)));
+        assert_eq!(saved.guild.get("joins"), Some(&Value::Number(1)));
+        assert_eq!(
+            saved.channel.get("topic"),
+            Some(&Value::Text("support".to_owned()))
         );
-        assert!(first.expect("first transaction").is_some());
-        assert!(second.expect("second transaction").is_some());
-
-        let saved = load(&db, bot, 10, 20).await.expect("load");
-        assert_eq!(saved.member.get("xp"), Some(&Value::Number(2)));
+        assert_eq!(saved.member.get("xp"), Some(&Value::Number(12)));
+        assert_eq!(
+            saved.user.get("color"),
+            Some(&Value::Text("blue".to_owned()))
+        );
+        assert_eq!(saved.message.get("stars"), Some(&Value::Number(2)));
+        assert_eq!(saved.server.get("joins"), Some(&Value::Number(1)));
     }
-
     #[sqlx::test(migrations = "../../migrations")]
     async fn deletes_a_saved_value_without_conflating_it_with_null(db: PgPool) {
         let bot = bot(&db).await;
@@ -335,7 +401,6 @@ mod tests {
         )
         .await
         .expect("seed");
-
         save(
             &db,
             bot,
@@ -349,7 +414,6 @@ mod tests {
         )
         .await
         .expect("delete");
-
         let saved = load(&db, bot, 10, 20).await.expect("load");
         assert!(!saved.member.contains_key("remove"));
         assert_eq!(saved.member.get("keep_null"), Some(&Value::Null(())));

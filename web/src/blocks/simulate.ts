@@ -86,8 +86,7 @@ interface SimState {
   roles: Set<string>;
   permissions: Set<CommandPermission>;
   locals: Map<string, SimValue>;
-  memberVars: Map<string, SimValue>;
-  serverVars: Map<string, SimValue>;
+  persistentVars: Map<Exclude<Scope, "local">, Map<string, SimValue>>;
   writes: Map<string, SimulatedVariableWrite>;
   createdChannelId?: string;
   createdChannelName?: string;
@@ -237,23 +236,19 @@ function nativeEquals(left: unknown, right: unknown): boolean {
 
 function getVar(state: SimState, scope: Scope, name: string): SimValue | undefined {
   if (scope === "local") return state.locals.get(name);
-  if (scope === "member") return state.memberVars.get(name);
-  return state.serverVars.get(name);
+  return state.persistentVars.get(scope)?.get(name);
 }
 
 function hasVar(state: SimState, scope: Scope, name: string): boolean {
   if (scope === "local") return state.locals.has(name);
-  if (scope === "member") return state.memberVars.has(name);
-  return state.serverVars.has(name);
+  return state.persistentVars.get(scope)?.has(name) ?? false;
 }
 
 function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
   if (scope === "local") {
     state.locals.set(name, value);
-  } else if (scope === "member") {
-    state.memberVars.set(name, value);
   } else {
-    state.serverVars.set(name, value);
+    state.persistentVars.get(scope)?.set(name, value);
   }
   if (scope !== "local") {
     state.writes.set(`${scope}:${name}`, { scope, name, value });
@@ -263,10 +258,8 @@ function setVar(state: SimState, scope: Scope, name: string, value: SimValue): v
 function deleteVar(state: SimState, scope: Scope, name: string): void {
   if (scope === "local") {
     state.locals.delete(name);
-  } else if (scope === "member") {
-    state.memberVars.delete(name);
   } else {
-    state.serverVars.delete(name);
+    state.persistentVars.get(scope)?.delete(name);
   }
   state.writes.delete(`${scope}:${name}`);
 }
@@ -941,18 +934,25 @@ export function simulateHandler(
     roles: new Set(input.roleIds),
     permissions: new Set(input.memberPermissions ?? []),
     locals: new Map(),
-    memberVars: new Map(),
-    serverVars: new Map(),
+    persistentVars: new Map([
+      ["bot", new Map()],
+      ["guild", new Map()],
+      ["channel", new Map()],
+      ["member", new Map()],
+      ["user", new Map()],
+      ["message", new Map()],
+      ["server", new Map()],
+    ]),
     writes: new Map(),
     subflowDepth: 0,
     stopped: false,
     httpRequests: 0,
   };
   for (const [key, value] of Object.entries(input.variables)) {
-    if (key.startsWith("member:")) {
-      state.memberVars.set(key.slice(7), value);
-    } else if (key.startsWith("server:")) {
-      state.serverVars.set(key.slice(7), value);
+    const separator = key.indexOf(":");
+    const scope = key.slice(0, separator) as Scope;
+    if (separator > 0 && scope !== "local" && state.persistentVars.has(scope)) {
+      state.persistentVars.get(scope)?.set(key.slice(separator + 1), value);
     } else {
       state.locals.set(key, value);
     }

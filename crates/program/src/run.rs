@@ -131,10 +131,16 @@ pub struct Event<'a> {
     pub context: Context<'a>,
 }
 
-/// Member and server variables, loaded before a run.
+/// Persistent variables, loaded before a run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SavedVariables {
+    pub bot: HashMap<String, Value>,
+    pub guild: HashMap<String, Value>,
+    pub channel: HashMap<String, Value>,
     pub member: HashMap<String, Value>,
+    pub user: HashMap<String, Value>,
+    pub message: HashMap<String, Value>,
+    /// Legacy programs use `server`; it resolves to the same persisted guild scope.
     pub server: HashMap<String, Value>,
 }
 
@@ -2078,14 +2084,19 @@ impl<R: Random> Runner<'_, R> {
     fn get_optional(&self, scope: Scope, name: &str) -> Option<Value> {
         match scope {
             Scope::Local => self.locals.get(name).cloned(),
-            Scope::Member | Scope::Server => {
+            scope => {
                 if let Some(value) = self.changed.get(&(scope, name.to_owned())) {
                     return value.clone();
                 }
-                let saved = if scope == Scope::Member {
-                    &self.saved.member
-                } else {
-                    &self.saved.server
+                let saved = match scope {
+                    Scope::Bot => &self.saved.bot,
+                    Scope::Guild => &self.saved.guild,
+                    Scope::Channel => &self.saved.channel,
+                    Scope::Member => &self.saved.member,
+                    Scope::User => &self.saved.user,
+                    Scope::Message => &self.saved.message,
+                    Scope::Server => &self.saved.server,
+                    Scope::Local => unreachable!("local variables return above"),
                 };
                 saved.get(name).cloned()
             }
@@ -2095,7 +2106,7 @@ impl<R: Random> Runner<'_, R> {
     fn has_var(&self, scope: Scope, name: &str) -> bool {
         match scope {
             Scope::Local => self.locals.contains_key(name),
-            Scope::Member | Scope::Server => self.get_optional(scope, name).is_some(),
+            _ => self.get_optional(scope, name).is_some(),
         }
     }
 
@@ -2104,7 +2115,7 @@ impl<R: Random> Runner<'_, R> {
             Scope::Local => {
                 self.locals.insert(name.to_owned(), value);
             }
-            Scope::Member | Scope::Server => {
+            _ => {
                 self.changed.insert((scope, name.to_owned()), Some(value));
             }
         }
@@ -2115,7 +2126,7 @@ impl<R: Random> Runner<'_, R> {
             Scope::Local => {
                 self.locals.remove(name);
             }
-            Scope::Member | Scope::Server => {
+            _ => {
                 self.changed.insert((scope, name.to_owned()), None);
             }
         }
@@ -2133,7 +2144,12 @@ impl<R: Random> Runner<'_, R> {
             };
             match key.split_once(':').map(|(prefix, _)| prefix) {
                 Some("var") => variable(Scope::Local),
+                Some("bot") => variable(Scope::Bot),
+                Some("guild") => variable(Scope::Guild),
+                Some("channel") => variable(Scope::Channel),
                 Some("member") => variable(Scope::Member),
+                Some("user") => variable(Scope::User),
+                Some("message") => variable(Scope::Message),
                 Some("server") => variable(Scope::Server),
                 _ => match key {
                     "cooldown.remaining" => Some(self.cooldown_remaining.to_string()),
@@ -3012,6 +3028,53 @@ mod tests {
                     value: Some(Value::Number(1))
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn renders_every_persistent_variable_scope() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"message_contains","pattern":"scopes"},"actions":[
+                {"type":"reply","content":"{bot:mode}|{guild:prefix}|{channel:topic}|{member:xp}|{user:color}|{message:stars}|{server:legacy}"}
+            ]}]}"#,
+        );
+        let mut saved = SavedVariables::default();
+        saved
+            .bot
+            .insert("mode".to_owned(), Value::Text("on".to_owned()));
+        saved
+            .guild
+            .insert("prefix".to_owned(), Value::Text("!".to_owned()));
+        saved
+            .channel
+            .insert("topic".to_owned(), Value::Text("help".to_owned()));
+        saved.member.insert("xp".to_owned(), Value::Number(4));
+        saved
+            .user
+            .insert("color".to_owned(), Value::Text("blue".to_owned()));
+        saved.message.insert("stars".to_owned(), Value::Number(2));
+        saved
+            .server
+            .insert("legacy".to_owned(), Value::Text("works".to_owned()));
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "scopes" },
+                    context: context(&[], &[]),
+                },
+                &saved,
+                &mut Highest,
+            )
+            .pop()
+            .expect("message matched");
+
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("on|!|help|4|blue|2|works"),
+                ephemeral: false,
+            }]
         );
     }
 
