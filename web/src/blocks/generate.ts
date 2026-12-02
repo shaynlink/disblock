@@ -558,6 +558,18 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         scope: oneOf(block, "SCOPE", SCOPES),
         name: text(block, "NAME"),
       });
+    case "variable_default": {
+      const fallback = value(block, "FALLBACK");
+      return {
+        expr: {
+          type: "variable_default",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          fallback: fallback.expr,
+        },
+        node: { blockId: block.id, children: [fallback.node] },
+      };
+    }
     case "value_option":
       return leaf({ type: "option", name: text(block, "NAME") });
     case "value_selected":
@@ -2093,6 +2105,54 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           by: by.expr,
         },
         node: { blockId: block.id, expr: by.node },
+      };
+    }
+    case "variable_delete":
+      return {
+        statement: {
+          type: "delete_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+        },
+        node: { blockId: block.id },
+      };
+    case "variable_list_append": {
+      const item = value(block, "ITEM");
+      return {
+        statement: {
+          type: "append_variable_list",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          item: item.expr,
+          unique: checked(block, "UNIQUE"),
+        },
+        node: { blockId: block.id, expr: item.node },
+      };
+    }
+    case "variable_list_remove": {
+      const item = value(block, "ITEM");
+      return {
+        statement: {
+          type: "remove_variable_list",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          item: item.expr,
+        },
+        node: { blockId: block.id, expr: item.node },
+      };
+    }
+    case "variable_object_set": {
+      const key = value(block, "KEY");
+      const objectValue = value(block, "VALUE");
+      return {
+        statement: {
+          type: "set_variable_object_field",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          key: key.expr,
+          value: objectValue.expr,
+        },
+        node: { blockId: block.id, expr: key.node },
       };
     }
     case "flow_wait":

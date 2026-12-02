@@ -17,7 +17,7 @@ export interface Handler {
 export type ScheduleUnit = "minutes" | "hours" | "days";
 
 export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
-
+  
 export type StageEventKind = "create" | "update" | "delete";
 
 export type ExpressionEventKind = "emojis" | "stickers";
@@ -487,6 +487,10 @@ export type Statement =
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
+  | { type: "delete_variable"; scope: Scope; name: string }
+  | { type: "append_variable_list"; scope: Scope; name: string; item: Expr; unique: boolean }
+  | { type: "remove_variable_list"; scope: Scope; name: string; item: Expr }
+  | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
   | { type: "wait"; seconds: number }
   | { type: "call_subflow"; name: string }
   | { type: "stop" }
@@ -503,6 +507,7 @@ export type Expr =
   | { type: "decimal"; value: string }
   | { type: "boolean"; value: boolean }
   | { type: "variable"; scope: Scope; name: string }
+  | { type: "variable_default"; scope: Scope; name: string; fallback: Expr }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }

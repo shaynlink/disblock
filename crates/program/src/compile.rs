@@ -770,6 +770,27 @@ pub(crate) enum Step {
         name: String,
         by: Calc,
     },
+    Delete {
+        scope: Scope,
+        name: String,
+    },
+    AppendList {
+        scope: Scope,
+        name: String,
+        item: Calc,
+        unique: bool,
+    },
+    RemoveList {
+        scope: Scope,
+        name: String,
+        item: Calc,
+    },
+    SetObjectField {
+        scope: Scope,
+        name: String,
+        key: Calc,
+        value: Calc,
+    },
     Wait(u32),
     Subflow(Vec<Step>),
     Stop,
@@ -931,6 +952,7 @@ pub(crate) enum Calc {
     Decimal(String),
     Bool(bool),
     Variable(Scope, String),
+    VariableDefault(Scope, String, Box<Calc>),
     Option(String),
     Selected,
     ModalField(String),
@@ -2832,6 +2854,37 @@ impl Checker<'_> {
                 name: self.check_var(*scope, name)?,
                 by: self.check_expr(by)?,
             },
+            Statement::DeleteVariable { scope, name } => Step::Delete {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+            },
+            Statement::AppendVariableList {
+                scope,
+                name,
+                item,
+                unique,
+            } => Step::AppendList {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+                item: self.check_expr(item)?,
+                unique: *unique,
+            },
+            Statement::RemoveVariableList { scope, name, item } => Step::RemoveList {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+                item: self.check_expr(item)?,
+            },
+            Statement::SetVariableObjectField {
+                scope,
+                name,
+                key,
+                value,
+            } => Step::SetObjectField {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+                key: self.check_expr(key)?,
+                value: self.check_expr(value)?,
+            },
             Statement::Wait { seconds } => {
                 if *seconds == 0 || *seconds > MAX_WAIT_SECONDS {
                     return Err(self.fail(StepError::InvalidWait));
@@ -3216,6 +3269,15 @@ impl Checker<'_> {
             }
             Expr::Boolean { value } => Calc::Bool(*value),
             Expr::Variable { scope, name } => Calc::Variable(*scope, self.variable(*scope, name)?),
+            Expr::VariableDefault {
+                scope,
+                name,
+                fallback,
+            } => Calc::VariableDefault(
+                *scope,
+                self.variable(*scope, name)?,
+                self.boxed(0, fallback, next)?,
+            ),
             Expr::Option { name } => {
                 if !matches!(
                     self.trigger,

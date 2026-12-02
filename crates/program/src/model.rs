@@ -630,6 +630,32 @@ pub enum Statement {
         name: String,
         by: Expr,
     },
+    /// Remove a variable. A later read behaves as if it had never been set.
+    DeleteVariable {
+        scope: Scope,
+        name: String,
+    },
+    /// Add an item to a native list stored in a variable.
+    AppendVariableList {
+        scope: Scope,
+        name: String,
+        item: Expr,
+        #[serde(default)]
+        unique: bool,
+    },
+    /// Remove exactly matching items from a native list stored in a variable.
+    RemoveVariableList {
+        scope: Scope,
+        name: String,
+        item: Expr,
+    },
+    /// Set a field on an object stored in a variable, creating the object when absent.
+    SetVariableObjectField {
+        scope: Scope,
+        name: String,
+        key: Expr,
+        value: Expr,
+    },
     Wait {
         seconds: u32,
     },
@@ -894,6 +920,12 @@ pub enum Expr {
     Variable {
         scope: Scope,
         name: String,
+    },
+    /// Return a stored value, or `fallback` only when the variable is absent.
+    VariableDefault {
+        scope: Scope,
+        name: String,
+        fallback: Box<Expr>,
     },
     /// A slash command option, empty when it was not given.
     Option {

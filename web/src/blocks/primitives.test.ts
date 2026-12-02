@@ -99,6 +99,51 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates atomic stored-collection actions", () => {
+    const types = new Set(getBlockCatalog().map((entry) => entry.type));
+    for (const type of [
+      "variable_default",
+      "variable_delete",
+      "variable_list_append",
+      "variable_list_remove",
+      "variable_object_set",
+    ]) {
+      expect(types.has(type)).toBe(true);
+    }
+
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_list_append",
+                  fields: { SCOPE: "member", NAME: "bag", UNIQUE: true },
+                  inputs: {
+                    ITEM: { block: { type: "value_text", fields: { TEXT: "Ruby" } } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "append_variable_list",
+        scope: "member",
+        name: "bag",
+        item: { type: "text", value: "Ruby" },
+        unique: true,
+      },
+    ]);
+  });
+
   it("generates an exact-decimal expression tree from composed utility blocks", () => {
     const workspace = workspaceFrom({
       blocks: {

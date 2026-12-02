@@ -159,15 +159,39 @@ async fn save_tx(
     let mut owners = Vec::with_capacity(writes.len());
     let mut names = Vec::with_capacity(writes.len());
     let mut values = Vec::with_capacity(writes.len());
+    let mut delete_owners = Vec::new();
+    let mut delete_names = Vec::new();
     for ((scope, name), value) in unique {
-        owners.push(match scope {
+        let owner = match scope {
             Scope::Server => SERVER,
             Scope::Member | Scope::Local => member,
-        });
-        names.push(name);
-        values.push(
-            serde_json::to_value(value).map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
-        );
+        };
+        if let Some(value) = value {
+            owners.push(owner);
+            names.push(name);
+            values.push(
+                serde_json::to_value(value)
+                    .map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
+            );
+        } else {
+            delete_owners.push(owner);
+            delete_names.push(name);
+        }
+    }
+
+    if !delete_owners.is_empty() {
+        sqlx::query(
+            "DELETE FROM bot_variables AS value
+             USING UNNEST($3::int8[], $4::text[]) AS deleted (user_id, name)
+             WHERE value.bot_id = $1 AND value.guild_id = $2
+               AND value.user_id = deleted.user_id AND value.name = deleted.name",
+        )
+        .bind(bot_id)
+        .bind(snowflake(guild_id)?)
+        .bind(&delete_owners)
+        .bind(&delete_names)
+        .execute(&mut **transaction)
+        .await?;
     }
 
     if owners.is_empty() {
@@ -220,7 +244,7 @@ mod tests {
         VariableWrite {
             scope,
             name: name.to_owned(),
-            value,
+            value: Some(value),
         }
     }
 
@@ -294,5 +318,40 @@ mod tests {
 
         let saved = load(&db, bot, 10, 20).await.expect("load");
         assert_eq!(saved.member.get("xp"), Some(&Value::Number(2)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn deletes_a_saved_value_without_conflating_it_with_null(db: PgPool) {
+        let bot = bot(&db).await;
+        save(
+            &db,
+            bot,
+            10,
+            20,
+            &[
+                write(Scope::Member, "remove", Value::Number(1)),
+                write(Scope::Member, "keep_null", Value::Null(())),
+            ],
+        )
+        .await
+        .expect("seed");
+
+        save(
+            &db,
+            bot,
+            10,
+            20,
+            &[VariableWrite {
+                scope: Scope::Member,
+                name: "remove".to_owned(),
+                value: None,
+            }],
+        )
+        .await
+        .expect("delete");
+
+        let saved = load(&db, bot, 10, 20).await.expect("load");
+        assert!(!saved.member.contains_key("remove"));
+        assert_eq!(saved.member.get("keep_null"), Some(&Value::Null(())));
     }
 }

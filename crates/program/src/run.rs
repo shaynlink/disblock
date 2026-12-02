@@ -565,12 +565,13 @@ pub enum Effect {
     },
 }
 
-/// A member or server variable to save once the run is planned.
+/// A member or server variable mutation to persist once the run is planned.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VariableWrite {
     pub scope: Scope,
     pub name: String,
-    pub value: Value,
+    /// `None` deletes the variable; `Some` stores a value, including `null`.
+    pub value: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -844,8 +845,8 @@ struct Runner<'a, R> {
     saved: &'a SavedVariables,
     random: &'a mut R,
     locals: HashMap<String, Value>,
-    /// Member and server variables changed by this run.
-    changed: BTreeMap<(Scope, String), Value>,
+    /// Member and server variable mutations planned by this run.
+    changed: BTreeMap<(Scope, String), Option<Value>>,
     /// The member's roles, including the ones this run adds or removes.
     roles: Vec<u64>,
     effects: Vec<Effect>,
@@ -1433,6 +1434,38 @@ impl<R: Random> Runner<'_, R> {
                 let value = current.checked_add(by).ok_or(RunError::Overflow)?;
                 self.set(*scope, name, Value::Number(value));
             }
+            Step::Delete { scope, name } => self.delete(*scope, name),
+            Step::AppendList {
+                scope,
+                name,
+                item,
+                unique,
+            } => {
+                let item = self.eval(item)?;
+                let mut list = native_list(self.get(*scope, name));
+                if !*unique || !list.contains(&item) {
+                    list.push(item);
+                }
+                self.set(*scope, name, Value::List(list));
+            }
+            Step::RemoveList { scope, name, item } => {
+                let item = self.eval(item)?;
+                let mut list = native_list(self.get(*scope, name));
+                list.retain(|entry| entry != &item);
+                self.set(*scope, name, Value::List(list));
+            }
+            Step::SetObjectField {
+                scope,
+                name,
+                key,
+                value,
+            } => {
+                let key = self.eval(key)?.to_string();
+                let value = self.eval(value)?;
+                let mut object = native_object(self.get(*scope, name));
+                object.insert(key, value);
+                self.set(*scope, name, Value::Object(object));
+            }
             Step::Wait(seconds) => {
                 self.waited += seconds;
                 if self.waited > MAX_TOTAL_WAIT_SECONDS {
@@ -1569,6 +1602,13 @@ impl<R: Random> Runner<'_, R> {
             ),
             Calc::Bool(value) => Value::Bool(*value),
             Calc::Variable(scope, name) => self.get(*scope, name),
+            Calc::VariableDefault(scope, name, fallback) => {
+                if let Some(value) = self.get_optional(*scope, name) {
+                    value
+                } else {
+                    self.eval(fallback)?
+                }
+            }
             Calc::Option(name) => {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }
@@ -2032,33 +2072,30 @@ impl<R: Random> Runner<'_, R> {
     }
 
     fn get(&self, scope: Scope, name: &str) -> Value {
-        let value = match scope {
-            Scope::Local => self.locals.get(name),
+        self.get_optional(scope, name).unwrap_or_default()
+    }
+
+    fn get_optional(&self, scope: Scope, name: &str) -> Option<Value> {
+        match scope {
+            Scope::Local => self.locals.get(name).cloned(),
             Scope::Member | Scope::Server => {
-                self.changed.get(&(scope, name.to_owned())).or_else(|| {
-                    let saved = if scope == Scope::Member {
-                        &self.saved.member
-                    } else {
-                        &self.saved.server
-                    };
-                    saved.get(name)
-                })
+                if let Some(value) = self.changed.get(&(scope, name.to_owned())) {
+                    return value.clone();
+                }
+                let saved = if scope == Scope::Member {
+                    &self.saved.member
+                } else {
+                    &self.saved.server
+                };
+                saved.get(name).cloned()
             }
-        };
-        value.cloned().unwrap_or_default()
+        }
     }
 
     fn has_var(&self, scope: Scope, name: &str) -> bool {
         match scope {
             Scope::Local => self.locals.contains_key(name),
-            Scope::Member | Scope::Server => {
-                self.changed.contains_key(&(scope, name.to_owned()))
-                    || if scope == Scope::Member {
-                        self.saved.member.contains_key(name)
-                    } else {
-                        self.saved.server.contains_key(name)
-                    }
-            }
+            Scope::Member | Scope::Server => self.get_optional(scope, name).is_some(),
         }
     }
 
@@ -2068,7 +2105,18 @@ impl<R: Random> Runner<'_, R> {
                 self.locals.insert(name.to_owned(), value);
             }
             Scope::Member | Scope::Server => {
-                self.changed.insert((scope, name.to_owned()), value);
+                self.changed.insert((scope, name.to_owned()), Some(value));
+            }
+        }
+    }
+
+    fn delete(&mut self, scope: Scope, name: &str) {
+        match scope {
+            Scope::Local => {
+                self.locals.remove(name);
+            }
+            Scope::Member | Scope::Server => {
+                self.changed.insert((scope, name.to_owned()), None);
             }
         }
     }
@@ -2956,12 +3004,12 @@ mod tests {
                 VariableWrite {
                     scope: Scope::Member,
                     name: "xp".to_owned(),
-                    value: Value::Number(105)
+                    value: Some(Value::Number(105))
                 },
                 VariableWrite {
                     scope: Scope::Server,
                     name: "messages".to_owned(),
-                    value: Value::Number(1)
+                    value: Some(Value::Number(1))
                 },
             ]
         );
@@ -4117,13 +4165,15 @@ mod tests {
         assert!(first.writes.iter().any(|w| {
             w.scope == Scope::Member
                 && w.name == "__cd_daily"
-                && w.value == Value::Number(1_700_000_120)
+                && w.value == Some(Value::Number(1_700_000_120))
         }));
 
         let mut saved = SavedVariables::default();
         for w in first.writes {
             if w.scope == Scope::Member {
-                saved.member.insert(w.name, w.value);
+                saved
+                    .member
+                    .insert(w.name, w.value.expect("member cooldown value"));
             }
         }
 
@@ -4367,30 +4417,27 @@ mod tests {
             &SavedVariables::default(),
         );
         assert_eq!(execution.error, None);
-        assert!(
-            execution
-                .writes
-                .iter()
-                .any(|write| write.name == "clamped" && write.value.to_string() == "10")
-        );
-        assert!(
-            execution
-                .writes
-                .iter()
-                .any(|write| write.name == "percent" && write.value.to_string() == "25")
-        );
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "clamped"
+                && write
+                    .value
+                    .as_ref()
+                    .is_some_and(|value| value.to_string() == "10")
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "percent"
+                && write
+                    .value
+                    .as_ref()
+                    .is_some_and(|value| value.to_string() == "25")
+        }));
         assert!(execution.writes.iter().any(|write| write.name == "title"
-            && write.value == Value::Text("Hello Disblock".to_owned())));
-        assert!(
-            execution
-                .writes
-                .iter()
-                .any(|write| write.name == "piece" && write.value == Value::Text("cde".to_owned()))
-        );
-        assert!(
-            execution.writes.iter().any(|write| write.name == "clean"
-                && write.value == Value::Text("\\*safe\\*".to_owned()))
-        );
+            && write.value == Some(Value::Text("Hello Disblock".to_owned()))));
+        assert!(execution.writes.iter().any(
+            |write| write.name == "piece" && write.value == Some(Value::Text("cde".to_owned()))
+        ));
+        assert!(execution.writes.iter().any(|write| write.name == "clean"
+            && write.value == Some(Value::Text("\\*safe\\*".to_owned()))));
     }
 
     #[test]
@@ -4418,21 +4465,74 @@ mod tests {
         assert!(execution.writes.iter().any(|write| {
             write.name == "items"
                 && write.value
-                    == Value::List(vec![Value::Number(1), Value::Number(2), Value::Null(())])
+                    == Some(Value::List(vec![
+                        Value::Number(1),
+                        Value::Number(2),
+                        Value::Null(()),
+                    ]))
         }));
         assert!(execution.writes.iter().any(|write| {
             write.name == "slice"
                 && write.value
-                    == Value::List(vec![
+                    == Some(Value::List(vec![
                         Value::Text("beta".to_owned()),
                         Value::Text("gamma".to_owned()),
-                    ])
+                    ]))
         }));
         assert!(execution.writes.iter().any(|write| {
-            write.name == "mode" && write.value == Value::Text("strict".to_owned())
+            write.name == "mode" && write.value == Some(Value::Text("strict".to_owned()))
         }));
         assert!(execution.writes.iter().any(|write| {
-            write.name == "json" && write.value == Value::Text(r#"{"ok":true}"#.to_owned())
+            write.name == "json" && write.value == Some(Value::Text(r#"{"ok":true}"#.to_owned()))
         }));
+    }
+
+    #[test]
+    fn mutates_and_deletes_stored_collections_atomically_in_one_plan() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"storage","description":"Storage","options":[]},
+                  "actions":[
+                    {"type":"set_variable","scope":"member","name":"defaulted","value":{"type":"variable_default","scope":"member","name":"missing","fallback":{"type":"text","value":"fresh"}}},
+                    {"type":"append_variable_list","scope":"member","name":"bag","item":{"type":"text","value":"ruby"},"unique":true},
+                    {"type":"append_variable_list","scope":"member","name":"bag","item":{"type":"text","value":"ruby"},"unique":true},
+                    {"type":"remove_variable_list","scope":"member","name":"bag","item":{"type":"text","value":"old"}},
+                    {"type":"set_variable_object_field","scope":"member","name":"profile","key":{"type":"text","value":"rank"},"value":{"type":"number","value":3}},
+                    {"type":"delete_variable","scope":"member","name":"obsolete"}
+                  ]
+                }]
+            }"#,
+        );
+        let mut saved = SavedVariables::default();
+        saved.member.insert(
+            "bag".to_owned(),
+            Value::List(vec![Value::Text("old".to_owned())]),
+        );
+        saved.member.insert("obsolete".to_owned(), Value::Null(()));
+
+        let execution = run_slash(&compiled, "storage", context(&[], &[]), &saved);
+        assert_eq!(execution.error, None);
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "defaulted" && write.value == Some(Value::Text("fresh".to_owned()))
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "bag"
+                && write.value == Some(Value::List(vec![Value::Text("ruby".to_owned())]))
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "profile"
+                && write.value
+                    == Some(Value::Object(BTreeMap::from([(
+                        "rank".to_owned(),
+                        Value::Number(3),
+                    )])))
+        }));
+        assert!(
+            execution
+                .writes
+                .iter()
+                .any(|write| write.name == "obsolete" && write.value.is_none())
+        );
     }
 }

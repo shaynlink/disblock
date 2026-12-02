@@ -260,6 +260,17 @@ function setVar(state: SimState, scope: Scope, name: string, value: SimValue): v
   }
 }
 
+function deleteVar(state: SimState, scope: Scope, name: string): void {
+  if (scope === "local") {
+    state.locals.delete(name);
+  } else if (scope === "member") {
+    state.memberVars.delete(name);
+  } else {
+    state.serverVars.delete(name);
+  }
+  state.writes.delete(`${scope}:${name}`);
+}
+
 function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue {
   switch (expr.type) {
     case "text":
@@ -272,6 +283,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return expr.value;
     case "variable":
       return getVar(state, expr.scope, expr.name) ?? "";
+    case "variable_default":
+      return getVar(state, expr.scope, expr.name) ?? evalExpr(expr.fallback, input, state);
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":
@@ -1008,6 +1021,37 @@ export function simulateHandler(
             "ran",
             `${stmt.scope}:${stmt.name} ${delta >= 0 ? "+" : ""}${delta} → ${next}`,
           );
+          break;
+        }
+        case "delete_variable": {
+          deleteVar(state, stmt.scope, stmt.name);
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} deleted`);
+          break;
+        }
+        case "append_variable_list": {
+          const list = decodeNativeList(getVar(state, stmt.scope, stmt.name) ?? "");
+          const item = evalExpr(stmt.item, input, state);
+          if (!stmt.unique || !list.some((entry) => nativeEquals(entry, item))) {
+            list.push(item);
+          }
+          setVar(state, stmt.scope, stmt.name, encodeNative(list));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} list updated`);
+          break;
+        }
+        case "remove_variable_list": {
+          const item = evalExpr(stmt.item, input, state);
+          const list = decodeNativeList(getVar(state, stmt.scope, stmt.name) ?? "").filter(
+            (entry) => !nativeEquals(entry, item),
+          );
+          setVar(state, stmt.scope, stmt.name, encodeNative(list));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} list updated`);
+          break;
+        }
+        case "set_variable_object_field": {
+          const object = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
+          object[String(evalExpr(stmt.key, input, state))] = evalExpr(stmt.value, input, state);
+          setVar(state, stmt.scope, stmt.name, encodeNative(object));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} object updated`);
           break;
         }
         case "call_subflow": {
