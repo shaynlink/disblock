@@ -23,7 +23,7 @@ export function AddBotDialog({ open, onClose }: { open: boolean; onClose: () => 
     try {
       const bot = await api.addBot(token);
       close();
-      await navigate(`/bots/${bot.id}/blocks`);
+      await navigate(`/bots/${bot.id}/settings`);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not add the bot");
     } finally {

@@ -70,6 +70,7 @@ export function SettingsPage() {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
+  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [intents, setIntents] = useState<BotIntents | null>(null);
   const [intentsError, setIntentsError] = useState<string | null>(null);
   const [loadingIntents, setLoadingIntents] = useState(true);
@@ -134,6 +135,18 @@ export function SettingsPage() {
       await navigator.clipboard.writeText(bot.application_id);
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // Clipboard API unavailable in restricted contexts.
+    }
+  };
+
+  const interactionEndpoint = `${window.location.origin}/interactions/${bot.id}`;
+
+  const copyInteractionEndpoint = async () => {
+    try {
+      await navigator.clipboard.writeText(interactionEndpoint);
+      setCopiedEndpoint(true);
+      setTimeout(() => setCopiedEndpoint(false), 1800);
     } catch {
       // Clipboard API unavailable in restricted contexts.
     }
@@ -239,6 +252,38 @@ export function SettingsPage() {
             )}
             {copiedId ? copy.settings.copied : copy.settings.copyId}
           </Button>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader
+          title={copy.settings.interactionsTitle}
+          description={copy.settings.interactionsDescription}
+        />
+        <PanelBody className="grid gap-4">
+          <div className="grid gap-1.5">
+            <span className="text-xs font-medium text-ink-muted">
+              {copy.settings.interactionsEndpointLabel}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="min-w-0 flex-1 overflow-x-auto rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs text-ink">
+                {interactionEndpoint}
+              </code>
+              <Button type="button" variant="outline" size="sm" onClick={copyInteractionEndpoint}>
+                {copiedEndpoint ? (
+                  <Check className="size-3.5 text-spark-ink" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+                {copiedEndpoint ? copy.settings.copied : copy.settings.copyEndpoint}
+              </Button>
+            </div>
+          </div>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
+            <li>{copy.settings.interactionsStepOne}</li>
+            <li>{copy.settings.interactionsStepTwo}</li>
+            <li>{copy.settings.interactionsStepThree}</li>
+          </ol>
         </PanelBody>
       </Panel>
 

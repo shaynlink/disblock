@@ -127,6 +127,11 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await historyDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByRole("heading", { name: "HTTP interactions" })).toBeVisible();
+    await expect(
+      page.getByText(`http://localhost:4173/interactions/${DEMO_BOT_ID}`, { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Copy URL" }).click();
     await expect(page.getByText("Included permissions:")).toBeVisible();
     await expect(page.getByText("Kick Members")).toBeVisible();
     await expect(page.getByText("Manage Messages")).toBeVisible();

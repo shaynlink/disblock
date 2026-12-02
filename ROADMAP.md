@@ -23,6 +23,54 @@ channels (18).
 - **First use case**: community bots (welcome, roles, levels), then
   moderation, then tickets.
 
+## Pricing and hosting strategy (planned)
+
+Disblock has no cash reserve, so the Free plan may never cost more than the
+providers' own free tiers until paid subscriptions cover the fixed costs. The
+plan below replaces the pricing default above once it ships; the amounts are
+to be checked against the real cost per connected bot (RAM on the runtime
+machine) and per execution before launch.
+
+Competitors (December 2026): BotGhost Free is 3 commands, 3 events and 5
+servers, and its bots sleep after 2 days without activity; Premium is $12.50 a
+month per bot ($75 a year) or $25 a month for every bot ($150 a year), and
+priority hosting is a separate $15 a month. Bot Designer for Discord sells
+premium hosting by the week. Disblock stays at about 55–60% of BotGhost.
+
+| Plan | Price | Contents |
+| --- | --- | --- |
+| Free (interactions) | €0 | HTTP interactions only: slash commands, buttons, select menus, modals, context menus, every REST action, logic, a quota of saved variables and executions. No gateway, so no connection to keep open and no sleep. |
+| Pro per bot | about €7/month, €60/year | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, unlimited saved variables, more executions. |
+| Pro all bots | about €15/month, €120/year | Pro for up to 10 bots, shared execution pool, priority. Needs per-account subscriptions. |
+| Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: blob and SQL storage, media rendering, other platforms, extra executions. Never billed after the fact. |
+
+Free on HTTP interactions: Discord can deliver interactions to an
+Interactions Endpoint URL instead of the gateway. A bot whose program uses no
+gateway trigger costs nothing while idle, and can run on Cloudflare Workers
+(`crates/program` has no I/O and can compile to WebAssembly). The editor
+already derives each program's gateway intents from its blocks, so it knows
+which bots need the gateway.
+
+| # | Feature | Status |
+| --- | --- | --- |
+| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress |
+| 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | to do |
+| 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
+| 31 | Per-account subscriptions ("all bots" plan) and prepaid credit wallet in Stripe; existing per-bot Pro subscribers keep their price | to do |
+| 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | to do |
+| 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
+
+Hosting: to decide later. Options noted so far: a cheaper VPS for the gateway
+runtime (Hetzner ARM), cloud credits from startup programs (Microsoft for
+Startups, AWS Activate), and Cloudflare Workers for the interactions runtime.
+
+Later platforms and storage, priced through credits: secret store
+(`{secret:NAME}` for HTTP calls, encrypted like bot tokens), blob storage on R2,
+per-bot SQL tables driven by blocks, a media engine for generated images
+(welcome banners and other Canva-style renders), and other platforms (Telegram,
+Facebook Messenger, IFTTT-style webhooks), which first need a platform layer
+in the program format.
+
 ## P0 — required to sell
 
 | # | Feature | Status |
@@ -49,7 +97,7 @@ channels (18).
 | 15 | Replace the token of an existing bot | done |
 | 16 | Usage stats: runs per command and per day, error rate | done |
 | 17 | Marketing landing page with pricing and FAQ | done |
-| 18 | Support: community Discord server, status page, block documentation | block documentation done; community server and status page to do |
+| 18 | Support: community Discord server, status page, block documentation | block documentation done; community server and status page queued for V1 launch workstream I |
 | 19 | French and English interface | done |
 
 ## P2 — after launch
@@ -92,7 +140,8 @@ Before shipping them:
 
 ## Order
 
-Next: 18 (community server and status page), needed to open sales. Then the
-LiliaDB prerequisites, 20 (it reuses the existing graph and catches real bugs),
-23 (the simulator), and the other LiliaDB features by effort, alongside the P2
-items that remain.
+Current V1 workstream: 28, the HTTP interactions runtime. It establishes the
+gateway-free Free plan transport and blocks plans, limits and cost guards.
+Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
+20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
+and the other LiliaDB features remain parallel P2 work after the V1 foundation.
