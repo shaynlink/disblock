@@ -1,16 +1,22 @@
-# Disblock roadmap to a sellable V1
+# Disblock roadmap
 
-Today: Discord login, bot hosting, a block editor with 3 triggers and 5
-actions, execution history. Enough for toy bots, not for paying customers.
+Today: Discord login, hosting for up to 5 bots per account, a block editor
+covering the Discord platform (program v2: 105 Discord blocks over 16
+interaction, gateway, REST and runtime capabilities; 149 blocks in all with
+logic, variables, cooldowns and external HTTPS calls), an in-editor simulator
+with saved test scenarios, version history, usage stats, Stripe billing, and an
+English and French interface. P0 is done and P1 is done except the support
+channels (18).
 
 ## Defaults until decided otherwise
 
-- **Market**: international, English first; French translation in P1.
+- **Market**: international, English first; the interface is also in French.
 - **Pricing** (decided after the competitor review, about half of BotGhost):
   Free (1,000 executions a month, up to 5 saved variables, no scheduled
   triggers) and Pro per bot at €6/month or €50/year (unlimited saved
   variables, scheduled tasks). An "all bots" plan around €15/month comes
-  later, once billing supports per-account subscriptions.
+  later, once billing supports per-account subscriptions. During the beta,
+  hosting is free.
 - **Hosting region**: US East (Fly `iad`, Neon `us-east-2`), next to Discord,
   for a worldwide audience; EU users' data is transferred under the Data
   Privacy Framework or Standard Contractual Clauses (see the privacy policy).
@@ -35,26 +41,58 @@ actions, execution history. Enough for toy bots, not for paying customers.
 
 ## P1 — competitive at launch
 
-| # | Feature |
-| --- | --- |
-| 12 | Program version history with one-click restore |
-| 13 | Bot presence: custom status and activity |
-| 14 | Command permissions and cooldowns |
-| 15 | Replace the token of an existing bot |
-| 16 | Usage stats: runs per command and per day, error rate |
-| 17 | Marketing landing page with pricing and FAQ |
-| 18 | Support: community Discord server, status page, block documentation |
-| 19 | French and English interface |
+| # | Feature | Status |
+| --- | --- | --- |
+| 12 | Program version history with one-click restore | done |
+| 13 | Bot presence: custom status and activity | done |
+| 14 | Command permissions and cooldowns | done |
+| 15 | Replace the token of an existing bot | done |
+| 16 | Usage stats: runs per command and per day, error rate | done |
+| 17 | Marketing landing page with pricing and FAQ | done |
+| 18 | Support: community Discord server, status page, block documentation | block documentation done; community server and status page to do |
+| 19 | French and English interface | done |
 
 ## P2 — after launch
 
-- Teams: workspaces and members (a "Team" plan)
-- Community template marketplace
-- Webhooks and external API calls from blocks
-- Several runtime workers sharing the bots (dishard), for high availability
-- Command simulator, to test without Discord
+| Feature | Status |
+| --- | --- |
+| Teams: workspaces and members (a "Team" plan) | to do |
+| Community template marketplace | to do |
+| Webhooks and external API calls from blocks | done |
+| Several runtime workers sharing the bots (dishard), for high availability | to do |
+| Command simulator, to test without Discord | done in the editor, with saved test scenarios; persistent state in 23 |
+
+## Editor features on LiliaDB
+
+The editor keeps its browser data in LiliaDB (WebAssembly, persisted in OPFS):
+canvas preferences (key/value), drafts (JSON, pruned with SQL), the block
+palette search (full-text and vector, fused) and the outline's dependency graph
+already use it. These features build on it. Its data stays on one device and
+in one tab, so nothing a running bot needs goes there: that stays in Postgres.
+
+| # | Feature | LiliaDB models | Effort |
+| --- | --- | --- | --- |
+| 20 | Graph checks in validation: a subflow that ends up calling itself, a variable written but never read or read but never written, a subflow no trigger reaches | graph | small |
+| 21 | One Cmd+K search over blocks, snippets, templates, placeholders and troubleshooting tips, typo-tolerant | full-text, vector, hybrid | small |
+| 22 | Rename a variable everywhere it is used | graph | small |
+| 23 | Simulator that keeps its member and server variables between runs; the saved test scenarios move from localStorage to LiliaDB and replay after each change (today they run on demand) | key/value, JSON | medium |
+| 24 | Automatic local snapshots of the workspace every few minutes, with a diff, alongside the saved versions of 12 | JSON | medium |
+| 25 | Richer usage stats (16): executions cached and aggregated in the browser per command and per day | JSON, SQL | medium |
+| 26 | Recommendations: templates similar to the bot, and the next block, learned from how templates chain blocks | vector, graph | large |
+| 27 | Offline mode: saves queued while the network is down, sent when it returns | JSON | large |
+
+Before shipping them:
+
+- Upstream the LiliaDB WebAssembly fixes and publish `@liliadb/wasm` on npm, to
+  replace `web/vendor/`.
+- Run `wasm-opt` in LiliaDB's WebAssembly build: the module is about 4.3 MB
+  gzipped.
+- Share the database between editor tabs (a SharedWorker, or a LiliaDB VFS that
+  is not exclusive): today a second tab falls back to memory.
 
 ## Order
 
-Engine first, since it shapes the program format: 2 → 3 → 4 → 8, then 7
-(templates), then 1 (Stripe) and 9 (legal) right before opening sales.
+Next: 18 (community server and status page), needed to open sales. Then the
+LiliaDB prerequisites, 20 (it reuses the existing graph and catches real bugs),
+23 (the simulator), and the other LiliaDB features by effort, alongside the P2
+items that remain.
