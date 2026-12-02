@@ -171,6 +171,7 @@ struct TokenBody {
 struct VerifiedBotToken {
     token: String,
     application_id: String,
+    interaction_public_key: String,
     name: String,
     avatar: Option<String>,
 }
@@ -219,6 +220,7 @@ async fn verify_bot_token(raw: &str) -> Result<VerifiedBotToken, ApiError> {
     Ok(VerifiedBotToken {
         token,
         application_id: application.id.to_string(),
+        interaction_public_key: application.verify_key,
         name: bot_user.global_name.unwrap_or(bot_user.name),
         avatar: bot_user.avatar.map(|hash| hash.to_string()),
     })
@@ -246,13 +248,14 @@ async fn create(
     let sealed = state.cipher.seal(id, &verified.token)?;
     let inserted = sqlx::query_as!(
         BotSummaryRow,
-        "INSERT INTO bots (id, owner_id, application_id, name, avatar, token_nonce, token_ciphertext)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
                    presence_status, presence_activity_type, presence_activity_text, created_at",
         id,
         user.id,
         verified.application_id,
+        verified.interaction_public_key,
         verified.name,
         verified.avatar,
         sealed.nonce,
@@ -299,7 +302,8 @@ async fn replace_token(
     let updated = sqlx::query_as!(
         BotSummaryRow,
         "UPDATE bots
-         SET name = $3, avatar = $4, token_nonce = $5, token_ciphertext = $6, updated_at = now()
+         SET name = $3, avatar = $4, token_nonce = $5, token_ciphertext = $6,
+             interaction_public_key = $7, updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
                    presence_status, presence_activity_type, presence_activity_text, created_at",
@@ -309,6 +313,7 @@ async fn replace_token(
         verified.avatar,
         sealed.nonce,
         sealed.ciphertext,
+        verified.interaction_public_key,
     )
     .fetch_one(&state.db)
     .await?;

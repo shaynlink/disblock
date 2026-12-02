@@ -1,9 +1,15 @@
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useState } from "react";
-import { type AppTheme, ThemeContext, persistTheme, readStoredTheme } from "../lib/useTheme.ts";
+import {
+  type AppTheme,
+  DEFAULT_THEME,
+  ThemeContext,
+  persistTheme,
+  readStoredTheme,
+} from "../lib/useTheme.ts";
 
 /**
- * Applies the app theme to <html> while the signed-in app is mounted. Landing and legal pages
- * render without `data-theme`, so they keep their own tokens.
+ * Applies the signed-in user's theme to <html> while the app is mounted, then puts back the
+ * default Night theme that the landing and legal pages use.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<AppTheme>(readStoredTheme);
@@ -17,7 +23,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = theme;
     return () => {
-      delete root.dataset.theme;
+      root.dataset.theme = DEFAULT_THEME;
     };
   }, [theme]);
 

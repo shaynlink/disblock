@@ -1,20 +1,108 @@
-import { type KeyboardEvent, useId, useState } from "react";
-import { Blocks, Bot, Sparkles } from "lucide-react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { Blocks, MessageSquare } from "lucide-react";
 import type { LandingCopy, ShowcaseBlock } from "../data/landingData.ts";
 import { cn } from "../lib/styles.ts";
+import { LogoMark } from "./Logo.tsx";
 
-const BLOCK_STYLES: Record<ShowcaseBlock["kind"], { bg: string; badge: string }> = {
-  trigger: { bg: "bg-[#4338ca] text-white", badge: "bg-white/20 text-white" },
-  option: { bg: "bg-[#be185d] text-white", badge: "bg-white/20 text-white" },
-  action: { bg: "bg-[#15803d] text-white", badge: "bg-white/20 text-white" },
-  role: { bg: "bg-[#b45309] text-white", badge: "bg-white/20 text-white" },
-  logic: { bg: "bg-[#0369a1] text-white", badge: "bg-white/20 text-white" },
-  variable: { bg: "bg-[#7e22ce] text-white", badge: "bg-white/20 text-white" },
-  flow: { bg: "bg-[#334155] text-white", badge: "bg-white/20 text-white" },
+/** Editor category colours, from the design system's block tokens. */
+const BLOCK_COLOURS: Record<ShowcaseBlock["kind"], string> = {
+  trigger: "var(--block-trigger)",
+  option: "var(--block-option)",
+  action: "var(--block-action)",
+  role: "var(--block-role)",
+  logic: "var(--block-logic)",
+  variable: "var(--block-variable)",
+  flow: "var(--block-flow)",
 };
 
-const INDENT_CLASSES = ["ml-0", "ml-4 sm:ml-6", "ml-8 sm:ml-12"];
+interface BlockNode {
+  block: ShowcaseBlock;
+  children: BlockNode[];
+}
 
+/** Turns the flat, indented list of the landing copy into the nesting the editor would show. */
+function nestBlocks(blocks: readonly ShowcaseBlock[]): BlockNode[] {
+  const roots: BlockNode[] = [];
+  const path: BlockNode[] = [];
+  for (const block of blocks) {
+    const depth = Math.min(block.indent ?? 0, path.length);
+    const node: BlockNode = { block, children: [] };
+    path.length = depth;
+    const parent = path[depth - 1];
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      roots.push(node);
+    }
+    path.push(node);
+  }
+  return roots;
+}
+
+function blockStyle(colour: string, above: string): CSSProperties {
+  return { "--lb-colour": colour, "--lb-above": above } as CSSProperties;
+}
+
+function BlockStack({ nodes, above }: { nodes: BlockNode[]; above: string }) {
+  return (
+    <div className="flex flex-col">
+      {nodes.map((node, index) => {
+        const colour = BLOCK_COLOURS[node.block.kind];
+        const previous = nodes[index - 1];
+        const blockAbove = previous ? BLOCK_COLOURS[previous.block.kind] : above;
+        const isHat = node.block.kind === "trigger";
+        const hasChildren = node.children.length > 0;
+        return (
+          <div
+            key={`${node.block.label}-${index}`}
+            className={cn("lb", isHat ? "lb-hat" : "lb-notched", hasChildren && "lb-c")}
+            style={blockStyle(colour, blockAbove)}
+          >
+            <div className="lb-head">
+              <span>{node.block.label}</span>
+              <span className="lb-field">{node.block.detail}</span>
+            </div>
+            {hasChildren && (
+              <>
+                <div className="lb-mouth">
+                  <div className="lb-arm" />
+                  <div className="lb-inner">
+                    <BlockStack nodes={node.children} above={colour} />
+                  </div>
+                </div>
+                <div className="lb-foot" />
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A single notched block, as used for the capability headers. */
+export function SoloBlock({
+  colour,
+  above,
+  children,
+}: {
+  colour: string;
+  above: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col">
+      <div className="lb lb-notched" style={blockStyle(colour, above)}>
+        <div className="lb-head">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The hero's product window: a block workspace on the left and the reply members see in
+ * Discord on the right, for each example workflow.
+ */
 export function LandingShowcase({ copy }: { copy: LandingCopy["showcase"] }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const baseId = useId();
@@ -32,14 +120,12 @@ export function LandingShowcase({ copy }: { copy: LandingCopy["showcase"] }) {
     } else if (event.key === "End") {
       next = examples.length - 1;
     }
-
     if (next === null) {
       return;
     }
     event.preventDefault();
     setSelectedIndex(next);
-    const targetId = `${baseId}-tab-${examples[next]?.id}`;
-    document.getElementById(targetId)?.focus();
+    document.getElementById(`${baseId}-tab-${examples[next]?.id}`)?.focus();
   };
 
   if (!active) {
@@ -47,17 +133,16 @@ export function LandingShowcase({ copy }: { copy: LandingCopy["showcase"] }) {
   }
 
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          <Sparkles className="size-3.5" aria-hidden="true" />
-          {copy.eyebrow}
-        </span>
-
+    <div className="overflow-hidden rounded-xl border border-line-strong bg-surface-1 shadow-pop">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4">
+        <div className="flex items-center gap-2.5 text-[13px] font-semibold text-ink">
+          <LogoMark size={22} />
+          <span>{copy.eyebrow}</span>
+        </div>
         <div
           role="tablist"
           aria-label={copy.tabListLabel}
-          className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1"
+          className="inline-flex flex-wrap gap-0.5 rounded-md border border-line bg-surface-0 p-0.5"
         >
           {examples.map((example, index) => {
             const selected = index === selectedIndex;
@@ -73,10 +158,8 @@ export function LandingShowcase({ copy }: { copy: LandingCopy["showcase"] }) {
                 onClick={() => setSelectedIndex(index)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
                 className={cn(
-                  "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-sm",
-                  selected
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
+                  "h-7 cursor-pointer rounded-sm px-3 text-xs font-medium transition-colors",
+                  selected ? "bg-surface-3 text-ink shadow-raise" : "text-ink-muted hover:text-ink",
                 )}
               >
                 {example.tabLabel}
@@ -91,83 +174,53 @@ export function LandingShowcase({ copy }: { copy: LandingCopy["showcase"] }) {
         id={`${baseId}-panel-${active.id}`}
         aria-labelledby={`${baseId}-tab-${active.id}`}
         tabIndex={0}
-        className="space-y-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]"
       >
-        <p className="text-sm text-muted-foreground">{active.summary}</p>
+        <div className="lb-canvas min-h-[320px] border-b border-line p-5 sm:p-7 lg:border-r lg:border-b-0">
+          <p className="mb-5 flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase">
+            <Blocks className="size-3.5" aria-hidden="true" />
+            {copy.editorTitle}
+          </p>
+          <BlockStack nodes={nestBlocks(active.blocks)} above="transparent" />
+          <p className="mt-8 max-w-md text-[13px] leading-5 text-ink-muted">{active.summary}</p>
+        </div>
 
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="rounded-xl border bg-muted/40 p-4 lg:col-span-7">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              <Blocks className="size-3.5" aria-hidden="true" />
-              <span>{copy.editorTitle}</span>
-            </div>
-            <ul className="space-y-2">
-              {active.blocks.map((block, index) => {
-                const style = BLOCK_STYLES[block.kind];
-                const indent = INDENT_CLASSES[block.indent ?? 0] ?? INDENT_CLASSES[0];
-                return (
-                  <li
-                    key={`${active.id}-${index}`}
-                    className={cn(
-                      "flex flex-wrap items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold shadow-xs sm:text-sm",
-                      style.bg,
-                      indent,
-                    )}
-                  >
-                    <span>{block.label}</span>
-                    <span className={cn("rounded px-2 py-0.5 font-mono text-xs", style.badge)}>
-                      {block.detail}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-xl border bg-[#1e1f22] p-4 text-zinc-100 lg:col-span-5">
-            <div>
-              <div className="mb-3 flex items-center justify-between text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                <span>{copy.previewTitle}</span>
-                <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                  <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
-                  Online
-                </span>
+        <div className="flex flex-col bg-[#313338] text-[#dbdee1]">
+          <p className="flex items-center gap-2 border-b border-white/10 px-4 py-3 text-[11px] font-semibold tracking-[0.08em] text-[#b5bac1] uppercase">
+            <MessageSquare className="size-3.5" aria-hidden="true" />
+            {copy.previewTitle}
+          </p>
+          <div className="flex flex-1 flex-col gap-4 px-4 py-5 text-sm">
+            <div className="flex items-start gap-3">
+              <span
+                className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#4e5058] text-xs font-semibold text-white"
+                aria-hidden="true"
+              >
+                {active.discordUser.replace("@", "").slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-[#f2f3f5]">
+                  {active.discordUser.replace("@", "")}
+                </p>
+                <p className="mt-0.5 leading-snug">{active.discordCommandOrEvent}</p>
               </div>
-
-              <div className="space-y-3 text-sm">
-                <div className="rounded-lg bg-white/5 px-3 py-2">
-                  <div className="text-xs font-semibold text-zinc-300">{active.discordUser}</div>
-                  <div className="mt-0.5 font-mono text-xs text-zinc-400">
-                    {active.discordCommandOrEvent}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <span
-                    className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#5865f2] text-white"
-                    aria-hidden="true"
-                  >
-                    <Bot className="size-4" />
+            </div>
+            <div className="flex items-start gap-3">
+              <LogoMark size={36} className="mt-0.5 rounded-full" />
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5">
+                  <span className="font-semibold text-[#f2f3f5]">{active.discordBotName}</span>
+                  <span className="rounded-[3px] bg-[#5865f2] px-1 py-px text-[10px] font-bold text-white">
+                    APP
                   </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-white">
-                        {active.discordBotName}
-                      </span>
-                      <span className="rounded bg-[#5865f2] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
-                        APP
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm leading-snug text-zinc-200">{active.discordReply}</p>
-                  </div>
-                </div>
+                </p>
+                <p className="mt-0.5 leading-snug">{active.discordReply}</p>
               </div>
             </div>
-
-            <p className="mt-4 border-t border-white/10 pt-3 text-xs text-zinc-400">
-              {active.discordNote}
-            </p>
           </div>
+          <p className="border-t border-white/10 px-4 py-3 text-xs text-[#949ba4]">
+            {active.discordNote}
+          </p>
         </div>
       </div>
     </div>

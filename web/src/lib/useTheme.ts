@@ -5,11 +5,14 @@ export type AppTheme = "night" | "day";
 
 export const APP_THEMES: readonly AppTheme[] = ["night", "day"];
 
+/** Set on <html> by index.html, and the only theme of the landing and legal pages. */
+export const DEFAULT_THEME: AppTheme = "night";
+
 const THEME_STORAGE_KEY = "disblock_theme";
 
 export function readStoredTheme(): AppTheme {
   if (typeof window === "undefined") {
-    return "night";
+    return DEFAULT_THEME;
   }
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -19,7 +22,7 @@ export function readStoredTheme(): AppTheme {
   } catch {
     // Ignore storage access errors.
   }
-  return "night";
+  return DEFAULT_THEME;
 }
 
 export function persistTheme(theme: AppTheme): void {
@@ -36,7 +39,7 @@ export interface ThemeContextValue {
 }
 
 export const ThemeContext = createContext<ThemeContextValue>({
-  theme: "night",
+  theme: DEFAULT_THEME,
   setTheme: () => {},
 });
 

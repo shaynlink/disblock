@@ -1,11 +1,22 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, Check, Globe, Menu, ShieldCheck, X, Zap } from "lucide-react";
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  Activity,
+  ArrowRight,
+  AtSign,
+  Check,
+  Filter,
+  Globe,
+  KeyRound,
+  Menu,
+  Plus,
+  X,
+} from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { LOGIN_URL } from "../api.ts";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
-import { LandingShowcase } from "../components/LandingVisuals.tsx";
+import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
 import { Logo } from "../components/Logo.tsx";
-import { Badge, Card } from "../components/ui.tsx";
+import { Tag } from "../components/ui.tsx";
 import {
   LANDING_COPY,
   LOCALE_META,
@@ -15,12 +26,81 @@ import {
   publicRoutePath,
 } from "../data/landingData.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
-import { buttonClass, cn } from "../lib/styles.ts";
+import { appButtonClass, cn } from "../lib/styles.ts";
+import { DEFAULT_THEME } from "../lib/useTheme.ts";
 
 export interface LandingPageProps {
   locale: Locale;
   signedIn?: boolean;
   onOpenDashboard?: () => void;
+}
+
+const NAV_LINK =
+  "nav-link rounded-md px-3 py-2 text-[13px] leading-[18px] font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink";
+
+const HERO_CTA = "h-11 text-[15px] [&_svg]:size-[18px]";
+
+const SECURITY_ICONS = [KeyRound, Filter, AtSign, Activity];
+
+const STEP_COLOURS = ["var(--block-trigger)", "var(--block-option)", "var(--block-action)"];
+
+function SectionHeading({
+  eyebrow,
+  title,
+  subtitle,
+  id,
+  align = "start",
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+  id?: string;
+  align?: "start" | "center";
+}) {
+  return (
+    <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center")}>
+      <p className="text-xs font-semibold tracking-[0.12em] text-spark-ink uppercase">{eyebrow}</p>
+      <h2
+        id={id}
+        className="mt-3 font-display text-[30px] leading-[1.1] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[40px]"
+      >
+        {title}
+      </h2>
+      {subtitle && (
+        <p className="mt-4 text-base leading-relaxed text-pretty text-ink-muted sm:text-[17px]">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Decorative block stack for the closing call to action: shapes only, no words. */
+function DecorativeStack() {
+  const rows: Array<{ colour: string; fields: number[] }> = [
+    { colour: "var(--block-trigger)", fields: [56, 88] },
+    { colour: "var(--block-variable)", fields: [72] },
+    { colour: "var(--block-action)", fields: [40, 104] },
+  ];
+  return (
+    <div aria-hidden="true" className="hidden lg:block">
+      {rows.map((row, index) => (
+        <SoloBlock
+          key={row.colour}
+          colour={row.colour}
+          above={index === 0 ? "var(--spark)" : (rows[index - 1]?.colour ?? "var(--spark)")}
+        >
+          {row.fields.map((width) => (
+            <span
+              key={width}
+              className="lb-field"
+              style={{ inlineSize: `${width}px` } as CSSProperties}
+            />
+          ))}
+        </SoloBlock>
+      ))}
+    </div>
+  );
 }
 
 export function LandingPage({ locale, signedIn = false, onOpenDashboard }: LandingPageProps) {
@@ -117,7 +197,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     void navigate(LOCALE_META[nextValue].routePath);
   };
 
-  const renderPrimaryAuthAction = (className: string, label: string) => {
+  const renderPrimaryAuthAction = (className: string, label: ReactNode) => {
     if (signedIn) {
       return onOpenDashboard ? (
         <button type="button" onClick={onOpenDashboard} className={className}>
@@ -140,12 +220,24 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     );
   };
 
+  const anchorLinks = [
+    { href: "#how-it-works", label: copy.nav.howItWorks },
+    { href: "#blocks", label: copy.nav.blocks },
+    { href: "#pricing", label: copy.nav.pricing },
+    { href: "#faq", label: copy.nav.faq },
+  ];
+  const legalLinks = [
+    { to: publicRoutePath(locale, "legal"), label: copy.nav.legal },
+    { to: publicRoutePath(locale, "privacy"), label: copy.nav.privacy },
+    { to: publicRoutePath(locale, "terms"), label: copy.nav.terms },
+  ];
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div data-theme={DEFAULT_THEME} className="min-h-screen bg-surface-0 font-sans text-ink">
       <header
         ref={headerRef}
         className={cn(
-          "site-header sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm",
+          "site-header sticky top-0 z-40 border-b border-line bg-surface-0/85 backdrop-blur-md",
           isWide && "is-wide",
         )}
       >
@@ -155,21 +247,21 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
 
         <div
           ref={innerRef}
-          className="header-inner mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
+          className="header-inner mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
         >
-          <Link to={LOCALE_META[locale].routePath} className="rounded-lg focus-visible:outline-2">
+          <Link to={LOCALE_META[locale].routePath} className="rounded-md">
             <Logo />
           </Link>
 
           <nav className="site-nav flex items-center" aria-label={copy.a11y.primaryNav}>
             <button
               type="button"
-              className={buttonClass("outline", "sm", "menu-button")}
+              className={appButtonClass("outline", "sm", "menu-button")}
               popoverTarget={menuId}
               popoverTargetAction="toggle"
               aria-controls={menuId}
             >
-              <Menu className="size-4" aria-hidden="true" />
+              <Menu aria-hidden="true" />
               <span>{copy.a11y.menuButton}</span>
             </button>
 
@@ -179,57 +271,28 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               {...(isWide ? {} : ({ popover: "auto" } as Record<string, string>))}
               className="site-menu"
             >
-              <li>
-                <a
-                  href="#how-it-works"
-                  onClick={closePopoverIfOpen}
-                  className="nav-link rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  {copy.nav.howItWorks}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#blocks"
-                  onClick={closePopoverIfOpen}
-                  className="nav-link rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  {copy.nav.blocks}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#pricing"
-                  onClick={closePopoverIfOpen}
-                  className="nav-link rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  {copy.nav.pricing}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#faq"
-                  onClick={closePopoverIfOpen}
-                  className="nav-link rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  {copy.nav.faq}
-                </a>
-              </li>
+              {anchorLinks.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} onClick={closePopoverIfOpen} className={NAV_LINK}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
 
               <li className="flex items-center">
                 <label htmlFor={langSelectId} className="visually-hidden">
                   {copy.a11y.languageLabel}
                 </label>
-                <div className="relative flex items-center">
+                <div className="relative flex w-full items-center">
                   <Globe
-                    className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
+                    className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
                     aria-hidden="true"
                   />
                   <select
                     id={langSelectId}
                     value={locale}
                     onChange={(event) => onLocaleChange(event.target.value)}
-                    className="min-h-8 cursor-pointer rounded-md border border-input bg-background py-1.5 pr-3 pl-8 text-xs leading-normal font-medium text-foreground shadow-xs transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="h-8 w-full cursor-pointer rounded-md border border-line bg-surface-1 pr-3 pl-8 text-xs font-medium text-ink transition-colors hover:border-line-strong"
                   >
                     {SUPPORTED_LOCALES.map((code) => (
                       <option key={code} value={code}>
@@ -240,9 +303,9 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                 </div>
               </li>
 
-              <li>
+              <li className="md:ml-2">
                 {renderPrimaryAuthAction(
-                  buttonClass("default", "sm", "w-full md:w-auto"),
+                  appButtonClass("default", "sm", "w-full md:w-auto"),
                   copy.nav.signIn,
                 )}
               </li>
@@ -252,269 +315,261 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
       </header>
 
       <main>
-        {/* Hero */}
-        <section className="border-b bg-muted/40">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <section className="relative isolate overflow-hidden border-b border-line">
+          <div
+            aria-hidden="true"
+            className="lb-canvas absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[-18rem] left-1/2 -z-10 size-[40rem] -translate-x-1/2 rounded-full bg-spark/15 blur-[120px]"
+          />
+
+          <div className="mx-auto max-w-6xl px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-24">
             <div className="mx-auto max-w-3xl text-center">
-              <Badge className="mb-5 border-border bg-background px-3 py-1 text-xs font-medium text-foreground shadow-xs">
-                <span
-                  className="mr-2 inline-block size-2 rounded-full bg-green-500"
-                  aria-hidden="true"
-                />
+              <p className="inline-flex h-7 items-center gap-2 rounded-full border border-line-strong bg-surface-1 px-3 text-xs font-medium text-ink">
+                <span className="size-1.5 rounded-full bg-status-online" aria-hidden="true" />
                 {copy.hero.badge}
-              </Badge>
+              </p>
 
               <h1
                 id="main-heading"
                 tabIndex={-1}
-                className="text-4xl font-bold tracking-tight text-balance sm:text-5xl"
+                className="mt-6 font-display text-[40px] leading-[1.02] font-bold tracking-[-0.035em] text-balance text-ink sm:text-[64px]"
               >
                 {copy.hero.title}
               </h1>
 
-              <p className="mt-5 text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-pretty text-ink-muted sm:text-lg">
                 {copy.hero.subtitle}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                {renderPrimaryAuthAction(buttonClass("default", "lg"), copy.hero.primaryCta)}
-                <a href="#how-it-works" className={buttonClass("outline", "lg")}>
+              <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+                {renderPrimaryAuthAction(
+                  appButtonClass("default", "lg", HERO_CTA),
+                  copy.hero.primaryCta,
+                )}
+                <a href="#how-it-works" className={appButtonClass("outline", "lg", HERO_CTA)}>
                   {copy.hero.secondaryCta}
-                  <ArrowRight className="size-4" aria-hidden="true" />
+                  <ArrowRight aria-hidden="true" />
                 </a>
               </div>
 
               {cancelled && (
                 <p
                   role="status"
-                  className="mx-auto mt-4 inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-900"
+                  className="mx-auto mt-5 inline-flex items-center gap-2 rounded-md bg-warning-soft px-3.5 py-2 text-sm text-ink"
                 >
-                  <X className="size-4 shrink-0" aria-hidden="true" />
+                  <X className="size-4 shrink-0 text-warning" aria-hidden="true" />
                   <span>{copy.hero.cancelledNotice}</span>
                 </p>
               )}
 
-              <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-ink-muted">
                 {copy.hero.trustPoints.map((point) => (
                   <li key={point} className="inline-flex items-center gap-1.5">
-                    <Check className="size-4 text-green-600" aria-hidden="true" />
+                    <Check className="size-4 text-spark-ink" aria-hidden="true" />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="mt-12">
+            <div className="mt-14 sm:mt-16">
               <LandingShowcase copy={copy.showcase} />
             </div>
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how-it-works" className="scroll-mt-20 py-16 sm:py-20">
+        <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                {copy.howItWorks.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">{copy.howItWorks.title}</h2>
-              <p className="mt-3 text-muted-foreground">{copy.howItWorks.subtitle}</p>
-            </div>
+            <SectionHeading
+              eyebrow={copy.howItWorks.eyebrow}
+              title={copy.howItWorks.title}
+              subtitle={copy.howItWorks.subtitle}
+            />
 
-            <ol className="mt-10 grid gap-6 md:grid-cols-3">
-              {copy.howItWorks.steps.map((step) => (
-                <li key={step.number}>
-                  <Card className="h-full p-6">
-                    <span className="inline-flex size-9 items-center justify-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground">
-                      {step.number}
-                    </span>
-                    <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {step.description}
-                    </p>
-                  </Card>
+            <ol className="relative mt-14 grid gap-5 md:grid-cols-3">
+              <span
+                aria-hidden="true"
+                className="absolute top-[22px] right-[16%] left-[16%] hidden border-t border-dashed border-line-strong md:block"
+              />
+              {copy.howItWorks.steps.map((step, index) => (
+                <li
+                  key={step.number}
+                  className="relative rounded-xl border border-line bg-surface-1 p-6"
+                >
+                  <SoloBlock
+                    colour={STEP_COLOURS[index] ?? "var(--block-flow)"}
+                    above="var(--surface-1)"
+                  >
+                    <span className="font-mono text-[13px]">{step.number}</span>
+                  </SoloBlock>
+                  <h3 className="mt-6 font-display text-xl leading-7 font-semibold tracking-[-0.01em] text-ink">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
+                    {step.description}
+                  </p>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* Capabilities */}
-        <section id="blocks" className="scroll-mt-20 border-t bg-muted/40 py-16 sm:py-20">
+        <section id="blocks" className="scroll-mt-20 border-t border-line py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                {copy.capabilities.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">{copy.capabilities.title}</h2>
-              <p className="mt-3 text-muted-foreground">{copy.capabilities.subtitle}</p>
-            </div>
+            <SectionHeading
+              eyebrow={copy.capabilities.eyebrow}
+              title={copy.capabilities.title}
+              subtitle={copy.capabilities.subtitle}
+            />
 
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="mt-14 grid gap-5 md:grid-cols-2">
               {copy.capabilities.items.map((item) => (
-                <Card key={item.category} className="flex flex-col justify-between p-6">
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="size-3 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        {item.category}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-xl font-semibold">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {item.description}
-                    </p>
-                  </div>
-                  <ul className="mt-5 flex flex-wrap gap-2">
+                <article
+                  key={item.category}
+                  className="flex flex-col rounded-xl border border-line bg-surface-1 p-6 sm:p-7"
+                >
+                  <SoloBlock colour={item.color} above="var(--surface-1)">
+                    {item.category}
+                  </SoloBlock>
+                  <h3 className="mt-6 font-display text-xl leading-7 font-semibold tracking-[-0.01em] text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
+                    {item.description}
+                  </p>
+                  <ul className="mt-6 flex flex-wrap gap-2">
                     {item.tags.map((tag) => (
                       <li
                         key={tag}
-                        className="rounded-md bg-secondary px-2.5 py-1 font-mono text-xs text-secondary-foreground"
+                        className="rounded-full px-2.5 py-1 font-mono text-[11px] leading-4 font-medium text-white shadow-base"
+                        style={{ backgroundColor: item.color }}
                       >
                         {tag}
                       </li>
                     ))}
                   </ul>
-                </Card>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Security & Reliability */}
-        <section className="border-t py-16 sm:py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                <ShieldCheck className="size-4" aria-hidden="true" />
-                {copy.security.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">{copy.security.title}</h2>
-              <p className="mt-3 text-muted-foreground">{copy.security.subtitle}</p>
-            </div>
-
-            <div className="mt-10 grid gap-6 sm:grid-cols-2">
-              {copy.security.items.map((item) => (
-                <Card key={item.title} className="p-6">
-                  <h3 className="text-base font-semibold">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {item.description}
-                  </p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Pricing */}
-        <section id="pricing" className="scroll-mt-20 border-t bg-muted/40 py-16 sm:py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                {copy.pricing.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">{copy.pricing.title}</h2>
-              <p className="mt-3 text-muted-foreground">{copy.pricing.subtitle}</p>
-            </div>
-
-            <div className="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
-              <Card className="flex flex-col justify-between border-2 border-primary p-6 sm:p-8">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xl font-bold">{copy.pricing.freePlan.name}</h3>
-                    <Badge>{copy.pricing.freePlan.badge}</Badge>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-bold">{copy.pricing.freePlan.price}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {copy.pricing.freePlan.period}
+        <section className="border-y border-line bg-surface-1 py-20 sm:py-28">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+            <SectionHeading
+              eyebrow={copy.security.eyebrow}
+              title={copy.security.title}
+              subtitle={copy.security.subtitle}
+            />
+            <ul className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
+              {copy.security.items.map((item, index) => {
+                const Icon = SECURITY_ICONS[index % SECURITY_ICONS.length] ?? KeyRound;
+                return (
+                  <li key={item.title}>
+                    <span className="flex size-10 items-center justify-center rounded-md border border-line-strong bg-surface-2 text-spark-ink shadow-raise">
+                      <Icon className="size-5" aria-hidden="true" />
                     </span>
-                  </div>
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {copy.pricing.freePlan.description}
-                  </p>
-                  <ul className="mt-6 space-y-2.5 text-sm">
-                    {copy.pricing.freePlan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2.5">
-                        <Check
-                          className="mt-0.5 size-4 shrink-0 text-green-600"
-                          aria-hidden="true"
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                    <h3 className="mt-4 text-base font-semibold text-ink">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      {item.description}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
 
+        <section id="pricing" className="scroll-mt-20 py-20 sm:py-28">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionHeading
+              eyebrow={copy.pricing.eyebrow}
+              title={copy.pricing.title}
+              subtitle={copy.pricing.subtitle}
+              align="center"
+            />
+
+            <div className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
+              <article className="flex flex-col rounded-xl border border-spark-edge bg-surface-1 p-7 shadow-[0_0_0_1px_var(--spark-edge),var(--elev-float)] sm:p-8">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-xl font-semibold text-ink">
+                    {copy.pricing.freePlan.name}
+                  </h3>
+                  <Tag tone="accent">{copy.pricing.freePlan.badge}</Tag>
+                </div>
+                <p className="mt-5 flex items-baseline gap-2">
+                  <span className="font-display text-5xl font-bold tracking-[-0.03em] text-ink">
+                    {copy.pricing.freePlan.price}
+                  </span>
+                  <span className="text-sm text-ink-muted">{copy.pricing.freePlan.period}</span>
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                  {copy.pricing.freePlan.description}
+                </p>
+                <ul className="mt-7 flex-1 space-y-3 text-sm text-ink">
+                  {copy.pricing.freePlan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
                 {renderPrimaryAuthAction(
-                  buttonClass("default", "lg", "mt-8 w-full"),
+                  appButtonClass("default", "lg", "mt-8 w-full"),
                   copy.pricing.freePlan.cta,
                 )}
-              </Card>
+              </article>
 
-              <Card className="flex flex-col justify-between p-6 sm:p-8">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xl font-bold">{copy.pricing.proPlan.name}</h3>
-                    <Badge className="bg-secondary text-secondary-foreground">
-                      {copy.pricing.proPlan.badge}
-                    </Badge>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-bold">{copy.pricing.proPlan.price}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {copy.pricing.proPlan.period}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {copy.pricing.proPlan.description}
-                  </p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-muted-foreground">
-                    {copy.pricing.proPlan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2.5">
-                        <Zap className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
+              <article className="flex flex-col rounded-xl border border-line bg-surface-1 p-7 sm:p-8">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-xl font-semibold text-ink">
+                    {copy.pricing.proPlan.name}
+                  </h3>
+                  <Tag tone="outline">{copy.pricing.proPlan.badge}</Tag>
                 </div>
-
+                <p className="mt-5 flex items-baseline gap-2">
+                  <span className="font-display text-5xl font-bold tracking-[-0.03em] text-ink">
+                    {copy.pricing.proPlan.price}
+                  </span>
+                  <span className="text-sm text-ink-muted">{copy.pricing.proPlan.period}</span>
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                  {copy.pricing.proPlan.description}
+                </p>
+                <ul className="mt-7 flex-1 space-y-3 text-sm text-ink-muted">
+                  {copy.pricing.proPlan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5">
+                      <Plus className="mt-0.5 size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
                 {renderPrimaryAuthAction(
-                  buttonClass("outline", "lg", "mt-8 w-full"),
+                  appButtonClass("outline", "lg", "mt-8 w-full"),
                   copy.pricing.proPlan.cta,
                 )}
-              </Card>
+              </article>
             </div>
           </div>
         </section>
 
-        {/* FAQ */}
         <section
           id="faq"
           aria-labelledby="faq-heading"
-          className="scroll-mt-20 border-t py-16 sm:py-20"
+          className="scroll-mt-20 border-t border-line py-20 sm:py-28"
         >
-          <div className="mx-auto max-w-3xl px-4 sm:px-6">
-            <div className="text-center">
-              <p className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-                {copy.faq.eyebrow}
-              </p>
-              <h2 id="faq-heading" className="mt-2 text-3xl font-bold tracking-tight">
-                {copy.faq.title}
-              </h2>
-            </div>
-
-            <div className="faq-accordion mt-10 space-y-3">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+            <SectionHeading eyebrow={copy.faq.eyebrow} title={copy.faq.title} id="faq-heading" />
+            <div className="faq-accordion border-t border-line">
               {copy.faq.items.map((item) => (
-                <details key={item.question} className="faq-item rounded-xl border bg-card">
-                  <summary className="faq-summary px-5 py-4 text-left text-sm font-semibold sm:text-base">
+                <details key={item.question} className="faq-item border-b border-line">
+                  <summary className="faq-summary py-5 text-left text-[15px] leading-6 font-semibold text-ink">
                     <span>{item.question}</span>
                   </summary>
-                  <div className="faq-content px-5 pb-4 text-sm leading-relaxed text-muted-foreground">
+                  <div className="faq-content pb-5 pl-7 text-sm leading-relaxed text-ink-muted">
                     <p>{item.answer}</p>
                   </div>
                 </details>
@@ -523,79 +578,80 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="border-t bg-muted/40 py-16">
-          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">{copy.finalCta.title}</h2>
-            <p className="mt-3 text-muted-foreground">{copy.finalCta.subtitle}</p>
-            <div className="mt-7 flex justify-center">
-              {renderPrimaryAuthAction(buttonClass("default", "lg"), copy.finalCta.cta)}
+        <section className="px-4 pb-20 sm:px-6 sm:pb-28">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-2xl bg-spark px-7 py-12 text-on-spark sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="max-w-2xl">
+              <h2 className="font-display text-[30px] leading-[1.08] font-bold tracking-[-0.03em] text-balance sm:text-[44px]">
+                {copy.finalCta.title}
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-on-spark/80 sm:text-[17px]">
+                {copy.finalCta.subtitle}
+              </p>
+              <div className="mt-8">
+                {renderPrimaryAuthAction(
+                  cn(
+                    appButtonClass("default", "lg", HERO_CTA),
+                    "border-[#151713]! bg-[#151713]! text-white! shadow-none! hover:bg-[#252822]!",
+                  ),
+                  copy.finalCta.cta,
+                )}
+              </div>
             </div>
+            <DecorativeStack />
           </div>
         </section>
       </main>
 
-      <footer className="border-t bg-background py-10">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
+      <footer className="border-t border-line">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <div>
             <Logo />
-            <p className="mt-2 text-sm text-muted-foreground">{copy.footer.tagline}</p>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">
+              {copy.footer.tagline}
+            </p>
           </div>
 
-          <nav aria-label={copy.a11y.footerNav}>
-            <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <li>
-                <a href="#how-it-works" className="hover:text-foreground">
-                  {copy.nav.howItWorks}
-                </a>
-              </li>
-              <li>
-                <a href="#blocks" className="hover:text-foreground">
-                  {copy.nav.blocks}
-                </a>
-              </li>
-              <li>
-                <a href="#pricing" className="hover:text-foreground">
-                  {copy.nav.pricing}
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="hover:text-foreground">
-                  {copy.nav.faq}
-                </a>
-              </li>
-              <li>
-                <Link to={publicRoutePath(locale, "legal")} className="hover:text-foreground">
-                  {copy.nav.legal}
-                </Link>
-              </li>
-              <li>
-                <Link to={publicRoutePath(locale, "privacy")} className="hover:text-foreground">
-                  {copy.nav.privacy}
-                </Link>
-              </li>
-              <li>
-                <Link to={publicRoutePath(locale, "terms")} className="hover:text-foreground">
-                  {copy.nav.terms}
-                </Link>
-              </li>
+          <nav aria-label={copy.a11y.footerNav} className="contents">
+            <ul className="space-y-2.5 text-sm">
+              {anchorLinks.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="text-ink-muted transition-colors hover:text-ink">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <ul className="space-y-2.5 text-sm">
+              {legalLinks.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <ul className="space-y-2.5 text-sm">
               {SUPPORTED_LOCALES.map((code) => (
                 <li key={code}>
                   <Link
                     to={publicRoutePath(code, "landing")}
                     aria-current={code === locale ? "page" : undefined}
                     className={cn(
-                      "hover:text-foreground",
-                      code === locale &&
-                        "font-semibold text-foreground underline underline-offset-4",
+                      "transition-colors hover:text-ink",
+                      code === locale ? "font-semibold text-ink" : "text-ink-muted",
                     )}
                   >
-                    {LOCALE_META[code].shortLabel}
+                    {LOCALE_META[code].label}
                   </Link>
                 </li>
               ))}
             </ul>
           </nav>
+        </div>
+        <div className="border-t border-line">
+          <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-ink-faint sm:px-6">
+            © {copy.footer.copyright}
+          </p>
         </div>
       </footer>
     </div>
