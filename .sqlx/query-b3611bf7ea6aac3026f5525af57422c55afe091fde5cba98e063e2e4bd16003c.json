@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH plan AS (\n             SELECT CASE (\n                 SELECT s.plan FROM bot_subscriptions s\n                 WHERE s.bot_id = $1 AND s.status IN ('active', 'trialing')\n             )\n               WHEN 'pro' THEN $3::int4\n               WHEN 'ultra' THEN $4::int4\n               WHEN 'max' THEN $5::int4\n               ELSE $2::int4\n             END AS monthly\n           ), reserved AS (\n             INSERT INTO bot_execution_usage (bot_id, period_start, executions)\n             SELECT $1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, $6\n             FROM plan WHERE $6 <= plan.monthly\n             ON CONFLICT (bot_id, period_start) DO UPDATE\n             SET executions = bot_execution_usage.executions + $6, updated_at = now()\n             WHERE bot_execution_usage.executions + $6\n                   <= (SELECT monthly FROM plan) + bot_execution_usage.extra_executions\n             RETURNING executions\n           )\n           SELECT EXISTS(SELECT 1 FROM reserved) AS \"reserved!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "reserved!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b3611bf7ea6aac3026f5525af57422c55afe091fde5cba98e063e2e4bd16003c"
+}

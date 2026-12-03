@@ -17,14 +17,12 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
+use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
 use crate::runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
 };
 
-/// Hosting is free during the beta, so accounts are capped.
-const MAX_BOTS_PER_USER: i64 = 5;
 const MAX_EXECUTIONS: i64 = 100;
-const MAX_VERSIONS_PER_BOT: i64 = 50;
 
 const DAY_FORMAT: &[BorrowedFormatItem<'_>] = format_description!("[year]-[month]-[day]");
 
@@ -239,16 +237,15 @@ async fn create(
     user: CurrentUser,
     Json(body): Json<TokenBody>,
 ) -> Result<(StatusCode, Json<BotSummary>), ApiError> {
-    let owned: i64 = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM bots WHERE owner_id = $1"#,
-        user.id
-    )
-    .fetch_one(&state.db)
-    .await?;
-    if owned >= MAX_BOTS_PER_USER {
-        return Err(ApiError::BadRequest(format!(
-            "you can host up to {MAX_BOTS_PER_USER} bots during the beta"
-        )));
+    // New bots start on Free; paid bots do not count against the Free bots.
+    if plans::free_bot_count(&state.db, user.id).await? >= FREE_BOTS_PER_ACCOUNT {
+        return Err(ApiError::PlanRequired {
+            message: format!(
+                "an account hosts up to {FREE_BOTS_PER_ACCOUNT} Free bots: upgrade one of them to add another"
+            ),
+            plan: Plan::Pro,
+            location: None,
+        });
     }
 
     let verified = verify_bot_token(&body.token).await?;
@@ -342,6 +339,16 @@ async fn update_presence(
     Json(body): Json<BotPresence>,
 ) -> Result<Json<BotSummary>, ApiError> {
     let presence = body.validated().map_err(ApiError::BadRequest)?;
+    let bot_plan = BotPlan::load(&state.db, id, Some(user.id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if !bot_plan.plan.limits().presence {
+        return Err(ApiError::PlanRequired {
+            message: "a custom status needs Pro: upgrade this bot to set its presence".to_owned(),
+            plan: Plan::Pro,
+            location: None,
+        });
+    }
     let updated = sqlx::query_as!(
         BotSummaryRow,
         "UPDATE bots
@@ -595,12 +602,13 @@ fn summarize_program(program: &Program) -> String {
     text.chars().take(120).collect()
 }
 
+/// Check a program before it is saved, and return the bot's plan.
 async fn validate_program_for_bot(
     state: &AppState,
     bot_id: Uuid,
     owner_id: Uuid,
     program: &Program,
-) -> Result<(), ApiError> {
+) -> Result<BotPlan, ApiError> {
     let compiled = program
         .compile_diagnosed()
         .map_err(|failure| ApiError::ProgramError {
@@ -608,18 +616,10 @@ async fn validate_program_for_bot(
             location: failure.location,
         })?;
 
-    let owned = sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        bot_id,
-        owner_id,
-    )
-    .fetch_optional(&state.db)
-    .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
-
-    crate::billing::check_program_limits(&state.db, bot_id, &compiled).await?;
+    let bot_plan = BotPlan::load(&state.db, bot_id, Some(owner_id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    bot_plan.check_program(program, &compiled, OffsetDateTime::now_utc())?;
 
     let needs = compiled.gateway_needs();
     if needs.members || needs.messages {
@@ -630,7 +630,7 @@ async fn validate_program_for_bot(
             .map_err(runtime_error)?;
         check_intents(program, needs, intents)?;
     }
-    Ok(())
+    Ok(bot_plan)
 }
 
 async fn persist_program_version(
@@ -640,7 +640,7 @@ async fn persist_program_version(
     workspace: &serde_json::Value,
     program: &Program,
     summary: &str,
-    max_versions: i64,
+    max_versions: Option<i64>,
 ) -> Result<(bool, BotVersionSummary), ApiError> {
     let mut tx = db.begin().await?;
 
@@ -707,7 +707,7 @@ async fn save_program(
             "this editor requires program version {PROGRAM_VERSION}; reset the workspace before saving"
         )));
     }
-    validate_program_for_bot(&state, id, user.id, &body.program).await?;
+    let bot_plan = validate_program_for_bot(&state, id, user.id, &body.program).await?;
     let summary = summarize_program(&body.program);
     let (enabled, _) = persist_program_version(
         &state.db,
@@ -716,7 +716,7 @@ async fn save_program(
         &body.workspace,
         &body.program,
         &summary,
-        MAX_VERSIONS_PER_BOT,
+        bot_plan.plan.limits().versions,
     )
     .await?;
 
@@ -733,16 +733,9 @@ async fn list_versions(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<BotVersionSummary>>, ApiError> {
-    let owned = sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        id,
-        user.id,
-    )
-    .fetch_optional(&state.db)
-    .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
+    let bot_plan = BotPlan::load(&state.db, id, Some(user.id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
 
     let versions = sqlx::query_as!(
         BotVersionSummary,
@@ -752,7 +745,7 @@ async fn list_versions(
          ORDER BY version DESC
          LIMIT $2",
         id,
-        MAX_VERSIONS_PER_BOT,
+        bot_plan.plan.limits().versions,
     )
     .fetch_all(&state.db)
     .await?;
@@ -811,7 +804,7 @@ async fn restore_version(
     .ok_or(ApiError::NotFound)?;
 
     let program = target.program.0;
-    validate_program_for_bot(&state, id, user.id, &program).await?;
+    let bot_plan = validate_program_for_bot(&state, id, user.id, &program).await?;
 
     let summary = format!("Restored from v{}", target.version);
     let (enabled, version) = persist_program_version(
@@ -821,7 +814,7 @@ async fn restore_version(
         &target.workspace,
         &program,
         &summary,
-        MAX_VERSIONS_PER_BOT,
+        bot_plan.plan.limits().versions,
     )
     .await?;
 
@@ -1208,7 +1201,7 @@ mod tests {
             &serde_json::json!({"v": 1}),
             &p1,
             &summarize_program(&p1),
-            2,
+            Some(2),
         )
         .await
         .expect("v1");
@@ -1221,7 +1214,7 @@ mod tests {
             &serde_json::json!({"v": 2}),
             &p2,
             &summarize_program(&p2),
-            2,
+            Some(2),
         )
         .await
         .expect("v2");
@@ -1235,7 +1228,7 @@ mod tests {
             &serde_json::json!({"v": 3}),
             &p3,
             &summarize_program(&p3),
-            2,
+            Some(2),
         )
         .await
         .expect("v3");

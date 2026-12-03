@@ -1,115 +1,62 @@
 //! Atomic, per-bot execution reservations.
 
-use sqlx::PgPool;
-use sqlx::{Postgres, Transaction};
+use sqlx::PgExecutor;
 use uuid::Uuid;
 
-/// Monthly runs for a beta bot without an active Pro subscription.
-pub const FREE_MONTHLY_EXECUTIONS: i32 = 1_000;
-/// Monthly runs for a bot with an active or trialing Pro subscription.
-pub const PRO_MONTHLY_EXECUTIONS: i32 = 50_000;
+use crate::plans::Plan;
 
-pub async fn reserve_many(db: &PgPool, bot_id: Uuid, count: i32) -> Result<bool, sqlx::Error> {
-    if count == 0 {
-        return Ok(true);
-    }
-    reserve_with_limits(
-        db,
-        bot_id,
-        count,
-        FREE_MONTHLY_EXECUTIONS,
-        PRO_MONTHLY_EXECUTIONS,
-    )
-    .await
-}
-
-pub async fn reserve_many_tx(
-    transaction: &mut Transaction<'_, Postgres>,
+/// Reserve `count` executions in the bot's current month. The limit is the
+/// monthly executions of the bot's plan plus those bought with credits; the
+/// conditional upsert is the authorization point, so concurrent runs can never
+/// go past it.
+pub async fn reserve<'e>(
+    executor: impl PgExecutor<'e>,
     bot_id: Uuid,
     count: i32,
 ) -> Result<bool, sqlx::Error> {
     if count == 0 {
         return Ok(true);
     }
-    reserve_with_limits_tx(
-        transaction,
+    sqlx::query_scalar!(
+        r#"WITH plan AS (
+             SELECT CASE (
+                 SELECT s.plan FROM bot_subscriptions s
+                 WHERE s.bot_id = $1 AND s.status IN ('active', 'trialing')
+             )
+               WHEN 'pro' THEN $3::int4
+               WHEN 'ultra' THEN $4::int4
+               WHEN 'max' THEN $5::int4
+               ELSE $2::int4
+             END AS monthly
+           ), reserved AS (
+             INSERT INTO bot_execution_usage (bot_id, period_start, executions)
+             SELECT $1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, $6
+             FROM plan WHERE $6 <= plan.monthly
+             ON CONFLICT (bot_id, period_start) DO UPDATE
+             SET executions = bot_execution_usage.executions + $6, updated_at = now()
+             WHERE bot_execution_usage.executions + $6
+                   <= (SELECT monthly FROM plan) + bot_execution_usage.extra_executions
+             RETURNING executions
+           )
+           SELECT EXISTS(SELECT 1 FROM reserved) AS "reserved!""#,
         bot_id,
+        Plan::Free.limits().monthly_executions,
+        Plan::Pro.limits().monthly_executions,
+        Plan::Ultra.limits().monthly_executions,
+        Plan::Max.limits().monthly_executions,
         count,
-        FREE_MONTHLY_EXECUTIONS,
-        PRO_MONTHLY_EXECUTIONS,
     )
-    .await
-}
-
-async fn reserve_with_limits(
-    db: &PgPool,
-    bot_id: Uuid,
-    count: i32,
-    free_limit: i32,
-    pro_limit: i32,
-) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(
-        r"WITH plan AS (
-             SELECT CASE WHEN EXISTS(
-                 SELECT 1 FROM bot_subscriptions
-                 WHERE bot_id = $1 AND status IN ('active', 'trialing')
-             ) THEN $3::int4 ELSE $2::int4 END AS execution_limit
-           ), reserved AS (
-             INSERT INTO bot_execution_usage (bot_id, period_start, executions)
-             SELECT $1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, $4 FROM plan
-             WHERE $4 <= (SELECT execution_limit FROM plan)
-             ON CONFLICT (bot_id, period_start) DO UPDATE
-             SET executions = bot_execution_usage.executions + $4, updated_at = now()
-             WHERE bot_execution_usage.executions + $4 <= (SELECT execution_limit FROM plan)
-             RETURNING executions
-           )
-           SELECT EXISTS(SELECT 1 FROM reserved)",
-    )
-    .bind(bot_id)
-    .bind(free_limit)
-    .bind(pro_limit)
-    .bind(count)
-    .fetch_one(db)
-    .await
-}
-
-async fn reserve_with_limits_tx(
-    transaction: &mut Transaction<'_, Postgres>,
-    bot_id: Uuid,
-    count: i32,
-    free_limit: i32,
-    pro_limit: i32,
-) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(
-        r"WITH plan AS (
-             SELECT CASE WHEN EXISTS(
-                 SELECT 1 FROM bot_subscriptions
-                 WHERE bot_id = $1 AND status IN ('active', 'trialing')
-             ) THEN $3::int4 ELSE $2::int4 END AS execution_limit
-           ), reserved AS (
-             INSERT INTO bot_execution_usage (bot_id, period_start, executions)
-             SELECT $1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, $4 FROM plan
-             WHERE $4 <= (SELECT execution_limit FROM plan)
-             ON CONFLICT (bot_id, period_start) DO UPDATE
-             SET executions = bot_execution_usage.executions + $4, updated_at = now()
-             WHERE bot_execution_usage.executions + $4 <= (SELECT execution_limit FROM plan)
-             RETURNING executions
-           )
-           SELECT EXISTS(SELECT 1 FROM reserved)",
-    )
-    .bind(bot_id)
-    .bind(free_limit)
-    .bind(pro_limit)
-    .bind(count)
-    .fetch_one(&mut **transaction)
+    .fetch_one(executor)
     .await
 }
 
 #[cfg(test)]
 mod tests {
+    use sqlx::PgPool;
+
     use super::*;
 
-    async fn bot(db: &PgPool) -> Uuid {
+    async fn bot(db: &PgPool, plan: Option<&str>) -> Uuid {
         let owner = Uuid::new_v4();
         let bot = Uuid::new_v4();
         sqlx::query!(
@@ -130,22 +77,76 @@ mod tests {
         .execute(db)
         .await
         .expect("bot");
+        if let Some(plan) = plan {
+            sqlx::query!(
+                "INSERT INTO bot_subscriptions
+                   (bot_id, stripe_subscription_id, stripe_customer_id, status, plan, source_event_created_at)
+                 VALUES ($1, $2, 'cus_1', 'active', $3, now())",
+                bot,
+                format!("sub_{bot}"),
+                plan,
+            )
+            .execute(db)
+            .await
+            .expect("subscription");
+        }
         bot
     }
 
+    /// The plan's monthly executions fit, one more does not.
+    async fn assert_limit(db: &PgPool, plan: Option<&str>, limit: i32) {
+        let bot = bot(db, plan).await;
+        assert!(reserve(db, bot, limit - 1).await.expect("most"));
+        assert!(reserve(db, bot, 1).await.expect("last"));
+        assert!(!reserve(db, bot, 1).await.expect("over"));
+    }
+
     #[sqlx::test(migrations = "../../migrations")]
-    async fn reserves_no_more_than_the_free_limit(db: PgPool) {
-        let bot = bot(&db).await;
-        assert!(reserve_with_limits(&db, bot, 1, 2, 4).await.expect("first"));
-        assert!(
-            reserve_with_limits(&db, bot, 1, 2, 4)
-                .await
-                .expect("second")
-        );
-        assert!(
-            !reserve_with_limits(&db, bot, 1, 2, 4)
-                .await
-                .expect("limited")
-        );
+    async fn free_bots_run_1000_times_a_month(db: PgPool) {
+        assert_limit(&db, None, 1_000).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn pro_bots_run_25000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("pro"), 25_000).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn ultra_bots_run_100000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("ultra"), 100_000).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn max_bots_run_1000000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("max"), 1_000_000).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_lapsed_subscription_falls_back_to_free(db: PgPool) {
+        let bot = bot(&db, Some("max")).await;
+        sqlx::query!(
+            "UPDATE bot_subscriptions SET status = 'canceled' WHERE bot_id = $1",
+            bot
+        )
+        .execute(&db)
+        .await
+        .expect("cancel");
+        assert!(!reserve(&db, bot, 1_001).await.expect("over free"));
+        assert!(reserve(&db, bot, 1_000).await.expect("free"));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn extra_executions_raise_the_limit(db: PgPool) {
+        let bot = bot(&db, None).await;
+        assert!(reserve(&db, bot, 1_000).await.expect("free"));
+        sqlx::query!(
+            "UPDATE bot_execution_usage SET extra_executions = 1000 WHERE bot_id = $1",
+            bot
+        )
+        .execute(&db)
+        .await
+        .expect("credits");
+        assert!(reserve(&db, bot, 1_000).await.expect("extra"));
+        assert!(!reserve(&db, bot, 1).await.expect("over"));
     }
 }

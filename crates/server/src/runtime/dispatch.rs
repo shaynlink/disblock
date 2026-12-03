@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use disblock_program::{
@@ -98,7 +99,7 @@ async fn plan(
             let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
             let count =
                 i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
-            if super::quota::reserve_many(&bot.db, bot.id, count)
+            if super::quota::reserve(&bot.db, bot.id, count)
                 .await
                 .map_err(|error| {
                     tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
@@ -128,6 +129,11 @@ fn role_ids(roles: &[Id<RoleMarker>]) -> Vec<u64> {
 }
 
 pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
+    if bot.over_server_limit.load(Ordering::Relaxed)
+        && !matches!(event, GatewayEvent::InteractionCreate(_))
+    {
+        return;
+    }
     match event {
         GatewayEvent::InteractionCreate(interaction) => {
             // Boxed: this future is large and would bloat every event task.
@@ -778,7 +784,6 @@ async fn run_interaction(
     missing_notice: &str,
     ack: Option<InteractionAck>,
 ) {
-    let planned = plan(bot, program, event).await;
     let mut reply = Reply::Interaction(InteractionReply {
         id: interaction.id,
         token: &interaction.token,
@@ -788,6 +793,11 @@ async fn run_interaction(
         state: ReplyState::Pending,
         ack,
     });
+    if bot.over_server_limit.load(Ordering::Relaxed) {
+        reply.finish(bot, Some(SERVER_LIMIT_NOTICE)).await;
+        return;
+    }
+    let planned = plan(bot, program, event).await;
     let target = Target {
         guild_id: interaction.guild_id,
         user_id: Some(user_id),
@@ -1687,6 +1697,8 @@ struct Target {
 }
 
 const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
+const SERVER_LIMIT_NOTICE: &str =
+    "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
 
 async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: Reply<'_>) {
     let started = Instant::now();

@@ -10,6 +10,7 @@ mod sessions;
 mod variables;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use disblock_program::{CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec};
@@ -18,6 +19,7 @@ use sqlx::PgPool;
 use sqlx::types::Json;
 use std::time::Duration;
 use thiserror::Error;
+use time::OffsetDateTime;
 use tokio::sync::{Mutex, watch};
 use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
@@ -42,6 +44,7 @@ use twilight_model::oauth::ApplicationFlags;
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
+use crate::plans::BotPlan;
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
@@ -93,6 +96,9 @@ pub struct BotContext {
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
     pub http: Client,
+    /// The bot is in more servers than its plan allows: it answers
+    /// interactions with an upgrade notice and ignores gateway events.
+    pub over_server_limit: AtomicBool,
     db: PgPool,
     log: ExecutionLog,
 }
@@ -315,6 +321,7 @@ struct Loaded {
     token: String,
     program: CompiledProgram,
     presence: BotPresence,
+    over_server_limit: bool,
 }
 
 impl Runtime {
@@ -406,6 +413,7 @@ impl Runtime {
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
             http,
+            over_server_limit: AtomicBool::new(loaded.over_server_limit),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
@@ -494,6 +502,10 @@ impl Runtime {
             )
             .await?;
             if let Some(running) = bots.get(&id) {
+                running
+                    .context
+                    .over_server_limit
+                    .store(loaded.over_server_limit, Ordering::Relaxed);
                 running.program.send_replace(Arc::new(loaded.program));
             }
             return Ok(());
@@ -584,17 +596,94 @@ impl Runtime {
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
             http: bot_client(&loaded.token),
+            over_server_limit: AtomicBool::new(loaded.over_server_limit),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
         Ok((context, Arc::new(loaded.program)))
     }
 
+    /// Record each running bot's server count from Discord and flag the bots
+    /// over their plan's count.
+    pub async fn refresh_server_counts(&self) {
+        let contexts: Vec<Arc<BotContext>> = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .values()
+            .map(|running| Arc::clone(&running.context))
+            .collect();
+        for context in contexts {
+            if let Err(error) = self.refresh_server_count(&context).await {
+                tracing::warn!(bot = %context.id, %error, "could not refresh the server count");
+            }
+        }
+    }
+
+    async fn refresh_server_count(&self, context: &BotContext) -> Result<(), RuntimeError> {
+        let application = context
+            .http
+            .current_user_application()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?
+            .model()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        let Some(count) = application.approximate_guild_count else {
+            return Ok(());
+        };
+        let count = i32::try_from(count).unwrap_or(i32::MAX);
+        sqlx::query!(
+            "UPDATE bots SET approximate_guild_count = $2, guild_count_checked_at = now()
+             WHERE id = $1",
+            context.id,
+            count,
+        )
+        .execute(&self.inner.db)
+        .await?;
+        let bot_plan = BotPlan::load(&self.inner.db, context.id, None)
+            .await?
+            .ok_or(RuntimeError::NotFound)?;
+        context
+            .over_server_limit
+            .store(bot_plan.plan.exceeds_guilds(Some(count)), Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// Reload the Free bots whose gateway grace period has ended, so their
+    /// gateway triggers pause and their gateway session closes.
+    pub async fn end_expired_grace(&self) {
+        let with_session: Vec<Uuid> = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .iter()
+            .filter(|(_, running)| running.gateway.is_some())
+            .map(|(id, _)| *id)
+            .collect();
+        let now = OffsetDateTime::now_utc();
+        for id in with_session {
+            let expired = match BotPlan::load(&self.inner.db, id, None).await {
+                Ok(Some(bot_plan)) => !bot_plan.allows_gateway(now),
+                Ok(None) => false,
+                Err(error) => {
+                    tracing::warn!(bot = %id, %error, "could not read the bot's plan");
+                    false
+                }
+            };
+            if expired && let Err(error) = self.refresh_program(id).await {
+                tracing::warn!(bot = %id, %error, "could not pause gateway triggers");
+            }
+        }
+    }
+
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
         let row = sqlx::query!(
             r#"SELECT application_id, token_nonce, token_ciphertext,
                       presence_status, presence_activity_type, presence_activity_text,
-                      program AS "program: Json<Program>"
+                      approximate_guild_count, program AS "program: Json<Program>"
                FROM bots WHERE id = $1"#,
             id,
         )
@@ -608,20 +697,14 @@ impl Runtime {
             .ok()
             .and_then(Id::new_checked)
             .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))?;
-        let mut program = row.program.0;
         // A customer can cancel or lose payment while a bot is running. Keep the
-        // saved workspace intact, but never load paid scheduled work without a
-        // current Pro entitlement.
-        if program
-            .handlers
-            .iter()
-            .any(|handler| matches!(handler.trigger, disblock_program::Trigger::Schedule { .. }))
-            && !crate::billing::has_pro_access(&self.inner.db, id).await?
-        {
-            program.handlers.retain(|handler| {
-                !matches!(handler.trigger, disblock_program::Trigger::Schedule { .. })
-            });
-        }
+        // saved program intact, but only run the triggers the current plan allows.
+        let bot_plan = BotPlan::load(&self.inner.db, id, None)
+            .await?
+            .ok_or(RuntimeError::NotFound)?;
+        let mut program = row.program.0;
+        bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
+        let limits = bot_plan.plan.limits();
 
         Ok(Loaded {
             application_id,
@@ -630,11 +713,16 @@ impl Runtime {
                 .cipher
                 .open(id, &row.token_nonce, &row.token_ciphertext)?,
             program: program.compile()?,
-            presence: BotPresence {
-                status: row.presence_status,
-                activity_type: row.presence_activity_type,
-                activity_text: row.presence_activity_text,
+            presence: if limits.presence {
+                BotPresence {
+                    status: row.presence_status,
+                    activity_type: row.presence_activity_type,
+                    activity_text: row.presence_activity_text,
+                }
+            } else {
+                BotPresence::default()
             },
+            over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
         })
     }
 
