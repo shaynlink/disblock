@@ -181,6 +181,10 @@ of [docs/v1-blueprint.md](docs/v1-blueprint.md)). In Stripe, tax included:
 - one "Disblock credits" product with three one-time prices, €5, €10 and €20
   (`STRIPE_PRICE_CREDITS_5`, `_10`, `_20`).
 
+In test mode, `scripts/stripe-test-setup.sh` creates all of them (it reuses
+what already exists), lets the Customer Portal switch tiers, and prints the
+nine `STRIPE_PRICE_*` lines for `.env`.
+
 Configure a Stripe webhook endpoint at `https://your-domain/api/stripe/webhook`
 with the `checkout.session.completed`,
 `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
