@@ -66,6 +66,7 @@ use super::BotContext;
 use super::interaction_ack::{self, AckReceiver, DeferKind, FirstResponse, InteractionAck};
 use super::log::Record;
 use super::variables;
+use crate::guards::RateDecision;
 
 /// Randomness for the `random` block.
 struct ThreadRandom;
@@ -76,9 +77,35 @@ impl Random for ThreadRandom {
     }
 }
 
+/// Check the bot's per-minute limit before a run; returns the minute the run
+/// counts in.
+fn admit_run(bot: &BotContext) -> Result<i64, String> {
+    let minute = OffsetDateTime::now_utc().unix_timestamp().div_euclid(60);
+    match bot.admit_run(minute) {
+        RateDecision::Allowed => Ok(minute),
+        RateDecision::Refused => Err("per-minute execution limit reached".to_owned()),
+        RateDecision::Suspend => Err(
+            "per-minute execution limit reached for too long: Disblock suspended this bot"
+                .to_owned(),
+        ),
+    }
+}
+
 /// Load the variables the event's member and server saved, when the program
-/// uses any, then plan every handler the event matches.
+/// uses any, then plan every handler the event matches, and count the runs
+/// against the bot's per-minute limit in `minute`.
 async fn plan(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    event: &Event<'_>,
+    minute: i64,
+) -> Result<Vec<Execution>, String> {
+    let planned = plan_executions(bot, program, event).await?;
+    bot.record_runs(minute, planned.len());
+    Ok(planned)
+}
+
+async fn plan_executions(
     bot: &BotContext,
     program: &CompiledProgram,
     event: &Event<'_>,
@@ -130,7 +157,7 @@ fn role_ids(roles: &[Id<RoleMarker>]) -> Vec<u64> {
 }
 
 pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
-    if bot.over_server_limit.load(Ordering::Relaxed)
+    if (bot.over_server_limit.load(Ordering::Relaxed) || bot.held.load(Ordering::Relaxed))
         && !matches!(event, GatewayEvent::InteractionCreate(_))
     {
         return;
@@ -408,7 +435,14 @@ async fn run_many(
     make_reply: impl Fn() -> Reply<'static>,
     failure_label: &str,
 ) {
-    match plan(bot, program, event).await {
+    let minute = match admit_run(bot) {
+        Ok(minute) => minute,
+        Err(error) => {
+            record_failure(bot, failure_label, error);
+            return;
+        }
+    };
+    match plan(bot, program, event, minute).await {
         Ok(executions) => {
             for execution in executions {
                 run(bot, execution, target, make_reply()).await;
@@ -802,7 +836,15 @@ async fn run_interaction(
         reply.finish(bot, Some(SERVER_LIMIT_NOTICE)).await;
         return;
     }
-    let planned = plan(bot, program, event).await;
+    let minute = match admit_run(bot) {
+        Ok(minute) => minute,
+        Err(error) => {
+            reply.finish(bot, Some(RATE_LIMIT_NOTICE)).await;
+            record_failure(bot, trigger_label, error);
+            return;
+        }
+    };
+    let planned = plan(bot, program, event, minute).await;
     let target = Target {
         guild_id: interaction.guild_id,
         user_id: Some(user_id),
@@ -1704,6 +1746,8 @@ struct Target {
 const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
 const HELD_NOTICE: &str =
     "This bot is paused on Disblock for now. Its owner can see why in the dashboard.";
+const RATE_LIMIT_NOTICE: &str =
+    "This bot is receiving too many requests right now. Try again in a minute.";
 const SERVER_LIMIT_NOTICE: &str =
     "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
 

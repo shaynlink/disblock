@@ -101,6 +101,23 @@ Defaults and their meaning are in docs/v1-blueprint.md, section 3.
 - **Active Free bots** count enabled, unsuspended bots without an active
   subscription, owned by admitted accounts. Lowering the cap below the current
   count stops admissions; it does not stop running bots.
+- **Per-minute limit**: each bot counts its runs in one-minute windows, in the
+  API process (fly.toml keeps one machine). Past the limit of its plan (Free or
+  paid setting), runs are refused until the next minute: the activity log
+  records them and interactions answer "too many requests". A bot over its
+  limit for the configured number of minutes in a row is suspended
+  (`suspension_reason = 'rate_limit'`) and stopped; its owner sees why on the
+  bot's dashboard and resumes it once the loop is fixed.
+- **Emergency stop**: the admin page lists the busiest bots of the last hour
+  and the suspended ones. "Suspend" stops a bot at once with an optional note
+  for its owner (`suspension_reason = 'admin'`); only an admin resumes it.
+  Both actions are recorded in `admin_audit`:
+
+  ```sql
+  SELECT a.created_at, u.username AS admin, a.action, a.target, a.detail
+  FROM admin_audit a LEFT JOIN users u ON u.id = a.admin_id
+  ORDER BY a.created_at DESC LIMIT 50;
+  ```
 
 ## Error tracking
 

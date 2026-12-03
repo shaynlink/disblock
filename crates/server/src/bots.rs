@@ -17,6 +17,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
+use crate::guards::{self, Suspension};
 use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
 use crate::runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
@@ -31,6 +32,7 @@ pub fn routes() -> Router<AppState> {
         .route("/bots", routing::get(list).post(create))
         .route("/bots/{id}", routing::get(get).patch(update).delete(remove))
         .route("/bots/{id}/presence", routing::put(update_presence))
+        .route("/bots/{id}/resume", routing::post(resume))
         .route("/bots/{id}/token", routing::put(replace_token))
         .route("/bots/{id}/intents", routing::get(intents))
         .route("/bots/{id}/capabilities", routing::get(capabilities))
@@ -64,6 +66,8 @@ struct BotSummary {
     /// When Discord first reached the bot's Interactions Endpoint URL.
     #[serde(with = "time::serde::rfc3339::option")]
     interactions_verified_at: Option<OffsetDateTime>,
+    /// Set while Disblock keeps the bot from running.
+    suspension: Option<Suspension>,
 }
 
 struct BotSummaryRow {
@@ -79,6 +83,9 @@ struct BotSummaryRow {
     presence_activity_text: String,
     created_at: OffsetDateTime,
     interactions_verified_at: Option<OffsetDateTime>,
+    suspended_at: Option<OffsetDateTime>,
+    suspension_reason: Option<String>,
+    suspension_note: Option<String>,
 }
 
 impl From<BotSummaryRow> for BotSummary {
@@ -98,6 +105,11 @@ impl From<BotSummaryRow> for BotSummary {
             },
             created_at: row.created_at,
             interactions_verified_at: row.interactions_verified_at,
+            suspension: Suspension::from_columns(
+                row.suspended_at,
+                row.suspension_reason.as_deref(),
+                row.suspension_note,
+            ),
         }
     }
 }
@@ -119,7 +131,7 @@ async fn list(
         BotSummaryRow,
         "SELECT id, application_id, name, avatar, enabled, status, status_detail,
                 presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note
          FROM bots WHERE owner_id = $1 ORDER BY created_at",
         user.id,
     )
@@ -136,7 +148,7 @@ async fn get(
     let row = sqlx::query!(
         r#"SELECT id, application_id, name, avatar, enabled, status, status_detail,
                   presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at,
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note,
                   workspace, program AS "program: DbJson<Program>"
            FROM bots WHERE id = $1 AND owner_id = $2"#,
         id,
@@ -162,6 +174,11 @@ async fn get(
             },
             created_at: row.created_at,
             interactions_verified_at: row.interactions_verified_at,
+            suspension: Suspension::from_columns(
+                row.suspended_at,
+                row.suspension_reason.as_deref(),
+                row.suspension_note,
+            ),
         },
         workspace: row.workspace,
         program_version: PROGRAM_VERSION,
@@ -257,7 +274,7 @@ async fn create(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
                    presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at",
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
         id,
         user.id,
         verified.application_id,
@@ -313,7 +330,7 @@ async fn replace_token(
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
                    presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at",
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
         id,
         user.id,
         verified.name,
@@ -353,7 +370,7 @@ async fn update_presence(
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
                    presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at",
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
         id,
         user.id,
         presence.status,
@@ -379,7 +396,21 @@ async fn update(
     Path(id): Path<Uuid>,
     Json(body): Json<UpdateBot>,
 ) -> Result<StatusCode, ApiError> {
-    let updated = sqlx::query!(
+    let suspended = sqlx::query_scalar!(
+        r#"SELECT suspended_at IS NOT NULL AS "suspended!" FROM bots
+           WHERE id = $1 AND owner_id = $2"#,
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    if body.enabled && suspended {
+        return Err(ApiError::Conflict(
+            "this bot is suspended: resume it before turning it on".to_owned(),
+        ));
+    }
+    sqlx::query!(
         "UPDATE bots SET enabled = $3, updated_at = now() WHERE id = $1 AND owner_id = $2",
         id,
         user.id,
@@ -387,9 +418,6 @@ async fn update(
     )
     .execute(&state.db)
     .await?;
-    if updated.rows_affected() == 0 {
-        return Err(ApiError::NotFound);
-    }
 
     if body.enabled {
         state.runtime.start(id, true).await.map_err(runtime_error)?;
@@ -397,6 +425,41 @@ async fn update(
         state.runtime.stop(id).await;
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Lift a suspension for running over the per-minute limit, once the owner
+/// has fixed the loop. Only an admin lifts an admin's suspension.
+async fn resume(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    let row = sqlx::query!(
+        "SELECT enabled, suspension_reason FROM bots WHERE id = $1 AND owner_id = $2",
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    owner_may_resume(row.suspension_reason.as_deref())?;
+    guards::resume(&state.db, id).await?;
+    if row.enabled {
+        state.runtime.start(id, true).await.map_err(runtime_error)?;
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// An owner lifts a suspension for running over the per-minute limit, not an
+/// admin's.
+fn owner_may_resume(reason: Option<&str>) -> Result<(), ApiError> {
+    match reason {
+        None => Err(ApiError::Conflict("this bot is not suspended".to_owned())),
+        Some("rate_limit") => Ok(()),
+        Some(_) => Err(ApiError::Conflict(
+            "Disblock suspended this bot: contact support to resume it".to_owned(),
+        )),
+    }
 }
 
 async fn remove(
@@ -1086,6 +1149,16 @@ mod tests {
     use super::*;
     use crate::runtime::intents_from_flags;
     use twilight_model::oauth::ApplicationFlags;
+
+    #[test]
+    fn an_owner_resumes_only_a_rate_limit_suspension() {
+        assert!(owner_may_resume(Some("rate_limit")).is_ok());
+        assert!(matches!(
+            owner_may_resume(Some("admin")),
+            Err(ApiError::Conflict(_))
+        ));
+        assert!(matches!(owner_may_resume(None), Err(ApiError::Conflict(_))));
+    }
 
     #[test]
     fn reads_privileged_intents_from_application_flags() {

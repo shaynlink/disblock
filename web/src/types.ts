@@ -557,6 +557,16 @@ export interface Bot {
   created_at: string;
   /** When Discord first reached the bot's Interactions Endpoint URL. */
   interactions_verified_at: string | null;
+  /** Set while Disblock keeps the bot from running. */
+  suspension: BotSuspension | null;
+}
+
+/** Why Disblock stopped a bot: running over its per-minute limit, or an admin. */
+export interface BotSuspension {
+  reason: "rate_limit" | "admin";
+  at: string;
+  /** An admin's message to the owner. */
+  note: string | null;
 }
 
 export interface BotDetail extends Bot {

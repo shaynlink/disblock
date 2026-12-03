@@ -1,18 +1,20 @@
 //! The admin API: read and change the cost guards, and let accounts in from
 //! the waiting list. Admins are granted with SQL only (`docs/operations.md`).
 
-use axum::extract::{FromRequestParts, State};
+use axum::extract::{FromRequestParts, Path, State};
+use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::{Json, Router, routing};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
-use crate::guards::{self, Admission, Settings};
+use crate::guards::{self, Admission, Settings, Suspension, SuspensionReason};
 use crate::plans::Plan;
 
 pub fn routes() -> Router<AppState> {
@@ -20,6 +22,8 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/overview", routing::get(overview))
         .route("/admin/settings", routing::put(update_settings))
         .route("/admin/waitlist/admit", routing::post(admit))
+        .route("/admin/bots/{id}/suspend", routing::post(suspend))
+        .route("/admin/bots/{id}/resume", routing::post(resume))
 }
 
 /// A signed-in user with `users.is_admin`.
@@ -54,6 +58,100 @@ struct Overview {
     waiting_accounts: i64,
     #[serde(with = "time::serde::rfc3339::option")]
     oldest_waiting_since: Option<OffsetDateTime>,
+    /// The most recently suspended bots.
+    suspended: Vec<AdminBot>,
+    /// The bots that ran the most in the last hour.
+    busiest: Vec<AdminBot>,
+}
+
+/// How many bots each admin list shows.
+const ADMIN_LIST_LENGTH: i64 = 20;
+
+#[derive(Debug, Serialize)]
+struct AdminBot {
+    id: Uuid,
+    name: String,
+    owner: String,
+    plan: Plan,
+    runs_last_hour: i64,
+    suspension: Option<Suspension>,
+}
+
+struct AdminBotRow {
+    id: Uuid,
+    name: String,
+    owner: String,
+    plan: Option<String>,
+    runs_last_hour: i64,
+    suspended_at: Option<OffsetDateTime>,
+    suspension_reason: Option<String>,
+    suspension_note: Option<String>,
+}
+
+impl From<AdminBotRow> for AdminBot {
+    fn from(row: AdminBotRow) -> Self {
+        Self {
+            id: row.id,
+            name: row.name,
+            owner: row.owner,
+            plan: row
+                .plan
+                .as_deref()
+                .and_then(Plan::from_subscription)
+                .unwrap_or(Plan::Free),
+            runs_last_hour: row.runs_last_hour,
+            suspension: Suspension::from_columns(
+                row.suspended_at,
+                row.suspension_reason.as_deref(),
+                row.suspension_note,
+            ),
+        }
+    }
+}
+
+async fn suspended_bots(db: &PgPool) -> Result<Vec<AdminBot>, sqlx::Error> {
+    let rows = sqlx::query_as!(
+        AdminBotRow,
+        r#"SELECT b.id, b.name, u.username AS owner, s.plan AS "plan?",
+                  (SELECT count(*) FROM executions e
+                   WHERE e.bot_id = b.id AND e.created_at > now() - interval '1 hour'
+                  ) AS "runs_last_hour!",
+                  b.suspended_at, b.suspension_reason, b.suspension_note
+           FROM bots b
+           JOIN users u ON u.id = b.owner_id
+           LEFT JOIN bot_subscriptions s
+             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           WHERE b.suspended_at IS NOT NULL
+           ORDER BY b.suspended_at DESC
+           LIMIT $1"#,
+        ADMIN_LIST_LENGTH,
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(AdminBot::from).collect())
+}
+
+async fn busiest_bots(db: &PgPool) -> Result<Vec<AdminBot>, sqlx::Error> {
+    let rows = sqlx::query_as!(
+        AdminBotRow,
+        r#"SELECT b.id, b.name, u.username AS owner, s.plan AS "plan?",
+                  runs.count AS "runs_last_hour!",
+                  b.suspended_at, b.suspension_reason, b.suspension_note
+           FROM (
+             SELECT bot_id, count(*) AS count FROM executions
+             WHERE created_at > now() - interval '1 hour'
+             GROUP BY bot_id ORDER BY count DESC LIMIT $1
+           ) runs
+           JOIN bots b ON b.id = runs.bot_id
+           JOIN users u ON u.id = b.owner_id
+           LEFT JOIN bot_subscriptions s
+             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           ORDER BY runs.count DESC"#,
+        ADMIN_LIST_LENGTH,
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(AdminBot::from).collect())
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -81,6 +179,8 @@ async fn overview(
         plans: plan_bots(&state.db).await?,
         waiting_accounts: waiting.count,
         oldest_waiting_since: waiting.oldest,
+        suspended: suspended_bots(&state.db).await?,
+        busiest: busiest_bots(&state.db).await?,
     }))
 }
 
@@ -126,6 +226,7 @@ async fn update_settings(
     Json(settings): Json<Settings>,
 ) -> Result<Json<Settings>, ApiError> {
     Settings::update(&state.db, admin.id, settings).await?;
+    state.runtime.refresh_settings().await?;
     tracing::info!(admin = %admin.id, ?settings, "cost guards changed");
     Ok(Json(settings))
 }
@@ -169,6 +270,78 @@ async fn admit(
     Ok(Json(Admitted {
         admitted: admitted.len(),
     }))
+}
+
+#[derive(Debug, Deserialize)]
+struct SuspendRequest {
+    /// Shown to the bot's owner.
+    note: Option<String>,
+}
+
+/// The longest note an admin leaves the owner.
+const MAX_NOTE_CHARS: usize = 500;
+
+/// Emergency stop: suspend a bot at once, with a note for its owner.
+async fn suspend(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<Uuid>,
+    Json(request): Json<SuspendRequest>,
+) -> Result<StatusCode, ApiError> {
+    let note = request
+        .note
+        .as_deref()
+        .map(str::trim)
+        .filter(|note| !note.is_empty());
+    if note.is_some_and(|note| note.chars().count() > MAX_NOTE_CHARS) {
+        return Err(ApiError::BadRequest(format!(
+            "keep the note under {MAX_NOTE_CHARS} characters"
+        )));
+    }
+    let exists = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM bots WHERE id = $1) AS "exists!""#,
+        id
+    )
+    .fetch_one(&state.db)
+    .await?;
+    if !exists {
+        return Err(ApiError::NotFound);
+    }
+    guards::suspend(&state.db, id, SuspensionReason::Admin, note).await?;
+    let mut conn = state.db.acquire().await?;
+    guards::audit(
+        &mut conn,
+        admin.id,
+        "suspend",
+        Some(id),
+        &json!({ "note": note }),
+    )
+    .await?;
+    drop(conn);
+    state.runtime.stop(id).await;
+    tracing::warn!(admin = %admin.id, bot = %id, "bot suspended by an admin");
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Lift any suspension and start the bot again if it is enabled.
+async fn resume(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if !guards::resume(&state.db, id).await? {
+        return Err(ApiError::Conflict("this bot is not suspended".to_owned()));
+    }
+    let mut conn = state.db.acquire().await?;
+    guards::audit(&mut conn, admin.id, "resume", Some(id), &json!({})).await?;
+    drop(conn);
+    let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
+        .fetch_one(&state.db)
+        .await?;
+    if enabled && let Err(error) = state.runtime.start(id, true).await {
+        tracing::warn!(bot = %id, %error, "resumed bot failed to start");
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[cfg(test)]

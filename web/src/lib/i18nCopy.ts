@@ -327,6 +327,14 @@ export interface AppCopy {
     title: string;
     body: (position: string) => string;
   };
+  suspension: {
+    title: string;
+    rateLimit: string;
+    admin: string;
+    note: (note: string) => string;
+    resume: string;
+    tag: string;
+  };
   admin: {
     title: string;
     description: string;
@@ -355,6 +363,23 @@ export interface AppCopy {
     admitCount: string;
     admit: string;
     admitted: (count: string) => string;
+    suspendedTitle: string;
+    noSuspended: string;
+    busiestTitle: string;
+    busiestDescription: string;
+    noBusiest: string;
+    botColumn: string;
+    ownerColumn: string;
+    runsColumn: string;
+    stateColumn: string;
+    reasons: Record<"rate_limit" | "admin", string>;
+    running: string;
+    noteLabel: string;
+    noteHint: string;
+    suspend: string;
+    resume: string;
+    suspended: (bot: string) => string;
+    resumed: (bot: string) => string;
   };
 }
 
@@ -681,6 +706,16 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       body: (position) =>
         `Free hosting is full for now. You are number ${position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.`,
     },
+    suspension: {
+      title: "Disblock suspended this bot",
+      rateLimit:
+        "It ran more times a minute than its plan allows, for several minutes in a row, so it was stopped to protect the service. Fix the loop in its blocks (an event that triggers itself, a schedule that is too frequent), then resume it.",
+      admin:
+        "Disblock stopped it. Contact support on the Disblock Discord server to have it resumed.",
+      note: (note) => `Note from Disblock: ${note}`,
+      resume: "Resume the bot",
+      tag: "Suspended",
+    },
     admin: {
       title: "Admin",
       description:
@@ -711,6 +746,23 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       admitCount: "Accounts to let in",
       admit: "Let in",
       admitted: (count) => `${count} accounts let in.`,
+      suspendedTitle: "Suspended bots",
+      noSuspended: "No bot is suspended.",
+      busiestTitle: "Busiest bots",
+      busiestDescription: "Runs in the last hour. Suspend a bot to stop it at once.",
+      noBusiest: "No bot ran in the last hour.",
+      botColumn: "Bot",
+      ownerColumn: "Owner",
+      runsColumn: "Runs, last hour",
+      stateColumn: "State",
+      reasons: { rate_limit: "Per-minute limit", admin: "By an admin" },
+      running: "Running",
+      noteLabel: "Note for the owner",
+      noteHint: "Shown on the bot's dashboard when you suspend it.",
+      suspend: "Suspend",
+      resume: "Resume",
+      suspended: (bot) => `${bot} is suspended.`,
+      resumed: (bot) => `${bot} is resumed.`,
     },
   },
   fr: {
@@ -1040,6 +1092,16 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       body: (position) =>
         `L'hébergement Free est complet pour le moment. Vous êtes en position ${position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.`,
     },
+    suspension: {
+      title: "Disblock a suspendu ce bot",
+      rateLimit:
+        "Il s'est exécuté plus de fois par minute que son offre ne le permet, plusieurs minutes d'affilée : il a été arrêté pour protéger le service. Corrigez la boucle dans ses blocs (un événement qui se déclenche lui-même, une tâche planifiée trop fréquente), puis relancez-le.",
+      admin:
+        "Disblock l'a arrêté. Contactez le support sur le serveur Discord de Disblock pour le faire relancer.",
+      note: (note) => `Note de Disblock : ${note}`,
+      resume: "Relancer le bot",
+      tag: "Suspendu",
+    },
     admin: {
       title: "Administration",
       description:
@@ -1070,6 +1132,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       admitCount: "Comptes à faire entrer",
       admit: "Faire entrer",
       admitted: (count) => `${count} comptes entrés.`,
+      suspendedTitle: "Bots suspendus",
+      noSuspended: "Aucun bot n'est suspendu.",
+      busiestTitle: "Bots les plus actifs",
+      busiestDescription:
+        "Exécutions de la dernière heure. Suspendez un bot pour l'arrêter immédiatement.",
+      noBusiest: "Aucun bot ne s'est exécuté dans la dernière heure.",
+      botColumn: "Bot",
+      ownerColumn: "Propriétaire",
+      runsColumn: "Exécutions, dernière heure",
+      stateColumn: "État",
+      reasons: { rate_limit: "Limite par minute", admin: "Par un admin" },
+      running: "Actif",
+      noteLabel: "Note pour le propriétaire",
+      noteHint: "Affichée sur le tableau de bord du bot quand vous le suspendez.",
+      suspend: "Suspendre",
+      resume: "Relancer",
+      suspended: (bot) => `${bot} est suspendu.`,
+      resumed: (bot) => `${bot} est relancé.`,
     },
   },
 };

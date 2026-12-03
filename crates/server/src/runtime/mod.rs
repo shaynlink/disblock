@@ -11,7 +11,7 @@ mod variables;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use disblock_program::{CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec};
 use serde::{Deserialize, Serialize};
@@ -20,7 +20,7 @@ use sqlx::types::Json;
 use std::time::Duration;
 use thiserror::Error;
 use time::OffsetDateTime;
-use tokio::sync::{Mutex, watch};
+use tokio::sync::{Mutex, mpsc, watch};
 use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
 
@@ -44,8 +44,8 @@ use twilight_model::oauth::ApplicationFlags;
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
-use crate::guards::{self, RunBlock};
-use crate::plans::BotPlan;
+use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
+use crate::plans::{BotPlan, Plan};
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
@@ -103,8 +103,48 @@ pub struct BotContext {
     /// Disblock holds the bot (its owner is on the waiting list, or it is
     /// suspended): it answers interactions with a notice and runs nothing.
     pub held: AtomicBool,
+    /// The bot has a paid plan: it gets the paid per-minute limit.
+    paid: AtomicBool,
+    rate: RateWindow,
+    guards: Arc<GuardShared>,
     db: PgPool,
     log: ExecutionLog,
+}
+
+impl BotContext {
+    /// Whether one more run may start in `minute`, under the per-minute limit
+    /// of the bot's plan. A bot over it for too many minutes in a row is held
+    /// at once and its suspension requested.
+    pub fn admit_run(&self, minute: i64) -> RateDecision {
+        let settings = *self
+            .guards
+            .settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
+        let decision = self.rate.admit(
+            minute,
+            settings.executions_per_minute(self.paid.load(Ordering::Relaxed)),
+            settings.suspend_after(),
+        );
+        if decision == RateDecision::Suspend && !self.held.swap(true, Ordering::Relaxed) {
+            // The receiver lives as long as the runtime.
+            let _ = self.guards.suspensions.send(self.id);
+        }
+        decision
+    }
+
+    /// Count `executions` that started in `minute`.
+    pub fn record_runs(&self, minute: i64, executions: usize) {
+        self.rate
+            .record(minute, u32::try_from(executions).unwrap_or(u32::MAX));
+    }
+}
+
+/// What every bot reads of the cost guards: the settings in force, and where
+/// to ask for a suspension.
+struct GuardShared {
+    settings: RwLock<Settings>,
+    suspensions: mpsc::UnboundedSender<Uuid>,
 }
 
 /// Bot gateway status & activity displayed on Discord.
@@ -252,6 +292,7 @@ struct Inner {
     cipher: TokenCipher,
     log: ExecutionLog,
     bots: Mutex<HashMap<Uuid, RunningBot>>,
+    guards: Arc<GuardShared>,
 }
 
 #[derive(Clone)]
@@ -326,24 +367,59 @@ struct Loaded {
     program: CompiledProgram,
     presence: BotPresence,
     over_server_limit: bool,
+    paid: bool,
     /// Why the bot may not run, if it may not (`guards::run_block`).
     held: Option<RunBlock>,
 }
 
 impl Runtime {
     pub fn new(db: PgPool, cipher: TokenCipher, log: ExecutionLog) -> Self {
-        Self {
+        let (suspensions, requested) = mpsc::unbounded_channel();
+        let runtime = Self {
             inner: Arc::new(Inner {
                 db,
                 cipher,
                 log,
                 bots: Mutex::new(HashMap::new()),
+                guards: Arc::new(GuardShared {
+                    settings: RwLock::new(Settings::DEFAULT),
+                    suspensions,
+                }),
             }),
+        };
+        tokio::spawn(runtime.clone().suspend_requested(requested));
+        runtime
+    }
+
+    /// Read the cost guards again, after an admin changed them.
+    pub async fn refresh_settings(&self) -> Result<(), sqlx::Error> {
+        let settings = Settings::load(&self.inner.db).await?;
+        *self
+            .inner
+            .guards
+            .settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = settings;
+        Ok(())
+    }
+
+    /// Suspend the bots that stayed over their per-minute limit, and stop them.
+    async fn suspend_requested(self, mut requested: mpsc::UnboundedReceiver<Uuid>) {
+        while let Some(id) = requested.recv().await {
+            match guards::suspend(&self.inner.db, id, SuspensionReason::RateLimit, None).await {
+                Ok(true) => {
+                    tracing::warn!(bot = %id, "suspended for running over the per-minute limit");
+                    self.stop(id).await;
+                }
+                Ok(false) => {}
+                Err(error) => tracing::error!(bot = %id, %error, "could not suspend the bot"),
+            }
         }
     }
 
     /// Start every enabled bot, after a deploy or a restart.
     pub async fn start_enabled(&self) -> Result<(), RuntimeError> {
+        self.refresh_settings().await?;
         self.backfill_public_keys().await?;
         let ids = sqlx::query_scalar!("SELECT id FROM bots WHERE enabled ORDER BY created_at")
             .fetch_all(&self.inner.db)
@@ -450,6 +526,9 @@ impl Runtime {
             http,
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
             held: AtomicBool::new(false),
+            paid: AtomicBool::new(loaded.paid),
+            rate: RateWindow::default(),
+            guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
@@ -546,6 +625,7 @@ impl Runtime {
                     .context
                     .over_server_limit
                     .store(loaded.over_server_limit, Ordering::Relaxed);
+                running.context.paid.store(loaded.paid, Ordering::Relaxed);
                 running.program.send_replace(Arc::new(loaded.program));
             }
             return Ok(());
@@ -638,6 +718,9 @@ impl Runtime {
             http: bot_client(&loaded.token),
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
             held: AtomicBool::new(loaded.held.is_some()),
+            paid: AtomicBool::new(loaded.paid),
+            rate: RateWindow::default(),
+            guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
@@ -765,6 +848,7 @@ impl Runtime {
                 BotPresence::default()
             },
             over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
+            paid: bot_plan.plan != Plan::Free,
             held,
         })
     }

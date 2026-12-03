@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail,\n                presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at\n         FROM bots WHERE owner_id = $1 ORDER BY created_at",
+  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail,\n                  presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at, suspended_at, suspension_reason, suspension_note,\n                  workspace, program AS \"program: DbJson<Program>\"\n           FROM bots WHERE id = $1 AND owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -134,10 +134,66 @@
             "name": "interactions_verified_at"
           }
         }
+      },
+      {
+        "ordinal": 12,
+        "name": "suspended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "suspension_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "suspension_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_note"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "workspace",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "workspace"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "program: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "program"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid"
       ]
     },
@@ -153,8 +209,13 @@
       false,
       false,
       false,
-      true
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
     ]
   },
-  "hash": "a268d4c5a98b3a1f7a36ef360e13d579f68bb3adb3f51f22295a49d04aa6a63e"
+  "hash": "f5dc41694b8cd80d757def5d703f9b4a035e9caf4bd9cab4fcb9e70e1defc8d8"
 }

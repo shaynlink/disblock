@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at",
+  "query": "UPDATE bots\n         SET presence_status = $3,\n             presence_activity_type = $4,\n             presence_activity_text = $5,\n             updated_at = now()\n         WHERE id = $1 AND owner_id = $2\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
   "describe": {
     "columns": [
       {
@@ -134,6 +134,39 @@
             "name": "interactions_verified_at"
           }
         }
+      },
+      {
+        "ordinal": 12,
+        "name": "suspended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "suspension_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "suspension_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_note"
+          }
+        }
       }
     ],
     "parameters": {
@@ -142,10 +175,7 @@
         "Uuid",
         "Text",
         "Text",
-        "Text",
-        "Text",
-        "Bytea",
-        "Bytea"
+        "Text"
       ]
     },
     "nullable": [
@@ -160,8 +190,11 @@
       false,
       false,
       false,
+      true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "6325d821e963a697fc772cb2fce4fe70bed8030b150244284bc62324e71da3bd"
+  "hash": "10143cf696c8a5b9263a33e4a648a4b01d5ee359b7d0aa60510f83f0c2bd4204"
 }
