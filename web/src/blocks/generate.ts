@@ -636,6 +636,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [min.node, max.node] },
       };
     }
+    case "value_generate_uuid":
+      return leaf({ type: "generate_uuid" });
     case "value_math": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");

@@ -2077,6 +2077,14 @@ const definitions = [
     tooltip: "A whole number between the two, both included.",
   },
   {
+    type: "value_generate_uuid",
+    message0: "generate UUID v4",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Generates a random UUID v4 for correlation and record identifiers, not a stored secret.",
+  },
+  {
     type: "value_math",
     message0: "%1 %2 %3",
     args0: [
@@ -3465,6 +3473,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
             MAX: { block: { type: "value_number", fields: { NUM: 6 } } },
           },
         },
+        { kind: "block", type: "value_generate_uuid" },
         { kind: "block", type: "value_math" },
         { kind: "block", type: "value_number_unary" },
         { kind: "block", type: "value_number_binary" },

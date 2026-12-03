@@ -1066,6 +1066,8 @@ pub enum Expr {
         min: Box<Expr>,
         max: Box<Expr>,
     },
+    /// Generate a random version 4 UUID for correlation and record identifiers.
+    GenerateUuid {},
     Math {
         op: MathOp,
         left: Box<Expr>,

@@ -456,6 +456,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
       return Math.floor((min + max) / 2);
     }
+    case "generate_uuid":
+      return crypto.randomUUID();
     case "math": {
       const left = asNumber(evalExpr(expr.left, input, state));
       const right = asNumber(evalExpr(expr.right, input, state));

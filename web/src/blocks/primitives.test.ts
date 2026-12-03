@@ -254,6 +254,38 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a UUID v4 value", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_generate_uuid");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "correlation_id" },
+                  inputs: { VALUE: { block: { type: "value_generate_uuid" } } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "correlation_id",
+        value: { type: "generate_uuid" },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

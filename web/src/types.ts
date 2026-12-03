@@ -551,6 +551,7 @@ export type Expr =
   | { type: "modal_field"; id: string }
   | { type: "target"; field: TargetField }
   | { type: "random"; min: Expr; max: Expr }
+  | { type: "generate_uuid" }
   | { type: "math"; op: MathOp; left: Expr; right: Expr }
   | { type: "number_unary"; op: NumberUnaryOp; value: Expr }
   | { type: "number_binary"; op: NumberBinaryOp; left: Expr; right: Expr }

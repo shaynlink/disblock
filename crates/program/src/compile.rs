@@ -1032,6 +1032,7 @@ pub(crate) enum Calc {
     ModalField(String),
     Target(TargetField),
     Random(Box<Calc>, Box<Calc>),
+    GenerateUuid,
     Math(MathOp, Box<Calc>, Box<Calc>),
     NumberUnary(NumberUnaryOp, Box<Calc>),
     NumberBinary(NumberBinaryOp, Box<Calc>, Box<Calc>),
@@ -3608,6 +3609,7 @@ impl Checker<'_> {
             Expr::Random { min, max } => {
                 Calc::Random(self.boxed(0, min, next)?, self.boxed(1, max, next)?)
             }
+            Expr::GenerateUuid {} => Calc::GenerateUuid,
             Expr::Math { op, left, right } => {
                 Calc::Math(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
