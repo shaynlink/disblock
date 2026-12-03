@@ -215,12 +215,26 @@ impl BotPresence {
     }
 }
 
+/// An enabled bot: what its interactions run with, and its gateway session
+/// when its program has gateway triggers or scheduled tasks.
 struct RunningBot {
+    context: Arc<BotContext>,
     program: watch::Sender<Arc<CompiledProgram>>,
+    gateway: Option<GatewaySession>,
+}
+
+struct GatewaySession {
     presence: watch::Sender<BotPresence>,
     needs: GatewayNeeds,
     cancel: CancellationToken,
     task: JoinHandle<()>,
+}
+
+/// Commands, components and modal submissions arrive through Discord's
+/// outgoing-interaction webhook: only gateway events and scheduled tasks need
+/// a gateway session.
+fn needs_gateway(program: &CompiledProgram) -> bool {
+    program.gateway_needs() != GatewayNeeds::default() || !program.schedules().is_empty()
 }
 
 struct Inner {
@@ -383,22 +397,10 @@ impl Runtime {
         }
 
         let mut bots = self.inner.bots.lock().await;
-        if let Some(previous) = bots.remove(&id) {
-            stop_bot(previous).await;
+        if let Some(session) = bots.remove(&id).and_then(|previous| previous.gateway) {
+            stop_session(session).await;
         }
 
-        let needs = loaded.program.gateway_needs();
-        // Commands, components, and modal submissions arrive through Discord's
-        // outgoing-interaction webhook. Keep the old gateway worker only for
-        // programs that actually subscribe to a gateway event.
-        if needs == GatewayNeeds::default() && loaded.program.schedules().is_empty() {
-            drop(bots);
-            self.set_status(id, "online", None).await;
-            return Ok(());
-        }
-        let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
-        let (presence_tx, presence_rx) = watch::channel(loaded.presence);
-        let cancel = CancellationToken::new();
         let context = Arc::new(BotContext {
             id,
             application_id: loaded.application_id,
@@ -407,43 +409,57 @@ impl Runtime {
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
-        let task = tokio::spawn(run_bot(
-            self.clone(),
-            context,
-            loaded.token,
-            needs,
-            program_rx,
-            presence_rx,
-            cancel.clone(),
-        ));
-        bots.insert(
-            id,
-            RunningBot {
-                program: program_tx,
+        let gateway = needs_gateway(&loaded.program);
+        let needs = loaded.program.gateway_needs();
+        let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
+        let session = gateway.then(|| {
+            let (presence_tx, presence_rx) = watch::channel(loaded.presence);
+            let cancel = CancellationToken::new();
+            let task = tokio::spawn(run_bot(
+                self.clone(),
+                Arc::clone(&context),
+                loaded.token,
+                needs,
+                program_rx,
+                presence_rx,
+                cancel.clone(),
+            ));
+            GatewaySession {
                 presence: presence_tx,
                 needs,
                 cancel,
                 task,
+            }
+        });
+        bots.insert(
+            id,
+            RunningBot {
+                context,
+                program: program_tx,
+                gateway: session,
             },
         );
+        drop(bots);
+        if !gateway {
+            self.set_status(id, "online", None).await;
+        }
         Ok(())
     }
 
     pub async fn stop(&self, id: Uuid) {
         let running = self.inner.bots.lock().await.remove(&id);
-        if let Some(running) = running {
-            stop_bot(running).await;
-        } else {
+        match running.and_then(|running| running.gateway) {
+            Some(session) => stop_session(session).await,
             // HTTP-only bots have no gateway task to transition their status.
-            self.set_status(id, "stopped", None).await;
+            None => self.set_status(id, "stopped", None).await,
         }
     }
 
     /// Push a new gateway status/activity immediately if the bot is running.
     pub async fn update_presence(&self, id: Uuid, presence: BotPresence) {
         let bots = self.inner.bots.lock().await;
-        if let Some(running) = bots.get(&id) {
-            running.presence.send_replace(presence);
+        if let Some(session) = bots.get(&id).and_then(|running| running.gateway.as_ref()) {
+            session.presence.send_replace(presence);
         }
     }
 
@@ -462,8 +478,13 @@ impl Runtime {
 
         let loaded = self.load(id).await?;
         let bots = self.inner.bots.lock().await;
-        let swappable = bots.get(&id).is_some_and(|running| {
-            running.needs == loaded.program.gateway_needs() && !running.task.is_finished()
+        let swappable = bots.get(&id).is_some_and(|running| match &running.gateway {
+            None => !needs_gateway(&loaded.program),
+            Some(session) => {
+                needs_gateway(&loaded.program)
+                    && session.needs == loaded.program.gateway_needs()
+                    && !session.task.is_finished()
+            }
         });
         if swappable {
             register_commands(
@@ -493,20 +514,20 @@ impl Runtime {
     }
 
     pub async fn shutdown(&self) {
-        let running: Vec<RunningBot> = self
+        let sessions: Vec<GatewaySession> = self
             .inner
             .bots
             .lock()
             .await
             .drain()
-            .map(|(_, bot)| bot)
+            .filter_map(|(_, bot)| bot.gateway)
             .collect();
-        tracing::info!(count = running.len(), "stopping bots");
-        for bot in &running {
-            bot.cancel.cancel();
+        tracing::info!(count = sessions.len(), "stopping gateway sessions");
+        for session in &sessions {
+            session.cancel.cancel();
         }
-        for bot in running {
-            if let Err(error) = bot.task.await {
+        for session in sessions {
+            if let Err(error) = session.task.await {
                 tracing::warn!(%error, "bot task panicked");
             }
         }
@@ -520,19 +541,11 @@ impl Runtime {
         id: Uuid,
         interaction: Interaction,
     ) -> Result<AckReceiver, RuntimeError> {
-        let loaded = self.load(id).await?;
-        let context = Arc::new(BotContext {
-            id,
-            application_id: loaded.application_id,
-            bot_user_id: OnceLock::new(),
-            http: bot_client(&loaded.token),
-            db: self.inner.db.clone(),
-            log: self.inner.log.clone(),
-        });
+        let (context, program) = self.interaction_target(id).await?;
         let (ack, receiver) = dispatch::http_ack(&interaction);
         tokio::spawn(dispatch::handle_http_interaction(
             context,
-            Arc::new(loaded.program),
+            program,
             interaction,
             ack,
         ));
@@ -545,11 +558,36 @@ impl Runtime {
         id: Uuid,
         interaction: Interaction,
     ) -> Result<Option<InteractionResponse>, RuntimeError> {
+        let (_, program) = self.interaction_target(id).await?;
+        Ok(dispatch::autocomplete_response(&program, &interaction))
+    }
+
+    /// The running bot's client and current program, so a webhook request
+    /// neither decrypts the token nor compiles the program again. A bot that
+    /// failed to start is loaded from the database.
+    async fn interaction_target(
+        &self,
+        id: Uuid,
+    ) -> Result<(Arc<BotContext>, Arc<CompiledProgram>), RuntimeError> {
+        let cached = self.inner.bots.lock().await.get(&id).map(|running| {
+            (
+                Arc::clone(&running.context),
+                Arc::clone(&running.program.borrow()),
+            )
+        });
+        if let Some(target) = cached {
+            return Ok(target);
+        }
         let loaded = self.load(id).await?;
-        Ok(dispatch::autocomplete_response(
-            &loaded.program,
-            &interaction,
-        ))
+        let context = Arc::new(BotContext {
+            id,
+            application_id: loaded.application_id,
+            bot_user_id: OnceLock::new(),
+            http: bot_client(&loaded.token),
+            db: self.inner.db.clone(),
+            log: self.inner.log.clone(),
+        });
+        Ok((context, Arc::new(loaded.program)))
     }
 
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
@@ -855,9 +893,9 @@ async fn register_commands(
         })
 }
 
-async fn stop_bot(running: RunningBot) {
-    running.cancel.cancel();
-    if let Err(error) = running.task.await {
+async fn stop_session(session: GatewaySession) {
+    session.cancel.cancel();
+    if let Err(error) = session.task.await {
         tracing::warn!(%error, "bot task panicked");
     }
 }

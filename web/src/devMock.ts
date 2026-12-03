@@ -130,6 +130,7 @@ export function createDevMockHandler(): DevMockHandler {
       activity_text: "for /hello",
     },
     created_at: hoursAgo(96),
+    interactions_verified_at: hoursAgo(95),
     workspace: structuredClone(starterWorkspace),
     program_version: 2,
     program: structuredClone(INITIAL_PROGRAM),
@@ -260,6 +261,7 @@ export function createDevMockHandler(): DevMockHandler {
     status_detail: bot.status_detail,
     presence: structuredClone(bot.presence),
     created_at: bot.created_at,
+    interactions_verified_at: bot.interactions_verified_at,
   });
 
   return {

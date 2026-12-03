@@ -218,6 +218,8 @@ export interface AppCopy {
     interactionsTitle: string;
     interactionsDescription: string;
     interactionsEndpointLabel: string;
+    interactionsVerified: string;
+    interactionsWaiting: string;
     copyEndpoint: string;
     interactionsStepOne: string;
     interactionsStepTwo: string;
@@ -468,6 +470,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       interactionsDescription:
         "Receive slash commands, buttons, menus, and modals without keeping a Gateway connection open.",
       interactionsEndpointLabel: "Interactions Endpoint URL",
+      interactionsVerified: "Verified by Discord",
+      interactionsWaiting: "Waiting for Discord",
       copyEndpoint: "Copy URL",
       interactionsStepOne:
         "Open this application's General Information page in the Discord Developer Portal.",
@@ -724,6 +728,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       interactionsDescription:
         "Recevez les commandes slash, boutons, menus et modales sans conserver de connexion Gateway ouverte.",
       interactionsEndpointLabel: "URL du point de terminaison Interactions",
+      interactionsVerified: "Vérifiée par Discord",
+      interactionsWaiting: "En attente de Discord",
       copyEndpoint: "Copier l’URL",
       interactionsStepOne:
         "Ouvrez la page General Information de cette application dans le portail développeur Discord.",

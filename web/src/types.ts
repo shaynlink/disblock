@@ -549,6 +549,8 @@ export interface Bot {
   status_detail: string | null;
   presence: BotPresence;
   created_at: string;
+  /** When Discord first reached the bot's Interactions Endpoint URL. */
+  interactions_verified_at: string | null;
 }
 
 export interface BotDetail extends Bot {

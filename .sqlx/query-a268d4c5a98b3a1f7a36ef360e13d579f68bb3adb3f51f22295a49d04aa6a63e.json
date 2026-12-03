@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail,\n                  presence_status, presence_activity_type, presence_activity_text, created_at,\n                  workspace, program AS \"program: DbJson<Program>\"\n           FROM bots WHERE id = $1 AND owner_id = $2",
+  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail,\n                presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at\n         FROM bots WHERE owner_id = $1 ORDER BY created_at",
   "describe": {
     "columns": [
       {
@@ -126,30 +126,18 @@
       },
       {
         "ordinal": 11,
-        "name": "workspace",
-        "type_info": "Jsonb",
+        "name": "interactions_verified_at",
+        "type_info": "Timestamptz",
         "origin": {
           "Table": {
             "table": "bots",
-            "name": "workspace"
-          }
-        }
-      },
-      {
-        "ordinal": 12,
-        "name": "program: DbJson<Program>",
-        "type_info": "Jsonb",
-        "origin": {
-          "Table": {
-            "table": "bots",
-            "name": "program"
+            "name": "interactions_verified_at"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid"
       ]
     },
@@ -165,9 +153,8 @@
       false,
       false,
       false,
-      false,
-      false
+      true
     ]
   },
-  "hash": "d5fe1f3c39b62b8774b3affea12315e469fafd3268873bf4899473af21ec7bd7"
+  "hash": "a268d4c5a98b3a1f7a36ef360e13d579f68bb3adb3f51f22295a49d04aa6a63e"
 }
