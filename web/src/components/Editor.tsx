@@ -1839,6 +1839,7 @@ export function Editor({
             open={embedBuilderOpen}
             bot={bot}
             resources={resources}
+            plan={plan}
             onClose={() => setEmbedBuilderOpen(false)}
             onInsertStack={handleInsertBuilderStack}
           />

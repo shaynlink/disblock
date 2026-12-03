@@ -111,6 +111,56 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(errorHtml).toContain("Missing message text");
   });
 
+  it("previews the watermark of a Free bot with a way to remove it", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "rules", description: "Rules", options: [] },
+          actions: [
+            {
+              type: "reply",
+              content: "",
+              ephemeral: false,
+              embeds: [
+                { title: "Rules", footer: { text: "Be kind" }, fields: [], timestamp: false },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const watermark = { iconUrl: "/disblock-icon.png" };
+
+    const freeHtml = renderToStaticMarkup(
+      <DiscordPreview
+        bot={MOCK_BOT}
+        program={program}
+        error={null}
+        watermark={watermark}
+        onUpgrade={() => {}}
+        embedded
+      />,
+    );
+    expect(freeHtml).toContain("Be kind · Made with Disblock");
+    expect(freeHtml).toContain('src="/disblock-icon.png"');
+    expect(freeHtml).toContain("Free bots add “Made with Disblock” under their last embed.");
+    expect(freeHtml).toContain("Remove it");
+
+    const frHtml = renderToStaticMarkup(
+      <I18nContext.Provider value={{ locale: "fr", setLocale: () => {}, copy: APP_COPY.fr }}>
+        <DiscordPreview bot={MOCK_BOT} program={program} error={null} watermark={watermark} />
+      </I18nContext.Provider>,
+    );
+    expect(frHtml).toContain("Les bots Free ajoutent « Made with Disblock »");
+    expect(frHtml).not.toContain("Le retirer");
+
+    const paidHtml = renderToStaticMarkup(
+      <DiscordPreview bot={MOCK_BOT} program={program} error={null} embedded />,
+    );
+    expect(paidHtml).toContain("Be kind");
+    expect(paidHtml).not.toContain("Made with Disblock");
+  });
+
   it("renders BlockSearchDialog and ShortcutsDialog without DOM crashes", () => {
     const searchHtml = renderToStaticMarkup(
       <BlockSearchDialog

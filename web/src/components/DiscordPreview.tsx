@@ -12,8 +12,10 @@ import {
 import { avatarUrl } from "../api.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { getPreviewMessages, previewText, type PreviewMessage } from "../blocks/preview.ts";
+import { WATERMARK_ICON_PATH, type Watermark } from "../blocks/watermark.ts";
 import { DiscordText } from "./DiscordText.tsx";
 import { cn } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import type {
   AttachmentSpec,
   Bot as BotRecord,
@@ -48,6 +50,17 @@ function embedColour(value: string | undefined): string | undefined {
   return value && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
 }
 
+/**
+ * The small round icon next to an embed's author or footer, as Discord shows
+ * it. A path on this site is the Disblock icon of the watermark.
+ */
+function EmbedIcon({ url }: { url: string | undefined }) {
+  const src = url === WATERMARK_ICON_PATH ? url : safeImageUrl(url);
+  return src ? (
+    <img src={src} alt="" className="size-5 shrink-0 rounded-full" referrerPolicy="no-referrer" />
+  ) : null;
+}
+
 function EmbedPreview({ embed }: { embed: Embed }) {
   const thumbnailUrl = safeImageUrl(embed.thumbnail_url);
   const imageUrl = safeImageUrl(embed.image_url);
@@ -58,7 +71,8 @@ function EmbedPreview({ embed }: { embed: Embed }) {
       style={embedColour(embed.color) ? { borderLeftColor: embedColour(embed.color) } : undefined}
     >
       {embed.author && (
-        <div className="mb-1 text-xs font-semibold text-white">
+        <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-white">
+          <EmbedIcon url={embed.author.icon_url} />
           {previewText(embed.author.name)}
         </div>
       )}
@@ -110,10 +124,13 @@ function EmbedPreview({ embed }: { embed: Embed }) {
         />
       )}
       {(embed.footer || embed.timestamp) && (
-        <p className="mt-3 text-[11px] text-[#b5bac1]">
-          {embed.footer ? previewText(embed.footer.text) : ""}
-          {embed.footer && embed.timestamp ? " • " : ""}
-          {embed.timestamp ? "Today at 12:00" : ""}
+        <p className="mt-3 flex items-center gap-2 text-[11px] text-[#b5bac1]">
+          <EmbedIcon url={embed.footer?.icon_url} />
+          <span>
+            {embed.footer ? previewText(embed.footer.text) : ""}
+            {embed.footer && embed.timestamp ? " • " : ""}
+            {embed.timestamp ? "Today at 12:00" : ""}
+          </span>
         </p>
       )}
     </div>
@@ -454,6 +471,8 @@ export function DiscordPreview({
   error,
   embedded = false,
   onFocusBlock,
+  watermark = null,
+  onUpgrade,
 }: {
   bot: BotRecord;
   program: Program | null;
@@ -461,8 +480,15 @@ export function DiscordPreview({
   error: string | null;
   embedded?: boolean;
   onFocusBlock?: (blockId: string) => void;
+  /** The watermark the bot's plan adds to its embeds. */
+  watermark?: Watermark | null;
+  onUpgrade?: () => void;
 }) {
-  const messages = program ? getPreviewMessages(program, programMap) : [];
+  const messages = program ? getPreviewMessages(program, programMap, watermark) : [];
+  const watermarkNote =
+    watermark && !error && messages.some((message) => message.embeds?.length) ? (
+      <WatermarkNote onUpgrade={onUpgrade} />
+    ) : null;
 
   if (embedded) {
     return (
@@ -478,6 +504,7 @@ export function DiscordPreview({
             onFocusBlock={onFocusBlock}
           />
         </div>
+        {watermarkNote}
         <p className="flex items-center gap-2 border-t border-white/10 px-4 py-2 text-[11px] text-[#949ba4]">
           <ImageIcon className="size-3.5" aria-hidden="true" />
           Static preview — use Simulate to click buttons, menus and modals.
@@ -512,11 +539,31 @@ export function DiscordPreview({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <PreviewMessages bot={bot} messages={messages} error={error} onFocusBlock={onFocusBlock} />
       </div>
+      {watermarkNote}
       <p className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-[#949ba4]">
         <ImageIcon className="size-3.5" aria-hidden="true" />
         Preview only — buttons, menus, and modals are not interactive.
       </p>
     </aside>
+  );
+}
+
+/** Why Free bots' embeds end with "Made with Disblock", and how to remove it. */
+function WatermarkNote({ onUpgrade }: { onUpgrade?: () => void }) {
+  const { copy } = useI18n();
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 border-t border-white/10 px-4 py-2 text-[11px] text-[#b5bac1]">
+      {copy.plans.watermarkNote}
+      {onUpgrade && (
+        <button
+          type="button"
+          onClick={onUpgrade}
+          className="font-semibold text-[#00a8fc] hover:underline"
+        >
+          {copy.plans.removeWatermark}
+        </button>
+      )}
+    </p>
   );
 }
 

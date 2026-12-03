@@ -26,6 +26,7 @@ import {
   type SimulationResult,
 } from "../blocks/simulate.ts";
 import { triggerLabel } from "../blocks/preview.ts";
+import type { Watermark } from "../blocks/watermark.ts";
 import {
   type BotTestScenario,
   type ScenarioEvaluation,
@@ -147,6 +148,7 @@ function buildInput(params: {
   modalValues?: Record<string, string>;
   httpStatus?: number;
   httpBody?: string;
+  watermark?: Watermark | null;
 }): SimulationInput {
   const mergedOptions: Record<string, string> = { ...params.optionValues };
   if (params.modalValues) {
@@ -179,6 +181,7 @@ function buildInput(params: {
       ...parseVariableOverrides(params.variablesText),
     },
     selected: params.selectedValue.trim() || "option_1",
+    ...(params.watermark ? { watermark: params.watermark } : {}),
     ...(body.trim() || status !== 200
       ? {
           httpResponse: {
@@ -205,6 +208,7 @@ export function FlowSimulator({
   initialHandlerIndex = 0,
   autoRunOnMount = false,
   onFocusBlock,
+  watermark = null,
 }: {
   bot: BotRecord;
   program: Program | null;
@@ -214,6 +218,8 @@ export function FlowSimulator({
   initialHandlerIndex?: number;
   autoRunOnMount?: boolean;
   onFocusBlock?: (blockId: string) => void;
+  /** The watermark the bot's plan adds to its embeds. */
+  watermark?: Watermark | null;
 }) {
   const handlers = useMemo(() => program?.handlers ?? [], [program]);
   const [selectedIndex, setSelectedIndex] = useState(initialHandlerIndex);
@@ -267,6 +273,7 @@ export function FlowSimulator({
         sessionVars: {},
         variablesText: "",
         selectedValue: "support",
+        watermark,
       }),
       programMap,
     );
@@ -337,6 +344,7 @@ export function FlowSimulator({
       modalValues: overrides?.modalValues,
       httpStatus: Number.isFinite(parsedStatus) ? parsedStatus : 200,
       httpBody: httpBodyText,
+      watermark,
     });
     const simulated = simulateHandler(program, handlerIdx, input, programMap);
     setSelectedIndex(handlerIdx);

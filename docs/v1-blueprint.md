@@ -12,7 +12,8 @@ the files it touches, what it depends on, and when it is done. Read
 | A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
 | B. Plans, limits and billing (#29, #31) | in review: limits (PR #26), Stripe tiers and credits (PR #27), public copy (B3) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
 | C. Cost guards (#32) | in review: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (C2) | Grant the first admin, check the defaults from the admin page on staging. |
-| D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
+| D. Embed footer watermark | in review: runtime, editor preview, pricing and terms (D) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
+| E–H. Public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
@@ -78,7 +79,7 @@ amounts; the web app reads them from `GET /billing/plans`.
 | Execution history kept | 7 days | 30 days | 90 days | 180 days |
 | Version history | last 10 | last 50 | unlimited | unlimited |
 | Bot presence (status) | no | yes | yes | yes |
-| Embed footer watermark | yes | removable | removable | removable |
+| Embed footer watermark | yes | removed | removed | removed |
 | Support | community | community | priority | priority |
 
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
@@ -259,6 +260,16 @@ Tasks:
 
 Done when: interpreter tests cover embeds with and without a footer and the
 length limit, and the preview matches.
+
+Decided on 3 December 2026: one mention per message, on the **last embed**
+only, and paid plans remove it automatically (no per-bot option). The
+runtime adds it after the last placeholders are filled in, cuts the
+footer's own text to stay within 2,048 characters for the footer and 6,000
+for the message, and leaves the message unchanged when even the mark does
+not fit. `crates/program/fixtures/watermark.json` holds the cases both the
+runtime (`crates/program/src/watermark.rs`) and the editor
+(`web/src/blocks/watermark.ts`) are tested against. The icon is
+`web/public/disblock-icon.png`, linked on `PUBLIC_URL` when it is HTTPS.
 
 ### E. Public site, SEO and GEO
 

@@ -1855,7 +1855,7 @@ async fn perform(
 
     match effect {
         Effect::Reply { message, ephemeral } => {
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             reply.send(bot, &message, *ephemeral).await
         }
         Effect::Wait { seconds } => {
@@ -1868,11 +1868,11 @@ async fn perform(
             reply_to_message_id,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             send_channel_message(http, channel_id, &message, *reply_to_message_id).await
         }
         Effect::UpdateMessage { message } => {
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             reply.update(bot, &message).await
         }
         Effect::ShowModal { id, title, inputs } => reply.show_modal(bot, id, title, inputs).await,
@@ -1975,6 +1975,10 @@ async fn perform(
             embeds,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let mut embeds = Cow::Borrowed(embeds.as_slice());
+            if bot.watermarks() && !embeds.is_empty() {
+                bot.watermark(embeds.to_mut());
+            }
             let built_embeds = embeds
                 .iter()
                 .map(build_embed)
@@ -2262,7 +2266,7 @@ async fn perform(
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             perform_edit_message(http, channel_id, message_id, &message).await
         }
         Effect::ClearReactions {
@@ -2369,7 +2373,7 @@ async fn perform(
             let thread_id = thread_id
                 .map(|target| resolve_channel_target(target, created_channel))
                 .transpose()?;
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             perform_execute_webhook(
                 http,
                 guild_id()?,
@@ -2833,6 +2837,21 @@ async fn perform_http_request(
         body: body_str,
         json,
     })
+}
+
+/// The message as it is sent: `{created.*}` and HTTP placeholders filled in,
+/// then the watermark of the bot's plan, last because placeholders can
+/// lengthen the footer.
+fn finish_message<'a>(
+    bot: &BotContext,
+    message: &'a MessagePayload,
+    created: &RunCreatedState,
+) -> Cow<'a, MessagePayload> {
+    let mut message = apply_created_placeholders(message, created);
+    if bot.watermarks() && !message.embeds.is_empty() {
+        bot.watermark(&mut message.to_mut().embeds);
+    }
+    message
 }
 
 fn apply_created_placeholders<'a>(
@@ -4190,7 +4209,7 @@ mod tests {
     use super::*;
     use disblock_program::{
         RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter, RenderedPollAnswer,
-        RenderedSelectOption,
+        RenderedSelectOption, WATERMARK_TEXT, apply_watermark,
     };
     use twilight_http::request::TryIntoRequest as _;
     use twilight_model::application::interaction::modal::{
@@ -4256,6 +4275,39 @@ mod tests {
                 fallback: DeferKind::Update,
             }
         );
+    }
+
+    #[tokio::test]
+    async fn watermarked_embeds_stay_valid_for_discord() {
+        let mut payload = MessagePayload {
+            embeds: vec![RenderedEmbed {
+                description: Some("d".repeat(4000)),
+                footer: Some(RenderedEmbedFooter {
+                    text: "é".repeat(2048),
+                    icon_url: None,
+                }),
+                ..RenderedEmbed::default()
+            }],
+            ..MessagePayload::default()
+        };
+        apply_watermark(
+            &mut payload.embeds,
+            Some("https://disblock.org/disblock-icon.png"),
+        );
+
+        let (embeds, _) = build_rich(&payload).expect("valid watermarked embed");
+        let footer = embeds[0].footer.as_ref().expect("footer");
+        assert!(footer.text.ends_with(WATERMARK_TEXT));
+        assert_eq!(footer.text.chars().count(), 6000 - 4000);
+        assert_eq!(
+            footer.icon_url.as_deref(),
+            Some("https://disblock.org/disblock-icon.png")
+        );
+        twilight_http::Client::new(String::new())
+            .create_message(Id::new(1))
+            .embeds(&embeds)
+            .try_into_request()
+            .expect("Discord accepts the watermarked message");
     }
 
     #[tokio::test]

@@ -56,4 +56,25 @@ test.describe("Plans and credits (mock mode)", () => {
 
     errors.assertClean();
   });
+
+  test("a Free bot's embed preview ends with the watermark, a Pro bot's does not", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+    const studio = page.getByRole("dialog", { name: "Visual Embed & Rich Message Studio" });
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&mockPlan=free`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+    await page.getByRole("button", { name: "Embed Builder" }).click();
+    await expect(studio.getByText("Made with Disblock")).toBeVisible();
+    await expect(studio.locator('img[src="/disblock-icon.png"]')).toBeVisible();
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+    await page.getByRole("button", { name: "Embed Builder" }).click();
+    await expect(studio.getByText("Server Announcement")).toBeVisible();
+    await expect(studio.getByText("Made with Disblock")).toBeHidden();
+
+    errors.assertClean();
+  });
 });

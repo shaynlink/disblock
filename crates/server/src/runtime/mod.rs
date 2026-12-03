@@ -13,7 +13,10 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
-use disblock_program::{CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec};
+use disblock_program::{
+    CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
+    apply_watermark,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json;
@@ -105,6 +108,10 @@ pub struct BotContext {
     pub held: AtomicBool,
     /// The bot has a paid plan: it gets the paid per-minute limit.
     paid: AtomicBool,
+    /// The bot's plan adds "Made with Disblock" to the embeds it sends.
+    watermark: AtomicBool,
+    /// The Disblock icon shown next to the watermark, when Discord can fetch it.
+    watermark_icon: Option<Arc<str>>,
     rate: RateWindow,
     guards: Arc<GuardShared>,
     db: PgPool,
@@ -131,6 +138,18 @@ impl BotContext {
             let _ = self.guards.suspensions.send(self.id);
         }
         decision
+    }
+
+    /// Whether the bot's plan adds the watermark to the embeds it sends.
+    pub fn watermarks(&self) -> bool {
+        self.watermark.load(Ordering::Relaxed)
+    }
+
+    /// Add the watermark to a message's embeds when the bot's plan has it.
+    pub fn watermark(&self, embeds: &mut [RenderedEmbed]) {
+        if self.watermarks() {
+            apply_watermark(embeds, self.watermark_icon.as_deref());
+        }
     }
 
     /// Count `executions` that started in `minute`.
@@ -293,6 +312,7 @@ struct Inner {
     log: ExecutionLog,
     bots: Mutex<HashMap<Uuid, RunningBot>>,
     guards: Arc<GuardShared>,
+    watermark_icon: Option<Arc<str>>,
 }
 
 #[derive(Clone)]
@@ -345,6 +365,14 @@ pub struct BotMemberResource {
     pub username: String,
 }
 
+/// The Disblock icon of the watermark, served with the web app. Discord only
+/// fetches public HTTPS images, so a local app gets the text without icon.
+fn watermark_icon(public_url: &str) -> Option<Arc<str>> {
+    public_url
+        .starts_with("https://")
+        .then(|| Arc::from(format!("{public_url}/disblock-icon.png")))
+}
+
 #[must_use]
 pub fn intents_from_flags(flags: Option<ApplicationFlags>) -> BotIntents {
     let flags = flags.unwrap_or_else(ApplicationFlags::empty);
@@ -368,12 +396,15 @@ struct Loaded {
     presence: BotPresence,
     over_server_limit: bool,
     paid: bool,
+    watermark: bool,
     /// Why the bot may not run, if it may not (`guards::run_block`).
     held: Option<RunBlock>,
 }
 
 impl Runtime {
-    pub fn new(db: PgPool, cipher: TokenCipher, log: ExecutionLog) -> Self {
+    /// `public_url` is where the web app, and so the Disblock icon of the
+    /// watermark, is served.
+    pub fn new(db: PgPool, cipher: TokenCipher, log: ExecutionLog, public_url: &str) -> Self {
         let (suspensions, requested) = mpsc::unbounded_channel();
         let runtime = Self {
             inner: Arc::new(Inner {
@@ -385,6 +416,7 @@ impl Runtime {
                     settings: RwLock::new(Settings::DEFAULT),
                     suspensions,
                 }),
+                watermark_icon: watermark_icon(public_url),
             }),
         };
         tokio::spawn(runtime.clone().suspend_requested(requested));
@@ -527,6 +559,8 @@ impl Runtime {
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
             held: AtomicBool::new(false),
             paid: AtomicBool::new(loaded.paid),
+            watermark: AtomicBool::new(loaded.watermark),
+            watermark_icon: self.inner.watermark_icon.clone(),
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
@@ -626,6 +660,10 @@ impl Runtime {
                     .over_server_limit
                     .store(loaded.over_server_limit, Ordering::Relaxed);
                 running.context.paid.store(loaded.paid, Ordering::Relaxed);
+                running
+                    .context
+                    .watermark
+                    .store(loaded.watermark, Ordering::Relaxed);
                 running.program.send_replace(Arc::new(loaded.program));
             }
             return Ok(());
@@ -719,6 +757,8 @@ impl Runtime {
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
             held: AtomicBool::new(loaded.held.is_some()),
             paid: AtomicBool::new(loaded.paid),
+            watermark: AtomicBool::new(loaded.watermark),
+            watermark_icon: self.inner.watermark_icon.clone(),
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
@@ -849,6 +889,7 @@ impl Runtime {
             },
             over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
             paid: bot_plan.plan != Plan::Free,
+            watermark: limits.watermark,
             held,
         })
     }
@@ -1406,6 +1447,15 @@ fn close_reason(code: Option<u16>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn serves_the_watermark_icon_only_over_https() {
+        assert_eq!(
+            watermark_icon("https://disblock.org").as_deref(),
+            Some("https://disblock.org/disblock-icon.png")
+        );
+        assert_eq!(watermark_icon("http://localhost:5173"), None);
+    }
 
     #[test]
     fn maps_gateway_needs_to_intents() {

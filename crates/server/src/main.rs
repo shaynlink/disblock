@@ -119,7 +119,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
-    let runtime = Runtime::new(db.clone(), cipher.clone(), log);
+    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url);
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));

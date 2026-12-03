@@ -9,6 +9,7 @@ import type {
   Trigger,
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
+import { type Watermark, applyWatermark } from "./watermark.ts";
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -310,15 +311,40 @@ function collectMessages(
   return messages;
 }
 
-/** The message-producing parts of a program, in their workspace order. */
-export function getPreviewMessages(program: Program, map?: ProgramMap | null): PreviewMessage[] {
+/**
+ * Add the watermark to a message as the runtime sends it. A forum post's
+ * first embed only shows the thread's title, which Discord gets as the
+ * thread name, so it never carries the mark.
+ */
+function watermarkMessage(message: PreviewMessage, watermark: Watermark): PreviewMessage {
+  if (!message.embeds?.length) {
+    return message;
+  }
+  if (message.kind === "forum post") {
+    const [title, ...embeds] = message.embeds;
+    return embeds.length > 0
+      ? { ...message, embeds: [title!, ...applyWatermark(embeds, watermark.iconUrl)] }
+      : message;
+  }
+  return { ...message, embeds: applyWatermark(message.embeds, watermark.iconUrl) };
+}
+
+/**
+ * The message-producing parts of a program, in their workspace order, with
+ * the watermark when the bot's plan adds one.
+ */
+export function getPreviewMessages(
+  program: Program,
+  map?: ProgramMap | null,
+  watermark?: Watermark | null,
+): PreviewMessage[] {
   const subflowsByName = new Map<string, Statement[]>(
     (program.subflows ?? []).map((subflow) => [subflow.name, subflow.actions]),
   );
   const subflowNodesByName = new Map<string, StatementNode[] | undefined>(
     (program.subflows ?? []).map((subflow, idx) => [subflow.name, map?.subflows?.[idx]?.actions]),
   );
-  return program.handlers.flatMap((handler, handlerIndex) =>
+  const messages = program.handlers.flatMap((handler, handlerIndex) =>
     collectMessages(
       handler.actions,
       handlerIndex,
@@ -330,6 +356,7 @@ export function getPreviewMessages(program: Program, map?: ProgramMap | null): P
       subflowNodesByName,
     ),
   );
+  return watermark ? messages.map((message) => watermarkMessage(message, watermark)) : messages;
 }
 
 /** Replace runtime placeholders with stable sample data for the visual preview. */
