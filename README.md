@@ -9,6 +9,64 @@ variables saved per member or per server. Saving pushes the slash
 commands to Discord and swaps the new program into the running bot, without
 reconnecting it.
 
+![The block editor: a /ping command on the canvas and its Discord preview](docs/images/editor.png)
+
+## Examples
+
+Every bot is a set of triggers, each followed by the actions it runs. The
+editor previews the Discord messages as you build, and the simulator runs a
+trigger with sample values before you save. The examples below write the
+blocks as text.
+
+**Ping command**: the bot shown above.
+
+```
+when /ping is used                 description: "Check that the bot is alive"
+  reply "Pong! 🏓"                 only visible to them: no
+```
+
+**Welcome message**: greet new members in a channel.
+
+```
+when a member joins
+  send message in #general: "Welcome {user.mention}!"
+  add role "Member"
+```
+
+**Ticket command**: open a private channel on demand.
+
+```
+when /ticket is used
+  create channel "ticket-{user.name}" in category "Tickets"
+  reply "Your ticket is open: {created.channel}"   only visible to them: yes
+```
+
+**Levels**: count messages per member and announce new levels.
+
+```
+when a message is sent
+  add 1 to member variable "xp"
+  if member variable "xp" is a multiple of 100
+    reply "{user.mention} gained a level!"
+```
+
+The editor's **Templates** button inserts ready-made versions of these bots
+(welcome, moderation, reaction roles, tickets, levels).
+
+## Screenshots
+
+| Your bots | Bot overview |
+| --- | --- |
+| ![The list of bots with their status](docs/images/bots.png) | ![A bot's overview: its triggers, information and recent runs](docs/images/overview.png) |
+
+| Activity and usage |
+| --- |
+| ![Usage analytics: runs, error rate, daily runs and top triggers](docs/images/activity.png) |
+
+The screenshots come from the dev mock (`cd web && pnpm dev`, then open
+<http://localhost:5173/?mock=1>), which needs no Discord application or
+database.
+
 ## Architecture
 
 ```
