@@ -2981,7 +2981,7 @@ impl Checker<'_> {
                 }
                 let ttl_seconds = self.check_expr(ttl_seconds)?;
                 if let Calc::Number(seconds) = &ttl_seconds
-                    && !(1..=MAX_VARIABLE_TTL_SECONDS).contains(&seconds)
+                    && !(1..=MAX_VARIABLE_TTL_SECONDS).contains(seconds)
                 {
                     return Err(self.fail(StepError::InvalidVariableTtl(*seconds)));
                 }
