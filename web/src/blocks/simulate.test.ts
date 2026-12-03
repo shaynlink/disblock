@@ -362,6 +362,49 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("true/false");
   });
 
+  it("simulates native value lengths", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "value_length",
+                value: { type: "json_parse", value: { type: "text", value: "[1,2,3]" } },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "fields",
+              value: {
+                type: "value_length",
+                value: { type: "json_parse", value: { type: "text", value: '{"a":1,"b":2}' } },
+              },
+            },
+            { type: "reply", content: "{var:items}/{var:fields}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("3/2");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

@@ -327,6 +327,62 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a native value length", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_length_of");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "count" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_length_of",
+                        inputs: {
+                          VALUE: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: { type: "value_text", fields: { TEXT: "[1,2,3]" } },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "count",
+        value: {
+          type: "value_length",
+          value: {
+            type: "json_parse",
+            value: { type: "text", value: "[1,2,3]" },
+          },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

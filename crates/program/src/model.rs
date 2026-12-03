@@ -1360,6 +1360,10 @@ pub enum Expr {
     ValueType {
         value: Box<Expr>,
     },
+    /// Count text characters, list items, or object fields; other values count as zero.
+    ValueLength {
+        value: Box<Expr>,
+    },
     /// Whether both values have the same primitive runtime type.
     SameType {
         left: Box<Expr>,

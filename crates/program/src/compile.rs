@@ -1119,6 +1119,7 @@ pub(crate) enum Calc {
     VarExists(Scope, String),
     IsEmpty(Box<Calc>),
     ValueType(Box<Calc>),
+    ValueLength(Box<Calc>),
     SameType(Box<Calc>, Box<Calc>),
     TextConcat(Box<Calc>, Box<Calc>),
     Coalesce(Box<Calc>, Box<Calc>),
@@ -3865,6 +3866,7 @@ impl Checker<'_> {
             }
             Expr::IsEmpty { value } => Calc::IsEmpty(self.boxed(0, value, next)?),
             Expr::ValueType { value } => Calc::ValueType(self.boxed(0, value, next)?),
+            Expr::ValueLength { value } => Calc::ValueLength(self.boxed(0, value, next)?),
             Expr::SameType { left, right } => {
                 Calc::SameType(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }

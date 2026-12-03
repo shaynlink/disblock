@@ -937,6 +937,16 @@ fn value_type_name(value: &Value) -> &'static str {
     }
 }
 
+fn value_length(value: &Value) -> i64 {
+    let length = match value {
+        Value::Text(text) => text.chars().count(),
+        Value::List(items) => items.len(),
+        Value::Object(fields) => fields.len(),
+        Value::Null(()) | Value::Bool(_) | Value::Number(_) | Value::Decimal(_) => 0,
+    };
+    i64::try_from(length).unwrap_or(i64::MAX)
+}
+
 fn native_index(index: i64) -> usize {
     usize::try_from(index.max(0)).unwrap_or(usize::MAX)
 }
@@ -2310,6 +2320,7 @@ impl<R: Random> Runner<'_, R> {
             Calc::VarExists(scope, name) => Value::Bool(self.has_var(*scope, name)),
             Calc::IsEmpty(value) => Value::Bool(self.eval(value)?.to_string().trim().is_empty()),
             Calc::ValueType(value) => Value::Text(value_type_name(&self.eval(value)?).to_owned()),
+            Calc::ValueLength(value) => Value::Number(value_length(&self.eval(value)?)),
             Calc::SameType(left, right) => Value::Bool(
                 value_type_name(&self.eval(left)?) == value_type_name(&self.eval(right)?),
             ),
@@ -4163,6 +4174,33 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("yes/no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn counts_native_value_lengths() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"length","description":"Length"},"actions":[
+                {"type":"set_variable","scope":"local","name":"text","value":{"type":"value_length","value":{"type":"text","value":"Ada👋"}}},
+                {"type":"set_variable","scope":"local","name":"list","value":{"type":"value_length","value":{"type":"json_parse","value":{"type":"text","value":"[1,2]"}}}},
+                {"type":"set_variable","scope":"local","name":"object","value":{"type":"value_length","value":{"type":"json_parse","value":{"type":"text","value":"{\"a\":1,\"b\":2,\"c\":3}"}}}},
+                {"type":"set_variable","scope":"local","name":"number","value":{"type":"value_length","value":{"type":"number","value":12}}},
+                {"type":"reply","content":"{var:text}/{var:list}/{var:object}/{var:number}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "length",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("4/2/3/0"),
                 ephemeral: false,
             }]
         );

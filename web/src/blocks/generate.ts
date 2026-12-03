@@ -1176,6 +1176,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "value_length_of": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "value_length", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
     case "value_list_length": {
       const list = value(block, "LIST");
       return {

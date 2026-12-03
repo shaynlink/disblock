@@ -919,6 +919,19 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return String(evalExpr(expr.value, input, state)).trim().length === 0;
     case "value_type":
       return simValueType(evalExpr(expr.value, input, state));
+    case "value_length": {
+      const value = evalExpr(expr.value, input, state);
+      if (typeof value !== "string") return 0;
+      try {
+        const native = JSON.parse(value) as unknown;
+        if (Array.isArray(native)) return native.length;
+        if (native && typeof native === "object") return Object.keys(native).length;
+        if (typeof native === "string") return Array.from(native).length;
+      } catch {
+        return Array.from(value).length;
+      }
+      return 0;
+    }
     case "same_type":
       return (
         simValueType(evalExpr(expr.left, input, state)) ===

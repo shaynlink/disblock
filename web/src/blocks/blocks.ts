@@ -2588,6 +2588,15 @@ const definitions = [
     tooltip: "Returns null, boolean, integer, decimal, text, list, or object.",
   },
   {
+    type: "value_length_of",
+    message0: "length of %1",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Counts text characters, list items, or object fields. Other values have length zero.",
+  },
+  {
     type: "value_list_length",
     message0: "length of list %1 split by %2",
     args0: [
@@ -3530,6 +3539,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           },
         },
         { kind: "block", type: "value_type_of" },
+        { kind: "block", type: "value_length_of" },
         { kind: "block", type: "value_date_now" },
         { kind: "block", type: "value_date_parse_iso" },
         { kind: "block", type: "value_date_add" },
