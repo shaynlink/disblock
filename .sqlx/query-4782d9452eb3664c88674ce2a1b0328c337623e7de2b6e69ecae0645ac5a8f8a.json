@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.discord_id, u.username, u.avatar\n               FROM sessions s JOIN users u ON u.id = s.user_id\n               WHERE s.token_hash = $1 AND s.expires_at > now()",
+  "query": "SELECT u.id, u.discord_id, u.username, u.avatar, u.is_admin\n               FROM sessions s JOIN users u ON u.id = s.user_id\n               WHERE s.token_hash = $1 AND s.expires_at > now()",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "avatar"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_admin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_admin"
+          }
+        }
       }
     ],
     "parameters": {
@@ -57,8 +68,9 @@
       false,
       false,
       false,
-      true
+      true,
+      false
     ]
   },
-  "hash": "855fb9670c62bca592fa4d13d5f131769cc97762a2fec954f7e120e61e0c9e13"
+  "hash": "4782d9452eb3664c88674ce2a1b0328c337623e7de2b6e69ecae0645ac5a8f8a"
 }

@@ -23,6 +23,7 @@ use crate::auth::CurrentUser;
 use crate::config::{PlanPrices, StripeConfig};
 use crate::credits::{self, Wallet};
 use crate::error::ApiError;
+use crate::guards;
 use crate::plans::{
     BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits, Plan,
 };
@@ -487,17 +488,10 @@ async fn webhook(
         return Ok(StatusCode::OK);
     }
 
-    let bot_to_refresh = match event.kind.as_str() {
-        "customer.subscription.created"
-        | "customer.subscription.updated"
-        | "customer.subscription.deleted" => {
-            upsert_subscription(&mut transaction, stripe, &event).await?
-        }
-        "checkout.session.completed" | "checkout.session.async_payment_succeeded" => {
-            complete_checkout(&mut transaction, &event).await?
-        }
-        _ => None,
-    };
+    let Applied {
+        bot_to_refresh,
+        admitted_owner,
+    } = apply_event(&mut transaction, stripe, &event).await?;
     transaction.commit().await?;
 
     // The cache has committed before we change a running program. Failure is
@@ -507,7 +501,45 @@ async fn webhook(
     {
         tracing::warn!(bot = %bot_id, %error, "could not refresh billing limits");
     }
+    // Paying lets the owner in from the waiting list: their Free bots start too.
+    if let Some(owner_id) = admitted_owner {
+        state.runtime.start_bots_of(owner_id).await;
+    }
     Ok(StatusCode::OK)
+}
+
+/// What a webhook event changed, for the runtime to catch up with.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Applied {
+    /// A bot whose plan may have changed.
+    bot_to_refresh: Option<Uuid>,
+    /// An account let in from the waiting list by paying.
+    admitted_owner: Option<Uuid>,
+}
+
+async fn apply_event(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    stripe: &StripeConfig,
+    event: &StripeEvent,
+) -> Result<Applied, ApiError> {
+    match event.kind.as_str() {
+        "customer.subscription.created"
+        | "customer.subscription.updated"
+        | "customer.subscription.deleted" => {
+            let Some(bot_id) = upsert_subscription(transaction, stripe, event).await? else {
+                return Ok(Applied::default());
+            };
+            Ok(Applied {
+                bot_to_refresh: Some(bot_id),
+                admitted_owner: guards::admit_paying_owner(transaction, bot_id).await?,
+            })
+        }
+        "checkout.session.completed" | "checkout.session.async_payment_succeeded" => Ok(Applied {
+            bot_to_refresh: complete_checkout(transaction, event).await?,
+            admitted_owner: None,
+        }),
+        _ => Ok(Applied::default()),
+    }
 }
 
 fn stripe_config(state: &AppState) -> Result<&StripeConfig, ApiError> {
@@ -1097,6 +1129,43 @@ mod status_tests {
                 .expect("owned");
             assert_eq!(status.plan, plan);
         }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn paying_lets_the_owner_in_from_the_waiting_list(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        sqlx::query!("UPDATE users SET admitted_at = NULL WHERE id = $1", owner)
+            .execute(&db)
+            .await
+            .expect("waiting");
+        let stripe = super::pricing_tests::stripe();
+        let subscription = serde_json::json!({
+            "id": "sub_1", "customer": "cus_1", "status": "active",
+            "metadata": { "bot_id": bot.to_string(), "plan": "pro" },
+            "items": { "data": [{ "current_period_end": 1_900_000_000, "price": { "id": "price_pro_month" } }] },
+        });
+        let mut transaction = db.begin().await.expect("transaction");
+        let applied = super::apply_event(
+            &mut transaction,
+            &stripe,
+            &event("customer.subscription.created", subscription),
+        )
+        .await
+        .expect("apply");
+        transaction.commit().await.expect("commit");
+        assert_eq!(
+            applied,
+            super::Applied {
+                bot_to_refresh: Some(bot),
+                admitted_owner: Some(owner),
+            }
+        );
+        assert_eq!(
+            crate::guards::waitlist_position(&db, owner)
+                .await
+                .expect("position"),
+            None
+        );
     }
 
     #[sqlx::test(migrations = "../../migrations")]

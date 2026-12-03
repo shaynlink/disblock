@@ -44,6 +44,7 @@ use twilight_model::oauth::ApplicationFlags;
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
+use crate::guards::{self, RunBlock};
 use crate::plans::BotPlan;
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
@@ -99,6 +100,9 @@ pub struct BotContext {
     /// The bot is in more servers than its plan allows: it answers
     /// interactions with an upgrade notice and ignores gateway events.
     pub over_server_limit: AtomicBool,
+    /// Disblock holds the bot (its owner is on the waiting list, or it is
+    /// suspended): it answers interactions with a notice and runs nothing.
+    pub held: AtomicBool,
     db: PgPool,
     log: ExecutionLog,
 }
@@ -322,6 +326,8 @@ struct Loaded {
     program: CompiledProgram,
     presence: BotPresence,
     over_server_limit: bool,
+    /// Why the bot may not run, if it may not (`guards::run_block`).
+    held: Option<RunBlock>,
 }
 
 impl Runtime {
@@ -394,10 +400,39 @@ impl Runtime {
         Ok(application.verify_key)
     }
 
+    /// Start the enabled bots of an account let in from the waiting list.
+    pub async fn start_bots_of(&self, owner_id: Uuid) {
+        let ids = match sqlx::query_scalar!(
+            "SELECT id FROM bots WHERE owner_id = $1 AND enabled ORDER BY created_at",
+            owner_id,
+        )
+        .fetch_all(&self.inner.db)
+        .await
+        {
+            Ok(ids) => ids,
+            Err(error) => {
+                tracing::error!(user = %owner_id, %error, "could not list the bots to start");
+                return;
+            }
+        };
+        for id in ids {
+            if let Err(error) = self.start(id, true).await {
+                tracing::warn!(bot = %id, %error, "bot failed to start");
+                self.set_status(id, "error", Some(&error.to_string())).await;
+            }
+        }
+    }
+
     /// (Re)start a bot. With `register`, its slash commands are pushed to
-    /// Discord first, which is needed when they may have changed.
+    /// Discord first, which is needed when they may have changed. A bot
+    /// Disblock holds (`guards::run_block`) is stopped instead.
     pub async fn start(&self, id: Uuid, register: bool) -> Result<(), RuntimeError> {
         let loaded = self.load(id).await?;
+        if let Some(held) = loaded.held {
+            tracing::info!(bot = %id, ?held, "bot held by the cost guards");
+            self.stop(id).await;
+            return Ok(());
+        }
         let http = bot_client(&loaded.token);
         if register {
             register_commands(&http, loaded.application_id, &loaded.program).await?;
@@ -414,6 +449,7 @@ impl Runtime {
             bot_user_id: OnceLock::new(),
             http,
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
+            held: AtomicBool::new(false),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
@@ -485,6 +521,10 @@ impl Runtime {
         }
 
         let loaded = self.load(id).await?;
+        if loaded.held.is_some() {
+            self.stop(id).await;
+            return Ok(());
+        }
         let bots = self.inner.bots.lock().await;
         let swappable = bots.get(&id).is_some_and(|running| match &running.gateway {
             None => !needs_gateway(&loaded.program),
@@ -597,6 +637,7 @@ impl Runtime {
             bot_user_id: OnceLock::new(),
             http: bot_client(&loaded.token),
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
+            held: AtomicBool::new(loaded.held.is_some()),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
@@ -705,6 +746,7 @@ impl Runtime {
         let mut program = row.program.0;
         bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
         let limits = bot_plan.plan.limits();
+        let held = guards::run_block(&self.inner.db, id).await?;
 
         Ok(Loaded {
             application_id,
@@ -723,6 +765,7 @@ impl Runtime {
                 BotPresence::default()
             },
             over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
+            held,
         })
     }
 

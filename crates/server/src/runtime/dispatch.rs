@@ -794,6 +794,10 @@ async fn run_interaction(
         state: ReplyState::Pending,
         ack,
     });
+    if bot.held.load(Ordering::Relaxed) {
+        reply.finish(bot, Some(HELD_NOTICE)).await;
+        return;
+    }
     if bot.over_server_limit.load(Ordering::Relaxed) {
         reply.finish(bot, Some(SERVER_LIMIT_NOTICE)).await;
         return;
@@ -1698,6 +1702,8 @@ struct Target {
 }
 
 const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
+const HELD_NOTICE: &str =
+    "This bot is paused on Disblock for now. Its owner can see why in the dashboard.";
 const SERVER_LIMIT_NOTICE: &str =
     "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
 

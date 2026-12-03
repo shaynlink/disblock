@@ -3,6 +3,7 @@ import { ArrowRight, Blocks, LayoutTemplate, Loader2, Play } from "lucide-react"
 import { Link } from "react-router";
 import { categorizeTrigger, formatTriggerLabel } from "../../blocks/programDiff.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
+import { WaitlistNotice } from "../../components/WaitlistNotice.tsx";
 import { useExecutions } from "../../useExecutions.ts";
 import {
   Notice,
@@ -62,6 +63,7 @@ export function OverviewPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
+      <WaitlistNotice className="lg:col-span-3" />
       {serverLimit && (
         <Notice tone="danger" action={upgrade} className="lg:col-span-3">
           {copy.plans.serverLimitNotice(serverLimit.servers, serverLimit.limit)}

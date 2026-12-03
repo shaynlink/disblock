@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT free_signups_open, max_active_free_bots, free_executions_per_minute,\n                    paid_executions_per_minute, suspend_after_minutes\n             FROM admin_settings",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "free_signups_open",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "admin_settings",
+            "name": "free_signups_open"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "max_active_free_bots",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "admin_settings",
+            "name": "max_active_free_bots"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "free_executions_per_minute",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "admin_settings",
+            "name": "free_executions_per_minute"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "paid_executions_per_minute",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "admin_settings",
+            "name": "paid_executions_per_minute"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "suspend_after_minutes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "admin_settings",
+            "name": "suspend_after_minutes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "dfab9c7f9fbb166725b7ad7c1c5cffe63ff2c92214e6f16713c357b12037586b"
+}

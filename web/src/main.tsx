@@ -51,6 +51,12 @@ const router = Sentry.wrapCreateBrowserRouterV7(createBrowserRouter)([
           Component: (await import("./pages/AccountBillingPage.tsx")).AccountBillingPage,
         }),
       },
+      {
+        path: "admin",
+        lazy: async () => ({
+          Component: (await import("./pages/AdminPage.tsx")).AdminPage,
+        }),
+      },
       ...publicRoutes,
       {
         path: "bots/:id",

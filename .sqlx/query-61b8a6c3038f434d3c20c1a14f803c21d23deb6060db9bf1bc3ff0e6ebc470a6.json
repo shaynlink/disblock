@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (\n             SELECT count(*) FROM users w\n             WHERE w.admitted_at IS NULL AND (w.created_at, w.id) <= (u.created_at, u.id)\n           ) AS \"position!\"\n           FROM users u WHERE u.id = $1 AND u.admitted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "position!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "61b8a6c3038f434d3c20c1a14f803c21d23deb6060db9bf1bc3ff0e6ebc470a6"
+}

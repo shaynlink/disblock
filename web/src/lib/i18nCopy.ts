@@ -34,6 +34,7 @@ export interface AppCopy {
   nav: {
     bots: string;
     account: string;
+    admin: string;
     overview: string;
     blocks: string;
     activity: string;
@@ -322,6 +323,39 @@ export interface AppCopy {
     serverLimitNotice: (servers: number, limit: number) => string;
     presenceLocked: string;
   };
+  waitlist: {
+    title: string;
+    body: (position: string) => string;
+  };
+  admin: {
+    title: string;
+    description: string;
+    settingsTitle: string;
+    settingsDescription: string;
+    signupsOpen: string;
+    signupsOpenHint: string;
+    maxFreeBots: string;
+    maxFreeBotsHint: string;
+    freePerMinute: string;
+    paidPerMinute: string;
+    perMinuteHint: string;
+    suspendAfter: string;
+    suspendAfterHint: string;
+    save: string;
+    saved: string;
+    capacityTitle: string;
+    activeFreeBots: (active: string, cap: string) => string;
+    plansTitle: string;
+    planColumn: string;
+    botsColumn: string;
+    enabledColumn: string;
+    waitlistTitle: string;
+    waiting: (count: string, since: string) => string;
+    noneWaiting: string;
+    admitCount: string;
+    admit: string;
+    admitted: (count: string) => string;
+  };
 }
 
 export const APP_COPY: Record<AppLocale, AppCopy> = {
@@ -329,6 +363,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
     nav: {
       bots: "Bots",
       account: "Account",
+      admin: "Admin",
       overview: "Overview",
       blocks: "Blocks",
       activity: "Activity",
@@ -641,11 +676,48 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
       presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
     },
+    waitlist: {
+      title: "You're on the waiting list",
+      body: (position) =>
+        `Free hosting is full for now. You are number ${position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.`,
+    },
+    admin: {
+      title: "Admin",
+      description:
+        "Cost guards for the Free plan. Changes apply within a minute, without a deploy.",
+      settingsTitle: "Cost guards",
+      settingsDescription: "Every change is recorded with your account.",
+      signupsOpen: "Free sign-ups open",
+      signupsOpenHint: "Closed: new accounts join the waiting list.",
+      maxFreeBots: "Active Free bots",
+      maxFreeBotsHint:
+        "Cap across every account. When it is reached, new accounts join the waiting list.",
+      freePerMinute: "Runs per minute, Free bot",
+      paidPerMinute: "Runs per minute, paid bot",
+      perMinuteHint: "Runs past the limit are refused for the rest of the minute.",
+      suspendAfter: "Suspend after (minutes)",
+      suspendAfterHint: "A bot over its limit this many minutes in a row is suspended.",
+      save: "Save",
+      saved: "Cost guards saved.",
+      capacityTitle: "Free capacity",
+      activeFreeBots: (active, cap) => `${active} of ${cap} active Free bots`,
+      plansTitle: "Bots per plan",
+      planColumn: "Plan",
+      botsColumn: "Bots",
+      enabledColumn: "Enabled",
+      waitlistTitle: "Waiting list",
+      waiting: (count, since) => `${count} accounts waiting, the oldest since ${since}.`,
+      noneWaiting: "Nobody is waiting.",
+      admitCount: "Accounts to let in",
+      admit: "Let in",
+      admitted: (count) => `${count} accounts let in.`,
+    },
   },
   fr: {
     nav: {
       bots: "Bots",
       account: "Compte",
+      admin: "Administration",
       overview: "Aperçu",
       blocks: "Blocs",
       activity: "Activité",
@@ -962,6 +1034,42 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       serverLimitNotice: (servers, limit) =>
         `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
       presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
+    },
+    waitlist: {
+      title: "Vous êtes sur la liste d'attente",
+      body: (position) =>
+        `L'hébergement Free est complet pour le moment. Vous êtes en position ${position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.`,
+    },
+    admin: {
+      title: "Administration",
+      description:
+        "Garde-fous de coût de l'offre Free. Les changements s'appliquent en moins d'une minute, sans déploiement.",
+      settingsTitle: "Garde-fous de coût",
+      settingsDescription: "Chaque changement est enregistré avec votre compte.",
+      signupsOpen: "Inscriptions Free ouvertes",
+      signupsOpenHint: "Fermées : les nouveaux comptes rejoignent la liste d'attente.",
+      maxFreeBots: "Bots Free actifs",
+      maxFreeBotsHint:
+        "Plafond pour tous les comptes. Une fois atteint, les nouveaux comptes rejoignent la liste d'attente.",
+      freePerMinute: "Exécutions par minute, bot Free",
+      paidPerMinute: "Exécutions par minute, bot payant",
+      perMinuteHint: "Les exécutions au-delà sont refusées jusqu'à la fin de la minute.",
+      suspendAfter: "Suspendre après (minutes)",
+      suspendAfterHint: "Un bot au-delà de sa limite autant de minutes d'affilée est suspendu.",
+      save: "Enregistrer",
+      saved: "Garde-fous enregistrés.",
+      capacityTitle: "Capacité Free",
+      activeFreeBots: (active, cap) => `${active} bots Free actifs sur ${cap}`,
+      plansTitle: "Bots par offre",
+      planColumn: "Offre",
+      botsColumn: "Bots",
+      enabledColumn: "Activés",
+      waitlistTitle: "Liste d'attente",
+      waiting: (count, since) => `${count} comptes en attente, le plus ancien depuis le ${since}.`,
+      noneWaiting: "Personne n'attend.",
+      admitCount: "Comptes à faire entrer",
+      admit: "Faire entrer",
+      admitted: (count) => `${count} comptes entrés.`,
     },
   },
 };

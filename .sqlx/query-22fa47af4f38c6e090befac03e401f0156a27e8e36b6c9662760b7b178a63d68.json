@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_settings\n             SET free_signups_open = $1, max_active_free_bots = $2,\n                 free_executions_per_minute = $3, paid_executions_per_minute = $4,\n                 suspend_after_minutes = $5, updated_at = now(), updated_by = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "22fa47af4f38c6e090befac03e401f0156a27e8e36b6c9662760b7b178a63d68"
+}

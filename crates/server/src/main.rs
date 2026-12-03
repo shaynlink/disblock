@@ -1,3 +1,4 @@
+mod admin;
 mod auth;
 mod billing;
 mod bots;
@@ -5,6 +6,7 @@ mod config;
 mod credits;
 mod crypto;
 mod error;
+mod guards;
 mod interactions;
 mod monitoring;
 mod plans;
@@ -32,6 +34,7 @@ use runtime::log::ExecutionLog;
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const CLEANUP_INTERVAL: Duration = Duration::from_hours(1);
 const BOT_MAINTENANCE_INTERVAL: Duration = Duration::from_hours(1);
+const ADMISSION_INTERVAL: Duration = Duration::from_mins(1);
 const LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
@@ -120,6 +123,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
+    tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
 
     let state = AppState {
         db,
@@ -133,6 +137,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     };
     tokio::spawn(forget_idle_clients(state.limits.clone()));
     let api = Router::new()
+        .merge(admin::routes())
         .merge(auth::routes())
         .merge(billing::routes())
         .merge(bots::routes())
@@ -222,6 +227,29 @@ async fn maintain_bots(runtime: Runtime) {
         interval.tick().await;
         runtime.refresh_server_counts().await;
         runtime.end_expired_grace().await;
+    }
+}
+
+/// Let waiting accounts in by order of arrival as room frees up under the
+/// Free capacity, and start their bots.
+async fn admit_waiting(db: PgPool, runtime: Runtime) {
+    let mut interval = tokio::time::interval(ADMISSION_INTERVAL);
+    loop {
+        interval.tick().await;
+        match guards::admit_waiting(&db, guards::Admission::UpToCap).await {
+            Ok(admitted) => {
+                if !admitted.is_empty() {
+                    tracing::info!(
+                        count = admitted.len(),
+                        "let accounts in from the waiting list"
+                    );
+                }
+                for owner_id in admitted {
+                    runtime.start_bots_of(owner_id).await;
+                }
+            }
+            Err(error) => tracing::error!(%error, "waiting list admission failed"),
+        }
     }
 }
 

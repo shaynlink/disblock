@@ -1,0 +1,585 @@
+//! Cost guards (`docs/v1-blueprint.md`, workstream C): the settings admins
+//! change without a deploy, the waiting list for new accounts, and the single
+//! rule that decides whether a bot may run.
+
+use serde::{Deserialize, Serialize};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use crate::error::ApiError;
+
+/// The most executions per minute a setting accepts.
+const MAX_EXECUTIONS_PER_MINUTE: i32 = 100_000;
+/// The longest a bot may stay over its per-minute limit before it is
+/// suspended: one day.
+const MAX_SUSPEND_AFTER_MINUTES: i32 = 1_440;
+/// The most accounts one admission pass lets in.
+const MAX_ADMISSIONS_PER_PASS: i64 = 100;
+
+/// The cost guards in force, from the single `admin_settings` row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Settings {
+    pub free_signups_open: bool,
+    /// Enabled Free bots of admitted accounts, across Disblock.
+    pub max_active_free_bots: i32,
+    pub free_executions_per_minute: i32,
+    pub paid_executions_per_minute: i32,
+    /// Minutes in a row over the per-minute limit before a bot is suspended.
+    pub suspend_after_minutes: i32,
+}
+
+impl Settings {
+    pub async fn load(db: &PgPool) -> Result<Self, sqlx::Error> {
+        sqlx::query_as!(
+            Self,
+            "SELECT free_signups_open, max_active_free_bots, free_executions_per_minute,
+                    paid_executions_per_minute, suspend_after_minutes
+             FROM admin_settings",
+        )
+        .fetch_one(db)
+        .await
+    }
+
+    /// Refuse values the guards cannot work with.
+    pub fn validate(&self) -> Result<(), ApiError> {
+        if self.max_active_free_bots < 0 {
+            return Err(ApiError::BadRequest(
+                "the active Free bots cap cannot be negative".to_owned(),
+            ));
+        }
+        for (name, value) in [
+            ("Free", self.free_executions_per_minute),
+            ("paid", self.paid_executions_per_minute),
+        ] {
+            if !(1..=MAX_EXECUTIONS_PER_MINUTE).contains(&value) {
+                return Err(ApiError::BadRequest(format!(
+                    "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}"
+                )));
+            }
+        }
+        if !(1..=MAX_SUSPEND_AFTER_MINUTES).contains(&self.suspend_after_minutes) {
+            return Err(ApiError::BadRequest(format!(
+                "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes"
+            )));
+        }
+        Ok(())
+    }
+
+    /// Store new settings on behalf of `admin`, with an audit row.
+    pub async fn update(db: &PgPool, admin: Uuid, settings: Self) -> Result<(), ApiError> {
+        settings.validate()?;
+        let mut transaction = db.begin().await?;
+        sqlx::query!(
+            "UPDATE admin_settings
+             SET free_signups_open = $1, max_active_free_bots = $2,
+                 free_executions_per_minute = $3, paid_executions_per_minute = $4,
+                 suspend_after_minutes = $5, updated_at = now(), updated_by = $6",
+            settings.free_signups_open,
+            settings.max_active_free_bots,
+            settings.free_executions_per_minute,
+            settings.paid_executions_per_minute,
+            settings.suspend_after_minutes,
+            admin,
+        )
+        .execute(&mut *transaction)
+        .await?;
+        audit(
+            &mut transaction,
+            admin,
+            "settings",
+            None,
+            &serde_json::to_value(settings).unwrap_or_default(),
+        )
+        .await?;
+        transaction.commit().await?;
+        Ok(())
+    }
+}
+
+/// Record an admin's action.
+pub async fn audit(
+    conn: &mut PgConnection,
+    admin: Uuid,
+    action: &str,
+    target: Option<Uuid>,
+    detail: &serde_json::Value,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO admin_audit (admin_id, action, target, detail) VALUES ($1, $2, $3, $4)",
+        admin,
+        action,
+        target,
+        detail,
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Enabled Free bots of admitted accounts that are not suspended: the bots the
+/// Free capacity is spent on.
+pub async fn active_free_bots(db: &PgPool) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM bots b
+           JOIN users u ON u.id = b.owner_id
+           WHERE b.enabled AND b.suspended_at IS NULL AND u.admitted_at IS NOT NULL
+             AND NOT EXISTS (
+               SELECT 1 FROM bot_subscriptions s
+               WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+             )"#,
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// Whether an account signing up now is let in straight away: Free sign-ups
+/// are open, the Free capacity has room, and nobody is already waiting (first
+/// come, first in).
+pub async fn admits_new_account(db: &PgPool) -> Result<bool, sqlx::Error> {
+    let settings = Settings::load(db).await?;
+    if !settings.free_signups_open {
+        return Ok(false);
+    }
+    let waiting = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM users WHERE admitted_at IS NULL) AS "waiting!""#
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(!waiting && active_free_bots(db).await? < i64::from(settings.max_active_free_bots))
+}
+
+/// Who an admission pass lets in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Admission {
+    /// While Free sign-ups are open, the oldest accounts whose Free bots fit
+    /// under the cap.
+    UpToCap,
+    /// The `n` oldest accounts, whatever the settings: an admin's decision.
+    Next(i64),
+}
+
+/// Let waiting accounts in by order of arrival. Returns the accounts admitted,
+/// whose enabled bots can now start.
+pub async fn admit_waiting(db: &PgPool, admission: Admission) -> Result<Vec<Uuid>, sqlx::Error> {
+    match admission {
+        Admission::Next(count) => {
+            sqlx::query_scalar!(
+                "UPDATE users SET admitted_at = now(), updated_at = now()
+                 WHERE id IN (
+                   SELECT id FROM users WHERE admitted_at IS NULL
+                   ORDER BY created_at, id LIMIT $1
+                 )
+                 RETURNING id",
+                count.clamp(0, MAX_ADMISSIONS_PER_PASS),
+            )
+            .fetch_all(db)
+            .await
+        }
+        Admission::UpToCap => {
+            let settings = Settings::load(db).await?;
+            if !settings.free_signups_open {
+                return Ok(Vec::new());
+            }
+            let mut active = active_free_bots(db).await?;
+            let mut admitted = Vec::new();
+            while i64::try_from(admitted.len()).unwrap_or(i64::MAX) < MAX_ADMISSIONS_PER_PASS {
+                let Some(next) = sqlx::query!(
+                    r#"SELECT u.id, (
+                         SELECT count(*) FROM bots b
+                         WHERE b.owner_id = u.id AND b.enabled AND b.suspended_at IS NULL
+                           AND NOT EXISTS (
+                             SELECT 1 FROM bot_subscriptions s
+                             WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+                           )
+                       ) AS "free_bots!"
+                       FROM users u WHERE u.admitted_at IS NULL
+                       ORDER BY u.created_at, u.id LIMIT 1"#,
+                )
+                .fetch_optional(db)
+                .await?
+                else {
+                    break;
+                };
+                // An account without bots yet still takes a place: it signed
+                // up to run one.
+                let needed = next.free_bots.max(1);
+                if active + needed > i64::from(settings.max_active_free_bots) {
+                    break;
+                }
+                sqlx::query!(
+                    "UPDATE users SET admitted_at = now(), updated_at = now()
+                     WHERE id = $1 AND admitted_at IS NULL",
+                    next.id,
+                )
+                .execute(db)
+                .await?;
+                active += needed;
+                admitted.push(next.id);
+            }
+            Ok(admitted)
+        }
+    }
+}
+
+/// Admit the owner of `bot_id` once it has a paid plan: paying accounts never
+/// wait. Returns the owner when this call admitted it.
+pub async fn admit_paying_owner(
+    conn: &mut PgConnection,
+    bot_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar!(
+        "UPDATE users u SET admitted_at = now(), updated_at = now()
+         FROM bots b
+         WHERE b.id = $1 AND u.id = b.owner_id AND u.admitted_at IS NULL
+           AND EXISTS (
+             SELECT 1 FROM bot_subscriptions s
+             WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           )
+         RETURNING u.id",
+        bot_id,
+    )
+    .fetch_optional(conn)
+    .await
+}
+
+/// A waiting account's place in the queue, 1 for the next one let in.
+pub async fn waitlist_position(db: &PgPool, user_id: Uuid) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT (
+             SELECT count(*) FROM users w
+             WHERE w.admitted_at IS NULL AND (w.created_at, w.id) <= (u.created_at, u.id)
+           ) AS "position!"
+           FROM users u WHERE u.id = $1 AND u.admitted_at IS NULL"#,
+        user_id,
+    )
+    .fetch_optional(db)
+    .await
+}
+
+/// Why a bot is suspended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SuspensionReason {
+    /// It ran over its per-minute limit for too many minutes in a row.
+    RateLimit,
+    /// An admin suspended it.
+    Admin,
+}
+
+impl SuspensionReason {
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "rate_limit" => Some(Self::RateLimit),
+            "admin" => Some(Self::Admin),
+            _ => None,
+        }
+    }
+}
+
+/// Why an enabled bot does not run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunBlock {
+    /// Its owner is on the waiting list and the bot has no paid plan.
+    Waitlisted,
+    Suspended(SuspensionReason),
+}
+
+/// Whether `bot_id` may run: a suspended bot never does; otherwise a bot with
+/// a paid plan always does, and a Free bot once its owner is admitted.
+pub async fn run_block(db: &PgPool, bot_id: Uuid) -> Result<Option<RunBlock>, sqlx::Error> {
+    let Some(row) = sqlx::query!(
+        r#"SELECT b.suspension_reason, u.admitted_at IS NOT NULL AS "admitted!",
+                  EXISTS (
+                    SELECT 1 FROM bot_subscriptions s
+                    WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+                  ) AS "paid!"
+           FROM bots b JOIN users u ON u.id = b.owner_id
+           WHERE b.id = $1"#,
+        bot_id,
+    )
+    .fetch_optional(db)
+    .await?
+    else {
+        return Ok(None);
+    };
+    Ok(if let Some(reason) = row.suspension_reason.as_deref() {
+        // The column's CHECK allows only the two reasons; an admin suspension
+        // is the safe reading of anything else.
+        Some(RunBlock::Suspended(
+            SuspensionReason::parse(reason).unwrap_or(SuspensionReason::Admin),
+        ))
+    } else if row.paid || row.admitted {
+        None
+    } else {
+        Some(RunBlock::Waitlisted)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use sqlx::PgPool;
+    use uuid::Uuid;
+
+    use super::{
+        Admission, RunBlock, Settings, SuspensionReason, active_free_bots, admit_paying_owner,
+        admit_waiting, admits_new_account, run_block, waitlist_position,
+    };
+
+    const DEFAULTS: Settings = Settings {
+        free_signups_open: true,
+        max_active_free_bots: 500,
+        free_executions_per_minute: 60,
+        paid_executions_per_minute: 600,
+        suspend_after_minutes: 5,
+    };
+
+    /// A user who signed up `minutes_ago`, admitted or waiting.
+    async fn user(db: &PgPool, minutes_ago: i32, admitted: bool) -> Uuid {
+        let id = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username, created_at, admitted_at)
+             VALUES ($1, $2, 'user', now() - make_interval(mins => $3),
+                     CASE WHEN $4 THEN now() END)",
+            id,
+            id.to_string(),
+            minutes_ago,
+            admitted,
+        )
+        .execute(db)
+        .await
+        .expect("user");
+        id
+    }
+
+    async fn bot(db: &PgPool, owner: Uuid, paid: bool) -> Uuid {
+        let bot = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
+             VALUES ($1, $2, $3, 'bot', '\\x00', '\\x00')",
+            bot,
+            owner,
+            bot.to_string(),
+        )
+        .execute(db)
+        .await
+        .expect("bot");
+        if paid {
+            sqlx::query!(
+                "INSERT INTO bot_subscriptions
+                   (bot_id, stripe_subscription_id, stripe_customer_id, status, plan,
+                    source_event_created_at)
+                 VALUES ($1, $2, 'cus_1', 'active', 'pro', now())",
+                bot,
+                format!("sub_{bot}"),
+            )
+            .execute(db)
+            .await
+            .expect("subscription");
+        }
+        bot
+    }
+
+    async fn set_cap(db: &PgPool, cap: i32, open: bool) {
+        sqlx::query!(
+            "UPDATE admin_settings SET max_active_free_bots = $1, free_signups_open = $2",
+            cap,
+            open,
+        )
+        .execute(db)
+        .await
+        .expect("settings");
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn the_migration_sets_the_decided_defaults(db: PgPool) {
+        assert_eq!(Settings::load(&db).await.expect("settings"), DEFAULTS);
+    }
+
+    #[test]
+    fn settings_are_validated() {
+        assert!(DEFAULTS.validate().is_ok());
+        let closed = Settings {
+            max_active_free_bots: 0,
+            free_signups_open: false,
+            ..DEFAULTS
+        };
+        assert!(closed.validate().is_ok());
+        for invalid in [
+            Settings {
+                max_active_free_bots: -1,
+                ..DEFAULTS
+            },
+            Settings {
+                free_executions_per_minute: 0,
+                ..DEFAULTS
+            },
+            Settings {
+                paid_executions_per_minute: 100_001,
+                ..DEFAULTS
+            },
+            Settings {
+                suspend_after_minutes: 0,
+                ..DEFAULTS
+            },
+            Settings {
+                suspend_after_minutes: 1_441,
+                ..DEFAULTS
+            },
+        ] {
+            assert!(invalid.validate().is_err(), "{invalid:?}");
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn an_update_is_stored_and_audited(db: PgPool) {
+        let admin = user(&db, 0, true).await;
+        let closed = Settings {
+            free_signups_open: false,
+            ..DEFAULTS
+        };
+        Settings::update(&db, admin, closed).await.expect("update");
+        assert_eq!(Settings::load(&db).await.expect("settings"), closed);
+        let audit = sqlx::query!("SELECT admin_id, action, detail FROM admin_audit")
+            .fetch_one(&db)
+            .await
+            .expect("audit");
+        assert_eq!(audit.admin_id, Some(admin));
+        assert_eq!(audit.action, "settings");
+        assert_eq!(audit.detail["free_signups_open"], false);
+
+        let invalid = Settings {
+            free_executions_per_minute: 0,
+            ..DEFAULTS
+        };
+        assert!(Settings::update(&db, admin, invalid).await.is_err());
+        assert_eq!(Settings::load(&db).await.expect("settings"), closed);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn only_admitted_unsuspended_free_bots_are_active(db: PgPool) {
+        let admitted = user(&db, 10, true).await;
+        let waiting = user(&db, 5, false).await;
+        bot(&db, admitted, false).await;
+        bot(&db, admitted, true).await;
+        bot(&db, waiting, false).await;
+        let suspended = bot(&db, admitted, false).await;
+        sqlx::query!(
+            "UPDATE bots SET suspended_at = now(), suspension_reason = 'admin' WHERE id = $1",
+            suspended,
+        )
+        .execute(&db)
+        .await
+        .expect("suspend");
+        let disabled = bot(&db, admitted, false).await;
+        sqlx::query!("UPDATE bots SET enabled = false WHERE id = $1", disabled)
+            .execute(&db)
+            .await
+            .expect("disable");
+        assert_eq!(active_free_bots(&db).await.expect("count"), 1);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn closing_sign_ups_puts_new_accounts_on_the_waiting_list(db: PgPool) {
+        assert!(admits_new_account(&db).await.expect("open"));
+        set_cap(&db, 500, false).await;
+        assert!(!admits_new_account(&db).await.expect("closed"));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_full_cap_or_a_queue_puts_new_accounts_on_the_waiting_list(db: PgPool) {
+        let admitted = user(&db, 10, true).await;
+        bot(&db, admitted, false).await;
+        set_cap(&db, 1, true).await;
+        assert!(!admits_new_account(&db).await.expect("cap reached"));
+
+        set_cap(&db, 10, true).await;
+        assert!(admits_new_account(&db).await.expect("room"));
+        user(&db, 5, false).await;
+        assert!(
+            !admits_new_account(&db).await.expect("queue"),
+            "a newcomer does not pass someone already waiting"
+        );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn waiting_accounts_are_let_in_by_order_of_arrival_under_the_cap(db: PgPool) {
+        let admitted = user(&db, 60, true).await;
+        bot(&db, admitted, false).await;
+        let first = user(&db, 30, false).await;
+        bot(&db, first, false).await;
+        bot(&db, first, false).await;
+        let second = user(&db, 20, false).await;
+        let third = user(&db, 10, false).await;
+        assert_eq!(waitlist_position(&db, first).await.expect("first"), Some(1));
+        assert_eq!(waitlist_position(&db, third).await.expect("third"), Some(3));
+        assert_eq!(waitlist_position(&db, admitted).await.expect("in"), None);
+
+        // 1 active bot, cap 4: the first account's two bots fit, the second
+        // account (no bot yet, one place) fits, the third does not.
+        set_cap(&db, 4, false).await;
+        assert!(
+            admit_waiting(&db, Admission::UpToCap)
+                .await
+                .expect("closed")
+                .is_empty()
+        );
+        set_cap(&db, 4, true).await;
+        assert_eq!(
+            admit_waiting(&db, Admission::UpToCap).await.expect("pass"),
+            vec![first, second]
+        );
+        assert_eq!(waitlist_position(&db, third).await.expect("third"), Some(1));
+
+        // An admin lets the rest in whatever the cap.
+        assert_eq!(
+            admit_waiting(&db, Admission::Next(5)).await.expect("admin"),
+            vec![third]
+        );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_paid_bot_runs_while_its_owner_waits_and_paying_admits_the_owner(db: PgPool) {
+        let owner = user(&db, 0, false).await;
+        let free = bot(&db, owner, false).await;
+        let paid = bot(&db, owner, true).await;
+        assert_eq!(
+            run_block(&db, free).await.expect("free"),
+            Some(RunBlock::Waitlisted)
+        );
+        assert_eq!(run_block(&db, paid).await.expect("paid"), None);
+
+        let mut conn = db.acquire().await.expect("connection");
+        assert_eq!(
+            admit_paying_owner(&mut conn, free).await.expect("free bot"),
+            None
+        );
+        assert_eq!(
+            admit_paying_owner(&mut conn, paid).await.expect("paid bot"),
+            Some(owner)
+        );
+        assert_eq!(
+            admit_paying_owner(&mut conn, paid).await.expect("again"),
+            None
+        );
+        drop(conn);
+        assert_eq!(run_block(&db, free).await.expect("admitted"), None);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_suspended_bot_does_not_run_even_on_a_paid_plan(db: PgPool) {
+        let owner = user(&db, 0, true).await;
+        let paid = bot(&db, owner, true).await;
+        sqlx::query!(
+            "UPDATE bots SET suspended_at = now(), suspension_reason = 'rate_limit' WHERE id = $1",
+            paid,
+        )
+        .execute(&db)
+        .await
+        .expect("suspend");
+        assert_eq!(
+            run_block(&db, paid).await.expect("suspended"),
+            Some(RunBlock::Suspended(SuspensionReason::RateLimit))
+        );
+        assert_eq!(run_block(&db, Uuid::new_v4()).await.expect("missing"), None);
+    }
+}

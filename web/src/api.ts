@@ -202,6 +202,30 @@ async function accountExport(): Promise<Blob> {
 /** How often a Pro subscription renews. */
 export type BillingInterval = "month" | "year";
 
+/** The cost guards admins change without a deploy. */
+export interface AdminSettings {
+  free_signups_open: boolean;
+  max_active_free_bots: number;
+  free_executions_per_minute: number;
+  paid_executions_per_minute: number;
+  suspend_after_minutes: number;
+}
+
+export interface AdminPlanBots {
+  plan: Plan;
+  bots: number;
+  /** Enabled and not suspended. */
+  enabled: number;
+}
+
+export interface AdminOverview {
+  settings: AdminSettings;
+  active_free_bots: number;
+  plans: AdminPlanBots[];
+  waiting_accounts: number;
+  oldest_waiting_since: string | null;
+}
+
 export const api = {
   me: () => request<User>("GET", "/me"),
   logout: () => request<void>("POST", "/auth/logout"),
@@ -236,6 +260,11 @@ export const api = {
   buyCredits: (amountCents: number) =>
     request<{ url: string }>("POST", "/billing/credits", { amount_cents: amountCents }),
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
+  adminOverview: () => request<AdminOverview>("GET", "/admin/overview"),
+  updateAdminSettings: (settings: AdminSettings) =>
+    request<AdminSettings>("PUT", "/admin/settings", settings),
+  admitWaiting: (count: number) =>
+    request<{ admitted: number }>("POST", "/admin/waitlist/admit", { count }),
 };
 
 export const LOGIN_URL = "/api/auth/login";
