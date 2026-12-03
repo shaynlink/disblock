@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.plan AS \"plan?\", count(*) AS \"bots!\",\n                  count(*) FILTER (WHERE b.enabled AND b.suspended_at IS NULL) AS \"enabled!\"\n           FROM bots b\n           LEFT JOIN bot_subscriptions s\n             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n           GROUP BY s.plan",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "bots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "6b2a82849fd75e752e3424fc321dc9cbdd8f5e0b4c20a91d4fec06e21523b0cf"
+}

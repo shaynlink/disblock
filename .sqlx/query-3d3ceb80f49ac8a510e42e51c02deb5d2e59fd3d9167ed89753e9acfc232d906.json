@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET admitted_at = now(), updated_at = now()\n                 WHERE id IN (\n                   SELECT id FROM users WHERE admitted_at IS NULL\n                   ORDER BY created_at, id LIMIT $1\n                 )\n                 RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3d3ceb80f49ac8a510e42e51c02deb5d2e59fd3d9167ed89753e9acfc232d906"
+}

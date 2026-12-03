@@ -3,6 +3,7 @@ import { Loader2, Pencil, Plus, Settings } from "lucide-react";
 import { Link } from "react-router";
 import { api, avatarUrl } from "../api.ts";
 import { AddBotDialog } from "../components/AddBotDialog.tsx";
+import { WaitlistNotice } from "../components/WaitlistNotice.tsx";
 import { TopBar } from "../components/AppChrome.tsx";
 import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch } from "../components/ui.tsx";
 import { appButtonClass } from "../lib/styles.ts";
@@ -52,6 +53,7 @@ export function BotsPage() {
         }
       />
 
+      <WaitlistNotice className="mb-6" />
       {error && (
         <Notice tone="danger" className="mb-6">
           {error}

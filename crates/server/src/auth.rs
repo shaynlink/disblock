@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::ApiError;
+use crate::guards;
 
 const SESSION_COOKIE: &str = "disblock_session";
 const STATE_COOKIE: &str = "disblock_oauth_state";
@@ -39,6 +40,8 @@ pub struct CurrentUser {
     pub discord_id: String,
     pub username: String,
     pub avatar: Option<String>,
+    /// Granted with SQL only (`docs/operations.md`).
+    pub is_admin: bool,
 }
 
 impl FromRequestParts<AppState> for CurrentUser {
@@ -54,7 +57,7 @@ impl FromRequestParts<AppState> for CurrentUser {
 
         sqlx::query_as!(
             CurrentUser,
-            r#"SELECT u.id, u.discord_id, u.username, u.avatar
+            r#"SELECT u.id, u.discord_id, u.username, u.avatar, u.is_admin
                FROM sessions s JOIN users u ON u.id = s.user_id
                WHERE s.token_hash = $1 AND s.expires_at > now()"#,
             hash,
@@ -65,8 +68,23 @@ impl FromRequestParts<AppState> for CurrentUser {
     }
 }
 
-async fn me(user: CurrentUser) -> Json<CurrentUser> {
-    Json(user)
+/// The signed-in user and their place on the waiting list.
+#[derive(Debug, Serialize)]
+struct Me {
+    #[serde(flatten)]
+    user: CurrentUser,
+    admitted: bool,
+    /// 1 for the next account let in; absent once admitted.
+    waitlist_position: Option<i64>,
+}
+
+async fn me(State(state): State<AppState>, user: CurrentUser) -> Result<Json<Me>, ApiError> {
+    let waitlist_position = guards::waitlist_position(&state.db, user.id).await?;
+    Ok(Json(Me {
+        user,
+        admitted: waitlist_position.is_none(),
+        waitlist_position,
+    }))
 }
 
 /// Data portability export. Deliberately excludes encrypted bot tokens: they
@@ -234,9 +252,19 @@ async fn callback(
     }
 
     let discord_user = fetch_discord_user(&state, &code).await?;
+    // A new account is let in straight away only while the Free capacity has
+    // room; otherwise it joins the waiting list. Existing accounts keep their
+    // place.
+    let known = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM users WHERE discord_id = $1) AS "known!""#,
+        discord_user.id,
+    )
+    .fetch_one(&state.db)
+    .await?;
+    let admit = !known && guards::admits_new_account(&state.db).await?;
     let user_id: Uuid = sqlx::query_scalar!(
-        r#"INSERT INTO users (id, discord_id, username, avatar)
-           VALUES ($1, $2, $3, $4)
+        r#"INSERT INTO users (id, discord_id, username, avatar, admitted_at)
+           VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)
            ON CONFLICT (discord_id) DO UPDATE
            SET username = EXCLUDED.username, avatar = EXCLUDED.avatar, updated_at = now()
            RETURNING id"#,
@@ -244,6 +272,7 @@ async fn callback(
         discord_user.id,
         discord_user.global_name.unwrap_or(discord_user.username),
         discord_user.avatar,
+        admit,
     )
     .fetch_one(&state.db)
     .await?;

@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.suspension_reason, u.admitted_at IS NOT NULL AS \"admitted!\",\n                  EXISTS (\n                    SELECT 1 FROM bot_subscriptions s\n                    WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')\n                  ) AS \"paid!\"\n           FROM bots b JOIN users u ON u.id = b.owner_id\n           WHERE b.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "suspension_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "admitted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "paid!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "9ed58ad68a7c25ca7b2d30ee700d522a4cb2c648f8c8547ac8a7250da215cc5e"
+}

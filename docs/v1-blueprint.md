@@ -11,7 +11,7 @@ the files it touches, what it depends on, and when it is done. Read
 | --- | --- | --- |
 | A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
 | B. Plans, limits and billing (#29, #31) | in review: limits (PR #26), Stripe tiers and credits (PR #27), public copy (B3) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
-| C. Cost guards (#32) | blocked by B | Start once plans and quota ownership are modelled. |
+| C. Cost guards (#32) | in progress: settings, admins and waiting list (C1), then rate limit and emergency stop (C2) | Owner-approved defaults set from the admin page on staging. |
 | D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
@@ -98,6 +98,24 @@ amounts; the web app reads them from `GET /billing/plans`.
 - Positioning: Pro at about half of BotGhost (Premium $12.50 per bot), a
   Free plan that never sleeps, a simulator and version history BotGhost
   lacks.
+
+Cost guards (workstream C), decided on 3 December 2026. These are defaults:
+admins change them from the admin page, without a deploy.
+
+| Setting | Default |
+| --- | --- |
+| Free sign-ups | open |
+| Active Free bots, all accounts | 500 |
+| Executions per minute, per Free bot | 60 |
+| Executions per minute, per paid bot | 600 |
+| Automatic suspension | after 5 minutes in a row over the per-minute limit |
+
+- Admins are accounts with `users.is_admin`, granted with SQL only
+  ([docs/operations.md](operations.md)), never from the app.
+- New accounts wait on the waiting list when Free sign-ups are closed, the cap
+  is reached, or others are already waiting. They are let in by order of
+  arrival as room frees up, or by an admin. A bot with a paid plan always
+  runs, and paying admits its owner.
 
 ## 4. Workstreams
 

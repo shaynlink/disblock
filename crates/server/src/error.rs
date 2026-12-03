@@ -12,6 +12,8 @@ use crate::plans::Plan;
 pub enum ApiError {
     #[error("you need to sign in")]
     Unauthorized,
+    #[error("you do not have access to this")]
+    Forbidden,
     #[error("not found")]
     NotFound,
     #[error("{0}")]
@@ -46,6 +48,7 @@ impl ApiError {
     fn status(&self) -> StatusCode {
         match self {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::BadRequest(_) | Self::ProgramError { .. } => StatusCode::BAD_REQUEST,
             Self::Conflict(_) => StatusCode::CONFLICT,

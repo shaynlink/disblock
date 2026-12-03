@@ -56,7 +56,7 @@ which bots need the gateway.
 | 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | in review: every limit of the grid enforced by the server, with the editor hints |
 | 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
 | 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | in review; Stripe test-mode validation left |
-| 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | to do |
+| 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | in progress: defaults decided (docs/v1-blueprint.md § 3) |
 | 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
 
 Hosting: to decide later. Options noted so far: a cheaper VPS for the gateway
@@ -140,8 +140,8 @@ Before shipping them:
 ## Order
 
 Current V1 workstream: B, plans and billing: the limits (29) and the Stripe
-tiers and credits wallet (31) are in review; the public pricing copy comes
-next. 28, the HTTP
+tiers and credits wallet (31) are in review with the public pricing copy;
+cost guards (32) are in progress. 28, the HTTP
 interactions runtime, is merged; its staging validation is left (see
 docs/v1-blueprint.md, workstreams A and B). 28 is the gateway-free transport
 the Free plan runs on; cost guards (32) follow the plans.

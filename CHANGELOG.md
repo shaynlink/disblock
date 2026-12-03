@@ -9,6 +9,15 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Cost guards, part 1 (ROADMAP #32): settings stored in the database and
+  changed from a new admin page without a deploy (Free sign-ups open or
+  closed, cap on active Free bots, runs per minute for Free and paid bots,
+  suspension delay), with every change audited. New accounts join a waiting
+  list when sign-ups are closed or the cap is reached; they are let in by
+  order of arrival as room frees up, or by an admin, and paying lets them in
+  at once. Their bots answer interactions with a "paused" notice meanwhile,
+  and the dashboard shows their place in line. Admins are granted with SQL
+  only.
 - Plans per bot (ROADMAP #29, PR #26): Free, Pro, Ultra and Max, with every
   limit of [the decided grid](docs/v1-blueprint.md#3-decisions-single-source-of-truth)
   enforced by the server: triggers (interactions only on Free), runs per

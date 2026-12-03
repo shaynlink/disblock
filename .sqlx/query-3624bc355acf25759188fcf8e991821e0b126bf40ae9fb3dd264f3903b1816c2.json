@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, (\n                         SELECT count(*) FROM bots b\n                         WHERE b.owner_id = u.id AND b.enabled AND b.suspended_at IS NULL\n                           AND NOT EXISTS (\n                             SELECT 1 FROM bot_subscriptions s\n                             WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')\n                           )\n                       ) AS \"free_bots!\"\n                       FROM users u WHERE u.admitted_at IS NULL\n                       ORDER BY u.created_at, u.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "free_bots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "3624bc355acf25759188fcf8e991821e0b126bf40ae9fb3dd264f3903b1816c2"
+}

@@ -1,4 +1,12 @@
-import type { AccountBilling, BillingStatus, Plan, PlanLimits, PlanOffer } from "./api.ts";
+import type {
+  AccountBilling,
+  AdminOverview,
+  AdminSettings,
+  BillingStatus,
+  Plan,
+  PlanLimits,
+  PlanOffer,
+} from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
@@ -162,13 +170,28 @@ export interface DevMockHandler {
  * Creates an in-memory mock implementation of the Disblock HTTP API for local
  * UI inspection and tests without requiring a Discord OAuth session.
  */
-export function createDevMockHandler(plan: Plan = "pro"): DevMockHandler {
+export function createDevMockHandler(
+  plan: Plan = "pro",
+  account: MockAccount = "admin",
+): DevMockHandler {
+  const waitlisted = account === "waitlisted";
   const user: User = {
     id: "00000000-0000-0000-0000-000000000001",
     discord_id: "123456789012345678",
     username: "DevTester",
     avatar: null,
+    is_admin: !waitlisted,
+    admitted: !waitlisted,
+    waitlist_position: waitlisted ? 3 : null,
   };
+  let adminSettings: AdminSettings = {
+    free_signups_open: true,
+    max_active_free_bots: 500,
+    free_executions_per_minute: 60,
+    paid_executions_per_minute: 600,
+    suspend_after_minutes: 5,
+  };
+  let waitingAccounts = 12;
 
   const hoursAgo = (hours: number): string =>
     new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
@@ -543,12 +566,46 @@ export function createDevMockHandler(plan: Plan = "pro"): DevMockHandler {
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
       }
+      if (method === "GET" && path === "/admin/overview") {
+        const overview: AdminOverview = {
+          settings: adminSettings,
+          active_free_bots: 312,
+          plans: [
+            { plan: "free", bots: 401, enabled: 312 },
+            { plan: "pro", bots: 48, enabled: 45 },
+            { plan: "ultra", bots: 9, enabled: 9 },
+            { plan: "max", bots: 2, enabled: 2 },
+          ],
+          waiting_accounts: waitingAccounts,
+          oldest_waiting_since: waitingAccounts > 0 ? hoursAgo(50) : null,
+        };
+        return overview as T;
+      }
+      if (method === "PUT" && path === "/admin/settings") {
+        adminSettings = body as AdminSettings;
+        return adminSettings as T;
+      }
+      if (method === "POST" && path === "/admin/waitlist/admit") {
+        const { count } = body as { count: number };
+        const admitted = Math.min(count, waitingAccounts);
+        waitingAccounts -= admitted;
+        return { admitted } as T;
+      }
       throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
     },
   };
 }
 
 let singletonHandler: DevMockHandler | null = null;
+
+/** The mock user: an admin, or (`?mockAccount=waitlisted`) an account on the waiting list. */
+export type MockAccount = "admin" | "waitlisted";
+
+function mockAccount(): MockAccount {
+  return new URLSearchParams(window.location.search).get("mockAccount") === "waitlisted"
+    ? "waitlisted"
+    : "admin";
+}
 
 /** `?mockPlan=free` previews the dashboard of a Free bot; Pro otherwise. */
 function mockPlan(): Plan {
@@ -607,6 +664,6 @@ export async function tryDevMockRequest<T>(
   if (!isDevMockEnabled()) {
     return { handled: false };
   }
-  singletonHandler ??= createDevMockHandler(mockPlan());
+  singletonHandler ??= createDevMockHandler(mockPlan(), mockAccount());
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

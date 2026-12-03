@@ -80,6 +80,28 @@ Billing"); staging uses test-mode prices with the same amounts.
      `customer.subscription.deleted` the bot is back on Free;
   5. the ledger query above returns no row.
 
+## Cost guards
+
+The Free plan's capacity is set from the admin page (`/admin`), without a
+deploy; changes apply within a minute and are recorded in `admin_audit`.
+Defaults and their meaning are in docs/v1-blueprint.md, section 3.
+
+- **Admins**: granted with SQL only, never from the app. In Neon's SQL
+  editor (or `psql` with `DATABASE_URL`), run
+  `UPDATE users SET is_admin = true WHERE discord_id = '<Discord user ID>';`
+  (set it back to `false` to revoke). The account must have signed in once.
+- **Waiting list**: an account signing up while Free sign-ups are closed, the
+  cap on active Free bots is reached, or others are already waiting is
+  created with `admitted_at` unset. It can build and simulate bots, which do
+  not run (interactions get a "paused" notice). Every minute, while sign-ups
+  are open, the oldest waiting accounts whose Free bots fit under the cap are
+  let in and their enabled bots start. "Let in" on the admin page admits the
+  next accounts whatever the cap. A bot with a paid plan always runs, and its
+  first active subscription admits its owner.
+- **Active Free bots** count enabled, unsuspended bots without an active
+  subscription, owned by admitted accounts. Lowering the cap below the current
+  count stops admissions; it does not stop running bots.
+
 ## Error tracking
 
 The API initializes Sentry only when `SENTRY_DSN` is set. Errors logged at the
