@@ -9,6 +9,14 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Templates marked Free or Pro (ROADMAP #30), each checked against the Free
+  limits by a test, and four Free versions of the popular paid ones: Role
+  Menu (a select menu instead of reactions), Levels with commands
+  (`/claim-xp` once an hour and `/rank`), Verification Gate (rules with an
+  "I accept" button instead of the join event) and Moderation Commands
+  (without the keyword filter). On a Free bot past its grace, paid templates
+  stay listed but cannot be applied: the dialog offers the Free version and
+  "Upgrade this bot". The template dialog is now in English and French.
 - Embed footer watermark (workstream D): Free bots add "Made with Disblock",
   with the Disblock icon, under the last embed of each message, after the
   footer's own text and within Discord's limits; plain text is unchanged and

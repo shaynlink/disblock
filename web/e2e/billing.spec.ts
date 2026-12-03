@@ -77,4 +77,46 @@ test.describe("Plans and credits (mock mode)", () => {
 
     errors.assertClean();
   });
+
+  test("a Free bot cannot apply a paid template and is offered its Free version", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+    const dialog = page.getByRole("dialog", { name: "Ready-made templates" });
+    const list = dialog.getByRole("list", { name: "Available templates" });
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&mockPlan=free&mockGrace=none`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+    await page.getByRole("button", { name: "Templates" }).click();
+    await expect(dialog.getByRole("heading", { name: "Verification Gate" })).toBeVisible();
+
+    await list.getByRole("button", { name: /Reaction Roles/ }).click();
+    await expect(dialog.getByText("This template needs Pro, Ultra or Max")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Use template" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Upgrade this bot" })).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Use the Free version: Role Menu" }).click();
+    await expect(dialog.getByRole("heading", { name: "Role Menu" })).toBeVisible();
+    for (const n of [1, 2, 3]) {
+      await dialog.getByLabel(`Role ${n} ID`, { exact: true }).fill(`12345678901234567${n}`);
+    }
+    await dialog.getByRole("button", { name: "Use template" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Choose your roles").first()).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("a Free bot within its gateway grace can still apply a paid template", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const dialog = page.getByRole("dialog", { name: "Ready-made templates" });
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&mockPlan=free`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+    await page.getByRole("button", { name: "Templates" }).click();
+    await expect(dialog.getByRole("heading", { name: "Welcome & Goodbye" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Use template" })).toBeEnabled();
+
+    errors.assertClean();
+  });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BillingStatus, Plan } from "../api.ts";
 import {
+  allowsGateway,
   formatCount,
   formatEuros,
   gatewayGraceEnd,
@@ -86,5 +87,19 @@ describe("plan hints", () => {
     expect(ultra).toContain("Événements gateway et tâches planifiées");
     expect(ultra).toContain("Serveurs illimités");
     expect(ultra).toContain("Support prioritaire");
+  });
+});
+
+describe("allowsGateway", () => {
+  it("allows gateway triggers on paid plans, during a Free grace and before the plan is known", () => {
+    expect(allowsGateway(null, NOW)).toBe(true);
+    expect(allowsGateway(status("pro"), NOW)).toBe(true);
+    expect(
+      allowsGateway(status("free", { gateway_grace_until: "2026-12-20T00:00:00Z" }), NOW),
+    ).toBe(true);
+    expect(allowsGateway(status("free"), NOW)).toBe(false);
+    expect(
+      allowsGateway(status("free", { gateway_grace_until: "2026-12-01T00:00:00Z" }), NOW),
+    ).toBe(false);
   });
 });

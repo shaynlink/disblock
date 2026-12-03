@@ -18,6 +18,14 @@ export function gatewayGraceEnd(billing: BillingStatus | null, now: Date): Date 
   return end > now ? end : null;
 }
 
+/**
+ * Whether the bot can save gateway triggers now: a paid plan, or Free within
+ * its grace. `true` until the plan is known, since the server decides anyway.
+ */
+export function allowsGateway(billing: BillingStatus | null, now: Date): boolean {
+  return !isFreePlan(billing) || gatewayGraceEnd(billing, now) !== null;
+}
+
 /** The bot's server count and its plan's cap, when it is over that cap. */
 export function serverLimitExceeded(
   billing: BillingStatus | null,

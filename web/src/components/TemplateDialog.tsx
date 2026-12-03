@@ -1,14 +1,20 @@
 import { useId, useState } from "react";
-import { AlertTriangle, Check, Layers, Plus, Replace } from "lucide-react";
+import { AlertTriangle, Check, Layers, Lock, Plus, Replace, Sparkles } from "lucide-react";
 import { BOT_TEMPLATES, type BotTemplate, type TemplateId } from "../blocks/templates.ts";
 import type { BotIntents, BotResources } from "../types.ts";
 import { SELECT_CLASS } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import { Button, Dialog, Input, Tag } from "./ui.tsx";
 
+/** Discord's own names for the privileged intents, as its developer portal shows them. */
 const INTENT_LABELS: Record<"members" | "message_content", string> = {
   members: "Server Members Intent",
   message_content: "Message Content Intent",
 };
+
+function templateById(id: TemplateId): BotTemplate {
+  return BOT_TEMPLATES.find((template) => template.id === id) ?? BOT_TEMPLATES[0]!;
+}
 
 function initialValues(template: BotTemplate): Record<string, string> {
   const next: Record<string, string> = {};
@@ -25,6 +31,8 @@ export function TemplateDialog({
   hasCustomBlocks,
   intents,
   resources,
+  paidTemplatesAllowed = true,
+  onUpgrade,
 }: {
   open: boolean;
   onClose: () => void;
@@ -36,8 +44,16 @@ export function TemplateDialog({
   hasCustomBlocks: boolean;
   intents: BotIntents | null;
   resources: BotResources | null;
+  /** The bot can save paid templates: a paid plan, or Free within its gateway grace. */
+  paidTemplatesAllowed?: boolean;
+  onUpgrade?: () => void;
 }) {
-  const [selectedId, setSelectedId] = useState<TemplateId>("welcome");
+  const { copy } = useI18n();
+  const text = copy.templates;
+  const locked = (template: BotTemplate) => template.plan === "paid" && !paidTemplatesAllowed;
+  const [selectedId, setSelectedId] = useState<TemplateId>(
+    () => BOT_TEMPLATES.find((template) => !locked(template))?.id ?? "welcome",
+  );
   const [valuesByTemplate, setValuesByTemplate] = useState<
     Record<TemplateId, Record<string, string>>
   >(
@@ -55,8 +71,22 @@ export function TemplateDialog({
     onClose();
   };
 
-  const selected = BOT_TEMPLATES.find((template) => template.id === selectedId) ?? BOT_TEMPLATES[0];
+  const selected = templateById(selectedId);
   const values = valuesByTemplate[selected.id];
+  const selectedLocked = locked(selected);
+  const freeVariant = selected.freeVariant ? templateById(selected.freeVariant) : null;
+  const select = (id: TemplateId) => {
+    setSelectedId(id);
+    setConfirmingReplace(false);
+  };
+  const planTag = (template: BotTemplate) =>
+    template.plan === "free" ? (
+      <Tag tone="outline">{text.freeBadge}</Tag>
+    ) : (
+      <Tag tone="accent" title={copy.plans.paidBlockHint}>
+        {copy.plans.paidBadge}
+      </Tag>
+    );
 
   const updateField = (key: string, value: string) => {
     setValuesByTemplate((current) => ({
@@ -76,15 +106,9 @@ export function TemplateDialog({
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={close}
-      size="xl"
-      title="Ready-made templates"
-      description="Start with a complete bot setup or append blocks below your existing triggers."
-    >
+    <Dialog open={open} onClose={close} size="xl" title={text.title} description={text.description}>
       <div className="grid gap-6 md:grid-cols-[240px_1fr]">
-        <ul className="space-y-1.5" aria-label="Available templates">
+        <ul className="space-y-1.5" aria-label={text.listLabel}>
           {BOT_TEMPLATES.map((template) => {
             const active = template.id === selected.id;
             return (
@@ -92,10 +116,7 @@ export function TemplateDialog({
                 <button
                   type="button"
                   aria-pressed={active}
-                  onClick={() => {
-                    setSelectedId(template.id);
-                    setConfirmingReplace(false);
-                  }}
+                  onClick={() => select(template.id)}
                   className={`flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
                     active
                       ? "border-line-strong bg-surface-3 text-ink shadow-raise"
@@ -104,13 +125,20 @@ export function TemplateDialog({
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="text-sm font-semibold">{template.name}</span>
-                    <Tag>{template.category}</Tag>
-                  </div>
-                  {template.intents.length > 0 && (
-                    <span className="text-xs text-muted-foreground">
-                      Needs {template.intents.map((intent) => INTENT_LABELS[intent]).join(", ")}
+                    <span className="flex shrink-0 items-center gap-1">
+                      {locked(template) && (
+                        <Lock className="size-3.5 text-ink-muted" aria-hidden="true" />
+                      )}
+                      {planTag(template)}
                     </span>
-                  )}
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {template.category}
+                    {template.intents.length > 0 &&
+                      ` · ${text.needsIntents(
+                        template.intents.map((intent) => INTENT_LABELS[intent]).join(", "),
+                      )}`}
+                  </span>
                 </button>
               </li>
             );
@@ -123,6 +151,7 @@ export function TemplateDialog({
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-lg font-semibold">{selected.name}</h2>
                 <Tag>{selected.category}</Tag>
+                {planTag(selected)}
               </div>
               <p className="mt-1.5 text-sm text-muted-foreground">{selected.summary}</p>
             </div>
@@ -135,6 +164,31 @@ export function TemplateDialog({
                 </li>
               ))}
             </ul>
+
+            {selectedLocked && (
+              <div className="space-y-3 rounded-lg border bg-surface-2 px-3 py-3 text-xs">
+                <div className="flex items-start gap-2">
+                  <Lock className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                  <div>
+                    <p className="font-medium text-ink">{text.paidTitle}</p>
+                    <p className="mt-0.5 text-ink-muted">{text.paidBody}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {freeVariant && (
+                    <Button size="sm" onClick={() => select(freeVariant.id)}>
+                      <Sparkles />
+                      {text.useFreeVersion(freeVariant.name)}
+                    </Button>
+                  )}
+                  {onUpgrade && (
+                    <Button size="sm" variant="outline" onClick={onUpgrade}>
+                      {copy.plans.upgradeBot}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {selected.intents.length > 0 && (
               <div
@@ -151,30 +205,21 @@ export function TemplateDialog({
                   aria-hidden="true"
                 />
                 <p>
-                  {missingIntents.length > 0 ? (
-                    <>
-                      <span className="font-medium">Disabled on Discord:</span> enable{" "}
-                      {missingIntents.map((intent) => INTENT_LABELS[intent]).join(" and ")} in the
-                      Discord developer portal before saving.
-                    </>
-                  ) : (
-                    <>
-                      Requires{" "}
-                      {selected.intents.map((intent) => INTENT_LABELS[intent]).join(" and ")} in
-                      Discord.
-                    </>
-                  )}
+                  {missingIntents.length > 0
+                    ? text.intentsDisabled(
+                        missingIntents.map((intent) => INTENT_LABELS[intent]).join(", "),
+                      )
+                    : text.intentsRequired(
+                        selected.intents.map((intent) => INTENT_LABELS[intent]).join(", "),
+                      )}
                 </p>
               </div>
             )}
 
             <div className="space-y-3 border-t pt-4">
               <div>
-                <h3 className="text-sm font-medium">Quick setup (optional)</h3>
-                <p className="text-xs text-muted-foreground">
-                  Pick from your bot&apos;s Discord servers or paste IDs now — you can edit them on
-                  the blocks anytime.
-                </p>
+                <h3 className="text-sm font-medium">{text.quickSetup}</h3>
+                <p className="text-xs text-muted-foreground">{text.quickSetupHint}</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {selected.fields.map((field) => {
@@ -193,7 +238,7 @@ export function TemplateDialog({
                       </label>
                       {hasPicker && (
                         <select
-                          aria-label={`Pick ${field.label}`}
+                          aria-label={text.pick(field.label)}
                           value={values[field.key] ?? ""}
                           onChange={(event) => {
                             if (event.target.value) {
@@ -203,7 +248,7 @@ export function TemplateDialog({
                           className={SELECT_CLASS}
                         >
                           <option value="">
-                            Choose a {field.kind === "channel" ? "channel" : "role"}…
+                            {field.kind === "channel" ? text.chooseChannel : text.chooseRole}
                           </option>
                           {resources.guilds.map((guild) => {
                             const items = field.kind === "channel" ? guild.channels : guild.roles;
@@ -249,7 +294,7 @@ export function TemplateDialog({
               }
               aria-hidden={!confirmingReplace}
             >
-              This will replace your current blocks in the editor. Click Confirm replace or Cancel.
+              {text.replaceWarning}
             </p>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -261,32 +306,40 @@ export function TemplateDialog({
                     aria-describedby={replaceWarningId}
                   >
                     <Replace />
-                    Confirm replace
+                    {text.confirmReplace}
                   </Button>
                   <Button variant="outline" onClick={() => setConfirmingReplace(false)} autoFocus>
-                    Cancel
+                    {text.cancel}
                   </Button>
                 </>
               ) : hasCustomBlocks ? (
                 <>
-                  <Button variant="outline" onClick={() => setConfirmingReplace(true)}>
+                  <Button
+                    variant="outline"
+                    disabled={selectedLocked}
+                    onClick={() => setConfirmingReplace(true)}
+                  >
                     <Replace />
-                    Replace current blocks
+                    {text.replaceCurrent}
                   </Button>
-                  <Button onClick={() => apply("append")}>
+                  <Button disabled={selectedLocked} onClick={() => apply("append")}>
                     <Plus />
-                    Add to workspace
+                    {text.addToWorkspace}
                   </Button>
                 </>
               ) : (
                 <>
-                  <Button variant="outline" onClick={() => apply("append")}>
+                  <Button
+                    variant="outline"
+                    disabled={selectedLocked}
+                    onClick={() => apply("append")}
+                  >
                     <Plus />
-                    Add below starter
+                    {text.addBelowStarter}
                   </Button>
-                  <Button onClick={() => apply("replace")}>
+                  <Button disabled={selectedLocked} onClick={() => apply("replace")}>
                     <Layers />
-                    Use template
+                    {text.useTemplate}
                   </Button>
                 </>
               )}
