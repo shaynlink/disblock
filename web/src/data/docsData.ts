@@ -352,13 +352,13 @@ export const HELP_POPULAR: Record<
     { label: "Privileged intents", slug: "discord-setup", anchor: "privileged-intents" },
     { label: "Placeholders", slug: "messages-and-placeholders", anchor: "placeholders" },
     { label: "Saved variables", slug: "logic-and-variables", anchor: "variables" },
-    { label: "Pro plan", slug: "plans-and-billing", anchor: "plans" },
+    { label: "Plans", slug: "plans-and-billing", anchor: "plans" },
   ],
   fr: [
     { label: "Intents privilégiés", slug: "discord-setup", anchor: "privileged-intents" },
     { label: "Placeholders", slug: "messages-and-placeholders", anchor: "placeholders" },
     { label: "Variables sauvegardées", slug: "logic-and-variables", anchor: "variables" },
-    { label: "Offre Pro", slug: "plans-and-billing", anchor: "plans" },
+    { label: "Offres", slug: "plans-and-billing", anchor: "plans" },
   ],
 };
 
@@ -641,9 +641,9 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                 [
                   "Gateway events",
                   "member joins or leaves, message contains, reactions, bans, channels, roles, voice, polls, AutoMod",
-                  "Some need a [privileged intent](discord-setup#privileged-intents)",
+                  "A paid plan; some need a [privileged intent](discord-setup#privileged-intents)",
                 ],
-                ["Schedules", "[[trigger:every … minutes / hours / days]]", "A Pro bot"],
+                ["Schedules", "[[trigger:every … minutes / hours / days]]", "A paid plan"],
                 [
                   "Subflows",
                   "[[flow:subflow …]], started by [[flow:run subflow …]]",
@@ -713,6 +713,10 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               type: "p",
               text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile update]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
             },
+            {
+              type: "p",
+              text: "Event triggers need a connection to Discord that stays open, so they are part of the [paid plans](plans-and-billing#plans): Pro, Ultra and Max. A Free bot answers commands, buttons, menus and modals, and can't save an event trigger.",
+            },
           ],
         },
         {
@@ -721,7 +725,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
           blocks: [
             {
               type: "p",
-              text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. Scheduled triggers are part of [the Pro plan](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
+              text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
             },
           ],
         },
@@ -789,7 +793,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               type: "callout",
               tone: "note",
               title: "Free plan limit",
-              text: "A Free bot keeps up to 5 saved variables (member and server ones, counted by name). Run variables do not count. Pro removes the limit. See [plans](plans-and-billing#plans).",
+              text: "A Free bot keeps up to 5 saved variables (member and server ones, counted by name). Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
             },
           ],
         },
@@ -1081,33 +1085,38 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
     "plans-and-billing": {
       title: "Plans, limits and billing",
       summary:
-        "What the Free and Pro plans include, what counts as a run, and how to manage a subscription.",
+        "What Free, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
       seoTitle: "Disblock plans, limits and billing — Docs",
       seoDescription:
-        "Compare Disblock's Free and Pro plans: executions per month, saved variables, scheduled tasks; upgrade a bot, change billing period or cancel.",
+        "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, saved variables, gateway events and scheduled tasks; prepaid credits; upgrade, change plan or cancel.",
       sections: [
         {
           id: "plans",
-          heading: "Free and Pro",
+          heading: "Free, Pro, Ultra and Max",
           blocks: [
             {
               type: "p",
-              text: "Plans apply **per bot**: you can keep one bot on Free and upgrade another. During the beta, every account hosts up to 5 bots for free.",
+              text: "Plans apply **per bot**: you can keep one bot on Free and upgrade another. Each account hosts up to 3 Free bots; paid bots don't count.",
             },
             {
               type: "table",
-              head: ["", "Free", "Pro"],
+              head: ["", "Free", "Pro", "Ultra", "Max"],
               rows: [
-                ["Price", "€0", "€6 per month, or €50 per year (2 months free)"],
-                ["Runs per month", "1,000", "50,000"],
-                ["Saved variables", "Up to 5", "Unlimited"],
-                ["Scheduled triggers", "—", "Included"],
-                ["Every other block", "Included", "Included"],
+                ["Price per month", "€0", "€6", "€20", "€50"],
+                ["Price per year", "€0", "€60", "€200", "€500"],
+                ["Triggers", "Interactions", "All", "All", "All"],
+                ["Runs per month", "1,000", "25,000", "100,000", "1,000,000 (fair use)"],
+                ["Servers", "50", "2,500", "Unlimited", "Unlimited"],
+                ["Saved variables", "5", "Unlimited", "Unlimited", "Unlimited"],
+                ["Execution history", "7 days", "30 days", "90 days", "180 days"],
+                ["Program versions", "Last 10", "Last 50", "All", "All"],
+                ["Custom status", "—", "Included", "Included", "Included"],
+                ["Priority support", "—", "—", "Included", "Included"],
               ],
             },
             {
               type: "p",
-              text: "Prices include tax. The amount and renewal terms are confirmed by Stripe before you pay.",
+              text: "**Interactions** are slash commands, context menus, buttons, select menus and modals. **All** adds gateway events (members joining, messages, reactions, bans…) and scheduled tasks. Prices include tax; the yearly price is two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
             },
           ],
         },
@@ -1119,8 +1128,10 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               type: "list",
               items: [
                 "Each time a trigger runs counts as **one run**, whatever it does.",
-                "When a bot reaches its monthly runs, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
-                "Saving a program that needs Pro (a schedule, or more than 5 saved variables) on a Free bot is refused, with a message telling you why.",
+                "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+                "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
+                "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
+                "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
               ],
             },
             {
@@ -1128,6 +1139,20 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               tone: "note",
               title: "Checked by the server",
               text: "Limits are enforced by Disblock's servers, not the browser: what the dashboard shows always matches what the bot can do.",
+            },
+          ],
+        },
+        {
+          id: "credits",
+          heading: "Credits",
+          blocks: [
+            {
+              type: "p",
+              text: "Credits are prepaid and shared by all the bots of your account. Add €5, €10 or €20 from **Account → Credits and usage**. When a bot passes its monthly runs, it buys 1,000 more runs for €0.50, as many times as needed. Nothing is billed after the fact: with no credits left, the bot stops at its limit.",
+            },
+            {
+              type: "p",
+              text: "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
             },
           ],
         },
@@ -1144,8 +1169,8 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                   text: "Monthly, or yearly to get two months free.",
                 },
                 {
-                  title: "Click Upgrade this bot",
-                  text: "Pay on Stripe's secure page. Pro features unlock as soon as Stripe confirms the payment.",
+                  title: "Choose Pro, Ultra or Max",
+                  text: "Pay on Stripe's secure page. The plan applies as soon as Stripe confirms the payment.",
                 },
               ],
             },
@@ -1153,11 +1178,11 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
         },
         {
           id: "manage",
-          heading: "Invoices, card and cancellation",
+          heading: "Change plan, invoices and cancellation",
           blocks: [
             {
               type: "p",
-              text: "**Manage subscription** opens Stripe's customer portal: download invoices, change your card, switch period or cancel. A cancelled subscription stays active until the end of the paid period, and you can resume it until then. If a payment fails, Pro features pause until it is settled.",
+              text: "**Manage subscription** opens Stripe's customer portal: move a bot to another plan, download invoices, change your card, switch period or cancel. A cancelled subscription stays active until the end of the paid period, and you can resume it until then. If a payment fails, the bot runs on Free until it is settled.",
             },
           ],
         },
@@ -1311,14 +1336,14 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                   id: "save-refused",
                   question: "Saving is refused because of the Free plan",
                   answer: [
-                    "Programs with a scheduled trigger, or more than 5 saved variables, need [Pro](plans-and-billing#upgrade). Remove the schedule or merge variables, or upgrade the bot.",
+                    "Programs with an event trigger, a scheduled trigger, or more than 5 saved variables need a [paid plan](plans-and-billing#upgrade). The editor selects the block that needs it: remove it or merge variables, or upgrade the bot.",
                   ],
                 },
                 {
                   id: "limit-reached",
                   question: 'Activity shows "monthly execution limit reached"',
                   answer: [
-                    "The bot used its runs for the month (1,000 on Free). It answers again next month, or right away once it is on Pro.",
+                    "The bot used its runs for the month (1,000 on Free) and your account has no [credits](plans-and-billing#credits) left. It answers again next month, right away once you add credits, or once it is on a higher plan.",
                   ],
                 },
                 {
@@ -1608,7 +1633,11 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                   "arrivée ou départ d'un membre, message contenant, réactions, bannissements, salons, rôles, vocal, sondages, AutoMod",
                   "Certains exigent un [intent privilégié](discord-setup#privileged-intents)",
                 ],
-                ["Planifications", "[[trigger:every … minutes / hours / days]]", "Un bot Pro"],
+                [
+                  "Planifications",
+                  "[[trigger:every … minutes / hours / days]]",
+                  "Une offre payante",
+                ],
                 [
                   "Sous-flux",
                   "[[flow:subflow …]], lancé par [[flow:run subflow …]]",
@@ -1678,6 +1707,10 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               type: "p",
               text: "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile update]]) et le contenu des messages ([[trigger:when a message contains]], [[trigger:when a message is edited]]). Voir [les intents](discord-setup#privileged-intents).",
             },
+            {
+              type: "p",
+              text: "Les déclencheurs d'événements demandent une connexion à Discord qui reste ouverte : ils font partie des [offres payantes](plans-and-billing#plans), Pro, Ultra et Max. Un bot Free répond aux commandes, boutons, menus et modales, et ne peut pas enregistrer de déclencheur d'événement.",
+            },
           ],
         },
         {
@@ -1686,7 +1719,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
           blocks: [
             {
               type: "p",
-              text: "[[trigger:every … minutes / hours / days]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie de [l'offre Pro](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
+              text: "[[trigger:every … minutes / hours / days]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
             },
           ],
         },
@@ -1754,7 +1787,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               type: "callout",
               tone: "note",
               title: "Limite de l'offre Free",
-              text: "Un bot Free garde jusqu'à 5 variables sauvegardées (de membre et de serveur, comptées par nom). Les variables d'exécution ne comptent pas. Pro supprime la limite. Voir [les offres](plans-and-billing#plans).",
+              text: "Un bot Free garde jusqu'à 5 variables sauvegardées (de membre et de serveur, comptées par nom). Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
             },
           ],
         },
@@ -2050,59 +2083,86 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
     "plans-and-billing": {
       title: "Offres, limites et facturation",
       summary:
-        "Ce que comprennent les offres Free et Pro, ce qui compte comme une exécution, et comment gérer un abonnement.",
-      seoTitle: "Offres, limites et facturation Disblock — Documentation",
+        "Ce que comprennent Free, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement.",
+      seoTitle: "Offres, limites et facturation de Disblock — Documentation",
       seoDescription:
-        "Comparez les offres Free et Pro de Disblock : exécutions par mois, variables sauvegardées, tâches planifiées ; passez un bot en Pro, changez de période ou résiliez.",
+        "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements gateway et tâches planifiées ; crédits prépayés ; changer d'offre ou résilier.",
       sections: [
         {
           id: "plans",
-          heading: "Free et Pro",
+          heading: "Free, Pro, Ultra et Max",
           blocks: [
             {
               type: "p",
-              text: "Les offres s'appliquent **par bot** : vous pouvez garder un bot en Free et en passer un autre en Pro. Pendant la bêta, chaque compte héberge jusqu'à 5 bots gratuitement.",
+              text: "Les offres s'appliquent **par bot** : vous pouvez garder un bot en Free et en passer un autre à une offre payante. Chaque compte héberge jusqu'à 3 bots Free ; les bots payants ne comptent pas.",
             },
             {
               type: "table",
-              head: ["", "Free", "Pro"],
+              head: ["", "Free", "Pro", "Ultra", "Max"],
               rows: [
-                ["Prix", "0 €", "6 € par mois, ou 50 € par an (2 mois offerts)"],
-                ["Exécutions par mois", "1 000", "50 000"],
-                ["Variables sauvegardées", "Jusqu'à 5", "Illimitées"],
-                ["Déclencheurs planifiés", "—", "Inclus"],
-                ["Tous les autres blocs", "Inclus", "Inclus"],
+                ["Prix par mois", "0 €", "6 €", "20 €", "50 €"],
+                ["Prix par an", "0 €", "60 €", "200 €", "500 €"],
+                ["Déclencheurs", "Interactions", "Tous", "Tous", "Tous"],
+                [
+                  "Exécutions par mois",
+                  "1 000",
+                  "25 000",
+                  "100 000",
+                  "1 000 000 (usage raisonnable)",
+                ],
+                ["Serveurs", "50", "2 500", "Illimités", "Illimités"],
+                ["Variables sauvegardées", "5", "Illimitées", "Illimitées", "Illimitées"],
+                ["Historique d'exécution", "7 jours", "30 jours", "90 jours", "180 jours"],
+                ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
+                ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
+                ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
               ],
             },
             {
               type: "p",
-              text: "Les prix sont TTC. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement.",
+              text: "Les **interactions** sont les commandes slash, les menus contextuels, les boutons, les menus de sélection et les modales. **Tous** ajoute les événements gateway (arrivées de membres, messages, réactions, bannissements…) et les tâches planifiées. Prix TTC ; le prix annuel offre deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement.",
             },
           ],
         },
         {
           id: "limits",
-          heading: "Le fonctionnement des limites",
+          heading: "Comment fonctionnent les limites",
           blocks: [
             {
               type: "list",
               items: [
-                "Chaque exécution d'un déclencheur compte comme **une exécution**, quoi qu'elle fasse.",
-                "Quand un bot atteint ses exécutions du mois, les nouvelles sont refusées jusqu'au mois suivant, et le journal d'Activité affiche **monthly execution limit reached**.",
-                "Enregistrer un programme qui exige Pro (une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé, avec un message qui explique pourquoi.",
+                "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
+                "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
+                "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
+                "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
+                "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
               ],
             },
             {
               type: "callout",
               tone: "note",
               title: "Vérifié par le serveur",
-              text: "Les limites sont appliquées par les serveurs de Disblock, pas par le navigateur : ce qu'affiche le tableau de bord correspond toujours à ce que le bot peut faire.",
+              text: "Les limites sont appliquées par les serveurs de Disblock, pas par le navigateur : ce que montre le tableau de bord correspond toujours à ce que le bot peut faire.",
+            },
+          ],
+        },
+        {
+          id: "credits",
+          heading: "Crédits",
+          blocks: [
+            {
+              type: "p",
+              text: "Les crédits sont prépayés et partagés par tous les bots de votre compte. Ajoutez 5 €, 10 € ou 20 € depuis **Compte → Crédits et consommation**. Quand un bot dépasse ses exécutions mensuelles, il achète 1 000 exécutions de plus pour 0,50 €, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot s'arrête à sa limite.",
+            },
+            {
+              type: "p",
+              text: "La même page affiche votre solde, chaque recharge et chaque achat, et les exécutions de chaque bot ce mois-ci.",
             },
           ],
         },
         {
           id: "upgrade",
-          heading: "Passer un bot en Pro",
+          heading: "Passer un bot à une offre payante",
           blocks: [
             {
               type: "steps",
@@ -2110,11 +2170,11 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                 { title: "Ouvrez la page Facturation du bot", text: "Depuis le menu du bot." },
                 {
                   title: "Choisissez une période",
-                  text: "Mensuelle, ou annuelle pour avoir deux mois offerts.",
+                  text: "Mensuelle, ou annuelle pour deux mois offerts.",
                 },
                 {
-                  title: "Cliquez sur Passer ce bot en Pro",
-                  text: "Payez sur la page sécurisée de Stripe. Les fonctionnalités Pro se débloquent dès que Stripe confirme le paiement.",
+                  title: "Choisissez Pro, Ultra ou Max",
+                  text: "Payez sur la page sécurisée de Stripe. L'offre s'applique dès que Stripe confirme le paiement.",
                 },
               ],
             },
@@ -2122,11 +2182,11 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
         },
         {
           id: "manage",
-          heading: "Factures, carte et résiliation",
+          heading: "Changer d'offre, factures et résiliation",
           blocks: [
             {
               type: "p",
-              text: "**Gérer l'abonnement** ouvre le portail client de Stripe : téléchargez vos factures, changez de carte, de période ou résiliez. Un abonnement résilié reste actif jusqu'à la fin de la période payée, et vous pouvez le reprendre d'ici là. Si un paiement échoue, les fonctionnalités Pro sont suspendues jusqu'à régularisation.",
+              text: "**Gérer l'abonnement** ouvre le portail client de Stripe : changez l'offre d'un bot, téléchargez vos factures, changez de carte, de période ou résiliez. Un abonnement résilié reste actif jusqu'à la fin de la période payée, et vous pouvez le reprendre d'ici là. Si un paiement échoue, le bot fonctionne en Free jusqu'à régularisation.",
             },
           ],
         },
@@ -2282,14 +2342,14 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                   id: "save-refused",
                   question: "L'enregistrement est refusé à cause de l'offre Free",
                   answer: [
-                    "Les programmes avec un déclencheur planifié, ou plus de 5 variables sauvegardées, exigent [Pro](plans-and-billing#upgrade). Retirez la planification ou regroupez des variables, ou passez le bot en Pro.",
+                    "Les programmes avec un déclencheur d'événement, un déclencheur planifié, ou plus de 5 variables sauvegardées exigent une [offre payante](plans-and-billing#upgrade). L'éditeur sélectionne le bloc concerné : retirez-le ou regroupez des variables, ou passez le bot à une offre payante.",
                   ],
                 },
                 {
                   id: "limit-reached",
                   question: "Activité affiche « monthly execution limit reached »",
                   answer: [
-                    "Le bot a utilisé ses exécutions du mois (1 000 en Free). Il répond de nouveau le mois suivant, ou tout de suite une fois en Pro.",
+                    "Le bot a utilisé ses exécutions du mois (1 000 en Free) et votre compte n'a plus de [crédits](plans-and-billing#credits). Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits, ou une fois passé à une offre supérieure.",
                   ],
                 },
                 {

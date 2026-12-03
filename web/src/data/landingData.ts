@@ -165,6 +165,19 @@ export interface CapabilityItem {
   tags: string[];
 }
 
+/** One plan card of the landing page's pricing section. */
+export interface LandingPlan {
+  name: string;
+  badge?: string;
+  price: string;
+  period: string;
+  description: string;
+  features: string[];
+  cta: string;
+  /** The card the section highlights. */
+  featured?: boolean;
+}
+
 export interface FaqItem {
   question: string;
   answer: string;
@@ -260,24 +273,9 @@ export interface LandingCopy {
     eyebrow: string;
     title: string;
     subtitle: string;
-    freePlan: {
-      name: string;
-      badge: string;
-      price: string;
-      period: string;
-      description: string;
-      features: string[];
-      cta: string;
-    };
-    proPlan: {
-      name: string;
-      badge: string;
-      price: string;
-      period: string;
-      description: string;
-      features: string[];
-      cta: string;
-    };
+    /** Free, Pro, Ultra and Max, in that order (section 3 of docs/v1-blueprint.md). */
+    plans: LandingPlan[];
+    credits: { title: string; text: string };
   };
   faq: {
     eyebrow: string;
@@ -322,7 +320,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       openDashboard: "Open dashboard",
     },
     hero: {
-      badge: "Free during beta • 24/7 managed hosting",
+      badge: "Free plan, no card needed • 24/7 managed hosting",
       title: "Build Discord bots with blocks. We host them 24/7.",
       subtitle:
         "No code, no VPS, no setup headaches. Connect your Discord bot, snap slash commands, conditions, roles, and persistent member variables together — and go live in seconds.",
@@ -519,39 +517,72 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
     },
     pricing: {
       eyebrow: "Pricing",
-      title: "Free while we build. Transparent as you grow.",
+      title: "Free to start. Priced per bot as you grow.",
       subtitle:
-        "Start hosting your community bots today for free during the beta — no credit card required.",
-      freePlan: {
-        name: "Beta Free",
-        badge: "Available now",
-        price: "€0",
-        period: "/ month during beta",
-        description: "Everything you need to build, host, and iterate on custom Discord bots.",
-        features: [
-          "Up to 5 hosted Discord bots per account",
-          "24/7 managed runtime with hot-swap saves",
-          "Slash commands, member joins & message triggers",
-          "Logic blocks & up to 5 saved member/server variables",
-          "Real-time execution activity log",
-        ],
-        cta: "Start free with Discord",
-      },
-      proPlan: {
-        name: "Pro (per bot)",
-        badge: "Coming soon",
-        price: "€6",
-        period: "/ bot / month, or €50 / year",
-        description:
-          "Built for active communities that need advanced Discord components and scale.",
-        features: [
-          "Higher execution limits & priority reliability",
-          "Rich embeds, buttons & select menus",
-          "Unlimited saved variables & scheduled tasks",
-          "Ready-made community templates",
-          'No "Made with Disblock" watermark',
-        ],
-        cta: "Join free beta first",
+        "Free bots answer commands, buttons and menus. Upgrade one bot at a time for events, schedules and higher limits. Prices include tax.",
+      plans: [
+        {
+          name: "Free",
+          badge: "No card needed",
+          price: "€0",
+          period: "forever",
+          description: "Commands, buttons, menus and modals, answered over HTTP interactions.",
+          features: [
+            "3 Free bots per account",
+            "1,000 runs a month per bot",
+            "Up to 50 servers per bot",
+            "5 saved variables, 7 days of history",
+            "Logic, cooldowns, embeds and HTTP calls",
+          ],
+          cta: "Start free with Discord",
+        },
+        {
+          name: "Pro",
+          badge: "Recommended",
+          price: "€6",
+          period: "/ bot / month, or €60 / year",
+          description: "Everything a community bot needs, events and schedules included.",
+          features: [
+            "Gateway events: joins, messages, reactions, bans",
+            "Scheduled tasks and a custom status",
+            "25,000 runs a month, up to 2,500 servers",
+            "Unlimited saved variables, 30 days of history",
+            "Removable Disblock watermark",
+          ],
+          cta: "Start free, upgrade any bot",
+          featured: true,
+        },
+        {
+          name: "Ultra",
+          price: "€20",
+          period: "/ bot / month, or €200 / year",
+          description: "For busy servers and bots in many communities.",
+          features: [
+            "Everything in Pro",
+            "100,000 runs a month",
+            "Unlimited servers",
+            "90 days of history, every version kept",
+            "Priority support",
+          ],
+          cta: "Start free, upgrade any bot",
+        },
+        {
+          name: "Max",
+          price: "€50",
+          period: "/ bot / month, or €500 / year",
+          description: "For the largest public bots.",
+          features: [
+            "Everything in Ultra",
+            "1,000,000 runs a month (fair use)",
+            "180 days of history",
+            "Priority support",
+          ],
+          cta: "Start free, upgrade any bot",
+        },
+      ],
+      credits: {
+        title: "Prepaid credits",
+        text: "Top up €5, €10 or €20 for your account. When a bot passes its monthly runs, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
       },
     },
     faq: {
@@ -586,7 +617,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "How much does Disblock cost?",
           answer:
-            "Hosting is currently free during the beta for up to 5 bots per account. A per-bot Pro tier is planned later for higher limits, rich embeds/buttons, scheduled tasks, and custom status.",
+            "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
         },
       ],
     },
@@ -627,7 +658,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       openDashboard: "Ouvrir le tableau de bord",
     },
     hero: {
-      badge: "Gratuit pendant la bêta • Hébergement géré 24/7",
+      badge: "Offre Free sans carte bancaire • Hébergement géré 24/7",
       title: "Créez vos bots Discord en blocs. On les héberge 24/7.",
       subtitle:
         "Sans code, sans VPS et sans configuration serveur. Connectez votre bot Discord, assemblez commandes slash, conditions, rôles et variables persistantes — et publiez en quelques secondes.",
@@ -825,39 +856,74 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
     },
     pricing: {
       eyebrow: "Tarifs",
-      title: "Gratuit pendant la bêta. Transparent pour la suite.",
+      title: "Gratuit pour commencer. Un prix par bot ensuite.",
       subtitle:
-        "Lancez et hébergez vos bots communautaires gratuitement dès aujourd'hui — sans carte bancaire.",
-      freePlan: {
-        name: "Bêta Gratuite",
-        badge: "Disponible",
-        price: "0 €",
-        period: "/ mois pendant la bêta",
-        description: "Tout le nécessaire pour créer, héberger et ajuster vos bots Discord.",
-        features: [
-          "Jusqu'à 5 bots Discord hébergés par compte",
-          "Hébergement 24/7 avec mise à jour à chaud",
-          "Commandes slash, arrivées de membres et mots-clés",
-          "Blocs logiques et jusqu'à 5 variables sauvegardées",
-          "Historique d'exécution en temps réel",
-        ],
-        cta: "Démarrer gratuitement avec Discord",
-      },
-      proPlan: {
-        name: "Pro (par bot)",
-        badge: "Bientôt disponible",
-        price: "6 €",
-        period: "/ bot / mois, ou 50 € / an",
-        description:
-          "Pensé pour les communautés actives qui veulent plus de composants et de volume.",
-        features: [
-          "Limites d'exécutions étendues & priorité",
-          "Embeds riches, boutons et menus de sélection",
-          "Variables sauvegardées illimitées & tâches planifiées",
-          "Modèles prêts à l'emploi (tickets, modération…)",
-          "Suppression de la mention « Made with Disblock »",
-        ],
-        cta: "Tester d'abord la bêta gratuite",
+        "Les bots Free répondent aux commandes, boutons et menus. Passez un bot à la fois à une offre payante pour les événements, les planifications et des limites plus hautes. Prix TTC.",
+      plans: [
+        {
+          name: "Free",
+          badge: "Sans carte bancaire",
+          price: "0 €",
+          period: "pour toujours",
+          description: "Commandes, boutons, menus et modales, via les interactions HTTP.",
+          features: [
+            "3 bots Free par compte",
+            "1 000 exécutions par mois et par bot",
+            "Jusqu'à 50 serveurs par bot",
+            "5 variables sauvegardées, 7 jours d'historique",
+            "Logique, cooldowns, embeds et appels HTTP",
+          ],
+          cta: "Démarrer gratuitement avec Discord",
+        },
+        {
+          name: "Pro",
+          badge: "Recommandé",
+          price: "6 €",
+          period: "/ bot / mois, ou 60 € / an",
+          description:
+            "Tout ce qu'il faut à un bot communautaire, événements et planifications compris.",
+          features: [
+            "Événements gateway : arrivées, messages, réactions, bannissements",
+            "Tâches planifiées et statut personnalisé",
+            "25 000 exécutions par mois, jusqu'à 2 500 serveurs",
+            "Variables sauvegardées illimitées, 30 jours d'historique",
+            "Filigrane Disblock retirable",
+          ],
+          cta: "Démarrer gratuitement",
+          featured: true,
+        },
+        {
+          name: "Ultra",
+          price: "20 €",
+          period: "/ bot / mois, ou 200 € / an",
+          description:
+            "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés.",
+          features: [
+            "Tout Pro",
+            "100 000 exécutions par mois",
+            "Serveurs illimités",
+            "90 jours d'historique, toutes les versions conservées",
+            "Support prioritaire",
+          ],
+          cta: "Démarrer gratuitement",
+        },
+        {
+          name: "Max",
+          price: "50 €",
+          period: "/ bot / mois, ou 500 € / an",
+          description: "Pour les plus grands bots publics.",
+          features: [
+            "Tout Ultra",
+            "1 000 000 d'exécutions par mois (usage raisonnable)",
+            "180 jours d'historique",
+            "Support prioritaire",
+          ],
+          cta: "Démarrer gratuitement",
+        },
+      ],
+      credits: {
+        title: "Crédits prépayés",
+        text: "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant.",
       },
     },
     faq: {
@@ -892,7 +958,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "Combien coûte Disblock ?",
           answer:
-            "L'hébergement est gratuit pendant toute la bêta (jusqu'à 5 bots par compte). Un abonnement Pro par bot est prévu par la suite pour les embeds, boutons, tâches planifiées et plafonds étendus.",
+            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
         },
       ],
     },
@@ -988,14 +1054,14 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Terms governing your use of Disblock's visual Discord bot builder and 24/7 beta hosting.",
       title: "Terms of Service and Sale",
-      updatedLabel: "Beta notice — Last updated November 26, 2026",
+      updatedLabel: "Beta notice — Last updated December 3, 2026",
       intro:
         "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
       sections: [
         {
           heading: "1. Service scope and beta status",
           paragraphs: [
-            "Disblock is currently provided in beta. Hosting is free while we build, subject to per-account beta limits (such as the current limit of up to 5 bots per user). Features, limits, and paid plans may evolve before commercial launch.",
+            "Disblock is currently provided in beta. Each bot runs on a plan: Free (up to 3 Free bots per account, interactions only) or a paid plan, Pro, Ultra or Max. The limits of each plan are listed on the pricing page and in the documentation, and are enforced by the service. Features, limits, and prices may evolve before commercial launch.",
           ],
         },
         {
@@ -1021,9 +1087,10 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           ],
         },
         {
-          heading: "5. Pro subscriptions, price, and cancellation",
+          heading: "5. Paid plans, credits, price, and cancellation",
           paragraphs: [
-            "Pro is sold per bot through Stripe Checkout. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Subscription management and cancellation are available from the Billing page.",
+            "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
+            "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
             "Consumer rights, including withdrawal rights where applicable, are not limited by these terms. Contact the publisher listed in the Legal Notice if you need assistance with an order or a complaint.",
           ],
         },
@@ -1108,14 +1175,14 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Conditions applicables à l'utilisation de l'éditeur visuel de bots Discord Disblock et de l'hébergement bêta 24/7.",
       title: "CGU et CGV",
-      updatedLabel: "Version bêta — Dernière mise à jour le 26 novembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 3 décembre 2026",
       intro:
         "En vous connectant à Disblock et en reliant un bot Discord, vous acceptez les présentes conditions liées au service en bêta.",
       sections: [
         {
           heading: "1. Périmètre du service et phase bêta",
           paragraphs: [
-            "Disblock est actuellement proposé en version bêta. L'hébergement est gratuit pendant cette phase dans la limite des plafonds bêta (actuellement jusqu'à 5 bots par compte). Les fonctionnalités, limites et offres payantes pourront évoluer avant le lancement commercial.",
+            "Disblock est actuellement proposé en version bêta. Chaque bot relève d'une offre : Free (jusqu'à 3 bots Free par compte, interactions uniquement) ou une offre payante, Pro, Ultra ou Max. Les limites de chaque offre sont indiquées sur la page des tarifs et dans la documentation, et appliquées par le service. Les fonctionnalités, limites et prix pourront évoluer avant le lancement commercial.",
           ],
         },
         {
@@ -1141,9 +1208,10 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           ],
         },
         {
-          heading: "5. Abonnements Pro, prix et résiliation",
+          heading: "5. Offres payantes, crédits, prix et résiliation",
           paragraphs: [
-            "L'offre Pro est souscrite par bot via Stripe Checkout. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. La gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation.",
+            "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
+            "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant.",
             "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions. Contactez l'éditeur indiqué dans les mentions légales pour toute aide concernant une commande ou une réclamation.",
           ],
         },
@@ -1234,9 +1302,11 @@ export function buildJsonLd(
         url,
         description: copy.seo.description,
         offers: {
-          "@type": "Offer",
-          price: "0",
+          "@type": "AggregateOffer",
+          lowPrice: "0",
+          highPrice: "50",
           priceCurrency: "EUR",
+          offerCount: copy.pricing.plans.length,
           availability: "https://schema.org/InStock",
         },
       },

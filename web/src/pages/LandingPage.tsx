@@ -506,66 +506,52 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               align="center"
             />
 
-            <div className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
-              <article className="flex flex-col rounded-xl border border-spark-edge bg-surface-1 p-7 shadow-[0_0_0_1px_var(--spark-edge),var(--elev-float)] sm:p-8">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-xl font-semibold text-ink">
-                    {copy.pricing.freePlan.name}
-                  </h3>
-                  <Tag tone="accent">{copy.pricing.freePlan.badge}</Tag>
-                </div>
-                <p className="mt-5 flex items-baseline gap-2">
-                  <span className="font-display text-5xl font-bold tracking-[-0.03em] text-ink">
-                    {copy.pricing.freePlan.price}
-                  </span>
-                  <span className="text-sm text-ink-muted">{copy.pricing.freePlan.period}</span>
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                  {copy.pricing.freePlan.description}
-                </p>
-                <ul className="mt-7 flex-1 space-y-3 text-sm text-ink">
-                  {copy.pricing.freePlan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {renderPrimaryAuthAction(
-                  appButtonClass("default", "lg", "mt-8 w-full"),
-                  copy.pricing.freePlan.cta,
-                )}
-              </article>
-
-              <article className="flex flex-col rounded-xl border border-line bg-surface-1 p-7 sm:p-8">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-xl font-semibold text-ink">
-                    {copy.pricing.proPlan.name}
-                  </h3>
-                  <Tag tone="outline">{copy.pricing.proPlan.badge}</Tag>
-                </div>
-                <p className="mt-5 flex items-baseline gap-2">
-                  <span className="font-display text-5xl font-bold tracking-[-0.03em] text-ink">
-                    {copy.pricing.proPlan.price}
-                  </span>
-                  <span className="text-sm text-ink-muted">{copy.pricing.proPlan.period}</span>
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                  {copy.pricing.proPlan.description}
-                </p>
-                <ul className="mt-7 flex-1 space-y-3 text-sm text-ink-muted">
-                  {copy.pricing.proPlan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
-                      <Plus className="mt-0.5 size-4 shrink-0 text-ink-faint" aria-hidden="true" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {renderPrimaryAuthAction(
-                  appButtonClass("outline", "lg", "mt-8 w-full"),
-                  copy.pricing.proPlan.cta,
-                )}
-              </article>
+            <div className="mt-14 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+              {copy.pricing.plans.map((plan) => (
+                <article
+                  key={plan.name}
+                  className={cn(
+                    "flex flex-col rounded-xl border bg-surface-1 p-6",
+                    plan.featured
+                      ? "border-spark-edge shadow-[0_0_0_1px_var(--spark-edge),var(--elev-float)]"
+                      : "border-line",
+                  )}
+                >
+                  <div className="flex min-h-6 items-center justify-between gap-2">
+                    <h3 className="font-display text-xl font-semibold text-ink">{plan.name}</h3>
+                    {plan.badge && (
+                      <Tag tone={plan.featured ? "accent" : "outline"}>{plan.badge}</Tag>
+                    )}
+                  </div>
+                  <p className="mt-5 font-display text-4xl font-bold tracking-[-0.03em] text-ink">
+                    {plan.price}
+                  </p>
+                  <p className="mt-1 text-sm text-ink-muted">{plan.period}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.description}</p>
+                  <ul className="mt-6 flex-1 space-y-3 text-sm text-ink">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2.5">
+                        <Check
+                          className="mt-0.5 size-4 shrink-0 text-spark-ink"
+                          aria-hidden="true"
+                        />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {renderPrimaryAuthAction(
+                    appButtonClass(plan.featured ? "default" : "outline", "lg", "mt-8 w-full"),
+                    plan.cta,
+                  )}
+                </article>
+              ))}
+            </div>
+            <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-xl border border-line bg-surface-1 p-5 text-sm">
+              <Plus className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
+              <p className="leading-relaxed text-ink-muted">
+                <span className="font-semibold text-ink">{copy.pricing.credits.title}.</span>{" "}
+                {copy.pricing.credits.text}
+              </p>
             </div>
           </div>
         </section>
