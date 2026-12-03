@@ -11,12 +11,10 @@ channels (18).
 ## Defaults until decided otherwise
 
 - **Market**: international, English first; the interface is also in French.
-- **Pricing** (decided after the competitor review, about half of BotGhost):
-  Free (1,000 executions a month, up to 5 saved variables, no scheduled
-  triggers) and Pro per bot at €6/month or €50/year (unlimited saved
-  variables, scheduled tasks). An "all bots" plan around €15/month comes
-  later, once billing supports per-account subscriptions. During the beta,
-  hosting is free.
+- **Pricing** (decided by the owner on 3 December 2026, single source in
+  [docs/v1-blueprint.md](docs/v1-blueprint.md) section 3): Free on HTTP
+  interactions, then Pro (€6/month), Ultra (€20/month) and Max (€50/month)
+  per bot, and prepaid credits. During the beta, hosting is free.
 - **Hosting region**: US East (Fly `iad`, Neon `us-east-2`), next to Discord,
   for a worldwide audience; EU users' data is transferred under the Data
   Privacy Framework or Standard Contractual Clauses (see the privacy policy).
@@ -39,10 +37,11 @@ premium hosting by the week. Disblock stays at about 55–60% of BotGhost.
 
 | Plan | Price | Contents |
 | --- | --- | --- |
-| Free (interactions) | €0 | HTTP interactions only: slash commands, buttons, select menus, modals, context menus, every REST action, logic, a quota of saved variables and executions. No gateway, so no connection to keep open and no sleep. |
-| Pro per bot | about €7/month, €60/year | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, unlimited saved variables, more executions. |
-| Pro all bots | about €15/month, €120/year | Pro for up to 10 bots, shared execution pool, priority. Needs per-account subscriptions. |
-| Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: blob and SQL storage, media rendering, other platforms, extra executions. Never billed after the fact. |
+| Free (interactions) | €0 | HTTP interactions only: slash commands, buttons, select menus, modals, context menus, every REST action, logic; 3 Free bots per account, 1,000 executions a month, 50 servers, 5 saved variables. No gateway, so no connection to keep open and no sleep. |
+| Pro | €6/month, €60/year per bot | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, unlimited saved variables, 25,000 executions, 2,500 servers. |
+| Ultra | €20/month, €200/year per bot | Pro with 100,000 executions, unlimited servers, longer history, priority support. |
+| Max | €50/month, €500/year per bot | Pro with 1,000,000 executions (fair use), unlimited servers, the longest history, priority support. |
+| Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: extra executions in V1 (1,000 for €0.50); blob and SQL storage, media rendering and other platforms later. Never billed after the fact. |
 
 Free on HTTP interactions: Discord can deliver interactions to an
 Interactions Endpoint URL instead of the gateway. A bot whose program uses no
@@ -53,10 +52,10 @@ which bots need the gateway.
 
 | # | Feature | Status |
 | --- | --- | --- |
-| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21); part 2 (answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status) in review; staging validation left |
-| 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | to do |
+| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21), part 2 merged (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status); staging validation left |
+| 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | in review: every limit of the grid enforced by the server, with the editor hints |
 | 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
-| 31 | Per-account subscriptions ("all bots" plan) and prepaid credit wallet in Stripe; existing per-bot Pro subscribers keep their price | to do |
+| 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | to do |
 | 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | to do |
 | 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
 
@@ -140,10 +139,11 @@ Before shipping them:
 
 ## Order
 
-Current V1 workstream: 28, the HTTP interactions runtime: part 2 is in
-review and its staging validation is the last step (see docs/v1-blueprint.md,
-workstream A). It establishes the
-gateway-free Free plan transport and blocks plans, limits and cost guards.
+Current V1 workstream: B, plans and billing (29, then 31): the limits are in
+review, the Stripe tiers and credits wallet come next. 28, the HTTP
+interactions runtime, is merged; its staging validation is left (see
+docs/v1-blueprint.md, workstreams A and B). 28 is the gateway-free transport
+the Free plan runs on; cost guards (32) follow the plans.
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
 and the other LiliaDB features remain parallel P2 work after the V1 foundation.

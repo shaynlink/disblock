@@ -13,7 +13,7 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredIntents, programRequiredPermissions } from "../../blocks/programDiff.ts";
@@ -64,7 +64,8 @@ function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean })
 
 export function SettingsPage() {
   const { copy } = useI18n();
-  const { bot, detail, setEnabled, onBotUpdated } = useBot();
+  const { bot, detail, billing, setEnabled, onBotUpdated } = useBot();
+  const presenceLocked = billing ? !billing.limits.presence : false;
   const navigate = useNavigate();
   const [removing, setRemoving] = useState(false);
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
@@ -323,89 +324,105 @@ export function SettingsPage() {
           }
         />
         <PanelBody>
-          <form onSubmit={savePresence} className="grid gap-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
-                {copy.settings.statusLabel}
-                <select
-                  aria-label="Bot presence status"
-                  value={presenceStatus}
-                  onChange={(event) => {
-                    setPresenceStatus(event.target.value as PresenceStatus);
-                    setPresenceSaved(false);
-                    setPresenceError(null);
-                  }}
-                  className={SELECT_CLASS}
-                >
-                  <option value="online">{copy.settings.statuses.online}</option>
-                  <option value="idle">{copy.settings.statuses.idle}</option>
-                  <option value="dnd">{copy.settings.statuses.dnd}</option>
-                  <option value="invisible">{copy.settings.statuses.invisible}</option>
-                </select>
-              </label>
-
-              <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
-                {copy.settings.activityTypeLabel}
-                <select
-                  aria-label="Bot activity type"
-                  value={activityType}
-                  onChange={(event) => {
-                    setActivityType(event.target.value as PresenceActivityType);
-                    setPresenceSaved(false);
-                    setPresenceError(null);
-                  }}
-                  className={SELECT_CLASS}
-                >
-                  <option value="none">{copy.settings.activities.none}</option>
-                  <option value="playing">{copy.settings.activities.playing}</option>
-                  <option value="listening">{copy.settings.activities.listening}</option>
-                  <option value="watching">{copy.settings.activities.watching}</option>
-                  <option value="competing">{copy.settings.activities.competing}</option>
-                  <option value="custom">{copy.settings.activities.custom}</option>
-                </select>
-              </label>
-
-              <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
-                <span className="flex items-center justify-between">
-                  <span>{copy.settings.activityTextLabel}</span>
-                  <span className="tabular-nums">{activityText.length}/128</span>
-                </span>
-                <Input
-                  aria-label="Bot activity text"
-                  value={activityType === "none" ? "" : activityText}
-                  disabled={activityType === "none"}
-                  maxLength={128}
-                  placeholder={
-                    activityType === "none"
-                      ? copy.settings.activityPlaceholderNone
-                      : copy.settings.activityPlaceholderExample
+          <form onSubmit={savePresence}>
+            <fieldset disabled={presenceLocked} className="grid min-w-0 gap-4">
+              {presenceLocked && (
+                <Notice
+                  action={
+                    <Link
+                      to={`/bots/${bot.id}/billing`}
+                      className={appButtonClass("outline", "sm")}
+                    >
+                      {copy.plans.upgradeBot}
+                    </Link>
                   }
-                  onChange={(event) => {
-                    setActivityText(event.target.value);
-                    setPresenceSaved(false);
-                    setPresenceError(null);
-                  }}
-                />
-              </label>
-            </div>
+                >
+                  {copy.plans.presenceLocked}
+                </Notice>
+              )}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
+                  {copy.settings.statusLabel}
+                  <select
+                    aria-label="Bot presence status"
+                    value={presenceStatus}
+                    onChange={(event) => {
+                      setPresenceStatus(event.target.value as PresenceStatus);
+                      setPresenceSaved(false);
+                      setPresenceError(null);
+                    }}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="online">{copy.settings.statuses.online}</option>
+                    <option value="idle">{copy.settings.statuses.idle}</option>
+                    <option value="dnd">{copy.settings.statuses.dnd}</option>
+                    <option value="invisible">{copy.settings.statuses.invisible}</option>
+                  </select>
+                </label>
 
-            {presenceError && <Notice tone="danger">{presenceError}</Notice>}
+                <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
+                  {copy.settings.activityTypeLabel}
+                  <select
+                    aria-label="Bot activity type"
+                    value={activityType}
+                    onChange={(event) => {
+                      setActivityType(event.target.value as PresenceActivityType);
+                      setPresenceSaved(false);
+                      setPresenceError(null);
+                    }}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="none">{copy.settings.activities.none}</option>
+                    <option value="playing">{copy.settings.activities.playing}</option>
+                    <option value="listening">{copy.settings.activities.listening}</option>
+                    <option value="watching">{copy.settings.activities.watching}</option>
+                    <option value="competing">{copy.settings.activities.competing}</option>
+                    <option value="custom">{copy.settings.activities.custom}</option>
+                  </select>
+                </label>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-ink-muted">{copy.settings.presenceHint}</p>
-              <div className="flex items-center gap-2.5">
-                {presenceSaved && (
-                  <span className="flex items-center gap-1 text-xs font-medium text-spark-ink">
-                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                    {copy.settings.presenceSaved}
+                <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
+                  <span className="flex items-center justify-between">
+                    <span>{copy.settings.activityTextLabel}</span>
+                    <span className="tabular-nums">{activityText.length}/128</span>
                   </span>
-                )}
-                <Button type="submit" variant="outline" size="sm" disabled={savingPresence}>
-                  {savingPresence ? <Loader2 className="animate-spin" /> : <Radio />}
-                  {copy.settings.savePresence}
-                </Button>
+                  <Input
+                    aria-label="Bot activity text"
+                    value={activityType === "none" ? "" : activityText}
+                    disabled={activityType === "none"}
+                    maxLength={128}
+                    placeholder={
+                      activityType === "none"
+                        ? copy.settings.activityPlaceholderNone
+                        : copy.settings.activityPlaceholderExample
+                    }
+                    onChange={(event) => {
+                      setActivityText(event.target.value);
+                      setPresenceSaved(false);
+                      setPresenceError(null);
+                    }}
+                  />
+                </label>
               </div>
-            </div>
+
+              {presenceError && <Notice tone="danger">{presenceError}</Notice>}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-ink-muted">{copy.settings.presenceHint}</p>
+                <div className="flex items-center gap-2.5">
+                  {presenceSaved && (
+                    <span className="flex items-center gap-1 text-xs font-medium text-spark-ink">
+                      <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                      {copy.settings.presenceSaved}
+                    </span>
+                  )}
+                  <Button type="submit" variant="outline" size="sm" disabled={savingPresence}>
+                    {savingPresence ? <Loader2 className="animate-spin" /> : <Radio />}
+                    {copy.settings.savePresence}
+                  </Button>
+                </div>
+              </div>
+            </fieldset>
           </form>
         </PanelBody>
       </Panel>

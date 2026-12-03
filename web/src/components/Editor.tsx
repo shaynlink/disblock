@@ -31,8 +31,8 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
-import { useBlocker, useSearchParams } from "react-router";
-import { ApiError, api } from "../api.ts";
+import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
+import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
@@ -125,7 +125,8 @@ type SaveState =
   | { kind: "checking" }
   | { kind: "saving" }
   | { kind: "saved" }
-  | { kind: "error"; message: string };
+  /** `upgrade`: the server refused the save because the bot's plan doesn't allow it. */
+  | { kind: "error"; message: string; upgrade?: boolean };
 
 type IntentsState =
   | { kind: "loading" }
@@ -209,12 +210,18 @@ function getSelectedBlockDetails(editor: Blockly.WorkspaceSvg): SelectedBlockDet
 
 export function Editor({
   bot,
+  plan = null,
   onSaved,
 }: {
   bot: BotDetail;
+  /** The bot's plan, once known: a Free bot gets "Pro" hints on gateway and schedule blocks. */
+  plan?: Plan | null;
   onSaved: (workspace: object, program: Program) => void;
 }) {
   const { copy } = useI18n();
+  const navigate = useNavigate();
+  const upgradePath = `/bots/${bot.id}/billing`;
+  const openUpgrade = useCallback(() => void navigate(upgradePath), [navigate, upgradePath]);
   const container = useRef<HTMLDivElement>(null);
   const workspace = useRef<Blockly.WorkspaceSvg | null>(null);
   const savedSnapshot = useRef("");
@@ -353,7 +360,7 @@ export function Editor({
   }, []);
 
   const showSaveError = useCallback(
-    (editor: Blockly.WorkspaceSvg, blockId: string | null, message: string) => {
+    (editor: Blockly.WorkspaceSvg, blockId: string | null, message: string, upgrade = false) => {
       clearSaveWarning(editor);
       const block = blockId ? editor.getBlockById(blockId) : null;
       if (block) {
@@ -361,7 +368,7 @@ export function Editor({
         saveWarningBlock.current = block.id;
         focusWarningBlock(editor, block);
       }
-      setSave({ kind: "error", message });
+      setSave({ kind: "error", message, upgrade });
     },
     [clearSaveWarning],
   );
@@ -756,11 +763,12 @@ export function Editor({
       onSaved(versionedWorkspace, program);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not save";
+      const upgrade = error instanceof ApiError && error.planRequired;
       if (error instanceof ApiError && error.location) {
         const blockId = resolveErrorBlockId(map, error.location);
-        showSaveError(editor, blockId, message);
+        showSaveError(editor, blockId, message, upgrade);
       } else {
-        setSave({ kind: "error", message });
+        setSave({ kind: "error", message, upgrade });
       }
     }
   }, [
@@ -1328,9 +1336,16 @@ export function Editor({
 
   const saveState =
     save.kind === "error" ? (
-      <span className="truncate text-xs font-medium text-danger" title={save.message}>
-        {save.message}
-      </span>
+      <>
+        <span className="truncate text-xs font-medium text-danger" title={save.message}>
+          {save.message}
+        </span>
+        {save.upgrade && (
+          <Link to={upgradePath} className={appButtonClass("outline", "sm")}>
+            {copy.plans.upgradeBot}
+          </Link>
+        )}
+      </>
     ) : save.kind === "saved" && !dirty ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
         <Check className="size-3.5" aria-hidden="true" />
@@ -1742,6 +1757,8 @@ export function Editor({
           onDuplicateBlock={handleDuplicateBlock}
           onToggleBlockEnabled={handleToggleBlockEnabled}
           onTestBlock={handleTestBlock}
+          plan={plan}
+          onUpgrade={openUpgrade}
           onToggleCollapse={toggleRightPane}
           className={
             rightPaneOpen
@@ -1769,6 +1786,7 @@ export function Editor({
             open={true}
             initialMode={searchMode}
             workspaceBlocks={workspaceBlocks}
+            markPaidBlocks={plan === "free"}
             onClose={() => setSearchMode(null)}
             onInsertBlock={handleInsertCatalogBlock}
             onInsertSnippet={handleInsertSnippet}

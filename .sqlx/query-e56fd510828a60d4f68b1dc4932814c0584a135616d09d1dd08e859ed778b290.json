@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"count!\" FROM bots WHERE owner_id = $1",
+  "query": "SELECT count(*) FROM bot_versions WHERE bot_id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "count!",
+        "name": "count",
         "type_info": "Int8",
         "origin": "Expression"
       }
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "49f57409dc1c70c76cd5523647bc6f13a81a5c49ac728cf78d8a291c6cd2e0a9"
+  "hash": "e56fd510828a60d4f68b1dc4932814c0584a135616d09d1dd08e859ed778b290"
 }

@@ -1,4 +1,4 @@
-//! Stripe Checkout, Customer Portal, and webhook-reconciled Pro entitlements.
+//! Stripe Checkout, Customer Portal, and webhook-reconciled plan entitlements.
 //!
 //! The browser only receives redirect URLs. It never decides whether a bot has
 //! paid access: handlers and the runtime read the subscription state persisted
@@ -13,7 +13,7 @@ use axum::{Json, Router, routing};
 use ring::hmac;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Row};
+use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -21,6 +21,7 @@ use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::config::StripeConfig;
 use crate::error::ApiError;
+use crate::plans::{BotPlan, Limits, Plan};
 
 const STRIPE_API: &str = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION: &str = "2026-02-25.clover";
@@ -59,6 +60,7 @@ pub async fn delete_customer(state: &AppState, user_id: Uuid) -> Result<(), ApiE
 
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .route("/billing/plans", routing::get(plans))
         .route("/billing/bots/{id}", routing::get(status))
         .route("/billing/checkout", routing::post(checkout))
         .route("/billing/portal", routing::post(portal))
@@ -99,9 +101,35 @@ struct RedirectUrl {
 
 #[derive(Debug, Serialize)]
 struct BillingStatus {
-    plan: String,
+    plan: Plan,
+    limits: Limits,
+    /// The Stripe subscription status, also when it no longer grants a plan.
     status: Option<String>,
     cancel_at_period_end: bool,
+    executions_this_month: i32,
+    extra_executions: i32,
+    approximate_guild_count: Option<i32>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    gateway_grace_until: Option<OffsetDateTime>,
+}
+
+/// A plan as the catalog shows it.
+#[derive(Debug, Serialize)]
+struct PlanOffer {
+    plan: Plan,
+    limits: Limits,
+}
+
+async fn plans() -> Json<Vec<PlanOffer>> {
+    Json(
+        Plan::ALL
+            .into_iter()
+            .map(|plan| PlanOffer {
+                plan,
+                limits: plan.limits(),
+            })
+            .collect(),
+    )
 }
 
 async fn status(
@@ -115,31 +143,52 @@ async fn status(
         .ok_or(ApiError::NotFound)
 }
 
-/// Billing state of one of `owner_id`'s bots; free bots have no subscription row.
+/// Plan, subscription and usage this month of one of `owner_id`'s bots.
 async fn load_status(
     db: &PgPool,
     bot_id: Uuid,
     owner_id: Uuid,
 ) -> Result<Option<BillingStatus>, sqlx::Error> {
-    let row = sqlx::query(
-        "SELECT bs.status, COALESCE(bs.cancel_at_period_end, false) AS cancel_at_period_end
-         FROM bots b LEFT JOIN bot_subscriptions bs ON bs.bot_id = b.id
-         WHERE b.id = $1 AND b.owner_id = $2",
+    let row = sqlx::query!(
+        r#"SELECT b.gateway_grace_until, b.approximate_guild_count,
+                  s.status AS "status?", s.plan AS "plan?",
+                  COALESCE(s.cancel_at_period_end, false) AS "cancel_at_period_end!",
+                  COALESCE(u.executions, 0) AS "executions!",
+                  COALESCE(u.extra_executions, 0) AS "extra_executions!"
+           FROM bots b
+           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
+           LEFT JOIN bot_execution_usage u
+             ON u.bot_id = b.id
+            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
+           WHERE b.id = $1 AND b.owner_id = $2"#,
+        bot_id,
+        owner_id,
     )
-    .bind(bot_id)
-    .bind(owner_id)
     .fetch_optional(db)
     .await?;
-    let Some(row) = row else {
-        return Ok(None);
-    };
-    let subscription_status: Option<String> = row.try_get("status")?;
-    let active = subscription_status.as_deref().is_some_and(is_pro_status);
-    Ok(Some(BillingStatus {
-        plan: if active { "pro" } else { "free" }.to_owned(),
-        status: subscription_status,
-        cancel_at_period_end: row.try_get("cancel_at_period_end")?,
+    Ok(row.map(|row| {
+        let plan = row
+            .plan
+            .as_deref()
+            .filter(|_| row.status.as_deref().is_some_and(grants_plan))
+            .and_then(Plan::from_subscription)
+            .unwrap_or(Plan::Free);
+        BillingStatus {
+            plan,
+            limits: plan.limits(),
+            status: row.status,
+            cancel_at_period_end: row.cancel_at_period_end,
+            executions_this_month: row.executions,
+            extra_executions: row.extra_executions,
+            approximate_guild_count: row.approximate_guild_count,
+            gateway_grace_until: row.gateway_grace_until,
+        }
     }))
+}
+
+/// Subscription statuses that grant the subscribed plan.
+fn grants_plan(status: &str) -> bool {
+    matches!(status, "active" | "trialing")
 }
 
 async fn checkout(
@@ -147,11 +196,14 @@ async fn checkout(
     user: CurrentUser,
     Json(body): Json<CheckoutRequest>,
 ) -> Result<Json<RedirectUrl>, ApiError> {
-    ensure_owned(&state.db, body.bot_id, user.id).await?;
-    if has_pro_access(&state.db, body.bot_id).await? {
-        return Err(ApiError::Conflict(
-            "this bot already has Pro; manage it from the billing portal".to_owned(),
-        ));
+    let bot_plan = BotPlan::load(&state.db, body.bot_id, Some(user.id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if bot_plan.plan != Plan::Free {
+        return Err(ApiError::Conflict(format!(
+            "this bot already has {}; change or cancel it from the billing portal",
+            bot_plan.plan.name()
+        )));
     }
 
     let stripe = stripe_config(&state)?;
@@ -262,61 +314,6 @@ async fn webhook(
         tracing::warn!(bot = %bot_id, %error, "could not refresh billing limits");
     }
     Ok(StatusCode::OK)
-}
-
-async fn ensure_owned(db: &PgPool, bot_id: Uuid, user_id: Uuid) -> Result<(), ApiError> {
-    let exists = sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(SELECT 1 FROM bots WHERE id = $1 AND owner_id = $2)",
-    )
-    .bind(bot_id)
-    .bind(user_id)
-    .fetch_one(db)
-    .await?;
-    if exists {
-        Ok(())
-    } else {
-        Err(ApiError::NotFound)
-    }
-}
-
-/// Free bots keep this many member and server variables at most.
-pub const FREE_SAVED_VARIABLES: usize = 5;
-
-/// Refuse programs that need Pro on a bot without an active subscription:
-/// scheduled triggers, or more than [`FREE_SAVED_VARIABLES`] saved variables.
-pub async fn check_program_limits(
-    db: &PgPool,
-    bot_id: Uuid,
-    program: &disblock_program::CompiledProgram,
-) -> Result<(), ApiError> {
-    let scheduled = !program.schedules().is_empty();
-    let variables = program.saved_variable_count();
-    if !scheduled && variables <= FREE_SAVED_VARIABLES {
-        return Ok(());
-    }
-    if has_pro_access(db, bot_id).await? {
-        return Ok(());
-    }
-    Err(ApiError::BadRequest(if scheduled {
-        "scheduled triggers need Pro: upgrade this bot from its Settings page".to_owned()
-    } else {
-        format!(
-            "the free plan keeps up to {FREE_SAVED_VARIABLES} saved variables and this program uses {variables}: upgrade this bot to Pro"
-        )
-    }))
-}
-
-pub(crate) async fn has_pro_access(db: &PgPool, bot_id: Uuid) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM bot_subscriptions WHERE bot_id = $1 AND status IN ('active', 'trialing'))",
-    )
-    .bind(bot_id)
-    .fetch_one(db)
-    .await
-}
-
-fn is_pro_status(status: &str) -> bool {
-    matches!(status, "active" | "trialing")
 }
 
 fn stripe_config(state: &AppState) -> Result<&StripeConfig, ApiError> {
@@ -624,86 +621,6 @@ mod tests {
             verify_webhook_signature("whsec_test", &format!("t={timestamp},v1=00"), b"{}").is_err()
         );
     }
-
-    #[test]
-    fn only_active_or_trialing_subscriptions_have_pro_access() {
-        assert!(is_pro_status("active"));
-        assert!(is_pro_status("trialing"));
-        assert!(!is_pro_status("past_due"));
-        assert!(!is_pro_status("canceled"));
-    }
-}
-
-#[cfg(test)]
-mod plan_limit_tests {
-    use super::*;
-
-    async fn free_bot(db: &PgPool) -> Uuid {
-        let (owner, bot) = (Uuid::new_v4(), Uuid::new_v4());
-        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, '1', 'owner')")
-            .bind(owner)
-            .execute(db)
-            .await
-            .expect("user");
-        sqlx::query(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, '2', 'bot', '\\x00', '\\x00')",
-        )
-        .bind(bot)
-        .bind(owner)
-        .execute(db)
-        .await
-        .expect("bot");
-        bot
-    }
-
-    /// A program whose trigger changes `variables` distinct server variables,
-    /// or sends a message when there are none.
-    fn compiled(trigger: &str, variables: usize) -> disblock_program::CompiledProgram {
-        let actions: Vec<String> = if variables == 0 {
-            vec![
-                r#"{"type":"send_message","channel_id":"123456789012345678","content":"hi"}"#
-                    .to_owned(),
-            ]
-        } else {
-            (0..variables)
-                .map(|index| {
-                    format!(
-                        r#"{{"type":"change_variable","scope":"server","name":"v{index}","by":{{"type":"number","value":1}}}}"#
-                    )
-                })
-                .collect()
-        };
-        let json = format!(
-            r#"{{"handlers":[{{"trigger":{trigger},"actions":[{}]}}]}}"#,
-            actions.join(",")
-        );
-        serde_json::from_str::<disblock_program::Program>(&json)
-            .expect("valid json")
-            .compile()
-            .expect("valid program")
-    }
-
-    #[sqlx::test(migrations = "../../migrations")]
-    async fn free_bots_keep_free_limits(db: PgPool) {
-        let bot = free_bot(&db).await;
-        let join = r#"{"type":"member_join"}"#;
-
-        assert!(
-            check_program_limits(&db, bot, &compiled(join, FREE_SAVED_VARIABLES))
-                .await
-                .is_ok()
-        );
-        assert!(matches!(
-            check_program_limits(&db, bot, &compiled(join, FREE_SAVED_VARIABLES + 1)).await,
-            Err(ApiError::BadRequest(_))
-        ));
-        let hourly = r#"{"type":"schedule","interval":1,"unit":"hours"}"#;
-        assert!(matches!(
-            check_program_limits(&db, bot, &compiled(hourly, 0)).await,
-            Err(ApiError::BadRequest(_))
-        ));
-    }
 }
 
 #[cfg(test)]
@@ -769,7 +686,8 @@ mod status_tests {
             .await
             .expect("query")
             .expect("owned");
-        assert_eq!(free.plan, "free");
+        assert_eq!(free.plan, Plan::Free);
+        assert_eq!(free.limits, Plan::Free.limits());
         assert_eq!(free.status, None);
         assert!(!free.cancel_at_period_end);
 
@@ -786,8 +704,22 @@ mod status_tests {
             .await
             .expect("query")
             .expect("owned");
-        assert_eq!(pro.plan, "pro");
+        assert_eq!(pro.plan, Plan::Pro);
         assert!(pro.cancel_at_period_end);
+
+        sqlx::query(
+            "UPDATE bot_subscriptions SET plan = 'ultra', status = 'past_due' WHERE bot_id = $1",
+        )
+        .bind(bot)
+        .execute(&db)
+        .await
+        .expect("past due");
+        let past_due = load_status(&db, bot, owner)
+            .await
+            .expect("query")
+            .expect("owned");
+        assert_eq!(past_due.plan, Plan::Free);
+        assert_eq!(past_due.status.as_deref(), Some("past_due"));
 
         assert!(
             load_status(&db, bot, Uuid::new_v4())

@@ -1,7 +1,12 @@
 import { type ReactNode, Suspense, lazy, useState } from "react";
 import { Check, CircleDot, Copy, CopyPlus, Eye, PanelRightClose, Play, Power } from "lucide-react";
 import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
-import { capabilityTransportLabel, type DiscordCapability } from "../blocks/discordCapabilities.ts";
+import type { Plan } from "../api.ts";
+import {
+  capabilityTransportLabel,
+  type DiscordCapability,
+  requiresPaidPlan,
+} from "../blocks/discordCapabilities.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -52,6 +57,8 @@ export function EditorRightPane({
   onDuplicateBlock,
   onToggleBlockEnabled,
   onTestBlock,
+  plan = null,
+  onUpgrade,
   className,
 }: {
   bot: BotRecord;
@@ -68,6 +75,9 @@ export function EditorRightPane({
   onDuplicateBlock?: (blockId: string) => void;
   onToggleBlockEnabled?: (blockId: string) => void;
   onTestBlock?: (blockId: string) => void;
+  /** The bot's plan, once known. */
+  plan?: Plan | null;
+  onUpgrade?: () => void;
   className?: string;
 }) {
   const { copy } = useI18n();
@@ -302,6 +312,13 @@ export function EditorRightPane({
                     </Tag>
                   </div>
                   <dl className="divide-y divide-line text-xs">
+                    <CapabilityRow label={copy.plans.inspectorTitle}>
+                      {requiresPaidPlan(selectedBlock.type) ? (
+                        <Tag tone="accent">{copy.plans.inspectorPaid}</Tag>
+                      ) : (
+                        copy.plans.inspectorEveryPlan
+                      )}
+                    </CapabilityRow>
                     <CapabilityRow label="Resource">
                       {selectedBlock.capability.resource}
                     </CapabilityRow>
@@ -331,6 +348,16 @@ export function EditorRightPane({
                       </CapabilityRow>
                     )}
                   </dl>
+                  {plan === "free" && requiresPaidPlan(selectedBlock.type) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-spark-soft px-3 py-2 text-xs text-ink">
+                      <span>{copy.plans.inspectorLocked}</span>
+                      {onUpgrade && (
+                        <Button variant="outline" size="sm" onClick={onUpgrade}>
+                          {copy.plans.upgradeBot}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   {selectedBlock.capability.privileged && (
                     <p className="border-t border-line bg-warning-soft px-3 py-2 text-xs text-ink">
                       Privileged intent required in the Discord Developer Portal.

@@ -158,8 +158,6 @@ export interface AppCopy {
     noRunsYet: string;
   };
   billing: {
-    free: string;
-    pro: string;
     active: string;
     currentPlan: string;
     proDescription: string;
@@ -264,6 +262,19 @@ export interface AppCopy {
     json: string;
     block: string;
     hideRightPanel: string;
+  };
+  plans: {
+    names: Record<"free" | "pro" | "ultra" | "max", string>;
+    paidBadge: string;
+    paidBlockHint: string;
+    inspectorTitle: string;
+    inspectorPaid: string;
+    inspectorEveryPlan: string;
+    inspectorLocked: string;
+    upgradeBot: string;
+    graceNotice: (date: string) => string;
+    serverLimitNotice: (servers: number, limit: number) => string;
+    presenceLocked: string;
   };
 }
 
@@ -400,8 +411,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noRunsYet: "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
     },
     billing: {
-      free: "Free",
-      pro: "Pro",
       active: "Active",
       currentPlan: "Current plan",
       proDescription: "This bot can use scheduled tasks and other Pro capabilities.",
@@ -522,6 +531,21 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Block",
       hideRightPanel: "Hide right panel",
+    },
+    plans: {
+      names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
+      paidBadge: "Pro",
+      paidBlockHint: "Needs Pro, Ultra or Max: Free bots answer interactions only.",
+      inspectorTitle: "Plan",
+      inspectorPaid: "Pro, Ultra or Max",
+      inspectorEveryPlan: "Every plan",
+      inspectorLocked: "This bot is on Free: it can't save this block until it is upgraded.",
+      upgradeBot: "Upgrade this bot",
+      graceNotice: (date) =>
+        `This bot is on Free, which answers interactions only. Its gateway events keep running until ${date}; upgrade it to keep them after that.`,
+      serverLimitNotice: (servers, limit) =>
+        `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
+      presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
     },
   },
   fr: {
@@ -656,8 +680,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noRunsYet: "Aucune exécution pour l'instant. Utilisez un déclencheur sur Discord.",
     },
     billing: {
-      free: "Gratuit",
-      pro: "Pro",
       active: "Actif",
       currentPlan: "Offre actuelle",
       proDescription: "Ce bot dispose des tâches planifiées et des fonctionnalités Pro.",
@@ -781,6 +803,23 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Bloc",
       hideRightPanel: "Masquer le panneau",
+    },
+    plans: {
+      names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
+      paidBadge: "Pro",
+      paidBlockHint:
+        "Nécessite Pro, Ultra ou Max : les bots Free répondent uniquement aux interactions.",
+      inspectorTitle: "Offre",
+      inspectorPaid: "Pro, Ultra ou Max",
+      inspectorEveryPlan: "Toutes les offres",
+      inspectorLocked:
+        "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante.",
+      upgradeBot: "Passer ce bot à une offre payante",
+      graceNotice: (date) =>
+        `Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au ${date} ; passez-le à une offre payante pour les garder ensuite.`,
+      serverLimitNotice: (servers, limit) =>
+        `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
+      presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
     },
   },
 };

@@ -51,3 +51,12 @@ export function capabilityTransportLabel(transport: CapabilityTransport): string
       return "Runtime event";
   }
 }
+
+/**
+ * Whether a block needs a paid plan: gateway events and scheduled tasks. The
+ * server applies the same rule to the triggers it saves.
+ */
+export function requiresPaidPlan(blockType: string): boolean {
+  const transport = capabilityByBlockType.get(blockType)?.transport;
+  return transport === "gateway" || transport === "runtime";
+}

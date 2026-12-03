@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM bots b\n           WHERE b.owner_id = $1\n             AND NOT EXISTS (\n               SELECT 1 FROM bot_subscriptions s\n               WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')\n             )",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bf6998f15513994e49b97e23a4c6ef6ce187301dde96d7c90bb7f9303597f631"
+}

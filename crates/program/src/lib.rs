@@ -31,7 +31,7 @@ pub use model::{
     GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec, OptionKind,
     PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
     ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    TextInputStyle, TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,

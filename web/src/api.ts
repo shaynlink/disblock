@@ -16,21 +16,91 @@ import type {
   User,
 } from "./types.ts";
 
+export type Plan = "free" | "pro" | "ultra" | "max";
+
+export const PLANS: readonly Plan[] = ["free", "pro", "ultra", "max"];
+
+/** A plan's prices and limits, as the server enforces them. `null` means unlimited. */
+export interface PlanLimits {
+  price_month_cents: number;
+  price_year_cents: number;
+  monthly_executions: number;
+  max_guilds: number | null;
+  saved_variables: number | null;
+  history_days: number;
+  versions: number | null;
+  /** Gateway events and scheduled tasks. */
+  gateway: boolean;
+  presence: boolean;
+  watermark: boolean;
+  priority_support: boolean;
+}
+
+export interface PlanOffer {
+  plan: Plan;
+  limits: PlanLimits;
+}
+
 export interface BillingStatus {
-  plan: "free" | "pro";
+  plan: Plan;
+  limits: PlanLimits;
+  /** The Stripe subscription status, also when it no longer grants a plan. */
   status: string | null;
   cancel_at_period_end: boolean;
+  executions_this_month: number;
+  extra_executions: number;
+  approximate_guild_count: number | null;
+  /** Until then, a Free bot keeps the gateway triggers it had before plans. */
+  gateway_grace_until: string | null;
+}
+
+export interface ApiErrorDetails {
+  location?: ErrorLocation;
+  /** Machine-readable reason, such as `plan_required`. */
+  code?: string;
+  /** The lowest plan that allows the refused request. */
+  plan?: Plan;
 }
 
 export class ApiError extends Error {
   readonly status: number;
   readonly location?: ErrorLocation;
+  readonly code?: string;
+  readonly plan?: Plan;
 
-  constructor(status: number, message: string, location?: ErrorLocation) {
+  constructor(status: number, message: string, details: ApiErrorDetails = {}) {
     super(message);
     this.status = status;
-    this.location = location;
+    this.location = details.location;
+    this.code = details.code;
+    this.plan = details.plan;
   }
+
+  /** The request needs a higher plan for this bot. */
+  get planRequired(): boolean {
+    return this.code === "plan_required";
+  }
+}
+
+function isPlan(value: unknown): value is Plan {
+  return typeof value === "string" && (PLANS as readonly string[]).includes(value);
+}
+
+/** Read the server's JSON error body: `{ error, code?, plan?, location? }`. */
+export function parseErrorBody(payload: unknown): { message?: string } & ApiErrorDetails {
+  if (!payload || typeof payload !== "object") {
+    return {};
+  }
+  const body = payload as Record<string, unknown>;
+  return {
+    message: typeof body.error === "string" ? body.error : undefined,
+    code: typeof body.code === "string" ? body.code : undefined,
+    plan: isPlan(body.plan) ? body.plan : undefined,
+    location:
+      body.location && typeof body.location === "object"
+        ? (body.location as ErrorLocation)
+        : undefined,
+  };
 }
 
 /** `/bots/<uuid>/program` → `/bots/:id/program`, so metrics stay low cardinality. */
@@ -73,30 +143,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
-    let location: ErrorLocation | undefined;
+    let details: ApiErrorDetails = {};
     try {
-      const payload: unknown = await response.json();
-      if (
-        payload &&
-        typeof payload === "object" &&
-        "error" in payload &&
-        typeof payload.error === "string"
-      ) {
-        message = payload.error;
-      }
-      if (
-        payload &&
-        typeof payload === "object" &&
-        "location" in payload &&
-        payload.location &&
-        typeof payload.location === "object"
-      ) {
-        location = payload.location as ErrorLocation;
-      }
+      const { message: error, ...rest } = parseErrorBody(await response.json());
+      message = error ?? message;
+      details = rest;
     } catch {
       // The body was not JSON, keep the generic message.
     }
-    throw new ApiError(response.status, message, location);
+    throw new ApiError(response.status, message, details);
   }
 
   if (response.status === 204) {
@@ -142,6 +197,7 @@ export const api = {
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
   botStats: (id: string, days = 14) =>
     request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
+  plans: () => request<PlanOffer[]>("GET", "/billing/plans"),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, interval: BillingInterval) =>
     request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, interval }),

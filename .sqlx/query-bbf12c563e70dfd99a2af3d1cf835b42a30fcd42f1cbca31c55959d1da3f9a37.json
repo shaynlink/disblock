@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.gateway_grace_until, s.plan AS \"plan?\"\n               FROM bots b\n               LEFT JOIN bot_subscriptions s\n                 ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n               WHERE b.id = $1 AND ($2::uuid IS NULL OR b.owner_id = $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "gateway_grace_until",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "gateway_grace_until"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "plan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "bbf12c563e70dfd99a2af3d1cf835b42a30fcd42f1cbca31c55959d1da3f9a37"
+}
