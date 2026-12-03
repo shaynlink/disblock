@@ -5,11 +5,11 @@ written for the agents that will build it: each workstream lists its tasks,
 the files it touches, what it depends on, and when it is done. Read
 [ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
 
-## V1 execution status — 2 December 2026
+## V1 execution status — 3 December 2026
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
-| A. HTTP interactions runtime (#28) | in progress, part 1 merged (PR #21) | Part 2: answer inside the HTTP response (modals, ephemeral replies), public-key backfill, route tests, program cache, then staging validation. |
+| A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 in review (branch `feat/v1-http-interactions-sync`) | Staging validation with a real Discord application, then B starts. |
 | B. Plans, limits and billing (#29, #31) | blocked by A | Start after HTTP-only transport is proven. |
 | C. Cost guards (#32) | blocked by B | Start once plans and quota ownership are modelled. |
 | D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
@@ -132,9 +132,10 @@ Progress (PR #21, 2 December 2026):
   public (the defer carries no flag), shows "thinking…" for instant replies,
   and leaves the defer unresolved when the quota is refused.
 
-Remaining for A (part 2, branch `feat/v1-http-interactions-sync`):
+Part 2 (branch `feat/v1-http-interactions-sync`, 3 December 2026): tasks 1
+to 4 below are done in code and tested; task 5 remains.
 
-1. Answer inside the HTTP response: `InteractionReply` in
+1. Done. Answer inside the HTTP response: `InteractionReply` in
    `runtime/dispatch.rs` gets an HTTP mode where the initial response
    (reply, update, modal or the defer chosen by `Reply::prepare`) goes back
    to the route through a `oneshot` channel instead of `create_response`.
@@ -143,20 +144,24 @@ Remaining for A (part 2, branch `feat/v1-http-interactions-sync`):
    follow-ups. A refused quota or a program error before any response
    becomes an ephemeral error reply. Remove `http_deferred_response` and
    `http_reply_state`. Unit tests: ephemeral first reply, modal first, `wait`
-   first.
-2. Backfill `interaction_public_key` for enabled bots with an empty key in
+   first. Built as `runtime/interaction_ack.rs`: the program claims the
+   channel right before its first response, so the route and the program
+   never both answer.
+2. Done. Backfill `interaction_public_key` for enabled bots with an empty key in
    `Runtime::start_enabled`, with `GET /applications/@me` as in
    `bots.rs::verify_bot_token`; log failures and leave the bot unchanged.
-3. Route tests in `interactions.rs` (`sqlx::test` and a generated Ed25519
+3. Done. Route tests in `interactions.rs` (`sqlx::test` and a generated Ed25519
    key): valid `PING` returns `PONG`; tampered body, stale timestamp,
-   disabled bot and empty key return 401.
-4. Keep the compiled program and HTTP client of HTTP-only bots in the
+   disabled bot and empty key return 401. `PING` is recognised from its
+   type alone, so Discord's endpoint check never fails on a field the full
+   interaction model requires.
+4. Done. Keep the compiled program and HTTP client of HTTP-only bots in the
    runtime's bot map, refreshed by `start` and `stop`, so a request no longer
    decrypts the token and reloads the program. Store
    `interactions_verified_at` on the first valid `PING` and show "Verified by
    Discord" or "Waiting for Discord" in bot settings (EN and FR copy, e2e
    assertion).
-5. Staging validation with a real Discord application: the "Done when" below,
+5. To do. Staging validation with a real Discord application: the "Done when" below,
    plus an ephemeral reply and a modal over HTTP. Record the results in the
    pull request.
 

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at",
+  "query": "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at",
   "describe": {
     "columns": [
       {
@@ -123,6 +123,17 @@
             "name": "created_at"
           }
         }
+      },
+      {
+        "ordinal": 11,
+        "name": "interactions_verified_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "interactions_verified_at"
+          }
+        }
       }
     ],
     "parameters": {
@@ -148,8 +159,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "caed85113750c0963538d24fb9e0abc772b274cff7a1ebdb3b5ea55063043da5"
+  "hash": "6325d821e963a697fc772cb2fce4fe70bed8030b150244284bc62324e71da3bd"
 }

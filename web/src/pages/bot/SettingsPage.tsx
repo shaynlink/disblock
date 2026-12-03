@@ -259,6 +259,19 @@ export function SettingsPage() {
         <PanelHeader
           title={copy.settings.interactionsTitle}
           description={copy.settings.interactionsDescription}
+          action={
+            bot.interactions_verified_at ? (
+              <Tag tone="accent">
+                <CheckCircle2 />
+                {copy.settings.interactionsVerified}
+              </Tag>
+            ) : (
+              <Tag tone="neutral">
+                <Loader2 className="animate-spin" />
+                {copy.settings.interactionsWaiting}
+              </Tag>
+            )
+          }
         />
         <PanelBody className="grid gap-4">
           <div className="grid gap-1.5">

@@ -63,6 +63,9 @@ struct BotSummary {
     presence: BotPresence,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+    /// When Discord first reached the bot's Interactions Endpoint URL.
+    #[serde(with = "time::serde::rfc3339::option")]
+    interactions_verified_at: Option<OffsetDateTime>,
 }
 
 struct BotSummaryRow {
@@ -77,6 +80,7 @@ struct BotSummaryRow {
     presence_activity_type: String,
     presence_activity_text: String,
     created_at: OffsetDateTime,
+    interactions_verified_at: Option<OffsetDateTime>,
 }
 
 impl From<BotSummaryRow> for BotSummary {
@@ -95,6 +99,7 @@ impl From<BotSummaryRow> for BotSummary {
                 activity_text: row.presence_activity_text,
             },
             created_at: row.created_at,
+            interactions_verified_at: row.interactions_verified_at,
         }
     }
 }
@@ -115,7 +120,8 @@ async fn list(
     let bots = sqlx::query_as!(
         BotSummaryRow,
         "SELECT id, application_id, name, avatar, enabled, status, status_detail,
-                presence_status, presence_activity_type, presence_activity_text, created_at
+                presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at
          FROM bots WHERE owner_id = $1 ORDER BY created_at",
         user.id,
     )
@@ -132,6 +138,7 @@ async fn get(
     let row = sqlx::query!(
         r#"SELECT id, application_id, name, avatar, enabled, status, status_detail,
                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at,
                   workspace, program AS "program: DbJson<Program>"
            FROM bots WHERE id = $1 AND owner_id = $2"#,
         id,
@@ -156,6 +163,7 @@ async fn get(
                 activity_text: row.presence_activity_text,
             },
             created_at: row.created_at,
+            interactions_verified_at: row.interactions_verified_at,
         },
         workspace: row.workspace,
         program_version: PROGRAM_VERSION,
@@ -251,7 +259,8 @@ async fn create(
         "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at",
+                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at",
         id,
         user.id,
         verified.application_id,
@@ -306,7 +315,8 @@ async fn replace_token(
              interaction_public_key = $7, updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at",
+                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at",
         id,
         user.id,
         verified.name,
@@ -341,7 +351,8 @@ async fn update_presence(
              updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at",
+                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at",
         id,
         user.id,
         presence.status,

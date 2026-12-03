@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE bots\n         SET presence_status = $3,\n             presence_activity_type = $4,\n             presence_activity_text = $5,\n             updated_at = now()\n         WHERE id = $1 AND owner_id = $2\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at",
+  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail,\n                  presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at,\n                  workspace, program AS \"program: DbJson<Program>\"\n           FROM bots WHERE id = $1 AND owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -123,15 +123,45 @@
             "name": "created_at"
           }
         }
+      },
+      {
+        "ordinal": 11,
+        "name": "interactions_verified_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "interactions_verified_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "workspace",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "workspace"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "program: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "program"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -145,8 +175,11 @@
       false,
       false,
       false,
+      false,
+      true,
+      false,
       false
     ]
   },
-  "hash": "697653cdd2d7bcaedf5e46d869574ed2d5751eb2e5d716d18d4e086b3926a170"
+  "hash": "48492286e9820b6c657a0e11134c458a3b800c0f9c10754648d8678df25c6d7e"
 }
