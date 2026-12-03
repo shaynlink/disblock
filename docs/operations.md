@@ -63,9 +63,22 @@ Billing"); staging uses test-mode prices with the same amounts.
   HAVING w.balance_cents <> COALESCE(sum(l.delta_cents), 0);
   ```
 
-- **Test mode**: forward events to a local server with
+- **Test mode**: with the Stripe CLI logged in (`stripe login`), run
+  `scripts/stripe-test-setup.sh >> .env` to create the products, prices and
+  portal settings in test mode; set `STRIPE_SECRET_KEY` to the account's
+  `sk_test_…` key. Forward events to a local server with
   `stripe listen --forward-to localhost:8080/api/stripe/webhook` and use its
-  signing secret as `STRIPE_WEBHOOK_SECRET`.
+  signing secret as `STRIPE_WEBHOOK_SECRET`. Then, with the card
+  `4242 4242 4242 4242`:
+  1. a Free bot subscribes to Pro from its Billing page: the page shows Pro and
+     the bot can save a gateway trigger;
+  2. the portal switches it to Ultra: after `customer.subscription.updated`
+     the page shows Ultra;
+  3. a €5 top-up from Account → Billing shows a €5.00 balance, once even if
+     `stripe events resend` delivers the event again;
+  4. canceling in the portal shows the end-of-period notice; after
+     `customer.subscription.deleted` the bot is back on Free;
+  5. the ledger query above returns no row.
 
 ## Error tracking
 
