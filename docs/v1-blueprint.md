@@ -17,15 +17,16 @@ the files it touches, what it depends on, and when it is done. Read
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
 a guided manual flow in the Developer Portal. Disblock does not call an
-unconfirmed application-mutation API. The exact prices, all-bots plan name and
-beta gateway grace period remain owner decisions before workstream B ships.
+unconfirmed application-mutation API. The plans, prices and the 30-day grace
+period for gateway triggers on existing Free bots were decided by the owner on
+3 December 2026 (section 3).
 
 ## 1. V1 definition
 
 V1 is the version that can be sold and promoted publicly:
 
 1. The pricing in [Pricing and hosting strategy](../ROADMAP.md) is live: Free
-   on HTTP interactions, Pro per bot, Pro all bots, prepaid credits, with the
+   on HTTP interactions, Pro, Ultra and Max per bot, prepaid credits, with the
    server enforcing every limit and the cost guards in place.
 2. Public pages rank and get cited: landing, pricing, docs, blog, developer
    tools, each prerendered with complete SEO and GEO metadata.
@@ -63,34 +64,40 @@ in ROADMAP.md.
 
 Change an amount here first, then in code and copy.
 
-| Item | Free | Pro per bot | Pro all bots |
-| --- | --- | --- | --- |
-| Price | €0 | €7/month, €60/year | €15/month, €120/year |
-| Bots | 3 per account | 1 | up to 10 |
-| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | + gateway events, scheduled tasks | same as Pro |
-| Executions per month | 1,000 per bot | 25,000 | 100,000 shared |
-| Saved variables | 5 per bot | unlimited | unlimited |
-| Execution history kept | 7 days | 90 days | 90 days |
-| Bot presence (status) | no | yes | yes |
-| Embed footer watermark | yes | removable | removable |
-| Version history | last 10 | unlimited | unlimited |
+Every paid plan is sold per bot. `crates/server/src/plans.rs` holds these
+amounts; the web app reads them from `GET /billing/plans`.
+
+| Item | Free | Pro | Ultra | Max |
+| --- | --- | --- | --- | --- |
+| Price | €0 | €6/month, €60/year | €20/month, €200/year | €50/month, €500/year |
+| Bots | 3 Free bots per account | per bot | per bot | per bot |
+| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | + gateway events, scheduled tasks | same as Pro | same as Pro |
+| Executions per month | 1,000 | 25,000 | 100,000 | 1,000,000 (fair use) |
+| Servers | 50 | 2,500 | unlimited | unlimited |
+| Saved variables | 5 | unlimited | unlimited | unlimited |
+| Execution history kept | 7 days | 30 days | 90 days | 180 days |
+| Version history | last 10 | last 50 | unlimited | unlimited |
+| Bot presence (status) | no | yes | yes | yes |
+| Embed footer watermark | yes | removable | removable | removable |
+| Support | community | community | priority | priority |
 
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
-  In V1 they buy extra executions only (1,000 executions = €0.50); storage
-  and media use them after V1.
-- Existing Pro subscribers at €6/€50 keep their price (grandfathered Stripe
-  prices).
+  In V1 they buy extra executions only (1,000 executions = €0.50), spent when
+  a bot passes its monthly executions; storage and media use them after V1.
+- Free bots never sleep: a bot that only handles interactions holds no
+  connection and costs nothing while idle.
+- Servers: Discord cannot stop a bot from being invited, so a bot over its
+  plan's server count answers interactions with an upgrade notice instead of
+  running its program.
+- Existing bots keep their gateway triggers for 30 days on Free after
+  workstream B ships, with a dashboard notice (there is no production yet,
+  so no grandfathered prices).
 - Referral: when a referred account makes its first payment, the referrer
   gets €5 of credits and the referred account 50% off its first month. Cap:
   20 rewarded referrals per account per year.
-- Positioning: about 55–60% of BotGhost (Premium $12.50 per bot, $25 for
-  every bot), a Free plan that never sleeps, a simulator and version history
-  BotGhost lacks.
-
-Open questions for the owner, to settle before workstream B ships: the exact
-amounts above, the name of the all-bots plan, and whether the beta's "free
-hosting" promise needs a grace period for existing beta bots that use gateway
-triggers (proposal: 60 days, announced by email and in the dashboard).
+- Positioning: Pro at about half of BotGhost (Premium $12.50 per bot), a
+  Free plan that never sleeps, a simulator and version history BotGhost
+  lacks.
 
 ## 4. Workstreams
 
@@ -175,24 +182,25 @@ a gateway trigger switches to the gateway on save.
 Goal: the plans of section 3, enforced by the server, sold through Stripe.
 
 Tasks:
-1. Plan model per account and per bot; migrations; limits from one Rust
-   module (extend `crates/server/src/billing.rs` and `runtime/quota.rs`) with
-   the amounts of section 3.
+1. Plan model per bot (Free, Pro, Ultra, Max); migrations; limits from one
+   Rust module (`crates/server/src/plans.rs`, used by `billing.rs` and
+   `runtime/quota.rs`) with the amounts of section 3.
 2. Save-time checks: refuse gateway triggers, scheduled tasks, presence and
    extra variables on Free bots, with an error on the offending block and an
    "Upgrade this bot" action.
 3. Editor: Pro badge on gateway, schedule and presence blocks in the palette
    and block search; capability row in the block inspector.
-4. Stripe: prices for Pro per bot (monthly, yearly), Pro all bots (monthly,
-   yearly), credit top-ups (one-time payments); grandfathered €6/€50 prices;
-   checkout, customer portal, webhooks updating plans and credit balances.
+4. Stripe: monthly and yearly prices for Pro, Ultra and Max, credit top-ups
+   (one-time payments); checkout, customer portal (tier changes), webhooks
+   updating plans and credit balances.
 5. Credits wallet: balance per account, ledger table, spent when a bot passes
    its monthly executions; when the balance is empty the bot stops at its
    limit as today.
 6. Billing page per bot and a new account billing page: plan, usage this
    month, credits, history, upgrade and top-up buttons.
-7. Beta migration: notify owners of Free bots using gateway triggers, apply
-   the grace period decided in section 3, then pause those triggers.
+7. Beta migration: existing bots keep gateway triggers on Free for 30 days
+   (`bots.gateway_grace_until`), with a dashboard notice; then those triggers
+   pause until the bot is upgraded.
 
 Done when: every limit of section 3 has a server test, a Free bot cannot save
 a gateway trigger, upgrading and downgrading through Stripe test mode updates
