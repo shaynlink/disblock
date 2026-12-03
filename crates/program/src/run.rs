@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
+use regex::Regex;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use sha2::{Digest as _, Sha256};
@@ -605,6 +606,8 @@ pub enum RunError {
     InvalidJson,
     #[error("invalid Base64 text")]
     InvalidBase64,
+    #[error("invalid regular expression")]
+    InvalidRegex,
     #[error("invalid Unix timestamp")]
     InvalidTimestamp,
     #[error("invalid ISO-8601 date")]
@@ -1947,6 +1950,15 @@ impl<R: Random> Runner<'_, R> {
             Calc::Compare(op, left, right) => {
                 let (left, right) = (self.eval(left)?, self.eval(right)?);
                 Value::Bool(compare(*op, &left, &right)?)
+            }
+            Calc::RegexMatches(text, pattern) => {
+                let text = self.eval(text)?.to_string();
+                let pattern = self.eval(pattern)?.to_string();
+                Value::Bool(
+                    Regex::new(&pattern)
+                        .map_err(|_| RunError::InvalidRegex)?
+                        .is_match(&text),
+                )
             }
             Calc::And(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() && self.eval(right)?.is_truthy())
@@ -4300,6 +4312,47 @@ mod tests {
                 ephemeral: false,
             }]
         );
+    }
+
+    #[test]
+    fn matches_regular_expressions() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"matches","value":{"type":"regex_matches","text":{"type":"text","value":"hello 42"},"pattern":{"type":"text","value":"^hello \\d+$"}}},
+                {"type":"set_variable","scope":"local","name":"misses","value":{"type":"regex_matches","text":{"type":"text","value":"hello xx"},"pattern":{"type":"text","value":"^hello \\d+$"}}},
+                {"type":"reply","content":"{var:matches}/{var:misses}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_regular_expressions() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"matches","value":{"type":"regex_matches","text":{"type":"text","value":"hello"},"pattern":{"type":"text","value":"("}}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, Some(RunError::InvalidRegex));
     }
 
     #[test]

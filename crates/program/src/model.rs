@@ -1119,6 +1119,11 @@ pub enum Expr {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// Check whether `text` has a match for the supplied regular expression.
+    RegexMatches {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,

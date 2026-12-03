@@ -477,6 +477,54 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a regex match", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_regex_matches");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "matches" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_regex_matches",
+                        inputs: {
+                          TEXT: { block: { type: "value_text", fields: { TEXT: "hello 42" } } },
+                          PATTERN: {
+                            block: { type: "value_text", fields: { TEXT: "^hello \\d+$" } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "matches",
+        value: {
+          type: "regex_matches",
+          text: { type: "text", value: "hello 42" },
+          pattern: { type: "text", value: "^hello \\d+$" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

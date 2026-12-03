@@ -1931,6 +1931,19 @@ const definitions = [
     tooltip: "Numbers compare as numbers, everything else as text. Contains ignores case.",
   },
   {
+    type: "logic_regex_matches",
+    message0: "text %1 matches regex %2",
+    args0: [
+      { type: "input_value", name: "TEXT" },
+      { type: "input_value", name: "PATTERN" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip:
+      "Checks a Rust regular expression. Invalid patterns stop the current run with an explicit error.",
+  },
+  {
     type: "logic_operation",
     message0: "%1 %2 %3",
     args0: [
@@ -3497,6 +3510,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "logic_list_contains_value" },
         { kind: "block", type: "logic_object_has_key" },
+        { kind: "block", type: "logic_regex_matches" },
         { kind: "block", type: "has_role" },
         { kind: "block", type: "has_permission" },
         { kind: "block", type: "logic_boolean" },

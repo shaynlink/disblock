@@ -584,6 +584,15 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
       return String(left) < String(right);
     }
+    case "regex_matches": {
+      try {
+        return new RegExp(String(evalExpr(expr.pattern, input, state)), "u").test(
+          String(evalExpr(expr.text, input, state)),
+        );
+      } catch {
+        return false;
+      }
+    }
     case "and":
       return (
         isTruthy(evalExpr(expr.left, input, state)) && isTruthy(evalExpr(expr.right, input, state))

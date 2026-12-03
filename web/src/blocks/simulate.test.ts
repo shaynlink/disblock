@@ -485,6 +485,41 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("1704067200/1704153599");
   });
 
+  it("simulates regular-expression matches", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "matches",
+              value: {
+                type: "regex_matches",
+                text: { type: "text", value: "hello 42" },
+                pattern: { type: "text", value: "^hello \\d+$" },
+              },
+            },
+            { type: "reply", content: "{var:matches}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [
