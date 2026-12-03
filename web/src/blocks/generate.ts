@@ -227,6 +227,7 @@ const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
   "url_decode",
   "base64_encode",
   "base64_decode",
+  "sha256",
   "escape_markdown",
   "strip_mentions",
   "strip_markdown",

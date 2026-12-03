@@ -209,6 +209,51 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("generates SHA-256 text transforms", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "digest" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_text_op",
+                        fields: { OP: "sha256" },
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "hello" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "digest",
+        value: {
+          type: "text_op",
+          op: "sha256",
+          value: { type: "text", value: "hello" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

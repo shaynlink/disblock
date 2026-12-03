@@ -253,6 +253,45 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toMatch(/^HEY ADA \| Win \| <t:\d+:R>$/);
   });
 
+  it("simulates a SHA-256 text hash", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "digest",
+              value: { type: "text_op", op: "sha256", value: { type: "text", value: "hello" } },
+            },
+            {
+              type: "reply",
+              content: "{var:digest}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    );
+    expect(result.trace[1]?.outcome).toBe("ran");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

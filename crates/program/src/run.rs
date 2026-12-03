@@ -5,6 +5,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
+use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 use time::{
     Date, OffsetDateTime, Time, format_description, format_description::well_known::Rfc3339,
@@ -1970,6 +1971,9 @@ impl<R: Random> Runner<'_, R> {
                         )
                         .map_err(|_| RunError::InvalidBase64)?,
                     ),
+                    TextTransformOp::Sha256 => {
+                        Value::Text(format!("{:x}", Sha256::digest(rendered)))
+                    }
                     TextTransformOp::EscapeMarkdown => Value::Text(escape_markdown(&rendered)),
                     TextTransformOp::StripMentions => Value::Text(strip_mentions(&rendered)),
                     TextTransformOp::StripMarkdown => Value::Text(strip_markdown(&rendered)),
@@ -4051,6 +4055,32 @@ mod tests {
             &SavedVariables::default(),
         );
         assert_eq!(execution.error, Some(RunError::InvalidBase64));
+    }
+
+    #[test]
+    fn hashes_text_with_sha256() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"hash","description":"Hash"},"actions":[
+                {"type":"set_variable","scope":"local","name":"digest","value":{"type":"text_op","op":"sha256","value":{"type":"text","value":"hello"}}},
+                {"type":"reply","content":"{var:digest}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "hash",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+                ),
+                ephemeral: false,
+            }]
+        );
     }
 
     #[test]

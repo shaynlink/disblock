@@ -2240,6 +2240,7 @@ const definitions = [
           ["URL decode", "url_decode"],
           ["Base64 encode", "base64_encode"],
           ["Base64 decode", "base64_decode"],
+          ["SHA-256 hash", "sha256"],
           ["escape Markdown", "escape_markdown"],
           ["strip mentions", "strip_mentions"],
           ["strip Markdown", "strip_markdown"],
