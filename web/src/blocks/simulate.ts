@@ -908,6 +908,19 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (expr.format === "time") return `${h}:${min}:${sec}Z`;
       return `${y}-${m}-${d} ${h}:${min}:${sec} UTC`;
     }
+    case "date_boundary": {
+      const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
+      return Math.floor(
+        Date.UTC(
+          date.getUTCFullYear(),
+          date.getUTCMonth(),
+          date.getUTCDate(),
+          expr.end ? 23 : 0,
+          expr.end ? 59 : 0,
+          expr.end ? 59 : 0,
+        ) / 1000,
+      );
+    }
     case "discord_timestamp_at": {
       const unix = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
       const codes: Record<typeof expr.style, string> = {

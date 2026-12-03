@@ -1341,6 +1341,12 @@ pub enum Expr {
         timestamp: Box<Expr>,
         format: DateFormat,
     },
+    /// Return the UTC start or end timestamp for the day containing `timestamp`.
+    DateBoundary {
+        timestamp: Box<Expr>,
+        #[serde(default)]
+        end: bool,
+    },
     /// Build a Discord dynamic timestamp tag from a Unix timestamp.
     DiscordTimestampAt {
         timestamp: Box<Expr>,

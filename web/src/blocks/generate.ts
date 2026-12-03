@@ -1115,6 +1115,17 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [timestamp.node] },
       };
     }
+    case "value_date_boundary": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "date_boundary",
+          timestamp: timestamp.expr,
+          end: text(block, "BOUNDARY") === "end",
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
+      };
+    }
     case "value_discord_timestamp_at": {
       const timestamp = value(block, "TIMESTAMP");
       return {

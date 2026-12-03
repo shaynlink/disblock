@@ -429,6 +429,54 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a UTC day boundary", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_date_boundary");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "day_end" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_date_boundary",
+                        fields: { BOUNDARY: "end" },
+                        inputs: {
+                          TIMESTAMP: {
+                            block: { type: "value_number", fields: { NUM: 1704151800 } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "day_end",
+        value: {
+          type: "date_boundary",
+          timestamp: { type: "number", value: 1704151800 },
+          end: true,
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

@@ -2311,6 +2311,10 @@ impl<R: Random> Runner<'_, R> {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Text(format_timestamp(timestamp, *format)?)
             }
+            Calc::DateBoundary(timestamp, end) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                Value::Number(date_boundary(timestamp, *end)?)
+            }
             Calc::DiscordTimestampAt(timestamp, style) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Text(format!("<t:{timestamp}:{}>", timestamp_style_code(*style)))
@@ -3268,6 +3272,16 @@ fn date_part(timestamp: i64, part: DatePart) -> Result<i64, RunError> {
         DatePart::Minute => i64::from(date.minute()),
         DatePart::Weekday => i64::from(date.weekday().number_from_monday()),
     })
+}
+
+fn date_boundary(timestamp: i64, end: bool) -> Result<i64, RunError> {
+    let date = validate_timestamp(timestamp)?.date();
+    let time = if end {
+        Time::from_hms(23, 59, 59).map_err(|_| RunError::InvalidTimestamp)?
+    } else {
+        Time::MIDNIGHT
+    };
+    Ok(date.with_time(time).assume_utc().unix_timestamp())
 }
 
 fn format_timestamp(timestamp: i64, format: DateFormat) -> Result<String, RunError> {
@@ -4257,6 +4271,32 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("-12,345.68/1,200"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn finds_utc_day_boundaries() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"day","description":"Day"},"actions":[
+                {"type":"set_variable","scope":"local","name":"timestamp","value":{"type":"date_parse_iso","value":{"type":"text","value":"2024-01-01T23:30:00Z"}}},
+                {"type":"set_variable","scope":"local","name":"start","value":{"type":"date_boundary","timestamp":{"type":"variable","scope":"local","name":"timestamp"},"end":false}},
+                {"type":"set_variable","scope":"local","name":"end","value":{"type":"date_boundary","timestamp":{"type":"variable","scope":"local","name":"timestamp"},"end":true}},
+                {"type":"reply","content":"{var:start}/{var:end}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "day",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("1704067200/1704153599"),
                 ephemeral: false,
             }]
         );

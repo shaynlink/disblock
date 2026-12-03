@@ -440,6 +440,51 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("12,345.60");
   });
 
+  it("simulates UTC day boundaries", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "start",
+              value: {
+                type: "date_boundary",
+                timestamp: { type: "number", value: 1704151800 },
+                end: false,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "end",
+              value: {
+                type: "date_boundary",
+                timestamp: { type: "number", value: 1704151800 },
+                end: true,
+              },
+            },
+            { type: "reply", content: "{var:start}/{var:end}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1704067200/1704153599");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

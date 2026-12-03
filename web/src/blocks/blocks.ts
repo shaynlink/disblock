@@ -2543,6 +2543,25 @@ const definitions = [
     tooltip: "Formats a Unix timestamp in UTC.",
   },
   {
+    type: "value_date_boundary",
+    message0: "UTC %2 of day for timestamp %1",
+    args0: [
+      { type: "input_value", name: "TIMESTAMP" },
+      {
+        type: "field_dropdown",
+        name: "BOUNDARY",
+        options: [
+          ["start", "start"],
+          ["end", "end"],
+        ],
+      },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns 00:00:00 or 23:59:59 UTC on the same calendar day.",
+  },
+  {
     type: "value_discord_timestamp_at",
     message0: "Discord timestamp for %1 (%2)",
     args0: [
@@ -3559,6 +3578,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_date_difference" },
         { kind: "block", type: "value_date_part" },
         { kind: "block", type: "value_date_format" },
+        { kind: "block", type: "value_date_boundary" },
         {
           kind: "block",
           type: "value_discord_timestamp",
