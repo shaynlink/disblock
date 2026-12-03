@@ -225,6 +225,8 @@ const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
   "reverse",
   "url_encode",
   "url_decode",
+  "base64_encode",
+  "base64_decode",
   "escape_markdown",
   "strip_mentions",
   "strip_markdown",

@@ -164,6 +164,51 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("generates Base64 text transforms", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "encoded" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_text_op",
+                        fields: { OP: "base64_encode" },
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "Hello 👋" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "encoded",
+        value: {
+          type: "text_op",
+          op: "base64_encode",
+          value: { type: "text", value: "Hello 👋" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

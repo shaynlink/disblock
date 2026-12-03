@@ -234,6 +234,22 @@ function nativeItem(value: unknown): SimValue {
   return encodeNative(value);
 }
 
+function base64Encode(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function base64Decode(value: string): string {
+  try {
+    const bytes = Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return "";
+  }
+}
+
 function decodeNativeValue(value: SimValue): unknown {
   if (typeof value !== "string") return value;
   try {
@@ -546,6 +562,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           } catch {
             return text;
           }
+        case "base64_encode":
+          return base64Encode(text);
+        case "base64_decode":
+          return base64Decode(text);
         case "escape_markdown":
           return text.replace(/[\\*_~`|>[\]]/g, "\\$&");
         case "strip_mentions":

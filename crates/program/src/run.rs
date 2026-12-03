@@ -1,6 +1,8 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use thiserror::Error;
@@ -600,6 +602,8 @@ pub enum RunError {
     InvalidNumericOperation,
     #[error("invalid JSON value")]
     InvalidJson,
+    #[error("invalid Base64 text")]
+    InvalidBase64,
     #[error("invalid Unix timestamp")]
     InvalidTimestamp,
     #[error("invalid ISO-8601 date")]
@@ -1957,6 +1961,15 @@ impl<R: Random> Runner<'_, R> {
                     TextTransformOp::Reverse => Value::Text(rendered.chars().rev().collect()),
                     TextTransformOp::UrlEncode => Value::Text(url_encode(&rendered)),
                     TextTransformOp::UrlDecode => Value::Text(url_decode(&rendered)),
+                    TextTransformOp::Base64Encode => Value::Text(BASE64.encode(rendered)),
+                    TextTransformOp::Base64Decode => Value::Text(
+                        String::from_utf8(
+                            BASE64
+                                .decode(rendered)
+                                .map_err(|_| RunError::InvalidBase64)?,
+                        )
+                        .map_err(|_| RunError::InvalidBase64)?,
+                    ),
                     TextTransformOp::EscapeMarkdown => Value::Text(escape_markdown(&rendered)),
                     TextTransformOp::StripMentions => Value::Text(strip_mentions(&rendered)),
                     TextTransformOp::StripMarkdown => Value::Text(strip_markdown(&rendered)),
@@ -3997,6 +4010,47 @@ mod tests {
                 ephemeral: false,
             }]
         );
+    }
+
+    #[test]
+    fn encodes_and_decodes_base64_text() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"base64","description":"Base64"},"actions":[
+                {"type":"set_variable","scope":"local","name":"encoded","value":{"type":"text_op","op":"base64_encode","value":{"type":"text","value":"Hello 👋"}}},
+                {"type":"set_variable","scope":"local","name":"decoded","value":{"type":"text_op","op":"base64_decode","value":{"type":"variable","scope":"local","name":"encoded"}}},
+                {"type":"reply","content":"{var:encoded}/{var:decoded}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "base64",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("SGVsbG8g8J+Riw==/Hello 👋"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_base64_text() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"base64","description":"Base64"},"actions":[
+                {"type":"set_variable","scope":"local","name":"decoded","value":{"type":"text_op","op":"base64_decode","value":{"type":"text","value":"not base64!"}}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "base64",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, Some(RunError::InvalidBase64));
     }
 
     #[test]

@@ -945,6 +945,8 @@ pub enum TextTransformOp {
     Reverse,
     UrlEncode,
     UrlDecode,
+    Base64Encode,
+    Base64Decode,
     EscapeMarkdown,
     StripMentions,
     StripMarkdown,
