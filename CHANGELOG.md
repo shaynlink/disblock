@@ -9,6 +9,22 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Plans per bot (ROADMAP #29, PR #26): Free, Pro, Ultra and Max, with every
+  limit of [the decided grid](docs/v1-blueprint.md#3-decisions-single-source-of-truth)
+  enforced by the server: triggers (interactions only on Free), runs per
+  month, servers, saved variables, execution history, program versions,
+  custom status, and 3 Free bots per account. A refused save points at the
+  block that needs a paid plan and offers "Upgrade this bot"; the palette tags
+  gateway and schedule blocks "Pro" on Free bots.
+- Bots that existed before plans keep their gateway triggers on Free for 30
+  days, with the date on the bot's overview.
+- A bot in more servers than its plan allows answers commands with a notice
+  and ignores events; the server count is refreshed every hour.
+- Stripe tiers and prepaid credits (ROADMAP #31, PR #27): Pro, Ultra and Max,
+  monthly or yearly; tier changes in the customer portal; €5, €10 and €20
+  credit top-ups that buy 1,000 runs for €0.50 once a bot passes its monthly
+  runs, never billed after the fact. A rebuilt Billing page per bot and a new
+  Account → Credits and usage page.
 - HTTP interactions runtime, part 2 (ROADMAP #28): the program's first
   response goes back in the body of Discord's request, so modals open over
   HTTP, ephemeral replies stay ephemeral and instant replies skip
@@ -43,6 +59,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Pricing on the landing page, the terms of sale (§1 and §5), the FAQ and the
+  "Plans, limits and billing" help article describe the four plans and
+  credits, in English and French.
+- The Stripe configuration uses `STRIPE_PRICE_*` variables for the six
+  subscription prices and the three top-ups, replacing `STRIPE_PRO_PRICE_ID`
+  and `STRIPE_PRO_YEARLY_PRICE_ID`.
 - Enabled bots keep their Discord client and compiled program in the
   runtime: webhook requests no longer decrypt the token and compile the
   program, and a gateway session opens only for gateway triggers and
@@ -63,5 +85,7 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Known issues
 
+- Plans and credits are not yet validated against Stripe test mode on staging
+  (workstream B).
 - HTTP interactions are not yet validated against a real Discord application
   on staging (workstream A, task 5).

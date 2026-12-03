@@ -9,8 +9,8 @@ the files it touches, what it depends on, and when it is done. Read
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
-| A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 in review (branch `feat/v1-http-interactions-sync`) | Staging validation with a real Discord application, then B starts. |
-| B. Plans, limits and billing (#29, #31) | blocked by A | Start after HTTP-only transport is proven. |
+| A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
+| B. Plans, limits and billing (#29, #31) | in review: limits (PR #26), Stripe tiers and credits (PR #27), public copy (B3) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
 | C. Cost guards (#32) | blocked by B | Start once plans and quota ownership are modelled. |
 | D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
