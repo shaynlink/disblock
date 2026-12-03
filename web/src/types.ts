@@ -508,6 +508,7 @@ export type Statement =
       default: Statement[];
     }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
+  | { type: "set_stored_variable"; scope: Scope; name: Expr; value: Expr }
   | { type: "set_variable_ttl"; scope: Scope; name: string; value: Expr; ttl_seconds: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
   | {

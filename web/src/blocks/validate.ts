@@ -3243,6 +3243,7 @@ function validateStatementList(
         break;
       }
       case "set_variable":
+      case "set_stored_variable":
       case "set_variable_ttl":
       case "change_variable":
         if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
@@ -3254,7 +3255,11 @@ function validateStatementList(
             "Saved member/server variables cannot be used with a schedule trigger.",
           );
         }
-        if (checkIntrinsic && !isValidVariableName(stmt.name)) {
+        if (
+          checkIntrinsic &&
+          stmt.type !== "set_stored_variable" &&
+          !isValidVariableName(stmt.name)
+        ) {
           v.push(
             "error",
             "missing_value",
@@ -3273,6 +3278,27 @@ function validateStatementList(
           blockId,
           state.callBlockId,
         );
+        if (stmt.type === "set_stored_variable") {
+          if (stmt.scope === "local") {
+            v.push(
+              "error",
+              "compatibility",
+              blockId,
+              triggerLabel,
+              "Writing a computed stored value needs a persistent variable scope.",
+            );
+          }
+          validateExpr(
+            v,
+            stmt.name,
+            undefined,
+            trigger,
+            triggerLabel,
+            0,
+            blockId,
+            state.callBlockId,
+          );
+        }
         if (stmt.type === "set_variable_ttl") {
           if (stmt.scope === "local") {
             v.push(

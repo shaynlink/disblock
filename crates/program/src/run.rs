@@ -1535,6 +1535,11 @@ impl<R: Random> Runner<'_, R> {
                 let value = self.eval(value)?;
                 self.set(*scope, name, value);
             }
+            Step::SetStored { scope, name, value } => {
+                let name = variable_name(self.eval(name)?)?;
+                let value = self.eval(value)?;
+                self.set(*scope, &name, value);
+            }
             Step::SetWithTtl {
                 scope,
                 name,
@@ -3801,6 +3806,31 @@ mod tests {
                     expires_at: None,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn stores_a_persistent_value_under_a_computed_name() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ticket","description":"Ticket"},"actions":[
+                {"type":"set_stored_variable","scope":"member","name":{"type":"text","value":"ticket_42"},"value":{"type":"number","value":8}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "ticket",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.writes,
+            vec![VariableWrite {
+                scope: Scope::Member,
+                name: "ticket_42".to_owned(),
+                value: Some(Value::Number(8)),
+                expires_at: None,
+            }]
         );
     }
 

@@ -348,6 +348,8 @@ pub enum StepError {
     VariableKeysMustBePersistent,
     #[error("reading a computed stored value needs a persistent variable scope")]
     StoredVariableMustBePersistent,
+    #[error("writing a computed stored value needs a persistent variable scope")]
+    SetStoredVariableMustBePersistent,
     #[error(
         "`{0}` is not a valid variable key prefix: use up to 32 lowercase letters, digits or `_`"
     )]
@@ -810,6 +812,11 @@ pub(crate) enum Step {
     Set {
         scope: Scope,
         name: String,
+        value: Calc,
+    },
+    SetStored {
+        scope: Scope,
+        name: Calc,
         value: Calc,
     },
     SetWithTtl {
@@ -2943,6 +2950,22 @@ impl Checker<'_> {
                 name: self.check_var(*scope, name)?,
                 value: self.check_expr(value)?,
             },
+            Statement::SetStoredVariable { scope, name, value } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::SetStoredVariableMustBePersistent));
+                }
+                if matches!(self.trigger, TriggerKind::Schedule) {
+                    return Err(self.fail(StepError::NotAvailable {
+                        action: "saved variable",
+                        trigger: self.trigger.name(),
+                    }));
+                }
+                Step::SetStored {
+                    scope: *scope,
+                    name: self.check_expr(name)?,
+                    value: self.check_expr(value)?,
+                }
+            }
             Statement::SetVariableTtl {
                 scope,
                 name,
@@ -5431,6 +5454,22 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::StoredVariableMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_computed_write = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_stored_variable","scope":"local","name":{"type":"text","value":"ticket_1"},"value":{"type":"number","value":1}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_computed_write,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::SetStoredVariableMustBePersistent,
                     ..
                 },
                 ..

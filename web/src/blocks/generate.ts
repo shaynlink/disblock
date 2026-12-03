@@ -2251,6 +2251,19 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: val.node },
       };
     }
+    case "stored_variable_set": {
+      const val = value(block, "VALUE");
+      const name = value(block, "NAME");
+      return {
+        statement: {
+          type: "set_stored_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: name.expr,
+          value: val.expr,
+        },
+        node: { blockId: block.id, expr: val.node },
+      };
+    }
     case "variable_set_ttl": {
       const val = value(block, "VALUE");
       const ttl = value(block, "TTL");

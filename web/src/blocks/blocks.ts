@@ -2895,6 +2895,20 @@ const definitions = [
     tooltip: "Member and server variables are saved between runs.",
   },
   {
+    type: "stored_variable_set",
+    message0: "store %1 value %2 as key %3",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "input_value", name: "VALUE" },
+      { type: "input_value", name: "NAME" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    tooltip:
+      "Stores a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
+  },
+  {
     type: "variable_set_ttl",
     message0: "set %1 %2 to %3 for %4 seconds (expires)",
     args0: [
@@ -3494,6 +3508,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           fields: { SCOPE: "member" },
           inputs: { VALUE: { block: { type: "value_number", fields: { NUM: 0 } } } },
         },
+        { kind: "block", type: "stored_variable_set", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_get", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_default", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_keys", fields: { SCOPE: "guild" } },

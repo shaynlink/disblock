@@ -651,6 +651,12 @@ pub enum Statement {
         name: String,
         value: Expr,
     },
+    /// Store a persistent value under a name computed when the handler runs.
+    SetStoredVariable {
+        scope: Scope,
+        name: Expr,
+        value: Expr,
+    },
     /// Store a persistent value that becomes unavailable after the given duration.
     SetVariableTtl {
         scope: Scope,
