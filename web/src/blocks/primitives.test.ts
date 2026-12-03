@@ -525,6 +525,56 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates the first regex match", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_regex_find_first",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "ticket" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_regex_find_first",
+                        inputs: {
+                          TEXT: {
+                            block: { type: "value_text", fields: { TEXT: "Ticket #42, then #99" } },
+                          },
+                          PATTERN: { block: { type: "value_text", fields: { TEXT: "#\\d+" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "ticket",
+        value: {
+          type: "regex_find_first",
+          text: { type: "text", value: "Ticket #42, then #99" },
+          pattern: { type: "text", value: "#\\d+" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

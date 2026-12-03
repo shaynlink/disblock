@@ -1124,6 +1124,11 @@ pub enum Expr {
         text: Box<Expr>,
         pattern: Box<Expr>,
     },
+    /// Return the first regular-expression match, or empty text when there is none.
+    RegexFindFirst {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,

@@ -1960,6 +1960,17 @@ impl<R: Random> Runner<'_, R> {
                         .is_match(&text),
                 )
             }
+            Calc::RegexFindFirst(text, pattern) => {
+                let text = self.eval(text)?.to_string();
+                let pattern = self.eval(pattern)?.to_string();
+                Value::Text(
+                    Regex::new(&pattern)
+                        .map_err(|_| RunError::InvalidRegex)?
+                        .find(&text)
+                        .map(|matched| matched.as_str().to_owned())
+                        .unwrap_or_default(),
+                )
+            }
             Calc::And(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() && self.eval(right)?.is_truthy())
             }
@@ -4353,6 +4364,31 @@ mod tests {
             &SavedVariables::default(),
         );
         assert_eq!(execution.error, Some(RunError::InvalidRegex));
+    }
+
+    #[test]
+    fn finds_the_first_regular_expression_match() {
+        let compiled = program(
+            r##"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"first","value":{"type":"regex_find_first","text":{"type":"text","value":"Ticket #42, then #99"},"pattern":{"type":"text","value":"#\\d+"}}},
+                {"type":"set_variable","scope":"local","name":"missing","value":{"type":"regex_find_first","text":{"type":"text","value":"no ticket"},"pattern":{"type":"text","value":"#\\d+"}}},
+                {"type":"reply","content":"{var:first}/{var:missing}"}
+            ]}]}"##,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("#42/"),
+                ephemeral: false,
+            }]
+        );
     }
 
     #[test]

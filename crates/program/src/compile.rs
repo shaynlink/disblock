@@ -1050,6 +1050,7 @@ pub(crate) enum Calc {
     },
     Compare(CompareOp, Box<Calc>, Box<Calc>),
     RegexMatches(Box<Calc>, Box<Calc>),
+    RegexFindFirst(Box<Calc>, Box<Calc>),
     And(Box<Calc>, Box<Calc>),
     Or(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
@@ -3662,6 +3663,9 @@ impl Checker<'_> {
             }
             Expr::RegexMatches { text, pattern } => {
                 Calc::RegexMatches(self.boxed(0, text, next)?, self.boxed(1, pattern, next)?)
+            }
+            Expr::RegexFindFirst { text, pattern } => {
+                Calc::RegexFindFirst(self.boxed(0, text, next)?, self.boxed(1, pattern, next)?)
             }
             Expr::And { left, right } => {
                 Calc::And(self.boxed(0, left, next)?, self.boxed(1, right, next)?)

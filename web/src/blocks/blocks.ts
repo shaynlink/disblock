@@ -1944,6 +1944,18 @@ const definitions = [
       "Checks a Rust regular expression. Invalid patterns stop the current run with an explicit error.",
   },
   {
+    type: "value_regex_find_first",
+    message0: "first regex %2 match in %1",
+    args0: [
+      { type: "input_value", name: "TEXT" },
+      { type: "input_value", name: "PATTERN" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns the first full match, or empty text when none is found.",
+  },
+  {
     type: "logic_operation",
     message0: "%1 %2 %3",
     args0: [
@@ -3564,6 +3576,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_text_truncate" },
         { kind: "block", type: "value_text_pad" },
         { kind: "block", type: "value_text_repeat" },
+        { kind: "block", type: "value_regex_find_first" },
         { kind: "block", type: "value_parse_number" },
         { kind: "block", type: "value_format_number" },
         { kind: "block", type: "value_parse_boolean" },
