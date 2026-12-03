@@ -1094,6 +1094,7 @@ pub(crate) enum Calc {
     ListRemoveAt(Box<Calc>, Box<Calc>),
     JsonParse(Box<Calc>),
     JsonStringify(Box<Calc>),
+    JsonPath(Box<Calc>, Box<Calc>),
     ObjectCreate(Box<Calc>, Box<Calc>),
     ObjectGet(Box<Calc>, Box<Calc>),
     ObjectSet(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3777,6 +3778,9 @@ impl Checker<'_> {
             }
             Expr::JsonParse { value } => Calc::JsonParse(self.boxed(0, value, next)?),
             Expr::JsonStringify { value } => Calc::JsonStringify(self.boxed(0, value, next)?),
+            Expr::JsonPath { value, path } => {
+                Calc::JsonPath(self.boxed(0, value, next)?, self.boxed(1, path, next)?)
+            }
             Expr::ObjectCreate { key, value } => {
                 Calc::ObjectCreate(self.boxed(0, key, next)?, self.boxed(1, value, next)?)
             }

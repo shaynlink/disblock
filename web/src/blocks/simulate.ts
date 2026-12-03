@@ -234,6 +234,57 @@ function nativeItem(value: unknown): SimValue {
   return encodeNative(value);
 }
 
+function decodeNativeValue(value: SimValue): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+function readNativeJsonPath(value: unknown, path: string): unknown {
+  let current = value;
+  let rest = path.trim().replace(/^\$/, "");
+
+  while (rest.length > 0) {
+    if (rest.startsWith(".")) {
+      rest = rest.slice(1);
+      if (!rest) return undefined;
+    }
+    if (rest.startsWith("[")) {
+      const end = rest.indexOf("]");
+      const index = Number(rest.slice(1, end));
+      if (end < 0 || !Number.isInteger(index) || index < 0 || !Array.isArray(current)) {
+        return undefined;
+      }
+      if (index >= current.length) return undefined;
+      current = current[index];
+      rest = rest.slice(end + 1);
+      continue;
+    }
+
+    const dot = rest.indexOf(".");
+    const bracket = rest.indexOf("[");
+    const end =
+      [dot, bracket].filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? rest.length;
+    const key = rest.slice(0, end);
+    if (
+      !key ||
+      Array.isArray(current) ||
+      typeof current !== "object" ||
+      current === null ||
+      !Object.prototype.hasOwnProperty.call(current, key)
+    ) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[key];
+    rest = rest.slice(end);
+  }
+
+  return current;
+}
+
 function nativeText(value: unknown): string {
   return nativeItem(value).toString();
 }
@@ -629,6 +680,13 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
     }
     case "json_stringify":
       return String(evalExpr(expr.value, input, state));
+    case "json_path":
+      return nativeItem(
+        readNativeJsonPath(
+          decodeNativeValue(evalExpr(expr.value, input, state)),
+          String(evalExpr(expr.path, input, state)),
+        ),
+      );
     case "object_create":
       return encodeNative({
         [String(evalExpr(expr.key, input, state))]: evalExpr(expr.value, input, state),

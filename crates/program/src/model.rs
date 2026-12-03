@@ -1249,6 +1249,11 @@ pub enum Expr {
     JsonStringify {
         value: Box<Expr>,
     },
+    /// Read a value from a native JSON list or object with a simple dot/index path.
+    JsonPath {
+        value: Box<Expr>,
+        path: Box<Expr>,
+    },
     ObjectCreate {
         key: Box<Expr>,
         value: Box<Expr>,

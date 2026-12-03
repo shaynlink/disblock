@@ -956,6 +956,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "value_json_path": {
+      const source = value(block, "VALUE");
+      const path = value(block, "PATH");
+      return {
+        expr: { type: "json_path", value: source.expr, path: path.expr },
+        node: { blockId: block.id, children: [source.node, path.node] },
+      };
+    }
     case "value_object_create": {
       const key = value(block, "KEY");
       const objectValue = value(block, "VALUE");

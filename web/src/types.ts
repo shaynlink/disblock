@@ -598,6 +598,7 @@ export type Expr =
   | { type: "list_remove_at"; list: Expr; index: Expr }
   | { type: "json_parse"; value: Expr }
   | { type: "json_stringify"; value: Expr }
+  | { type: "json_path"; value: Expr; path: Expr }
   | { type: "object_create"; key: Expr; value: Expr }
   | { type: "object_get"; object: Expr; key: Expr }
   | { type: "object_set"; object: Expr; key: Expr; value: Expr }

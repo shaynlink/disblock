@@ -867,6 +867,59 @@ fn native_object(value: Value) -> BTreeMap<String, Value> {
     }
 }
 
+/// Read a value by a deliberately small JSON path: `profile.name`,
+/// `items[0]`, or `$`-prefixed variants. Invalid paths and missing values are
+/// represented as null so a program can safely compose a fallback with
+/// `coalesce`.
+fn json_path(value: &Value, path: &str) -> Value {
+    let path = path.trim();
+    let mut rest = path.strip_prefix('$').unwrap_or(path);
+    let mut current = value;
+
+    while !rest.is_empty() {
+        if let Some(next) = rest.strip_prefix('.') {
+            rest = next;
+            if rest.is_empty() {
+                return Value::Null(());
+            }
+        }
+
+        if let Some(next) = rest.strip_prefix('[') {
+            let Some(end) = next.find(']') else {
+                return Value::Null(());
+            };
+            let Ok(index) = next[..end].parse::<usize>() else {
+                return Value::Null(());
+            };
+            current = match current {
+                Value::List(items) => match items.get(index) {
+                    Some(item) => item,
+                    None => return Value::Null(()),
+                },
+                _ => return Value::Null(()),
+            };
+            rest = &next[end + 1..];
+            continue;
+        }
+
+        let end = rest.find(['.', '[']).unwrap_or(rest.len());
+        if end == 0 {
+            return Value::Null(());
+        }
+        let key = &rest[..end];
+        current = match current {
+            Value::Object(fields) => match fields.get(key) {
+                Some(field) => field,
+                None => return Value::Null(()),
+            },
+            _ => return Value::Null(()),
+        };
+        rest = &rest[end..];
+    }
+
+    current.clone()
+}
+
 fn value_type_name(value: &Value) -> &'static str {
     match value {
         Value::Null(()) => "null",
@@ -2109,6 +2162,11 @@ impl<R: Random> Runner<'_, R> {
             Calc::JsonStringify(value) => Value::Text(
                 serde_json::to_string(&self.eval(value)?).map_err(|_| RunError::InvalidJson)?,
             ),
+            Calc::JsonPath(value, path) => {
+                let value = self.eval(value)?;
+                let path = self.eval(path)?.to_string();
+                json_path(&value, &path)
+            }
             Calc::ObjectCreate(key, value) => {
                 let mut object = BTreeMap::new();
                 object.insert(self.eval(key)?.to_string(), self.eval(value)?);
@@ -3878,6 +3936,32 @@ mod tests {
                 message: MessagePayload::text(
                     "[\"a\",\"b\"]/[1,2]/[{\"key\":\"a\",\"value\":1},{\"key\":\"b\",\"value\":2}]/{\"a\":1,\"b\":9,\"c\":3}",
                 ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn reads_a_native_value_through_a_simple_json_path() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"json","description":"JSON"},"actions":[
+                {"type":"set_variable","scope":"local","name":"source","value":{"type":"json_parse","value":{"type":"text","value":"{\"profile\":{\"roles\":[\"reader\",\"moderator\"]}}"}}},
+                {"type":"set_variable","scope":"local","name":"role","value":{"type":"json_path","value":{"type":"variable","scope":"local","name":"source"},"path":{"type":"text","value":"$.profile.roles[1]"}}},
+                {"type":"set_variable","scope":"local","name":"missing","value":{"type":"json_path","value":{"type":"variable","scope":"local","name":"source"},"path":{"type":"text","value":"profile.roles[4]"}}},
+                {"type":"reply","content":"{var:role}/{var:missing}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "json",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("moderator/"),
                 ephemeral: false,
             }]
         );

@@ -42,6 +42,7 @@ describe("primitive utility blocks", () => {
       "value_list_unique",
       "logic_list_contains_value",
       "value_json_parse",
+      "value_json_path",
       "value_object_set",
       "value_object_keys",
       "value_object_values",
@@ -172,6 +173,66 @@ describe("primitive utility blocks", () => {
             type: "json_parse",
             value: { type: "text", value: '{"points":3,"rank":"gold"}' },
           },
+        },
+      },
+    ]);
+  });
+
+  it("publishes and generates a simple JSON path", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "second_role" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_json_path",
+                        inputs: {
+                          VALUE: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '{"roles":["reader","moderator"]}' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          PATH: { block: { type: "value_text", fields: { TEXT: "roles[1]" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "second_role",
+        value: {
+          type: "json_path",
+          value: {
+            type: "json_parse",
+            value: { type: "text", value: '{"roles":["reader","moderator"]}' },
+          },
+          path: { type: "text", value: "roles[1]" },
         },
       },
     ]);

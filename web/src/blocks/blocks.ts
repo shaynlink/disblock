@@ -2773,6 +2773,18 @@ const definitions = [
     tooltip: "Converts a native value into JSON text.",
   },
   {
+    type: "value_json_path",
+    message0: "JSON path %2 in %1",
+    args0: [
+      { type: "input_value", name: "VALUE" },
+      { type: "input_value", name: "PATH" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Reads a native object or list with a simple path such as profile.name or items[0].",
+  },
+  {
     type: "value_object_create",
     message0: "object with key %1 value %2",
     args0: [
@@ -3515,6 +3527,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           inputs: { VALUE: { block: { type: "value_text", fields: { TEXT: "[1,2,3]" } } } },
         },
         { kind: "block", type: "value_json_stringify" },
+        { kind: "block", type: "value_json_path" },
         { kind: "block", type: "value_object_create" },
         { kind: "block", type: "value_object_get" },
         { kind: "block", type: "value_object_set" },
