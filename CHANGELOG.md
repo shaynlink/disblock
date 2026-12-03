@@ -9,6 +9,17 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- HTTP interactions runtime, part 2 (ROADMAP #28): the program's first
+  response goes back in the body of Discord's request, so modals open over
+  HTTP, ephemeral replies stay ephemeral and instant replies skip
+  "thinking…". A program slower than 2.5 seconds gets the defer its first
+  reply needs and continues with edits and follow-ups.
+- Bots connected before HTTP interactions get their interaction public key
+  on startup, without replacing their token.
+- Bot settings show "Verified by Discord" once Discord has checked the
+  Interactions Endpoint URL, or "Waiting for Discord" until then.
+- Tests for the signed interactions endpoint (valid `PING`, tampered body,
+  stale timestamp, disabled bot, missing key).
 - HTTP interactions runtime, part 1 (ROADMAP #28, PR #21):
   `POST /interactions/{bot_id}` verifies Discord's Ed25519 signature and
   timestamp with the bot application's public key, answers `PING`, builds
@@ -32,6 +43,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Enabled bots keep their Discord client and compiled program in the
+  runtime: webhook requests no longer decrypt the token and compile the
+  program, and a gateway session opens only for gateway triggers and
+  scheduled tasks.
 - App, landing and legal pages redesigned with the Disblock design system:
   icon-rail sidebar, preview and debug pane in the block editor, Night theme
   (PR #18, PR #22).
@@ -40,14 +55,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- A refused execution quota or a failed program now answers the interaction
+  with an ephemeral error instead of leaving "thinking…" unresolved.
 - The Docker build copies the Discord capability registry (PR #20).
 - The Blockly flyout keeps a fixed size and the canvas outlines are clean.
 - The editor page heading is restored.
 
 ### Known issues
 
-- HTTP interactions always answer with a deferred response: modals cannot open,
-  ephemeral replies are posted publicly, and a refused quota leaves Discord's
-  "thinking…" message unresolved. Bots connected before PR #21 need their
-  token replaced to store the interaction public key. Both are fixed by part 2
-  of workstream A.
+- HTTP interactions are not yet validated against a real Discord application
+  on staging (workstream A, task 5).
