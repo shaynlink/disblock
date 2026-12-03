@@ -1189,6 +1189,11 @@ pub enum Expr {
         #[serde(default)]
         integer: bool,
     },
+    /// Format a numeric value with comma grouping and a fixed number of decimal places.
+    FormatNumber {
+        value: Box<Expr>,
+        decimals: Box<Expr>,
+    },
     /// Parse an explicit text boolean: true, yes, 1, or on become true.
     ParseBoolean {
         value: Box<Expr>,

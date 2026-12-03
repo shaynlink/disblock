@@ -693,6 +693,18 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const value = Number(evalExpr(expr.value, input, state));
       return expr.integer ? Math.trunc(value) : value;
     }
+    case "format_number": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const decimals = Math.max(
+        0,
+        Math.min(6, Math.trunc(asNumber(evalExpr(expr.decimals, input, state)))),
+      );
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping: true,
+      }).format(value);
+    }
     case "parse_boolean":
       return ["true", "yes", "1", "on"].includes(
         String(evalExpr(expr.value, input, state))

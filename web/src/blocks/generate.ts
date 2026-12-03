@@ -873,6 +873,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "value_format_number": {
+      const source = value(block, "VALUE");
+      const decimals = value(block, "DECIMALS");
+      return {
+        expr: { type: "format_number", value: source.expr, decimals: decimals.expr },
+        node: { blockId: block.id, children: [source.node, decimals.node] },
+      };
+    }
     case "value_parse_boolean": {
       const inner = value(block, "VALUE");
       return {

@@ -2089,6 +2089,11 @@ impl<R: Random> Runner<'_, R> {
                 }
                 Value::Decimal(parsed)
             }
+            Calc::FormatNumber(value, decimals) => {
+                let value = decimal(&self.eval(value)?)?;
+                let decimals = number(&self.eval(decimals)?)?.clamp(0, 6) as u32;
+                Value::Text(format_number(value, decimals))
+            }
             Calc::ParseBoolean(value) => {
                 let value = self.eval(value)?;
                 Value::Bool(matches!(
@@ -3032,6 +3037,32 @@ fn generate_uuid_v4(random: &mut impl Random) -> String {
         bytes[14],
         bytes[15],
     )
+}
+
+fn format_number(value: Decimal, decimals: u32) -> String {
+    let rounded = value.round_dp(decimals);
+    let negative = rounded.is_sign_negative();
+    let rendered = rounded.abs().to_string();
+    let (integer, fraction) = rendered.split_once('.').unwrap_or((&rendered, ""));
+    let mut grouped = String::with_capacity(integer.len() + integer.len() / 3 + 1);
+    for (index, character) in integer.chars().enumerate() {
+        if index > 0 && (integer.len() - index).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(character);
+    }
+    if negative {
+        grouped.insert(0, '-');
+    }
+    if decimals == 0 {
+        return grouped;
+    }
+    let mut fraction = fraction.to_owned();
+    fraction.truncate(decimals as usize);
+    while fraction.len() < decimals as usize {
+        fraction.push('0');
+    }
+    format!("{grouped}.{fraction}")
 }
 
 fn capitalize(value: &str) -> String {
@@ -4201,6 +4232,31 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("4/2/3/0"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn formats_numbers_with_grouping_and_fixed_decimals() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"format","description":"Format"},"actions":[
+                {"type":"set_variable","scope":"local","name":"price","value":{"type":"format_number","value":{"type":"decimal","value":"-12345.678"},"decimals":{"type":"number","value":2}}},
+                {"type":"set_variable","scope":"local","name":"count","value":{"type":"format_number","value":{"type":"number","value":1200},"decimals":{"type":"number","value":0}}},
+                {"type":"reply","content":"{var:price}/{var:count}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "format",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("-12,345.68/1,200"),
                 ephemeral: false,
             }]
         );

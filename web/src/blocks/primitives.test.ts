@@ -383,6 +383,52 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a number formatter", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_format_number");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "price" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_format_number",
+                        inputs: {
+                          VALUE: { block: { type: "value_decimal", fields: { VALUE: "12345.6" } } },
+                          DECIMALS: { block: { type: "value_number", fields: { NUM: 2 } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "price",
+        value: {
+          type: "format_number",
+          value: { type: "decimal", value: "12345.6" },
+          decimals: { type: "number", value: 2 },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

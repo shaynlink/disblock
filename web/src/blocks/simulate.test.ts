@@ -405,6 +405,41 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("3/2");
   });
 
+  it("simulates grouped fixed-decimal number formatting", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "price",
+              value: {
+                type: "format_number",
+                value: { type: "decimal", value: "12345.6" },
+                decimals: { type: "number", value: 2 },
+              },
+            },
+            { type: "reply", content: "{var:price}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("12,345.60");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [
