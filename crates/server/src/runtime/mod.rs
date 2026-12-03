@@ -3,6 +3,7 @@
 
 mod commands;
 pub(crate) mod dispatch;
+pub(crate) mod interaction_ack;
 pub mod log;
 mod quota;
 mod sessions;
@@ -41,6 +42,7 @@ use twilight_model::oauth::ApplicationFlags;
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
+use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
@@ -468,12 +470,13 @@ impl Runtime {
     }
 
     /// Run a verified interaction delivered by Discord without requiring a
-    /// gateway connection. The route has already sent Discord the defer ACK.
+    /// gateway connection. Its first response comes back through the
+    /// returned receiver, for the HTTP route to send in its body.
     pub async fn dispatch_http_interaction(
         &self,
         id: Uuid,
         interaction: Interaction,
-    ) -> Result<(), RuntimeError> {
+    ) -> Result<AckReceiver, RuntimeError> {
         let loaded = self.load(id).await?;
         let context = Arc::new(BotContext {
             id,
@@ -483,10 +486,14 @@ impl Runtime {
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
-        tokio::spawn(async move {
-            dispatch::handle_http_interaction(context, Arc::new(loaded.program), interaction).await;
-        });
-        Ok(())
+        let (ack, receiver) = dispatch::http_ack(&interaction);
+        tokio::spawn(dispatch::handle_http_interaction(
+            context,
+            Arc::new(loaded.program),
+            interaction,
+            ack,
+        ));
+        Ok(receiver)
     }
 
     /// Build Discord's required immediate autocomplete response.
@@ -496,7 +503,7 @@ impl Runtime {
         interaction: Interaction,
     ) -> Result<Option<InteractionResponse>, RuntimeError> {
         let loaded = self.load(id).await?;
-        Ok(dispatch::http_autocomplete_response(
+        Ok(dispatch::autocomplete_response(
             &loaded.program,
             &interaction,
         ))

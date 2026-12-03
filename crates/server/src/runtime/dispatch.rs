@@ -44,9 +44,7 @@ use twilight_model::guild::auto_moderation::AutoModerationEventType;
 use twilight_model::guild::scheduled_event::PrivacyLevel;
 use twilight_model::guild::{Member, Permissions};
 use twilight_model::http::attachment::Attachment;
-use twilight_model::http::interaction::{
-    InteractionResponse, InteractionResponseData, InteractionResponseType,
-};
+use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
@@ -64,6 +62,7 @@ use twilight_util::builder::interaction_response::{
 };
 
 use super::BotContext;
+use super::interaction_ack::{self, AckReceiver, DeferKind, FirstResponse, InteractionAck};
 use super::log::Record;
 use super::variables;
 
@@ -298,41 +297,40 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
     }
 }
 
-/// Continue a webhook interaction after the HTTP route has acknowledged it.
+/// Open the channel that carries a webhook interaction's first response back
+/// to the HTTP route.
+#[must_use]
+pub fn http_ack(interaction: &Interaction) -> (InteractionAck, AckReceiver) {
+    let is_component = interaction.kind == InteractionType::MessageComponent;
+    let fallback = if is_component {
+        DeferKind::Update
+    } else {
+        DeferKind::Message { ephemeral: true }
+    };
+    let unanswered = if is_component {
+        DeferKind::Update.response()
+    } else {
+        ChannelMessageBuilder::new()
+            .content(FAILURE_NOTICE)
+            .flags(MessageFlags::EPHEMERAL)
+            .build()
+    };
+    interaction_ack::channel(fallback, unanswered)
+}
+
+/// Run a webhook interaction; its first response goes back through `ack`.
 pub async fn handle_http_interaction(
     bot: Arc<BotContext>,
     program: Arc<CompiledProgram>,
     interaction: Interaction,
+    ack: InteractionAck,
 ) {
-    let initial_reply = http_reply_state(&interaction);
-    Box::pin(on_interaction(
-        &bot,
-        &program,
-        interaction,
-        Some(initial_reply),
-    ))
-    .await;
-}
-
-/// The first response returned to Discord's outgoing-interaction request.
-#[must_use]
-pub fn http_deferred_response(interaction: &Interaction) -> InteractionResponse {
-    if matches!(interaction.kind, InteractionType::MessageComponent) {
-        InteractionResponse {
-            kind: InteractionResponseType::DeferredUpdateMessage,
-            data: None,
-        }
-    } else {
-        InteractionResponse {
-            kind: InteractionResponseType::DeferredChannelMessageWithSource,
-            data: None,
-        }
-    }
+    Box::pin(on_interaction(&bot, &program, interaction, Some(ack))).await;
 }
 
 /// Build autocomplete data synchronously: Discord does not allow it to defer.
 #[must_use]
-pub fn http_autocomplete_response(
+pub fn autocomplete_response(
     program: &CompiledProgram,
     interaction: &Interaction,
 ) -> Option<InteractionResponse> {
@@ -417,7 +415,7 @@ async fn on_interaction(
     bot: &BotContext,
     program: &CompiledProgram,
     interaction: Interaction,
-    initial_reply: Option<InitialInteractionReply>,
+    ack: Option<InteractionAck>,
 ) {
     let Some(user) = interaction
         .member
@@ -484,7 +482,7 @@ async fn on_interaction(
                         None,
                         &label,
                         "This command is not available anymore.",
-                        initial_reply,
+                        ack,
                     )
                     .await;
                 }
@@ -526,7 +524,7 @@ async fn on_interaction(
                         None,
                         &format!("user menu \"{}\"", data.name),
                         "This command is not available anymore.",
-                        initial_reply,
+                        ack,
                     )
                     .await;
                 }
@@ -568,7 +566,7 @@ async fn on_interaction(
                         None,
                         &format!("message menu \"{}\"", data.name),
                         "This command is not available anymore.",
-                        initial_reply,
+                        ack,
                     )
                     .await;
                 }
@@ -577,9 +575,9 @@ async fn on_interaction(
         }
         (
             InteractionType::ApplicationCommandAutocomplete,
-            Some(InteractionData::ApplicationCommand(data)),
+            Some(InteractionData::ApplicationCommand(_)),
         ) => {
-            on_autocomplete(bot, program, &interaction, data).await;
+            on_autocomplete(bot, program, &interaction).await;
         }
         (InteractionType::MessageComponent, Some(InteractionData::MessageComponent(data))) => {
             let selected = data.values.join(", ");
@@ -627,7 +625,7 @@ async fn on_interaction(
                 source_message,
                 &label,
                 missing,
-                initial_reply,
+                ack,
             )
             .await;
         }
@@ -659,7 +657,7 @@ async fn on_interaction(
                 None,
                 &format!("modal \"{}\"", data.custom_id),
                 "This form is not available anymore.",
-                initial_reply,
+                ack,
             )
             .await;
         }
@@ -693,47 +691,10 @@ fn split_command_options(
     }
 }
 
-async fn on_autocomplete(
-    bot: &BotContext,
-    program: &CompiledProgram,
-    interaction: &Interaction,
-    data: &twilight_model::application::interaction::application_command::CommandData,
-) {
-    let (group, subcommand, leaf_options) = split_command_options(&data.options);
-    let Some((option_name, query, kind)) = leaf_options.iter().find_map(|opt| match &opt.value {
-        CommandOptionValue::Focused(query, kind) => {
-            Some((opt.name.as_str(), query.as_str(), *kind))
-        }
-        _ => None,
-    }) else {
+async fn on_autocomplete(bot: &BotContext, program: &CompiledProgram, interaction: &Interaction) {
+    let Some(response) = autocomplete_response(program, interaction) else {
         return;
     };
-
-    let suggestions = program.autocomplete_choices(&data.name, group, subcommand, option_name);
-    let lowered = query.to_lowercase();
-    let choices: Vec<CommandOptionChoice> = suggestions
-        .iter()
-        .filter(|item| lowered.is_empty() || item.to_lowercase().contains(&lowered))
-        .take(25)
-        .filter_map(|item| {
-            let value = match kind {
-                twilight_model::application::command::CommandOptionType::Integer => {
-                    CommandOptionChoiceValue::Integer(item.trim().parse::<i64>().ok()?)
-                }
-                twilight_model::application::command::CommandOptionType::Number => {
-                    CommandOptionChoiceValue::Number(item.trim().parse::<f64>().ok()?)
-                }
-                _ => CommandOptionChoiceValue::String(item.clone()),
-            };
-            Some(CommandOptionChoice {
-                name: item.clone(),
-                name_localizations: None,
-                value,
-            })
-        })
-        .collect();
-
-    let response = AutocompleteBuilder::new(choices).build();
     if let Err(error) = bot
         .http
         .interaction(bot.application_id)
@@ -815,7 +776,7 @@ async fn run_interaction(
     source_message: Option<(Id<ChannelMarker>, Id<MessageMarker>)>,
     trigger_label: &str,
     missing_notice: &str,
-    initial_reply: Option<InitialInteractionReply>,
+    ack: Option<InteractionAck>,
 ) {
     let planned = plan(bot, program, event).await;
     let mut reply = Reply::Interaction(InteractionReply {
@@ -823,8 +784,9 @@ async fn run_interaction(
         token: &interaction.token,
         is_component,
         source_message,
-        original_is_source: initial_reply.is_some_and(|reply| reply.original_is_source),
-        state: initial_reply.map_or(ReplyState::Pending, |reply| reply.state),
+        original_is_source: false,
+        state: ReplyState::Pending,
+        ack,
     });
     let target = Target {
         guild_id: interaction.guild_id,
@@ -3758,26 +3720,6 @@ enum Reply<'a> {
     Unavailable,
 }
 
-#[derive(Clone, Copy)]
-struct InitialInteractionReply {
-    state: ReplyState,
-    original_is_source: bool,
-}
-
-fn http_reply_state(interaction: &Interaction) -> InitialInteractionReply {
-    if matches!(interaction.kind, InteractionType::MessageComponent) {
-        InitialInteractionReply {
-            state: ReplyState::DeferredUpdate,
-            original_is_source: true,
-        }
-    } else {
-        InitialInteractionReply {
-            state: ReplyState::DeferredMessage,
-            original_is_source: false,
-        }
-    }
-}
-
 struct InteractionReply<'a> {
     id: Id<InteractionMarker>,
     token: &'a str,
@@ -3786,6 +3728,9 @@ struct InteractionReply<'a> {
     /// Whether `@original` points to the clicked message rather than a reply.
     original_is_source: bool,
     state: ReplyState,
+    /// Webhook interactions send their first response back through the HTTP
+    /// route; gateway interactions use the REST API.
+    ack: Option<InteractionAck>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -3800,6 +3745,88 @@ enum ReplyState {
     Sent,
 }
 
+/// How an interaction's first response goes out: right away, or after a
+/// defer. Either way, `fallback` is the defer the HTTP route sends when the
+/// program is too slow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FirstResponsePlan {
+    immediate: bool,
+    fallback: DeferKind,
+}
+
+/// An immediate reply, update or modal is sent as is. Anything else first
+/// (a wait, an HTTP call, other REST calls) is deferred, in the form the first
+/// reply or update needs.
+fn first_response_plan(effects: &[Effect], is_component: bool) -> FirstResponsePlan {
+    let immediate = matches!(
+        effects.first(),
+        Some(Effect::Reply { .. } | Effect::UpdateMessage { .. } | Effect::ShowModal { .. })
+    ) || effects
+        .iter()
+        .any(|effect| matches!(effect, Effect::ShowModal { .. }));
+    let first_response = effects
+        .iter()
+        .find(|effect| matches!(effect, Effect::Reply { .. } | Effect::UpdateMessage { .. }));
+    let fallback = match first_response {
+        Some(Effect::UpdateMessage { .. }) => DeferKind::Update,
+        Some(Effect::Reply { ephemeral, .. }) => DeferKind::Message {
+            ephemeral: *ephemeral,
+        },
+        _ if is_component => DeferKind::Update,
+        _ => DeferKind::Message { ephemeral: true },
+    };
+    FirstResponsePlan {
+        immediate,
+        fallback,
+    }
+}
+
+impl InteractionReply<'_> {
+    /// Before a first response: for a webhook interaction, take the right to
+    /// send it, or continue from the defer the HTTP route already sent.
+    fn settle(&mut self) -> Option<FirstResponse> {
+        if self.state != ReplyState::Pending {
+            return None;
+        }
+        match self.ack.take()?.claim() {
+            Ok(first) => Some(first),
+            Err(kind) => {
+                self.apply_defer(kind);
+                None
+            }
+        }
+    }
+
+    fn apply_defer(&mut self, kind: DeferKind) {
+        (self.state, self.original_is_source) = match kind {
+            DeferKind::Message { .. } => (ReplyState::DeferredMessage, false),
+            DeferKind::Update => (ReplyState::DeferredUpdate, true),
+        };
+    }
+
+    /// Send the first response: in the HTTP body for a webhook interaction,
+    /// through the REST API for a gateway one.
+    async fn create_initial(
+        &self,
+        bot: &BotContext,
+        first: Option<FirstResponse>,
+        response: InteractionResponse,
+    ) -> Result<(), twilight_http::Error> {
+        match first {
+            Some(first) => {
+                first.send(response);
+                Ok(())
+            }
+            None => bot
+                .http
+                .interaction(bot.application_id)
+                .create_response(self.id, self.token, &response)
+                .await
+                .map(drop),
+        }
+    }
+}
+
 impl Reply<'_> {
     /// Interactions must be answered within 3 seconds. When the first effect
     /// is not an immediate reply, update, or modal, acknowledge right away.
@@ -3807,68 +3834,22 @@ impl Reply<'_> {
         let Self::Interaction(interaction) = self else {
             return;
         };
-        if matches!(
-            effects.first(),
-            Some(Effect::Reply { .. } | Effect::UpdateMessage { .. } | Effect::ShowModal { .. })
-        ) || effects
-            .iter()
-            .any(|effect| matches!(effect, Effect::ShowModal { .. }))
-        {
+        let plan = first_response_plan(effects, interaction.is_component);
+        if let Some(ack) = &interaction.ack {
+            ack.set_fallback(plan.fallback);
+        }
+        if plan.immediate {
             return;
         }
-        let first_response = effects
-            .iter()
-            .find(|effect| matches!(effect, Effect::Reply { .. } | Effect::UpdateMessage { .. }));
-        let (response, next_state, original_is_source) = match first_response {
-            Some(Effect::UpdateMessage { .. }) => (
-                InteractionResponse {
-                    kind: InteractionResponseType::DeferredUpdateMessage,
-                    data: None,
-                },
-                ReplyState::DeferredUpdate,
-                true,
-            ),
-            Some(Effect::Reply { ephemeral, .. }) => (
-                InteractionResponse {
-                    kind: InteractionResponseType::DeferredChannelMessageWithSource,
-                    data: Some(InteractionResponseData {
-                        flags: Some(flags(*ephemeral)),
-                        ..InteractionResponseData::default()
-                    }),
-                },
-                ReplyState::DeferredMessage,
-                false,
-            ),
-            _ if interaction.is_component => (
-                InteractionResponse {
-                    kind: InteractionResponseType::DeferredUpdateMessage,
-                    data: None,
-                },
-                ReplyState::DeferredUpdate,
-                true,
-            ),
-            _ => (
-                InteractionResponse {
-                    kind: InteractionResponseType::DeferredChannelMessageWithSource,
-                    data: Some(InteractionResponseData {
-                        flags: Some(MessageFlags::EPHEMERAL),
-                        ..InteractionResponseData::default()
-                    }),
-                },
-                ReplyState::DeferredMessage,
-                false,
-            ),
-        };
-        match bot
-            .http
-            .interaction(bot.application_id)
-            .create_response(interaction.id, interaction.token, &response)
+        let first = interaction.settle();
+        if interaction.state != ReplyState::Pending {
+            return;
+        }
+        match interaction
+            .create_initial(bot, first, plan.fallback.response())
             .await
         {
-            Ok(_) => {
-                interaction.state = next_state;
-                interaction.original_is_source = original_is_source;
-            }
+            Ok(()) => interaction.apply_defer(plan.fallback),
             Err(error) => tracing::warn!(bot = %bot.id, %error, "failed to defer interaction"),
         }
     }
@@ -3883,17 +3864,16 @@ impl Reply<'_> {
         let Self::Interaction(interaction) = self else {
             return Err("opening a modal needs an interaction trigger".to_owned());
         };
+        let first = interaction.settle();
         if interaction.state != ReplyState::Pending {
             return Err("opening a modal must be the first response".to_owned());
         }
         let components = build_modal_components(inputs);
         let response = ModalBuilder::new(id, title, components).build();
         interaction.state = ReplyState::Sent;
-        bot.http
-            .interaction(bot.application_id)
-            .create_response(interaction.id, interaction.token, &response)
+        interaction
+            .create_initial(bot, first, response)
             .await
-            .map(drop)
             .map_err(|error| describe(&error, "open the modal"))
     }
 
@@ -3908,6 +3888,7 @@ impl Reply<'_> {
         let attachments = build_attachments(&payload.attachments);
         match self {
             Self::Interaction(interaction) => {
+                let first = interaction.settle();
                 let client = bot.http.interaction(bot.application_id);
                 let result = match interaction.state {
                     ReplyState::Pending => {
@@ -3931,10 +3912,7 @@ impl Reply<'_> {
                         }
                         let response = builder.build();
                         interaction.original_is_source = false;
-                        client
-                            .create_response(interaction.id, interaction.token, &response)
-                            .await
-                            .map(drop)
+                        interaction.create_initial(bot, first, response).await
                     }
                     ReplyState::DeferredMessage => {
                         let mut req = client
@@ -4021,6 +3999,7 @@ impl Reply<'_> {
         }
         let (embeds, components) = build_rich(payload)?;
         let keep_body = payload.content.is_none() && embeds.is_empty();
+        let first = interaction.settle();
         let client = bot.http.interaction(bot.application_id);
 
         let result = match (interaction.state, interaction.original_is_source) {
@@ -4036,10 +4015,7 @@ impl Reply<'_> {
                 let response = builder.build();
                 interaction.original_is_source = true;
                 interaction.state = ReplyState::Sent;
-                client
-                    .create_response(interaction.id, interaction.token, &response)
-                    .await
-                    .map(drop)
+                interaction.create_initial(bot, first, response).await
             }
             (ReplyState::DeferredUpdate, _) | (ReplyState::Sent, true) => {
                 interaction.state = ReplyState::Sent;
@@ -4077,6 +4053,7 @@ impl Reply<'_> {
         let Self::Interaction(interaction) = self else {
             return;
         };
+        let first = interaction.settle();
         let content = match notice {
             Some(notice) => notice,
             None if interaction.state == ReplyState::Sent => return,
@@ -4092,10 +4069,7 @@ impl Reply<'_> {
                     .content(content)
                     .flags(MessageFlags::EPHEMERAL)
                     .build();
-                client
-                    .create_response(interaction.id, interaction.token, &response)
-                    .await
-                    .map(drop)
+                interaction.create_initial(bot, first, response).await
             }
             ReplyState::DeferredMessage => client
                 .update_response(interaction.token)
@@ -4159,6 +4133,67 @@ mod tests {
     use twilight_model::application::interaction::modal::{
         ModalInteractionActionRow, ModalInteractionLabel, ModalInteractionTextInput,
     };
+    use twilight_model::http::interaction::InteractionResponseType;
+
+    fn reply(ephemeral: bool) -> Effect {
+        Effect::Reply {
+            message: MessagePayload::default(),
+            ephemeral,
+        }
+    }
+
+    #[test]
+    fn answers_an_ephemeral_first_reply_immediately() {
+        let plan = first_response_plan(&[reply(true)], false);
+        assert_eq!(
+            plan,
+            FirstResponsePlan {
+                immediate: true,
+                fallback: DeferKind::Message { ephemeral: true },
+            }
+        );
+    }
+
+    #[test]
+    fn opens_a_first_modal_immediately() {
+        let modal = Effect::ShowModal {
+            id: "form".to_owned(),
+            title: "Form".to_owned(),
+            inputs: Vec::new(),
+        };
+        assert!(first_response_plan(&[modal], false).immediate);
+    }
+
+    #[test]
+    fn defers_a_wait_with_the_first_reply_visibility() {
+        let effects = [Effect::Wait { seconds: 2 }, reply(true)];
+        let plan = first_response_plan(&effects, false);
+        assert!(!plan.immediate);
+        let response = plan.fallback.response();
+        assert_eq!(
+            response.kind,
+            InteractionResponseType::DeferredChannelMessageWithSource
+        );
+        assert_eq!(
+            response.data.and_then(|data| data.flags),
+            Some(MessageFlags::EPHEMERAL)
+        );
+
+        let public = first_response_plan(&[Effect::Wait { seconds: 2 }, reply(false)], false);
+        assert_eq!(public.fallback, DeferKind::Message { ephemeral: false });
+    }
+
+    #[test]
+    fn defers_a_component_wait_as_a_silent_update() {
+        let plan = first_response_plan(&[Effect::Wait { seconds: 2 }], true);
+        assert_eq!(
+            plan,
+            FirstResponsePlan {
+                immediate: false,
+                fallback: DeferKind::Update,
+            }
+        );
+    }
 
     #[tokio::test]
     async fn builds_valid_discord_embeds_and_components() {

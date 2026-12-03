@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::ApiError;
-use crate::runtime::dispatch;
+use crate::runtime::interaction_ack::ACK_TIMEOUT;
 
 const SIGNATURE_HEADER: &str = "x-signature-ed25519";
 const TIMESTAMP_HEADER: &str = "x-signature-timestamp";
@@ -70,13 +70,12 @@ async fn handle(
         return Ok(Json(response));
     }
 
-    let response = dispatch::http_deferred_response(&interaction);
-    state
+    let receiver = state
         .runtime
         .dispatch_http_interaction(id, interaction)
         .await
         .map_err(runtime_error)?;
-    Ok(Json(response))
+    Ok(Json(receiver.response(ACK_TIMEOUT).await))
 }
 
 fn is_fresh_timestamp(timestamp: &str, now: i64) -> bool {
