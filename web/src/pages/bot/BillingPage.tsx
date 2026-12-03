@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { CreditCard, ExternalLink, Loader2, Sparkles } from "lucide-react";
+import { Check, CreditCard, ExternalLink, Loader2, Sparkles } from "lucide-react";
 import { api, type BillingInterval, type BillingStatus } from "../../api.ts";
 import { cn } from "../../lib/styles.ts";
-import { Button, Card, CardContent, CardHeader, Badge } from "../../components/ui.tsx";
+import { Button, Notice, Panel, PanelBody, PanelHeader, Tag } from "../../components/ui.tsx";
 import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
 
@@ -56,7 +56,7 @@ export function BillingPage() {
   if (!billing && !error) {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="size-8 animate-spin text-primary" />
+        <Loader2 className="size-8 animate-spin text-spark-ink" />
       </div>
     );
   }
@@ -64,35 +64,27 @@ export function BillingPage() {
   const pro = billing?.plan === "pro";
   const cancelled = billing?.cancel_at_period_end;
   return (
-    <div className="grid max-w-2xl gap-6">
-      <Card className={pro ? "border-primary/50" : undefined}>
-        <CardHeader
+    <div className="grid max-w-[720px] gap-6">
+      <Panel className={pro ? "border-spark-edge" : undefined}>
+        <PanelHeader
           title={
             <span className="flex items-center gap-2">
               {pro ? (
-                <Sparkles className="size-5 text-amber-500" />
+                <Sparkles className="size-4 text-spark-ink" />
               ) : (
-                <CreditCard className="size-5" />
+                <CreditCard className="size-4 text-ink-muted" />
               )}
               {pro ? copy.billing.pro : copy.billing.free}
-              <Badge className={pro ? "bg-primary" : "bg-secondary text-secondary-foreground"}>
+              <Tag tone={pro ? "accent" : "neutral"}>
                 {pro ? copy.billing.active : copy.billing.currentPlan}
-              </Badge>
+              </Tag>
             </span>
           }
           description={pro ? copy.billing.proDescription : copy.billing.freeDescription}
         />
-        <CardContent className="space-y-4">
-          {cancelled && (
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm">
-              {copy.billing.cancelNotice}
-            </p>
-          )}
-          {billing?.status === "past_due" && (
-            <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-              {copy.billing.pastDue}
-            </p>
-          )}
+        <PanelBody className="space-y-4">
+          {cancelled && <Notice tone="warning">{copy.billing.cancelNotice}</Notice>}
+          {billing?.status === "past_due" && <Notice tone="danger">{copy.billing.pastDue}</Notice>}
           {!pro && (
             <div
               role="radiogroup"
@@ -107,25 +99,33 @@ export function BillingPage() {
                   aria-checked={billingInterval === plan.interval}
                   onClick={() => setBillingInterval(plan.interval)}
                   className={cn(
-                    "cursor-pointer rounded-lg border p-4 text-left transition-colors",
+                    "relative cursor-pointer rounded-lg border bg-surface-2 p-4 text-left transition-colors",
                     billingInterval === plan.interval
-                      ? "border-primary ring-2 ring-primary/20"
-                      : "hover:bg-accent",
+                      ? "border-spark-edge shadow-[inset_0_0_0_1px_var(--spark-edge)]"
+                      : "border-line hover:border-line-strong",
                   )}
                 >
+                  {billingInterval === plan.interval && (
+                    <Check
+                      className="absolute top-3 right-3 size-4 text-spark-ink"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-bold">{plan.price}</span>
-                    <span className="text-sm text-muted-foreground">{plan.period}</span>
+                    <span className="font-display text-[28px] leading-8 font-[650] tracking-[-0.02em]">
+                      {plan.price}
+                    </span>
+                    <span className="text-sm text-ink-muted">{plan.period}</span>
                   </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
+                  <span className="mt-1 block text-xs text-ink-muted">
                     {plan.note ?? copy.billing.cancelAnytime}
                   </span>
                 </button>
               ))}
             </div>
           )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <div className="flex flex-wrap gap-3">
+          {error && <Notice tone="danger">{error}</Notice>}
+          <div className="flex flex-wrap gap-2">
             {!pro && (
               <Button onClick={() => void redirect("checkout")} disabled={busy !== null}>
                 {busy === "checkout" ? <Loader2 className="animate-spin" /> : <Sparkles />}
@@ -143,19 +143,22 @@ export function BillingPage() {
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader title={copy.billing.limitsTitle} description={copy.billing.limitsDescription} />
-        <CardContent>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
+      <Panel>
+        <PanelHeader
+          title={copy.billing.limitsTitle}
+          description={copy.billing.limitsDescription}
+        />
+        <PanelBody>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-muted marker:text-ink-faint">
             {copy.billing.limitsItems.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
     </div>
   );
 }

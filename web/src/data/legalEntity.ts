@@ -7,6 +7,10 @@ function required(value: string | undefined): string {
   return value?.trim() || "À compléter avant mise en production";
 }
 
+function optional(value: string | undefined): string | null {
+  return value?.trim() || null;
+}
+
 export const LEGAL_ENTITY = {
   publisher: required(import.meta.env.VITE_LEGAL_PUBLISHER),
   legalForm: required(import.meta.env.VITE_LEGAL_FORM),
@@ -18,6 +22,9 @@ export const LEGAL_ENTITY = {
   publicationDirector: required(import.meta.env.VITE_LEGAL_PUBLICATION_DIRECTOR),
   consumerMediator: required(import.meta.env.VITE_LEGAL_CONSUMER_MEDIATOR),
 } as const;
+
+/** The address the help center offers for support, or null until one is configured. */
+export const SUPPORT_EMAIL: string | null = optional(import.meta.env.VITE_LEGAL_EMAIL);
 
 export const LEGAL_HOSTS = [
   "Cloudflare, Inc. — web delivery",

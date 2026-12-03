@@ -1,21 +1,75 @@
-# Disblock roadmap to a sellable V1
+# Disblock roadmap
 
-Today: Discord login, bot hosting, a block editor with 3 triggers and 5
-actions, execution history. Enough for toy bots, not for paying customers.
+Today: Discord login, hosting for up to 5 bots per account, a block editor
+covering the Discord platform (program v2: 105 Discord blocks over 16
+interaction, gateway, REST and runtime capabilities; 149 blocks in all with
+logic, variables, cooldowns and external HTTPS calls), an in-editor simulator
+with saved test scenarios, version history, usage stats, Stripe billing, and an
+English and French interface. P0 is done and P1 is done except the support
+channels (18).
 
 ## Defaults until decided otherwise
 
-- **Market**: international, English first; French translation in P1.
+- **Market**: international, English first; the interface is also in French.
 - **Pricing** (decided after the competitor review, about half of BotGhost):
   Free (1,000 executions a month, up to 5 saved variables, no scheduled
   triggers) and Pro per bot at €6/month or €50/year (unlimited saved
   variables, scheduled tasks). An "all bots" plan around €15/month comes
-  later, once billing supports per-account subscriptions.
+  later, once billing supports per-account subscriptions. During the beta,
+  hosting is free.
 - **Hosting region**: US East (Fly `iad`, Neon `us-east-2`), next to Discord,
   for a worldwide audience; EU users' data is transferred under the Data
   Privacy Framework or Standard Contractual Clauses (see the privacy policy).
 - **First use case**: community bots (welcome, roles, levels), then
   moderation, then tickets.
+
+## Pricing and hosting strategy (planned)
+
+Disblock has no cash reserve, so the Free plan may never cost more than the
+providers' own free tiers until paid subscriptions cover the fixed costs. The
+plan below replaces the pricing default above once it ships; the amounts are
+to be checked against the real cost per connected bot (RAM on the runtime
+machine) and per execution before launch.
+
+Competitors (December 2026): BotGhost Free is 3 commands, 3 events and 5
+servers, and its bots sleep after 2 days without activity; Premium is $12.50 a
+month per bot ($75 a year) or $25 a month for every bot ($150 a year), and
+priority hosting is a separate $15 a month. Bot Designer for Discord sells
+premium hosting by the week. Disblock stays at about 55–60% of BotGhost.
+
+| Plan | Price | Contents |
+| --- | --- | --- |
+| Free (interactions) | €0 | HTTP interactions only: slash commands, buttons, select menus, modals, context menus, every REST action, logic, a quota of saved variables and executions. No gateway, so no connection to keep open and no sleep. |
+| Pro per bot | about €7/month, €60/year | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, unlimited saved variables, more executions. |
+| Pro all bots | about €15/month, €120/year | Pro for up to 10 bots, shared execution pool, priority. Needs per-account subscriptions. |
+| Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: blob and SQL storage, media rendering, other platforms, extra executions. Never billed after the fact. |
+
+Free on HTTP interactions: Discord can deliver interactions to an
+Interactions Endpoint URL instead of the gateway. A bot whose program uses no
+gateway trigger costs nothing while idle, and can run on Cloudflare Workers
+(`crates/program` has no I/O and can compile to WebAssembly). The editor
+already derives each program's gateway intents from its blocks, so it knows
+which bots need the gateway.
+
+| # | Feature | Status |
+| --- | --- | --- |
+| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21); part 2 answers inside the HTTP response, backfills public keys, adds route tests |
+| 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | to do |
+| 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
+| 31 | Per-account subscriptions ("all bots" plan) and prepaid credit wallet in Stripe; existing per-bot Pro subscribers keep their price | to do |
+| 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | to do |
+| 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
+
+Hosting: to decide later. Options noted so far: a cheaper VPS for the gateway
+runtime (Hetzner ARM), cloud credits from startup programs (Microsoft for
+Startups, AWS Activate), and Cloudflare Workers for the interactions runtime.
+
+Later platforms and storage, priced through credits: secret store
+(`{secret:NAME}` for HTTP calls, encrypted like bot tokens), blob storage on R2,
+per-bot SQL tables driven by blocks, a media engine for generated images
+(welcome banners and other Canva-style renders), and other platforms (Telegram,
+Facebook Messenger, IFTTT-style webhooks), which first need a platform layer
+in the program format.
 
 ## P0 — required to sell
 
@@ -35,26 +89,60 @@ actions, execution history. Enough for toy bots, not for paying customers.
 
 ## P1 — competitive at launch
 
-| # | Feature |
-| --- | --- |
-| 12 | Program version history with one-click restore |
-| 13 | Bot presence: custom status and activity |
-| 14 | Command permissions and cooldowns |
-| 15 | Replace the token of an existing bot |
-| 16 | Usage stats: runs per command and per day, error rate |
-| 17 | Marketing landing page with pricing and FAQ |
-| 18 | Support: community Discord server, status page, block documentation |
-| 19 | French and English interface |
+| # | Feature | Status |
+| --- | --- | --- |
+| 12 | Program version history with one-click restore | done |
+| 13 | Bot presence: custom status and activity | done |
+| 14 | Command permissions and cooldowns | done |
+| 15 | Replace the token of an existing bot | done |
+| 16 | Usage stats: runs per command and per day, error rate | done |
+| 17 | Marketing landing page with pricing and FAQ | done |
+| 18 | Support: community Discord server, status page, block documentation | block documentation done; community server and status page queued for V1 launch workstream I |
+| 19 | French and English interface | done |
 
 ## P2 — after launch
 
-- Teams: workspaces and members (a "Team" plan)
-- Community template marketplace
-- Webhooks and external API calls from blocks
-- Several runtime workers sharing the bots (dishard), for high availability
-- Command simulator, to test without Discord
+| Feature | Status |
+| --- | --- |
+| Teams: workspaces and members (a "Team" plan) | to do |
+| Community template marketplace | to do |
+| Webhooks and external API calls from blocks | done |
+| Several runtime workers sharing the bots (dishard), for high availability | to do |
+| Command simulator, to test without Discord | done in the editor, with saved test scenarios; persistent state in 23 |
+
+## Editor features on LiliaDB
+
+The editor keeps its browser data in LiliaDB (WebAssembly, persisted in OPFS):
+canvas preferences (key/value), drafts (JSON, pruned with SQL), the block
+palette search (full-text and vector, fused) and the outline's dependency graph
+already use it. These features build on it. Its data stays on one device and
+in one tab, so nothing a running bot needs goes there: that stays in Postgres.
+
+| # | Feature | LiliaDB models | Effort |
+| --- | --- | --- | --- |
+| 20 | Graph checks in validation: a subflow that ends up calling itself, a variable written but never read or read but never written, a subflow no trigger reaches | graph | small |
+| 21 | One Cmd+K search over blocks, snippets, templates, placeholders and troubleshooting tips, typo-tolerant | full-text, vector, hybrid | small |
+| 22 | Rename a variable everywhere it is used | graph | small |
+| 23 | Simulator that keeps its member and server variables between runs; the saved test scenarios move from localStorage to LiliaDB and replay after each change (today they run on demand) | key/value, JSON | medium |
+| 24 | Automatic local snapshots of the workspace every few minutes, with a diff, alongside the saved versions of 12 | JSON | medium |
+| 25 | Richer usage stats (16): executions cached and aggregated in the browser per command and per day | JSON, SQL | medium |
+| 26 | Recommendations: templates similar to the bot, and the next block, learned from how templates chain blocks | vector, graph | large |
+| 27 | Offline mode: saves queued while the network is down, sent when it returns | JSON | large |
+
+Before shipping them:
+
+- Upstream the LiliaDB WebAssembly fixes and publish `@liliadb/wasm` on npm, to
+  replace `web/vendor/`.
+- Run `wasm-opt` in LiliaDB's WebAssembly build: the module is about 4.3 MB
+  gzipped.
+- Share the database between editor tabs (a SharedWorker, or a LiliaDB VFS that
+  is not exclusive): today a second tab falls back to memory.
 
 ## Order
 
-Engine first, since it shapes the program format: 2 → 3 → 4 → 8, then 7
-(templates), then 1 (Stripe) and 9 (legal) right before opening sales.
+Current V1 workstream: 28, the HTTP interactions runtime, part 2 (see the
+remaining work in docs/v1-blueprint.md, workstream A). It establishes the
+gateway-free Free plan transport and blocks plans, limits and cost guards.
+Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
+20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
+and the other LiliaDB features remain parallel P2 work after the V1 foundation.

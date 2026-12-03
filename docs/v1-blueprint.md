@@ -1,0 +1,354 @@
+# Disblock V1 blueprint
+
+The plan that takes Disblock from the current beta to a production V1. It is
+written for the agents that will build it: each workstream lists its tasks,
+the files it touches, what it depends on, and when it is done. Read
+[ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
+
+## V1 execution status — 2 December 2026
+
+| Workstream | Status | Next milestone |
+| --- | --- | --- |
+| A. HTTP interactions runtime (#28) | in progress, part 1 merged (PR #21) | Part 2: answer inside the HTTP response (modals, ephemeral replies), public-key backfill, route tests, program cache, then staging validation. |
+| B. Plans, limits and billing (#29, #31) | blocked by A | Start after HTTP-only transport is proven. |
+| C. Cost guards (#32) | blocked by B | Start once plans and quota ownership are modelled. |
+| D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
+| I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
+
+Decision recorded: V1 configures each Discord Interactions Endpoint URL through
+a guided manual flow in the Developer Portal. Disblock does not call an
+unconfirmed application-mutation API. The exact prices, all-bots plan name and
+beta gateway grace period remain owner decisions before workstream B ships.
+
+## 1. V1 definition
+
+V1 is the version that can be sold and promoted publicly:
+
+1. The pricing in [Pricing and hosting strategy](../ROADMAP.md) is live: Free
+   on HTTP interactions, Pro per bot, Pro all bots, prepaid credits, with the
+   server enforcing every limit and the cost guards in place.
+2. Public pages rank and get cited: landing, pricing, docs, blog, developer
+   tools, each prerendered with complete SEO and GEO metadata.
+3. Users can find help without contacting us: Docs & Help pages, a support
+   Discord server, a status page.
+4. Free bots advertise Disblock through an embed footer watermark that Pro
+   removes.
+5. Operations are ready: backups, alerts, error tracking, a runbook
+   ([docs/operations.md](operations.md)).
+
+Out of V1: other platforms (Telegram, Facebook, IFTTT), SQL and blob storage,
+the media engine, teams, the template marketplace, the hosting move. They stay
+in ROADMAP.md.
+
+## 2. Rules for every agent
+
+- Follow the repository conventions: Rust with `thiserror` in library crates,
+  SQLx on `&state.db`, `cargo check` after every significant change, no
+  warnings; web with Vite+ (`vp check`, `vp test`), oxlint and oxfmt, no
+  ESLint, Prettier or Webpack.
+- No TODO, temporary or commented-out code. Finish what you start.
+- Every user-facing string goes through the i18n copy (`web/src/lib/i18nCopy.ts`
+  for the app, `web/src/data/landingData.ts` for public pages), in English and
+  French.
+- Public pages use the Disblock design system (tokens in `web/src/index.css`,
+  Night theme, `appButtonClass`, `Logo`), and are prerendered by the
+  `disblock-seo-prerender` plugin in `web/vite.config.ts`.
+- Every limit is enforced by the server. The web app only displays it.
+- One workstream per branch and pull request. Run the unit tests, the e2e
+  tests (`playwright test`) and the build before opening it.
+- Never put a real price, limit or claim in copy without checking it against
+  the code or this file. Section 3 is the single source for amounts.
+
+## 3. Decisions (single source of truth)
+
+Change an amount here first, then in code and copy.
+
+| Item | Free | Pro per bot | Pro all bots |
+| --- | --- | --- | --- |
+| Price | €0 | €7/month, €60/year | €15/month, €120/year |
+| Bots | 3 per account | 1 | up to 10 |
+| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | + gateway events, scheduled tasks | same as Pro |
+| Executions per month | 1,000 per bot | 25,000 | 100,000 shared |
+| Saved variables | 5 per bot | unlimited | unlimited |
+| Execution history kept | 7 days | 90 days | 90 days |
+| Bot presence (status) | no | yes | yes |
+| Embed footer watermark | yes | removable | removable |
+| Version history | last 10 | unlimited | unlimited |
+
+- Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
+  In V1 they buy extra executions only (1,000 executions = €0.50); storage
+  and media use them after V1.
+- Existing Pro subscribers at €6/€50 keep their price (grandfathered Stripe
+  prices).
+- Referral: when a referred account makes its first payment, the referrer
+  gets €5 of credits and the referred account 50% off its first month. Cap:
+  20 rewarded referrals per account per year.
+- Positioning: about 55–60% of BotGhost (Premium $12.50 per bot, $25 for
+  every bot), a Free plan that never sleeps, a simulator and version history
+  BotGhost lacks.
+
+Open questions for the owner, to settle before workstream B ships: the exact
+amounts above, the name of the all-bots plan, and whether the beta's "free
+hosting" promise needs a grace period for existing beta bots that use gateway
+triggers (proposal: 60 days, announced by email and in the dashboard).
+
+## 4. Workstreams
+
+Dependencies: A blocks B. B blocks C. D, E, F, G and H can run in parallel
+with A to C. I runs last.
+
+### A. HTTP interactions runtime (#28)
+
+Goal: a bot without gateway triggers runs entirely from HTTP interactions,
+with no gateway connection.
+
+Tasks:
+1. Add an interactions endpoint to `crates/server`: `POST /interactions/:bot_id`,
+   verify the Ed25519 signature with the bot application's public key
+   (stored when the bot is connected), answer `PING`, dispatch commands,
+   components and modals to the same interpreter path as the gateway.
+2. Answer within 3 seconds; when the program waits, makes HTTP calls or does
+   several REST calls, send a deferred response and follow up through the
+   interaction webhook.
+3. When a bot is connected or its token replaced, store the application's
+   public key and set its Interactions Endpoint URL through the Discord API.
+   Check that this works with the bot token; if Discord refuses, show the
+   URL and step-by-step instructions in the add-bot dialog instead.
+4. Choose the transport per bot from the program's derived intents: no
+   gateway trigger means HTTP only and no gateway session.
+5. Execution quota and activity logging identical to the gateway path.
+
+Progress (PR #21, 2 December 2026):
+
+- Done: task 1 (`crates/server/src/interactions.rs`: Ed25519 and timestamp
+  checks, `PING`, synchronous autocomplete, dispatch to the shared
+  interpreter); task 3 through the guided manual flow recorded above (the
+  public key is stored on connect and token replacement, the endpoint URL and
+  steps are shown in bot settings); task 4 (`Runtime::start` opens no gateway
+  session when the program has no gateway trigger and no schedule); task 5
+  (the HTTP path reuses `run_interaction`, so quota and logging match).
+- Partial: task 2. The route always answers with a deferred response, which
+  breaks modals (they must be the first response), makes ephemeral replies
+  public (the defer carries no flag), shows "thinking…" for instant replies,
+  and leaves the defer unresolved when the quota is refused.
+
+Remaining for A (part 2, branch `feat/v1-http-interactions-sync`):
+
+1. Answer inside the HTTP response: `InteractionReply` in
+   `runtime/dispatch.rs` gets an HTTP mode where the initial response
+   (reply, update, modal or the defer chosen by `Reply::prepare`) goes back
+   to the route through a `oneshot` channel instead of `create_response`.
+   The route waits up to 2.5 seconds, then returns the defer `prepare` would
+   send and tells the task to continue with `update_response` and
+   follow-ups. A refused quota or a program error before any response
+   becomes an ephemeral error reply. Remove `http_deferred_response` and
+   `http_reply_state`. Unit tests: ephemeral first reply, modal first, `wait`
+   first.
+2. Backfill `interaction_public_key` for enabled bots with an empty key in
+   `Runtime::start_enabled`, with `GET /applications/@me` as in
+   `bots.rs::verify_bot_token`; log failures and leave the bot unchanged.
+3. Route tests in `interactions.rs` (`sqlx::test` and a generated Ed25519
+   key): valid `PING` returns `PONG`; tampered body, stale timestamp,
+   disabled bot and empty key return 401.
+4. Keep the compiled program and HTTP client of HTTP-only bots in the
+   runtime's bot map, refreshed by `start` and `stop`, so a request no longer
+   decrypts the token and reloads the program. Store
+   `interactions_verified_at` on the first valid `PING` and show "Verified by
+   Discord" or "Waiting for Discord" in bot settings (EN and FR copy, e2e
+   assertion).
+5. Staging validation with a real Discord application: the "Done when" below,
+   plus an ephemeral reply and a modal over HTTP. Record the results in the
+   pull request.
+
+Done when: a Free bot with a slash command and a button works with its
+gateway session closed, the signature check rejects tampered requests (test),
+deferred replies work for a program with a `wait` block, and a bot that gains
+a gateway trigger switches to the gateway on save.
+
+### B. Plans, limits and billing (#29, #31)
+
+Goal: the plans of section 3, enforced by the server, sold through Stripe.
+
+Tasks:
+1. Plan model per account and per bot; migrations; limits from one Rust
+   module (extend `crates/server/src/billing.rs` and `runtime/quota.rs`) with
+   the amounts of section 3.
+2. Save-time checks: refuse gateway triggers, scheduled tasks, presence and
+   extra variables on Free bots, with an error on the offending block and an
+   "Upgrade this bot" action.
+3. Editor: Pro badge on gateway, schedule and presence blocks in the palette
+   and block search; capability row in the block inspector.
+4. Stripe: prices for Pro per bot (monthly, yearly), Pro all bots (monthly,
+   yearly), credit top-ups (one-time payments); grandfathered €6/€50 prices;
+   checkout, customer portal, webhooks updating plans and credit balances.
+5. Credits wallet: balance per account, ledger table, spent when a bot passes
+   its monthly executions; when the balance is empty the bot stops at its
+   limit as today.
+6. Billing page per bot and a new account billing page: plan, usage this
+   month, credits, history, upgrade and top-up buttons.
+7. Beta migration: notify owners of Free bots using gateway triggers, apply
+   the grace period decided in section 3, then pause those triggers.
+
+Done when: every limit of section 3 has a server test, a Free bot cannot save
+a gateway trigger, upgrading and downgrading through Stripe test mode updates
+the bot within one webhook, and the credit ledger balances.
+
+### C. Cost guards (#32)
+
+Goal: the Free plan can never cost more than the budget allows.
+
+Tasks:
+1. Admin settings stored in the database, changeable without a deploy:
+   maximum active Free bots, Free sign-ups open or closed, per-bot rate limit
+   (executions per minute).
+2. Waiting list when Free sign-ups are closed or the cap is reached: the
+   account is created, its bots stay inactive, and it is let in by order of
+   arrival; paid accounts always pass.
+3. Per-bot emergency stop: an admin or an automatic rule (rate limit exceeded
+   for N minutes) suspends a bot and tells its owner why.
+4. An admin-only page or CLI command to read and change these settings and
+   see active bots per plan.
+
+Done when: closing sign-ups puts new Free accounts on the waiting list, the
+rate limit suspends a looping bot in a test, and none of it needs a deploy.
+
+### D. Embed footer watermark
+
+Goal: Free bots advertise Disblock in a way that does not annoy members.
+
+Tasks:
+1. In the interpreter, when the bot's plan is Free, add a footer to rich
+   messages: "Made with Disblock" with the Disblock icon, only when the
+   embed has no footer of its own; when it has one, append " · Made with
+   Disblock" within Discord's 2,048-character footer limit.
+2. Plain text messages are not changed.
+3. Pro removes it. The simulator and Discord preview in the editor show it
+   for Free bots, so what you see is what is sent.
+4. Mention it in the pricing table and the terms.
+
+Done when: interpreter tests cover embeds with and without a footer and the
+length limit, and the preview matches.
+
+### E. Public site, SEO and GEO
+
+Goal: every public page is prerendered, indexable, and easy for search
+engines and AI assistants to cite.
+
+Tasks:
+1. Routes under `/` and `/fr/`: `/pricing`, `/docs/...`, `/blog/...`,
+   `/tools/...`, `/compare/botghost`, `/templates/...`; all added to the
+   prerender plugin, the sitemap (with `lastmod` and `hreflang`
+   alternates) and `robots.txt`.
+2. Metadata per page: title, description, canonical, Open Graph and Twitter
+   cards with a generated image per page, `hreflang`, JSON-LD
+   (`SoftwareApplication` with `offers` from section 3, `FAQPage`,
+   `HowTo` for guides, `Article` for posts, `BreadcrumbList`).
+3. GEO: `llms.txt` and `llms-full.txt` at the root summarizing what Disblock
+   is, its plans and links to the docs; short factual answers at the top of
+   each doc page; comparison and pricing facts as tables in HTML, not images.
+4. Pricing page: the plan table of section 3, a feature comparison, the
+   credits explained, the FAQ (limits, downgrade, cancellation, refunds).
+5. Comparison page against BotGhost: facts with their date and source links.
+6. Performance: Lighthouse 95 or more on every public page, no client-side
+   only content on public pages.
+
+Done when: the build writes every page with its metadata, the sitemap
+validates, structured data passes Google's Rich Results test, and
+`landing.test.tsx`-style tests cover each new page type (one `<h1>`, landmarks,
+canonical, JSON-LD present).
+
+### F. Docs & Help
+
+Goal: a public documentation site and an in-app Docs & Help page replacing the
+current dialog.
+
+Tasks:
+1. Content source: Markdown files in `web/src/content/docs/{en,fr}/`,
+   rendered at build time (no runtime Markdown parser in the app bundle).
+2. Sections: Getting started (create the Discord application, add the bot,
+   first command), Concepts (triggers, interactions vs gateway, variables and
+   scopes, placeholders, limits), one page per block category generated from
+   the block catalog (`web/src/blocks/catalog.ts`) so it never drifts,
+   Templates, Billing and plans, Troubleshooting (common Discord errors,
+   missing intents, permissions), FAQ.
+3. In-app Docs & Help page at `/help`: search over docs and blocks (reuse
+   `blockSearchIndex`), links to the support server and status page; the
+   block inspector's docs link opens the block's page.
+4. Docs pages carry `HowTo`/`FAQPage` structured data where they fit.
+
+Done when: every block in the catalog has a generated docs entry (test), the
+help page replaces `BlockDocsDialog` as the sidebar entry, and docs pages are
+in the sitemap.
+
+### G. Developer tools (public, for referencing)
+
+Goal: free tools that rank on their own searches and lead to Disblock. Each
+is a prerendered page under `/tools/` with an explanation, the tool, an FAQ,
+and a call to action ("Build this into a bot with Disblock").
+
+Tools, in order:
+1. Embed builder with live Discord preview, JSON export, and "open in
+   Disblock" (reuse `web/src/blocks/embedBuilder.ts` and `DiscordPreview`).
+2. Permission calculator: permission checkboxes to integer and back, invite
+   link generator with scopes.
+3. Discord timestamp generator (reuse `discordFormat.ts`).
+4. Text formatting preview: Markdown, spoilers, code blocks, mentions.
+5. Button and select menu (components) builder with JSON export.
+6. Snowflake decoder: ID to creation date.
+7. Color picker with Discord embed colors and integer conversion.
+8. Slash command JSON builder and validator against Discord's limits (reuse
+   the limits in `crates/program` exposed to the web).
+
+Done when: each tool works without signing in, runs entirely in the browser,
+has its page metadata, and is linked from the footer and docs.
+
+### H. Blog and content
+
+Goal: steady organic traffic around the first use cases.
+
+Tasks:
+1. Blog engine: Markdown posts in `web/src/content/blog/{en,fr}/` with
+   front matter (title, description, date, author, tags), index and tag
+   pages, RSS feed, prerendered.
+2. Launch posts (English first, French after): how to make a welcome bot
+   without code; reaction roles vs select-menu roles; a levels system for a
+   Discord server; slash commands explained; Discord bot hosting options
+   compared; BotGhost alternatives; moderation bot setup; ticket bot setup.
+3. Each post links to the matching template and tool.
+
+Done when: the blog builds from Markdown, has an RSS feed, and the first
+eight posts are published in English.
+
+### I. Support, referral and launch
+
+Tasks:
+1. Support Discord server: channels (announcements, help, showcase, bugs,
+   feature requests), roles, a Disblock bot built with Disblock answering FAQ
+   commands; invite link in the footer, docs and help page (ROADMAP #18).
+2. Status page (a hosted status service or a page fed by the server's health
+   checks), linked from the footer and help page (ROADMAP #18).
+3. Referral (#33): referral link per account on the account page, tracking
+   at sign-up, rewards from section 3 granted by the Stripe webhook on the
+   referred account's first payment, abuse checks (same payment method,
+   self-referral).
+4. Landing and pricing copy updated to section 3, with the watermark and the
+   Free plan described honestly.
+5. Legal: terms and privacy updated for credits, referral, watermark and
+   waiting list.
+6. Launch checklist: Stripe live mode, webhooks, backups tested by a restore,
+   alerts, Sentry release, `docs/operations.md` updated, announcement posts.
+
+Done when: the checklist in section 5 passes.
+
+## 5. V1 release checklist
+
+- [ ] All workstreams A to I merged, CI green, e2e tests cover sign-in, bot
+      creation, save on Free and Pro, upgrade, credits top-up.
+- [ ] Every amount in copy matches section 3.
+- [ ] Every public page prerendered, in the sitemap, with valid structured
+      data, Lighthouse 95 or more.
+- [ ] Docs cover every block; help page and support server live.
+- [ ] Cost guards set to amounts the owner approved.
+- [ ] Stripe live mode tested with a real payment and refund.
+- [ ] Database restore tested from backup.
+- [ ] Terms and privacy updated.

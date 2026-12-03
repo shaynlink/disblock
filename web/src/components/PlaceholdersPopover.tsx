@@ -72,9 +72,10 @@ export function PlaceholdersPopover({
         size="sm"
         onClick={() => setOpen(true)}
         title="Browse dynamic placeholders"
+        aria-label="Placeholders"
+        className="w-7 px-0"
       >
-        <Braces className="size-3.5" aria-hidden="true" />
-        Placeholders
+        <Braces aria-hidden="true" />
       </Button>
 
       <Dialog
@@ -107,7 +108,7 @@ export function PlaceholdersPopover({
                 onClick={() => setCategory(cat)}
                 className={
                   category === cat
-                    ? "cursor-pointer rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                    ? "cursor-pointer rounded-md bg-surface-3 px-2.5 py-1 text-xs font-medium text-ink shadow-raise"
                     : "cursor-pointer rounded-md border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
                 }
               >
@@ -149,7 +150,7 @@ export function PlaceholdersPopover({
                     >
                       {copied ? (
                         <>
-                          <Check className="size-3.5 text-emerald-600" aria-hidden="true" />
+                          <Check className="size-3.5 text-spark-ink" aria-hidden="true" />
                           Copied
                         </>
                       ) : (

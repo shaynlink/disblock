@@ -2,23 +2,33 @@ import "./sentry.ts";
 import * as Sentry from "@sentry/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Navigate, createBrowserRouter } from "react-router";
+import { Navigate, type RouteObject, createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import App from "./App.tsx";
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, publicRoutePath } from "./data/landingData.ts";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_META,
+  PUBLIC_PAGE_KINDS,
+  SUPPORTED_LOCALES,
+  publicRoutePath,
+} from "./data/landingData.ts";
 import "./index.css";
 
-const publicRoutes = SUPPORTED_LOCALES.flatMap((locale) => {
-  const routes: Array<{ path: string; element: null }> = [];
-  if (locale !== DEFAULT_LOCALE) {
-    routes.push({ path: publicRoutePath(locale, "landing").replace(/^\//, ""), element: null });
-  }
-  routes.push({ path: publicRoutePath(locale, "privacy").replace(/^\//, ""), element: null });
-  routes.push({ path: publicRoutePath(locale, "terms").replace(/^\//, ""), element: null });
-  return routes;
-});
+const publicRoutes: RouteObject[] = SUPPORTED_LOCALES.flatMap((locale) =>
+  PUBLIC_PAGE_KINDS.filter((page) => page !== "landing" || locale !== DEFAULT_LOCALE).map(
+    (page) => ({ path: publicRoutePath(locale, page).replace(/^\//, ""), element: null }),
+  ),
+);
+
+// The documentation has no index page of its own: /docs opens its first article. These sit
+// beside the app's route, so they apply whether or not the visitor is signed in.
+const docsIndexRoutes: RouteObject[] = SUPPORTED_LOCALES.map((locale) => ({
+  path: `${LOCALE_META[locale].routePrefix}/docs`,
+  element: <Navigate to={publicRoutePath(locale, "docs/getting-started")} replace />,
+}));
 
 const router = Sentry.wrapCreateBrowserRouterV7(createBrowserRouter)([
+  ...docsIndexRoutes,
   {
     path: "/",
     element: <App />,

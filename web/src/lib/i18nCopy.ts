@@ -39,8 +39,6 @@ export interface AppCopy {
     activity: string;
     billing: string;
     settings: string;
-    dashboard: string;
-    botManagement: string;
     main: string;
     bot: string;
     backToAllBots: string;
@@ -51,6 +49,17 @@ export interface AppCopy {
     betaBadge: string;
     betaTail: string;
     yourBotsTitle: string;
+    workspace: string;
+    breadcrumb: string;
+    themeGroup: string;
+    themeNight: string;
+    themeDay: string;
+    expandSidebar: string;
+    collapseSidebar: string;
+    running: string;
+  };
+  common: {
+    close: string;
   };
   status: {
     online: string;
@@ -65,7 +74,6 @@ export interface AppCopy {
     noBotTitle: string;
     noBotDescription: string;
     connectFirst: string;
-    discordBotPrefix: string;
     statusLabel: string;
     editBlocks: string;
   };
@@ -207,6 +215,13 @@ export interface AppCopy {
     hideToken: string;
     replaceToken: string;
     tokenReplaced: string;
+    interactionsTitle: string;
+    interactionsDescription: string;
+    interactionsEndpointLabel: string;
+    copyEndpoint: string;
+    interactionsStepOne: string;
+    interactionsStepTwo: string;
+    interactionsStepThree: string;
     serversTitle: string;
     serversDescription: string;
     includedPermissions: string;
@@ -260,8 +275,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       activity: "Activity",
       billing: "Billing",
       settings: "Settings",
-      dashboard: "Dashboard",
-      botManagement: "Bot Management",
       main: "Main",
       bot: "Bot",
       backToAllBots: "Back to all bots",
@@ -272,6 +285,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       betaBadge: "beta",
       betaTail: ". Hosting is free while we build, and a lot is coming.",
       yourBotsTitle: "Your bots — Disblock",
+      workspace: "Workspace",
+      breadcrumb: "Breadcrumb",
+      themeGroup: "Theme",
+      themeNight: "Night",
+      themeDay: "Day",
+      expandSidebar: "Expand sidebar",
+      collapseSidebar: "Collapse sidebar",
+      running: "Running",
+    },
+    common: {
+      close: "Close",
     },
     status: {
       online: "Online",
@@ -286,7 +310,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noBotTitle: "No bot yet",
       noBotDescription: "Connect a Discord bot to start building it with blocks.",
       connectFirst: "Connect your first bot",
-      discordBotPrefix: "Discord bot • ID:",
       statusLabel: "Status",
       editBlocks: "Edit blocks",
     },
@@ -441,6 +464,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       hideToken: "Hide bot token",
       replaceToken: "Replace token",
       tokenReplaced: "Token replaced and verified with Discord.",
+      interactionsTitle: "HTTP interactions",
+      interactionsDescription:
+        "Receive slash commands, buttons, menus, and modals without keeping a Gateway connection open.",
+      interactionsEndpointLabel: "Interactions Endpoint URL",
+      copyEndpoint: "Copy URL",
+      interactionsStepOne:
+        "Open this application's General Information page in the Discord Developer Portal.",
+      interactionsStepTwo:
+        "Paste this URL into Interactions Endpoint URL and save the application.",
+      interactionsStepThree:
+        "Discord verifies the URL immediately; return here after the check succeeds.",
       serversTitle: "Servers",
       serversDescription:
         "Invite the bot with permissions automatically matched to the blocks in your program.",
@@ -495,8 +529,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       activity: "Activité",
       billing: "Facturation",
       settings: "Paramètres",
-      dashboard: "Tableau de bord",
-      botManagement: "Gestion du bot",
       main: "Principal",
       bot: "Bot",
       backToAllBots: "Retour aux bots",
@@ -507,6 +539,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       betaBadge: "bêta",
       betaTail: ". L'hébergement est gratuit pendant le développement.",
       yourBotsTitle: "Vos bots — Disblock",
+      workspace: "Espace de travail",
+      breadcrumb: "Fil d'Ariane",
+      themeGroup: "Thème",
+      themeNight: "Nuit",
+      themeDay: "Jour",
+      expandSidebar: "Déplier la barre latérale",
+      collapseSidebar: "Replier la barre latérale",
+      running: "En marche",
+    },
+    common: {
+      close: "Fermer",
     },
     status: {
       online: "En ligne",
@@ -521,7 +564,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noBotTitle: "Aucun bot pour le moment",
       noBotDescription: "Connectez un bot Discord pour le programmer visuellement par blocs.",
       connectFirst: "Connecter votre premier bot",
-      discordBotPrefix: "Bot Discord • ID :",
       statusLabel: "Statut",
       editBlocks: "Éditer les blocs",
     },
@@ -678,6 +720,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       hideToken: "Masquer le token",
       replaceToken: "Remplacer le token",
       tokenReplaced: "Token remplacé et vérifié auprès de Discord.",
+      interactionsTitle: "Interactions HTTP",
+      interactionsDescription:
+        "Recevez les commandes slash, boutons, menus et modales sans conserver de connexion Gateway ouverte.",
+      interactionsEndpointLabel: "URL du point de terminaison Interactions",
+      copyEndpoint: "Copier l’URL",
+      interactionsStepOne:
+        "Ouvrez la page General Information de cette application dans le portail développeur Discord.",
+      interactionsStepTwo:
+        "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application.",
+      interactionsStepThree:
+        "Discord vérifie immédiatement l’URL ; revenez ici lorsque la vérification a réussi.",
       serversTitle: "Serveurs",
       serversDescription:
         "Invitez le bot avec des permissions adaptées automatiquement aux blocs de votre programme.",

@@ -1,0 +1,211 @@
+import { useId } from "react";
+import { ArrowRight, Globe } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { LOGIN_URL } from "../api.ts";
+import { HELP_COPY } from "../data/docsData.ts";
+import {
+  LANDING_COPY,
+  LOCALE_META,
+  type Locale,
+  type PublicPageKind,
+  SUPPORTED_LOCALES,
+  isLocale,
+  publicRoutePath,
+} from "../data/landingData.ts";
+import { appButtonClass, cn } from "../lib/styles.ts";
+import { DiscordIcon } from "./DiscordIcon.tsx";
+import { Logo } from "./Logo.tsx";
+
+/** Language picker of the public pages: switching keeps the reader on the same page. */
+export function LanguageSelect({
+  locale,
+  page,
+  className,
+}: {
+  locale: Locale;
+  page: PublicPageKind;
+  className?: string;
+}) {
+  const navigate = useNavigate();
+  const selectId = useId();
+
+  const onChange = (nextValue: string) => {
+    if (!isLocale(nextValue) || nextValue === locale) {
+      return;
+    }
+    void navigate(publicRoutePath(nextValue, page));
+  };
+
+  return (
+    <div className={cn("relative flex items-center", className)}>
+      <label htmlFor={selectId} className="visually-hidden">
+        {LANDING_COPY[locale].a11y.languageLabel}
+      </label>
+      <Globe
+        className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
+        aria-hidden="true"
+      />
+      <select
+        id={selectId}
+        value={locale}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-8 w-full cursor-pointer rounded-md border border-line bg-surface-1 pr-3 pl-8 text-xs font-medium text-ink transition-colors hover:border-line-strong"
+      >
+        {SUPPORTED_LOCALES.map((code) => (
+          <option key={code} value={code}>
+            {LOCALE_META[code].label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+const HEADER_LINK =
+  "rounded-md px-3 py-2 text-[13px] leading-[18px] font-medium transition-colors hover:bg-surface-2 hover:text-ink";
+
+/** Header of the help center and the documentation. */
+export function PublicSiteHeader({
+  locale,
+  page,
+  signedIn,
+  section,
+}: {
+  locale: Locale;
+  page: PublicPageKind;
+  signedIn: boolean;
+  /** Which of the two areas the page belongs to, for the current-page marker. */
+  section: "help" | "docs";
+}) {
+  const help = HELP_COPY[locale];
+  const landing = LANDING_COPY[locale];
+  const links = [
+    { id: "help" as const, to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
+    {
+      id: "docs" as const,
+      to: publicRoutePath(locale, "docs/getting-started"),
+      label: help.nav.docs,
+    },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-surface-0/85 backdrop-blur-md">
+      <a href="#main-heading" className="skip-link visually-hidden">
+        {landing.a11y.skipToContent}
+      </a>
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to={publicRoutePath(locale, "landing")} className="shrink-0 rounded-md">
+            <Logo />
+          </Link>
+          <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong sm:block" />
+          <nav aria-label={landing.a11y.primaryNav} className="hidden items-center sm:flex">
+            {links.map((link) => (
+              <Link
+                key={link.id}
+                to={link.to}
+                aria-current={section === link.id ? "page" : undefined}
+                className={cn(HEADER_LINK, section === link.id ? "text-ink" : "text-ink-muted")}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <LanguageSelect locale={locale} page={page} className="w-[7.5rem]" />
+          {signedIn ? (
+            <Link to="/" className={appButtonClass("default", "sm")}>
+              <span className="sr-only md:not-sr-only">{help.nav.openDashboard}</span>
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          ) : (
+            <a href={LOGIN_URL} className={appButtonClass("default", "sm")}>
+              <DiscordIcon />
+              <span className="sr-only md:not-sr-only">{help.nav.signIn}</span>
+            </a>
+          )}
+        </div>
+      </div>
+      <nav
+        aria-label={landing.a11y.primaryNav}
+        className="flex gap-1 border-t border-line px-2 py-1.5 sm:hidden"
+      >
+        {links.map((link) => (
+          <Link
+            key={link.id}
+            to={link.to}
+            aria-current={section === link.id ? "page" : undefined}
+            className={cn(
+              HEADER_LINK,
+              "flex-1 text-center",
+              section === link.id ? "bg-surface-2 text-ink" : "text-ink-muted",
+            )}
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
+/** Footer of the help center and the documentation. */
+export function PublicSiteFooter({ locale, page }: { locale: Locale; page: PublicPageKind }) {
+  const help = HELP_COPY[locale];
+  const landing = LANDING_COPY[locale];
+  const links = [
+    { to: publicRoutePath(locale, "landing"), label: help.nav.backToHome },
+    { to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
+    { to: publicRoutePath(locale, "docs/getting-started"), label: help.nav.docs },
+    { to: publicRoutePath(locale, "legal"), label: landing.nav.legal },
+    { to: publicRoutePath(locale, "privacy"), label: landing.nav.privacy },
+    { to: publicRoutePath(locale, "terms"), label: landing.nav.terms },
+  ];
+
+  return (
+    <footer className="border-t border-line">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
+        <div>
+          <Logo size={24} />
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">
+            {landing.footer.tagline}
+          </p>
+        </div>
+        <nav aria-label={landing.a11y.footerNav}>
+          <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm sm:grid-cols-3">
+            {links.map((link) => (
+              <li key={link.to}>
+                <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <ul className="flex gap-4 text-sm">
+          {SUPPORTED_LOCALES.map((code) => (
+            <li key={code}>
+              <Link
+                to={publicRoutePath(code, page)}
+                aria-current={code === locale ? "page" : undefined}
+                className={cn(
+                  "transition-colors hover:text-ink",
+                  code === locale ? "font-semibold text-ink" : "text-ink-muted",
+                )}
+              >
+                {LOCALE_META[code].label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="border-t border-line">
+        <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-ink-faint sm:px-6">
+          © {landing.footer.copyright}
+        </p>
+      </div>
+    </footer>
+  );
+}

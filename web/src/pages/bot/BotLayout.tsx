@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, ExternalLink, Loader2 } from "lucide-react";
-import { Outlet, useNavigate, useParams } from "react-router";
+import { ExternalLink, Loader2 } from "lucide-react";
+import { Outlet, useMatch, useNavigate, useParams } from "react-router";
 import { ApiError, api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../blocks/programDiff.ts";
-import { StatusIndicator, Switch } from "../../components/ui.tsx";
-import { buttonClass } from "../../lib/styles.ts";
+import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
+import { Avatar, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
+import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { Bot, BotDetail, Program } from "../../types.ts";
 import { usePolling } from "../../usePolling.ts";
@@ -15,6 +16,8 @@ export function BotLayout() {
   const { copy } = useI18n();
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const page = useMatch("/bots/:id/:page")?.params.page;
+  const isEditor = page === "blocks";
   // Keyed by bot id, so switching bots never shows the previous one.
   const [loaded, setLoaded] = useState<BotDetail | null>(null);
   const detail = loaded?.id === id ? loaded : null;
@@ -93,70 +96,106 @@ export function BotLayout() {
   }, [bot]);
 
   if (!detail || !bot) {
-    return error ? (
-      <p className="text-sm text-destructive">{error}</p>
-    ) : (
-      <div className="flex justify-center py-12">
-        <Loader2 className="size-8 animate-spin text-primary" />
-      </div>
+    return (
+      <>
+        <TopBar crumbs={[{ label: copy.nav.bots, to: "/" }, { label: "…" }]} />
+        {error ? (
+          <Notice tone="danger" className={isEditor ? "m-4" : undefined}>
+            {error}
+          </Notice>
+        ) : (
+          <div className="flex flex-1 justify-center py-12">
+            <Loader2 className="size-8 animate-spin text-spark-ink" />
+          </div>
+        )}
+      </>
     );
   }
 
   const outlet: BotOutlet = { bot, detail, setEnabled, onProgramSaved, onBotUpdated };
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <img
-            className="size-12 shrink-0 rounded-full bg-muted"
-            src={avatarUrl(bot.application_id, bot.avatar)}
-            alt=""
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <h2 className="truncate text-2xl font-bold tracking-tight">{bot.name}</h2>
-              <Switch
-                checked={bot.enabled}
-                onChange={setEnabled}
-                disabled={busy}
-                label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StatusIndicator status={bot.status} detail={bot.status_detail} />
-              {formatPresenceActivity(bot.presence) && (
-                <span className="text-xs text-muted-foreground">
-                  {formatPresenceActivity(bot.presence)}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-        <a
-          href={inviteUrl(bot.application_id, programRequiredPermissions(detail.program).bitmask)}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonClass("outline")}
-        >
-          <ExternalLink />
-          {copy.botHeader.addToServer}
-        </a>
-      </div>
-
+  const avatar = avatarUrl(bot.application_id, bot.avatar);
+  const pageLabel: Record<string, string> = {
+    blocks: copy.nav.blocks,
+    activity: copy.nav.activity,
+    billing: copy.nav.billing,
+    settings: copy.nav.settings,
+  };
+  const pageName = page ? pageLabel[page] : undefined;
+  const presence = formatPresenceActivity(bot.presence);
+  const notices = (
+    <>
       {bot.status === "error" && bot.status_detail && (
-        <div className="mb-6 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <p>{bot.status_detail}</p>
-        </div>
+        <Notice tone="danger" className={isEditor ? "rounded-none" : undefined}>
+          {bot.status_detail}
+        </Notice>
       )}
       {error && (
-        <p className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <Notice tone="danger" className={isEditor ? "rounded-none" : undefined}>
           {error}
-        </p>
+        </Notice>
       )}
+    </>
+  );
 
-      <Outlet context={outlet} />
-    </div>
+  return (
+    <>
+      <TopBar
+        crumbs={[
+          { label: copy.nav.bots, to: "/" },
+          pageName ? { label: bot.name, to: `/bots/${bot.id}` } : { label: bot.name },
+          ...(pageName ? [{ label: pageName }] : []),
+        ]}
+        actions={
+          <Switch
+            checked={bot.enabled}
+            onChange={setEnabled}
+            disabled={busy}
+            label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
+          >
+            {copy.nav.running}
+          </Switch>
+        }
+      />
+      <SidebarBot name={bot.name} avatar={avatar} />
+      {isEditor ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {notices}
+          <Outlet context={outlet} />
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar src={avatar} kind="bot" size={56} />
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-[30px] leading-[34px] font-bold tracking-[-0.015em]">
+                  {bot.name}
+                </h1>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <StatusBadge status={bot.status} detail={bot.status_detail} />
+                  {presence && <span className="text-xs text-ink-muted">{presence}</span>}
+                </div>
+              </div>
+            </div>
+            <a
+              href={inviteUrl(
+                bot.application_id,
+                programRequiredPermissions(detail.program).bitmask,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className={appButtonClass("outline")}
+            >
+              <ExternalLink />
+              {copy.botHeader.addToServer}
+            </a>
+          </div>
+          {(error || (bot.status === "error" && bot.status_detail)) && (
+            <div className="mb-6 grid gap-2">{notices}</div>
+          )}
+          <Outlet context={outlet} />
+        </div>
+      )}
+    </>
   );
 }

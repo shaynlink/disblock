@@ -43,11 +43,34 @@ export interface OutlineOrphanEntry {
   sourceType: string;
 }
 
+/** Graph node ids: a trigger stack, a subflow by name, or a scoped variable. */
+export type OutlineNodeId = `handler:${string}` | `subflow:${string}` | `var:${Scope}:${string}`;
+
+/** A dependency from a trigger or subflow stack to a subflow it runs or a variable it uses. */
+export interface OutlineLink {
+  from: OutlineNodeId;
+  to: OutlineNodeId;
+  kind: "calls" | "reads" | "writes";
+}
+
 export interface WorkspaceOutline {
   handlers: OutlineHandlerEntry[];
   subflows: OutlineSubflowEntry[];
   variables: OutlineVariableEntry[];
   orphans: OutlineOrphanEntry[];
+  links: OutlineLink[];
+}
+
+export function handlerNodeId(blockId: string): OutlineNodeId {
+  return `handler:${blockId}`;
+}
+
+export function subflowNodeId(name: string): OutlineNodeId {
+  return `subflow:${name}`;
+}
+
+export function variableNodeId(scope: Scope, name: string): OutlineNodeId {
+  return `var:${scope}:${name}`;
 }
 
 function countChainBlocks(start: Blockly.Block | null): number {
@@ -190,12 +213,45 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
     });
   }
 
+  const links: OutlineLink[] = [];
+  const seenLinks = new Set<string>();
+  const owners = new Map<string, OutlineNodeId | null>();
+  /** The trigger or subflow stack a block belongs to, if any. */
+  const ownerOf = (blockId: string): OutlineNodeId | null => {
+    const cached = owners.get(blockId);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const root = workspace.getBlockById(blockId)?.getRootBlock() ?? null;
+    let owner: OutlineNodeId | null = null;
+    if (root?.type === "subflow_def") {
+      const name = String(root.getFieldValue("NAME") ?? "").trim();
+      owner = name ? subflowNodeId(name) : null;
+    } else if (root && isTopTriggerCandidate(root)) {
+      owner = handlerNodeId(root.id);
+    }
+    owners.set(blockId, owner);
+    return owner;
+  };
+  const addLink = (blockId: string, to: OutlineNodeId, kind: OutlineLink["kind"]) => {
+    const from = ownerOf(blockId);
+    if (!from) {
+      return;
+    }
+    const key = `${from}\u0000${to}\u0000${kind}`;
+    if (!seenLinks.has(key)) {
+      seenLinks.add(key);
+      links.push({ from, to, kind });
+    }
+  };
+
   const varMap = new Map<string, OutlineVariableEntry>();
   const addVar = (scope: Scope, name: string, op: "read" | "write", blockId: string) => {
     const cleanName = name.trim();
     if (!cleanName) {
       return;
     }
+    addLink(blockId, variableNodeId(scope, cleanName), op === "read" ? "reads" : "writes");
     const key = `${scope}:${cleanName}`;
     let entry = varMap.get(key);
     if (!entry) {
@@ -271,6 +327,7 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
       const name = String(block.getFieldValue("NAME") ?? "").trim();
       if (name) {
         subflowCallCounts.set(name, (subflowCallCounts.get(name) ?? 0) + 1);
+        addLink(block.id, subflowNodeId(name), "calls");
         if (!subflowDefNames.has(name)) {
           addOrphan("missing_subflow_def", name, block.id, block.type);
         }
@@ -295,7 +352,7 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
     `${a.scope}:${a.name}`.localeCompare(`${b.scope}:${b.name}`),
   );
 
-  return { handlers, subflows, variables, orphans };
+  return { handlers, subflows, variables, orphans, links };
 }
 
 /** Finds an existing handler or subflow definition block matching a component or subflow call. */

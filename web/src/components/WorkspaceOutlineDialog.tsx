@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { AlertCircle, Database, Layers, LocateFixed, Plus, Workflow } from "lucide-react";
-import type { MissingTargetKind, WorkspaceOutline } from "../blocks/workspaceAnalysis.ts";
+import {
+  type MissingTargetKind,
+  type OutlineNodeId,
+  type WorkspaceOutline,
+  subflowNodeId,
+  variableNodeId,
+} from "../blocks/workspaceAnalysis.ts";
 import { Button, Dialog } from "./ui.tsx";
 
 type OutlineTab = "handlers" | "variables" | "orphans";
@@ -21,21 +27,41 @@ const ORPHAN_CREATE_LABEL: Record<MissingTargetKind, string> = {
 
 /**
  * Structured navigator over handlers, reusable subflows, variables, and unlinked IDs.
+ * `usage` maps subflow and variable nodes to the trigger blocks that reach them;
+ * it is left out until the dependency graph has been computed.
  */
 export function WorkspaceOutlineDialog({
   open,
   outline,
+  usage,
   onClose,
   onFocusBlock,
   onCreateMissingTarget,
 }: {
   open: boolean;
   outline: WorkspaceOutline;
+  usage?: ReadonlyMap<OutlineNodeId, readonly string[]> | null;
   onClose: () => void;
   onFocusBlock: (blockId: string) => void;
   onCreateMissingTarget: (kind: MissingTargetKind, targetId: string) => void;
 }) {
   const [tab, setTab] = useState<OutlineTab>("handlers");
+  const handlerLabels = new Map(
+    outline.handlers.map((handler) => [handler.blockId, handler.label]),
+  );
+  const usedBy = (node: OutlineNodeId) => {
+    const triggers = usage?.get(node);
+    if (!triggers) {
+      return null;
+    }
+    return (
+      <p className="text-xs text-muted-foreground">
+        {triggers.length === 0
+          ? "Not reached by any trigger"
+          : `Used by ${triggers.map((id) => handlerLabels.get(id) ?? id).join(", ")}`}
+      </p>
+    );
+  };
 
   return (
     <Dialog
@@ -54,7 +80,7 @@ export function WorkspaceOutlineDialog({
             onClick={() => setTab("handlers")}
             className={
               tab === "handlers"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink shadow-raise"
                 : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
             }
           >
@@ -68,7 +94,7 @@ export function WorkspaceOutlineDialog({
             onClick={() => setTab("variables")}
             className={
               tab === "variables"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink shadow-raise"
                 : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
             }
           >
@@ -82,7 +108,7 @@ export function WorkspaceOutlineDialog({
             onClick={() => setTab("orphans")}
             className={
               tab === "orphans"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink shadow-raise"
                 : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
             }
           >
@@ -169,6 +195,7 @@ export function WorkspaceOutlineDialog({
                             {subflow.actionCount} step{subflow.actionCount === 1 ? "" : "s"} ·{" "}
                             {subflow.callerCount} caller{subflow.callerCount === 1 ? "" : "s"}
                           </p>
+                          {usedBy(subflowNodeId(subflow.name))}
                         </div>
                         <Button
                           variant="outline"
@@ -212,6 +239,7 @@ export function WorkspaceOutlineDialog({
                           {item.writes} write{item.writes === 1 ? "" : "s"} · {item.reads} read
                           {item.reads === 1 ? "" : "s"}
                         </p>
+                        {usedBy(variableNodeId(item.scope, item.name))}
                       </div>
                       {item.blockIds[0] && (
                         <Button
@@ -247,7 +275,7 @@ export function WorkspaceOutlineDialog({
                       className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
                     >
                       <div className="min-w-0 space-y-0.5">
-                        <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                        <p className="text-xs font-medium text-warning">
                           {ORPHAN_LABEL[orphan.kind]}
                         </p>
                         <code className="font-mono text-xs font-semibold text-foreground">

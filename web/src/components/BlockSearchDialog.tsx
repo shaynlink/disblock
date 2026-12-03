@@ -4,10 +4,10 @@ import {
   type BlockCatalogEntry,
   type WorkspaceBlockSummary,
   getBlockCategories,
-  searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
-import { Badge, Dialog, Input } from "./ui.tsx";
+import { useBlockSearch } from "../blocks/useBlockSearch.ts";
+import { Dialog, Input, Tag } from "./ui.tsx";
 
 export type BlockSearchMode = "add" | "workspace" | "snippets";
 
@@ -83,10 +83,7 @@ function BlockSearchBody({
     inputRef.current?.focus();
   }, []);
 
-  const addResults = useMemo(
-    () => searchBlockCatalog(query, selectedCategory),
-    [query, selectedCategory],
-  );
+  const addResults = useBlockSearch(query, selectedCategory);
 
   const workspaceResults = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -296,7 +293,7 @@ function BlockSearchBody({
             }}
             className={`min-h-7 cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
               selectedCategory === null
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-line-strong bg-surface-3 text-ink shadow-raise"
                 : "border-border bg-background text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             }`}
           >
@@ -315,7 +312,7 @@ function BlockSearchBody({
                 }}
                 className={`min-h-7 cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
                   active
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-line-strong bg-surface-3 text-ink shadow-raise"
                     : "border-border bg-background text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                 }`}
               >
@@ -368,9 +365,7 @@ function BlockSearchBody({
                       style={{ backgroundColor: entry.colour }}
                     />
                     <span className="text-sm font-medium">{entry.label}</span>
-                    <Badge className="bg-secondary text-secondary-foreground">
-                      {entry.category}
-                    </Badge>
+                    <Tag>{entry.category}</Tag>
                   </div>
                   {entry.description && (
                     <p className="truncate text-xs text-muted-foreground">{entry.description}</p>
@@ -411,9 +406,7 @@ function BlockSearchBody({
                       style={{ backgroundColor: snippet.colour }}
                     />
                     <span className="text-sm font-medium">{snippet.title}</span>
-                    <Badge className="bg-secondary text-secondary-foreground">
-                      {snippet.category}
-                    </Badge>
+                    <Tag>{snippet.category}</Tag>
                   </div>
                   <p className="truncate text-xs text-muted-foreground">{snippet.description}</p>
                 </div>
@@ -451,10 +444,8 @@ function BlockSearchBody({
                     style={{ backgroundColor: item.colour }}
                   />
                   <span className="truncate text-sm font-medium">{item.label}</span>
-                  <Badge className="bg-secondary text-secondary-foreground">{item.category}</Badge>
-                  {item.disabled && (
-                    <Badge className="border-border bg-muted text-muted-foreground">Disabled</Badge>
-                  )}
+                  <Tag>{item.category}</Tag>
+                  {item.disabled && <Tag>Disabled</Tag>}
                 </div>
                 <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
                   Jump

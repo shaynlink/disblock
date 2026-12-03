@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { DEMO_BOT_ID, applyTemplateByTitle, watchPageErrors } from "./helpers.ts";
 
 test.describe("Block Editor & Settings E2E (mock mode)", () => {
-  test("boots editor cleanly, opens Logic/Values/Flow flyouts, toggles dark canvas & Block Search", async ({
+  test("boots editor cleanly, opens Logic/Values/Flow flyouts, switches app theme & Block Search", async ({
     page,
   }) => {
     const errors = watchPageErrors(page);
@@ -40,8 +40,10 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await searchDialog.getByRole("button", { name: "Close" }).click();
     await expect(searchDialog).toBeHidden();
 
-    await page.getByRole("button", { name: "Switch canvas to dark theme" }).click();
-    await expect(page.locator(".disblock-dark-canvas")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+    await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Day" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
 
     await page.getByRole("button", { name: "Docs", exact: true }).click();
     const docsDialog = page.getByRole("dialog", { name: "Block Reference & Support" });
@@ -125,6 +127,11 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await historyDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByRole("heading", { name: "HTTP interactions" })).toBeVisible();
+    await expect(
+      page.getByText(`http://localhost:4173/interactions/${DEMO_BOT_ID}`, { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Copy URL" }).click();
     await expect(page.getByText("Included permissions:")).toBeVisible();
     await expect(page.getByText("Kick Members")).toBeVisible();
     await expect(page.getByText("Manage Messages")).toBeVisible();

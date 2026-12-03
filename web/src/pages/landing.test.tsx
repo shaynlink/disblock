@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { DOCS_COPY, DOC_SLUGS, HELP_COPY } from "../data/docsData.ts";
 import {
   LANDING_COPY,
   LEGAL_COPY,
@@ -6,9 +7,12 @@ import {
   PUBLIC_PAGE_KINDS,
   SUPPORTED_LOCALES,
   buildJsonLd,
+  docPageKind,
   localeFromPath,
   localeUrl,
+  publicPageSeo,
   publicRouteFromPath,
+  publicRoutePath,
 } from "../data/landingData.ts";
 import { renderLandingHtml, renderPublicPageHtml } from "../prerender.ts";
 
@@ -26,6 +30,41 @@ describe("landing page i18n and SSR", () => {
     expect(publicRouteFromPath("/fr/privacy/")).toEqual({ page: "privacy", locale: "fr" });
     expect(publicRouteFromPath("/fr/terms")).toEqual({ page: "terms", locale: "fr" });
     expect(publicRouteFromPath("/bots/123")).toBeNull();
+
+    expect(publicRouteFromPath("/help")).toEqual({ page: "help", locale: "en" });
+    expect(publicRouteFromPath("/fr/help/")).toEqual({ page: "help", locale: "fr" });
+    expect(publicRouteFromPath("/docs/triggers")).toEqual({ page: "docs/triggers", locale: "en" });
+    expect(publicRouteFromPath("/fr/docs/troubleshooting")).toEqual({
+      page: "docs/troubleshooting",
+      locale: "fr",
+    });
+    expect(publicRouteFromPath("/docs/unknown")).toBeNull();
+    expect(publicRouteFromPath("/docs")).toBeNull();
+    expect(publicRouteFromPath("/en/help")).toBeNull();
+    expect(localeFromPath("/fr/docs/triggers")).toBe("fr");
+  });
+
+  it("renders the help center and every documentation article for every locale", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const helpHtml = renderPublicPageHtml("help", locale).replaceAll("&#x27;", "'");
+      expect(helpHtml.match(/<h1\b/g)?.length).toBe(1);
+      expect(helpHtml).toContain(HELP_COPY[locale].hero.title);
+      expect(helpHtml).toContain('role="search"');
+      for (const slug of DOC_SLUGS) {
+        expect(helpHtml).toContain(publicRoutePath(locale, docPageKind(slug)));
+      }
+
+      for (const slug of DOC_SLUGS) {
+        const article = DOCS_COPY[locale][slug];
+        const html = renderPublicPageHtml(docPageKind(slug), locale).replaceAll("&#x27;", "'");
+        expect(html.match(/<h1\b/g)?.length).toBe(1);
+        expect(html).toContain(article.title);
+        for (const section of article.sections) {
+          expect(html).toContain(`id="${section.id}"`);
+        }
+        expect(publicPageSeo(locale, docPageKind(slug)).title).toBe(article.seoTitle);
+      }
+    }
   });
 
   it("renders valid semantic landing and legal HTML for every supported locale", () => {
@@ -73,9 +112,19 @@ describe("landing page i18n and SSR", () => {
         if (page === "landing") {
           continue;
         }
-        const legalLd = buildJsonLd("https://disblock.org", locale, page);
-        expect(legalLd["@type"]).toBe("WebPage");
-        expect(legalLd.url).toBe(localeUrl("https://disblock.org", locale, page));
+        const pageLd = buildJsonLd("https://disblock.org", locale, page);
+        if (page === "help") {
+          expect(pageLd["@type"]).toBe("CollectionPage");
+          expect(pageLd.hasPart).toHaveLength(DOC_SLUGS.length);
+        } else if (page.startsWith("docs/")) {
+          const [article, breadcrumb] = pageLd["@graph"] as Array<Record<string, unknown>>;
+          expect(article?.["@type"]).toBe("TechArticle");
+          expect(article?.url).toBe(localeUrl("https://disblock.org", locale, page));
+          expect(breadcrumb?.["@type"]).toBe("BreadcrumbList");
+        } else {
+          expect(pageLd["@type"]).toBe("WebPage");
+          expect(pageLd.url).toBe(localeUrl("https://disblock.org", locale, page));
+        }
       }
     }
   });

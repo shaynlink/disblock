@@ -18,46 +18,48 @@ import { api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredIntents, programRequiredPermissions } from "../../blocks/programDiff.ts";
 import {
-  Badge,
+  Avatar,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
   Dialog,
   Input,
+  Notice,
+  Panel,
+  PanelBody,
+  PanelHeader,
   Switch,
+  Tag,
 } from "../../components/ui.tsx";
-import { buttonClass, cn } from "../../lib/styles.ts";
+import { SELECT_CLASS, appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { BotIntents, BotPresence, PresenceActivityType, PresenceStatus } from "../../types.ts";
 import { useBot } from "./context.ts";
 
 const PRESENCE_DOT_CLASS: Record<PresenceStatus, string> = {
-  online: "bg-emerald-500",
-  idle: "bg-amber-400",
-  dnd: "bg-rose-500",
-  invisible: "bg-zinc-400",
+  online: "bg-status-online",
+  idle: "bg-warning",
+  dnd: "bg-danger",
+  invisible: "bg-status-stopped",
 };
 
 function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean }) {
   const { copy } = useI18n();
   if (enabled) {
     return (
-      <Badge className="bg-emerald-500/15 text-emerald-700">
-        <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />
+      <Tag tone="accent">
+        <CheckCircle2 aria-hidden="true" />
         {copy.settings.enabledOnDiscord}
-      </Badge>
+      </Tag>
     );
   }
   if (needed) {
     return (
-      <Badge className="bg-amber-500/15 text-amber-800">
-        <AlertTriangle className="mr-1 size-3" aria-hidden="true" />
+      <Tag tone="warning">
+        <AlertTriangle aria-hidden="true" />
         {copy.settings.requiredByTriggers}
-      </Badge>
+      </Tag>
     );
   }
-  return <Badge className="bg-muted text-muted-foreground">{copy.settings.disabledNotUsed}</Badge>;
+  return <Tag>{copy.settings.disabledNotUsed}</Tag>;
 }
 
 export function SettingsPage() {
@@ -68,6 +70,7 @@ export function SettingsPage() {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
+  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [intents, setIntents] = useState<BotIntents | null>(null);
   const [intentsError, setIntentsError] = useState<string | null>(null);
   const [loadingIntents, setLoadingIntents] = useState(true);
@@ -132,6 +135,18 @@ export function SettingsPage() {
       await navigator.clipboard.writeText(bot.application_id);
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // Clipboard API unavailable in restricted contexts.
+    }
+  };
+
+  const interactionEndpoint = `${window.location.origin}/interactions/${bot.id}`;
+
+  const copyInteractionEndpoint = async () => {
+    try {
+      await navigator.clipboard.writeText(interactionEndpoint);
+      setCopiedEndpoint(true);
+      setTimeout(() => setCopiedEndpoint(false), 1800);
     } catch {
       // Clipboard API unavailable in restricted contexts.
     }
@@ -210,8 +225,8 @@ export function SettingsPage() {
 
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.settings.hostingTitle}
           description={copy.settings.hostingDescription}
           action={
@@ -222,54 +237,82 @@ export function SettingsPage() {
             />
           }
         />
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+        <PanelBody className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
-            <span className="text-muted-foreground">{copy.settings.applicationId} </span>
-            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{bot.application_id}</code>
+            <span className="text-ink-muted">{copy.settings.applicationId} </span>
+            <code className="rounded-xs bg-surface-3 px-1.5 py-0.5 font-mono text-xs">
+              {bot.application_id}
+            </code>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={copyAppId}>
             {copiedId ? (
-              <Check className="size-3.5 text-emerald-600" />
+              <Check className="size-3.5 text-spark-ink" />
             ) : (
               <Copy className="size-3.5" />
             )}
             {copiedId ? copy.settings.copied : copy.settings.copyId}
           </Button>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
+          title={copy.settings.interactionsTitle}
+          description={copy.settings.interactionsDescription}
+        />
+        <PanelBody className="grid gap-4">
+          <div className="grid gap-1.5">
+            <span className="text-xs font-medium text-ink-muted">
+              {copy.settings.interactionsEndpointLabel}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="min-w-0 flex-1 overflow-x-auto rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs text-ink">
+                {interactionEndpoint}
+              </code>
+              <Button type="button" variant="outline" size="sm" onClick={copyInteractionEndpoint}>
+                {copiedEndpoint ? (
+                  <Check className="size-3.5 text-spark-ink" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+                {copiedEndpoint ? copy.settings.copied : copy.settings.copyEndpoint}
+              </Button>
+            </div>
+          </div>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
+            <li>{copy.settings.interactionsStepOne}</li>
+            <li>{copy.settings.interactionsStepTwo}</li>
+            <li>{copy.settings.interactionsStepThree}</li>
+          </ol>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader
           title={copy.settings.presenceTitle}
           description={copy.settings.presenceDescription}
           action={
-            <div className="flex items-center gap-2 rounded-full border bg-muted/30 px-3 py-1 text-xs">
+            <div className="flex items-center gap-2 rounded-md border border-line bg-surface-2 px-2.5 py-1 text-xs">
               <div className="relative shrink-0">
-                <img
-                  className="size-5 rounded-full bg-muted"
-                  src={avatarUrl(bot.application_id, bot.avatar)}
-                  alt=""
-                />
+                <Avatar src={avatarUrl(bot.application_id, bot.avatar)} kind="bot" size={20} />
                 <span
                   className={cn(
-                    "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-background",
+                    "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-surface-2",
                     presenceDotClass,
                   )}
                 />
               </div>
-              <span className="font-medium text-foreground">{presenceStatusLabel}</span>
+              <span className="font-medium text-ink">{presenceStatusLabel}</span>
               {previewActivity && (
-                <span className="max-w-[200px] truncate text-muted-foreground">
-                  · {previewActivity}
-                </span>
+                <span className="max-w-[200px] truncate text-ink-muted">· {previewActivity}</span>
               )}
             </div>
           }
         />
-        <CardContent>
+        <PanelBody>
           <form onSubmit={savePresence} className="grid gap-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+              <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
                 {copy.settings.statusLabel}
                 <select
                   aria-label="Bot presence status"
@@ -279,7 +322,7 @@ export function SettingsPage() {
                     setPresenceSaved(false);
                     setPresenceError(null);
                   }}
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className={SELECT_CLASS}
                 >
                   <option value="online">{copy.settings.statuses.online}</option>
                   <option value="idle">{copy.settings.statuses.idle}</option>
@@ -288,7 +331,7 @@ export function SettingsPage() {
                 </select>
               </label>
 
-              <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+              <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
                 {copy.settings.activityTypeLabel}
                 <select
                   aria-label="Bot activity type"
@@ -298,7 +341,7 @@ export function SettingsPage() {
                     setPresenceSaved(false);
                     setPresenceError(null);
                   }}
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className={SELECT_CLASS}
                 >
                   <option value="none">{copy.settings.activities.none}</option>
                   <option value="playing">{copy.settings.activities.playing}</option>
@@ -309,7 +352,7 @@ export function SettingsPage() {
                 </select>
               </label>
 
-              <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+              <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
                 <span className="flex items-center justify-between">
                   <span>{copy.settings.activityTextLabel}</span>
                   <span className="tabular-nums">{activityText.length}/128</span>
@@ -333,33 +376,29 @@ export function SettingsPage() {
               </label>
             </div>
 
-            {presenceError && (
-              <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                {presenceError}
-              </p>
-            )}
+            {presenceError && <Notice tone="danger">{presenceError}</Notice>}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">{copy.settings.presenceHint}</p>
+              <p className="text-xs text-ink-muted">{copy.settings.presenceHint}</p>
               <div className="flex items-center gap-2.5">
                 {presenceSaved && (
-                  <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
+                  <span className="flex items-center gap-1 text-xs font-medium text-spark-ink">
                     <CheckCircle2 className="size-3.5" aria-hidden="true" />
                     {copy.settings.presenceSaved}
                   </span>
                 )}
-                <Button type="submit" size="sm" disabled={savingPresence}>
+                <Button type="submit" variant="outline" size="sm" disabled={savingPresence}>
                   {savingPresence ? <Loader2 className="animate-spin" /> : <Radio />}
                   {copy.settings.savePresence}
                 </Button>
               </div>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.settings.tokenTitle}
           description={copy.settings.tokenDescription}
           action={
@@ -367,14 +406,14 @@ export function SettingsPage() {
               href={`https://discord.com/developers/applications/${bot.application_id}/bot`}
               target="_blank"
               rel="noreferrer"
-              className={buttonClass("outline", "sm")}
+              className={appButtonClass("outline", "sm")}
             >
               <ExternalLink />
               {copy.settings.discordBotPage}
             </a>
           }
         />
-        <CardContent>
+        <PanelBody>
           <form onSubmit={submitToken} className="grid gap-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative flex-1">
@@ -396,33 +435,29 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setShowToken((prev) => !prev)}
                   aria-label={showToken ? copy.settings.hideToken : copy.settings.showToken}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-xs p-1 text-ink-muted hover:text-ink"
                 >
                   {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
-              <Button type="submit" size="sm" disabled={replacingToken || !newToken.trim()}>
+              <Button type="submit" variant="outline" disabled={replacingToken || !newToken.trim()}>
                 {replacingToken ? <Loader2 className="animate-spin" /> : <KeyRound />}
                 {copy.settings.replaceToken}
               </Button>
             </div>
-            {tokenError && (
-              <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                {tokenError}
-              </p>
-            )}
+            {tokenError && <Notice tone="danger">{tokenError}</Notice>}
             {tokenReplaced && (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-spark-ink">
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 {copy.settings.tokenReplaced}
               </p>
             )}
           </form>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.settings.serversTitle}
           description={copy.settings.serversDescription}
           action={
@@ -430,28 +465,26 @@ export function SettingsPage() {
               href={inviteUrl(bot.application_id, requiredPermissions.bitmask)}
               target="_blank"
               rel="noreferrer"
-              className={buttonClass("outline")}
+              className={appButtonClass("outline")}
             >
               <ExternalLink />
               {copy.botHeader.addToServer}
             </a>
           }
         />
-        <CardContent className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{copy.settings.includedPermissions}</span>
-          <Badge className="bg-secondary text-secondary-foreground">
-            {copy.settings.corePermissions}
-          </Badge>
+        <PanelBody className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+          <span className="mr-1 font-medium text-ink">{copy.settings.includedPermissions}</span>
+          <Tag tone="outline">{copy.settings.corePermissions}</Tag>
           {requiredPermissions.extraLabels.map((label) => (
-            <Badge key={label} className="bg-primary/10 text-foreground">
+            <Tag key={label} tone="info">
               {label}
-            </Badge>
+            </Tag>
           ))}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader
+      <Panel>
+        <PanelHeader
           title={copy.settings.intentsTitle}
           description={copy.settings.intentsDescription}
           action={
@@ -467,28 +500,28 @@ export function SettingsPage() {
             </Button>
           }
         />
-        <CardContent>
+        <PanelBody>
           {intentsError && (
-            <p className="mb-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            <Notice tone="danger" className="mb-3">
               {intentsError}
-            </p>
+            </Notice>
           )}
-          <ul className="space-y-3 text-sm text-muted-foreground">
-            <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5">
+          <ul className="overflow-hidden rounded-lg border border-line text-sm text-ink-muted">
+            <li className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 last:border-b-0">
               <div>
-                <p className="font-medium text-foreground">{copy.settings.membersIntent}</p>
-                <p className="text-xs text-muted-foreground">{copy.settings.membersIntentDesc}</p>
+                <p className="font-medium text-ink">{copy.settings.membersIntent}</p>
+                <p className="text-xs text-ink-muted">{copy.settings.membersIntentDesc}</p>
               </div>
               {intents ? (
                 <IntentBadge enabled={intents.members} needed={requiredIntents.members} />
               ) : (
-                <span className="text-xs text-muted-foreground">{copy.settings.checking}</span>
+                <span className="text-xs text-ink-muted">{copy.settings.checking}</span>
               )}
             </li>
-            <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5">
+            <li className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 last:border-b-0">
               <div>
-                <p className="font-medium text-foreground">{copy.settings.messageIntent}</p>
-                <p className="text-xs text-muted-foreground">{copy.settings.messageIntentDesc}</p>
+                <p className="font-medium text-ink">{copy.settings.messageIntent}</p>
+                <p className="text-xs text-ink-muted">{copy.settings.messageIntentDesc}</p>
               </div>
               {intents ? (
                 <IntentBadge
@@ -496,7 +529,7 @@ export function SettingsPage() {
                   needed={requiredIntents.message_content}
                 />
               ) : (
-                <span className="text-xs text-muted-foreground">{copy.settings.checking}</span>
+                <span className="text-xs text-ink-muted">{copy.settings.checking}</span>
               )}
             </li>
           </ul>
@@ -504,16 +537,16 @@ export function SettingsPage() {
             href={`https://discord.com/developers/applications/${bot.application_id}/bot`}
             target="_blank"
             rel="noreferrer"
-            className={buttonClass("outline", "sm", "mt-4")}
+            className={appButtonClass("outline", "sm", "mt-4")}
           >
             <ExternalLink />
             {copy.settings.openIntents}
           </a>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card className="border-destructive/30">
-        <CardHeader
+      <Panel className="border-danger/40">
+        <PanelHeader
           title={copy.settings.removeTitle}
           description={copy.settings.removeDescription}
           action={
@@ -528,11 +561,11 @@ export function SettingsPage() {
           }
         />
         {error && (
-          <CardContent>
-            <p className="text-sm text-destructive">{error}</p>
-          </CardContent>
+          <PanelBody>
+            <Notice tone="danger">{error}</Notice>
+          </PanelBody>
         )}
-      </Card>
+      </Panel>
 
       <Dialog
         open={confirmRemoveOpen}
@@ -540,8 +573,8 @@ export function SettingsPage() {
         title={`Remove ${bot.name}?`}
         description={copy.settings.removeConfirmDesc}
       >
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={() => setConfirmRemoveOpen(false)} disabled={removing}>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirmRemoveOpen(false)} disabled={removing}>
             {copy.settings.cancel}
           </Button>
           <Button variant="destructive" onClick={remove} disabled={removing}>

@@ -1,4 +1,4 @@
-import { BookOpen, LifeBuoy, Plus, Search, ShieldCheck } from "lucide-react";
+import { BookOpen, ExternalLink, LifeBuoy, Plus, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   type BlockCatalogEntry,
@@ -6,7 +6,9 @@ import {
   searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
-import { Badge, Button, Dialog, Input } from "./ui.tsx";
+import { publicRoutePath } from "../data/landingData.ts";
+import { useI18n } from "../lib/useI18n.ts";
+import { Button, Dialog, Input, Tag } from "./ui.tsx";
 
 type DocsTab = "blocks" | "placeholders" | "support";
 
@@ -46,6 +48,7 @@ export function BlockDocsDialog({
   onClose: () => void;
   onInsertBlock?: (entry: BlockCatalogEntry) => void;
 }) {
+  const { locale } = useI18n();
   const [tab, setTab] = useState<DocsTab>("blocks");
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -137,7 +140,7 @@ export function BlockDocsDialog({
                 onClick={() => setCategory(null)}
                 className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
                   category === null
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-line-strong bg-surface-3 text-ink shadow-raise"
                     : "border-border bg-background text-muted-foreground hover:bg-muted/70"
                 }`}
               >
@@ -151,7 +154,7 @@ export function BlockDocsDialog({
                   onClick={() => setCategory(category === cat ? null : cat)}
                   className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
                     category === cat
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-line-strong bg-surface-3 text-ink shadow-raise"
                       : "border-border bg-background text-muted-foreground hover:bg-muted/70"
                   }`}
                 >
@@ -179,7 +182,7 @@ export function BlockDocsDialog({
                           aria-hidden="true"
                         />
                         <span className="text-sm font-medium text-foreground">{entry.label}</span>
-                        <Badge className="bg-muted text-muted-foreground">{entry.category}</Badge>
+                        <Tag>{entry.category}</Tag>
                       </div>
                       {entry.description && (
                         <p className="text-xs text-muted-foreground">{entry.description}</p>
@@ -218,9 +221,7 @@ export function BlockDocsDialog({
                     <code className="rounded bg-muted px-1.5 py-0.5 font-mono font-semibold text-foreground">
                       {entry.token}
                     </code>
-                    <Badge className="bg-secondary text-secondary-foreground">
-                      {entry.category}
-                    </Badge>
+                    <Tag>{entry.category}</Tag>
                   </div>
                   <p className="text-muted-foreground">{entry.description}</p>
                 </div>
@@ -246,19 +247,20 @@ export function BlockDocsDialog({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3 text-xs">
               <div>
-                <p className="font-medium text-foreground">Execution limits & hosting details</p>
+                <p className="font-medium text-foreground">Help center & guides</p>
                 <p className="text-muted-foreground">
-                  Free tier includes 1,000 runs/month, 5 saved variables per bot, and up to 5 hosted
-                  bots during beta.
+                  Step-by-step guides for setup, intents, plans and limits, and every
+                  troubleshooting fix.
                 </p>
               </div>
               <a
-                href="/legal"
+                href={publicRoutePath(locale, "help")}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-primary hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-spark-ink hover:underline"
               >
-                Terms & Legal notice
+                Open the help center
+                <ExternalLink className="size-3" aria-hidden="true" />
               </a>
             </div>
           </div>

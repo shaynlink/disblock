@@ -318,7 +318,17 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
               sourceType: "component_button",
             },
           ],
+          links: [
+            { from: "handler:b1", to: "subflow:log_action", kind: "calls" },
+            { from: "subflow:log_action", to: "var:member:xp", kind: "writes" },
+          ],
         }}
+        usage={
+          new Map([
+            ["subflow:log_action", ["b1"]],
+            ["var:member:xp", []],
+          ])
+        }
         onClose={() => {}}
         onFocusBlock={() => {}}
         onCreateMissingTarget={() => {}}
@@ -328,6 +338,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(outlineHtml).toContain("/ticket");
     expect(outlineHtml).toContain("log_action");
     expect(outlineHtml).toContain("Unlinked targets (1)");
+    expect(outlineHtml).toContain("Used by /ticket");
 
     const interactiveProgram: Program = {
       handlers: [
@@ -369,8 +380,8 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(autoSimHtml).toContain("Choose action:");
     expect(autoSimHtml).toContain("Simulate click on button &quot;open_btn&quot;");
-    expect(autoSimHtml).toContain("Execution trace (1)");
-    expect(autoSimHtml).toContain("Test suite (0)");
+    expect(autoSimHtml).toContain('aria-label="Trace (1)"');
+    expect(autoSimHtml).toContain('aria-label="Tests (0)"');
 
     const embedBuilderHtml = renderToStaticMarkup(
       <EmbedBuilderDialog open bot={MOCK_BOT} onClose={() => {}} onInsertStack={() => {}} />,

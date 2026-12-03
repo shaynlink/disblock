@@ -464,6 +464,28 @@ export function DiscordPreview({
 }) {
   const messages = program ? getPreviewMessages(program, programMap) : [];
 
+  if (embedded) {
+    return (
+      <section
+        aria-label="Discord preview"
+        className="flex min-h-[200px] flex-1 flex-col bg-[#313338] text-[#dbdee1]"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <PreviewMessages
+            bot={bot}
+            messages={messages}
+            error={error}
+            onFocusBlock={onFocusBlock}
+          />
+        </div>
+        <p className="flex items-center gap-2 border-t border-white/10 px-4 py-2 text-[11px] text-[#949ba4]">
+          <ImageIcon className="size-3.5" aria-hidden="true" />
+          Static preview — use Simulate to click buttons, menus and modals.
+        </p>
+      </section>
+    );
+  }
+
   return (
     <aside
       className={cn(
@@ -488,23 +510,7 @@ export function DiscordPreview({
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error ? (
-          <div
-            className="m-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100"
-            role="status"
-          >
-            Finish the incomplete connected block to refresh the preview. {error}
-          </div>
-        ) : messages.length === 0 ? (
-          <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center text-sm text-[#b5bac1]">
-            <MessageSquare className="mb-3 size-7" aria-hidden="true" />
-            Add a reply, message, modal, or direct-message block to see it here.
-          </div>
-        ) : (
-          messages.map((message, index) => (
-            <MessagePreview key={index} message={message} bot={bot} onFocusBlock={onFocusBlock} />
-          ))
-        )}
+        <PreviewMessages bot={bot} messages={messages} error={error} onFocusBlock={onFocusBlock} />
       </div>
       <p className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-[#949ba4]">
         <ImageIcon className="size-3.5" aria-hidden="true" />
@@ -512,4 +518,38 @@ export function DiscordPreview({
       </p>
     </aside>
   );
+}
+
+function PreviewMessages({
+  bot,
+  messages,
+  error,
+  onFocusBlock,
+}: {
+  bot: BotRecord;
+  messages: PreviewMessage[];
+  error: string | null;
+  onFocusBlock?: (blockId: string) => void;
+}) {
+  if (error) {
+    return (
+      <div
+        className="m-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100"
+        role="status"
+      >
+        Finish the incomplete connected block to refresh the preview. {error}
+      </div>
+    );
+  }
+  if (messages.length === 0) {
+    return (
+      <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center text-sm text-[#b5bac1]">
+        <MessageSquare className="mb-3 size-7" aria-hidden="true" />
+        Add a reply, message, modal, or direct-message block to see it here.
+      </div>
+    );
+  }
+  return messages.map((message, index) => (
+    <MessagePreview key={index} message={message} bot={bot} onFocusBlock={onFocusBlock} />
+  ));
 }

@@ -1,23 +1,16 @@
 import {
-  LANDING_COPY,
-  LEGAL_COPY,
   LOCALE_META,
   type Locale,
   type PublicPageKind,
   localeUrl,
+  publicPageSeo,
 } from "../data/landingData.ts";
 
 /** Synchronizes document language, title, description, and canonical link on SPA route changes. */
 export function syncDocumentSeo(locale: Locale, page: PublicPageKind): void {
-  const htmlLang = LOCALE_META[locale].htmlLang;
-  const title =
-    page === "landing" ? LANDING_COPY[locale].seo.title : LEGAL_COPY[locale][page].seoTitle;
-  const description =
-    page === "landing"
-      ? LANDING_COPY[locale].seo.description
-      : LEGAL_COPY[locale][page].seoDescription;
+  const { title, description } = publicPageSeo(locale, page);
 
-  document.documentElement.lang = htmlLang;
+  document.documentElement.lang = LOCALE_META[locale].htmlLang;
   document.title = title;
 
   const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]');

@@ -19,26 +19,12 @@ interface PrerenderModule {
       canonicalPath: string;
     }
   >;
-  LANDING_COPY: Record<
-    string,
-    {
-      seo: {
-        title: string;
-        description: string;
-        ogImageAlt: string;
-      };
-    }
-  >;
-  LEGAL_COPY: Record<
-    string,
-    {
-      privacy: { seoTitle: string; seoDescription: string };
-      terms: { seoTitle: string; seoDescription: string };
-      legal: { seoTitle: string; seoDescription: string };
-    }
-  >;
   localeUrl: (siteUrl: string, locale: string, page?: string) => string;
   publicCanonicalPath: (locale: string, page: string) => string;
+  publicPageSeo: (
+    locale: string,
+    page: string,
+  ) => { title: string; description: string; ogImageAlt: string };
   buildJsonLd: (siteUrl: string, locale: string, page?: string) => Record<string, unknown>;
   renderPublicPageHtml: (page: string, locale: string) => string;
 }
@@ -51,25 +37,18 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function pageSeoCopy(
-  mod: PrerenderModule,
-  locale: string,
-  page: string,
-): { title: string; description: string; ogImageAlt: string } {
-  const landing = mod.LANDING_COPY[locale];
-  const legal = mod.LEGAL_COPY[locale];
-  if (!landing || !legal) {
-    throw new Error(`Missing locale copy for "${locale}"`);
+/** Sitemap weight of a page: the landing first, then the help center, docs, and legal pages. */
+function sitemapEntry(page: string, isDefaultLocale: boolean) {
+  if (page === "landing") {
+    return { priority: isDefaultLocale ? "1.0" : "0.9", changefreq: "weekly" };
   }
-  if (page !== "landing") {
-    const document = legal[page as "privacy" | "terms" | "legal"];
-    return {
-      title: document.seoTitle,
-      description: document.seoDescription,
-      ogImageAlt: landing.seo.ogImageAlt,
-    };
+  if (page === "help") {
+    return { priority: "0.7", changefreq: "weekly" };
   }
-  return landing.seo;
+  if (page.startsWith("docs/")) {
+    return { priority: "0.6", changefreq: "monthly" };
+  }
+  return { priority: "0.4", changefreq: "monthly" };
 }
 
 function buildSeoHead(siteUrl: string, locale: string, page: string, mod: PrerenderModule): string {
@@ -78,7 +57,7 @@ function buildSeoHead(siteUrl: string, locale: string, page: string, mod: Preren
     throw new Error(`Missing locale metadata for "${locale}"`);
   }
 
-  const seo = pageSeoCopy(mod, locale, page);
+  const seo = mod.publicPageSeo(locale, page);
   const canonical = mod.localeUrl(siteUrl, locale, page);
   const defaultUrl = mod.localeUrl(siteUrl, mod.DEFAULT_LOCALE, page);
   const ogImageUrl = `${siteUrl}/og-image.png`;
@@ -126,8 +105,7 @@ function buildSitemapXml(siteUrl: string, mod: PrerenderModule): string {
     const defaultUrl = mod.localeUrl(siteUrl, mod.DEFAULT_LOCALE, page);
     for (const locale of mod.SUPPORTED_LOCALES) {
       const locUrl = mod.localeUrl(siteUrl, locale, page);
-      const priority = page === "landing" ? (locale === mod.DEFAULT_LOCALE ? "1.0" : "0.9") : "0.4";
-      const changefreq = page === "landing" ? "weekly" : "monthly";
+      const { priority, changefreq } = sitemapEntry(page, locale === mod.DEFAULT_LOCALE);
       const alternates = mod.SUPPORTED_LOCALES.map((alt) => {
         const altMeta = mod.LOCALE_META[alt];
         return `    <xhtml:link rel="alternate" hreflang="${escapeHtml(altMeta?.hreflang ?? alt)}" href="${escapeHtml(mod.localeUrl(siteUrl, alt, page))}" />`;
@@ -214,12 +192,12 @@ function disblockSeoPlugin(): Plugin {
               continue;
             }
 
-            const seo = pageSeoCopy(mod, locale, page);
+            const seo = mod.publicPageSeo(locale, page);
             const appHtml = mod.renderPublicPageHtml(page, locale);
             const seoHead = buildSeoHead(siteUrl, locale, page, mod);
 
             const localizedHtml = template
-              .replace(/<html lang="[^"]*">/, `<html lang="${escapeHtml(meta.htmlLang)}">`)
+              .replace(/<html lang="[^"]*"/, `<html lang="${escapeHtml(meta.htmlLang)}"`)
               .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(seo.title)}</title>`)
               .replace(
                 /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
@@ -328,6 +306,11 @@ export default defineConfig({
         },
       },
     },
+  },
+  optimizeDeps: {
+    // Pre-bundled at startup: the editor only imports LiliaDB lazily, and discovering it
+    // mid-session would make the dev server reload the page.
+    include: ["@liliadb/wasm", "@liliadb/wasm/worker"],
   },
   server: {
     // The Rust API, as Cloudflare routes /api in production.
