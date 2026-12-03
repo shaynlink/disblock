@@ -990,6 +990,25 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [object.node] },
       };
     }
+    case "value_object_values":
+    case "value_object_entries": {
+      const object = value(block, "OBJECT");
+      return {
+        expr: {
+          type: block.type === "value_object_values" ? "object_values" : "object_entries",
+          object: object.expr,
+        },
+        node: { blockId: block.id, children: [object.node] },
+      };
+    }
+    case "value_object_merge": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "object_merge", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
     case "value_random_choice":
       return leaf({ type: "random_choice", items: text(block, "ITEMS") });
     case "value_discord_timestamp": {

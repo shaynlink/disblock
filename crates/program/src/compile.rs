@@ -1099,6 +1099,9 @@ pub(crate) enum Calc {
     ObjectSet(Box<Calc>, Box<Calc>, Box<Calc>),
     ObjectRemove(Box<Calc>, Box<Calc>),
     ObjectKeys(Box<Calc>),
+    ObjectValues(Box<Calc>),
+    ObjectEntries(Box<Calc>),
+    ObjectMerge(Box<Calc>, Box<Calc>),
     RandomChoice(String),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
     DateNow,
@@ -3789,6 +3792,11 @@ impl Checker<'_> {
                 Calc::ObjectRemove(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
             }
             Expr::ObjectKeys { object } => Calc::ObjectKeys(self.boxed(0, object, next)?),
+            Expr::ObjectValues { object } => Calc::ObjectValues(self.boxed(0, object, next)?),
+            Expr::ObjectEntries { object } => Calc::ObjectEntries(self.boxed(0, object, next)?),
+            Expr::ObjectMerge { left, right } => {
+                Calc::ObjectMerge(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
             Expr::RandomChoice { items } => {
                 if items.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);

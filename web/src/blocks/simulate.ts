@@ -650,7 +650,26 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return encodeNative(object);
     }
     case "object_keys":
-      return encodeNative(Object.keys(decodeNativeObject(evalExpr(expr.object, input, state))));
+      return encodeNative(
+        Object.keys(decodeNativeObject(evalExpr(expr.object, input, state))).sort(),
+      );
+    case "object_values":
+      return encodeNative(
+        Object.entries(decodeNativeObject(evalExpr(expr.object, input, state)))
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([, value]) => value),
+      );
+    case "object_entries":
+      return encodeNative(
+        Object.entries(decodeNativeObject(evalExpr(expr.object, input, state)))
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, value]) => ({ key, value })),
+      );
+    case "object_merge":
+      return encodeNative({
+        ...decodeNativeObject(evalExpr(expr.left, input, state)),
+        ...decodeNativeObject(evalExpr(expr.right, input, state)),
+      });
     case "random_choice": {
       const choices = renderSimText(expr.items, input, state)
         .split(",")

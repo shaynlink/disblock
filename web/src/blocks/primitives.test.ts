@@ -44,6 +44,9 @@ describe("primitive utility blocks", () => {
       "value_json_parse",
       "value_object_set",
       "value_object_keys",
+      "value_object_values",
+      "value_object_entries",
+      "value_object_merge",
     ]) {
       expect(types.has(type)).toBe(true);
     }
@@ -94,6 +97,81 @@ describe("primitive utility blocks", () => {
         value: {
           type: "list_unique",
           list: { type: "json_parse", value: { type: "text", value: "[1,1,2]" } },
+        },
+      },
+    ]);
+  });
+
+  it("publishes and generates native object values, entries, and merge", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "profile" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_object_merge",
+                        inputs: {
+                          LEFT: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '{"name":"Ada","points":2}' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          RIGHT: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '{"points":3,"rank":"gold"}' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "profile",
+        value: {
+          type: "object_merge",
+          left: {
+            type: "json_parse",
+            value: { type: "text", value: '{"name":"Ada","points":2}' },
+          },
+          right: {
+            type: "json_parse",
+            value: { type: "text", value: '{"points":3,"rank":"gold"}' },
+          },
         },
       },
     ]);

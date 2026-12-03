@@ -2137,6 +2137,25 @@ impl<R: Random> Runner<'_, R> {
                     .map(Value::Text)
                     .collect(),
             ),
+            Calc::ObjectValues(object) => {
+                Value::List(native_object(self.eval(object)?).into_values().collect())
+            }
+            Calc::ObjectEntries(object) => Value::List(
+                native_object(self.eval(object)?)
+                    .into_iter()
+                    .map(|(key, value)| {
+                        Value::Object(BTreeMap::from([
+                            ("key".to_owned(), Value::Text(key)),
+                            ("value".to_owned(), value),
+                        ]))
+                    })
+                    .collect(),
+            ),
+            Calc::ObjectMerge(left, right) => {
+                let mut merged = native_object(self.eval(left)?);
+                merged.extend(native_object(self.eval(right)?));
+                Value::Object(merged)
+            }
             Calc::RandomChoice(items) => {
                 let rendered = self.render(items);
                 let choices: Vec<&str> = rendered
@@ -3830,6 +3849,36 @@ mod tests {
                 name: "ticket_42".to_owned(),
                 value: Some(Value::Number(8)),
                 expires_at: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn reads_native_object_values_entries_and_merges() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"objects","description":"Objects"},"actions":[
+                {"type":"set_variable","scope":"local","name":"source","value":{"type":"json_parse","value":{"type":"text","value":"{\"b\":2,\"a\":1}"}}},
+                {"type":"set_variable","scope":"local","name":"keys","value":{"type":"object_keys","object":{"type":"variable","scope":"local","name":"source"}}},
+                {"type":"set_variable","scope":"local","name":"values","value":{"type":"object_values","object":{"type":"variable","scope":"local","name":"source"}}},
+                {"type":"set_variable","scope":"local","name":"entries","value":{"type":"object_entries","object":{"type":"variable","scope":"local","name":"source"}}},
+                {"type":"set_variable","scope":"local","name":"merged","value":{"type":"object_merge","left":{"type":"variable","scope":"local","name":"source"},"right":{"type":"json_parse","value":{"type":"text","value":"{\"b\":9,\"c\":3}"}}}},
+                {"type":"reply","content":"{var:keys}/{var:values}/{var:entries}/{var:merged}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "objects",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "[\"a\",\"b\"]/[1,2]/[{\"key\":\"a\",\"value\":1},{\"key\":\"b\",\"value\":2}]/{\"a\":1,\"b\":9,\"c\":3}",
+                ),
+                ephemeral: false,
             }]
         );
     }

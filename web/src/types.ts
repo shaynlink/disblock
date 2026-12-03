@@ -603,6 +603,9 @@ export type Expr =
   | { type: "object_set"; object: Expr; key: Expr; value: Expr }
   | { type: "object_remove"; object: Expr; key: Expr }
   | { type: "object_keys"; object: Expr }
+  | { type: "object_values"; object: Expr }
+  | { type: "object_entries"; object: Expr }
+  | { type: "object_merge"; left: Expr; right: Expr }
   | { type: "random_choice"; items: string }
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
   | { type: "date_now" }

@@ -2831,6 +2831,37 @@ const definitions = [
     tooltip: "Returns the object's keys as a native list.",
   },
   {
+    type: "value_object_values",
+    message0: "values of object %1",
+    args0: [{ type: "input_value", name: "OBJECT" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns the object's values as a native list, ordered by key.",
+  },
+  {
+    type: "value_object_entries",
+    message0: "entries of object %1",
+    args0: [{ type: "input_value", name: "OBJECT" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns {key, value} objects as a native list, ordered by key.",
+  },
+  {
+    type: "value_object_merge",
+    message0: "merge object %1 with %2",
+    args0: [
+      { type: "input_value", name: "LEFT" },
+      { type: "input_value", name: "RIGHT" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Combines two objects. Fields in the second object replace matching fields in the first.",
+  },
+  {
     type: "variable_get",
     message0: "%1 %2",
     args0: [
@@ -3489,6 +3520,9 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_object_set" },
         { kind: "block", type: "value_object_remove" },
         { kind: "block", type: "value_object_keys" },
+        { kind: "block", type: "value_object_values" },
+        { kind: "block", type: "value_object_entries" },
+        { kind: "block", type: "value_object_merge" },
       ],
     },
     {

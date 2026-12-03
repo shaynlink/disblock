@@ -1269,6 +1269,17 @@ pub enum Expr {
     ObjectKeys {
         object: Box<Expr>,
     },
+    ObjectValues {
+        object: Box<Expr>,
+    },
+    ObjectEntries {
+        object: Box<Expr>,
+    },
+    /// Combine two objects; fields on the right replace fields on the left.
+    ObjectMerge {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     /// Pick a random entry from a comma-separated list of choices.
     RandomChoice {
         items: String,
