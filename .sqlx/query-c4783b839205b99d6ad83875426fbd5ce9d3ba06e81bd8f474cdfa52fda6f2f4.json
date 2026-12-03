@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE bots\n         SET presence_status = $3,\n             presence_activity_type = $4,\n             presence_activity_text = $5,\n             updated_at = now()\n         WHERE id = $1 AND owner_id = $2\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at",
+  "query": "UPDATE bots\n         SET name = $3, avatar = $4, token_nonce = $5, token_ciphertext = $6,\n             interaction_public_key = $7, updated_at = now()\n         WHERE id = $1 AND owner_id = $2\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
   "describe": {
     "columns": [
       {
@@ -134,6 +134,39 @@
             "name": "interactions_verified_at"
           }
         }
+      },
+      {
+        "ordinal": 12,
+        "name": "suspended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "suspension_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "suspension_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_note"
+          }
+        }
       }
     ],
     "parameters": {
@@ -142,6 +175,8 @@
         "Uuid",
         "Text",
         "Text",
+        "Bytea",
+        "Bytea",
         "Text"
       ]
     },
@@ -157,8 +192,11 @@
       false,
       false,
       false,
+      true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "a875bbf5a58522913cedfd250a6ecf3680918a15630e4b0c73fb1157d8459024"
+  "hash": "c4783b839205b99d6ad83875426fbd5ce9d3ba06e81bd8f474cdfa52fda6f2f4"
 }

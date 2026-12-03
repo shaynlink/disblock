@@ -37,6 +37,7 @@ const MOCK_BOT: Bot = {
   presence: { status: "online", activity_type: "watching", activity_text: "for /hello" },
   created_at: "2026-11-30T00:00:00Z",
   interactions_verified_at: null,
+  suspension: null,
 };
 
 describe("DiscordPreview and Editor dialog rendering with mocks", () => {

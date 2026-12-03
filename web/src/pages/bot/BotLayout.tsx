@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, Loader2, Play } from "lucide-react";
 import { Outlet, useMatch, useNavigate, useParams } from "react-router";
 import { ApiError, type BillingStatus, api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../blocks/programDiff.ts";
 import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
-import { Avatar, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
+import { Avatar, Button, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { Bot, BotDetail, Program } from "../../types.ts";
@@ -96,6 +96,22 @@ export function BotLayout() {
     [id],
   );
 
+  const resume = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.resumeBot(id);
+      const current = (await api.bots()).find((item) => item.id === id);
+      if (current) {
+        setBot(current);
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not resume the bot");
+    } finally {
+      setBusy(false);
+    }
+  }, [id]);
+
   const onProgramSaved = useCallback((workspace: object, program: Program) => {
     setLoaded((current) => current && { ...current, workspace, program });
   }, []);
@@ -138,8 +154,27 @@ export function BotLayout() {
   };
   const pageName = page ? pageLabel[page] : undefined;
   const presence = formatPresenceActivity(bot.presence);
+  const suspension = bot.suspension;
   const notices = (
     <>
+      {suspension && (
+        <Notice
+          tone="danger"
+          title={copy.suspension.title}
+          className={isEditor ? "rounded-none" : undefined}
+          action={
+            suspension.reason === "rate_limit" && (
+              <Button variant="outline" size="sm" onClick={() => void resume()} disabled={busy}>
+                {busy ? <Loader2 className="animate-spin" /> : <Play />}
+                {copy.suspension.resume}
+              </Button>
+            )
+          }
+        >
+          {suspension.reason === "rate_limit" ? copy.suspension.rateLimit : copy.suspension.admin}
+          {suspension.note && <p className="mt-1">{copy.suspension.note(suspension.note)}</p>}
+        </Notice>
+      )}
       {bot.status === "error" && bot.status_detail && (
         <Notice tone="danger" className={isEditor ? "rounded-none" : undefined}>
           {bot.status_detail}
@@ -165,7 +200,7 @@ export function BotLayout() {
           <Switch
             checked={bot.enabled}
             onChange={setEnabled}
-            disabled={busy}
+            disabled={busy || Boolean(suspension)}
             label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
           >
             {copy.nav.running}
@@ -206,7 +241,7 @@ export function BotLayout() {
               {copy.botHeader.addToServer}
             </a>
           </div>
-          {(error || (bot.status === "error" && bot.status_detail)) && (
+          {(suspension || error || (bot.status === "error" && bot.status_detail)) && (
             <div className="mb-6 grid gap-2">{notices}</div>
           )}
           <Outlet context={outlet} />

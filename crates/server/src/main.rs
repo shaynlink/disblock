@@ -230,12 +230,17 @@ async fn maintain_bots(runtime: Runtime) {
     }
 }
 
-/// Let waiting accounts in by order of arrival as room frees up under the
-/// Free capacity, and start their bots.
+/// Every minute: read the cost guards again, then let waiting accounts in by
+/// order of arrival as room frees up under the Free capacity, and start their
+/// bots.
 async fn admit_waiting(db: PgPool, runtime: Runtime) {
     let mut interval = tokio::time::interval(ADMISSION_INTERVAL);
     loop {
         interval.tick().await;
+        // Admins change the cost guards from the admin page: read them again.
+        if let Err(error) = runtime.refresh_settings().await {
+            tracing::error!(%error, "could not read the cost guards");
+        }
         match guards::admit_waiting(&db, guards::Admission::UpToCap).await {
             Ok(admitted) => {
                 if !admitted.is_empty() {

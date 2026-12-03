@@ -9,6 +9,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Cost guards, part 2 (ROADMAP #32): a per-minute run limit for every bot (60
+  on Free, 600 on paid plans by default), refused runs logged and answered
+  with a notice; a bot over its limit 5 minutes in a row is suspended and its
+  owner told why, with a "Resume" button once the loop is fixed. Admins see
+  the busiest bots of the last hour and suspend any of them at once with a
+  note for the owner (emergency stop).
 - Cost guards, part 1 (ROADMAP #32): settings stored in the database and
   changed from a new admin page without a deploy (Free sign-ups open or
   closed, cap on active Free bots, runs per minute for Free and paid bots,

@@ -2,8 +2,11 @@
 //! change without a deploy, the waiting list for new accounts, and the single
 //! rule that decides whether a bot may run.
 
+use std::sync::Mutex;
+
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::error::ApiError;
@@ -29,6 +32,34 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// The defaults decided on 3 December 2026, as the migration inserts
+    /// them: what the runtime uses until it has read the database.
+    pub const DEFAULT: Self = Self {
+        free_signups_open: true,
+        max_active_free_bots: 500,
+        free_executions_per_minute: 60,
+        paid_executions_per_minute: 600,
+        suspend_after_minutes: 5,
+    };
+
+    /// The executions a bot may run in one minute.
+    #[must_use]
+    pub fn executions_per_minute(&self, paid: bool) -> u32 {
+        let limit = if paid {
+            self.paid_executions_per_minute
+        } else {
+            self.free_executions_per_minute
+        };
+        u32::try_from(limit).unwrap_or(1).max(1)
+    }
+
+    #[must_use]
+    pub fn suspend_after(&self) -> u32 {
+        u32::try_from(self.suspend_after_minutes)
+            .unwrap_or(1)
+            .max(1)
+    }
+
     pub async fn load(db: &PgPool) -> Result<Self, sqlx::Error> {
         sqlx::query_as!(
             Self,
@@ -276,6 +307,148 @@ impl SuspensionReason {
     }
 }
 
+/// A bot's suspension, as its owner and admins see it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Suspension {
+    pub reason: SuspensionReason,
+    #[serde(with = "time::serde::rfc3339")]
+    pub at: OffsetDateTime,
+    /// An admin's message to the owner.
+    pub note: Option<String>,
+}
+
+impl Suspension {
+    /// Read from a bot row's `suspended_at`, `suspension_reason` and
+    /// `suspension_note`.
+    #[must_use]
+    pub fn from_columns(
+        at: Option<OffsetDateTime>,
+        reason: Option<&str>,
+        note: Option<String>,
+    ) -> Option<Self> {
+        Some(Self {
+            reason: reason
+                .and_then(SuspensionReason::parse)
+                .unwrap_or(SuspensionReason::Admin),
+            at: at?,
+            note,
+        })
+    }
+}
+
+/// Suspend `bot_id`. A rate-limit suspension never replaces another one; an
+/// admin's does, so the owner cannot lift it. Returns whether the bot was
+/// running until now (not suspended before this call).
+pub async fn suspend(
+    db: &PgPool,
+    bot_id: Uuid,
+    reason: SuspensionReason,
+    note: Option<&str>,
+) -> Result<bool, sqlx::Error> {
+    let previous = sqlx::query_scalar!(
+        r#"WITH previous AS (SELECT suspended_at FROM bots WHERE id = $1 FOR UPDATE)
+           UPDATE bots b
+           SET suspended_at = now(), suspension_reason = $2, suspension_note = $3,
+               updated_at = now()
+           FROM previous
+           WHERE b.id = $1 AND ($2 = 'admin' OR b.suspended_at IS NULL)
+           RETURNING previous.suspended_at IS NULL AS "was_running!""#,
+        bot_id,
+        match reason {
+            SuspensionReason::RateLimit => "rate_limit",
+            SuspensionReason::Admin => "admin",
+        },
+        note,
+    )
+    .fetch_optional(db)
+    .await?;
+    Ok(previous.unwrap_or(false))
+}
+
+/// Lift `bot_id`'s suspension. Returns whether it was suspended.
+pub async fn resume(db: &PgPool, bot_id: Uuid) -> Result<bool, sqlx::Error> {
+    Ok(sqlx::query!(
+        "UPDATE bots
+         SET suspended_at = NULL, suspension_reason = NULL, suspension_note = NULL,
+             updated_at = now()
+         WHERE id = $1 AND suspended_at IS NOT NULL",
+        bot_id,
+    )
+    .execute(db)
+    .await?
+    .rows_affected()
+        == 1)
+}
+
+/// What a bot's per-minute limit says about one more run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RateDecision {
+    Allowed,
+    /// Over the limit for the rest of this minute.
+    Refused,
+    /// Over the limit for the configured number of minutes in a row.
+    Suspend,
+}
+
+/// A bot's executions in fixed one-minute windows, kept in the process (one
+/// machine runs every bot), and how many minutes in a row it went over.
+#[derive(Debug, Default)]
+pub struct RateWindow {
+    state: Mutex<WindowState>,
+}
+
+#[derive(Debug, Default)]
+struct WindowState {
+    minute: i64,
+    count: u32,
+    over: bool,
+    /// Finished minutes in a row, just before `minute`, spent over the limit.
+    streak: u32,
+}
+
+impl RateWindow {
+    /// Whether one more run may start in `minute` (Unix minutes) under
+    /// `limit` executions per minute.
+    pub fn admit(&self, minute: i64, limit: u32, suspend_after: u32) -> RateDecision {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if minute != state.minute {
+            // A minute over the limit continues the streak only when the
+            // next one follows it directly; a quiet minute breaks it.
+            state.streak = if state.over && minute == state.minute + 1 {
+                state.streak + 1
+            } else {
+                0
+            };
+            state.minute = minute;
+            state.count = 0;
+            state.over = false;
+        }
+        if state.count < limit {
+            return RateDecision::Allowed;
+        }
+        state.over = true;
+        if state.streak + 1 >= suspend_after {
+            RateDecision::Suspend
+        } else {
+            RateDecision::Refused
+        }
+    }
+
+    /// Count `executions` that started in `minute`.
+    pub fn record(&self, minute: i64, executions: u32) {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if minute == state.minute {
+            state.count = state.count.saturating_add(executions);
+        }
+    }
+}
+
 /// Why an enabled bot does not run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunBlock {
@@ -321,17 +494,12 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        Admission, RunBlock, Settings, SuspensionReason, active_free_bots, admit_paying_owner,
-        admit_waiting, admits_new_account, run_block, waitlist_position,
+        Admission, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason,
+        active_free_bots, admit_paying_owner, admit_waiting, admits_new_account, resume, run_block,
+        suspend, waitlist_position,
     };
 
-    const DEFAULTS: Settings = Settings {
-        free_signups_open: true,
-        max_active_free_bots: 500,
-        free_executions_per_minute: 60,
-        paid_executions_per_minute: 600,
-        suspend_after_minutes: 5,
-    };
+    const DEFAULTS: Settings = Settings::DEFAULT;
 
     /// A user who signed up `minutes_ago`, admitted or waiting.
     async fn user(db: &PgPool, minutes_ago: i32, admitted: bool) -> Uuid {
@@ -563,6 +731,119 @@ mod tests {
         );
         drop(conn);
         assert_eq!(run_block(&db, free).await.expect("admitted"), None);
+    }
+
+    /// Run `runs` executions, one at a time, in `minute`; returns the last
+    /// decision.
+    fn run(window: &RateWindow, minute: i64, runs: u32) -> RateDecision {
+        let mut decision = RateDecision::Allowed;
+        for _ in 0..runs {
+            decision = window.admit(minute, 60, 5);
+            if decision == RateDecision::Allowed {
+                window.record(minute, 1);
+            }
+        }
+        decision
+    }
+
+    #[test]
+    fn the_window_refuses_runs_past_the_limit_until_the_next_minute() {
+        let window = RateWindow::default();
+        assert_eq!(run(&window, 100, 60), RateDecision::Allowed);
+        assert_eq!(run(&window, 100, 1), RateDecision::Refused);
+        assert_eq!(run(&window, 101, 1), RateDecision::Allowed);
+    }
+
+    #[test]
+    fn a_batch_counts_all_its_executions() {
+        let window = RateWindow::default();
+        assert_eq!(window.admit(100, 60, 5), RateDecision::Allowed);
+        window.record(100, 60);
+        assert_eq!(window.admit(100, 60, 5), RateDecision::Refused);
+    }
+
+    #[test]
+    fn five_minutes_in_a_row_over_the_limit_suspend() {
+        let window = RateWindow::default();
+        for minute in 200..204 {
+            assert_eq!(run(&window, minute, 61), RateDecision::Refused, "{minute}");
+        }
+        assert_eq!(run(&window, 204, 61), RateDecision::Suspend);
+    }
+
+    #[test]
+    fn a_quiet_or_calm_minute_breaks_the_streak() {
+        let window = RateWindow::default();
+        for minute in 300..304 {
+            run(&window, minute, 61);
+        }
+        // Minute 304 under the limit: the streak starts again.
+        assert_eq!(run(&window, 304, 10), RateDecision::Allowed);
+        for minute in 305..309 {
+            assert_eq!(run(&window, minute, 61), RateDecision::Refused, "{minute}");
+        }
+        // Minute 309 is skipped: idle.
+        assert_eq!(run(&window, 310, 61), RateDecision::Refused);
+    }
+
+    #[test]
+    fn paid_bots_get_their_own_limit() {
+        assert_eq!(DEFAULTS.executions_per_minute(false), 60);
+        assert_eq!(DEFAULTS.executions_per_minute(true), 600);
+        assert_eq!(DEFAULTS.suspend_after(), 5);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_looping_bot_is_suspended_and_only_an_admin_suspension_sticks(db: PgPool) {
+        let owner = user(&db, 0, true).await;
+        let looping = bot(&db, owner, false).await;
+        // A bot looping on its own events, every minute for five minutes.
+        let window = RateWindow::default();
+        let mut decision = RateDecision::Allowed;
+        for minute in 0..5 {
+            decision = run(&window, minute, 200);
+        }
+        assert_eq!(decision, RateDecision::Suspend);
+        assert!(
+            suspend(&db, looping, SuspensionReason::RateLimit, None)
+                .await
+                .expect("suspend")
+        );
+        assert!(
+            !suspend(&db, looping, SuspensionReason::RateLimit, None)
+                .await
+                .expect("again"),
+            "already suspended"
+        );
+        assert_eq!(
+            run_block(&db, looping).await.expect("block"),
+            Some(RunBlock::Suspended(SuspensionReason::RateLimit))
+        );
+
+        // An admin's suspension replaces it, with a note.
+        assert!(
+            !suspend(&db, looping, SuspensionReason::Admin, Some("spam"))
+                .await
+                .expect("admin")
+        );
+        assert!(
+            !suspend(&db, looping, SuspensionReason::RateLimit, None)
+                .await
+                .expect("rate limit after admin")
+        );
+        assert_eq!(
+            run_block(&db, looping).await.expect("block"),
+            Some(RunBlock::Suspended(SuspensionReason::Admin))
+        );
+        let note = sqlx::query_scalar!("SELECT suspension_note FROM bots WHERE id = $1", looping)
+            .fetch_one(&db)
+            .await
+            .expect("note");
+        assert_eq!(note.as_deref(), Some("spam"));
+
+        assert!(resume(&db, looping).await.expect("resume"));
+        assert!(!resume(&db, looping).await.expect("resume again"));
+        assert_eq!(run_block(&db, looping).await.expect("block"), None);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

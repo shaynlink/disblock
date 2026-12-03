@@ -11,7 +11,7 @@ the files it touches, what it depends on, and when it is done. Read
 | --- | --- | --- |
 | A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
 | B. Plans, limits and billing (#29, #31) | in review: limits (PR #26), Stripe tiers and credits (PR #27), public copy (B3) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
-| C. Cost guards (#32) | in progress: settings, admins and waiting list (C1), then rate limit and emergency stop (C2) | Owner-approved defaults set from the admin page on staging. |
+| C. Cost guards (#32) | in review: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (C2) | Grant the first admin, check the defaults from the admin page on staging. |
 | D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 

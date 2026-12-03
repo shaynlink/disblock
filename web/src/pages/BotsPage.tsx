@@ -5,7 +5,7 @@ import { api, avatarUrl } from "../api.ts";
 import { AddBotDialog } from "../components/AddBotDialog.tsx";
 import { WaitlistNotice } from "../components/WaitlistNotice.tsx";
 import { TopBar } from "../components/AppChrome.tsx";
-import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch } from "../components/ui.tsx";
+import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch, Tag } from "../components/ui.tsx";
 import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot } from "../types.ts";
@@ -113,7 +113,11 @@ function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => 
           <div className="min-w-0">
             <h3 className="truncate text-[15px] leading-5 font-semibold">{bot.name}</h3>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-              <StatusBadge status={bot.status} detail={bot.status_detail} />
+              {bot.suspension ? (
+                <Tag tone="danger">{copy.suspension.tag}</Tag>
+              ) : (
+                <StatusBadge status={bot.status} detail={bot.status_detail} />
+              )}
               <span className="text-ink-faint" aria-hidden="true">
                 ·
               </span>
@@ -133,6 +137,7 @@ function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => 
         <Switch
           checked={bot.enabled}
           onChange={onToggle}
+          disabled={Boolean(bot.suspension)}
           label={`${copy.botsPage.statusLabel} ${bot.name}`}
         >
           {copy.nav.running}

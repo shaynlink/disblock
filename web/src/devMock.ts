@@ -1,5 +1,6 @@
 import type {
   AccountBilling,
+  AdminBot,
   AdminOverview,
   AdminSettings,
   BillingStatus,
@@ -11,6 +12,7 @@ import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
   Bot,
+  BotSuspension,
   BotDetail,
   BotIntents,
   BotPresence,
@@ -173,6 +175,7 @@ export interface DevMockHandler {
 export function createDevMockHandler(
   plan: Plan = "pro",
   account: MockAccount = "admin",
+  suspended: BotSuspension["reason"] | null = null,
 ): DevMockHandler {
   const waitlisted = account === "waitlisted";
   const user: User = {
@@ -192,6 +195,24 @@ export function createDevMockHandler(
     suspend_after_minutes: 5,
   };
   let waitingAccounts = 12;
+  let adminBots: AdminBot[] = [
+    {
+      id: "00000000-0000-0000-0000-0000000000b1",
+      name: "Echo Loop",
+      owner: "looper",
+      plan: "free",
+      runs_last_hour: 3_540,
+      suspension: null,
+    },
+    {
+      id: "00000000-0000-0000-0000-0000000000b2",
+      name: "Guild Helper",
+      owner: "helper",
+      plan: "pro",
+      runs_last_hour: 812,
+      suspension: null,
+    },
+  ];
 
   const hoursAgo = (hours: number): string =>
     new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
@@ -211,6 +232,11 @@ export function createDevMockHandler(
     },
     created_at: hoursAgo(96),
     interactions_verified_at: hoursAgo(95),
+    suspension: suspended && {
+      reason: suspended,
+      at: hoursAgo(1),
+      note: suspended === "admin" ? "Spam reported in several servers." : null,
+    },
     workspace: structuredClone(starterWorkspace),
     program_version: 2,
     program: structuredClone(INITIAL_PROGRAM),
@@ -342,6 +368,7 @@ export function createDevMockHandler(
     presence: structuredClone(bot.presence),
     created_at: bot.created_at,
     interactions_verified_at: bot.interactions_verified_at,
+    suspension: bot.suspension && { ...bot.suspension },
   });
 
   return {
@@ -363,6 +390,13 @@ export function createDevMockHandler(
         const payload = body as { enabled?: boolean } | undefined;
         const enabled = Boolean(payload?.enabled);
         bot = { ...bot, enabled, status: enabled ? "online" : "stopped" };
+        return undefined as T;
+      }
+      if (method === "POST" && path === `/bots/${bot.id}/resume`) {
+        if (bot.suspension?.reason !== "rate_limit") {
+          throw new Error("Only a per-minute limit suspension can be resumed by its owner");
+        }
+        bot = { ...bot, suspension: null, status: bot.enabled ? "online" : "stopped" };
         return undefined as T;
       }
       if (method === "PUT" && path === `/bots/${bot.id}/presence`) {
@@ -578,12 +612,31 @@ export function createDevMockHandler(
           ],
           waiting_accounts: waitingAccounts,
           oldest_waiting_since: waitingAccounts > 0 ? hoursAgo(50) : null,
+          suspended: adminBots.filter((item) => item.suspension),
+          busiest: adminBots,
         };
         return overview as T;
       }
       if (method === "PUT" && path === "/admin/settings") {
         adminSettings = body as AdminSettings;
         return adminSettings as T;
+      }
+      const adminBotAction = /^\/admin\/bots\/([^/]+)\/(suspend|resume)$/.exec(path);
+      if (method === "POST" && adminBotAction) {
+        const [, id, action] = adminBotAction;
+        const { note } = (body ?? {}) as { note?: string };
+        adminBots = adminBots.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                suspension:
+                  action === "suspend"
+                    ? { reason: "admin", at: new Date().toISOString(), note: note || null }
+                    : null,
+              }
+            : item,
+        );
+        return undefined as T;
       }
       if (method === "POST" && path === "/admin/waitlist/admit") {
         const { count } = body as { count: number };
@@ -600,6 +653,12 @@ let singletonHandler: DevMockHandler | null = null;
 
 /** The mock user: an admin, or (`?mockAccount=waitlisted`) an account on the waiting list. */
 export type MockAccount = "admin" | "waitlisted";
+
+/** `?mockSuspended=rate_limit|admin` previews a suspended bot. */
+function mockSuspended(): BotSuspension["reason"] | null {
+  const param = new URLSearchParams(window.location.search).get("mockSuspended");
+  return param === "rate_limit" || param === "admin" ? param : null;
+}
 
 function mockAccount(): MockAccount {
   return new URLSearchParams(window.location.search).get("mockAccount") === "waitlisted"
@@ -664,6 +723,6 @@ export async function tryDevMockRequest<T>(
   if (!isDevMockEnabled()) {
     return { handled: false };
   }
-  singletonHandler ??= createDevMockHandler(mockPlan(), mockAccount());
+  singletonHandler ??= createDevMockHandler(mockPlan(), mockAccount(), mockSuspended());
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

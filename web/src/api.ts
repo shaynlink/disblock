@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/react";
 import type {
   Bot,
+  BotSuspension,
   BotCapabilities,
   BotDetail,
   BotIntents,
@@ -218,12 +219,25 @@ export interface AdminPlanBots {
   enabled: number;
 }
 
+export interface AdminBot {
+  id: string;
+  name: string;
+  owner: string;
+  plan: Plan;
+  runs_last_hour: number;
+  suspension: BotSuspension | null;
+}
+
 export interface AdminOverview {
   settings: AdminSettings;
   active_free_bots: number;
   plans: AdminPlanBots[];
   waiting_accounts: number;
   oldest_waiting_since: string | null;
+  /** The most recently suspended bots. */
+  suspended: AdminBot[];
+  /** The bots that ran the most in the last hour. */
+  busiest: AdminBot[];
 }
 
 export const api = {
@@ -235,6 +249,7 @@ export const api = {
   bot: (id: string) => request<BotDetail>("GET", `/bots/${id}`),
   addBot: (token: string) => request<Bot>("POST", "/bots", { token }),
   setEnabled: (id: string, enabled: boolean) => request<void>("PATCH", `/bots/${id}`, { enabled }),
+  resumeBot: (id: string) => request<void>("POST", `/bots/${id}/resume`),
   updatePresence: (id: string, presence: BotPresence) =>
     request<Bot>("PUT", `/bots/${id}/presence`, presence),
   replaceToken: (id: string, token: string) => request<Bot>("PUT", `/bots/${id}/token`, { token }),
@@ -265,6 +280,9 @@ export const api = {
     request<AdminSettings>("PUT", "/admin/settings", settings),
   admitWaiting: (count: number) =>
     request<{ admitted: number }>("POST", "/admin/waitlist/admit", { count }),
+  adminSuspendBot: (id: string, note: string) =>
+    request<void>("POST", `/admin/bots/${id}/suspend`, { note }),
+  adminResumeBot: (id: string) => request<void>("POST", `/admin/bots/${id}/resume`),
 };
 
 export const LOGIN_URL = "/api/auth/login";
