@@ -317,6 +317,7 @@ impl Runtime {
 
     /// Start every enabled bot, after a deploy or a restart.
     pub async fn start_enabled(&self) -> Result<(), RuntimeError> {
+        self.backfill_public_keys().await?;
         let ids = sqlx::query_scalar!("SELECT id FROM bots WHERE enabled ORDER BY created_at")
             .fetch_all(&self.inner.db)
             .await?;
@@ -328,6 +329,48 @@ impl Runtime {
             }
         }
         Ok(())
+    }
+
+    /// Store the interaction public key of enabled bots connected before
+    /// Disblock received HTTP interactions, so their endpoint can verify
+    /// Discord's signatures without the owner replacing the token.
+    async fn backfill_public_keys(&self) -> Result<(), RuntimeError> {
+        let ids = sqlx::query_scalar!(
+            "SELECT id FROM bots WHERE enabled AND interaction_public_key = '' ORDER BY created_at"
+        )
+        .fetch_all(&self.inner.db)
+        .await?;
+        for id in ids {
+            match self.fetch_public_key(id).await {
+                Ok(key) => {
+                    sqlx::query!(
+                        "UPDATE bots SET interaction_public_key = $2, updated_at = now()
+                         WHERE id = $1 AND interaction_public_key = ''",
+                        id,
+                        key,
+                    )
+                    .execute(&self.inner.db)
+                    .await?;
+                    tracing::info!(bot = %id, "stored the interaction public key");
+                }
+                Err(error) => {
+                    tracing::warn!(bot = %id, %error, "could not fetch the interaction public key");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn fetch_public_key(&self, id: Uuid) -> Result<String, RuntimeError> {
+        let token = self.load_token(id).await?;
+        let application = bot_client(&token)
+            .current_user_application()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?
+            .model()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        Ok(application.verify_key)
     }
 
     /// (Re)start a bot. With `register`, its slash commands are pushed to
