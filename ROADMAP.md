@@ -55,7 +55,7 @@ which bots need the gateway.
 | 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21), part 2 merged (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status); staging validation left |
 | 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | in review: every limit of the grid enforced by the server, with the editor hints |
 | 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
-| 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | to do |
+| 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | in review; Stripe test-mode validation left |
 | 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | to do |
 | 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
 
@@ -139,8 +139,9 @@ Before shipping them:
 
 ## Order
 
-Current V1 workstream: B, plans and billing (29, then 31): the limits are in
-review, the Stripe tiers and credits wallet come next. 28, the HTTP
+Current V1 workstream: B, plans and billing: the limits (29) and the Stripe
+tiers and credits wallet (31) are in review; the public pricing copy comes
+next. 28, the HTTP
 interactions runtime, is merged; its staging validation is left (see
 docs/v1-blueprint.md, workstreams A and B). 28 is the gateway-free transport
 the Free plan runs on; cost guards (32) follow the plans.
