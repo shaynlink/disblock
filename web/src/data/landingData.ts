@@ -1,15 +1,38 @@
+import { DOCS_COPY, DOC_SLUGS, type DocSlug, HELP_COPY } from "./docsData.ts";
+
 export const DEFAULT_LOCALE = "en" as const;
 export const SUPPORTED_LOCALES = ["en", "fr"] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
-export type PublicPageKind = "landing" | "privacy" | "terms" | "legal";
+export type LegalPageKind = "privacy" | "terms" | "legal";
+export type DocPageKind = `docs/${DocSlug}`;
+export type PublicPageKind = "landing" | LegalPageKind | "help" | DocPageKind;
+
+export function docPageKind(slug: DocSlug): DocPageKind {
+  return `docs/${slug}`;
+}
 
 export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "landing",
   "privacy",
   "terms",
   "legal",
+  "help",
+  ...DOC_SLUGS.map(docPageKind),
 ];
+
+export function isPublicPageKind(value: string): value is PublicPageKind {
+  return (PUBLIC_PAGE_KINDS as readonly string[]).includes(value);
+}
+
+export function isLegalPageKind(page: PublicPageKind): page is LegalPageKind {
+  return page === "privacy" || page === "terms" || page === "legal";
+}
+
+/** The article slug of a documentation page, or null for every other page. */
+export function docSlugOf(page: PublicPageKind): DocSlug | null {
+  return page.startsWith("docs/") ? (page.slice("docs/".length) as DocSlug) : null;
+}
 
 export interface LocaleMeta {
   code: Locale;
@@ -80,25 +103,17 @@ export function publicRouteFromPath(
   pathname: string,
 ): { page: PublicPageKind; locale: Locale } | null {
   const segments = pathname.split("/").filter(Boolean);
-  if (segments.length === 0) {
-    return { page: "landing", locale: DEFAULT_LOCALE };
-  }
-
   const first = segments[0] ?? "";
-  if (isLocale(first) && first !== DEFAULT_LOCALE) {
-    if (segments.length === 1) {
-      return { page: "landing", locale: first };
-    }
-    if (segments.length === 2 && ["privacy", "terms", "legal"].includes(segments[1] ?? "")) {
-      return { page: segments[1] as PublicPageKind, locale: first };
-    }
-    return null;
-  }
+  const locale = isLocale(first) && first !== DEFAULT_LOCALE ? first : DEFAULT_LOCALE;
+  const rest = locale === DEFAULT_LOCALE ? segments : segments.slice(1);
 
-  if (segments.length === 1 && ["privacy", "terms", "legal"].includes(first)) {
-    return { page: first as PublicPageKind, locale: DEFAULT_LOCALE };
+  if (rest.length === 0) {
+    return { page: "landing", locale };
   }
-
+  const page = rest.join("/");
+  if (page !== "landing" && isPublicPageKind(page)) {
+    return { page, locale };
+  }
   return null;
 }
 
@@ -1143,16 +1158,65 @@ export function buildJsonLd(
   page: PublicPageKind = "landing",
 ): Record<string, unknown> {
   const url = localeUrl(siteUrl, locale, page);
+  const inLanguage = LOCALE_META[locale].htmlLang;
 
-  if (page !== "landing") {
+  if (isLegalPageKind(page)) {
     const doc = LEGAL_COPY[locale][page];
     return {
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: doc.seoTitle,
       description: doc.seoDescription,
-      inLanguage: LOCALE_META[locale].htmlLang,
+      inLanguage,
       url,
+    };
+  }
+
+  if (page === "help") {
+    const help = HELP_COPY[locale];
+    return {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: help.seo.title,
+      description: help.seo.description,
+      inLanguage,
+      url,
+      hasPart: DOC_SLUGS.map((slug) => ({
+        "@type": "TechArticle",
+        headline: DOCS_COPY[locale][slug].title,
+        url: localeUrl(siteUrl, locale, docPageKind(slug)),
+      })),
+    };
+  }
+
+  const slug = docSlugOf(page);
+  if (slug) {
+    const article = DOCS_COPY[locale][slug];
+    const help = HELP_COPY[locale];
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "TechArticle",
+          headline: article.title,
+          description: article.seoDescription,
+          inLanguage,
+          url,
+          isPartOf: { "@type": "CollectionPage", url: localeUrl(siteUrl, locale, "help") },
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: help.nav.helpCenter,
+              item: localeUrl(siteUrl, locale, "help"),
+            },
+            { "@type": "ListItem", position: 2, name: article.title, item: url },
+          ],
+        },
+      ],
     };
   }
 
@@ -1189,5 +1253,33 @@ export function buildJsonLd(
         })),
       },
     ],
+  };
+}
+
+/** Title and description of any public page, for the document head and social cards. */
+export function publicPageSeo(
+  locale: Locale,
+  page: PublicPageKind,
+): { title: string; description: string; ogImageAlt: string } {
+  const landing = LANDING_COPY[locale].seo;
+  if (page === "landing") {
+    return landing;
+  }
+  if (isLegalPageKind(page)) {
+    const doc = LEGAL_COPY[locale][page];
+    return { title: doc.seoTitle, description: doc.seoDescription, ogImageAlt: landing.ogImageAlt };
+  }
+  if (page === "help") {
+    return { ...HELP_COPY[locale].seo, ogImageAlt: landing.ogImageAlt };
+  }
+  const slug = docSlugOf(page);
+  if (!slug) {
+    throw new Error(`Unknown public page "${page}"`);
+  }
+  const article = DOCS_COPY[locale][slug];
+  return {
+    title: article.seoTitle,
+    description: article.seoDescription,
+    ogImageAlt: landing.ogImageAlt,
   };
 }

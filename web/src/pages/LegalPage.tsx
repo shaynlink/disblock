@@ -1,14 +1,16 @@
-import { useEffect, useId } from "react";
-import { ArrowLeft, Globe } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router";
 import { Logo } from "../components/Logo.tsx";
+import { LanguageSelect } from "../components/PublicChrome.tsx";
+import { HELP_COPY } from "../data/docsData.ts";
 import {
   LANDING_COPY,
   LEGAL_COPY,
   LOCALE_META,
+  type LegalPageKind,
   type Locale,
   SUPPORTED_LOCALES,
-  isLocale,
   publicRoutePath,
 } from "../data/landingData.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
@@ -18,7 +20,7 @@ import { LEGAL_ENTITY, LEGAL_HOSTS } from "../data/legalEntity.ts";
 
 export interface LegalPageProps {
   locale: Locale;
-  kind: "privacy" | "terms" | "legal";
+  kind: LegalPageKind;
 }
 
 export function LegalPage({ locale, kind }: LegalPageProps) {
@@ -49,19 +51,9 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
           mediator: "Consumer mediator",
           hosts: "Technical hosts",
         };
-  const navigate = useNavigate();
-  const langSelectId = useId();
-
   useEffect(() => {
     syncDocumentSeo(locale, kind);
   }, [locale, kind]);
-
-  const onLocaleChange = (nextValue: string) => {
-    if (!isLocale(nextValue) || nextValue === locale) {
-      return;
-    }
-    void navigate(publicRoutePath(nextValue, kind));
-  };
 
   const footerLinks = [
     { kind: "legal" as const, label: navCopy.nav.legal },
@@ -85,27 +77,7 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
           </Link>
 
           <nav aria-label={navCopy.a11y.primaryNav} className="flex items-center gap-2">
-            <div className="relative flex items-center">
-              <label htmlFor={langSelectId} className="visually-hidden">
-                {navCopy.a11y.languageLabel}
-              </label>
-              <Globe
-                className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
-                aria-hidden="true"
-              />
-              <select
-                id={langSelectId}
-                value={locale}
-                onChange={(event) => onLocaleChange(event.target.value)}
-                className="h-8 cursor-pointer rounded-md border border-line bg-surface-1 pr-3 pl-8 text-xs font-medium text-ink transition-colors hover:border-line-strong"
-              >
-                {SUPPORTED_LOCALES.map((code) => (
-                  <option key={code} value={code}>
-                    {LOCALE_META[code].label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <LanguageSelect locale={locale} page={kind} />
 
             <Link
               to={publicRoutePath(locale, "landing")}
@@ -205,6 +177,14 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
           <p className="text-sm text-ink-muted">{navCopy.footer.tagline}</p>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <li>
+              <Link
+                to={publicRoutePath(locale, "help")}
+                className="text-ink-muted transition-colors hover:text-ink"
+              >
+                {HELP_COPY[locale].nav.helpCenter}
+              </Link>
+            </li>
             {SUPPORTED_LOCALES.map((code) => (
               <li key={code}>
                 <Link

@@ -1,4 +1,4 @@
-import { BookOpen, LifeBuoy, Plus, Search, ShieldCheck } from "lucide-react";
+import { BookOpen, ExternalLink, LifeBuoy, Plus, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   type BlockCatalogEntry,
@@ -6,6 +6,8 @@ import {
   searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
+import { publicRoutePath } from "../data/landingData.ts";
+import { useI18n } from "../lib/useI18n.ts";
 import { Button, Dialog, Input, Tag } from "./ui.tsx";
 
 type DocsTab = "blocks" | "placeholders" | "support";
@@ -46,6 +48,7 @@ export function BlockDocsDialog({
   onClose: () => void;
   onInsertBlock?: (entry: BlockCatalogEntry) => void;
 }) {
+  const { locale } = useI18n();
   const [tab, setTab] = useState<DocsTab>("blocks");
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -244,19 +247,20 @@ export function BlockDocsDialog({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3 text-xs">
               <div>
-                <p className="font-medium text-foreground">Execution limits & hosting details</p>
+                <p className="font-medium text-foreground">Help center & guides</p>
                 <p className="text-muted-foreground">
-                  Free tier includes 1,000 runs/month, 5 saved variables per bot, and up to 5 hosted
-                  bots during beta.
+                  Step-by-step guides for setup, intents, plans and limits, and every
+                  troubleshooting fix.
                 </p>
               </div>
               <a
-                href="/legal"
+                href={publicRoutePath(locale, "help")}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-spark-ink hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-spark-ink hover:underline"
               >
-                Terms & Legal notice
+                Open the help center
+                <ExternalLink className="size-3" aria-hidden="true" />
               </a>
             </div>
           </div>

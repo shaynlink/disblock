@@ -80,6 +80,11 @@ function BlockStack({ nodes, above }: { nodes: BlockNode[]; above: string }) {
   );
 }
 
+/** A stack of example blocks, nested by their indent like the editor draws them. */
+export function BlockFigure({ blocks }: { blocks: readonly ShowcaseBlock[] }) {
+  return <BlockStack nodes={nestBlocks(blocks)} above="transparent" />;
+}
+
 /** A single notched block, as used for the capability headers. */
 export function SoloBlock({
   colour,
@@ -96,6 +101,27 @@ export function SoloBlock({
         <div className="lb-head">{children}</div>
       </div>
     </div>
+  );
+}
+
+/**
+ * A block named inside running text, at text size: notched like a stack block, or with the
+ * rounded cap of a trigger, in its editor category colour.
+ */
+export function InlineBlock({
+  kind,
+  children,
+}: {
+  kind: ShowcaseBlock["kind"];
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn("lb-chip", kind === "trigger" && "lb-chip-hat")}
+      style={{ "--lb-colour": BLOCK_COLOURS[kind] } as CSSProperties}
+    >
+      <span className="lb-chip-body">{children}</span>
+    </span>
   );
 }
 
@@ -181,7 +207,7 @@ export function LandingShowcase({ copy }: { copy: LandingCopy["showcase"] }) {
             <Blocks className="size-3.5" aria-hidden="true" />
             {copy.editorTitle}
           </p>
-          <BlockStack nodes={nestBlocks(active.blocks)} above="transparent" />
+          <BlockFigure blocks={active.blocks} />
           <p className="mt-8 max-w-md text-[13px] leading-5 text-ink-muted">{active.summary}</p>
         </div>
 
