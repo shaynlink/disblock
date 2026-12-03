@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "../blocks/blocks.ts";
+import { getCapabilityForBlockType } from "../blocks/discordCapabilities.ts";
 import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
 import { APP_COPY } from "../lib/i18nCopy.ts";
@@ -123,6 +124,21 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(searchHtml).toContain("Block palette");
     expect(searchHtml).toContain("API Webhooks &amp; Events");
 
+    expect(searchHtml).not.toContain("Needs Pro, Ultra or Max");
+
+    const freeSearchHtml = renderToStaticMarkup(
+      <BlockSearchDialog
+        open
+        initialMode="add"
+        workspaceBlocks={[]}
+        markPaidBlocks
+        onClose={() => {}}
+        onInsertBlock={() => {}}
+        onFocusBlock={() => {}}
+      />,
+    );
+    expect(freeSearchHtml).toContain("Needs Pro, Ultra or Max");
+
     const shortcutsHtml = renderToStaticMarkup(<ShortcutsDialog open onClose={() => {}} />);
     expect(shortcutsHtml).toContain("Navigation &amp; palette");
     expect(shortcutsHtml).toContain("Duplicate selected block");
@@ -221,6 +237,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
           disabled: false,
           description: "Runs when a member uses this slash command.",
           canRun: true,
+          capability: getCapabilityForBlockType("slash_command"),
         }}
         onDuplicateBlock={() => {}}
         onToggleBlockEnabled={() => {}}
@@ -230,6 +247,33 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(blockInspectorHtml).toContain("/ping");
     expect(blockInspectorHtml).toContain("Test this trigger");
     expect(blockInspectorHtml).toContain("Duplicate");
+    expect(blockInspectorHtml).toContain("Every plan");
+    expect(blockInspectorHtml).not.toContain("Upgrade this bot");
+
+    const lockedInspectorHtml = renderToStaticMarkup(
+      <EditorRightPane
+        bot={MOCK_BOT}
+        program={sampleProgram}
+        error={null}
+        activeTab="block"
+        plan="free"
+        onUpgrade={() => {}}
+        selectedBlock={{
+          blockId: "trigger-2",
+          type: "member_join",
+          category: "Gateway Events",
+          colour: "#5b80a5",
+          label: "Member joins",
+          isTrigger: true,
+          disabled: false,
+          description: "Runs when a member joins the server.",
+          canRun: true,
+          capability: getCapabilityForBlockType("member_join"),
+        }}
+      />,
+    );
+    expect(lockedInspectorHtml).toContain("Pro, Ultra or Max");
+    expect(lockedInspectorHtml).toContain("Upgrade this bot");
 
     const simHtml = renderToStaticMarkup(
       <FlowSimulator bot={MOCK_BOT} program={sampleProgram} error={null} />,

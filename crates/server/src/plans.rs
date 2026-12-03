@@ -182,6 +182,18 @@ impl BotPlan {
         }
     }
 
+    /// Refuse a custom status and activity on a plan without presence.
+    pub fn check_presence(&self) -> Result<(), ApiError> {
+        if self.plan.limits().presence {
+            return Ok(());
+        }
+        Err(ApiError::PlanRequired {
+            message: "a custom status needs Pro: upgrade this bot to set its presence".to_owned(),
+            plan: Plan::Pro,
+            location: None,
+        })
+    }
+
     /// Refuse a program that needs a paid plan, pointing at the first
     /// trigger the plan does not allow.
     pub fn check_program(
@@ -442,6 +454,24 @@ mod tests {
             gateway_grace_until: None,
         };
         assert!(pro.check_program(&program6, &compiled6, now).is_ok());
+    }
+
+    #[test]
+    fn presence_needs_a_paid_plan() {
+        assert!(matches!(
+            free(Some(Duration::days(30))).check_presence(),
+            Err(ApiError::PlanRequired {
+                plan: Plan::Pro,
+                ..
+            })
+        ));
+        for plan in [Plan::Pro, Plan::Ultra, Plan::Max] {
+            let bot_plan = BotPlan {
+                plan,
+                gateway_grace_until: None,
+            };
+            assert!(bot_plan.check_presence().is_ok());
+        }
     }
 
     #[test]

@@ -1,3 +1,4 @@
+import type { BillingStatus, Plan, PlanLimits, PlanOffer } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
@@ -15,6 +16,62 @@ import type {
 } from "./types.ts";
 
 const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
+
+/** The server's plan catalog (`crates/server/src/plans.rs`), for local development. */
+const PLAN_LIMITS: Record<Plan, PlanLimits> = {
+  free: {
+    price_month_cents: 0,
+    price_year_cents: 0,
+    monthly_executions: 1_000,
+    max_guilds: 50,
+    saved_variables: 5,
+    history_days: 7,
+    versions: 10,
+    gateway: false,
+    presence: false,
+    watermark: true,
+    priority_support: false,
+  },
+  pro: {
+    price_month_cents: 600,
+    price_year_cents: 6_000,
+    monthly_executions: 25_000,
+    max_guilds: 2_500,
+    saved_variables: null,
+    history_days: 30,
+    versions: 50,
+    gateway: true,
+    presence: true,
+    watermark: false,
+    priority_support: false,
+  },
+  ultra: {
+    price_month_cents: 2_000,
+    price_year_cents: 20_000,
+    monthly_executions: 100_000,
+    max_guilds: null,
+    saved_variables: null,
+    history_days: 90,
+    versions: null,
+    gateway: true,
+    presence: true,
+    watermark: false,
+    priority_support: true,
+  },
+  max: {
+    price_month_cents: 5_000,
+    price_year_cents: 50_000,
+    monthly_executions: 1_000_000,
+    max_guilds: null,
+    saved_variables: null,
+    history_days: 180,
+    versions: null,
+    gateway: true,
+    presence: true,
+    watermark: false,
+    priority_support: true,
+  },
+};
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
 
 const INITIAL_PROGRAM: Program = {
@@ -415,8 +472,25 @@ export function createDevMockHandler(): DevMockHandler {
         const days = Number(new URLSearchParams(query).get("days") ?? "14") || 14;
         return computeUsageStatsFromEntries(executions, days) as T;
       }
+      if (method === "GET" && path === "/billing/plans") {
+        const plans: PlanOffer[] = (Object.keys(PLAN_LIMITS) as Plan[]).map((plan) => ({
+          plan,
+          limits: PLAN_LIMITS[plan],
+        }));
+        return plans as T;
+      }
       if (method === "GET" && path === `/billing/bots/${bot.id}`) {
-        return { plan: "pro", status: "active", cancel_at_period_end: false } as T;
+        const status: BillingStatus = {
+          plan: "pro",
+          limits: PLAN_LIMITS.pro,
+          status: "active",
+          cancel_at_period_end: false,
+          executions_this_month: executions.length,
+          extra_executions: 0,
+          approximate_guild_count: 3,
+          gateway_grace_until: null,
+        };
+        return status as T;
       }
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;

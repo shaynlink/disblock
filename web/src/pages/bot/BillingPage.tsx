@@ -61,7 +61,7 @@ export function BillingPage() {
     );
   }
 
-  const pro = billing?.plan === "pro";
+  const pro = billing != null && billing.plan !== "free";
   const cancelled = billing?.cancel_at_period_end;
   return (
     <div className="grid max-w-[720px] gap-6">
@@ -74,7 +74,7 @@ export function BillingPage() {
               ) : (
                 <CreditCard className="size-4 text-ink-muted" />
               )}
-              {pro ? copy.billing.pro : copy.billing.free}
+              {copy.plans.names[billing?.plan ?? "free"]}
               <Tag tone={pro ? "accent" : "neutral"}>
                 {pro ? copy.billing.active : copy.billing.currentPlan}
               </Tag>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Outlet, useMatch, useNavigate, useParams } from "react-router";
-import { ApiError, api, avatarUrl, inviteUrl } from "../../api.ts";
+import { ApiError, type BillingStatus, api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../blocks/programDiff.ts";
 import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
@@ -22,6 +22,10 @@ export function BotLayout() {
   const [loaded, setLoaded] = useState<BotDetail | null>(null);
   const detail = loaded?.id === id ? loaded : null;
   const [bot, setBot] = useState<Bot | null>(null);
+  const [loadedBilling, setLoadedBilling] = useState<{ id: string; status: BillingStatus } | null>(
+    null,
+  );
+  const billing = loadedBilling?.id === id ? loadedBilling.status : null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +53,18 @@ export function BotLayout() {
       active = false;
     };
   }, [id, navigate]);
+
+  useEffect(() => {
+    let active = true;
+    // Only the plan hints in the pages depend on it: the server enforces every limit.
+    api.billingStatus(id).then(
+      (status) => active && setLoadedBilling({ id, status }),
+      () => active && setLoadedBilling(null),
+    );
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   usePolling(
     async () => {
@@ -112,7 +128,7 @@ export function BotLayout() {
     );
   }
 
-  const outlet: BotOutlet = { bot, detail, setEnabled, onProgramSaved, onBotUpdated };
+  const outlet: BotOutlet = { bot, detail, billing, setEnabled, onProgramSaved, onBotUpdated };
   const avatar = avatarUrl(bot.application_id, bot.avatar);
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,

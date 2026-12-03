@@ -339,16 +339,10 @@ async fn update_presence(
     Json(body): Json<BotPresence>,
 ) -> Result<Json<BotSummary>, ApiError> {
     let presence = body.validated().map_err(ApiError::BadRequest)?;
-    let bot_plan = BotPlan::load(&state.db, id, Some(user.id))
+    BotPlan::load(&state.db, id, Some(user.id))
         .await?
-        .ok_or(ApiError::NotFound)?;
-    if !bot_plan.plan.limits().presence {
-        return Err(ApiError::PlanRequired {
-            message: "a custom status needs Pro: upgrade this bot to set its presence".to_owned(),
-            plan: Plan::Pro,
-            location: None,
-        });
-    }
+        .ok_or(ApiError::NotFound)?
+        .check_presence()?;
     let updated = sqlx::query_as!(
         BotSummaryRow,
         "UPDATE bots
@@ -1242,6 +1236,27 @@ mod tests {
         .await
         .expect("versions");
         assert_eq!(versions, vec![3, 2]);
+
+        // Ultra and Max keep every version.
+        persist_program_version(
+            &db,
+            bot,
+            owner,
+            &serde_json::json!({"v": 4}),
+            &p1,
+            &summarize_program(&p1),
+            None,
+        )
+        .await
+        .expect("v4");
+        let kept: Option<i64> = sqlx::query_scalar!(
+            "SELECT count(*) FROM bot_versions WHERE bot_id = $1",
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("count");
+        assert_eq!(kept, Some(3));
     }
 
     #[test]
