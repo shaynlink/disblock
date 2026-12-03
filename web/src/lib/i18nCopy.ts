@@ -158,22 +158,68 @@ export interface AppCopy {
     noRunsYet: string;
   };
   billing: {
-    active: string;
     currentPlan: string;
-    proDescription: string;
+    active: string;
     freeDescription: string;
+    paidDescription: string;
     cancelNotice: string;
     pastDue: string;
     billingPeriod: string;
+    monthly: string;
+    yearly: string;
     perMonth: string;
     perYear: string;
     twoMonthsFree: string;
-    cancelAnytime: string;
-    upgradeBot: string;
+    choosePlan: (plan: string) => string;
+    changeInPortal: string;
     manageSub: string;
-    limitsTitle: string;
-    limitsDescription: string;
-    limitsItems: [string, string, string];
+    plansTitle: string;
+    plansDescription: string;
+    usageTitle: string;
+    runsUsed: (used: string, limit: string) => string;
+    extraRuns: (extra: string) => string;
+    serversTitle: string;
+    servers: (count: string, limit: string) => string;
+    serversUnlimited: (count: string) => string;
+    serversUnknown: string;
+    creditsHint: string;
+    openCredits: string;
+    checkoutSuccess: string;
+    checkoutCancelled: string;
+    features: {
+      runs: (count: string) => string;
+      servers: (count: string) => string;
+      unlimitedServers: string;
+      variables: (count: string) => string;
+      unlimitedVariables: string;
+      history: (days: string) => string;
+      versions: (count: string) => string;
+      unlimitedVersions: string;
+      interactionsOnly: string;
+      gateway: string;
+      presence: string;
+      noWatermark: string;
+      prioritySupport: string;
+    };
+  };
+  accountBilling: {
+    title: string;
+    description: string;
+    open: string;
+    balanceTitle: string;
+    balanceDescription: (runs: string, price: string) => string;
+    topUp: (amount: string) => string;
+    ledgerTitle: string;
+    ledgerEmpty: string;
+    ledgerTopUp: string;
+    ledgerExecutions: (runs: string, bot: string) => string;
+    deletedBot: string;
+    botsTitle: string;
+    botsDescription: string;
+    botsEmpty: string;
+    botRuns: (used: string, limit: string) => string;
+    creditsSuccess: string;
+    creditsCancelled: string;
   };
   settings: {
     hostingTitle: string;
@@ -411,29 +457,77 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noRunsYet: "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
     },
     billing: {
-      active: "Active",
       currentPlan: "Current plan",
-      proDescription: "This bot can use scheduled tasks and other Pro capabilities.",
+      active: "Active",
       freeDescription:
-        "Upgrade this bot to unlock scheduled tasks. The price and renewal terms are shown securely by Stripe.",
+        "Free answers slash commands, buttons, menus and modals. Upgrade this bot for gateway events, scheduled tasks, a custom status and higher limits.",
+      paidDescription:
+        "This bot runs gateway events, scheduled tasks and its custom status. Change or cancel its plan in the billing portal.",
       cancelNotice:
-        "Pro is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
-      pastDue: "A payment is required before Pro capabilities can be used again.",
+        "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
+      pastDue: "A payment is required: until it goes through, this bot runs on Free.",
       billingPeriod: "Billing period",
+      monthly: "Monthly",
+      yearly: "Yearly",
       perMonth: "per month",
       perYear: "per year",
       twoMonthsFree: "2 months free",
-      cancelAnytime: "Cancel anytime",
-      upgradeBot: "Upgrade this bot",
+      choosePlan: (plan) => `Choose ${plan}`,
+      changeInPortal: "Change in billing portal",
       manageSub: "Manage subscription",
-      limitsTitle: "Server-enforced limits",
-      limitsDescription:
-        "The dashboard is only a control surface. Disblock verifies this bot's subscription on the server before it enables paid functionality.",
-      limitsItems: [
-        "Free accounts can host up to five bots.",
-        "Scheduled tasks are enabled only while this bot has an active or trialing Pro subscription.",
-        "Saved variables, up to 5 on Free and unlimited on Pro.",
-      ],
+      plansTitle: "Plans",
+      plansDescription:
+        "Each bot has its own plan. Prices include tax; Stripe shows the renewal terms before you pay.",
+      usageTitle: "This month",
+      runsUsed: (used, limit) => `${used} of ${limit} runs`,
+      extraRuns: (extra) => `including ${extra} bought with credits`,
+      serversTitle: "Servers",
+      servers: (count, limit) => `${count} of ${limit} servers`,
+      serversUnlimited: (count) => `${count} servers`,
+      serversUnknown: "Server count not checked yet",
+      creditsHint:
+        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
+      openCredits: "Credits and usage",
+      checkoutSuccess:
+        "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
+      checkoutCancelled: "Checkout cancelled: nothing was charged.",
+      features: {
+        runs: (count) => `${count} runs a month`,
+        servers: (count) => `Up to ${count} servers`,
+        unlimitedServers: "Unlimited servers",
+        variables: (count) => `${count} saved variables`,
+        unlimitedVariables: "Unlimited saved variables",
+        history: (days) => `${days} days of execution history`,
+        versions: (count) => `Last ${count} program versions`,
+        unlimitedVersions: "Every program version",
+        interactionsOnly: "Interactions: commands, buttons, menus, modals",
+        gateway: "Gateway events and scheduled tasks",
+        presence: "Custom status and activity",
+        noWatermark: "Removable Disblock watermark",
+        prioritySupport: "Priority support",
+      },
+    },
+    accountBilling: {
+      title: "Credits and usage",
+      description:
+        "Prepaid credits shared by all your bots, and each bot's plan and runs this month.",
+      open: "Credits and usage",
+      balanceTitle: "Credits",
+      balanceDescription: (runs, price) =>
+        `Spent only when a bot passes its monthly runs: ${runs} runs for ${price}. Never billed after the fact.`,
+      topUp: (amount) => `Add ${amount}`,
+      ledgerTitle: "History",
+      ledgerEmpty: "No credits bought or spent yet.",
+      ledgerTopUp: "Top-up",
+      ledgerExecutions: (runs, bot) => `${runs} runs for ${bot}`,
+      deletedBot: "a deleted bot",
+      botsTitle: "Bots this month",
+      botsDescription: "Runs used against each bot's plan, credits included.",
+      botsEmpty: "No bots yet.",
+      botRuns: (used, limit) => `${used} / ${limit}`,
+      creditsSuccess:
+        "Payment received. The credits appear as soon as Stripe confirms the payment.",
+      creditsCancelled: "Top-up cancelled: nothing was charged.",
     },
     settings: {
       hostingTitle: "Hosting",
@@ -680,29 +774,77 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noRunsYet: "Aucune exécution pour l'instant. Utilisez un déclencheur sur Discord.",
     },
     billing: {
-      active: "Actif",
       currentPlan: "Offre actuelle",
-      proDescription: "Ce bot dispose des tâches planifiées et des fonctionnalités Pro.",
+      active: "Active",
       freeDescription:
-        "Passez en Pro pour débloquer les tâches planifiées. Le tarif exact et les taxes sont affichés par Stripe.",
+        "Free répond aux commandes slash, boutons, menus et modales. Passez ce bot à une offre payante pour les événements gateway, les tâches planifiées, un statut personnalisé et des limites plus hautes.",
+      paidDescription:
+        "Ce bot exécute les événements gateway, les tâches planifiées et son statut personnalisé. Changez ou résiliez son offre depuis le portail de facturation.",
       cancelNotice:
-        "L'abonnement Pro sera résilié en fin de période. Vous pouvez le réactiver depuis le portail client.",
-      pastDue: "Un paiement est requis pour réactiver les fonctionnalités Pro.",
+        "Cette offre sera résiliée à la fin de la période en cours. Vous pouvez la reprendre depuis le portail de facturation.",
+      pastDue: "Un paiement est requis : en attendant, ce bot fonctionne en Free.",
       billingPeriod: "Période de facturation",
+      monthly: "Mensuel",
+      yearly: "Annuel",
       perMonth: "par mois",
       perYear: "par an",
       twoMonthsFree: "2 mois offerts",
-      cancelAnytime: "Sans engagement",
-      upgradeBot: "Passer ce bot en Pro",
+      choosePlan: (plan) => `Choisir ${plan}`,
+      changeInPortal: "Changer depuis le portail",
       manageSub: "Gérer l'abonnement",
-      limitsTitle: "Limites vérifiées côté serveur",
-      limitsDescription:
-        "Disblock vérifie l'abonnement de ce bot directement sur le serveur avant d'exécuter les fonctionnalités payantes.",
-      limitsItems: [
-        "Les comptes gratuits peuvent héberger jusqu'à 5 bots.",
-        "Les tâches planifiées fonctionnent uniquement avec un abonnement Pro actif ou à l'essai.",
-        "Variables persistées : jusqu'à 5 en Gratuit, illimitées en Pro.",
-      ],
+      plansTitle: "Offres",
+      plansDescription:
+        "Chaque bot a sa propre offre. Prix TTC ; Stripe affiche les conditions de renouvellement avant le paiement.",
+      usageTitle: "Ce mois-ci",
+      runsUsed: (used, limit) => `${used} exécutions sur ${limit}`,
+      extraRuns: (extra) => `dont ${extra} achetées avec des crédits`,
+      serversTitle: "Serveurs",
+      servers: (count, limit) => `${count} serveurs sur ${limit}`,
+      serversUnlimited: (count) => `${count} serveurs`,
+      serversUnknown: "Nombre de serveurs pas encore vérifié",
+      creditsHint:
+        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant.",
+      openCredits: "Crédits et consommation",
+      checkoutSuccess:
+        "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes.",
+      checkoutCancelled: "Paiement annulé : rien n'a été débité.",
+      features: {
+        runs: (count) => `${count} exécutions par mois`,
+        servers: (count) => `Jusqu'à ${count} serveurs`,
+        unlimitedServers: "Serveurs illimités",
+        variables: (count) => `${count} variables enregistrées`,
+        unlimitedVariables: "Variables enregistrées illimitées",
+        history: (days) => `${days} jours d'historique d'exécution`,
+        versions: (count) => `${count} dernières versions du programme`,
+        unlimitedVersions: "Toutes les versions du programme",
+        interactionsOnly: "Interactions : commandes, boutons, menus, modales",
+        gateway: "Événements gateway et tâches planifiées",
+        presence: "Statut et activité personnalisés",
+        noWatermark: "Filigrane Disblock retirable",
+        prioritySupport: "Support prioritaire",
+      },
+    },
+    accountBilling: {
+      title: "Crédits et consommation",
+      description:
+        "Des crédits prépayés partagés par tous vos bots, et l'offre et les exécutions de chaque bot ce mois-ci.",
+      open: "Crédits et consommation",
+      balanceTitle: "Crédits",
+      balanceDescription: (runs, price) =>
+        `Utilisés seulement quand un bot dépasse ses exécutions mensuelles : ${runs} exécutions pour ${price}. Jamais facturés après coup.`,
+      topUp: (amount) => `Ajouter ${amount}`,
+      ledgerTitle: "Historique",
+      ledgerEmpty: "Aucun crédit acheté ni utilisé pour l'instant.",
+      ledgerTopUp: "Recharge",
+      ledgerExecutions: (runs, bot) => `${runs} exécutions pour ${bot}`,
+      deletedBot: "un bot supprimé",
+      botsTitle: "Bots ce mois-ci",
+      botsDescription: "Exécutions utilisées par rapport à l'offre de chaque bot, crédits compris.",
+      botsEmpty: "Aucun bot pour l'instant.",
+      botRuns: (used, limit) => `${used} / ${limit}`,
+      creditsSuccess:
+        "Paiement reçu. Les crédits apparaissent dès que Stripe confirme le paiement.",
+      creditsCancelled: "Recharge annulée : rien n'a été débité.",
     },
     settings: {
       hostingTitle: "Hébergement",

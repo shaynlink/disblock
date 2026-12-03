@@ -13,6 +13,13 @@ use crate::error::ApiError;
 /// A Free account hosts this many Free bots; paid bots do not count.
 pub const FREE_BOTS_PER_ACCOUNT: i64 = 3;
 
+/// Credits buy executions past a bot's monthly quota in blocks of this many.
+pub const CREDIT_BLOCK_EXECUTIONS: i32 = 1_000;
+/// The price of one block of executions, in euro cents.
+pub const CREDIT_BLOCK_CENTS: i64 = 50;
+/// The credit top-ups on sale, in euro cents.
+pub const CREDIT_TOP_UPS_CENTS: [i64; 3] = [500, 1_000, 2_000];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Plan {
@@ -97,6 +104,17 @@ impl Plan {
                 watermark: false,
                 priority_support: true,
             },
+        }
+    }
+
+    /// The value stored on a subscription row; `None` for Free, which has none.
+    #[must_use]
+    pub const fn subscription_value(self) -> Option<&'static str> {
+        match self {
+            Self::Free => None,
+            Self::Pro => Some("pro"),
+            Self::Ultra => Some("ultra"),
+            Self::Max => Some("max"),
         }
     }
 
@@ -297,7 +315,10 @@ mod tests {
     use time::{Duration, OffsetDateTime};
     use uuid::Uuid;
 
-    use super::{BotPlan, FREE_BOTS_PER_ACCOUNT, Plan, delete_expired_executions, free_bot_count};
+    use super::{
+        BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS,
+        FREE_BOTS_PER_ACCOUNT, Plan, delete_expired_executions, free_bot_count,
+    };
     use crate::error::ApiError;
 
     const JOIN: &str = r#"{"type":"member_join"}"#;
@@ -398,6 +419,13 @@ mod tests {
         assert!(max.priority_support);
 
         assert_eq!(FREE_BOTS_PER_ACCOUNT, 3);
+        assert_eq!((CREDIT_BLOCK_EXECUTIONS, CREDIT_BLOCK_CENTS), (1_000, 50));
+        assert_eq!(CREDIT_TOP_UPS_CENTS, [500, 1_000, 2_000]);
+        for plan in [Plan::Pro, Plan::Ultra, Plan::Max] {
+            let value = plan.subscription_value().expect("paid plans are stored");
+            assert_eq!(Plan::from_subscription(value), Some(plan));
+        }
+        assert_eq!(Plan::Free.subscription_value(), None);
         assert!(Plan::Free < Plan::Pro && Plan::Pro < Plan::Ultra && Plan::Ultra < Plan::Max);
     }
 

@@ -1,4 +1,4 @@
-import type { BillingStatus, Plan, PlanLimits, PlanOffer } from "./api.ts";
+import type { AccountBilling, BillingStatus, Plan, PlanLimits, PlanOffer } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
@@ -162,7 +162,7 @@ export interface DevMockHandler {
  * Creates an in-memory mock implementation of the Disblock HTTP API for local
  * UI inspection and tests without requiring a Discord OAuth session.
  */
-export function createDevMockHandler(): DevMockHandler {
+export function createDevMockHandler(plan: Plan = "pro"): DevMockHandler {
   const user: User = {
     id: "00000000-0000-0000-0000-000000000001",
     discord_id: "123456789012345678",
@@ -481,16 +481,64 @@ export function createDevMockHandler(): DevMockHandler {
       }
       if (method === "GET" && path === `/billing/bots/${bot.id}`) {
         const status: BillingStatus = {
-          plan: "pro",
-          limits: PLAN_LIMITS.pro,
-          status: "active",
+          plan,
+          limits: PLAN_LIMITS[plan],
+          status: plan === "free" ? null : "active",
           cancel_at_period_end: false,
           executions_this_month: executions.length,
           extra_executions: 0,
           approximate_guild_count: 3,
-          gateway_grace_until: null,
+          // A Free bot created before plans: still in its gateway grace.
+          gateway_grace_until:
+            plan === "free" ? new Date(Date.now() + 20 * 86_400_000).toISOString() : null,
         };
         return status as T;
+      }
+      if (method === "GET" && path === "/billing/account") {
+        const account: AccountBilling = {
+          balance_cents: 450,
+          ledger: [
+            {
+              delta_cents: -50,
+              reason: "executions",
+              bot_id: bot.id,
+              bot_name: bot.name,
+              executions: 1_000,
+              created_at: hoursAgo(5),
+            },
+            {
+              delta_cents: 500,
+              reason: "top_up",
+              bot_id: null,
+              bot_name: null,
+              executions: null,
+              created_at: hoursAgo(30),
+            },
+          ],
+          top_ups_cents: [500, 1_000, 2_000],
+          block_executions: 1_000,
+          block_cents: 50,
+          bots: [
+            {
+              id: bot.id,
+              name: bot.name,
+              plan,
+              executions_this_month: executions.length,
+              extra_executions: 0,
+              monthly_executions: PLAN_LIMITS[plan].monthly_executions,
+            },
+          ],
+        };
+        return account as T;
+      }
+      if (method === "POST" && path === "/billing/checkout") {
+        return { url: `/bots/${bot.id}/billing?billing=success` } as T;
+      }
+      if (method === "POST" && path === "/billing/portal") {
+        return { url: `/bots/${bot.id}/billing` } as T;
+      }
+      if (method === "POST" && path === "/billing/credits") {
+        return { url: "/account/billing?credits=success" } as T;
       }
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
@@ -501,6 +549,12 @@ export function createDevMockHandler(): DevMockHandler {
 }
 
 let singletonHandler: DevMockHandler | null = null;
+
+/** `?mockPlan=free` previews the dashboard of a Free bot; Pro otherwise. */
+function mockPlan(): Plan {
+  const param = new URLSearchParams(window.location.search).get("mockPlan");
+  return param === "free" || param === "ultra" || param === "max" ? param : "pro";
+}
 
 /** Checks and persists explicit `?mock=1` / `?mock=0` opt-in during local development. */
 export function isDevMockEnabled(): boolean {
@@ -553,6 +607,6 @@ export async function tryDevMockRequest<T>(
   if (!isDevMockEnabled()) {
     return { handled: false };
   }
-  singletonHandler ??= createDevMockHandler();
+  singletonHandler ??= createDevMockHandler(mockPlan());
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

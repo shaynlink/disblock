@@ -1249,13 +1249,11 @@ mod tests {
         )
         .await
         .expect("v4");
-        let kept: Option<i64> = sqlx::query_scalar!(
-            "SELECT count(*) FROM bot_versions WHERE bot_id = $1",
-            bot,
-        )
-        .fetch_one(&db)
-        .await
-        .expect("count");
+        let kept: Option<i64> =
+            sqlx::query_scalar!("SELECT count(*) FROM bot_versions WHERE bot_id = $1", bot,)
+                .fetch_one(&db)
+                .await
+                .expect("count");
         assert_eq!(kept, Some(3));
     }
 

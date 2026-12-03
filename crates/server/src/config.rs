@@ -32,14 +32,22 @@ pub struct Config {
     pub port: u16,
 }
 
-/// Server-only Stripe credentials and the recurring Pro Prices to sell.
+/// Server-only Stripe credentials and the Prices to sell.
 pub struct StripeConfig {
     pub secret_key: String,
     pub webhook_secret: String,
-    /// Monthly Pro Price.
-    pub pro_price_id: String,
-    /// Yearly Pro Price.
-    pub pro_yearly_price_id: String,
+    pub pro: PlanPrices,
+    pub ultra: PlanPrices,
+    pub max: PlanPrices,
+    /// One-time Prices of the credit top-ups, in the order of
+    /// `plans::CREDIT_TOP_UPS_CENTS`.
+    pub credits: [String; 3],
+}
+
+/// The recurring Prices of one paid plan.
+pub struct PlanPrices {
+    pub month: String,
+    pub year: String,
 }
 
 /// Sentry is intentionally opt-in so local development never exports telemetry.
@@ -158,45 +166,99 @@ fn sentry_from_env() -> Result<Option<SentryConfig>, ConfigError> {
     }))
 }
 
-fn stripe_from_env() -> Result<Option<StripeConfig>, ConfigError> {
-    let secret_key = env::var("STRIPE_SECRET_KEY")
-        .ok()
-        .filter(|value| !value.trim().is_empty());
-    let webhook_secret = env::var("STRIPE_WEBHOOK_SECRET")
-        .ok()
-        .filter(|value| !value.trim().is_empty());
-    let pro_price_id = env::var("STRIPE_PRO_PRICE_ID")
-        .ok()
-        .filter(|value| !value.trim().is_empty());
-    let pro_yearly_price_id = env::var("STRIPE_PRO_YEARLY_PRICE_ID")
-        .ok()
-        .filter(|value| !value.trim().is_empty());
+/// The Stripe variables, all set or all unset.
+const STRIPE_VARIABLES: [&str; 11] = [
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
+    "STRIPE_PRICE_PRO_MONTH",
+    "STRIPE_PRICE_PRO_YEAR",
+    "STRIPE_PRICE_ULTRA_MONTH",
+    "STRIPE_PRICE_ULTRA_YEAR",
+    "STRIPE_PRICE_MAX_MONTH",
+    "STRIPE_PRICE_MAX_YEAR",
+    "STRIPE_PRICE_CREDITS_5",
+    "STRIPE_PRICE_CREDITS_10",
+    "STRIPE_PRICE_CREDITS_20",
+];
 
-    match (
+fn stripe_from_env() -> Result<Option<StripeConfig>, ConfigError> {
+    stripe_from(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
+}
+
+fn stripe_from(
+    lookup: impl Fn(&str) -> Option<String>,
+) -> Result<Option<StripeConfig>, ConfigError> {
+    let values: Vec<Option<String>> = STRIPE_VARIABLES.iter().map(|name| lookup(name)).collect();
+    if values.iter().all(Option::is_none) {
+        return Ok(None);
+    }
+    let incomplete = || ConfigError::Invalid {
+        name: "STRIPE_*",
+        reason: "the secret key, webhook secret and the nine STRIPE_PRICE_* values must be set together",
+    };
+    let values: Vec<String> = values
+        .into_iter()
+        .collect::<Option<_>>()
+        .ok_or_else(incomplete)?;
+    let [
         secret_key,
         webhook_secret,
-        pro_price_id,
-        pro_yearly_price_id,
-    ) {
-        (None, None, None, None) => Ok(None),
-        (Some(secret_key), Some(webhook_secret), Some(pro_price_id), Some(pro_yearly_price_id)) => {
-            Ok(Some(StripeConfig {
-                secret_key,
-                webhook_secret,
-                pro_price_id,
-                pro_yearly_price_id,
-            }))
-        }
-        _ => Err(ConfigError::Invalid {
-            name: "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRO_PRICE_ID and STRIPE_PRO_YEARLY_PRICE_ID",
-            reason: "must be set together",
-        }),
-    }
+        pro_month,
+        pro_year,
+        ultra_month,
+        ultra_year,
+        max_month,
+        max_year,
+        credits_5,
+        credits_10,
+        credits_20,
+    ]: [String; 11] = values.try_into().map_err(|_| incomplete())?;
+    Ok(Some(StripeConfig {
+        secret_key,
+        webhook_secret,
+        pro: PlanPrices {
+            month: pro_month,
+            year: pro_year,
+        },
+        ultra: PlanPrices {
+            month: ultra_month,
+            year: ultra_year,
+        },
+        max: PlanPrices {
+            month: max_month,
+            year: max_year,
+        },
+        credits: [credits_5, credits_10, credits_20],
+    }))
 }
 
 fn required(name: &'static str) -> Result<String, ConfigError> {
     match env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(value),
         _ => Err(ConfigError::Missing(name)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{STRIPE_VARIABLES, stripe_from};
+
+    #[test]
+    fn reads_every_stripe_price_or_none() {
+        assert!(stripe_from(|_| None).expect("unset").is_none());
+
+        let stripe = stripe_from(|name| Some(name.to_lowercase()))
+            .expect("complete")
+            .expect("configured");
+        assert_eq!(stripe.secret_key, "stripe_secret_key");
+        assert_eq!(stripe.ultra.year, "stripe_price_ultra_year");
+        assert_eq!(stripe.credits[2], "stripe_price_credits_20");
+
+        for missing in STRIPE_VARIABLES {
+            assert!(
+                stripe_from(|name| (name != missing).then(|| name.to_owned())).is_err(),
+                "{missing} is required with the others"
+            );
+        }
     }
 }

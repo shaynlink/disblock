@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO credit_ledger (user_id, delta_cents, reason, bot_id, executions)\n         VALUES ($1, $2, 'executions', $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "02c5fb25db7035383335a0a619d83ede161a4685375c075b094f6a7f523d34c4"
+}

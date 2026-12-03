@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Download, Loader2, Trash2 } from "lucide-react";
+import { Download, Loader2, Trash2, Wallet } from "lucide-react";
+import { Link } from "react-router";
 import { ApiError, api } from "../api.ts";
 import { TopBar } from "../components/AppChrome.tsx";
 import {
@@ -12,6 +13,7 @@ import {
   PanelBody,
   PanelHeader,
 } from "../components/ui.tsx";
+import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 
 export function AccountPage() {
@@ -62,6 +64,19 @@ export function AccountPage() {
       <TopBar crumbs={[{ label: copy.nav.account }]} />
       <PageHeader title={copy.accountPage.title} description={copy.accountPage.description} />
       {error && <Notice tone="danger">{error}</Notice>}
+
+      <Panel>
+        <PanelHeader
+          title={copy.accountBilling.title}
+          description={copy.accountBilling.description}
+          action={
+            <Link to="/account/billing" className={appButtonClass("outline")}>
+              <Wallet />
+              {copy.accountBilling.open}
+            </Link>
+          }
+        />
+      </Panel>
 
       <Panel>
         <PanelHeader

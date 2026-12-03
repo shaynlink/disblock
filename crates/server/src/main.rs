@@ -2,6 +2,7 @@ mod auth;
 mod billing;
 mod bots;
 mod config;
+mod credits;
 mod crypto;
 mod error;
 mod interactions;

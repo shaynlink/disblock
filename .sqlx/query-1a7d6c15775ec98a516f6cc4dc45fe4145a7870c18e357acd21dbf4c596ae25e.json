@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO credit_ledger (user_id, delta_cents, reason, stripe_checkout_session_id)\n         VALUES ($1, $2, 'top_up', $3)\n         ON CONFLICT (stripe_checkout_session_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1a7d6c15775ec98a516f6cc4dc45fe4145a7870c18e357acd21dbf4c596ae25e"
+}

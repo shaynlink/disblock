@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE credit_wallets w\n         SET balance_cents = w.balance_cents - $2, updated_at = now()\n         FROM bots b\n         WHERE b.id = $1 AND w.user_id = b.owner_id AND w.balance_cents >= $2\n         RETURNING w.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "credit_wallets",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8a4661742d01097dc05c1321ad829ccca4355c55b8292950bae29b36087b03dc"
+}

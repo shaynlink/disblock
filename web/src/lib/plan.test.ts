@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BillingStatus, Plan } from "../api.ts";
-import { gatewayGraceEnd, isFreePlan, serverLimitExceeded } from "./plan.ts";
+import {
+  formatCount,
+  formatEuros,
+  gatewayGraceEnd,
+  isFreePlan,
+  planFeatures,
+  serverLimitExceeded,
+} from "./plan.ts";
+import { APP_COPY } from "./i18nCopy.ts";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 
@@ -18,7 +26,7 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
       gateway: plan !== "free",
       presence: plan !== "free",
       watermark: plan === "free",
-      priority_support: false,
+      priority_support: plan === "ultra" || plan === "max",
     },
     status: null,
     cancel_at_period_end: false,
@@ -57,5 +65,26 @@ describe("plan hints", () => {
     expect(serverLimitExceeded(status("free", { approximate_guild_count: 50 }))).toBeNull();
     expect(serverLimitExceeded(status("max", { approximate_guild_count: 90_000 }))).toBeNull();
     expect(serverLimitExceeded(status("free"))).toBeNull();
+  });
+
+  it("formats prices and counts for each locale", () => {
+    expect(formatEuros(600, "en")).toBe("€6");
+    expect(formatEuros(50, "en")).toBe("€0.50");
+    expect(formatEuros(20_000, "fr").replace(/\s/g, " ")).toBe("200 €");
+    expect(formatCount(25_000, "en")).toBe("25,000");
+    expect(formatCount(1_000_000, "fr").replace(/\s/g, " ")).toBe("1 000 000");
+  });
+
+  it("lists what each plan includes", () => {
+    const free = planFeatures(status("free").limits, APP_COPY.en, "en");
+    expect(free).toContain("1,000 runs a month");
+    expect(free).toContain("Interactions: commands, buttons, menus, modals");
+    expect(free).toContain("Up to 50 servers");
+    expect(free).not.toContain("Custom status and activity");
+
+    const ultra = planFeatures(status("ultra").limits, APP_COPY.fr, "fr");
+    expect(ultra).toContain("Événements gateway et tâches planifiées");
+    expect(ultra).toContain("Serveurs illimités");
+    expect(ultra).toContain("Support prioritaire");
   });
 });

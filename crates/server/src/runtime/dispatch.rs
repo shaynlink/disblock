@@ -99,13 +99,14 @@ async fn plan(
             let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
             let count =
                 i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
-            if super::quota::reserve(&bot.db, bot.id, count)
-                .await
-                .map_err(|error| {
-                    tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
-                    "could not reserve the execution quota".to_owned()
-                })?
-            {
+            let reserved = match bot.db.acquire().await {
+                Ok(mut conn) => super::quota::reserve(&mut conn, bot.id, count).await,
+                Err(error) => Err(error),
+            };
+            if reserved.map_err(|error| {
+                tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
+                "could not reserve the execution quota".to_owned()
+            })? {
                 Ok(executions)
             } else {
                 Err("monthly execution limit reached for this bot's plan".to_owned())

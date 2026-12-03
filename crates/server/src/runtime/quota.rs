@@ -1,22 +1,55 @@
 //! Atomic, per-bot execution reservations.
 
-use sqlx::PgExecutor;
+use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
+use crate::credits;
 use crate::plans::Plan;
 
 /// Reserve `count` executions in the bot's current month. The limit is the
-/// monthly executions of the bot's plan plus those bought with credits; the
-/// conditional upsert is the authorization point, so concurrent runs can never
-/// go past it.
-pub async fn reserve<'e>(
-    executor: impl PgExecutor<'e>,
+/// monthly executions of the bot's plan plus those bought with credits. Past
+/// it, the owner's credits buy more when they cover the run; otherwise the run
+/// is refused.
+pub async fn reserve(
+    conn: &mut PgConnection,
     bot_id: Uuid,
     count: i32,
 ) -> Result<bool, sqlx::Error> {
     if count == 0 {
         return Ok(true);
     }
+    if try_reserve(&mut *conn, bot_id, count).await? {
+        return Ok(true);
+    }
+    let monthly = monthly_executions(conn, bot_id).await?;
+    Ok(credits::buy_executions(conn, bot_id, count, monthly).await?
+        && try_reserve(&mut *conn, bot_id, count).await?)
+}
+
+/// The monthly executions of the bot's current plan.
+async fn monthly_executions(conn: &mut PgConnection, bot_id: Uuid) -> Result<i32, sqlx::Error> {
+    let plan = sqlx::query_scalar!(
+        "SELECT plan FROM bot_subscriptions
+         WHERE bot_id = $1 AND status IN ('active', 'trialing')",
+        bot_id,
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(plan
+        .as_deref()
+        .and_then(Plan::from_subscription)
+        .unwrap_or(Plan::Free)
+        .limits()
+        .monthly_executions)
+}
+
+/// The conditional upsert is the authorization point, so concurrent runs can
+/// never go past the limit.
+async fn try_reserve<'e>(
+    executor: impl PgExecutor<'e>,
+    bot_id: Uuid,
+    count: i32,
+) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar!(
         r#"WITH plan AS (
              SELECT CASE (
@@ -93,12 +126,17 @@ mod tests {
         bot
     }
 
+    async fn run(db: &PgPool, bot: Uuid, count: i32) -> bool {
+        let mut conn = db.acquire().await.expect("connection");
+        reserve(&mut conn, bot, count).await.expect("reserve")
+    }
+
     /// The plan's monthly executions fit, one more does not.
     async fn assert_limit(db: &PgPool, plan: Option<&str>, limit: i32) {
         let bot = bot(db, plan).await;
-        assert!(reserve(db, bot, limit - 1).await.expect("most"));
-        assert!(reserve(db, bot, 1).await.expect("last"));
-        assert!(!reserve(db, bot, 1).await.expect("over"));
+        assert!(run(db, bot, limit - 1).await);
+        assert!(run(db, bot, 1).await);
+        assert!(!run(db, bot, 1).await);
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -131,14 +169,43 @@ mod tests {
         .execute(&db)
         .await
         .expect("cancel");
-        assert!(!reserve(&db, bot, 1_001).await.expect("over free"));
-        assert!(reserve(&db, bot, 1_000).await.expect("free"));
+        assert!(!run(&db, bot, 1_001).await);
+        assert!(run(&db, bot, 1_000).await);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn credits_buy_runs_past_the_quota(db: PgPool) {
+        let bot = bot(&db, None).await;
+        assert!(run(&db, bot, 1_000).await);
+        let owner = sqlx::query_scalar!("SELECT owner_id FROM bots WHERE id = $1", bot)
+            .fetch_one(&db)
+            .await
+            .expect("owner");
+        let mut conn = db.acquire().await.expect("connection");
+        crate::credits::top_up(&mut conn, owner, 500, "cs_1")
+            .await
+            .expect("top-up");
+        drop(conn);
+
+        // €5.00 buys 10 blocks of 1,000 executions, one block at a time.
+        for _ in 0..10 {
+            assert!(run(&db, bot, 1_000).await);
+        }
+        assert!(!run(&db, bot, 1).await);
+        let balance = sqlx::query_scalar!(
+            "SELECT balance_cents FROM credit_wallets WHERE user_id = $1",
+            owner
+        )
+        .fetch_one(&db)
+        .await
+        .expect("wallet");
+        assert_eq!(balance, 0);
     }
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn extra_executions_raise_the_limit(db: PgPool) {
         let bot = bot(&db, None).await;
-        assert!(reserve(&db, bot, 1_000).await.expect("free"));
+        assert!(run(&db, bot, 1_000).await);
         sqlx::query!(
             "UPDATE bot_execution_usage SET extra_executions = 1000 WHERE bot_id = $1",
             bot
@@ -146,7 +213,7 @@ mod tests {
         .execute(&db)
         .await
         .expect("credits");
-        assert!(reserve(&db, bot, 1_000).await.expect("extra"));
-        assert!(!reserve(&db, bot, 1).await.expect("over"));
+        assert!(run(&db, bot, 1_000).await);
+        assert!(!run(&db, bot, 1).await);
     }
 }
