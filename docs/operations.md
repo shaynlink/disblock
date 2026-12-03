@@ -39,6 +39,47 @@ At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
 the scheduled probes. They should be the direct Fly origins so an unhealthy
 worker cannot mask a failed API.
 
+## Billing
+
+Stripe products, prices and webhook events are listed in the README ("Stripe
+Billing"); staging uses test-mode prices with the same amounts.
+
+- **Tier changes**: a bot that already has a plan changes tier in the Customer
+  Portal. In Stripe, Settings → Billing → Customer portal: turn on "Customers
+  can switch plans", add the Pro, Ultra and Max products with their monthly and
+  yearly prices, and prorate. The webhook reads the new tier from the
+  subscription's price, so the bot changes plan with the next
+  `customer.subscription.updated`.
+- **Credits**: a top-up is credited by `checkout.session.completed` once it is
+  paid (or by `checkout.session.async_payment_succeeded` for delayed methods),
+  once per Checkout Session. Credits are spent automatically, 1,000 executions
+  for €0.50, when a bot passes its monthly executions. Every change is in
+  `credit_ledger`; this query must return no row:
+
+  ```sql
+  SELECT w.user_id FROM credit_wallets w
+  LEFT JOIN credit_ledger l ON l.user_id = w.user_id
+  GROUP BY w.user_id, w.balance_cents
+  HAVING w.balance_cents <> COALESCE(sum(l.delta_cents), 0);
+  ```
+
+- **Test mode**: with the Stripe CLI logged in (`stripe login`), run
+  `scripts/stripe-test-setup.sh >> .env` to create the products, prices and
+  portal settings in test mode; set `STRIPE_SECRET_KEY` to the account's
+  `sk_test_…` key. Forward events to a local server with
+  `stripe listen --forward-to localhost:8080/api/stripe/webhook` and use its
+  signing secret as `STRIPE_WEBHOOK_SECRET`. Then, with the card
+  `4242 4242 4242 4242`:
+  1. a Free bot subscribes to Pro from its Billing page: the page shows Pro and
+     the bot can save a gateway trigger;
+  2. the portal switches it to Ultra: after `customer.subscription.updated`
+     the page shows Ultra;
+  3. a €5 top-up from Account → Billing shows a €5.00 balance, once even if
+     `stripe events resend` delivers the event again;
+  4. canceling in the portal shows the end-of-period notice; after
+     `customer.subscription.deleted` the bot is back on Free;
+  5. the ledger query above returns no row.
+
 ## Error tracking
 
 The API initializes Sentry only when `SENTRY_DSN` is set. Errors logged at the

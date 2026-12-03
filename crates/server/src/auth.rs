@@ -105,7 +105,19 @@ async fn export_account(
                    ), '[]'::jsonb)
                 ) ORDER BY b.created_at)
                 FROM bots b WHERE b.owner_id = u.id
-             ), '[]'::jsonb)
+             ), '[]'::jsonb),
+             'credits', jsonb_build_object(
+                'balance_cents', COALESCE((
+                  SELECT w.balance_cents FROM credit_wallets w WHERE w.user_id = u.id
+                ), 0),
+                'ledger', COALESCE((
+                  SELECT jsonb_agg(jsonb_build_object(
+                    'delta_cents', l.delta_cents, 'reason', l.reason, 'bot_id', l.bot_id,
+                    'executions', l.executions, 'created_at', l.created_at
+                  ) ORDER BY l.created_at, l.id)
+                  FROM credit_ledger l WHERE l.user_id = u.id
+                ), '[]'::jsonb)
+             )
            ) FROM users u WHERE u.id = $1",
     )
     .bind(user.id)

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_execution_usage (bot_id, period_start, executions)\n         VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 0)\n         ON CONFLICT (bot_id, period_start) DO UPDATE SET updated_at = now()\n         RETURNING executions, extra_executions",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "executions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_execution_usage",
+            "name": "executions"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "extra_executions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_execution_usage",
+            "name": "extra_executions"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "674fba4b29e34c53c52d4114a45c734d574a13af2d21afa462d82499e5c70b5a"
+}

@@ -54,6 +54,37 @@ export interface BillingStatus {
   gateway_grace_until: string | null;
 }
 
+export interface LedgerEntry {
+  delta_cents: number;
+  reason: "top_up" | "executions";
+  bot_id: string | null;
+  bot_name: string | null;
+  executions: number | null;
+  created_at: string;
+}
+
+export interface AccountBot {
+  id: string;
+  name: string;
+  plan: Plan;
+  executions_this_month: number;
+  extra_executions: number;
+  monthly_executions: number;
+}
+
+/** The account's credits wallet and every bot's plan and runs this month. */
+export interface AccountBilling {
+  balance_cents: number;
+  ledger: LedgerEntry[];
+  /** The top-ups on sale. */
+  top_ups_cents: number[];
+  /** Credits buy this many executions at a time… */
+  block_executions: number;
+  /** …for this price. */
+  block_cents: number;
+  bots: AccountBot[];
+}
+
 export interface ApiErrorDetails {
   location?: ErrorLocation;
   /** Machine-readable reason, such as `plan_required`. */
@@ -199,8 +230,11 @@ export const api = {
     request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
   plans: () => request<PlanOffer[]>("GET", "/billing/plans"),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
-  checkout: (botId: string, interval: BillingInterval) =>
-    request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, interval }),
+  checkout: (botId: string, plan: Plan, interval: BillingInterval) =>
+    request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, plan, interval }),
+  accountBilling: () => request<AccountBilling>("GET", "/billing/account"),
+  buyCredits: (amountCents: number) =>
+    request<{ url: string }>("POST", "/billing/credits", { amount_cents: amountCents }),
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
 };
 

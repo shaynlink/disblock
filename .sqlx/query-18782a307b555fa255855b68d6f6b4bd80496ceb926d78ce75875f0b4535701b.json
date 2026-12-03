@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_execution_usage\n         SET extra_executions = extra_executions + $2, updated_at = now()\n         WHERE bot_id = $1 AND period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18782a307b555fa255855b68d6f6b4bd80496ceb926d78ce75875f0b4535701b"
+}

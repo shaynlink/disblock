@@ -148,8 +148,10 @@ if [ -n "$stripe_key" ]; then
   {
     echo "STRIPE_SECRET_KEY=$stripe_key"
     echo "STRIPE_WEBHOOK_SECRET=$(ask_secret "STRIPE_WEBHOOK_SECRET")"
-    echo "STRIPE_PRO_PRICE_ID=$(ask_visible "STRIPE_PRO_PRICE_ID (monthly price_...)")"
-    echo "STRIPE_PRO_YEARLY_PRICE_ID=$(ask_visible "STRIPE_PRO_YEARLY_PRICE_ID (yearly price_...)")"
+    for price in PRO_MONTH PRO_YEAR ULTRA_MONTH ULTRA_YEAR MAX_MONTH MAX_YEAR \
+      CREDITS_5 CREDITS_10 CREDITS_20; do
+      echo "STRIPE_PRICE_$price=$(ask_visible "STRIPE_PRICE_$price (price_...)")"
+    done
   } >>"$env_file"
 fi
 

@@ -1,4 +1,5 @@
-import type { BillingStatus } from "../api.ts";
+import type { BillingStatus, PlanLimits } from "../api.ts";
+import type { AppCopy, AppLocale } from "./i18nCopy.ts";
 
 /** Whether the bot is on Free; `false` until its plan is known. */
 export function isFreePlan(billing: BillingStatus | null): boolean {
@@ -27,4 +28,45 @@ export function serverLimitExceeded(
     return null;
   }
   return { servers, limit };
+}
+
+function numberLocale(locale: AppLocale): string {
+  return locale === "fr" ? "fr-FR" : "en-GB";
+}
+
+/** `600` → "€6" in English, "6 €" in French; cents only when there are some. */
+export function formatEuros(cents: number, locale: AppLocale): string {
+  return new Intl.NumberFormat(numberLocale(locale), {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  }).format(cents / 100);
+}
+
+/** `25000` → "25,000" in English, "25 000" in French. */
+export function formatCount(count: number, locale: AppLocale): string {
+  return new Intl.NumberFormat(numberLocale(locale)).format(count);
+}
+
+/** What a plan includes, as the plan cards list it. */
+export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocale): string[] {
+  const features = copy.billing.features;
+  const count = (value: number) => formatCount(value, locale);
+  return [
+    features.runs(count(limits.monthly_executions)),
+    limits.gateway ? features.gateway : features.interactionsOnly,
+    limits.max_guilds == null
+      ? features.unlimitedServers
+      : features.servers(count(limits.max_guilds)),
+    limits.saved_variables == null
+      ? features.unlimitedVariables
+      : features.variables(count(limits.saved_variables)),
+    features.history(count(limits.history_days)),
+    limits.versions == null
+      ? features.unlimitedVersions
+      : features.versions(count(limits.versions)),
+    ...(limits.presence ? [features.presence] : []),
+    ...(limits.watermark ? [] : [features.noWatermark]),
+    ...(limits.priority_support ? [features.prioritySupport] : []),
+  ];
 }

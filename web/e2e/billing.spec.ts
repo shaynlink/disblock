@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+import { DEMO_BOT_ID, watchPageErrors } from "./helpers.ts";
+
+test.describe("Plans and credits (mock mode)", () => {
+  test("a Pro bot shows its plan, the four tiers and the account's credits", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/billing?mock=1`);
+    const plans = page.getByRole("region", { name: "Plans" });
+    for (const plan of ["Free", "Pro", "Ultra", "Max"]) {
+      await expect(plans.getByRole("heading", { name: plan, exact: true })).toBeVisible();
+    }
+    await expect(plans.getByRole("button", { name: "Current plan" })).toBeDisabled();
+    await expect(plans.getByText("€60", { exact: true })).toBeVisible();
+    await page
+      .getByRole("group", { name: "Billing period" })
+      .getByRole("button", {
+        name: "Monthly",
+      })
+      .click();
+    await expect(plans.getByText("€6", { exact: true })).toBeVisible();
+    await expect(plans.getByText("1,000,000 runs a month")).toBeVisible();
+    await expect(
+      plans.getByRole("button", { name: "Change in billing portal" }).first(),
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "Credits and usage" }).click();
+    await expect(page).toHaveURL(/\/account\/billing/);
+    await expect(page.getByText("€4.50", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add €20" })).toBeVisible();
+    await expect(page.getByText("1,000 runs for Disblock Demo Bot")).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("a Free bot sees its grace period, upgrade offers and the locked presence", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    // The demo program answers a slash command only: no gateway grace to announce.
+    await page.goto(`/bots/${DEMO_BOT_ID}?mock=1&mockPlan=free`);
+    await expect(page.getByRole("link", { name: "Open the editor" })).toBeVisible();
+    await expect(page.getByText(/keep running until/)).toBeHidden();
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/billing?mock=1&mockPlan=free`);
+    const plans = page.getByRole("region", { name: "Plans" });
+    await expect(plans.getByRole("button", { name: "Choose Ultra" })).toBeEnabled();
+    await expect(plans.getByRole("button", { name: "Current plan" })).toBeDisabled();
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/settings?mock=1&mockPlan=free`);
+    await expect(
+      page.getByText("A custom status and activity need Pro, Ultra or Max."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Bot presence status")).toBeDisabled();
+
+    errors.assertClean();
+  });
+});
