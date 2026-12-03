@@ -1097,6 +1097,7 @@ pub(crate) enum Calc {
     JsonPath(Box<Calc>, Box<Calc>),
     ObjectCreate(Box<Calc>, Box<Calc>),
     ObjectGet(Box<Calc>, Box<Calc>),
+    ObjectHasKey(Box<Calc>, Box<Calc>),
     ObjectSet(Box<Calc>, Box<Calc>, Box<Calc>),
     ObjectRemove(Box<Calc>, Box<Calc>),
     ObjectKeys(Box<Calc>),
@@ -3786,6 +3787,9 @@ impl Checker<'_> {
             }
             Expr::ObjectGet { object, key } => {
                 Calc::ObjectGet(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
+            }
+            Expr::ObjectHasKey { object, key } => {
+                Calc::ObjectHasKey(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
             }
             Expr::ObjectSet { object, key, value } => Calc::ObjectSet(
                 self.boxed(0, object, next)?,

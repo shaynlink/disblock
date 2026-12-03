@@ -2179,6 +2179,12 @@ impl<R: Random> Runner<'_, R> {
                     .unwrap_or(Value::Null(())),
                 _ => Value::Null(()),
             },
+            Calc::ObjectHasKey(object, key) => match self.eval(object)? {
+                Value::Object(object) => {
+                    Value::Bool(object.contains_key(&self.eval(key)?.to_string()))
+                }
+                _ => Value::Bool(false),
+            },
             Calc::ObjectSet(object, key, value) => {
                 let mut object = native_object(self.eval(object)?);
                 object.insert(self.eval(key)?.to_string(), self.eval(value)?);
@@ -3962,6 +3968,32 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("moderator/"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn distinguishes_a_null_object_field_from_a_missing_field() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"object","description":"Object"},"actions":[
+                {"type":"set_variable","scope":"local","name":"source","value":{"type":"json_parse","value":{"type":"text","value":"{\"verified\":null}"}}},
+                {"type":"set_variable","scope":"local","name":"present","value":{"type":"object_has_key","object":{"type":"variable","scope":"local","name":"source"},"key":{"type":"text","value":"verified"}}},
+                {"type":"set_variable","scope":"local","name":"missing","value":{"type":"object_has_key","object":{"type":"variable","scope":"local","name":"source"},"key":{"type":"text","value":"role"}}},
+                {"type":"reply","content":"{var:present}/{var:missing}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "object",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no"),
                 ephemeral: false,
             }]
         );

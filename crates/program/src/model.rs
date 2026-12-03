@@ -1262,6 +1262,11 @@ pub enum Expr {
         object: Box<Expr>,
         key: Box<Expr>,
     },
+    /// Whether an object has a field, including when its value is null.
+    ObjectHasKey {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
     ObjectSet {
         object: Box<Expr>,
         key: Box<Expr>,

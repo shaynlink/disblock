@@ -925,6 +925,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [list.node, item.node] },
       };
     }
+    case "logic_object_has_key": {
+      const object = value(block, "OBJECT");
+      const key = value(block, "KEY");
+      return {
+        expr: { type: "object_has_key", object: object.expr, key: key.expr },
+        node: { blockId: block.id, children: [object.node, key.node] },
+      };
+    }
     case "value_list_set": {
       const list = value(block, "LIST");
       const index = value(block, "INDEX");

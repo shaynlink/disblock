@@ -1892,6 +1892,18 @@ const definitions = [
     tooltip: "Checks exact value equality in a native list.",
   },
   {
+    type: "logic_object_has_key",
+    message0: "object %1 has field %2",
+    args0: [
+      { type: "input_value", name: "OBJECT" },
+      { type: "input_value", name: "KEY" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Checks whether a field exists, even when its value is null.",
+  },
+  {
     type: "logic_compare",
     message0: "%1 %2 %3",
     args0: [
@@ -3424,6 +3436,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           },
         },
         { kind: "block", type: "logic_list_contains_value" },
+        { kind: "block", type: "logic_object_has_key" },
         { kind: "block", type: "has_role" },
         { kind: "block", type: "has_permission" },
         { kind: "block", type: "logic_boolean" },

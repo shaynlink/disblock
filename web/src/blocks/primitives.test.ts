@@ -41,6 +41,7 @@ describe("primitive utility blocks", () => {
       "value_list_slice",
       "value_list_unique",
       "logic_list_contains_value",
+      "logic_object_has_key",
       "value_json_parse",
       "value_json_path",
       "value_object_set",
@@ -98,6 +99,66 @@ describe("primitive utility blocks", () => {
         value: {
           type: "list_unique",
           list: { type: "json_parse", value: { type: "text", value: "[1,1,2]" } },
+        },
+      },
+    ]);
+  });
+
+  it("publishes and generates an object field existence check", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "has_verified" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_object_has_key",
+                        inputs: {
+                          OBJECT: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '{"verified":null}' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          KEY: { block: { type: "value_text", fields: { TEXT: "verified" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "has_verified",
+        value: {
+          type: "object_has_key",
+          object: {
+            type: "json_parse",
+            value: { type: "text", value: '{"verified":null}' },
+          },
+          key: { type: "text", value: "verified" },
         },
       },
     ]);

@@ -601,6 +601,7 @@ export type Expr =
   | { type: "json_path"; value: Expr; path: Expr }
   | { type: "object_create"; key: Expr; value: Expr }
   | { type: "object_get"; object: Expr; key: Expr }
+  | { type: "object_has_key"; object: Expr; key: Expr }
   | { type: "object_set"; object: Expr; key: Expr; value: Expr }
   | { type: "object_remove"; object: Expr; key: Expr }
   | { type: "object_keys"; object: Expr }

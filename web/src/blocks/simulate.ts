@@ -697,6 +697,11 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           String(evalExpr(expr.key, input, state))
         ],
       );
+    case "object_has_key":
+      return Object.prototype.hasOwnProperty.call(
+        decodeNativeObject(evalExpr(expr.object, input, state)),
+        String(evalExpr(expr.key, input, state)),
+      );
     case "object_set":
       return encodeNative({
         ...decodeNativeObject(evalExpr(expr.object, input, state)),
