@@ -9,6 +9,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Embed footer watermark (workstream D): Free bots add "Made with Disblock",
+  with the Disblock icon, under the last embed of each message, after the
+  footer's own text and within Discord's limits; plain text is unchanged and
+  Pro, Ultra and Max remove it. The editor's preview, simulator and Embed
+  Builder show it for Free bots, with a link to remove it, and embed footer
+  and author icons now appear in the preview. The pricing, terms (§5) and the
+  "Plans, limits and billing" help article mention it, in English and French.
 - Cost guards, part 2 (ROADMAP #32): a per-minute run limit for every bot (60
   on Free, 600 on paid plans by default), refused runs logged and answered
   with a notice; a bot over its limit 5 minutes in a row is suspended and its

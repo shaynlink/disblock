@@ -2254,7 +2254,7 @@ fn parse_snowflake_or_mention(value: &str) -> Option<u64> {
         .filter(|id| *id != 0)
 }
 
-fn truncate_chars(text: &str, max_chars: usize) -> String {
+pub(crate) fn truncate_chars(text: &str, max_chars: usize) -> String {
     match text.char_indices().nth(max_chars) {
         Some((cut, _)) => text[..cut].to_owned(),
         None => text.to_owned(),

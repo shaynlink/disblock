@@ -16,6 +16,7 @@ mod model;
 mod run;
 mod template;
 mod value;
+mod watermark;
 
 pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
@@ -42,3 +43,4 @@ pub use run::{
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;
+pub use watermark::{WATERMARK_TEXT, apply_watermark};

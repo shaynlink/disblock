@@ -1111,6 +1111,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                 ["Execution history", "7 days", "30 days", "90 days", "180 days"],
                 ["Program versions", "Last 10", "Last 50", "All", "All"],
                 ["Custom status", "—", "Included", "Included", "Included"],
+                ["“Made with Disblock” footer", "Yes", "—", "—", "—"],
                 ["Priority support", "—", "—", "Included", "Included"],
               ],
             },
@@ -1132,6 +1133,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                 "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
                 "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
                 "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
+                "A Free bot adds **Made with Disblock** to the footer of the last embed of each message, after the footer's own text; plain text messages are unchanged. The editor's preview and simulator show it, and upgrading the bot removes it.",
               ],
             },
             {
@@ -2115,6 +2117,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                 ["Historique d'exécution", "7 jours", "30 jours", "90 jours", "180 jours"],
                 ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
                 ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
+                ["Pied « Made with Disblock »", "Oui", "—", "—", "—"],
                 ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
               ],
             },
@@ -2136,6 +2139,7 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
                 "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
                 "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
                 "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
+                "Un bot Free ajoute **Made with Disblock** au pied du dernier embed de chaque message, après le texte du pied ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent, et passer le bot à une offre payante le retire.",
               ],
             },
             {

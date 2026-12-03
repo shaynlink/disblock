@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, lazy, useState } from "react";
+import { type ReactNode, Suspense, lazy, useMemo, useState } from "react";
 import { Check, CircleDot, Copy, CopyPlus, Eye, PanelRightClose, Play, Power } from "lucide-react";
 import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
 import type { Plan } from "../api.ts";
@@ -12,6 +12,7 @@ import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
+import { planWatermark } from "../blocks/watermark.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
 import { Button, Notice, Segmented, Tag } from "./ui.tsx";
 
@@ -96,6 +97,7 @@ export function EditorRightPane({
     onTabChange?.(tab);
   };
 
+  const watermark = useMemo(() => planWatermark(plan), [plan]);
   const formattedJson = program ? JSON.stringify(program, null, 2) : "";
   const previewCount = program && !error ? getPreviewMessages(program, programMap).length : 0;
   const programSummary = program
@@ -202,6 +204,8 @@ export function EditorRightPane({
               programMap={programMap}
               error={error}
               onFocusBlock={onFocusBlock}
+              watermark={watermark}
+              onUpgrade={onUpgrade}
               embedded
             />
           ) : error ? (
@@ -236,6 +240,7 @@ export function EditorRightPane({
             initialHandlerIndex={simulatorFocus?.handlerIndex ?? 0}
             autoRunOnMount={Boolean(simulatorFocus)}
             onFocusBlock={onFocusBlock}
+            watermark={watermark}
           />
         </Suspense>
       )}
