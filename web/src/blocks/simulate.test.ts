@@ -325,6 +325,43 @@ describe("flow simulator", () => {
     );
   });
 
+  it("simulates an explicit boolean parser", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "enabled",
+              value: { type: "parse_boolean", value: { type: "text", value: " YES " } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "disabled",
+              value: { type: "parse_boolean", value: { type: "text", value: "maybe" } },
+            },
+            { type: "reply", content: "{var:enabled}/{var:disabled}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

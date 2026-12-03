@@ -873,6 +873,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "value_parse_boolean": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "parse_boolean", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
     case "value_list_split": {
       const textValue = value(block, "TEXT");
       return {

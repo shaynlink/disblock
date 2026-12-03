@@ -1072,6 +1072,7 @@ pub(crate) enum Calc {
         value: Box<Calc>,
         integer: bool,
     },
+    ParseBoolean(Box<Calc>),
     SplitText {
         text: Box<Calc>,
         separator: String,
@@ -3734,6 +3735,7 @@ impl Checker<'_> {
                 value: self.boxed(0, value, next)?,
                 integer: *integer,
             },
+            Expr::ParseBoolean { value } => Calc::ParseBoolean(self.boxed(0, value, next)?),
             Expr::SplitText { text, separator } => {
                 check_separator(separator)?;
                 Calc::SplitText {

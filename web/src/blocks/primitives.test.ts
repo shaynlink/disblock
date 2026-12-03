@@ -286,6 +286,47 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates an explicit boolean parser", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_parse_boolean");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "enabled" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_parse_boolean",
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "yes" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "enabled",
+        value: { type: "parse_boolean", value: { type: "text", value: "yes" } },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

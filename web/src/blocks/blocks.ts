@@ -2386,6 +2386,15 @@ const definitions = [
       "Parses text, a boolean, or a number into an exact decimal. Whole number drops the fractional part.",
   },
   {
+    type: "value_parse_boolean",
+    message0: "parse %1 as boolean",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns true for true, yes, 1, or on (ignoring case and surrounding spaces).",
+  },
+  {
     type: "value_random_choice",
     message0: "random choice from %1",
     args0: [{ type: "field_input", name: "ITEMS", text: "Heads, Tails" }],
@@ -3502,6 +3511,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_text_pad" },
         { kind: "block", type: "value_text_repeat" },
         { kind: "block", type: "value_parse_number" },
+        { kind: "block", type: "value_parse_boolean" },
         { kind: "block", type: "value_random_choice" },
         {
           kind: "block",

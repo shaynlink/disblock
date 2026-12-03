@@ -1189,6 +1189,10 @@ pub enum Expr {
         #[serde(default)]
         integer: bool,
     },
+    /// Parse an explicit text boolean: true, yes, 1, or on become true.
+    ParseBoolean {
+        value: Box<Expr>,
+    },
     /// Split text into a native list. Empty separator is rejected at compile time.
     SplitText {
         text: Box<Expr>,

@@ -585,6 +585,7 @@ export type Expr =
   | { type: "text_pad"; text: Expr; length: Expr; fill: Expr; end: boolean }
   | { type: "text_repeat"; text: Expr; count: Expr }
   | { type: "parse_number"; value: Expr; integer: boolean }
+  | { type: "parse_boolean"; value: Expr }
   | { type: "split_text"; text: Expr; separator: string }
   | { type: "join_list"; list: Expr; separator: string }
   | { type: "list_first"; list: Expr }

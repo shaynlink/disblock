@@ -693,6 +693,12 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const value = Number(evalExpr(expr.value, input, state));
       return expr.integer ? Math.trunc(value) : value;
     }
+    case "parse_boolean":
+      return ["true", "yes", "1", "on"].includes(
+        String(evalExpr(expr.value, input, state))
+          .trim()
+          .toLowerCase(),
+      );
     case "split_text":
       return encodeNative(String(evalExpr(expr.text, input, state)).split(expr.separator || ","));
     case "join_list":

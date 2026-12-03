@@ -2079,6 +2079,13 @@ impl<R: Random> Runner<'_, R> {
                 }
                 Value::Decimal(parsed)
             }
+            Calc::ParseBoolean(value) => {
+                let value = self.eval(value)?;
+                Value::Bool(matches!(
+                    value.to_string().trim().to_ascii_lowercase().as_str(),
+                    "true" | "yes" | "1" | "on"
+                ))
+            }
             Calc::SplitText { text, separator } => {
                 let text = self.eval(text)?.to_string();
                 Value::List(
@@ -4131,6 +4138,31 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("ffffffff-ffff-4fff-bfff-ffffffffffff"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn parses_explicit_boolean_text() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"boolean","description":"Boolean"},"actions":[
+                {"type":"set_variable","scope":"local","name":"enabled","value":{"type":"parse_boolean","value":{"type":"text","value":" YES "}}},
+                {"type":"set_variable","scope":"local","name":"disabled","value":{"type":"parse_boolean","value":{"type":"text","value":"maybe"}}},
+                {"type":"reply","content":"{var:enabled}/{var:disabled}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "boolean",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no"),
                 ephemeral: false,
             }]
         );
