@@ -5,6 +5,8 @@ use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::{Json, Router, routing};
 use ring::signature::{ED25519, UnparsedPublicKey};
+use serde::Deserialize;
+use sqlx::PgPool;
 use time::OffsetDateTime;
 use twilight_model::application::interaction::{Interaction, InteractionType};
 use twilight_model::http::interaction::{InteractionResponse, InteractionResponseType};
@@ -28,10 +30,49 @@ async fn handle(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<InteractionResponse>, ApiError> {
+    let now = OffsetDateTime::now_utc().unix_timestamp();
+    authenticate(&state.db, id, &headers, &body, now).await?;
+    if interaction_kind(&body)? == InteractionType::Ping {
+        return Ok(Json(pong(&state.db, id).await?));
+    }
+    let interaction: Interaction = serde_json::from_slice(&body).map_err(|_| invalid())?;
+    match interaction.kind {
+        InteractionType::ApplicationCommandAutocomplete => {
+            let response = state
+                .runtime
+                .http_autocomplete(id, interaction)
+                .await
+                .map_err(runtime_error)?
+                .ok_or_else(|| {
+                    ApiError::BadRequest("invalid autocomplete interaction".to_owned())
+                })?;
+            Ok(Json(response))
+        }
+        _ => {
+            let receiver = state
+                .runtime
+                .dispatch_http_interaction(id, interaction)
+                .await
+                .map_err(runtime_error)?;
+            Ok(Json(receiver.response(ACK_TIMEOUT).await))
+        }
+    }
+}
+
+/// Check that the request comes from Discord for this enabled bot: the
+/// Ed25519 signature over the timestamp and body, with the application's
+/// public key, and a timestamp within 5 minutes of `now`.
+async fn authenticate(
+    db: &PgPool,
+    id: Uuid,
+    headers: &HeaderMap,
+    body: &[u8],
+    now: i64,
+) -> Result<(), ApiError> {
     let public_key: Option<String> =
         sqlx::query_scalar("SELECT interaction_public_key FROM bots WHERE id = $1 AND enabled")
             .bind(id)
-            .fetch_optional(&state.db)
+            .fetch_optional(db)
             .await?;
     let public_key = public_key
         .filter(|key| !key.is_empty())
@@ -45,37 +86,44 @@ async fn handle(
         .get(TIMESTAMP_HEADER)
         .and_then(|value| value.to_str().ok())
         .ok_or(ApiError::Unauthorized)?;
-    if !is_fresh_timestamp(timestamp, OffsetDateTime::now_utc().unix_timestamp())
-        || !verify_signature(&public_key, timestamp, &body, signature)
+    if !is_fresh_timestamp(timestamp, now)
+        || !verify_signature(&public_key, timestamp, body, signature)
     {
         return Err(ApiError::Unauthorized);
     }
+    Ok(())
+}
 
-    let interaction: Interaction = serde_json::from_slice(&body)
-        .map_err(|_| ApiError::BadRequest("invalid Discord interaction".to_owned()))?;
-    if interaction.kind == InteractionType::Ping {
-        return Ok(Json(InteractionResponse {
-            kind: InteractionResponseType::Pong,
-            data: None,
-        }));
+/// Read only the interaction type, so Discord's endpoint check is answered
+/// whatever other fields its `PING` carries.
+fn interaction_kind(body: &[u8]) -> Result<InteractionType, ApiError> {
+    #[derive(Deserialize)]
+    struct Kind {
+        #[serde(rename = "type")]
+        kind: InteractionType,
     }
+    serde_json::from_slice::<Kind>(body)
+        .map(|kind| kind.kind)
+        .map_err(|_| invalid())
+}
 
-    if interaction.kind == InteractionType::ApplicationCommandAutocomplete {
-        let response = state
-            .runtime
-            .http_autocomplete(id, interaction)
-            .await
-            .map_err(runtime_error)?
-            .ok_or_else(|| ApiError::BadRequest("invalid autocomplete interaction".to_owned()))?;
-        return Ok(Json(response));
-    }
+fn invalid() -> ApiError {
+    ApiError::BadRequest("invalid Discord interaction".to_owned())
+}
 
-    let receiver = state
-        .runtime
-        .dispatch_http_interaction(id, interaction)
-        .await
-        .map_err(runtime_error)?;
-    Ok(Json(receiver.response(ACK_TIMEOUT).await))
+/// Answer Discord's endpoint check, and remember that it reached the bot.
+async fn pong(db: &PgPool, id: Uuid) -> Result<InteractionResponse, ApiError> {
+    sqlx::query!(
+        "UPDATE bots SET interactions_verified_at = now()
+         WHERE id = $1 AND interactions_verified_at IS NULL",
+        id,
+    )
+    .execute(db)
+    .await?;
+    Ok(InteractionResponse {
+        kind: InteractionResponseType::Pong,
+        data: None,
+    })
 }
 
 fn is_fresh_timestamp(timestamp: &str, now: i64) -> bool {
@@ -112,7 +160,163 @@ fn verify_signature(public_key: &str, timestamp: &str, body: &[u8], signature: &
 
 #[cfg(test)]
 mod tests {
-    use super::{is_fresh_timestamp, verify_signature};
+    use axum::http::{HeaderMap, HeaderValue};
+    use ring::rand::SystemRandom;
+    use ring::signature::{Ed25519KeyPair, KeyPair as _};
+    use sqlx::PgPool;
+    use twilight_model::application::interaction::InteractionType;
+    use twilight_model::http::interaction::InteractionResponseType;
+    use uuid::Uuid;
+
+    use super::{
+        SIGNATURE_HEADER, TIMESTAMP_HEADER, authenticate, interaction_kind, is_fresh_timestamp,
+        pong, verify_signature,
+    };
+    use crate::error::ApiError;
+
+    const NOW: i64 = 1_800_000_000;
+    const PING: &str = r#"{"id":"1","application_id":"2","type":1,"token":"token","version":1}"#;
+
+    fn key_pair() -> Ed25519KeyPair {
+        let document = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).expect("pkcs8");
+        Ed25519KeyPair::from_pkcs8(document.as_ref()).expect("key pair")
+    }
+
+    fn signed_headers(key: &Ed25519KeyPair, timestamp: i64, body: &str) -> HeaderMap {
+        let timestamp = timestamp.to_string();
+        let mut message = timestamp.clone().into_bytes();
+        message.extend_from_slice(body.as_bytes());
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            SIGNATURE_HEADER,
+            HeaderValue::from_str(&hex::encode(key.sign(&message))).expect("signature"),
+        );
+        headers.insert(
+            TIMESTAMP_HEADER,
+            HeaderValue::from_str(&timestamp).expect("timestamp"),
+        );
+        headers
+    }
+
+    async fn insert_bot(db: &PgPool, public_key: &str, enabled: bool) -> Uuid {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')",
+            owner,
+            owner.to_string(),
+        )
+        .execute(db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext,
+                               interaction_public_key, enabled)
+             VALUES ($1, $2, $3, 'bot', '\\x00'::bytea, '\\x00'::bytea, $4, $5)",
+            bot,
+            owner,
+            bot.to_string(),
+            public_key,
+            enabled,
+        )
+        .execute(db)
+        .await
+        .expect("bot");
+        bot
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn answers_a_signed_ping_and_marks_the_endpoint_verified(db: PgPool) {
+        let key = key_pair();
+        let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
+
+        authenticate(
+            &db,
+            bot,
+            &signed_headers(&key, NOW, PING),
+            PING.as_bytes(),
+            NOW,
+        )
+        .await
+        .expect("authenticated");
+        assert_eq!(
+            interaction_kind(PING.as_bytes()).expect("kind"),
+            InteractionType::Ping
+        );
+
+        let response = pong(&db, bot).await.expect("pong");
+        assert_eq!(response.kind, InteractionResponseType::Pong);
+        let verified = sqlx::query_scalar!(
+            "SELECT interactions_verified_at FROM bots WHERE id = $1",
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("bot");
+        assert!(verified.is_some());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn rejects_a_tampered_body(db: PgPool) {
+        let key = key_pair();
+        let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
+        let tampered = PING.replace(r#""token":"token""#, r#""token":"other""#);
+        let result = authenticate(
+            &db,
+            bot,
+            &signed_headers(&key, NOW, PING),
+            tampered.as_bytes(),
+            NOW,
+        )
+        .await;
+        assert!(matches!(result, Err(ApiError::Unauthorized)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn rejects_a_stale_timestamp(db: PgPool) {
+        let key = key_pair();
+        let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
+        let sent = NOW - 301;
+        let result = authenticate(
+            &db,
+            bot,
+            &signed_headers(&key, sent, PING),
+            PING.as_bytes(),
+            NOW,
+        )
+        .await;
+        assert!(matches!(result, Err(ApiError::Unauthorized)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn rejects_a_disabled_bot(db: PgPool) {
+        let key = key_pair();
+        let bot = insert_bot(&db, &hex::encode(key.public_key()), false).await;
+        let result = authenticate(
+            &db,
+            bot,
+            &signed_headers(&key, NOW, PING),
+            PING.as_bytes(),
+            NOW,
+        )
+        .await;
+        assert!(matches!(result, Err(ApiError::Unauthorized)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn rejects_a_bot_without_a_public_key(db: PgPool) {
+        let key = key_pair();
+        let bot = insert_bot(&db, "", true).await;
+        let result = authenticate(
+            &db,
+            bot,
+            &signed_headers(&key, NOW, PING),
+            PING.as_bytes(),
+            NOW,
+        )
+        .await;
+        assert!(matches!(result, Err(ApiError::Unauthorized)));
+    }
 
     #[test]
     fn verifies_the_rfc8032_ed25519_vector() {
