@@ -765,6 +765,9 @@ pub enum Statement {
     HttpRequest {
         method: HttpMethod,
         url: String,
+        /// Newline-separated `name=value` pairs, encoded by the runtime.
+        #[serde(default)]
+        query: String,
         #[serde(default)]
         headers: String,
         #[serde(default)]

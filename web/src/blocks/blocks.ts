@@ -3629,8 +3629,17 @@ const definitions = [
       { type: "field_dropdown", name: "METHOD", options: HTTP_METHODS },
       { type: "field_input", name: "URL", text: "https://api.example.com/data" },
     ],
-    message1: "headers %1",
+    message1: "query parameters (one name=value per line) %1",
     args1: [
+      {
+        type: "field_multiline_text",
+        name: "QUERY",
+        text: "",
+        maxLength: 6000,
+      },
+    ],
+    message2: "headers %1",
+    args2: [
       {
         type: "field_multiline_text",
         name: "HEADERS",
@@ -3638,8 +3647,8 @@ const definitions = [
         maxLength: 2000,
       },
     ],
-    message2: "body %1",
-    args2: [
+    message3: "body %1",
+    args3: [
       {
         type: "field_multiline_text",
         name: "BODY",
@@ -3651,7 +3660,7 @@ const definitions = [
     nextStatement: "action",
     colour: FLOW_COLOUR,
     tooltip:
-      "Calls an external HTTPS API (max 3 per run, 5s timeout). Read responses afterwards with {http.status}, {http.ok}, {http.body}, {http.json.PATH}, and {http.header.NAME}; authorization and cookie headers are never exposed.",
+      "Calls an external HTTPS API (max 3 per run, 5s timeout). Query values are encoded safely. Read responses afterwards with {http.status}, {http.ok}, {http.body}, {http.json.PATH}, and {http.header.NAME}; authorization and cookie headers are never exposed.",
   },
   {
     type: "flow_assert",

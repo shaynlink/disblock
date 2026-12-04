@@ -2865,6 +2865,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "flow_http_request": {
+      const query = text(block, "QUERY");
       const headers = text(block, "HEADERS");
       const body = text(block, "BODY");
       return {
@@ -2872,6 +2873,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           type: "http_request",
           method: oneOf(block, "METHOD", HTTP_METHODS),
           url: text(block, "URL").trim(),
+          ...(query.trim() ? { query } : {}),
           ...(headers.trim() ? { headers } : {}),
           ...(body.trim() ? { body } : {}),
         },

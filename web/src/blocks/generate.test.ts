@@ -2603,6 +2603,7 @@ describe("editor validation mapping and intents", () => {
                   fields: {
                     METHOD: "post",
                     URL: "https://api.example.com/v1/weather",
+                    QUERY: "city=Paris\nunits=metric",
                     HEADERS:
                       "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
                     BODY: '{"city":"Paris"}',
@@ -2638,6 +2639,7 @@ describe("editor validation mapping and intents", () => {
             type: "http_request",
             method: "post",
             url: "https://api.example.com/v1/weather",
+            query: "city=Paris\nunits=metric",
             headers: "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
             body: '{"city":"Paris"}',
           },

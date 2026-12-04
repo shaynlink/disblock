@@ -105,6 +105,8 @@ pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_VARIABLE_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
 const MAX_HTTP_HEADERS: usize = 10;
+const MAX_HTTP_QUERY_PARAMETERS: usize = 20;
+pub(crate) const MAX_HTTP_QUERY_VALUE_LEN: usize = 256;
 pub(crate) const MAX_HTTP_BODY_LEN: usize = 4_000;
 pub(crate) const MAX_HTTP_REQUESTS_PER_RUN: usize = 3;
 pub(crate) const MAX_DEBUG_LOG_LEN: usize = 1_000;
@@ -468,6 +470,8 @@ pub enum StepError {
     InvalidHttpUrl(&'static str),
     #[error("invalid HTTP header: {0}")]
     InvalidHttpHeader(String),
+    #[error("invalid HTTP query parameter: {0}")]
+    InvalidHttpQuery(String),
 }
 
 /// A slash command to register on Discord.
@@ -897,6 +901,7 @@ pub(crate) enum Step {
     HttpRequest {
         method: HttpMethod,
         url: String,
+        query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
         body: Option<String>,
     },
@@ -3221,10 +3226,12 @@ impl Checker<'_> {
             Statement::HttpRequest {
                 method,
                 url,
+                query,
                 headers,
                 body,
             } => {
                 let url = validate_http_url_template(url).map_err(|reason| self.fail(reason))?;
+                let query = parse_http_query(query).map_err(|reason| self.fail(reason))?;
                 let parsed_headers =
                     parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
                 let body = body.trim().to_owned();
@@ -3235,6 +3242,7 @@ impl Checker<'_> {
                 Step::HttpRequest {
                     method: *method,
                     url,
+                    query,
                     headers: parsed_headers,
                     body,
                 }
@@ -5368,6 +5376,47 @@ fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, StepError> {
     Ok(headers)
 }
 
+fn parse_http_query(raw: &str) -> Result<Vec<(String, String)>, StepError> {
+    let mut query = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if query.len() >= MAX_HTTP_QUERY_PARAMETERS {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "at most {MAX_HTTP_QUERY_PARAMETERS} parameters are allowed"
+            )));
+        }
+        let Some((raw_name, raw_value)) = line.split_once('=') else {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "`{line}` must use `name=value` format"
+            )));
+        };
+        let name = raw_name.trim();
+        let value = raw_value.trim();
+        if name.is_empty()
+            || name.chars().count() > 128
+            || name
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control() || c == '&' || c == '=')
+        {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "`{name}` is not a valid parameter name"
+            )));
+        }
+        if value.chars().count() > MAX_HTTP_QUERY_VALUE_LEN
+            || value.chars().any(|c| c.is_control() && c != '\t')
+        {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "`{name}` has an invalid value"
+            )));
+        }
+        query.push((name.to_owned(), value.to_owned()));
+    }
+    Ok(query)
+}
+
 fn optional_emoji(value: Option<&str>) -> Result<Option<EmojiRef>, StepError> {
     let Some(value) = value else {
         return Ok(None);
@@ -7147,7 +7196,8 @@ mod tests {
                             {
                                 "type": "http_request",
                                 "method": "post",
-                                "url": "https://api.example.com/v1/weather?city={option.city}",
+                                "url": "https://api.example.com/v1/weather",
+                                "query": "city={option.city}\nunits=metric",
                                 "headers": "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
                                 "body": "{\"city\":\"{option.city}\"}"
                             },
@@ -7165,10 +7215,11 @@ mod tests {
             &valid.handlers[0].steps[0],
             Step::HttpRequest {
                 method: HttpMethod::Post,
+                query,
                 headers,
                 body: Some(_),
                 ..
-            } if headers.len() == 2
+            } if query.len() == 2 && headers.len() == 2
         ));
 
         let http_err = program(

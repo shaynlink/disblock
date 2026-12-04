@@ -1521,6 +1521,38 @@ function isSensitiveHttpHeader(name: string): boolean {
   );
 }
 
+function parseSimHttpQuery(
+  raw: string,
+  input: SimulationInput,
+  state: SimState,
+): [string, string][] | string {
+  const query: [string, string][] = [];
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (query.length >= 20) return "At most 20 HTTP query parameters are allowed.";
+    const separator = trimmed.indexOf("=");
+    if (separator < 1) return `HTTP query parameter "${trimmed}" must use name=value format.`;
+    const name = trimmed.slice(0, separator).trim();
+    const value = trimmed.slice(separator + 1).trim();
+    if (!name || name.length > 128 || /[\s\p{Cc}&=]/u.test(name)) {
+      return `HTTP query parameter name "${name}" is invalid.`;
+    }
+    const rendered = renderSimText(value, input, state);
+    if (rendered.length > 256 || /[\p{Cc}]/u.test(rendered)) {
+      return `HTTP query parameter "${name}" has an invalid value.`;
+    }
+    query.push([name, rendered]);
+  }
+  return query;
+}
+
+function appendSimQuery(url: string, query: readonly [string, string][]): string {
+  if (query.length === 0) return url;
+  const encoded = new URLSearchParams(Array.from(query)).toString();
+  return `${url}${url.includes("?") ? "&" : "?"}${encoded}`;
+}
+
 function renderEmbeds(
   embeds: Embed[] | undefined,
   input: SimulationInput,
@@ -1988,6 +2020,12 @@ export function simulateHandler(
             pushTrace(blockId, "http_request", "error", `Invalid HTTPS URL: ${renderedUrl}`);
             return "HTTP request URL must use https:// without spaces after replacing placeholders.";
           }
+          const renderedQuery = parseSimHttpQuery(stmt.query ?? "", input, state);
+          if (typeof renderedQuery === "string") {
+            pushTrace(blockId, "http_request", "error", renderedQuery);
+            return renderedQuery;
+          }
+          const requestUrl = appendSimQuery(renderedUrl, renderedQuery);
           const mock = input.httpResponse;
           const status = mock?.status ?? 200;
           const ok = mock?.ok ?? (status >= 200 && status < 300);
@@ -2010,13 +2048,13 @@ export function simulateHandler(
           if (!trackEffect()) return "Reached simulated effect cap.";
           actions.push({
             type: "http_request",
-            summary: `${stmt.method.toUpperCase()} ${renderedUrl} → ${status}`,
+            summary: `${stmt.method.toUpperCase()} ${requestUrl} → ${status}`,
           });
           pushTrace(
             blockId,
             "http_request",
             "ran",
-            `${stmt.method.toUpperCase()} ${renderedUrl} (${status})`,
+            `${stmt.method.toUpperCase()} ${requestUrl} (${status})`,
           );
           break;
         }

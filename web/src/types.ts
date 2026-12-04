@@ -540,7 +540,14 @@ export type Statement =
   | { type: "break" }
   | { type: "continue" }
   | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] }
-  | { type: "http_request"; method: HttpMethod; url: string; headers?: string; body?: string };
+  | {
+      type: "http_request";
+      method: HttpMethod;
+      url: string;
+      query?: string;
+      headers?: string;
+      body?: string;
+    };
 
 export type Expr =
   | { type: "null" }

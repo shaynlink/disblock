@@ -1782,7 +1782,8 @@ describe("flow simulator", () => {
             {
               type: "http_request",
               method: "get",
-              url: "https://api.example.com/weather?user={user.name}",
+              url: "https://api.example.com/weather",
+              query: "user={user.name}\nunits=metric",
             },
             {
               type: "reply",
@@ -1813,7 +1814,7 @@ describe("flow simulator", () => {
     expect(result.error).toBeNull();
     expect(result.actions).toContainEqual({
       type: "http_request",
-      summary: "GET https://api.example.com/weather?user=ada → 201",
+      summary: "GET https://api.example.com/weather?user=ada&units=metric → 201",
     });
     expect(result.messages[0]?.content).toBe(
       "status=201 ok=true city=Paris score=99 etag=weather-v1 cookie=",

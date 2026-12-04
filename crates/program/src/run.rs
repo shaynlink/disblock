@@ -21,11 +21,12 @@ use crate::compile::{
     MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN,
     MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
     MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN,
-    MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
-    MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
-    MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
-    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
-    MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_HTTP_QUERY_VALUE_LEN, MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN,
+    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN,
+    MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN,
+    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
+    MAX_STAGE_TOPIC_LEN, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
+    MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
@@ -582,6 +583,7 @@ pub enum Effect {
     HttpRequest {
         method: HttpMethod,
         url: String,
+        query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
         body: Option<String>,
     },
@@ -1846,6 +1848,7 @@ impl<R: Random> Runner<'_, R> {
             Step::HttpRequest {
                 method,
                 url,
+                query,
                 headers,
                 body,
             } => {
@@ -1868,6 +1871,15 @@ impl<R: Random> Runner<'_, R> {
                         (name.clone(), self.render(value).replace(['\r', '\n'], " "))
                     })
                     .collect();
+                let rendered_query = query
+                    .iter()
+                    .map(|(name, value)| {
+                        (
+                            name.clone(),
+                            truncate_chars(&self.render(value), MAX_HTTP_QUERY_VALUE_LEN),
+                        )
+                    })
+                    .collect();
                 let rendered_body = body
                     .as_ref()
                     .map(|template| truncate_chars(&self.render(template), MAX_HTTP_BODY_LEN))
@@ -1875,6 +1887,7 @@ impl<R: Random> Runner<'_, R> {
                 self.effects.push(Effect::HttpRequest {
                     method: *method,
                     url: rendered_url,
+                    query: rendered_query,
                     headers: rendered_headers,
                     body: rendered_body,
                 });
@@ -6914,6 +6927,7 @@ mod tests {
                                 "type": "http_request",
                                 "method": "post",
                                 "url": "{option.endpoint}",
+                                "query": "name={user.name}\nempty=",
                                 "headers": "X-User: {user.name}",
                                 "body": "{\"who\":\"{user.name}\"}"
                             },
@@ -6958,6 +6972,10 @@ mod tests {
                 Effect::HttpRequest {
                     method: crate::HttpMethod::Post,
                     url: "https://api.example.com/v1/user".to_owned(),
+                    query: vec![
+                        ("name".to_owned(), "Alice".to_owned()),
+                        ("empty".to_owned(), String::new()),
+                    ],
                     headers: vec![("X-User".to_owned(), "Alice".to_owned())],
                     body: Some("{\"who\":\"Alice\"}".to_owned()),
                 },

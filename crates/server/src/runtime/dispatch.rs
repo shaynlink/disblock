@@ -1735,6 +1735,7 @@ struct Target {
 const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
 const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
 const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
+const MAX_HTTP_REQUEST_URL_LEN: usize = 8_192;
 
 async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: Reply<'_>) {
     let started = Instant::now();
@@ -2466,10 +2467,12 @@ async fn perform(
         Effect::HttpRequest {
             method,
             url,
+            query,
             headers,
             body,
         } => {
-            let response = perform_http_request(*method, url, headers, body.as_deref()).await?;
+            let response =
+                perform_http_request(*method, url, query, headers, body.as_deref()).await?;
             created_state.http_response = Some(response);
             Ok(())
         }
@@ -2775,10 +2778,11 @@ fn is_public_ip(ip: IpAddr) -> bool {
 async fn perform_http_request(
     method: HttpMethod,
     raw_url: &str,
+    query: &[(String, String)],
     headers: &[(String, String)],
     body: Option<&str>,
 ) -> Result<HttpResponseState, String> {
-    let parsed = reqwest::Url::parse(raw_url)
+    let mut parsed = reqwest::Url::parse(raw_url)
         .map_err(|_| "HTTP request URL could not be parsed".to_owned())?;
     if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
         return Err("HTTP request URL must use https:// without credentials".to_owned());
@@ -2833,6 +2837,18 @@ async fn perform_http_request(
     let client = client_builder
         .build()
         .map_err(|e| format!("failed to configure HTTP client: {e}"))?;
+
+    if !query.is_empty() {
+        let mut pairs = parsed.query_pairs_mut();
+        for (name, value) in query {
+            pairs.append_pair(name, value);
+        }
+    }
+    if parsed.as_str().len() > MAX_HTTP_REQUEST_URL_LEN {
+        return Err(format!(
+            "HTTP request URL with query parameters exceeds {MAX_HTTP_REQUEST_URL_LEN} characters"
+        ));
+    }
 
     let reqwest_method = match method {
         HttpMethod::Get => reqwest::Method::GET,
