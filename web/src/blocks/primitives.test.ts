@@ -2398,6 +2398,11 @@ describe("primitive utility blocks", () => {
                 block: {
                   type: "edit_original_interaction_response",
                   fields: { CONTENT: "Ready {user.name}" },
+                  inputs: {
+                    EMBEDS: {
+                      block: { type: "embed", fields: { TITLE: "Status", DESCRIPTION: "" } },
+                    },
+                  },
                   next: { block: { type: "delete_original_interaction_response" } },
                 },
               },
@@ -2408,7 +2413,11 @@ describe("primitive utility blocks", () => {
     });
 
     expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
-      { type: "edit_original_interaction_response", content: "Ready {user.name}" },
+      {
+        type: "edit_original_interaction_response",
+        content: "Ready {user.name}",
+        embeds: [{ title: "Status", color: "#5865F2", fields: [], timestamp: false }],
+      },
       { type: "delete_original_interaction_response" },
     ]);
   });

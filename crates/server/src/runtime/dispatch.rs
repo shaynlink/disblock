@@ -2193,8 +2193,9 @@ async fn perform(
             let message = apply_created_placeholders(message, created_state);
             reply.update(bot, &message).await
         }
-        Effect::EditOriginalInteractionResponse { content } => {
-            reply.edit_original(bot, content).await
+        Effect::EditOriginalInteractionResponse { message } => {
+            let message = apply_created_placeholders(message, created_state);
+            reply.edit_original(bot, &message).await
         }
         Effect::DeleteOriginalInteractionResponse => reply.delete_original(bot).await,
         Effect::ShowModal { id, title, inputs } => reply.show_modal(bot, id, title, inputs).await,
@@ -4560,17 +4561,29 @@ impl Reply<'_> {
         result.map_err(|error| describe(&error, "update the message"))
     }
 
-    async fn edit_original(&mut self, bot: &BotContext, content: &str) -> Result<(), String> {
+    async fn edit_original(
+        &mut self,
+        bot: &BotContext,
+        payload: &MessagePayload,
+    ) -> Result<(), String> {
         let Self::Interaction(interaction) = self else {
             return Err("editing the original response needs an interaction trigger".to_owned());
         };
         if interaction.state == ReplyState::Pending {
             return Err("the original interaction response has not been created yet".to_owned());
         }
-        bot.http
-            .interaction(bot.application_id)
+        let (embeds, components) = build_rich(payload)?;
+        let keep_body = payload.content.is_none() && embeds.is_empty();
+        let client = bot.http.interaction(bot.application_id);
+        let mut request = client
             .update_response(interaction.token)
-            .content(Some(content))
+            .components(Some(&components));
+        if !keep_body {
+            request = request
+                .content(payload.content.as_deref())
+                .embeds(Some(&embeds));
+        }
+        request
             .await
             .map(drop)
             .map_err(|error| describe(&error, "edit the original interaction response"))?;

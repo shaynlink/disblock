@@ -590,7 +590,7 @@ pub(crate) enum Step {
         message: CompiledMessage,
     },
     EditOriginalInteractionResponse {
-        content: String,
+        message: CompiledMessage,
     },
     DeleteOriginalInteractionResponse,
     ShowModal {
@@ -2422,20 +2422,18 @@ impl Checker<'_> {
                     message: self.check_message(content, embeds, components, None, &[], false)?,
                 }
             }
-            Statement::EditOriginalInteractionResponse { content } => {
+            Statement::EditOriginalInteractionResponse {
+                content,
+                embeds,
+                components,
+            } => {
                 self.require(
                     trigger.is_interaction(),
                     "edit original interaction response",
                 )?;
                 self.can_show_modal = false;
                 Step::EditOriginalInteractionResponse {
-                    content: self
-                        .required_text(
-                            content,
-                            MAX_MESSAGE_LEN,
-                            "original interaction response content",
-                        )
-                        .map_err(|reason| self.fail(reason))?,
+                    message: self.check_message(content, embeds, components, None, &[], false)?,
                 }
             }
             Statement::DeleteOriginalInteractionResponse => {

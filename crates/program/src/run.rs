@@ -356,7 +356,7 @@ pub enum Effect {
         message: MessagePayload,
     },
     EditOriginalInteractionResponse {
-        content: String,
+        message: MessagePayload,
     },
     DeleteOriginalInteractionResponse,
     ShowModal {
@@ -1157,13 +1157,9 @@ impl<R: Random> Runner<'_, R> {
                 let message = self.message(message, false)?;
                 self.emit(Effect::UpdateMessage { message })?;
             }
-            Step::EditOriginalInteractionResponse { content } => {
-                let content = self.render_required(
-                    content,
-                    MAX_MESSAGE_LEN,
-                    "original interaction response content",
-                )?;
-                self.emit(Effect::EditOriginalInteractionResponse { content })?;
+            Step::EditOriginalInteractionResponse { message } => {
+                let message = self.message(message, false)?;
+                self.emit(Effect::EditOriginalInteractionResponse { message })?;
             }
             Step::DeleteOriginalInteractionResponse => {
                 self.emit(Effect::DeleteOriginalInteractionResponse)?;
@@ -4735,7 +4731,7 @@ mod tests {
     fn plans_original_interaction_response_actions() {
         let compiled = program(
             r#"{"handlers":[{"trigger":{"type":"slash_command","name":"status","description":"Status"},"actions":[
-                {"type":"edit_original_interaction_response","content":"Ready for {user.name}"},
+                {"type":"edit_original_interaction_response","content":"Ready for {user.name}","embeds":[{"title":"Status"}]},
                 {"type":"delete_original_interaction_response"}
             ]}]}"#,
         );
@@ -4755,7 +4751,24 @@ mod tests {
             execution.effects,
             vec![
                 Effect::EditOriginalInteractionResponse {
-                    content: "Ready for ada".to_owned(),
+                    message: MessagePayload {
+                        content: Some("Ready for ada".to_owned()),
+                        embeds: vec![RenderedEmbed {
+                            title: Some("Status".to_owned()),
+                            description: None,
+                            color: None,
+                            url: None,
+                            author: None,
+                            footer: None,
+                            image_url: None,
+                            thumbnail_url: None,
+                            fields: vec![],
+                            timestamp: false,
+                        }],
+                        components: vec![],
+                        poll: None,
+                        attachments: vec![],
+                    },
                 },
                 Effect::DeleteOriginalInteractionResponse,
             ]

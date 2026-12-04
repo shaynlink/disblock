@@ -344,7 +344,12 @@ export type Statement =
       embeds?: Embed[];
       components?: ComponentRow[];
     }
-  | { type: "edit_original_interaction_response"; content: string }
+  | {
+      type: "edit_original_interaction_response";
+      content: string;
+      embeds?: Embed[];
+      components?: ComponentRow[];
+    }
   | { type: "delete_original_interaction_response" }
   | {
       type: "show_modal";

@@ -2469,13 +2469,24 @@ function validateStatementList(
         }
         state.canShowModal = false;
         if (checkIntrinsic && stmt.type === "edit_original_interaction_response") {
-          v.checkRequiredText(
+          v.checkOptionalText(
             stmt.content,
             DISCORD_LIMITS.MAX_MESSAGE_LEN,
             "Original interaction response content",
             blockId,
             triggerLabel,
           );
+          validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+          validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+          if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
+            v.push(
+              "error",
+              "missing_value",
+              blockId,
+              triggerLabel,
+              "Original interaction response needs text, an embed, or a component.",
+            );
+          }
         }
         break;
       }

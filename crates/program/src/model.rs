@@ -284,7 +284,12 @@ pub enum Statement {
     },
     /// Replace the original response created for the current interaction.
     EditOriginalInteractionResponse {
+        #[serde(default)]
         content: String,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+        #[serde(default)]
+        components: Vec<ComponentRow>,
     },
     /// Delete the original response created for the current interaction.
     DeleteOriginalInteractionResponse,
