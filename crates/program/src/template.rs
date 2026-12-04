@@ -22,6 +22,8 @@ pub struct Context<'a> {
     pub user_is_bot: Option<bool>,
     /// Roles of the member, when the event happened in a server.
     pub roles: &'a [u64],
+    /// Unix timestamp at which Discord's communication timeout expires for the current member.
+    pub member_timeout_until: Option<i64>,
     /// Member guild permissions bitset reported by Discord interactions.
     pub permissions: u64,
     pub guild_id: Option<u64>,

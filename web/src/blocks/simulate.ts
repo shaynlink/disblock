@@ -47,6 +47,7 @@ export interface SimulationInput {
   roleIds: string[];
   userIsBot?: boolean;
   memberPermissions?: CommandPermission[];
+  memberTimeoutUntil?: number;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -872,6 +873,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
     }
     case "has_permission":
       return hasSimulatedPermission(expr.permission, state.permissions);
+    case "member_is_timed_out":
+      return (input.memberTimeoutUntil ?? 0) > Math.floor(Date.now() / 1000);
     case "text_op": {
       const text = String(evalExpr(expr.value, input, state));
       switch (expr.op) {

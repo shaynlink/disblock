@@ -1093,6 +1093,7 @@ pub(crate) enum Calc {
     HasAnyRole(Box<Calc>),
     HasAllRoles(Box<Calc>),
     HasPermission(CommandPermission),
+    MemberIsTimedOut,
     TextOp(TextTransformOp, Box<Calc>),
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
     TextReplaceFirst(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3842,6 +3843,7 @@ impl Checker<'_> {
                 }
                 Calc::HasPermission(*permission)
             }
+            Expr::MemberIsTimedOut {} => Calc::MemberIsTimedOut,
             Expr::TextOp { op, value } => Calc::TextOp(*op, self.boxed(0, value, next)?),
             Expr::TextReplace { text, from, to } => Calc::TextReplace(
                 self.boxed(0, text, next)?,

@@ -3,6 +3,38 @@ import type { Program } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
+  it("simulates the current-member timeout condition", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: { type: "member_is_timed_out" },
+              then: [{ type: "reply", content: "timed out", ephemeral: false }],
+              else: [{ type: "reply", content: "active", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      memberTimeoutUntil: Math.floor(Date.now() / 1000) + 60,
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("timed out");
+  });
+
   it("renders the current user avatar URL", () => {
     const program: Program = {
       handlers: [

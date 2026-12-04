@@ -1235,6 +1235,8 @@ pub enum Expr {
     HasPermission {
         permission: CommandPermission,
     },
+    /// Whether Discord currently reports the triggering member as communication timed out.
+    MemberIsTimedOut {},
     /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
     TextOp {
         op: TextTransformOp,

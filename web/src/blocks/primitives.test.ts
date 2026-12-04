@@ -2401,6 +2401,7 @@ describe("primitive utility blocks", () => {
   it("publishes current-user bot and account-age context primitives", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("logic_current_user_is_bot");
+    expect(catalog).toContain("logic_member_is_timed_out");
     const workspace = workspaceFrom({
       blocks: {
         languageVersion: 0,
@@ -2432,6 +2433,39 @@ describe("primitive utility blocks", () => {
           left: { type: "text", value: "{user.is_bot}" },
           right: { type: "text", value: "true" },
         },
+        then: [{ type: "stop" }],
+        else: [],
+      },
+    ]);
+  });
+
+  it("publishes the current-member timeout condition", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if",
+                  inputs: {
+                    CONDITION: { block: { type: "logic_member_is_timed_out" } },
+                    THEN: { block: { type: "flow_stop" } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "if",
+        condition: { type: "member_is_timed_out" },
         then: [{ type: "stop" }],
         else: [],
       },

@@ -2100,6 +2100,14 @@ const definitions = [
       "True when the member running a command, button, menu, or modal holds this Discord permission (or Administrator).",
   },
   {
+    type: "logic_member_is_timed_out",
+    message0: "current member is timed out",
+    output: "Boolean",
+    colour: LOGIC_COLOUR,
+    tooltip:
+      "True while Discord reports an active communication timeout for the current member. False when no member context is available.",
+  },
+  {
     type: "value_text",
     message0: "“ %1 ”",
     args0: [{ type: "field_input", name: "TEXT", text: "" }],
@@ -3991,6 +3999,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_has_any_role" },
         { kind: "block", type: "logic_has_all_roles" },
         { kind: "block", type: "has_permission" },
+        { kind: "block", type: "logic_member_is_timed_out" },
         { kind: "block", type: "logic_current_user_is_bot" },
         { kind: "block", type: "logic_boolean" },
       ],

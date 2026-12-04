@@ -445,6 +445,11 @@ async fn on_interaction(
         .as_ref()
         .and_then(|member| member.permissions)
         .map_or(0, |perms| perms.bits());
+    let member_timeout_until = interaction
+        .member
+        .as_ref()
+        .and_then(|member| member.communication_disabled_until.as_ref())
+        .map(|timestamp| timestamp.as_secs());
     let channel_id = interaction.channel.as_ref().map(|c| c.id);
 
     match (interaction.kind, &interaction.data) {
@@ -469,6 +474,7 @@ async fn on_interaction(
                         None,
                     );
                     context.permissions = permissions;
+                    context.member_timeout_until = member_timeout_until;
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -518,6 +524,7 @@ async fn on_interaction(
                         None,
                     );
                     context.permissions = permissions;
+                    context.member_timeout_until = member_timeout_until;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -558,6 +565,7 @@ async fn on_interaction(
                         None,
                     );
                     context.permissions = permissions;
+                    context.member_timeout_until = member_timeout_until;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
@@ -625,6 +633,7 @@ async fn on_interaction(
                 selected_ref,
             );
             context.permissions = permissions;
+            context.member_timeout_until = member_timeout_until;
             run_interaction(
                 bot,
                 program,
@@ -651,6 +660,7 @@ async fn on_interaction(
                 None,
             );
             context.permissions = permissions;
+            context.member_timeout_until = member_timeout_until;
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,
@@ -865,7 +875,11 @@ async fn on_member_add(
         return;
     }
     let roles = role_ids(&member.roles);
-    let context = context_for(&member.user, &roles, Some(guild_id), None, None, &[], None);
+    let mut context = context_for(&member.user, &roles, Some(guild_id), None, None, &[], None);
+    context.member_timeout_until = member
+        .communication_disabled_until
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: Some(guild_id),
         user_id: Some(member.user.id),
@@ -923,7 +937,7 @@ async fn on_member_update(
         return;
     }
     let roles = role_ids(&member.roles);
-    let context = context_for(
+    let mut context = context_for(
         &member.user,
         &roles,
         Some(member.guild_id),
@@ -932,6 +946,10 @@ async fn on_member_update(
         &[],
         None,
     );
+    context.member_timeout_until = member
+        .communication_disabled_until
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: Some(member.guild_id),
         user_id: Some(member.user.id),
@@ -1002,6 +1020,11 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         None,
     );
     context.message_content = Some(&message.content);
+    context.member_timeout_until = message
+        .member
+        .as_ref()
+        .and_then(|member| member.communication_disabled_until.as_ref())
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: message.guild_id,
         user_id: Some(message.author.id),
@@ -1045,6 +1068,11 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         None,
     );
     context.message_content = Some(&message.content);
+    context.member_timeout_until = message
+        .member
+        .as_ref()
+        .and_then(|member| member.communication_disabled_until.as_ref())
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: message.guild_id,
         user_id: Some(message.author.id),
@@ -1142,6 +1170,11 @@ async fn on_reaction(
         user_name,
         user_tag,
         user_avatar,
+        member_timeout_until: reaction
+            .member
+            .as_ref()
+            .and_then(|member| member.communication_disabled_until.as_ref())
+            .map(|timestamp| timestamp.as_secs()),
         roles: &roles,
         guild_id: Some(guild_id.get()),
         channel_id: Some(reaction.channel_id.get()),
@@ -1677,6 +1710,11 @@ async fn on_voice_state_update(
         user_name,
         user_tag,
         user_avatar,
+        member_timeout_until: voice
+            .member
+            .as_ref()
+            .and_then(|member| member.communication_disabled_until.as_ref())
+            .map(|timestamp| timestamp.as_secs()),
         roles: &roles,
         guild_id: Some(guild_id.get()),
         channel_id: voice.channel_id.map(Id::get),

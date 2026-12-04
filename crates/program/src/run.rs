@@ -2215,6 +2215,11 @@ impl<R: Random> Runner<'_, R> {
             Calc::HasPermission(permission) => {
                 Value::Bool(permission.is_satisfied_by(self.context.permissions))
             }
+            Calc::MemberIsTimedOut => {
+                Value::Bool(self.context.member_timeout_until.is_some_and(|until| {
+                    until > self.context.now_unix.unwrap_or_else(current_unix_seconds)
+                }))
+            }
             Calc::TextOp(op, value) => {
                 let rendered = self.eval(value)?.to_string();
                 match op {
@@ -7207,6 +7212,47 @@ mod tests {
         ));
         assert!(execution.writes.iter().any(|write| write.name == "clean"
             && write.value == Some(Value::Text("\\*safe\\*".to_owned()))));
+    }
+
+    #[test]
+    fn checks_whether_the_current_member_timeout_is_active() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"timeout","description":"Timeout","options":[]},"actions":[{"type":"set_variable","scope":"local","name":"active","value":{"type":"member_is_timed_out"}},{"type":"reply","content":"{var:active}"}]}]}"#,
+        );
+        let active = run_slash(
+            &compiled,
+            "timeout",
+            Context {
+                member_timeout_until: Some(101),
+                now_unix: Some(100),
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        let expired = run_slash(
+            &compiled,
+            "timeout",
+            Context {
+                member_timeout_until: Some(100),
+                now_unix: Some(100),
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            active.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes"),
+                ephemeral: false,
+            }]
+        );
+        assert_eq!(
+            expired.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("no"),
+                ephemeral: false,
+            }]
+        );
     }
 
     #[test]

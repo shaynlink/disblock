@@ -605,6 +605,7 @@ export type Expr =
   | { type: "has_any_role"; roles: Expr }
   | { type: "has_all_roles"; roles: Expr }
   | { type: "has_permission"; permission: CommandPermission }
+  | { type: "member_is_timed_out" }
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
   | { type: "text_replace_first"; text: Expr; from: Expr; to: Expr }
