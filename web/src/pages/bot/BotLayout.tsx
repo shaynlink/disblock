@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Loader2, Play } from "lucide-react";
-import { Outlet, useMatch, useNavigate, useParams } from "react-router";
+import { Link, Outlet, useMatch, useNavigate, useParams } from "react-router";
 import { ApiError, type BillingStatus, api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../blocks/programDiff.ts";
@@ -155,6 +155,8 @@ export function BotLayout() {
   const pageName = page ? pageLabel[page] : undefined;
   const presence = formatPresenceActivity(bot.presence);
   const suspension = bot.suspension;
+  // The settings page holds the endpoint itself, so it needs no reminder.
+  const endpointMissing = !bot.interactions_verified_at && page !== "settings";
   const notices = (
     <>
       {suspension && (
@@ -173,6 +175,20 @@ export function BotLayout() {
         >
           {suspension.reason === "rate_limit" ? copy.suspension.rateLimit : copy.suspension.admin}
           {suspension.note && <p className="mt-1">{copy.suspension.note(suspension.note)}</p>}
+        </Notice>
+      )}
+      {endpointMissing && (
+        <Notice
+          tone="warning"
+          title={copy.connectBot.pendingTitle}
+          className={isEditor ? "rounded-none" : undefined}
+          action={
+            <Link to={`/bots/${bot.id}/settings`} className={appButtonClass("outline", "sm")}>
+              {copy.connectBot.pendingAction}
+            </Link>
+          }
+        >
+          {copy.connectBot.pendingBody}
         </Notice>
       )}
       {bot.status === "error" && bot.status_detail && (
@@ -241,7 +257,10 @@ export function BotLayout() {
               {copy.botHeader.addToServer}
             </a>
           </div>
-          {(suspension || error || (bot.status === "error" && bot.status_detail)) && (
+          {(suspension ||
+            error ||
+            endpointMissing ||
+            (bot.status === "error" && bot.status_detail)) && (
             <div className="mb-6 grid gap-2">{notices}</div>
           )}
           <Outlet context={outlet} />

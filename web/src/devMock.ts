@@ -358,6 +358,8 @@ export function createDevMockHandler(
     created_at: detail.created_at,
   });
 
+  let connectedAt: number | null = null;
+
   const botSummary = (): Bot => ({
     id: bot.id,
     application_id: bot.application_id,
@@ -384,7 +386,21 @@ export function createDevMockHandler(
       if (method === "GET" && path === "/bots") {
         return [botSummary()] as T;
       }
+      if (method === "POST" && path === "/bots") {
+        // Connecting reuses the mock bot, waiting for Discord's endpoint check
+        // until the owner has had time to paste the URL.
+        bot = { ...bot, interactions_verified_at: null };
+        connectedAt = Date.now();
+        return botSummary() as T;
+      }
       if (method === "GET" && path === `/bots/${bot.id}`) {
+        if (
+          connectedAt !== null &&
+          !bot.interactions_verified_at &&
+          Date.now() - connectedAt >= MOCK_ENDPOINT_CHECK_MS
+        ) {
+          bot = { ...bot, interactions_verified_at: new Date().toISOString() };
+        }
         return structuredClone(bot) as T;
       }
       if (method === "PATCH" && path === `/bots/${bot.id}`) {
@@ -674,6 +690,9 @@ function mockAccount(): MockAccount {
 function mockGatewayGrace(): boolean {
   return new URLSearchParams(window.location.search).get("mockGrace") !== "none";
 }
+
+/** How long the mock takes to "receive" Discord's PING after a bot connects. */
+const MOCK_ENDPOINT_CHECK_MS = 8000;
 
 /** `?mockPlan=free` previews the dashboard of a Free bot; Pro otherwise. */
 function mockPlan(): Plan {

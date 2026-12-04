@@ -284,12 +284,13 @@ impl BotPresence {
     }
 }
 
-/// An enabled bot: what its interactions run with, and its gateway session
-/// when its program has gateway triggers or scheduled tasks.
+/// An enabled bot: what its interactions run with, and its gateway session.
+/// Every enabled bot holds one, so Discord shows it online with its presence;
+/// a program without gateway triggers connects with the base intents only.
 struct RunningBot {
     context: Arc<BotContext>,
     program: watch::Sender<Arc<CompiledProgram>>,
-    gateway: Option<GatewaySession>,
+    gateway: GatewaySession,
 }
 
 struct GatewaySession {
@@ -299,10 +300,10 @@ struct GatewaySession {
     task: JoinHandle<()>,
 }
 
-/// Commands, components and modal submissions arrive through Discord's
-/// outgoing-interaction webhook: only gateway events and scheduled tasks need
-/// a gateway session.
-fn needs_gateway(program: &CompiledProgram) -> bool {
+/// Whether the program uses what only a plan with gateway access runs:
+/// gateway events or scheduled tasks. Commands, components and modal
+/// submissions arrive through Discord's outgoing-interaction webhook.
+fn uses_gateway_features(program: &CompiledProgram) -> bool {
     program.gateway_needs() != GatewayNeeds::default() || !program.schedules().is_empty()
 }
 
@@ -547,8 +548,8 @@ impl Runtime {
         }
 
         let mut bots = self.inner.bots.lock().await;
-        if let Some(session) = bots.remove(&id).and_then(|previous| previous.gateway) {
-            stop_session(session).await;
+        if let Some(previous) = bots.remove(&id) {
+            stop_session(previous.gateway).await;
         }
 
         let context = Arc::new(BotContext {
@@ -566,28 +567,25 @@ impl Runtime {
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
-        let gateway = needs_gateway(&loaded.program);
         let needs = loaded.program.gateway_needs();
         let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
-        let session = gateway.then(|| {
-            let (presence_tx, presence_rx) = watch::channel(loaded.presence);
-            let cancel = CancellationToken::new();
-            let task = tokio::spawn(run_bot(
-                self.clone(),
-                Arc::clone(&context),
-                loaded.token,
-                needs,
-                program_rx,
-                presence_rx,
-                cancel.clone(),
-            ));
-            GatewaySession {
-                presence: presence_tx,
-                needs,
-                cancel,
-                task,
-            }
-        });
+        let (presence_tx, presence_rx) = watch::channel(loaded.presence);
+        let cancel = CancellationToken::new();
+        let task = tokio::spawn(run_bot(
+            self.clone(),
+            Arc::clone(&context),
+            loaded.token,
+            needs,
+            program_rx,
+            presence_rx,
+            cancel.clone(),
+        ));
+        let session = GatewaySession {
+            presence: presence_tx,
+            needs,
+            cancel,
+            task,
+        };
         bots.insert(
             id,
             RunningBot {
@@ -596,18 +594,14 @@ impl Runtime {
                 gateway: session,
             },
         );
-        drop(bots);
-        if !gateway {
-            self.set_status(id, "online", None).await;
-        }
         Ok(())
     }
 
     pub async fn stop(&self, id: Uuid) {
         let running = self.inner.bots.lock().await.remove(&id);
-        match running.and_then(|running| running.gateway) {
-            Some(session) => stop_session(session).await,
-            // HTTP-only bots have no gateway task to transition their status.
+        match running {
+            Some(running) => stop_session(running.gateway).await,
+            // A bot that is not running has no gateway task to record it.
             None => self.set_status(id, "stopped", None).await,
         }
     }
@@ -615,8 +609,8 @@ impl Runtime {
     /// Push a new gateway status/activity immediately if the bot is running.
     pub async fn update_presence(&self, id: Uuid, presence: BotPresence) {
         let bots = self.inner.bots.lock().await;
-        if let Some(session) = bots.get(&id).and_then(|running| running.gateway.as_ref()) {
-            session.presence.send_replace(presence);
+        if let Some(running) = bots.get(&id) {
+            running.gateway.presence.send_replace(presence);
         }
     }
 
@@ -639,13 +633,9 @@ impl Runtime {
             return Ok(());
         }
         let bots = self.inner.bots.lock().await;
-        let swappable = bots.get(&id).is_some_and(|running| match &running.gateway {
-            None => !needs_gateway(&loaded.program),
-            Some(session) => {
-                needs_gateway(&loaded.program)
-                    && session.needs == loaded.program.gateway_needs()
-                    && !session.task.is_finished()
-            }
+        let swappable = bots.get(&id).is_some_and(|running| {
+            running.gateway.needs == loaded.program.gateway_needs()
+                && !running.gateway.task.is_finished()
         });
         if swappable {
             register_commands(
@@ -690,7 +680,7 @@ impl Runtime {
             .lock()
             .await
             .drain()
-            .filter_map(|(_, bot)| bot.gateway)
+            .map(|(_, bot)| bot.gateway)
             .collect();
         tracing::info!(count = sessions.len(), "stopping gateway sessions");
         for session in &sessions {
@@ -816,19 +806,20 @@ impl Runtime {
     }
 
     /// Reload the Free bots whose gateway grace period has ended, so their
-    /// gateway triggers pause and their gateway session closes.
+    /// gateway triggers and scheduled tasks pause and their gateway session
+    /// drops back to the base intents.
     pub async fn end_expired_grace(&self) {
-        let with_session: Vec<Uuid> = self
+        let with_gateway_features: Vec<Uuid> = self
             .inner
             .bots
             .lock()
             .await
             .iter()
-            .filter(|(_, running)| running.gateway.is_some())
+            .filter(|(_, running)| uses_gateway_features(&running.program.borrow()))
             .map(|(id, _)| *id)
             .collect();
         let now = OffsetDateTime::now_utc();
-        for id in with_session {
+        for id in with_gateway_features {
             let expired = match BotPlan::load(&self.inner.db, id, None).await {
                 Ok(Some(bot_plan)) => !bot_plan.allows_gateway(now),
                 Ok(None) => false,

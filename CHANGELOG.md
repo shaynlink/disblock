@@ -17,6 +17,11 @@ tagged release yet: everything below ships with the V1 described in
   (without the keyword filter). On a Free bot past its grace, paid templates
   stay listed but cannot be applied: the dialog offers the Free version and
   "Upgrade this bot". The template dialog is now in English and French.
+- Connecting a bot now has a required second step: the dialog shows the
+  bot's Interactions Endpoint URL with a link to the application's page in
+  the Discord Developer Portal, and only finishes once Discord has verified
+  the URL. Bots without a verified URL show "Setup required" on their card
+  and a notice on their pages, in English and French.
 - Embed footer watermark (workstream D): Free bots add "Made with Disblock",
   with the Disblock icon, under the last embed of each message, after the
   footer's own text and within Discord's limits; plain text is unchanged and
@@ -107,6 +112,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Discord could not verify the Interactions Endpoint URL: the web origin now
+  forwards `/interactions/*` to the API like `/api/*` (it answered 405), and
+  these signed webhooks no longer count against a per-client rate limit
+  shared by every bot.
+- Every enabled bot holds a gateway session again, so Discord shows it online
+  with its presence; a program without gateway triggers connects with the
+  base intents only.
 - A refused execution quota or a failed program now answers the interaction
   with an ephemeral error instead of leaving "thinking…" unresolved.
 - The Docker build copies the Discord capability registry (PR #20).

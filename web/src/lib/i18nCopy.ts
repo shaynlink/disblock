@@ -78,6 +78,32 @@ export interface AppCopy {
     statusLabel: string;
     editBlocks: string;
   };
+  connectBot: {
+    title: string;
+    tokenDescription: string;
+    endpointDescription: string;
+    stepToken: string;
+    stepEndpoint: string;
+    tokenStepOneLead: string;
+    developerPortal: string;
+    tokenStepOneTail: string;
+    tokenStepTwoLead: string;
+    tokenStepTwoMiddle: string;
+    tokenStepTwoTail: string;
+    tokenStepThree: string;
+    tokenLabel: string;
+    cancel: string;
+    connect: string;
+    connecting: string;
+    couldNotAdd: string;
+    waiting: string;
+    verified: string;
+    finish: string;
+    pendingTag: string;
+    pendingTitle: string;
+    pendingBody: string;
+    pendingAction: string;
+  };
   accountPage: {
     title: string;
     description: string;
@@ -269,6 +295,7 @@ export interface AppCopy {
     interactionsStepOne: string;
     interactionsStepTwo: string;
     interactionsStepThree: string;
+    openDeveloperPortal: string;
     serversTitle: string;
     serversDescription: string;
     includedPermissions: string;
@@ -457,6 +484,34 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connect your first bot",
       statusLabel: "Status",
       editBlocks: "Edit blocks",
+    },
+    connectBot: {
+      title: "Connect a bot",
+      tokenDescription: "Disblock hosts the bot and manages its slash commands from now on.",
+      endpointDescription:
+        "Required: Discord delivers slash commands, buttons, menus, and modals only to this URL.",
+      stepToken: "Bot token",
+      stepEndpoint: "Interactions Endpoint URL",
+      tokenStepOneLead: "Open the",
+      developerPortal: "Discord Developer Portal",
+      tokenStepOneTail: "and create an application, or pick one.",
+      tokenStepTwoLead: "In",
+      tokenStepTwoMiddle: ", click",
+      tokenStepTwoTail: "and copy it.",
+      tokenStepThree: "Paste the token below.",
+      tokenLabel: "Bot token",
+      cancel: "Cancel",
+      connect: "Connect",
+      connecting: "Connecting…",
+      couldNotAdd: "Could not add the bot",
+      waiting: "Waiting for Discord to verify the URL…",
+      verified: "Discord verified the URL. The bot is ready.",
+      finish: "Open the bot",
+      pendingTag: "Setup required",
+      pendingTitle: "Add the Interactions Endpoint URL",
+      pendingBody:
+        "Discord does not deliver this bot's slash commands, buttons, menus, or modals until the URL is set in the Developer Portal.",
+      pendingAction: "Set it up",
     },
     accountPage: {
       title: "Account & data",
@@ -657,17 +712,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       tokenReplaced: "Token replaced and verified with Discord.",
       interactionsTitle: "HTTP interactions",
       interactionsDescription:
-        "Receive slash commands, buttons, menus, and modals without keeping a Gateway connection open.",
+        "Discord sends slash commands, buttons, menus, and modals to this URL. The bot cannot answer them until Discord has verified it.",
       interactionsEndpointLabel: "Interactions Endpoint URL",
       interactionsVerified: "Verified by Discord",
       interactionsWaiting: "Waiting for Discord",
       copyEndpoint: "Copy URL",
-      interactionsStepOne:
-        "Open this application's General Information page in the Discord Developer Portal.",
+      interactionsStepOne: "Open this application's General Information page:",
       interactionsStepTwo:
         "Paste this URL into Interactions Endpoint URL and save the application.",
       interactionsStepThree:
         "Discord verifies the URL immediately; return here after the check succeeds.",
+      openDeveloperPortal: "Discord Developer Portal",
       serversTitle: "Servers",
       serversDescription:
         "Invite the bot with permissions automatically matched to the blocks in your program.",
@@ -868,6 +923,34 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connecter votre premier bot",
       statusLabel: "Statut",
       editBlocks: "Éditer les blocs",
+    },
+    connectBot: {
+      title: "Connecter un bot",
+      tokenDescription: "Disblock héberge le bot et gère désormais ses commandes slash.",
+      endpointDescription:
+        "Obligatoire : Discord n’envoie les commandes slash, boutons, menus et modales qu’à cette URL.",
+      stepToken: "Token du bot",
+      stepEndpoint: "Interactions Endpoint URL",
+      tokenStepOneLead: "Ouvrez le",
+      developerPortal: "portail développeur Discord",
+      tokenStepOneTail: "et créez une application, ou choisissez-en une.",
+      tokenStepTwoLead: "Dans",
+      tokenStepTwoMiddle: ", cliquez sur",
+      tokenStepTwoTail: "et copiez-le.",
+      tokenStepThree: "Collez le token ci-dessous.",
+      tokenLabel: "Token du bot",
+      cancel: "Annuler",
+      connect: "Connecter",
+      connecting: "Connexion…",
+      couldNotAdd: "Impossible d’ajouter le bot",
+      waiting: "En attente de la vérification de l’URL par Discord…",
+      verified: "Discord a vérifié l’URL. Le bot est prêt.",
+      finish: "Ouvrir le bot",
+      pendingTag: "Configuration requise",
+      pendingTitle: "Ajoutez l’Interactions Endpoint URL",
+      pendingBody:
+        "Discord n’envoie pas les commandes slash, boutons, menus ni modales de ce bot tant que l’URL n’est pas renseignée dans le portail développeur.",
+      pendingAction: "La configurer",
     },
     accountPage: {
       title: "Compte & données",
@@ -1070,17 +1153,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       tokenReplaced: "Token remplacé et vérifié auprès de Discord.",
       interactionsTitle: "Interactions HTTP",
       interactionsDescription:
-        "Recevez les commandes slash, boutons, menus et modales sans conserver de connexion Gateway ouverte.",
+        "Discord envoie les commandes slash, boutons, menus et modales à cette URL. Le bot ne peut pas y répondre tant que Discord ne l’a pas vérifiée.",
       interactionsEndpointLabel: "URL du point de terminaison Interactions",
       interactionsVerified: "Vérifiée par Discord",
       interactionsWaiting: "En attente de Discord",
       copyEndpoint: "Copier l’URL",
-      interactionsStepOne:
-        "Ouvrez la page General Information de cette application dans le portail développeur Discord.",
+      interactionsStepOne: "Ouvrez la page General Information de cette application :",
       interactionsStepTwo:
         "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application.",
       interactionsStepThree:
         "Discord vérifie immédiatement l’URL ; revenez ici lorsque la vérification a réussi.",
+      openDeveloperPortal: "portail développeur Discord",
       serversTitle: "Serveurs",
       serversDescription:
         "Invitez le bot avec des permissions adaptées automatiquement aux blocs de votre programme.",
