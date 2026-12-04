@@ -14,8 +14,8 @@ const ROOT: i64 = 0;
 /// IDs available while an event is being handled.
 #[derive(Debug, Clone, Copy)]
 pub struct VariableContext {
-    pub guild_id: u64,
-    pub user_id: u64,
+    pub guild_id: Option<u64>,
+    pub user_id: Option<u64>,
     pub channel_id: Option<u64>,
     pub message_id: Option<u64>,
 }
@@ -24,8 +24,19 @@ impl VariableContext {
     #[must_use]
     pub const fn member(guild_id: u64, user_id: u64) -> Self {
         Self {
-            guild_id,
-            user_id,
+            guild_id: Some(guild_id),
+            user_id: Some(user_id),
+            channel_id: None,
+            message_id: None,
+        }
+    }
+
+    #[cfg(test)]
+    #[must_use]
+    pub const fn bot_only() -> Self {
+        Self {
+            guild_id: None,
+            user_id: None,
             channel_id: None,
             message_id: None,
         }
@@ -50,8 +61,6 @@ fn missing_context(scope: Scope) -> sqlx::Error {
 }
 
 fn key(scope: Scope, context: VariableContext) -> Result<StorageKey, sqlx::Error> {
-    let guild = snowflake(context.guild_id)?;
-    let user = snowflake(context.user_id)?;
     match scope {
         Scope::Local => Err(missing_context(scope)),
         Scope::Bot => Ok(StorageKey {
@@ -60,27 +69,27 @@ fn key(scope: Scope, context: VariableContext) -> Result<StorageKey, sqlx::Error
             scope: "bot",
         }),
         Scope::Guild | Scope::Server => Ok(StorageKey {
-            guild_id: guild,
+            guild_id: snowflake(context.guild_id.ok_or_else(|| missing_context(scope))?)?,
             owner_id: ROOT,
             scope: "guild",
         }),
         Scope::Channel => Ok(StorageKey {
-            guild_id: guild,
+            guild_id: snowflake(context.guild_id.ok_or_else(|| missing_context(scope))?)?,
             owner_id: snowflake(context.channel_id.ok_or_else(|| missing_context(scope))?)?,
             scope: "channel",
         }),
         Scope::Member => Ok(StorageKey {
-            guild_id: guild,
-            owner_id: user,
+            guild_id: snowflake(context.guild_id.ok_or_else(|| missing_context(scope))?)?,
+            owner_id: snowflake(context.user_id.ok_or_else(|| missing_context(scope))?)?,
             scope: "member",
         }),
         Scope::User => Ok(StorageKey {
             guild_id: ROOT,
-            owner_id: user,
+            owner_id: snowflake(context.user_id.ok_or_else(|| missing_context(scope))?)?,
             scope: "user",
         }),
         Scope::Message => Ok(StorageKey {
-            guild_id: guild,
+            guild_id: snowflake(context.guild_id.ok_or_else(|| missing_context(scope))?)?,
             owner_id: snowflake(context.message_id.ok_or_else(|| missing_context(scope))?)?,
             scope: "message",
         }),
@@ -88,17 +97,21 @@ fn key(scope: Scope, context: VariableContext) -> Result<StorageKey, sqlx::Error
 }
 
 fn read_keys(context: VariableContext) -> Result<Vec<StorageKey>, sqlx::Error> {
-    let mut keys = vec![
-        key(Scope::Bot, context)?,
-        key(Scope::Guild, context)?,
-        key(Scope::Member, context)?,
-        key(Scope::User, context)?,
-    ];
-    if context.channel_id.is_some() {
-        keys.push(key(Scope::Channel, context)?);
+    let mut keys = vec![key(Scope::Bot, context)?];
+    if context.guild_id.is_some() {
+        keys.push(key(Scope::Guild, context)?);
+        if context.user_id.is_some() {
+            keys.push(key(Scope::Member, context)?);
+        }
+        if context.channel_id.is_some() {
+            keys.push(key(Scope::Channel, context)?);
+        }
+        if context.message_id.is_some() {
+            keys.push(key(Scope::Message, context)?);
+        }
     }
-    if context.message_id.is_some() {
-        keys.push(key(Scope::Message, context)?);
+    if context.user_id.is_some() {
+        keys.push(key(Scope::User, context)?);
     }
     Ok(keys)
 }
@@ -127,14 +140,19 @@ pub async fn load_with_context(
 pub async fn save(
     db: &PgPool,
     bot_id: Uuid,
-    guild_id: u64,
-    user_id: u64,
+    guild_id: Option<u64>,
+    user_id: Option<u64>,
     writes: &[VariableWrite],
 ) -> Result<(), sqlx::Error> {
     save_with_context(
         db,
         bot_id,
-        VariableContext::member(guild_id, user_id),
+        VariableContext {
+            guild_id,
+            user_id,
+            channel_id: None,
+            message_id: None,
+        },
         writes,
     )
     .await
@@ -362,8 +380,8 @@ mod tests {
     async fn saves_and_loads_each_persistent_scope(db: PgPool) {
         let bot = bot(&db).await;
         let context = VariableContext {
-            guild_id: 10,
-            user_id: 20,
+            guild_id: Some(10),
+            user_id: Some(20),
             channel_id: Some(30),
             message_id: Some(40),
         };
@@ -403,8 +421,8 @@ mod tests {
         save(
             &db,
             bot,
-            10,
-            20,
+            Some(10),
+            Some(20),
             &[
                 write(Scope::Member, "remove", Value::Number(1)),
                 write(Scope::Member, "keep_null", Value::Null(())),
@@ -415,8 +433,8 @@ mod tests {
         save(
             &db,
             bot,
-            10,
-            20,
+            Some(10),
+            Some(20),
             &[VariableWrite {
                 scope: Scope::Member,
                 name: "remove".to_owned(),
@@ -432,13 +450,30 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn saves_and_loads_bot_scope_without_guild_or_user(db: PgPool) {
+        let bot = bot(&db).await;
+        save_with_context(
+            &db,
+            bot,
+            VariableContext::bot_only(),
+            &[write(Scope::Bot, "webhook_count", Value::Number(7))],
+        )
+        .await
+        .expect("save");
+        let saved = load_with_context(&db, bot, VariableContext::bot_only())
+            .await
+            .expect("load");
+        assert_eq!(saved.bot.get("webhook_count"), Some(&Value::Number(7)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn hides_expired_values_when_loading(db: PgPool) {
         let bot = bot(&db).await;
         let mut expired = write(Scope::Member, "code", Value::Text("old".to_owned()));
         expired.expires_at = Some(OffsetDateTime::now_utc().unix_timestamp() - 1);
         let mut live = write(Scope::Member, "session", Value::Text("active".to_owned()));
         live.expires_at = Some(OffsetDateTime::now_utc().unix_timestamp() + 60);
-        save(&db, bot, 10, 20, &[expired, live])
+        save(&db, bot, Some(10), Some(20), &[expired, live])
             .await
             .expect("save");
 

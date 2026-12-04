@@ -2823,4 +2823,115 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates incoming webhook triggers, payload/header expressions, and HTTP responses", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "webhook_received",
+            fields: {
+              NAME: "github_push",
+              SIGNATURE_ALGORITHM: "hmac_sha256_hex",
+              SIGNATURE_HEADER: "x-hub-signature-256",
+              TIMESTAMP_HEADER: "",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "bot", NAME: "last_repo" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_webhook_payload",
+                        inputs: {
+                          PATH: { block: { type: "value_text", fields: { TEXT: "repo.name" } } },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "event_name" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_webhook_header",
+                            inputs: {
+                              NAME: {
+                                block: { type: "value_text", fields: { TEXT: "x-github-event" } },
+                              },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "flow_webhook_json_response",
+                          fields: { STATUS: 202, HEADERS: "X-Handled: yes" },
+                          inputs: {
+                            JSON: {
+                              block: {
+                                type: "value_object_create",
+                                inputs: {
+                                  KEY: { block: { type: "value_text", fields: { TEXT: "ok" } } },
+                                  VALUE: {
+                                    block: { type: "logic_boolean", fields: { VALUE: "true" } },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace)).toEqual({
+      handlers: [
+        {
+          trigger: {
+            type: "webhook_received",
+            name: "github_push",
+            signature_algorithm: "hmac_sha256_hex",
+            signature_header: "x-hub-signature-256",
+          },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "bot",
+              name: "last_repo",
+              value: { type: "webhook_payload", path: { type: "text", value: "repo.name" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "event_name",
+              value: { type: "webhook_header", name: { type: "text", value: "x-github-event" } },
+            },
+            {
+              type: "webhook_response",
+              status: 202,
+              headers: "X-Handled: yes",
+              json_body: {
+                type: "object_create",
+                key: { type: "text", value: "ok" },
+                value: { type: "boolean", value: true },
+              },
+            },
+          ],
+        },
+      ],
+    });
+  });
 });

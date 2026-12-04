@@ -1100,4 +1100,61 @@ describe("validateWorkspace", () => {
     expect(issues.some((i) => i.blockId === "bad_http_localhost")).toBe(true);
     expect(issues.some((i) => i.blockId === "bad_http_host_hdr")).toBe(true);
   });
+
+  it("validates incoming webhook triggers, variable scopes, and HTTP responses", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "webhook_received",
+            id: "wh_ok",
+            fields: {
+              NAME: "orders",
+              SIGNATURE_ALGORITHM: "hmac_sha256_hex",
+              SIGNATURE_HEADER: "",
+              TIMESTAMP_HEADER: "",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  id: "wh_guild_var",
+                  fields: { SCOPE: "guild", NAME: "count" },
+                  inputs: { VALUE: { block: { type: "value_number", fields: { NUM: 1 } } } },
+                  next: {
+                    block: {
+                      type: "flow_webhook_response",
+                      id: "wh_bad_headers",
+                      fields: { STATUS: 200, HEADERS: "Host: evil.example", BODY: "no" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            id: "slash_ok",
+            fields: { NAME: "ping", DESCRIPTION: "Ping" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_webhook_response",
+                  id: "wh_resp_outside",
+                  fields: { STATUS: 200, HEADERS: "", BODY: "ok" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(issues.some((i) => i.blockId === "wh_ok")).toBe(true);
+    expect(issues.some((i) => i.blockId === "wh_guild_var")).toBe(true);
+    expect(issues.some((i) => i.blockId === "wh_bad_headers")).toBe(true);
+    expect(issues.some((i) => i.blockId === "wh_resp_outside")).toBe(true);
+  });
 });

@@ -107,6 +107,18 @@ pub struct Context<'a> {
     pub stage_topic: Option<&'a str>,
     /// Total number of emojis or stickers on the server after an update.
     pub expression_count: Option<usize>,
+    /// Name of the incoming webhook endpoint that triggered this run.
+    pub webhook_name: Option<&'a str>,
+    /// HTTP method of the incoming webhook request (e.g. `POST`).
+    pub webhook_method: Option<&'a str>,
+    /// Raw UTF-8 body of the incoming webhook request.
+    pub webhook_body: Option<&'a str>,
+    /// Parsed JSON payload of the incoming webhook request, when the body is valid JSON.
+    pub webhook_json: Option<&'a Value>,
+    /// Safe HTTP headers from the incoming webhook request as `(name, value)` pairs.
+    pub webhook_headers: &'a [(String, String)],
+    /// URL query parameters from the incoming webhook request as `(name, value)` pairs.
+    pub webhook_query: &'a [(String, String)],
     /// Optional fixed Unix timestamp in seconds (primarily for deterministic tests).
     pub now_unix: Option<i64>,
 }
@@ -172,6 +184,9 @@ impl Context<'_> {
             "audit.reason" => self.audit_reason.map(str::to_owned),
             "stage.topic" => self.stage_topic.map(str::to_owned),
             "expression.count" => self.expression_count.map(|count| count.to_string()),
+            "webhook.name" => self.webhook_name.map(str::to_owned),
+            "webhook.method" => self.webhook_method.map(str::to_owned),
+            "webhook.body" => self.webhook_body.map(str::to_owned),
             "event.timestamp" => Some(
                 self.now_unix
                     .unwrap_or_else(current_unix_seconds)
@@ -189,9 +204,45 @@ impl Context<'_> {
                 if let Some(id) = key.strip_prefix("modal.") {
                     return Some(self.modal_field(id).unwrap_or_default().to_owned());
                 }
+                if let Some(path) = key.strip_prefix("webhook.json.") {
+                    if path.is_empty() || path.chars().any(char::is_whitespace) {
+                        return None;
+                    }
+                    let rendered = self
+                        .webhook_json
+                        .map(|json| format_webhook_json_value(&json.lookup_path(path)))
+                        .unwrap_or_default();
+                    return Some(rendered);
+                }
+                if let Some(name) = key.strip_prefix("webhook.header.") {
+                    if !is_valid_header_key(name) {
+                        return None;
+                    }
+                    return Some(self.webhook_header(name).unwrap_or_default().to_owned());
+                }
+                if let Some(name) = key.strip_prefix("webhook.query.") {
+                    if name.is_empty() || name.chars().any(char::is_whitespace) {
+                        return None;
+                    }
+                    return Some(self.webhook_query(name).unwrap_or_default().to_owned());
+                }
                 None
             }
         }
+    }
+
+    pub(crate) fn webhook_header(&self, name: &str) -> Option<&str> {
+        self.webhook_headers
+            .iter()
+            .find(|(header, _)| header.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+    }
+
+    pub(crate) fn webhook_query(&self, name: &str) -> Option<&str> {
+        self.webhook_query
+            .iter()
+            .find(|(param, _)| param == name)
+            .map(|(_, value)| value.as_str())
     }
 
     pub(crate) fn option(&self, name: &str) -> Option<&str> {
@@ -211,6 +262,24 @@ impl Context<'_> {
 
 pub(crate) fn discord_snowflake_timestamp(id: u64) -> i64 {
     i64::try_from(DISCORD_EPOCH_UNIX_SECONDS + (id >> 22) / 1_000).unwrap_or(i64::MAX)
+}
+
+fn is_valid_header_key(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+}
+
+fn format_webhook_json_value(value: &Value) -> String {
+    match value {
+        Value::Null(()) => String::new(),
+        Value::Bool(flag) => flag.to_string(),
+        Value::Number(number) => number.to_string(),
+        Value::Decimal(decimal) => decimal.normalize().to_string(),
+        Value::Text(text) => text.clone(),
+        Value::List(_) | Value::Object(_) => value.to_string(),
+    }
 }
 
 /// Replace `{placeholders}` that `lookup` knows, leave the others untouched,

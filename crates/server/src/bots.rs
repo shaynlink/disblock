@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use axum::{Json, Router, routing};
 use disblock_program::{
     CAPABILITY_REGISTRY_JSON, ErrorLocation, GatewayNeeds, PROGRAM_VERSION, Program, Trigger,
+    WebhookSignatureAlgorithm,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -49,6 +50,11 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/bots/{id}/executions", routing::get(executions))
         .route("/bots/{id}/stats", routing::get(usage_stats))
+        .route("/bots/{id}/webhooks", routing::get(list_webhooks))
+        .route(
+            "/bots/{id}/webhooks/{name}/secret",
+            routing::put(set_webhook_secret).delete(delete_webhook_secret),
+        )
 }
 
 #[derive(Serialize)]
@@ -956,6 +962,184 @@ async fn usage_stats(
     let days = query.days.unwrap_or(14).clamp(7, 30);
     let stats = compute_bot_usage_stats(&state.db, id, days).await?;
     Ok(Json(stats))
+}
+
+#[derive(Serialize)]
+struct BotWebhookSummary {
+    name: String,
+    signature_algorithm: WebhookSignatureAlgorithm,
+    signature_header: String,
+    timestamp_header: String,
+    has_secret: bool,
+    configured_in_program: bool,
+}
+
+#[derive(Deserialize)]
+struct SetWebhookSecretRequest {
+    #[serde(default)]
+    secret: Option<String>,
+    #[serde(default)]
+    generate: bool,
+}
+
+#[derive(Serialize)]
+struct SetWebhookSecretResponse {
+    name: String,
+    has_secret: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    secret: Option<String>,
+}
+
+fn is_valid_webhook_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 32
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_')
+}
+
+async fn list_webhooks(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<BotWebhookSummary>>, ApiError> {
+    let program: DbJson<Program> = sqlx::query_scalar(
+        "SELECT program FROM bots WHERE id = $1 AND owner_id = $2",
+    )
+    .bind(id)
+    .bind(user.id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+
+    let secret_names: std::collections::HashSet<String> =
+        sqlx::query_scalar("SELECT webhook_name FROM bot_webhook_secrets WHERE bot_id = $1")
+            .bind(id)
+            .fetch_all(&state.db)
+            .await?
+            .into_iter()
+            .collect();
+
+    let mut webhooks = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for handler in &program.0.handlers {
+        if let Trigger::WebhookReceived {
+            name,
+            signature_algorithm,
+            signature_header,
+            timestamp_header,
+        } = &handler.trigger
+        {
+            seen.insert(name.clone());
+            webhooks.push(BotWebhookSummary {
+                name: name.clone(),
+                signature_algorithm: *signature_algorithm,
+                signature_header: signature_header.clone(),
+                timestamp_header: timestamp_header.clone(),
+                has_secret: secret_names.contains(name),
+                configured_in_program: true,
+            });
+        }
+    }
+    let mut orphaned: Vec<String> = secret_names
+        .into_iter()
+        .filter(|name| !seen.contains(name))
+        .collect();
+    orphaned.sort();
+    for name in orphaned {
+        webhooks.push(BotWebhookSummary {
+            name,
+            signature_algorithm: WebhookSignatureAlgorithm::None,
+            signature_header: String::new(),
+            timestamp_header: String::new(),
+            has_secret: true,
+            configured_in_program: false,
+        });
+    }
+
+    Ok(Json(webhooks))
+}
+
+async fn set_webhook_secret(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, name)): Path<(Uuid, String)>,
+    Json(body): Json<SetWebhookSecretRequest>,
+) -> Result<Json<SetWebhookSecretResponse>, ApiError> {
+    if !is_valid_webhook_name(&name) {
+        return Err(ApiError::BadRequest(
+            "webhook name must use 1-32 lowercase letters, digits, `-`, or `_`".to_owned(),
+        ));
+    }
+    let owned: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(id)
+            .bind(user.id)
+            .fetch_optional(&state.db)
+            .await?;
+    if owned.is_none() {
+        return Err(ApiError::NotFound);
+    }
+
+    let (secret, generated_secret) = if body.generate || body.secret.is_none() {
+        let random_bytes: [u8; 32] = rand::random();
+        let generated = format!("whsec_{}", hex::encode(random_bytes));
+        (generated.clone(), Some(generated))
+    } else {
+        let raw = body.secret.as_deref().unwrap_or_default().trim();
+        if raw.is_empty() || raw.chars().count() > 512 {
+            return Err(ApiError::BadRequest(
+                "webhook signing secret must be between 1 and 512 characters".to_owned(),
+            ));
+        }
+        (raw.to_owned(), None)
+    };
+
+    let sealed = state.cipher.seal_webhook_secret(id, &name, &secret)?;
+    sqlx::query(
+        "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (bot_id, webhook_name) DO UPDATE
+         SET secret_nonce = EXCLUDED.secret_nonce,
+             secret_ciphertext = EXCLUDED.secret_ciphertext,
+             updated_at = now()",
+    )
+    .bind(id)
+    .bind(&name)
+    .bind(&sealed.nonce)
+    .bind(&sealed.ciphertext)
+    .execute(&state.db)
+    .await?;
+
+    Ok(Json(SetWebhookSecretResponse {
+        name,
+        has_secret: true,
+        secret: generated_secret,
+    }))
+}
+
+async fn delete_webhook_secret(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, name)): Path<(Uuid, String)>,
+) -> Result<StatusCode, ApiError> {
+    let owned: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(id)
+            .bind(user.id)
+            .fetch_optional(&state.db)
+            .await?;
+    if owned.is_none() {
+        return Err(ApiError::NotFound);
+    }
+
+    sqlx::query("DELETE FROM bot_webhook_secrets WHERE bot_id = $1 AND webhook_name = $2")
+        .bind(id)
+        .bind(&name)
+        .execute(&state.db)
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn compute_bot_usage_stats(

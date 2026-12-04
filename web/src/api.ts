@@ -9,10 +9,12 @@ import type {
   BotUsageStats,
   BotVersionDetail,
   BotVersionSummary,
+  BotWebhookSummary,
   ErrorLocation,
   ExecutionEntry,
   Program,
   RestoredProgram,
+  SetWebhookSecretResponse,
   User,
 } from "./types.ts";
 
@@ -142,6 +144,11 @@ export const api = {
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
   botStats: (id: string, days = 14) =>
     request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
+  botWebhooks: (id: string) => request<BotWebhookSummary[]>("GET", `/bots/${id}/webhooks`),
+  setWebhookSecret: (id: string, name: string, payload: { secret?: string; generate?: boolean }) =>
+    request<SetWebhookSecretResponse>("PUT", `/bots/${id}/webhooks/${name}/secret`, payload),
+  deleteWebhookSecret: (id: string, name: string) =>
+    request<void>("DELETE", `/bots/${id}/webhooks/${name}/secret`),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, interval: BillingInterval) =>
     request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, interval }),

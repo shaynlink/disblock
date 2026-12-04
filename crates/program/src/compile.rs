@@ -7,12 +7,12 @@ use thiserror::Error;
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
+    DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
     GuildChannelKind, Handler, HttpAuth, HttpMethod, MathOp, MentionKind, ModalInputSpec,
     NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program,
     RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
     Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle,
-    Trigger, VoiceModAction,
+    Trigger, VoiceModAction, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -26,6 +26,7 @@ const MAX_COMMANDS: usize = 100;
 /// Discord allows 5 global user and 5 global message context commands each.
 const MAX_CONTEXT_COMMANDS: usize = 5;
 const MAX_SCHEDULES: usize = 20;
+const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
 const MAX_CHOICES: usize = 25;
 const MAX_OPTION_STRING_LENGTH: u16 = 6_000;
@@ -131,6 +132,8 @@ pub enum CompileError {
     TooManyContextCommands(&'static str),
     #[error("a bot can have at most {MAX_SCHEDULES} scheduled triggers")]
     TooManySchedules,
+    #[error("a bot can have at most {MAX_WEBHOOKS} incoming webhooks")]
+    TooManyWebhooks,
     #[error("a bot can have at most {MAX_SUBFLOWS} subflows")]
     TooManySubflows,
     #[error("trigger #{}: {reason}", .handler + 1)]
@@ -311,6 +314,12 @@ pub enum HandlerError {
     InvalidRuleId(String),
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
+    #[error("incoming webhook `{0}` is defined twice")]
+    DuplicateWebhook(String),
+    #[error("webhook signature header `{0}` is not a valid HTTP header name")]
+    InvalidWebhookSignatureHeader(String),
+    #[error("webhook timestamp header `{0}` is not a valid HTTP header name")]
+    InvalidWebhookTimestampHeader(String),
     #[error("a trigger needs at least one action")]
     NoActions,
     #[error("a trigger can have at most {MAX_STEPS} steps")]
@@ -376,6 +385,8 @@ pub enum StepError {
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
     InvalidWait,
+    #[error("Discord reads must request between 1 and 100 results (got {0})")]
+    InvalidDiscordReadLimit(u16),
     #[error(
         "temporary messages must be deleted after 1 to {MAX_TEMPORARY_MESSAGE_SECONDS} seconds"
     )]
@@ -522,6 +533,8 @@ pub enum StepError {
     InvalidHttpQuery(String),
     #[error("an HTTP request can use either a text body or a JSON body, not both")]
     ConflictingHttpBodies,
+    #[error("HTTP response status `{0}` must be between 200 and 599")]
+    InvalidWebhookStatus(u16),
 }
 
 /// A slash command to register on Discord.
@@ -573,6 +586,15 @@ pub struct ScheduleSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct AtTimeSpec {
     pub timestamp: i64,
+}
+
+/// An incoming HTTP webhook endpoint exposed for a bot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebhookSpec {
+    pub name: String,
+    pub signature_algorithm: WebhookSignatureAlgorithm,
+    pub signature_header: String,
+    pub timestamp_header: String,
 }
 
 impl ScheduleSpec {
@@ -1077,6 +1099,17 @@ pub(crate) enum Step {
         auth: Option<HttpAuth>,
         body: Option<HttpBody>,
     },
+    DiscordRead {
+        kind: DiscordReadKind,
+        identifier: String,
+        auxiliary_id: String,
+        limit: u16,
+    },
+    WebhookResponse {
+        status: u16,
+        headers: Vec<(String, String)>,
+        body: Option<HttpBody>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1230,6 +1263,8 @@ pub(crate) enum Calc {
     MessageEmbeds,
     Target(TargetField),
     CustomEventPayload(Box<Calc>),
+    WebhookPayload(Box<Calc>),
+    WebhookHeader(Box<Calc>),
     Mention(MentionKind, Box<Calc>),
     MessageLink(Box<Calc>, Box<Calc>, Box<Calc>),
     Random(Box<Calc>, Box<Calc>),
@@ -1480,6 +1515,8 @@ pub struct CompiledProgram {
     pub(crate) schedules: Vec<ScheduleEntry>,
     pub(crate) at_times: Vec<AtTimeEntry>,
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
+    pub(crate) webhooks: HashMap<String, usize>,
+    pub(crate) webhook_specs: Vec<WebhookSpec>,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
 }
@@ -1552,6 +1589,18 @@ impl CompiledProgram {
             }
         }
         distinct
+    }
+
+    /// Incoming HTTP webhook endpoints exposed by this program, in handler order.
+    #[must_use]
+    pub fn webhooks(&self) -> &[WebhookSpec] {
+        &self.webhook_specs
+    }
+
+    /// Look up one incoming webhook endpoint by its slug name.
+    #[must_use]
+    pub fn webhook(&self, name: &str) -> Option<&WebhookSpec> {
+        self.webhook_specs.iter().find(|spec| spec.name == name)
     }
 
     #[must_use]
@@ -1628,6 +1677,7 @@ enum TriggerKind {
     Schedule,
     AtTime,
     CustomEvent,
+    WebhookReceived,
     SubflowStandalone,
 }
 
@@ -1669,6 +1719,7 @@ impl TriggerKind {
             Self::Schedule => "scheduled task",
             Self::AtTime => "scheduled task",
             Self::CustomEvent => "custom event",
+            Self::WebhookReceived => "incoming webhook",
             Self::SubflowStandalone => "subflow",
         }
     }
@@ -1728,7 +1779,28 @@ impl TriggerKind {
                 | Self::GuildExpressionsUpdate
                 | Self::Schedule
                 | Self::AtTime
+                | Self::WebhookReceived
         )
+    }
+
+    const fn has_guild(self) -> bool {
+        !matches!(
+            self,
+            Self::Schedule | Self::AtTime | Self::WebhookReceived
+        )
+    }
+
+    const fn supports_variable_scope(self, scope: Scope) -> bool {
+        match scope {
+            Scope::Local => true,
+            Scope::Bot => !matches!(self, Self::Schedule | Self::AtTime),
+            Scope::Guild
+            | Scope::Server
+            | Scope::Channel
+            | Scope::Member
+            | Scope::User
+            | Scope::Message => self.has_guild(),
+        }
     }
 
     const fn supports_interaction_permissions(self) -> bool {
@@ -1872,6 +1944,12 @@ impl Program {
                 location: Box::new(ErrorLocation::handler(
                     overflow_schedule.unwrap_or(MAX_SCHEDULES),
                 )),
+            });
+        }
+        if compiled.webhook_specs.len() > MAX_WEBHOOKS {
+            return Err(CompileFailure {
+                error: CompileError::TooManyWebhooks,
+                location: Box::new(ErrorLocation::handler(MAX_WEBHOOKS)),
             });
         }
         Ok(compiled)
@@ -2284,6 +2362,34 @@ fn compile_trigger<'a>(
             (
                 TriggerKind::CustomEvent,
                 format!("custom event \"{name}\""),
+                &[],
+            )
+        }
+        Trigger::WebhookReceived {
+            name,
+            signature_algorithm,
+            signature_header,
+            timestamp_header,
+        } => {
+            check_name(name).map_err(at_trigger)?;
+            let signature_header =
+                validate_webhook_header(*signature_algorithm != WebhookSignatureAlgorithm::None, signature_header)
+                    .map_err(|raw| at_trigger(HandlerError::InvalidWebhookSignatureHeader(raw)))?;
+            let timestamp_header =
+                validate_webhook_timestamp_header(*signature_algorithm, timestamp_header)
+                    .map_err(|raw| at_trigger(HandlerError::InvalidWebhookTimestampHeader(raw)))?;
+            if compiled.webhooks.insert(name.clone(), index).is_some() {
+                return Err(at_trigger(HandlerError::DuplicateWebhook(name.clone())));
+            }
+            compiled.webhook_specs.push(WebhookSpec {
+                name: name.clone(),
+                signature_algorithm: *signature_algorithm,
+                signature_header,
+                timestamp_header,
+            });
+            (
+                TriggerKind::WebhookReceived,
+                format!("webhook \"{name}\""),
                 &[],
             )
         }
@@ -2719,7 +2825,7 @@ impl Checker<'_> {
                 slowmode_seconds,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create channel",
                 )?;
                 if slowmode_seconds.is_some_and(|seconds| seconds > MAX_SLOWMODE_SECONDS) {
@@ -2944,7 +3050,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create role",
                 )?;
                 let name = self
@@ -2976,7 +3082,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update role",
                 )?;
                 let name = self
@@ -3006,7 +3112,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "set role position",
                 )?;
                 if !(1..=MAX_ROLE_POSITION).contains(position) {
@@ -3022,7 +3128,7 @@ impl Checker<'_> {
             }
             Statement::UpdateGuild { name, icon, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server",
                 )?;
                 let name = self
@@ -3047,7 +3153,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server widget",
                 )?;
                 let channel_id = channel_id
@@ -3074,7 +3180,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server rules channel",
                 )?;
                 let channel_id = channel_id
@@ -3103,7 +3209,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server public updates channel",
                 )?;
                 let channel_id = channel_id
@@ -3132,7 +3238,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server system channel",
                 )?;
                 let channel_id = channel_id
@@ -3157,7 +3263,7 @@ impl Checker<'_> {
             }
             Statement::DeleteRole { role_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete role",
                 )?;
                 Step::DeleteRole {
@@ -3175,7 +3281,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create server sticker",
                 )?;
                 Step::CreateGuildSticker {
@@ -3202,7 +3308,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server sticker",
                 )?;
                 Step::UpdateGuildSticker {
@@ -3227,7 +3333,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create server emoji",
                 )?;
                 Step::CreateGuildEmoji {
@@ -3242,7 +3348,7 @@ impl Checker<'_> {
             }
             Statement::DeleteGuildEmoji { emoji_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete server emoji",
                 )?;
                 Step::DeleteGuildEmoji {
@@ -3258,7 +3364,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update server emoji",
                 )?;
                 Step::UpdateGuildEmoji {
@@ -3273,7 +3379,7 @@ impl Checker<'_> {
             }
             Statement::DeleteGuildSticker { sticker_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete server sticker",
                 )?;
                 Step::DeleteGuildSticker {
@@ -3291,7 +3397,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create AutoMod rule",
                 )?;
                 let name = self
@@ -3330,7 +3436,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update AutoMod rule",
                 )?;
                 Step::UpdateAutoModRule {
@@ -3346,7 +3452,7 @@ impl Checker<'_> {
             }
             Statement::DeleteAutoModRule { rule_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete AutoMod rule",
                 )?;
                 Step::DeleteAutoModRule {
@@ -3475,7 +3581,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create scheduled event",
                 )?;
                 if *starts_in_minutes == 0
@@ -3516,7 +3622,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update scheduled event",
                 )?;
                 Step::UpdateScheduledEvent {
@@ -3538,7 +3644,7 @@ impl Checker<'_> {
             }
             Statement::DeleteScheduledEvent { event_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete scheduled event",
                 )?;
                 Step::DeleteScheduledEvent {
@@ -3568,7 +3674,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update webhook",
                 )?;
                 Step::UpdateWebhook {
@@ -3609,7 +3715,7 @@ impl Checker<'_> {
             },
             Statement::DeleteWebhook { webhook_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete webhook",
                 )?;
                 Step::DeleteWebhook {
@@ -3625,7 +3731,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "create stage instance",
                 )?;
                 Step::CreateStageInstance {
@@ -3644,7 +3750,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "update stage instance",
                 )?;
                 Step::UpdateStageInstance {
@@ -3659,7 +3765,7 @@ impl Checker<'_> {
             }
             Statement::DeleteStageInstance { channel_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    trigger.has_guild(),
                     "delete stage instance",
                 )?;
                 Step::DeleteStageInstance {
@@ -3754,7 +3860,7 @@ impl Checker<'_> {
                 if *scope == Scope::Local {
                     return Err(self.fail(StepError::SetStoredVariableMustBePersistent));
                 }
-                if matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime) {
+                if !self.trigger.supports_variable_scope(*scope) {
                     return Err(self.fail(StepError::NotAvailable {
                         action: "saved variable",
                         trigger: self.trigger.name(),
@@ -3986,6 +4092,52 @@ impl Checker<'_> {
                     body,
                 }
             }
+            Statement::DiscordRead { kind, identifier, auxiliary_id, limit } => {
+                if !(1..=100).contains(limit) {
+                    return Err(self.fail(StepError::InvalidDiscordReadLimit(*limit)));
+                }
+                Step::DiscordRead {
+                    kind: *kind,
+                    identifier: self.optional_text(Some(identifier), MAX_ID_TEMPLATE_LEN, "Discord read identifier").map_err(|reason| self.fail(reason))?.unwrap_or_default(),
+                    auxiliary_id: self.optional_text(Some(auxiliary_id), MAX_ID_TEMPLATE_LEN, "Discord read auxiliary ID").map_err(|reason| self.fail(reason))?.unwrap_or_default(),
+                    limit: *limit,
+                }
+            }
+            Statement::WebhookResponse {
+                status,
+                headers,
+                body,
+                json_body,
+            } => {
+                self.require(
+                    matches!(
+                        trigger,
+                        TriggerKind::WebhookReceived | TriggerKind::SubflowStandalone
+                    ),
+                    "webhook response",
+                )?;
+                if !(200..=599).contains(status) {
+                    return Err(self.fail(StepError::InvalidWebhookStatus(*status)));
+                }
+                let parsed_headers =
+                    parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
+                let text_body = body.trim().to_owned();
+                if text_body.chars().count() > MAX_HTTP_BODY_LEN {
+                    return Err(self.fail(StepError::TextTooLong));
+                }
+                if !text_body.is_empty() && json_body.is_some() {
+                    return Err(self.fail(StepError::ConflictingHttpBodies));
+                }
+                let body = match json_body {
+                    Some(value) => Some(HttpBody::Json(self.check_expr(value)?)),
+                    None => (!text_body.is_empty()).then_some(HttpBody::Text(text_body)),
+                };
+                Step::WebhookResponse {
+                    status: *status,
+                    headers: parsed_headers,
+                    body,
+                }
+            }
         })
     }
 
@@ -4193,7 +4345,7 @@ impl Checker<'_> {
         member_id: &str,
         reason: &str,
     ) -> Result<(String, Option<String>), CompileFailure> {
-        if matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime) {
+        if !self.trigger.has_guild() {
             return Err(self.fail(StepError::NotAvailable {
                 action,
                 trigger: self.trigger.name(),
@@ -4359,7 +4511,7 @@ impl Checker<'_> {
                 if *scope == Scope::Local {
                     return Err(StepError::StoredVariableMustBePersistent);
                 }
-                if matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime) {
+                if !self.trigger.supports_variable_scope(*scope) {
                     return Err(StepError::NotAvailable {
                         action: "saved variable",
                         trigger: self.trigger.name(),
@@ -4441,6 +4593,30 @@ impl Checker<'_> {
                     });
                 }
                 Calc::CustomEventPayload(self.boxed(0, path, next)?)
+            }
+            Expr::WebhookPayload { path } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::WebhookReceived | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "webhook payload",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::WebhookPayload(self.boxed(0, path, next)?)
+            }
+            Expr::WebhookHeader { name } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::WebhookReceived | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "webhook header",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::WebhookHeader(self.boxed(0, name, next)?)
             }
             Expr::Mention { kind, id } => Calc::Mention(*kind, self.boxed(0, id, next)?),
             Expr::MessageLink {
@@ -5522,9 +5698,7 @@ impl Checker<'_> {
     }
 
     fn variable(&mut self, scope: Scope, name: &str) -> Result<String, StepError> {
-        if scope != Scope::Local
-            && matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime)
-        {
+        if !self.trigger.supports_variable_scope(scope) {
             return Err(StepError::NotAvailable {
                 action: "saved variable",
                 trigger: self.trigger.name(),
@@ -5545,9 +5719,7 @@ impl Checker<'_> {
     }
 
     fn variable_prefix(&mut self, scope: Scope, prefix: &str) -> Result<String, StepError> {
-        if scope != Scope::Local
-            && matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime)
-        {
+        if !self.trigger.supports_variable_scope(scope) {
             return Err(StepError::NotAvailable {
                 action: "saved variable",
                 trigger: self.trigger.name(),
@@ -6164,6 +6336,34 @@ fn is_http_token_char(c: char) -> bool {
                 | '|'
                 | '~'
         )
+}
+
+fn validate_webhook_header(required: bool, raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        if required {
+            return Err(String::new());
+        }
+        return Ok(String::new());
+    }
+    if trimmed.len() > 128 || !trimmed.chars().all(is_http_token_char) {
+        return Err(trimmed.to_owned());
+    }
+    Ok(trimmed.to_ascii_lowercase())
+}
+
+fn validate_webhook_timestamp_header(
+    algorithm: WebhookSignatureAlgorithm,
+    raw: &str,
+) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if algorithm != WebhookSignatureAlgorithm::HmacSha256Timestamp || trimmed.is_empty() {
+        return Ok(String::new());
+    }
+    if trimmed.len() > 128 || !trimmed.chars().all(is_http_token_char) {
+        return Err(trimmed.to_owned());
+    }
+    Ok(trimmed.to_ascii_lowercase())
 }
 
 fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, StepError> {
@@ -8220,6 +8420,169 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::InvalidHttpHeader(_),
+                    ..
+                },
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_incoming_webhooks() {
+        let valid = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "webhook_received",
+                            "name": "github_push",
+                            "signature_algorithm": "hmac_sha256_hex",
+                            "signature_header": "X-Hub-Signature-256"
+                        },
+                        "actions": [
+                            {
+                                "type": "set_variable",
+                                "scope": "bot",
+                                "name": "last_repo",
+                                "value": {"type": "webhook_payload", "path": {"type": "text", "value": "repository.full_name"}}
+                            },
+                            {
+                                "type": "set_variable",
+                                "scope": "local",
+                                "name": "delivery",
+                                "value": {"type": "webhook_header", "name": {"type": "text", "value": "x-github-delivery"}}
+                            },
+                            {
+                                "type": "send_message",
+                                "channel_id": "123456789012345678",
+                                "content": "Push from {webhook.json.sender.login} ({webhook.header.x-github-event})"
+                            },
+                            {
+                                "type": "webhook_response",
+                                "status": 202,
+                                "headers": "X-Handled-By: disblock",
+                                "json_body": {"type": "object_create", "key": {"type": "text", "value": "ok"}, "value": {"type": "boolean", "value": true}}
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid webhook");
+
+        assert_eq!(valid.gateway_needs(), GatewayNeeds::default());
+        assert_eq!(valid.webhooks().len(), 1);
+        assert_eq!(valid.webhooks()[0].name, "github_push");
+        assert_eq!(
+            valid.webhooks()[0].signature_algorithm,
+            WebhookSignatureAlgorithm::HmacSha256Hex
+        );
+        assert_eq!(valid.webhooks()[0].signature_header, "x-hub-signature-256");
+
+        let duplicate = program(
+            r#"{
+                "handlers": [
+                    {"trigger": {"type": "webhook_received", "name": "orders"}, "actions": [{"type": "debug_log", "message": "a"}]},
+                    {"trigger": {"type": "webhook_received", "name": "orders"}, "actions": [{"type": "debug_log", "message": "b"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            duplicate,
+            Err(CompileError::Handler {
+                handler: 1,
+                reason: HandlerError::DuplicateWebhook(_),
+            })
+        ));
+
+        let missing_sig_header = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "webhook_received",
+                            "name": "stripe",
+                            "signature_algorithm": "hmac_sha256_timestamp",
+                            "signature_header": ""
+                        },
+                        "actions": [{"type": "debug_log", "message": "ok"}]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            missing_sig_header,
+            Err(CompileError::Handler {
+                reason: HandlerError::InvalidWebhookSignatureHeader(_),
+                ..
+            })
+        ));
+
+        let guild_var_err = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "webhook_received", "name": "orders"},
+                        "actions": [
+                            {"type": "set_variable", "scope": "guild", "name": "count", "value": {"type": "number", "value": 1}}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            guild_var_err,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "saved variable",
+                        ..
+                    },
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let response_outside_webhook = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "slash_command", "name": "ping", "description": "Ping", "options": []},
+                        "actions": [{"type": "webhook_response", "status": 200, "body": "ok"}]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            response_outside_webhook,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "webhook response",
+                        ..
+                    },
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let bad_status = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "webhook_received", "name": "orders"},
+                        "actions": [{"type": "webhook_response", "status": 99, "body": "no"}]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            bad_status,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidWebhookStatus(99),
                     ..
                 },
                 ..

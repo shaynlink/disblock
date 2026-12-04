@@ -6,6 +6,7 @@ import type {
   ButtonStyle,
   ChannelFilter,
   ChannelPermissionPreset,
+  DiscordReadKind,
   CommandOption,
   CommandOptionChoice,
   CommandPermission,
@@ -49,6 +50,7 @@ import type {
   TimestampStyle,
   Trigger,
   VoiceModAction,
+  WebhookSignatureAlgorithm,
 } from "../types.ts";
 
 /** A block the program cannot be built from, to point the user at. */
@@ -197,6 +199,37 @@ const SCOPES: readonly Scope[] = [
   "server",
 ];
 const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
+const DISCORD_READ_KINDS: readonly DiscordReadKind[] = [
+  "guild",
+  "channel",
+  "member",
+  "user",
+  "role",
+  "message",
+  "invite",
+  "emoji",
+  "sticker",
+  "channels",
+  "members",
+  "roles",
+  "messages",
+  "invites",
+  "emojis",
+  "stickers",
+  "find_channel",
+  "find_member",
+  "find_role",
+  "member_count",
+  "online_member_count",
+  "channel_permissions",
+  "role_hierarchy",
+];
+const WEBHOOK_SIGNATURE_ALGORITHMS: readonly WebhookSignatureAlgorithm[] = [
+  "none",
+  "hmac_sha256_hex",
+  "hmac_sha256_base64",
+  "hmac_sha256_timestamp",
+];
 const MATH_OPS: readonly MathOp[] = ["add", "subtract", "multiply", "divide", "modulo"];
 const NUMBER_UNARY_OPS: readonly NumberUnaryOp[] = ["abs", "round", "floor", "ceil", "sqrt", "log"];
 const NUMBER_BINARY_OPS: readonly NumberBinaryOp[] = [
@@ -557,6 +590,21 @@ function readTriggerWithMap(
         trigger: { type: "custom_event", name: text(block, "NAME").trim() },
         optionBlockIds: [],
       };
+    case "webhook_received": {
+      const signatureAlgorithm = oneOf(block, "SIGNATURE_ALGORITHM", WEBHOOK_SIGNATURE_ALGORITHMS);
+      const signatureHeader = text(block, "SIGNATURE_HEADER").trim();
+      const timestampHeader = text(block, "TIMESTAMP_HEADER").trim();
+      return {
+        trigger: {
+          type: "webhook_received",
+          name: text(block, "NAME").trim(),
+          signature_algorithm: signatureAlgorithm,
+          ...(signatureHeader ? { signature_header: signatureHeader } : {}),
+          ...(timestampHeader ? { timestamp_header: timestampHeader } : {}),
+        },
+        optionBlockIds: [],
+      };
+    }
     default:
       return null;
   }
@@ -704,6 +752,22 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return {
         expr: { type: "custom_event_payload", path: path.expr },
         node: { blockId: block.id, children: [path.node] },
+      };
+    }
+    case "value_webhook_payload": {
+      const path = optionalValue(block, "PATH");
+      const expr = path ? path.expr : ({ type: "text", value: "" } as const);
+      const child = path?.node ?? { blockId: block.id, children: [] };
+      return {
+        expr: { type: "webhook_payload", path: expr },
+        node: { blockId: block.id, children: [child] },
+      };
+    }
+    case "value_webhook_header": {
+      const name = value(block, "NAME");
+      return {
+        expr: { type: "webhook_header", name: name.expr },
+        node: { blockId: block.id, children: [name.node] },
       };
     }
     case "value_discord_mention": {
@@ -3263,6 +3327,49 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
                     : { type: "basic" as const, credentials: authValue },
               }
             : {}),
+          json_body: json.expr,
+        },
+        node: { blockId: block.id, expr: json.node },
+      };
+    }
+    case "flow_discord_read":
+      return {
+        statement: {
+          type: "discord_read",
+          kind: oneOf(block, "KIND", DISCORD_READ_KINDS),
+          ...(text(block, "IDENTIFIER").trim()
+            ? { identifier: text(block, "IDENTIFIER").trim() }
+            : {}),
+          ...(text(block, "AUXILIARY_ID").trim()
+            ? { auxiliary_id: text(block, "AUXILIARY_ID").trim() }
+            : {}),
+          limit: Math.trunc(num(block, "LIMIT")),
+        },
+        node: { blockId: block.id },
+      };
+    case "flow_webhook_response": {
+      const status = Math.trunc(num(block, "STATUS"));
+      const headers = text(block, "HEADERS");
+      const body = text(block, "BODY");
+      return {
+        statement: {
+          type: "webhook_response",
+          status,
+          ...(headers.trim() ? { headers } : {}),
+          ...(body.trim() ? { body } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "flow_webhook_json_response": {
+      const status = Math.trunc(num(block, "STATUS"));
+      const headers = text(block, "HEADERS");
+      const json = value(block, "JSON");
+      return {
+        statement: {
+          type: "webhook_response",
+          status,
+          ...(headers.trim() ? { headers } : {}),
           json_body: json.expr,
         },
         node: { blockId: block.id, expr: json.node },

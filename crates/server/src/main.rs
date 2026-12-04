@@ -9,6 +9,7 @@ mod monitoring;
 mod ratelimit;
 mod runtime;
 mod schema;
+mod webhooks;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -132,6 +133,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         .merge(auth::routes())
         .merge(billing::routes())
         .merge(bots::routes())
+        .merge(webhooks::routes())
         .route("/health", routing::get(|| async { "ok" }));
     let app = Router::new()
         .merge(interactions::routes())

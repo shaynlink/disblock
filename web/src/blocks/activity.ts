@@ -179,6 +179,8 @@ function serverTriggerLabel(trigger: Trigger): string {
       return `at timestamp ${trigger.timestamp}`;
     case "custom_event":
       return `custom event ${trigger.name}`;
+    case "webhook_received":
+      return `webhook ${trigger.name}`;
   }
 }
 

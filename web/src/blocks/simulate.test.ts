@@ -2362,4 +2362,76 @@ describe("flow simulator", () => {
       summary: "Trace branch: reward-[server value redacted]",
     });
   });
+
+  it("simulates incoming webhooks with payload, headers, query, and HTTP response", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: {
+            type: "webhook_received",
+            name: "orders",
+            signature_algorithm: "hmac_sha256_hex",
+            signature_header: "x-hub-signature-256",
+          },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "bot",
+              name: "last_order",
+              value: { type: "webhook_payload", path: { type: "text", value: "order.id" } },
+            },
+            {
+              type: "send_message",
+              channel_id: "123456789012345678",
+              content:
+                "[{webhook.method}] {webhook.name}: {webhook.json.order.items.0.sku} ({webhook.header.x-source}) ?src={webhook.query.source}",
+            },
+            {
+              type: "webhook_response",
+              status: 201,
+              headers: "X-Handled: {webhook.header.x-source}",
+              json_body: {
+                type: "object_create",
+                key: { type: "text", value: "header_seen" },
+                value: { type: "webhook_header", name: { type: "text", value: "X-Source" } },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+      webhook: {
+        name: "orders",
+        method: "POST",
+        body: '{"order":{"id":"ord_42","items":[{"sku":"PRO-1M"}]}}',
+        headers: { "x-source": "stripe", Authorization: "Bearer secret" },
+        query: { source: "checkout" },
+      },
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.variableWrites).toContainEqual({
+      scope: "bot",
+      name: "last_order",
+      value: "ord_42",
+    });
+    expect(result.messages[0]?.content).toBe("[POST] orders: PRO-1M (stripe) ?src=checkout");
+    expect(result.webhookResponse).toEqual({
+      status: 201,
+      headers: [
+        ["X-Handled", "stripe"],
+        ["Content-Type", "application/json"],
+      ],
+      body: '{"header_seen":"stripe"}',
+    });
+  });
 });

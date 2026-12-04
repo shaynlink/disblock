@@ -1,0 +1,645 @@
+//! Incoming HTTP webhooks: per-bot endpoints with optional HMAC-SHA256
+//! signature verification and customizable HTTP responses.
+
+use axum::body::Bytes;
+use axum::extract::{Path, RawQuery, State};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::{Json, Router, routing};
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use disblock_program::{Value, WebhookSignatureAlgorithm};
+use ring::hmac;
+use serde_json::json;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::AppState;
+use crate::error::ApiError;
+use crate::runtime::RuntimeError;
+use crate::runtime::dispatch::{
+    IncomingWebhookRequest, WebhookExecutionOutcome, handle_incoming_webhook,
+};
+
+const TIMESTAMP_TOLERANCE_SECONDS: u64 = 300;
+const MAX_STORED_HEADERS: usize = 50;
+const MAX_STORED_HEADER_LEN: usize = 2_000;
+const MAX_STORED_QUERY_PARAMS: usize = 50;
+
+pub fn routes() -> Router<AppState> {
+    Router::new().route("/webhooks/{id}/{name}", routing::post(handle))
+}
+
+async fn handle(
+    State(state): State<AppState>,
+    Path((bot_id, name)): Path<(Uuid, String)>,
+    method: Method,
+    RawQuery(raw_query): RawQuery,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, ApiError> {
+    let Some((bot_context, program)) = state
+        .runtime
+        .load_for_webhook(bot_id)
+        .await
+        .map_err(runtime_error)?
+    else {
+        return Err(ApiError::NotFound);
+    };
+
+    let spec = program.webhook(&name).ok_or(ApiError::NotFound)?;
+
+    if spec.signature_algorithm != WebhookSignatureAlgorithm::None {
+        let (secret_nonce, secret_ciphertext): (Vec<u8>, Vec<u8>) = sqlx::query_as(
+            "SELECT secret_nonce, secret_ciphertext
+             FROM bot_webhook_secrets
+             WHERE bot_id = $1 AND webhook_name = $2",
+        )
+        .bind(bot_id)
+        .bind(&name)
+        .fetch_optional(&state.db)
+        .await?
+        .ok_or_else(|| {
+            tracing::warn!(
+                bot = %bot_id,
+                webhook = %name,
+                "incoming webhook requires signature verification but no secret is configured"
+            );
+            ApiError::Unauthorized
+        })?;
+
+        let secret = state.cipher.open_webhook_secret(
+            bot_id,
+            &name,
+            &secret_nonce,
+            &secret_ciphertext,
+        )?;
+        let now = OffsetDateTime::now_utc().unix_timestamp();
+        if !verify_webhook_signature(
+            spec.signature_algorithm,
+            &secret,
+            &spec.signature_header,
+            &spec.timestamp_header,
+            &headers,
+            &body,
+            now,
+        ) {
+            return Err(ApiError::Unauthorized);
+        }
+    }
+
+    let body_text = std::str::from_utf8(&body)
+        .map_err(|_| ApiError::BadRequest("webhook body must be valid UTF-8".to_owned()))?
+        .to_owned();
+    let json = if body_text.trim().is_empty() {
+        None
+    } else {
+        serde_json::from_str::<Value>(&body_text).ok()
+    };
+    let safe_headers = extract_safe_headers(&headers);
+    let query = parse_query(raw_query.as_deref());
+
+    let outcome = handle_incoming_webhook(
+        bot_context,
+        program,
+        IncomingWebhookRequest {
+            name,
+            method: method.as_str().to_owned(),
+            body: body_text,
+            json,
+            headers: safe_headers,
+            query,
+        },
+    )
+    .await;
+
+    Ok(outcome_to_response(outcome))
+}
+
+fn outcome_to_response(outcome: WebhookExecutionOutcome) -> Response {
+    match outcome {
+        WebhookExecutionOutcome::Response(res) => {
+            let status = StatusCode::from_u16(res.status).unwrap_or(StatusCode::OK);
+            let mut header_map = HeaderMap::new();
+            for (name, value) in res.headers {
+                let Ok(header_name) = HeaderName::from_bytes(name.as_bytes()) else {
+                    continue;
+                };
+                let Ok(header_value) = HeaderValue::from_str(&value) else {
+                    continue;
+                };
+                header_map.append(header_name, header_value);
+            }
+            match res.body {
+                Some(body) => (status, header_map, body).into_response(),
+                None => (status, header_map).into_response(),
+            }
+        }
+        WebhookExecutionOutcome::CompletedDefault => {
+            (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
+        }
+        WebhookExecutionOutcome::AcceptedAsync => {
+            (StatusCode::ACCEPTED, Json(json!({ "accepted": true }))).into_response()
+        }
+        WebhookExecutionOutcome::QuotaExceeded => (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({ "error": "monthly execution limit reached for this bot's plan" })),
+        )
+            .into_response(),
+        WebhookExecutionOutcome::Failed(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": error })),
+        )
+            .into_response(),
+    }
+}
+
+fn is_sensitive_incoming_header(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "authorization"
+            | "proxy-authorization"
+            | "cookie"
+            | "set-cookie"
+            | "x-disblock-origin-secret"
+            | "x-disblock-client-ip"
+    )
+}
+
+fn extract_safe_headers(headers: &HeaderMap) -> Vec<(String, String)> {
+    headers
+        .iter()
+        .filter(|(name, _)| !is_sensitive_incoming_header(name.as_str()))
+        .filter_map(|(name, value)| {
+            value.to_str().ok().map(|text| {
+                let truncated: String = text.chars().take(MAX_STORED_HEADER_LEN).collect();
+                (name.as_str().to_owned(), truncated)
+            })
+        })
+        .take(MAX_STORED_HEADERS)
+        .collect()
+}
+
+fn parse_query(raw: Option<&str>) -> Vec<(String, String)> {
+    let Some(raw) = raw.filter(|value| !value.is_empty()) else {
+        return Vec::new();
+    };
+    let Ok(parsed) = reqwest::Url::parse(&format!("https://disblock.invalid/?{raw}")) else {
+        return Vec::new();
+    };
+    parsed
+        .query_pairs()
+        .take(MAX_STORED_QUERY_PARAMS)
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect()
+}
+
+/// Verify an incoming webhook's HMAC-SHA256 signature in constant time.
+pub fn verify_webhook_signature(
+    algorithm: WebhookSignatureAlgorithm,
+    secret: &str,
+    signature_header: &str,
+    timestamp_header: &str,
+    headers: &HeaderMap,
+    body: &[u8],
+    now_unix: i64,
+) -> bool {
+    if secret.is_empty() {
+        return false;
+    }
+    let key = hmac::Key::new(hmac::HMAC_SHA256, secret.as_bytes());
+    let Some(sig_value) = headers
+        .get(signature_header)
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return false;
+    };
+
+    match algorithm {
+        WebhookSignatureAlgorithm::None => true,
+        WebhookSignatureAlgorithm::HmacSha256Hex => {
+            let hex_sig = strip_prefix_ignore_ascii_case(sig_value, "sha256=");
+            let Ok(decoded) = hex::decode(hex_sig) else {
+                return false;
+            };
+            decoded.len() == 32 && hmac::verify(&key, body, &decoded).is_ok()
+        }
+        WebhookSignatureAlgorithm::HmacSha256Base64 => {
+            let b64_sig = strip_prefix_ignore_ascii_case(sig_value, "sha256=");
+            let Ok(decoded) = BASE64.decode(b64_sig) else {
+                return false;
+            };
+            decoded.len() == 32 && hmac::verify(&key, body, &decoded).is_ok()
+        }
+        WebhookSignatureAlgorithm::HmacSha256Timestamp => {
+            if timestamp_header.trim().is_empty() {
+                verify_timestamped_stripe_style(&key, sig_value, body, now_unix)
+            } else {
+                let Some(ts_str) = headers
+                    .get(timestamp_header)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::trim)
+                else {
+                    return false;
+                };
+                if !is_fresh_timestamp(ts_str, now_unix) {
+                    return false;
+                }
+                let hex_sig = strip_prefix_ignore_ascii_case(
+                    strip_prefix_ignore_ascii_case(sig_value, "sha256="),
+                    "v1=",
+                );
+                let Ok(decoded) = hex::decode(hex_sig) else {
+                    return false;
+                };
+                if decoded.len() != 32 {
+                    return false;
+                }
+                let mut payload = Vec::with_capacity(ts_str.len() + 1 + body.len());
+                payload.extend_from_slice(ts_str.as_bytes());
+                payload.push(b'.');
+                payload.extend_from_slice(body);
+                hmac::verify(&key, &payload, &decoded).is_ok()
+            }
+        }
+    }
+}
+
+fn verify_timestamped_stripe_style(
+    key: &hmac::Key,
+    header_value: &str,
+    body: &[u8],
+    now_unix: i64,
+) -> bool {
+    let mut timestamp: Option<&str> = None;
+    let mut signatures: Vec<&str> = Vec::new();
+    for part in header_value.split(',') {
+        let Some((k, v)) = part.trim().split_once('=') else {
+            continue;
+        };
+        match k.trim() {
+            "t" if timestamp.is_none() => timestamp = Some(v.trim()),
+            "v1" => signatures.push(v.trim()),
+            _ => {}
+        }
+    }
+    let Some(ts_str) = timestamp else {
+        return false;
+    };
+    if !is_fresh_timestamp(ts_str, now_unix) {
+        return false;
+    }
+    let mut payload = Vec::with_capacity(ts_str.len() + 1 + body.len());
+    payload.extend_from_slice(ts_str.as_bytes());
+    payload.push(b'.');
+    payload.extend_from_slice(body);
+    signatures.into_iter().any(|candidate| {
+        let Ok(decoded) = hex::decode(candidate) else {
+            return false;
+        };
+        decoded.len() == 32 && hmac::verify(key, &payload, &decoded).is_ok()
+    })
+}
+
+fn is_fresh_timestamp(timestamp: &str, now_unix: i64) -> bool {
+    timestamp
+        .parse::<i64>()
+        .ok()
+        .is_some_and(|sent| sent.abs_diff(now_unix) <= TIMESTAMP_TOLERANCE_SECONDS)
+}
+
+fn strip_prefix_ignore_ascii_case<'a>(value: &'a str, prefix: &str) -> &'a str {
+    if value.len() >= prefix.len() && value[..prefix.len()].eq_ignore_ascii_case(prefix) {
+        &value[prefix.len()..]
+    } else {
+        value
+    }
+}
+
+fn runtime_error(error: RuntimeError) -> ApiError {
+    match error {
+        RuntimeError::NotFound => ApiError::NotFound,
+        RuntimeError::Database(error) => ApiError::Database(error),
+        RuntimeError::Crypto(error) => ApiError::Crypto(error),
+        RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        RuntimeError::Discord(error) => ApiError::Discord(error),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verifies_hmac_sha256_hex_with_or_without_prefix() {
+        let secret = "whsec_github_test";
+        let body = br#"{"action":"opened"}"#;
+        let key = hmac::Key::new(hmac::HMAC_SHA256, secret.as_bytes());
+        let digest = hex::encode(hmac::sign(&key, body));
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "x-hub-signature-256",
+            HeaderValue::from_str(&format!("sha256={digest}")).expect("header"),
+        );
+        assert!(verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Hex,
+            secret,
+            "x-hub-signature-256",
+            "",
+            &headers,
+            body,
+            1_800_000_000,
+        ));
+
+        headers.insert(
+            "x-hub-signature-256",
+            HeaderValue::from_str(&digest).expect("header"),
+        );
+        assert!(verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Hex,
+            secret,
+            "x-hub-signature-256",
+            "",
+            &headers,
+            body,
+            1_800_000_000,
+        ));
+
+        assert!(!verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Hex,
+            secret,
+            "x-hub-signature-256",
+            "",
+            &headers,
+            br#"{"action":"tampered"}"#,
+            1_800_000_000,
+        ));
+    }
+
+    #[test]
+    fn verifies_hmac_sha256_base64() {
+        let secret = "shopify_secret";
+        let body = br#"{"id":123}"#;
+        let key = hmac::Key::new(hmac::HMAC_SHA256, secret.as_bytes());
+        let digest = BASE64.encode(hmac::sign(&key, body));
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "x-shopify-hmac-sha256",
+            HeaderValue::from_str(&digest).expect("header"),
+        );
+        assert!(verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Base64,
+            secret,
+            "x-shopify-hmac-sha256",
+            "",
+            &headers,
+            body,
+            1_800_000_000,
+        ));
+        assert!(!verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Base64,
+            "wrong",
+            "x-shopify-hmac-sha256",
+            "",
+            &headers,
+            body,
+            1_800_000_000,
+        ));
+    }
+
+    #[test]
+    fn verifies_timestamped_hmac_both_combined_and_split_headers() {
+        let secret = "whsec_ts";
+        let body = br#"{"event":"invoice.paid"}"#;
+        let now = 1_800_000_000;
+        let mut payload = format!("{now}.").into_bytes();
+        payload.extend_from_slice(body);
+        let key = hmac::Key::new(hmac::HMAC_SHA256, secret.as_bytes());
+        let sig = hex::encode(hmac::sign(&key, &payload));
+
+        let mut combined = HeaderMap::new();
+        combined.insert(
+            "stripe-signature",
+            HeaderValue::from_str(&format!("t={now},v1={sig}")).expect("header"),
+        );
+        assert!(verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Timestamp,
+            secret,
+            "stripe-signature",
+            "",
+            &combined,
+            body,
+            now + 60,
+        ));
+        assert!(!verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Timestamp,
+            secret,
+            "stripe-signature",
+            "",
+            &combined,
+            body,
+            now + 400,
+        ));
+
+        let mut split = HeaderMap::new();
+        split.insert(
+            "x-webhook-timestamp",
+            HeaderValue::from_str(&now.to_string()).expect("ts"),
+        );
+        split.insert(
+            "x-webhook-signature",
+            HeaderValue::from_str(&format!("sha256={sig}")).expect("sig"),
+        );
+        assert!(verify_webhook_signature(
+            WebhookSignatureAlgorithm::HmacSha256Timestamp,
+            secret,
+            "x-webhook-signature",
+            "x-webhook-timestamp",
+            &split,
+            body,
+            now,
+        ));
+    }
+
+    #[test]
+    fn strips_sensitive_headers_from_context() {
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", HeaderValue::from_static("Bearer secret"));
+        headers.insert("cookie", HeaderValue::from_static("sid=123"));
+        headers.insert(
+            "x-disblock-origin-secret",
+            HeaderValue::from_static("origin"),
+        );
+        headers.insert("x-github-event", HeaderValue::from_static("push"));
+
+        let safe = extract_safe_headers(&headers);
+        assert_eq!(safe, vec![("x-github-event".to_owned(), "push".to_owned())]);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn handles_signed_incoming_webhook_and_returns_custom_response(db: sqlx::PgPool) {
+        use std::sync::Arc;
+        use crate::config::Config;
+        use crate::crypto::TokenCipher;
+        use crate::ratelimit::RateLimits;
+        use crate::runtime::Runtime;
+        use crate::runtime::log::ExecutionLog;
+
+        let owner = Uuid::new_v4();
+        let bot_id = Uuid::new_v4();
+        let cipher = TokenCipher::new(&[11; 32]);
+        let sealed_token = cipher.seal(bot_id, "dummy-token").expect("seal token");
+        let secret = "whsec_integration_test";
+        let sealed_secret = cipher
+            .seal_webhook_secret(bot_id, "orders", secret)
+            .expect("seal webhook secret");
+
+        let program = serde_json::json!({
+            "handlers": [
+                {
+                    "trigger": {
+                        "type": "webhook_received",
+                        "name": "orders",
+                        "signature_algorithm": "hmac_sha256_hex",
+                        "signature_header": "x-hub-signature-256"
+                    },
+                    "actions": [
+                        {
+                            "type": "set_variable",
+                            "scope": "bot",
+                            "name": "last_order",
+                            "value": { "type": "webhook_payload", "path": { "type": "text", "value": "order.id" } }
+                        },
+                        {
+                            "type": "webhook_response",
+                            "status": 201,
+                            "headers": "X-Webhook-Source: {webhook.header.x-source}",
+                            "json_body": {
+                                "type": "object_create",
+                                "key": { "type": "text", "value": "received" },
+                                "value": { "type": "webhook_payload", "path": { "type": "text", "value": "order.id" } }
+                            }
+                        }
+                    ]
+                }
+            ]
+        });
+
+        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')")
+            .bind(owner)
+            .bind(owner.to_string())
+            .execute(&db)
+            .await
+            .expect("user");
+        sqlx::query(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext, program, enabled)
+             VALUES ($1, $2, $3, 'webhook-bot', $4, $5, $6, true)",
+        )
+        .bind(bot_id)
+        .bind(owner)
+        .bind("100000000000000001")
+        .bind(&sealed_token.nonce)
+        .bind(&sealed_token.ciphertext)
+        .bind(&program)
+        .execute(&db)
+        .await
+        .expect("bot");
+        sqlx::query(
+            "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
+             VALUES ($1, 'orders', $2, $3)",
+        )
+        .bind(bot_id)
+        .bind(&sealed_secret.nonce)
+        .bind(&sealed_secret.ciphertext)
+        .execute(&db)
+        .await
+        .expect("secret");
+
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log);
+        let state = AppState {
+            db: db.clone(),
+            config: Arc::new(Config {
+                database_url: String::new(),
+                public_url: "http://localhost:5173".to_owned(),
+                discord_client_id: "id".to_owned(),
+                discord_client_secret: "secret".to_owned(),
+                encryption_key: [11; 32],
+                stripe: None,
+                sentry: None,
+                origin_secret: None,
+                port: 8080,
+            }),
+            http: reqwest::Client::new(),
+            cipher,
+            runtime,
+            limits: Arc::new(RateLimits::new(None)),
+        };
+
+        // Invalid signature is rejected with 401 before touching quota.
+        let payload = br#"{"order":{"id":"ord_99"}}"#;
+        let mut bad_headers = HeaderMap::new();
+        bad_headers.insert("x-hub-signature-256", HeaderValue::from_static("sha256=deadbeef"));
+        let err = handle(
+            State(state.clone()),
+            Path((bot_id, "orders".to_owned())),
+            Method::POST,
+            RawQuery(None),
+            bad_headers,
+            Bytes::from_static(payload),
+        )
+        .await
+        .expect_err("invalid signature must fail");
+        assert!(matches!(err, ApiError::Unauthorized));
+
+        // Valid signature executes the handler and returns the custom 201 response.
+        let key = hmac::Key::new(hmac::HMAC_SHA256, secret.as_bytes());
+        let sig = hex::encode(hmac::sign(&key, payload));
+        let mut good_headers = HeaderMap::new();
+        good_headers.insert(
+            "x-hub-signature-256",
+            HeaderValue::from_str(&format!("sha256={sig}")).expect("sig"),
+        );
+        good_headers.insert("x-source", HeaderValue::from_static("shopify"));
+
+        let response = handle(
+            State(state.clone()),
+            Path((bot_id, "orders".to_owned())),
+            Method::POST,
+            RawQuery(None),
+            good_headers,
+            Bytes::from_static(payload),
+        )
+        .await
+        .expect("valid webhook");
+
+        assert_eq!(response.status(), StatusCode::CREATED);
+        assert_eq!(
+            response
+                .headers()
+                .get("x-webhook-source")
+                .and_then(|v| v.to_str().ok()),
+            Some("shopify")
+        );
+        let body_bytes = axum::body::to_bytes(response.into_body(), 16_384)
+            .await
+            .expect("body");
+        let json_resp: serde_json::Value =
+            serde_json::from_slice(&body_bytes).expect("json response");
+        assert_eq!(json_resp, serde_json::json!({ "received": "ord_99" }));
+
+        let saved_val: serde_json::Value = sqlx::query_scalar(
+            "SELECT value FROM bot_variables WHERE bot_id = $1 AND scope = 'bot' AND name = 'last_order'",
+        )
+        .bind(bot_id)
+        .fetch_one(&db)
+        .await
+        .expect("saved bot var");
+        assert_eq!(saved_val, serde_json::json!("ord_99"));
+    }
+}

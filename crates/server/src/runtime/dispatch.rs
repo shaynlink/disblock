@@ -1,7 +1,7 @@
 //! Turns gateway events into program executions and performs their effects.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use disblock_program::{
     AtTimeSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget,
     CompiledProgram, Context, Effect, EmojiRef, EmojiTarget, EntitySelectKind, Event, EventEmoji,
-    EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget,
+    DiscordReadKind, EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget,
     MessagePayload, PermissionTargetKind, Random, RenderedAttachment, RenderedButton,
     RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction,
     RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind, ScheduledEventTarget,
@@ -85,41 +85,38 @@ async fn plan(
     program: &CompiledProgram,
     event: &Event<'_>,
 ) -> Result<Vec<Execution>, String> {
-    match (event.context.guild_id, event.context.user_id) {
-        (Some(guild_id), Some(user_id)) if program.uses_saved_variables() => {
-            variables::plan_and_save(
-                &bot.db,
-                bot.id,
-                variables::VariableContext {
-                    guild_id,
-                    user_id,
-                    channel_id: event.context.channel_id,
-                    message_id: event.context.message_id,
-                },
-                |saved| program.handle(event, saved, &mut ThreadRandom),
-            )
+    if program.uses_saved_variables() {
+        variables::plan_and_save(
+            &bot.db,
+            bot.id,
+            variables::VariableContext {
+                guild_id: event.context.guild_id,
+                user_id: event.context.user_id,
+                channel_id: event.context.channel_id,
+                message_id: event.context.message_id,
+            },
+            |saved| program.handle(event, saved, &mut ThreadRandom),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(bot = %bot.id, %error, "failed to load variables");
+            "could not load saved variables".to_owned()
+        })?
+        .ok_or_else(|| "monthly execution limit reached for this bot's plan".to_owned())
+    } else {
+        let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
+        let count =
+            i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
+        if super::quota::reserve_many(&bot.db, bot.id, count)
             .await
             .map_err(|error| {
-                tracing::error!(bot = %bot.id, %error, "failed to load variables");
-                "could not load saved variables".to_owned()
+                tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
+                "could not reserve the execution quota".to_owned()
             })?
-            .ok_or_else(|| "monthly execution limit reached for this bot's plan".to_owned())
-        }
-        _ => {
-            let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
-            let count =
-                i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
-            if super::quota::reserve_many(&bot.db, bot.id, count)
-                .await
-                .map_err(|error| {
-                    tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
-                    "could not reserve the execution quota".to_owned()
-                })?
-            {
-                Ok(executions)
-            } else {
-                Err("monthly execution limit reached for this bot's plan".to_owned())
-            }
+        {
+            Ok(executions)
+        } else {
+            Err("monthly execution limit reached for this bot's plan".to_owned())
         }
     }
 }
@@ -514,6 +511,102 @@ pub async fn on_at_time(bot: &BotContext, program: &CompiledProgram, spec: AtTim
         "scheduled task",
     )
     .await;
+}
+
+/// Incoming HTTP webhook request forwarded from `/api/webhooks/{bot_id}/{name}`.
+#[derive(Debug, Clone)]
+pub struct IncomingWebhookRequest {
+    pub name: String,
+    pub method: String,
+    pub body: String,
+    pub json: Option<Value>,
+    pub headers: Vec<(String, String)>,
+    pub query: Vec<(String, String)>,
+}
+
+/// Custom HTTP response produced by a `webhook_response` block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebhookHttpResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Option<String>,
+}
+
+/// Result returned to the incoming webhook HTTP endpoint.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WebhookExecutionOutcome {
+    Response(WebhookHttpResponse),
+    CompletedDefault,
+    AcceptedAsync,
+    QuotaExceeded,
+    Failed(String),
+}
+
+const WEBHOOK_RESPONSE_WAIT: Duration = Duration::from_secs(10);
+
+/// Execute a verified incoming webhook handler and wait for an explicit HTTP
+/// response (up to [`WEBHOOK_RESPONSE_WAIT`]) before returning to the caller.
+pub async fn handle_incoming_webhook(
+    bot: Arc<BotContext>,
+    program: Arc<CompiledProgram>,
+    request: IncomingWebhookRequest,
+) -> WebhookExecutionOutcome {
+    let event = Event {
+        kind: EventKind::Webhook {
+            name: &request.name,
+        },
+        context: Context {
+            webhook_name: Some(&request.name),
+            webhook_method: Some(&request.method),
+            webhook_body: Some(&request.body),
+            webhook_json: request.json.as_ref(),
+            webhook_headers: &request.headers,
+            webhook_query: &request.query,
+            ..Context::default()
+        },
+    };
+    let label = format!("webhook \"{}\"", request.name);
+    let executions = match plan(&bot, &program, &event).await {
+        Ok(executions) => executions,
+        Err(error) => {
+            record_failure(&bot, &label, error.clone());
+            if error.contains("monthly execution limit") {
+                return WebhookExecutionOutcome::QuotaExceeded;
+            }
+            return WebhookExecutionOutcome::Failed(error);
+        }
+    };
+    let Some(execution) = executions.into_iter().next() else {
+        return WebhookExecutionOutcome::CompletedDefault;
+    };
+
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let bot_id = bot.id;
+    let trigger_name = execution.trigger.clone();
+    tokio::spawn(async move {
+        let outcome = run_with_webhook(
+            &bot,
+            execution,
+            Target {
+                guild_id: None,
+                user_id: None,
+            },
+            Reply::Unavailable,
+            Some(tx),
+        )
+        .await;
+        if let Some(error) = outcome {
+            tracing::debug!(bot = %bot_id, trigger = %trigger_name, %error, "incoming webhook execution finished with error");
+        }
+    });
+
+    match tokio::time::timeout(WEBHOOK_RESPONSE_WAIT, rx).await {
+        Ok(Ok(Ok(response))) => WebhookExecutionOutcome::Response(response),
+        Ok(Ok(Err(None))) => WebhookExecutionOutcome::CompletedDefault,
+        Ok(Ok(Err(Some(error)))) => WebhookExecutionOutcome::Failed(error),
+        Ok(Err(_)) => WebhookExecutionOutcome::CompletedDefault,
+        Err(_) => WebhookExecutionOutcome::AcceptedAsync,
+    }
 }
 
 async fn run_many(
@@ -2073,26 +2166,66 @@ const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
 const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
 const MAX_HTTP_REQUEST_URL_LEN: usize = 8_192;
 
-async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: Reply<'_>) {
+async fn run(bot: &BotContext, execution: Execution, target: Target, reply: Reply<'_>) {
+    let _ = run_with_webhook(bot, execution, target, reply, None).await;
+}
+
+async fn run_with_webhook(
+    bot: &BotContext,
+    execution: Execution,
+    target: Target,
+    mut reply: Reply<'_>,
+    webhook_tx: Option<tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<String>>>>,
+) -> Option<String> {
     let started = Instant::now();
     let mut error = save_writes(bot, &execution, target).await.err();
+    let mut webhook_tx = webhook_tx;
 
     if error.is_none() {
         reply.prepare(bot, &execution.effects).await;
-        let mut created = RunCreatedState::default();
+        let (tx, mut rx_slot) = if let Some(sender) = webhook_tx.take() {
+            let (inner_tx, inner_rx) = tokio::sync::oneshot::channel();
+            (Some(inner_tx), Some((sender, inner_rx)))
+        } else {
+            (None, None)
+        };
+        let mut created = RunCreatedState {
+            webhook_tx: tx,
+            ..RunCreatedState::default()
+        };
         for effect in &execution.effects {
             if let Err(message) = perform(bot, effect, target, &mut reply, &mut created).await {
                 error = Some(message);
                 break;
             }
+            if let Some((outer_tx, mut inner_rx)) = rx_slot.take() {
+                if let Ok(response) = inner_rx.try_recv() {
+                    let _ = outer_tx.send(Ok(response));
+                } else {
+                    rx_slot = Some((outer_tx, inner_rx));
+                }
+            }
         }
-    }
-    // The plan stopped early: its effects ran, then report why it stopped.
-    if error.is_none() {
-        error = execution
-            .error
-            .as_ref()
-            .map(|reason| format!("stopped: {reason}"));
+        // The plan stopped early: its effects ran, then report why it stopped.
+        if error.is_none() {
+            error = execution
+                .error
+                .as_ref()
+                .map(|reason| format!("stopped: {reason}"));
+        }
+        if let Some((outer_tx, _)) = rx_slot {
+            let _ = outer_tx.send(Err(error.clone()));
+        }
+    } else {
+        if let Some(outer_tx) = webhook_tx.take() {
+            let _ = outer_tx.send(Err(error.clone()));
+        }
+        if error.is_none() {
+            error = execution
+                .error
+                .as_ref()
+                .map(|reason| format!("stopped: {reason}"));
+        }
     }
 
     reply
@@ -2102,9 +2235,10 @@ async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: 
     bot.log.record(Record {
         bot_id: bot.id,
         trigger: execution.trigger,
-        error,
+        error: error.clone(),
         duration: started.elapsed(),
     });
+    error
 }
 
 /// Saved before the effects run, so a slow effect cannot hold stale values.
@@ -2116,17 +2250,11 @@ async fn save_writes(
     if execution.writes.is_empty() {
         return Ok(());
     }
-    let guild_id = target
-        .guild_id
-        .ok_or_else(|| "variables can only be saved inside a server".to_owned())?;
-    let user_id = target
-        .user_id
-        .ok_or_else(|| "variables require a member".to_owned())?;
     variables::save(
         &bot.db,
         bot.id,
-        guild_id.get(),
-        user_id.get(),
+        target.guild_id.map(Id::get),
+        target.user_id.map(Id::get),
         &execution.writes,
     )
     .await
@@ -2145,7 +2273,7 @@ struct HttpResponseState {
     headers: Vec<(String, String)>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 struct RunCreatedState {
     channel: Option<Id<ChannelMarker>>,
     role: Option<Id<RoleMarker>>,
@@ -2155,6 +2283,8 @@ struct RunCreatedState {
     scheduled_event: Option<Id<ScheduledEventMarker>>,
     webhook: Option<(Id<WebhookMarker>, Option<String>)>,
     http_response: Option<HttpResponseState>,
+    discord_read: Option<serde_json::Value>,
+    webhook_tx: Option<tokio::sync::oneshot::Sender<WebhookHttpResponse>>,
 }
 
 async fn perform(
@@ -3146,6 +3276,40 @@ async fn perform(
             created_state.http_response = Some(response);
             Ok(())
         }
+        Effect::DiscordRead { kind, identifier, auxiliary_id, limit } => {
+            created_state.discord_read = Some(
+                perform_discord_read(http, guild_id()?, *kind, identifier, auxiliary_id, *limit).await?,
+            );
+            Ok(())
+        }
+        Effect::WebhookResponse {
+            status,
+            headers,
+            body,
+        } => {
+            let Some(tx) = created_state.webhook_tx.take() else {
+                return Err("webhook response was already sent".to_owned());
+            };
+            let rendered_headers = headers
+                .iter()
+                .map(|(name, value)| {
+                    (
+                        name.clone(),
+                        replace_created_placeholders(value, created_state)
+                            .replace(['\r', '\n'], " "),
+                    )
+                })
+                .collect();
+            let rendered_body = body
+                .as_deref()
+                .map(|text| replace_created_placeholders(text, created_state));
+            let _ = tx.send(WebhookHttpResponse {
+                status: *status,
+                headers: rendered_headers,
+                body: rendered_body,
+            });
+            Ok(())
+        }
     }
 }
 
@@ -3262,6 +3426,168 @@ fn resolve_sticker_target(
     }
 }
 
+fn discord_id<T>(value: &str, label: &str) -> Result<Id<T>, String> {
+    let value = value
+        .parse::<u64>()
+        .ok()
+        .and_then(Id::new_checked)
+        .ok_or_else(|| format!("invalid {label} ID"))?;
+    Ok(value)
+}
+
+fn discord_json<T: serde::Serialize>(value: T) -> Result<serde_json::Value, String> {
+    serde_json::to_value(value).map_err(|error| format!("could not serialize Discord response: {error}"))
+}
+
+fn limit_discord_list(mut value: serde_json::Value, limit: u16) -> serde_json::Value {
+    if let Some(items) = value.as_array_mut() {
+        items.truncate(usize::from(limit));
+    }
+    value
+}
+
+async fn perform_discord_read(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    kind: DiscordReadKind,
+    identifier: &str,
+    auxiliary_id: &str,
+    limit: u16,
+) -> Result<serde_json::Value, String> {
+    macro_rules! read_model {
+        ($request:expr, $what:literal) => {
+            $request
+                .await
+                .map_err(|error| describe(&error, concat!("read ", $what)))?
+                .model()
+                .await
+                .map_err(|error| format!("could not decode {}: {error}", $what))?
+        };
+    }
+    macro_rules! list_model {
+        ($request:expr, $what:literal) => {{
+            let model = read_model!($request, $what);
+            limit_discord_list(discord_json(model)?, limit)
+        }};
+    }
+
+    match kind {
+        DiscordReadKind::Guild => discord_json(read_model!(http.guild(guild_id), "guild")),
+        DiscordReadKind::Channel => discord_json(read_model!(
+            http.channel(discord_id::<ChannelMarker>(identifier, "channel")?),
+            "channel"
+        )),
+        DiscordReadKind::Member => discord_json(read_model!(
+            http.guild_member(guild_id, discord_id::<UserMarker>(identifier, "member")?),
+            "member"
+        )),
+        DiscordReadKind::User => discord_json(read_model!(
+            http.user(discord_id::<UserMarker>(identifier, "user")?),
+            "user"
+        )),
+        DiscordReadKind::Role => discord_json(read_model!(
+            http.role(guild_id, discord_id::<RoleMarker>(identifier, "role")?),
+            "role"
+        )),
+        DiscordReadKind::Message => discord_json(read_model!(
+            http.message(
+                discord_id::<ChannelMarker>(auxiliary_id, "channel")?,
+                discord_id::<MessageMarker>(identifier, "message")?,
+            ),
+            "message"
+        )),
+        DiscordReadKind::Invite => discord_json(read_model!(http.invite(identifier).with_counts(), "invite")),
+        DiscordReadKind::Emoji => discord_json(read_model!(
+            http.emoji(guild_id, discord_id::<EmojiMarker>(identifier, "emoji")?),
+            "emoji"
+        )),
+        DiscordReadKind::Sticker => discord_json(read_model!(
+            http.guild_sticker(guild_id, discord_id::<StickerMarker>(identifier, "sticker")?),
+            "sticker"
+        )),
+        DiscordReadKind::Channels => Ok(list_model!(http.guild_channels(guild_id), "channels")),
+        DiscordReadKind::Members => Ok(list_model!(http.guild_members(guild_id).limit(limit), "members")),
+        DiscordReadKind::Roles => Ok(list_model!(http.roles(guild_id), "roles")),
+        DiscordReadKind::Messages => Ok(list_model!(
+            http.channel_messages(discord_id::<ChannelMarker>(auxiliary_id, "channel")?).limit(limit),
+            "messages"
+        )),
+        DiscordReadKind::Invites => Ok(list_model!(http.guild_invites(guild_id), "invites")),
+        DiscordReadKind::Emojis => Ok(list_model!(http.emojis(guild_id), "emojis")),
+        DiscordReadKind::Stickers => Ok(list_model!(http.guild_stickers(guild_id), "stickers")),
+        DiscordReadKind::FindChannel => {
+            let channels = read_model!(http.guild_channels(guild_id), "channels");
+            let found = channels.into_iter().find(|channel| channel.name.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(identifier)));
+            Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
+        }
+        DiscordReadKind::FindMember => {
+            let members = read_model!(http.search_guild_members(guild_id, identifier).limit(limit), "members");
+            let found = members.into_iter().find(|member| {
+                member.nick.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+                    || member.user.name.eq_ignore_ascii_case(identifier)
+                    || member.user.global_name.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+            });
+            Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
+        }
+        DiscordReadKind::FindRole => {
+            let roles = read_model!(http.roles(guild_id), "roles");
+            let found = roles.into_iter().find(|role| role.name.eq_ignore_ascii_case(identifier));
+            Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
+        }
+        DiscordReadKind::MemberCount | DiscordReadKind::OnlineMemberCount => {
+            let guild = read_model!(http.guild(guild_id).with_counts(true), "guild counts");
+            let count = if matches!(kind, DiscordReadKind::MemberCount) {
+                guild.approximate_member_count
+            } else {
+                guild.approximate_presence_count
+            };
+            Ok(serde_json::json!({ "count": count.unwrap_or_default() }))
+        }
+        DiscordReadKind::ChannelPermissions => {
+            let user_id = discord_id::<UserMarker>(identifier, "member")?;
+            let channel_id = discord_id::<ChannelMarker>(auxiliary_id, "channel")?;
+            let (member, channel, roles) = tokio::try_join!(
+                async { Ok::<_, String>(read_model!(http.guild_member(guild_id, user_id), "member")) },
+                async { Ok::<_, String>(read_model!(http.channel(channel_id), "channel")) },
+                async { Ok::<_, String>(read_model!(http.roles(guild_id), "roles")) },
+            )?;
+            let member_roles: HashSet<u64> = member.roles.iter().map(|role| role.get()).collect();
+            let mut permissions = roles.iter().filter(|role| role.id.get() == guild_id.get() || member_roles.contains(&role.id.get())).fold(Permissions::empty(), |all, role| all | role.permissions);
+            if !permissions.contains(Permissions::ADMINISTRATOR) {
+                if let Some(overwrites) = channel.permission_overwrites.as_deref() {
+                    let apply = |permissions: &mut Permissions, allow: Permissions, deny: Permissions| {
+                        *permissions &= !deny;
+                        *permissions |= allow;
+                    };
+                    for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && overwrite.id.get() == guild_id.get()) {
+                        apply(&mut permissions, overwrite.allow, overwrite.deny);
+                    }
+                    let (allow, deny) = overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && member_roles.contains(&overwrite.id.get())).fold((Permissions::empty(), Permissions::empty()), |(allow, deny), overwrite| (allow | overwrite.allow, deny | overwrite.deny));
+                    apply(&mut permissions, allow, deny);
+                    for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Member) && overwrite.id.get() == user_id.get()) {
+                        apply(&mut permissions, overwrite.allow, overwrite.deny);
+                    }
+                }
+            }
+            Ok(serde_json::json!({ "permissions": permissions.bits().to_string(), "administrator": permissions.contains(Permissions::ADMINISTRATOR) }))
+        }
+        DiscordReadKind::RoleHierarchy => {
+            let left = discord_id::<RoleMarker>(identifier, "role")?;
+            let right = discord_id::<RoleMarker>(auxiliary_id, "role")?;
+            let roles = read_model!(http.roles(guild_id), "roles");
+            let left_position = roles.iter().find(|role| role.id == left).map(|role| role.position);
+            let right_position = roles.iter().find(|role| role.id == right).map(|role| role.position);
+            let comparison = match (left_position, right_position) {
+                (Some(left), Some(right)) if left > right => "higher",
+                (Some(left), Some(right)) if left < right => "lower",
+                (Some(_), Some(_)) => "equal",
+                _ => "not_found",
+            };
+            Ok(serde_json::json!({ "comparison": comparison, "higher": comparison == "higher", "left_position": left_position, "right_position": right_position }))
+        }
+    }
+}
+
 fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String {
     let mut out = text.to_owned();
     if let Some(channel_id) = created.channel {
@@ -3296,6 +3622,9 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
     }
     if let Some(http) = created.http_response.as_ref() {
         out = expand_http_placeholders(&out, http);
+    }
+    if let Some(read) = created.discord_read.as_ref() {
+        out = expand_discord_read_placeholders(&out, read);
     }
     out
 }
@@ -3335,6 +3664,41 @@ fn lookup_json_path(value: &serde_json::Value, path: &str) -> Option<String> {
         serde_json::Value::Null => String::new(),
         other => other.to_string(),
     })
+}
+
+fn expand_discord_read_placeholders(text: &str, value: &serde_json::Value) -> String {
+    let mut out = text.replace("{discord.read.json}", &truncate_str_chars(&value.to_string(), MAX_HTTP_PLACEHOLDER_LEN));
+    const PREFIX: &str = "{discord.read.json.";
+    let mut result = String::with_capacity(out.len());
+    let mut cursor = 0;
+    while let Some(rel_start) = out[cursor..].find(PREFIX) {
+        let start = cursor + rel_start;
+        result.push_str(&out[cursor..start]);
+        let path_start = start + PREFIX.len();
+        let Some(rel_end) = out[path_start..].find('}') else {
+            result.push_str(&out[start..]);
+            cursor = out.len();
+            break;
+        };
+        let end = path_start + rel_end;
+        let path = &out[path_start..end];
+        let replacement = lookup_json_path(value, path)
+            .map(|raw| truncate_str_chars(&raw, MAX_HTTP_PLACEHOLDER_LEN))
+            .unwrap_or_default();
+        result.push_str(&replacement);
+        cursor = end + 1;
+    }
+    if cursor < out.len() {
+        result.push_str(&out[cursor..]);
+    }
+    out = result;
+    if let Some(count) = value.get("count") {
+        out = out.replace("{discord.read.count}", &count.to_string());
+    }
+    if let Some(found) = value.get("found") {
+        out = out.replace("{discord.read.found}", found.as_bool().unwrap_or(false).then_some("true").unwrap_or("false"));
+    }
+    out
 }
 
 fn expand_http_placeholders(text: &str, http: &HttpResponseState) -> String {

@@ -274,6 +274,63 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "{http.header.ETag}",
   },
   {
+    token: "{discord.read.json.PATH}",
+    category: "Created Resources",
+    description:
+      "Reads the latest Discord lookup result by JSON path, e.g. {discord.read.json.id} or {discord.read.json.value.name}",
+    example: "{discord.read.json.name}",
+  },
+  {
+    token: "{discord.read.count}",
+    category: "Created Resources",
+    description: "Member or online-member count from the latest Discord lookup",
+    example: "42",
+  },
+  {
+    token: "{discord.read.found}",
+    category: "Created Resources",
+    description: "Whether the latest Discord name lookup found an exact match",
+    example: "true",
+  },
+  {
+    token: "{webhook.name}",
+    category: "Created Resources",
+    description: "Slug name of the incoming webhook trigger that received the request",
+    example: "orders",
+  },
+  {
+    token: "{webhook.method}",
+    category: "Created Resources",
+    description: "HTTP method of the incoming webhook request",
+    example: "POST",
+  },
+  {
+    token: "{webhook.body}",
+    category: "Created Resources",
+    description: "Raw UTF-8 body of the incoming webhook request",
+    example: '{"event":"order.created"}',
+  },
+  {
+    token: "{webhook.json.PATH}",
+    category: "Created Resources",
+    description:
+      "Extracts a nested JSON value from an incoming webhook body by path (e.g. {webhook.json.order.id} or {webhook.json.items.0.sku})",
+    example: "{webhook.json.order.id}",
+  },
+  {
+    token: "{webhook.header.NAME}",
+    category: "Created Resources",
+    description:
+      "Reads a non-sensitive incoming webhook HTTP header (case-insensitive, e.g. {webhook.header.x-github-event})",
+    example: "{webhook.header.x-github-event}",
+  },
+  {
+    token: "{webhook.query.NAME}",
+    category: "Created Resources",
+    description: "Reads a URL query parameter from the incoming webhook request",
+    example: "{webhook.query.source}",
+  },
+  {
     token: "{audit.action}",
     category: "Channel & Message",
     description: "Audit log action type (e.g. MemberBanAdd, ChannelUpdate)",

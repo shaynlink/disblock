@@ -507,6 +507,30 @@ impl Runtime {
         ))
     }
 
+    /// Load a bot's runtime context and compiled program when it is enabled,
+    /// for incoming webhook verification and execution.
+    pub async fn load_for_webhook(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<(Arc<BotContext>, Arc<CompiledProgram>)>, RuntimeError> {
+        let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
+            .fetch_optional(&self.inner.db)
+            .await?;
+        if enabled != Some(true) {
+            return Ok(None);
+        }
+        let loaded = self.load(id).await?;
+        let context = Arc::new(BotContext {
+            id,
+            application_id: loaded.application_id,
+            bot_user_id: OnceLock::new(),
+            http: Arc::new(bot_client(&loaded.token)),
+            db: self.inner.db.clone(),
+            log: self.inner.log.clone(),
+        });
+        Ok(Some((context, Arc::new(loaded.program))))
+    }
+
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
         let row = sqlx::query!(
             r#"SELECT application_id, token_nonce, token_ciphertext,

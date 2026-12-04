@@ -23,6 +23,12 @@ export type StageEventKind = "create" | "update" | "delete";
 
 export type ExpressionEventKind = "emojis" | "stickers";
 
+export type WebhookSignatureAlgorithm =
+  | "none"
+  | "hmac_sha256_hex"
+  | "hmac_sha256_base64"
+  | "hmac_sha256_timestamp";
+
 export type CommandPermission =
   | "everyone"
   | "manage_messages"
@@ -83,7 +89,14 @@ export type Trigger =
   | { type: "select_menu"; id: string }
   | { type: "schedule"; interval: number; unit: ScheduleUnit }
   | { type: "at_time"; timestamp: number }
-  | { type: "custom_event"; name: string };
+  | { type: "custom_event"; name: string }
+  | {
+      type: "webhook_received";
+      name: string;
+      signature_algorithm?: WebhookSignatureAlgorithm;
+      signature_header?: string;
+      timestamp_header?: string;
+    };
 
 export type OptionKind =
   | "string"
@@ -654,7 +667,46 @@ export type Statement =
       auth?: HttpAuth;
       body?: string;
       json_body?: Expr;
+    }
+  | {
+      type: "webhook_response";
+      status: number;
+      headers?: string;
+      body?: string;
+      json_body?: Expr;
+    }
+  | {
+      type: "discord_read";
+      kind: DiscordReadKind;
+      identifier?: string;
+      auxiliary_id?: string;
+      limit?: number;
     };
+
+export type DiscordReadKind =
+  | "guild"
+  | "channel"
+  | "member"
+  | "user"
+  | "role"
+  | "message"
+  | "invite"
+  | "emoji"
+  | "sticker"
+  | "channels"
+  | "members"
+  | "roles"
+  | "messages"
+  | "invites"
+  | "emojis"
+  | "stickers"
+  | "find_channel"
+  | "find_member"
+  | "find_role"
+  | "member_count"
+  | "online_member_count"
+  | "channel_permissions"
+  | "role_hierarchy";
 
 export type Expr =
   | { type: "null" }
@@ -676,6 +728,8 @@ export type Expr =
   | { type: "message_embeds" }
   | { type: "target"; field: TargetField }
   | { type: "custom_event_payload"; path: Expr }
+  | { type: "webhook_payload"; path: Expr }
+  | { type: "webhook_header"; name: Expr }
   | { type: "mention"; kind: MentionKind; id: Expr }
   | { type: "message_link"; guild_id: Expr; channel_id: Expr; message_id: Expr }
   | { type: "random"; min: Expr; max: Expr }
@@ -1000,4 +1054,19 @@ export interface BotUsageStats {
   avg_duration_ms: number;
   daily: DailyUsagePoint[];
   by_trigger: TriggerUsageStat[];
+}
+
+export interface BotWebhookSummary {
+  name: string;
+  signature_algorithm: WebhookSignatureAlgorithm;
+  signature_header: string;
+  timestamp_header: string;
+  has_secret: boolean;
+  configured_in_program: boolean;
+}
+
+export interface SetWebhookSecretResponse {
+  name: string;
+  has_secret: boolean;
+  secret?: string;
 }

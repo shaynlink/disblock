@@ -143,6 +143,30 @@ pub enum Trigger {
     AtTime { timestamp: i64 },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
+    /// Runs when an external HTTP webhook request arrives at `/api/webhooks/{bot_id}/{name}`.
+    WebhookReceived {
+        name: String,
+        #[serde(default)]
+        signature_algorithm: WebhookSignatureAlgorithm,
+        #[serde(default)]
+        signature_header: String,
+        #[serde(default)]
+        timestamp_header: String,
+    },
+}
+
+/// Signature verification algorithm checked on incoming HTTP webhook requests.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WebhookSignatureAlgorithm {
+    #[default]
+    None,
+    /// Hex-encoded HMAC-SHA256 over the raw request body (accepts optional `sha256=` prefix).
+    HmacSha256Hex,
+    /// Base64-encoded HMAC-SHA256 over the raw request body (accepts optional `sha256=` prefix).
+    HmacSha256Base64,
+    /// Timestamped HMAC-SHA256 over `{timestamp}.{body}` (`t=...,v1=...` or separate timestamp header).
+    HmacSha256Timestamp,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -962,6 +986,38 @@ pub enum Statement {
         #[serde(default)]
         json_body: Option<Expr>,
     },
+    /// Read a Discord resource and expose the result to subsequent message templates as
+    /// `{discord.read.json.PATH}`. This is deliberately a small REST primitive: higher-level
+    /// behaviours such as lookup menus and leaderboards remain flows composed from it.
+    DiscordRead {
+        kind: DiscordReadKind,
+        /// Resource ID, invite code, or the name to search for (depending on `kind`).
+        #[serde(default)]
+        identifier: String,
+        /// Channel ID for message reads and effective-permission checks; second role ID for
+        /// hierarchy comparisons.
+        #[serde(default)]
+        auxiliary_id: String,
+        /// Maximum number of results for list and search reads (1 through 100).
+        #[serde(default = "default_discord_read_limit")]
+        limit: u16,
+    },
+    /// Send an HTTP response to an incoming webhook request.
+    WebhookResponse {
+        #[serde(default = "default_http_ok_status")]
+        status: u16,
+        #[serde(default)]
+        headers: String,
+        #[serde(default)]
+        body: String,
+        /// A native value serialized as JSON at runtime. It cannot be combined with `body`.
+        #[serde(default)]
+        json_body: Option<Expr>,
+    },
+}
+
+const fn default_http_ok_status() -> u16 {
+    200
 }
 
 /// One branch of a `switch` statement.
@@ -980,6 +1036,39 @@ pub enum HttpMethod {
     Put,
     Patch,
     Delete,
+}
+
+const fn default_discord_read_limit() -> u16 {
+    25
+}
+
+/// Low-level Discord REST reads available to a program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiscordReadKind {
+    Guild,
+    Channel,
+    Member,
+    User,
+    Role,
+    Message,
+    Invite,
+    Emoji,
+    Sticker,
+    Channels,
+    Members,
+    Roles,
+    Messages,
+    Invites,
+    Emojis,
+    Stickers,
+    FindChannel,
+    FindMember,
+    FindRole,
+    MemberCount,
+    OnlineMemberCount,
+    ChannelPermissions,
+    RoleHierarchy,
 }
 
 /// Authentication added to an outbound HTTP request without exposing it in a response.
@@ -1299,6 +1388,14 @@ pub enum Expr {
     /// Read a JSON path from the payload of the currently running custom event.
     CustomEventPayload {
         path: Box<Expr>,
+    },
+    /// Read a JSON path from the incoming webhook request payload (or raw body when path is empty).
+    WebhookPayload {
+        path: Box<Expr>,
+    },
+    /// Read an HTTP header from the incoming webhook request (case-insensitive).
+    WebhookHeader {
+        name: Box<Expr>,
     },
     /// Format a user, channel, or role mention from a Discord snowflake ID.
     Mention {

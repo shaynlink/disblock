@@ -115,6 +115,8 @@ export function triggerLabel(trigger: Trigger): string {
       return `at <t:${trigger.timestamp}:F>`;
     case "custom_event":
       return `custom event “${trigger.name || "…"}”`;
+    case "webhook_received":
+      return `webhook “${trigger.name || "…"}”`;
   }
 }
 

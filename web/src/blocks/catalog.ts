@@ -232,6 +232,8 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
       return `At timestamp ${field("TIMESTAMP") || "…"}`;
     case "custom_event":
       return `Custom event: ${field("NAME") || "event"}`;
+    case "webhook_received":
+      return `Webhook: ${field("NAME") || "orders"}`;
     case "subflow_def":
       return `Subflow: ${field("NAME") || "helper"}`;
     case "subflow_call":

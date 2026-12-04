@@ -53,6 +53,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "schedule":
     case "at_time":
     case "custom_event":
+    case "webhook_received":
       return "schedules";
   }
 }
@@ -139,6 +140,8 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return `at ${trigger.timestamp}`;
     case "custom_event":
       return `event: ${trigger.name}`;
+    case "webhook_received":
+      return `webhook: ${trigger.name}`;
   }
 }
 

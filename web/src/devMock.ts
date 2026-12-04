@@ -8,9 +8,11 @@ import type {
   BotResources,
   BotVersionDetail,
   BotVersionSummary,
+  BotWebhookSummary,
   ExecutionEntry,
   Program,
   RestoredProgram,
+  SetWebhookSecretResponse,
   User,
 } from "./types.ts";
 
@@ -161,6 +163,7 @@ export function createDevMockHandler(): DevMockHandler {
       },
     },
   ];
+  const webhookSecrets = new Set<string>();
   let nextVersionId = 3;
 
   const intents: BotIntents = { members: true, message_content: true };
@@ -407,6 +410,58 @@ export function createDevMockHandler(): DevMockHandler {
       }
       if (method === "GET" && path === `/bots/${bot.id}/executions`) {
         return executions as T;
+      }
+      if (method === "GET" && path === `/bots/${bot.id}/webhooks`) {
+        const list: BotWebhookSummary[] = [];
+        const seen = new Set<string>();
+        for (const handler of bot.program.handlers) {
+          if (handler.trigger.type === "webhook_received") {
+            seen.add(handler.trigger.name);
+            list.push({
+              name: handler.trigger.name,
+              signature_algorithm: handler.trigger.signature_algorithm ?? "none",
+              signature_header: handler.trigger.signature_header ?? "",
+              timestamp_header: handler.trigger.timestamp_header ?? "",
+              has_secret: webhookSecrets.has(handler.trigger.name),
+              configured_in_program: true,
+            });
+          }
+        }
+        for (const name of webhookSecrets) {
+          if (!seen.has(name)) {
+            list.push({
+              name,
+              signature_algorithm: "none",
+              signature_header: "",
+              timestamp_header: "",
+              has_secret: true,
+              configured_in_program: false,
+            });
+          }
+        }
+        return list as T;
+      }
+      const webhookSecretMatch = /^\/bots\/[^/]+\/webhooks\/([^/]+)\/secret$/.exec(path);
+      if (webhookSecretMatch) {
+        const name = decodeURIComponent(webhookSecretMatch[1]!);
+        if (method === "PUT") {
+          webhookSecrets.add(name);
+          const payload = body as { secret?: string; generate?: boolean } | undefined;
+          const generated =
+            payload?.generate || !payload?.secret
+              ? `whsec_demo_${Math.random().toString(16).slice(2, 18)}`
+              : undefined;
+          const resp: SetWebhookSecretResponse = {
+            name,
+            has_secret: true,
+            ...(generated ? { secret: generated } : {}),
+          };
+          return resp as T;
+        }
+        if (method === "DELETE") {
+          webhookSecrets.delete(name);
+          return undefined as T;
+        }
       }
       if (method === "GET" && path.startsWith(`/bots/${bot.id}/stats`)) {
         const query = path.includes("?") ? path.slice(path.indexOf("?")) : "";

@@ -112,6 +112,8 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return `at timestamp ${field("TIMESTAMP") || "…"}`;
     case "custom_event":
       return `custom event “${field("NAME") || "…"}”`;
+    case "webhook_received":
+      return `webhook “${field("NAME") || "…"}”`;
     default:
       return block.type.replace(/_/g, " ");
   }

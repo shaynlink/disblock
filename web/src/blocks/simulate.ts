@@ -73,6 +73,14 @@ export interface SimulationInput {
     json?: unknown;
     headers?: Record<string, string>;
   };
+  webhook?: {
+    name?: string;
+    method?: string;
+    body?: string;
+    json?: unknown;
+    headers?: Record<string, string>;
+    query?: Record<string, string>;
+  };
 }
 
 export interface SimulatedAction {
@@ -99,6 +107,11 @@ export interface SimulationResult {
   actions: SimulatedAction[];
   variableWrites: SimulatedVariableWrite[];
   trace: SimulatedTraceStep[];
+  webhookResponse?: {
+    status: number;
+    headers: Array<[string, string]>;
+    body?: string;
+  };
   error: string | null;
 }
 
@@ -131,6 +144,11 @@ interface SimState {
     body: string;
     json?: unknown;
     headers: Record<string, string>;
+  };
+  webhookResponse?: {
+    status: number;
+    headers: Array<[string, string]>;
+    body?: string;
   };
 }
 
@@ -523,16 +541,22 @@ function readNativeJsonPath(value: unknown, path: string): unknown {
     const end =
       [dot, bracket].filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? rest.length;
     const key = rest.slice(0, end);
-    if (
-      !key ||
-      Array.isArray(current) ||
-      typeof current !== "object" ||
-      current === null ||
-      !Object.prototype.hasOwnProperty.call(current, key)
-    ) {
+    if (!key || current === null || current === undefined) {
       return undefined;
     }
-    current = (current as Record<string, unknown>)[key];
+    if (Array.isArray(current)) {
+      if (!/^\d+$/.test(key)) return undefined;
+      const idx = Number(key);
+      if (idx < 0 || idx >= current.length) return undefined;
+      current = current[idx];
+    } else if (typeof current === "object") {
+      if (!Object.prototype.hasOwnProperty.call(current, key)) {
+        return undefined;
+      }
+      current = (current as Record<string, unknown>)[key];
+    } else {
+      return undefined;
+    }
     rest = rest.slice(end);
   }
 
@@ -645,6 +669,30 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         return value;
       }
       return encodeNative(value);
+    }
+    case "webhook_payload": {
+      const path = String(evalExpr(expr.path, input, state)).trim();
+      const json = parseSimWebhookJson(input);
+      if (json !== undefined) {
+        const value = !path || path === "$" ? json : readNativeJsonPath(json, path);
+        if (value === undefined || value === null) return null;
+        if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+          return value;
+        }
+        return encodeNative(value);
+      }
+      if ((!path || path === "$") && input.webhook?.body !== undefined) {
+        return input.webhook.body;
+      }
+      return null;
+    }
+    case "webhook_header": {
+      const name = String(evalExpr(expr.name, input, state)).trim();
+      if (!name || isSensitiveHttpHeader(name)) return null;
+      const header = Object.entries(input.webhook?.headers ?? {}).find(
+        ([storedName]) => storedName.toLowerCase() === name.toLowerCase(),
+      )?.[1];
+      return header ?? null;
     }
     case "mention": {
       const raw = String(evalExpr(expr.id, input, state)).trim();
@@ -1592,6 +1640,12 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return state.httpResponse ? String(state.httpResponse.ok) : full;
       case "http.body":
         return state.httpResponse ? state.httpResponse.body.slice(0, 1900) : full;
+      case "webhook.name":
+        return input.webhook?.name ?? "webhook";
+      case "webhook.method":
+        return input.webhook?.method ?? "POST";
+      case "webhook.body":
+        return (input.webhook?.body ?? "").slice(0, 1900);
       case "selected":
         return input.selected ?? "First option";
       case "server.id":
@@ -1647,6 +1701,27 @@ export function renderSimText(template: string, input: SimulationInput, state: S
           )?.[1];
           return header?.slice(0, 1900) ?? "";
         }
+        if (key.startsWith("webhook.json.")) {
+          const path = key.slice("webhook.json.".length);
+          const json = parseSimWebhookJson(input);
+          const resolved = lookupSimJsonPath(json, path);
+          return resolved === null ? "" : resolved.slice(0, 1900);
+        }
+        if (key.startsWith("webhook.header.")) {
+          const name = key.slice("webhook.header.".length);
+          if (!/^[A-Za-z0-9-]+$/.test(name) || isSensitiveHttpHeader(name)) return "";
+          const header = Object.entries(input.webhook?.headers ?? {}).find(
+            ([storedName]) => storedName.toLowerCase() === name.toLowerCase(),
+          )?.[1];
+          return header?.slice(0, 1900) ?? "";
+        }
+        if (key.startsWith("webhook.query.")) {
+          const name = key.slice("webhook.query.".length);
+          return (input.webhook?.query?.[name] ?? "").slice(0, 1900);
+        }
+        if (key.startsWith("bot:")) {
+          return String(getVar(state, "bot", key.slice(4)) ?? "");
+        }
         if (key.startsWith("var:")) {
           return String(getVar(state, "local", key.slice(4)) ?? "");
         }
@@ -1659,6 +1734,19 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return full;
     }
   });
+}
+
+function parseSimWebhookJson(input: SimulationInput): unknown {
+  if (input.webhook?.json !== undefined) {
+    return input.webhook.json;
+  }
+  const body = input.webhook?.body?.trim();
+  if (!body) return undefined;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
 }
 
 function isSensitiveHttpHeader(name: string): boolean {
@@ -2255,6 +2343,60 @@ export function simulateHandler(
           );
           break;
         }
+        case "webhook_response": {
+          if (state.webhookResponse) {
+            pushTrace(blockId, "webhook_response", "error", "Webhook response was already sent");
+            return "Webhook response was already sent.";
+          }
+          if (!Number.isInteger(stmt.status) || stmt.status < 200 || stmt.status > 599) {
+            pushTrace(blockId, "webhook_response", "error", `Invalid HTTP status ${stmt.status}`);
+            return `HTTP response status ${stmt.status} must be between 200 and 599.`;
+          }
+          const headers: Array<[string, string]> = [];
+          for (const line of (stmt.headers ?? "").split("\n")) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            const colon = trimmed.indexOf(":");
+            if (colon > 0) {
+              headers.push([
+                trimmed.slice(0, colon).trim(),
+                renderSimText(trimmed.slice(colon + 1).trim(), input, state),
+              ]);
+            }
+          }
+          let body: string | undefined;
+          if (stmt.status !== 204 && stmt.status !== 304) {
+            if (stmt.json_body) {
+              body = JSON.stringify(decodeNativeValue(evalExpr(stmt.json_body, input, state)));
+              if (body.length > 4000) {
+                pushTrace(
+                  blockId,
+                  "webhook_response",
+                  "error",
+                  "JSON body exceeds 4000 characters",
+                );
+                return "Webhook response body exceeds 4000 characters.";
+              }
+              if (!headers.some(([name]) => name.toLowerCase() === "content-type")) {
+                headers.push(["Content-Type", "application/json"]);
+              }
+            } else if (stmt.body?.trim()) {
+              body = renderSimText(stmt.body, input, state);
+            }
+          }
+          state.webhookResponse = {
+            status: stmt.status,
+            headers,
+            ...(body !== undefined ? { body } : {}),
+          };
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          actions.push({
+            type: "webhook_response",
+            summary: `HTTP ${stmt.status}${body ? `: ${body.slice(0, 80)}` : ""}`,
+          });
+          pushTrace(blockId, "webhook_response", "ran", `Responded with HTTP ${stmt.status}`);
+          break;
+        }
         case "wait":
           if (!trackEffect()) return "Reached simulated effect cap.";
           actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
@@ -2722,6 +2864,7 @@ export function simulateHandler(
     actions,
     variableWrites: Array.from(state.writes.values()),
     trace,
+    ...(state.webhookResponse ? { webhookResponse: state.webhookResponse } : {}),
     error,
   };
 }

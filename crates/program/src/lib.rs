@@ -22,17 +22,17 @@ pub use compile::{
     AtTimeSpec, Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation,
     ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds,
     HandlerError, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec,
-    StepError, StepRef,
+    StepError, StepRef, WebhookSpec,
 };
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr,
+    DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr,
     ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, MathOp, ModalInputSpec,
     NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
     Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
     StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
-    TimestampStyle, Trigger, VoiceModAction,
+    TimestampStyle, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,

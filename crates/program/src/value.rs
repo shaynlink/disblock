@@ -75,6 +75,61 @@ impl Value {
             Self::Object(entries) => !entries.is_empty(),
         }
     }
+
+    /// Read a nested field or list element via dot / bracket path (`a.b[0].c` or `a.b.0.c`).
+    #[must_use]
+    pub fn lookup_path(&self, path: &str) -> Self {
+        let path = path.trim();
+        let mut rest = path.strip_prefix('$').unwrap_or(path);
+        let mut current = self;
+
+        while !rest.is_empty() {
+            if let Some(next) = rest.strip_prefix('.') {
+                rest = next;
+                if rest.is_empty() {
+                    return Self::Null(());
+                }
+            }
+
+            if let Some(next) = rest.strip_prefix('[') {
+                let Some(end) = next.find(']') else {
+                    return Self::Null(());
+                };
+                let Ok(index) = next[..end].parse::<usize>() else {
+                    return Self::Null(());
+                };
+                current = match current {
+                    Self::List(items) => match items.get(index) {
+                        Some(item) => item,
+                        None => return Self::Null(()),
+                    },
+                    _ => return Self::Null(()),
+                };
+                rest = &next[end + 1..];
+                continue;
+            }
+
+            let end = rest.find(['.', '[']).unwrap_or(rest.len());
+            if end == 0 {
+                return Self::Null(());
+            }
+            let key = &rest[..end];
+            current = match current {
+                Self::Object(fields) => match fields.get(key) {
+                    Some(field) => field,
+                    None => return Self::Null(()),
+                },
+                Self::List(items) => match key.parse::<usize>().ok().and_then(|idx| items.get(idx)) {
+                    Some(item) => item,
+                    None => return Self::Null(()),
+                },
+                _ => return Self::Null(()),
+            };
+            rest = &rest[end..];
+        }
+
+        current.clone()
+    }
 }
 
 impl fmt::Display for Value {

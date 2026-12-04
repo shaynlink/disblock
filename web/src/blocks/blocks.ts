@@ -18,7 +18,7 @@ const VARIABLE_COLOUR = "#8b45c7";
 const FLOW_COLOUR = "#5c6570";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.tag}, {user.id}, {user.avatar}, {user.is_bot}, {user.created_timestamp}, {channel}, {channel.name}, {channel.type}, {channel.topic}, {channel.parent_id}, {channel.nsfw}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.emoji.id}, {created.sticker.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {message.id}, {message.author}, {message.author.id}, {message.author.name}, {message.author.tag}, {message.author.avatar}, {message.jump_url}, {reaction.emoji}, {reaction.emoji.name}, {reaction.emoji.id}, {server.id}, {event.id}, {event.name}, {event.description}, {event.timestamp}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
+  "Placeholders: {user}, {user.name}, {user.tag}, {user.id}, {user.avatar}, {user.is_bot}, {user.created_timestamp}, {channel}, {channel.name}, {channel.type}, {channel.topic}, {channel.parent_id}, {channel.nsfw}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.emoji.id}, {created.sticker.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {discord.read.json.PATH}, {discord.read.count}, {discord.read.found}, {webhook.name}, {webhook.method}, {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, {message.id}, {message.author}, {message.author.id}, {message.author.name}, {message.author.tag}, {message.author.avatar}, {message.jump_url}, {reaction.emoji}, {reaction.emoji.name}, {reaction.emoji.id}, {server.id}, {event.id}, {event.name}, {event.description}, {event.timestamp}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -40,6 +40,31 @@ const HTTP_METHODS = [
   ["PUT", "put"],
   ["PATCH", "patch"],
   ["DELETE", "delete"],
+];
+const DISCORD_READ_KINDS = [
+  ["current server", "guild"],
+  ["channel by ID", "channel"],
+  ["member by ID", "member"],
+  ["user by ID", "user"],
+  ["role by ID", "role"],
+  ["message by ID", "message"],
+  ["invite by code", "invite"],
+  ["emoji by ID", "emoji"],
+  ["sticker by ID", "sticker"],
+  ["list channels", "channels"],
+  ["list members", "members"],
+  ["list roles", "roles"],
+  ["list messages", "messages"],
+  ["list invites", "invites"],
+  ["list emojis", "emojis"],
+  ["list stickers", "stickers"],
+  ["find channel by name", "find_channel"],
+  ["find member by name", "find_member"],
+  ["find role by name", "find_role"],
+  ["member count", "member_count"],
+  ["online member count", "online_member_count"],
+  ["effective channel permissions", "channel_permissions"],
+  ["compare role hierarchy", "role_hierarchy"],
 ];
 
 const ARCHIVE_DURATIONS = [
@@ -474,6 +499,32 @@ const definitions = [
     extensions: [NAME_EXTENSION],
     tooltip:
       "Runs synchronously when another handler emits this custom event. Read the supplied value with custom event payload.",
+  },
+  {
+    type: "webhook_received",
+    message0: "when webhook %1 is received",
+    args0: [{ type: "field_input", name: "NAME", text: "orders" }],
+    message1: "verify %1 header %2 timestamp header %3",
+    args1: [
+      {
+        type: "field_dropdown",
+        name: "SIGNATURE_ALGORITHM",
+        options: [
+          ["no signature", "none"],
+          ["HMAC-SHA256 hex", "hmac_sha256_hex"],
+          ["HMAC-SHA256 Base64", "hmac_sha256_base64"],
+          ["HMAC-SHA256 + timestamp", "hmac_sha256_timestamp"],
+        ],
+      },
+      { type: "field_input", name: "SIGNATURE_HEADER", text: "x-webhook-signature" },
+      { type: "field_input", name: "TIMESTAMP_HEADER", text: "" },
+    ],
+    message2: "do %1",
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Runs when an HTTP POST arrives at /api/webhooks/{bot_id}/{name}. Configure signing secrets in Bot Settings. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or native webhook blocks.",
   },
   {
     type: "command_option",
@@ -2715,6 +2766,26 @@ const definitions = [
       "Reads a JSON path such as profile.rank or items[0] from the current custom event payload. Returns null when absent.",
   },
   {
+    type: "value_webhook_payload",
+    message0: "webhook payload at %1",
+    args0: [{ type: "input_value", name: "PATH" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Reads a JSON path (e.g. order.id or items[0].sku) from the incoming webhook JSON body, or the full payload when empty. Returns null when absent.",
+  },
+  {
+    type: "value_webhook_header",
+    message0: "webhook header %1",
+    args0: [{ type: "input_value", name: "NAME" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Reads an incoming webhook HTTP header (case-insensitive, e.g. x-github-event). Sensitive headers like Authorization and Cookie are redacted.",
+  },
+  {
     type: "value_discord_mention",
     message0: "mention %1 from ID %2",
     args0: [
@@ -4224,6 +4295,50 @@ const definitions = [
       "Sends a native object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header.",
   },
   {
+    type: "flow_discord_read",
+    message0: "read Discord %1 identifier/name %2 auxiliary channel/role ID %3 limit %4",
+    args0: [
+      { type: "field_dropdown", name: "KIND", options: DISCORD_READ_KINDS },
+      { type: "field_input", name: "IDENTIFIER", text: "" },
+      { type: "field_input", name: "AUXILIARY_ID", text: "" },
+      { type: "field_number", name: "LIMIT", value: 25, min: 1, max: 100, precision: 1 },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Reads a Discord REST resource. For messages and permission checks, auxiliary ID is the channel ID; for role hierarchy it is the second role. Use the next action with {discord.read.json.PATH}, {discord.read.count}, or {discord.read.found}.",
+  },
+  {
+    type: "flow_webhook_response",
+    message0: "respond to webhook with status %1",
+    args0: [{ type: "field_number", name: "STATUS", value: 200, min: 200, max: 599, precision: 1 }],
+    message1: "headers %1",
+    args1: [{ type: "field_multiline_text", name: "HEADERS", text: "", maxLength: 2000 }],
+    message2: "body %1",
+    args2: [{ type: "field_multiline_text", name: "BODY", text: "", maxLength: 4000 }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Sends a custom HTTP status, headers, and text body back to the incoming webhook caller.",
+  },
+  {
+    type: "flow_webhook_json_response",
+    message0: "respond to webhook with JSON status %1 body %2",
+    args0: [
+      { type: "field_number", name: "STATUS", value: 200, min: 200, max: 599, precision: 1 },
+      { type: "input_value", name: "JSON" },
+    ],
+    message1: "headers %1",
+    args1: [{ type: "field_multiline_text", name: "HEADERS", text: "", maxLength: 2000 }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Sends a custom HTTP status, headers, and serialized JSON value back to the incoming webhook caller.",
+  },
+  {
     type: "flow_assert",
     message0: "assert %1 otherwise fail %2",
     args0: [
@@ -4438,6 +4553,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "schedule" },
         { kind: "block", type: "at_time" },
         { kind: "block", type: "custom_event" },
+        { kind: "block", type: "webhook_received" },
       ],
     },
     {
@@ -4546,6 +4662,16 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_member_join_age" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_custom_event_payload" },
+        {
+          kind: "block",
+          type: "value_webhook_payload",
+          inputs: { PATH: { block: { type: "value_text", fields: { TEXT: "" } } } },
+        },
+        {
+          kind: "block",
+          type: "value_webhook_header",
+          inputs: { NAME: { block: { type: "value_text", fields: { TEXT: "x-github-event" } } } },
+        },
         { kind: "block", type: "value_discord_mention" },
         { kind: "block", type: "value_message_link" },
         {
@@ -4972,6 +5098,9 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_http_json_request" },
+        { kind: "block", type: "flow_discord_read" },
+        { kind: "block", type: "flow_webhook_response" },
+        { kind: "block", type: "flow_webhook_json_response" },
         { kind: "block", type: "flow_wait" },
         { kind: "block", type: "flow_debug_log" },
         { kind: "block", type: "flow_trace_branch" },

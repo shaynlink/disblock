@@ -147,6 +147,12 @@ function buildInput(params: {
   modalValues?: Record<string, string>;
   httpStatus?: number;
   httpBody?: string;
+  webhook?: {
+    name?: string;
+    body?: string;
+    headersText?: string;
+    queryText?: string;
+  };
 }): SimulationInput {
   const mergedOptions: Record<string, string> = { ...params.optionValues };
   if (params.modalValues) {
@@ -163,6 +169,44 @@ function buildInput(params: {
     } catch {
       parsedJson = undefined;
     }
+  }
+  let webhookInput: SimulationInput["webhook"];
+  if (params.webhook) {
+    const headers: Record<string, string> = {};
+    for (const line of (params.webhook.headersText ?? "").split(/[\n,]/)) {
+      const colon = line.indexOf(":");
+      if (colon > 0) {
+        const k = line.slice(0, colon).trim();
+        const v = line.slice(colon + 1).trim();
+        if (k) headers[k] = v;
+      }
+    }
+    const query: Record<string, string> = {};
+    for (const pair of (params.webhook.queryText ?? "").split("&")) {
+      const eq = pair.indexOf("=");
+      if (eq > 0) {
+        const k = pair.slice(0, eq).trim();
+        const v = pair.slice(eq + 1).trim();
+        if (k) query[k] = v;
+      }
+    }
+    const wBody = params.webhook.body ?? "";
+    let wJson: unknown;
+    if (wBody.trim()) {
+      try {
+        wJson = JSON.parse(wBody);
+      } catch {
+        wJson = undefined;
+      }
+    }
+    webhookInput = {
+      name: params.webhook.name || "orders",
+      method: "POST",
+      body: wBody,
+      ...(wJson !== undefined ? { json: wJson } : {}),
+      headers,
+      query,
+    };
   }
   return {
     userName: params.userName.trim() || "alice",
@@ -189,6 +233,7 @@ function buildInput(params: {
           },
         }
       : {}),
+    ...(webhookInput ? { webhook: webhookInput } : {}),
   };
 }
 
@@ -231,6 +276,11 @@ export function FlowSimulator({
   const [httpBodyText, setHttpBodyText] = useState(
     '{"user":{"name":"Ada"},"items":[{"score":42}]}',
   );
+  const [webhookBodyText, setWebhookBodyText] = useState(
+    '{"event":"order.created","order":{"id":"ord_42"}}',
+  );
+  const [webhookHeadersText, setWebhookHeadersText] = useState("x-webhook-event: order.created");
+  const [webhookQueryText, setWebhookQueryText] = useState("");
   const [optionValues, setOptionValues] = useState<Record<string, string>>({});
   const [sessionVars, setSessionVars] = useState<Record<string, SimValue>>({});
   const [traceHistory, setTraceHistory] = useState<string[]>(() => {
@@ -314,6 +364,7 @@ export function FlowSimulator({
       (program.subflows ?? []).some((s) => statementsContainHttpRequest(s.actions))
     );
   }, [program]);
+  const isWebhookTrigger = activeHandler?.trigger.type === "webhook_received";
 
   const executeHandler = (
     handlerIdx: number,
@@ -337,6 +388,16 @@ export function FlowSimulator({
       modalValues: overrides?.modalValues,
       httpStatus: Number.isFinite(parsedStatus) ? parsedStatus : 200,
       httpBody: httpBodyText,
+      ...(activeHandler?.trigger.type === "webhook_received"
+        ? {
+            webhook: {
+              name: activeHandler.trigger.name,
+              body: webhookBodyText,
+              headersText: webhookHeadersText,
+              queryText: webhookQueryText,
+            },
+          }
+        : {}),
     });
     const simulated = simulateHandler(program, handlerIdx, input, programMap);
     setSelectedIndex(handlerIdx);
@@ -347,7 +408,7 @@ export function FlowSimulator({
       setSessionVars((prev) => {
         const next = { ...prev };
         for (const write of simulated.variableWrites) {
-          if (write.scope === "member" || write.scope === "server") {
+          if (write.scope === "member" || write.scope === "server" || write.scope === "bot") {
             next[`${write.scope}:${write.name}`] = write.value;
           }
         }
@@ -389,6 +450,16 @@ export function FlowSimulator({
         sessionVars,
         variablesText,
         selectedValue,
+        ...(activeHandler.trigger.type === "webhook_received"
+          ? {
+              webhook: {
+                name: activeHandler.trigger.name,
+                body: webhookBodyText,
+                headersText: webhookHeadersText,
+                queryText: webhookQueryText,
+              },
+            }
+          : {}),
       }),
       assertion: {
         expectNoError: true,
@@ -696,6 +767,38 @@ export function FlowSimulator({
                 </div>
               </div>
 
+              {isWebhookTrigger && (
+                <div className="space-y-1.5">
+                  <span className={FIELD_LABEL}>Mock incoming webhook ({`{webhook.*}`})</span>
+                  <textarea
+                    rows={2}
+                    aria-label="Mock webhook JSON body"
+                    value={webhookBodyText}
+                    onChange={(event) => setWebhookBodyText(event.target.value)}
+                    placeholder='{"event":"order.created"}'
+                    className={cn(FIELD, "h-auto py-1 font-mono text-[11px]")}
+                  />
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      aria-label="Mock webhook headers"
+                      value={webhookHeadersText}
+                      onChange={(event) => setWebhookHeadersText(event.target.value)}
+                      placeholder="x-github-event: push"
+                      className={cn(FIELD, "font-mono text-[11px]")}
+                    />
+                    <input
+                      type="text"
+                      aria-label="Mock webhook query"
+                      value={webhookQueryText}
+                      onChange={(event) => setWebhookQueryText(event.target.value)}
+                      placeholder="source=checkout"
+                      className={cn(FIELD, "font-mono text-[11px]")}
+                    />
+                  </div>
+                </div>
+              )}
+
               {hasHttpRequests && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -757,6 +860,21 @@ export function FlowSimulator({
                 />
                 <span>{activeResult.error}</span>
               </p>
+            )}
+            {activeResult.webhookResponse && (
+              <div className="m-3 rounded-md border border-white/10 bg-[#2b2d31] p-2.5 text-xs">
+                <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-[#949ba4]">
+                  <span>Webhook HTTP response</span>
+                  <span className="rounded-xs bg-[#1e1f22] px-1.5 py-0.5 text-[#f2f3f5]">
+                    HTTP {activeResult.webhookResponse.status}
+                  </span>
+                </div>
+                {activeResult.webhookResponse.body && (
+                  <pre className="overflow-x-auto font-mono text-[11px] text-[#dbdee1]">
+                    {activeResult.webhookResponse.body}
+                  </pre>
+                )}
+              </div>
             )}
             {activeResult.messages.length === 0 ? (
               <p className="px-4 py-6 text-center text-xs text-[#b5bac1]">

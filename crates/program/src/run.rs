@@ -31,7 +31,7 @@ use crate::compile::{
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
-    EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, MathOp,
+    DiscordReadKind, EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, MathOp,
     MentionKind, NumberBinaryOp, NumberUnaryOp, PermissionTargetKind, RoleChangeAction,
     ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle,
     TextTransformOp, TimestampStyle, VoiceModAction,
@@ -143,6 +143,9 @@ pub enum EventKind<'a> {
     CustomEvent {
         name: &'a str,
         payload: &'a Value,
+    },
+    Webhook {
+        name: &'a str,
     },
 }
 
@@ -723,6 +726,17 @@ pub enum Effect {
         headers: Vec<(String, String)>,
         body: Option<String>,
     },
+    DiscordRead {
+        kind: DiscordReadKind,
+        identifier: String,
+        auxiliary_id: String,
+        limit: u16,
+    },
+    WebhookResponse {
+        status: u16,
+        headers: Vec<(String, String)>,
+        body: Option<String>,
+    },
 }
 
 /// A member or server variable mutation to persist once the run is planned.
@@ -799,6 +813,8 @@ pub enum RunError {
     InvalidHttpUrl,
     #[error("HTTP request body exceeds {MAX_HTTP_BODY_LEN} characters after serialization")]
     HttpBodyTooLong,
+    #[error("webhook response body exceeds {MAX_HTTP_BODY_LEN} characters after serialization")]
+    WebhookResponseBodyTooLong,
     #[error("scheduled event start must be a Unix timestamp between 1 minute and 30 days from now")]
     InvalidScheduledEventStart,
     #[error("assertion failed: {0}")]
@@ -930,6 +946,7 @@ impl CompiledProgram {
             EventKind::CustomEvent { name, .. } => {
                 self.custom_events.get(name).cloned().unwrap_or_default()
             }
+            EventKind::Webhook { name } => self.webhooks.get(name).copied().into_iter().collect(),
         };
 
         let custom_event_payload = match event.kind {
@@ -1070,52 +1087,7 @@ fn native_object(value: Value) -> BTreeMap<String, Value> {
 /// represented as null so a program can safely compose a fallback with
 /// `coalesce`.
 fn json_path(value: &Value, path: &str) -> Value {
-    let path = path.trim();
-    let mut rest = path.strip_prefix('$').unwrap_or(path);
-    let mut current = value;
-
-    while !rest.is_empty() {
-        if let Some(next) = rest.strip_prefix('.') {
-            rest = next;
-            if rest.is_empty() {
-                return Value::Null(());
-            }
-        }
-
-        if let Some(next) = rest.strip_prefix('[') {
-            let Some(end) = next.find(']') else {
-                return Value::Null(());
-            };
-            let Ok(index) = next[..end].parse::<usize>() else {
-                return Value::Null(());
-            };
-            current = match current {
-                Value::List(items) => match items.get(index) {
-                    Some(item) => item,
-                    None => return Value::Null(()),
-                },
-                _ => return Value::Null(()),
-            };
-            rest = &next[end + 1..];
-            continue;
-        }
-
-        let end = rest.find(['.', '[']).unwrap_or(rest.len());
-        if end == 0 {
-            return Value::Null(());
-        }
-        let key = &rest[..end];
-        current = match current {
-            Value::Object(fields) => match fields.get(key) {
-                Some(field) => field,
-                None => return Value::Null(()),
-            },
-            _ => return Value::Null(()),
-        };
-        rest = &rest[end..];
-    }
-
-    current.clone()
+    value.lookup_path(path)
 }
 
 fn value_type_name(value: &Value) -> &'static str {
@@ -2478,6 +2450,57 @@ impl<R: Random> Runner<'_, R> {
                     body: rendered_body,
                 });
             }
+            Step::DiscordRead { kind, identifier, auxiliary_id, limit } => {
+                self.effects.push(Effect::DiscordRead {
+                    kind: *kind,
+                    identifier: self.render(identifier).trim().to_owned(),
+                    auxiliary_id: self.render(auxiliary_id).trim().to_owned(),
+                    limit: *limit,
+                });
+            }
+            Step::WebhookResponse {
+                status,
+                headers,
+                body,
+            } => {
+                let mut rendered_headers: Vec<_> = headers
+                    .iter()
+                    .map(|(name, value)| {
+                        (name.clone(), self.render(value).replace(['\r', '\n'], " "))
+                    })
+                    .collect();
+                let rendered_body = if matches!(*status, 204 | 304) {
+                    None
+                } else {
+                    match body {
+                        Some(HttpBody::Text(template)) => {
+                            let body = truncate_chars(&self.render(template), MAX_HTTP_BODY_LEN);
+                            (!body.is_empty()).then_some(body)
+                        }
+                        Some(HttpBody::Json(value)) => {
+                            let body = serde_json::to_string(&self.eval(value)?)
+                                .map_err(|_| RunError::InvalidJson)?;
+                            if body.chars().count() > MAX_HTTP_BODY_LEN {
+                                return Err(RunError::WebhookResponseBodyTooLong);
+                            }
+                            if !rendered_headers
+                                .iter()
+                                .any(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+                            {
+                                rendered_headers
+                                    .push(("Content-Type".to_owned(), "application/json".to_owned()));
+                            }
+                            Some(body)
+                        }
+                        None => None,
+                    }
+                };
+                self.effects.push(Effect::WebhookResponse {
+                    status: *status,
+                    headers: rendered_headers,
+                    body: rendered_body,
+                });
+            }
         }
         Ok(Flow::Continue)
     }
@@ -2553,6 +2576,29 @@ impl<R: Random> Runner<'_, R> {
                 self.custom_event_payload
                     .as_ref()
                     .map_or(Value::Null(()), |payload| json_path(payload, &path))
+            }
+            Calc::WebhookPayload(path) => {
+                let path = self.eval(path)?.to_string();
+                let trimmed = path.trim();
+                if let Some(json) = self.context.webhook_json {
+                    if trimmed.is_empty() || trimmed == "$" {
+                        json.clone()
+                    } else {
+                        json.lookup_path(trimmed)
+                    }
+                } else if (trimmed.is_empty() || trimmed == "$")
+                    && let Some(raw) = self.context.webhook_body
+                {
+                    Value::Text(raw.to_owned())
+                } else {
+                    Value::Null(())
+                }
+            }
+            Calc::WebhookHeader(name) => {
+                let name = self.eval(name)?.to_string();
+                self.context
+                    .webhook_header(name.trim())
+                    .map_or(Value::Null(()), |value| Value::Text(value.to_owned()))
             }
             Calc::Mention(kind, id) => {
                 let id = self.eval(id)?.to_string();
@@ -8421,6 +8467,48 @@ mod tests {
     }
 
     #[test]
+    fn plans_discord_reads_with_rendered_ids() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"lookup","description":"Lookup","options":[{"name":"member","description":"Member","kind":"user","required":true}]},
+                  "actions":[
+                    {"type":"discord_read","kind":"channel_permissions","identifier":"{option.member}","auxiliary_id":"123456789012345678","limit":25},
+                    {"type":"discord_read","kind":"find_role","identifier":"Moderator","limit":5}
+                  ]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "lookup",
+            Context {
+                options: &[("member".to_owned(), "987654321098765432".to_owned())],
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::DiscordRead {
+                    kind: DiscordReadKind::ChannelPermissions,
+                    identifier: "987654321098765432".to_owned(),
+                    auxiliary_id: "123456789012345678".to_owned(),
+                    limit: 25,
+                },
+                Effect::DiscordRead {
+                    kind: DiscordReadKind::FindRole,
+                    identifier: "Moderator".to_owned(),
+                    auxiliary_id: String::new(),
+                    limit: 5,
+                },
+            ]
+        );
+    }
+
+    #[test]
     fn evaluates_exact_numeric_and_text_utility_expressions() {
         let compiled = program(
             r#"{
@@ -8790,6 +8878,83 @@ mod tests {
                 .writes
                 .iter()
                 .any(|write| write.name == "obsolete" && write.value.is_none())
+        );
+    }
+
+    #[test]
+    fn executes_incoming_webhook_with_payload_headers_bot_vars_and_response() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"webhook_received","name":"orders","signature_algorithm":"none"},
+                  "actions":[
+                    {"type":"set_variable","scope":"bot","name":"last_order","value":{"type":"webhook_payload","path":{"type":"text","value":"order.id"}}},
+                    {"type":"set_variable","scope":"local","name":"sig_type","value":{"type":"webhook_header","name":{"type":"text","value":"X-Custom-Event"}}},
+                    {"type":"send_message","channel_id":"123456789012345678","content":"[{webhook.method}] {webhook.name}: {webhook.json.order.items.0.sku} ({var:sig_type}) ?src={webhook.query.source}"},
+                    {"type":"webhook_response","status":201,"headers":"X-Processed: true","json_body":{"type":"object_create","key":{"type":"text","value":"order"},"value":{"type":"webhook_payload","path":{"type":"text","value":"order.id"}}}}
+                  ]
+                }]
+            }"#,
+        );
+        let payload = Value::Object(BTreeMap::from([(
+            "order".to_owned(),
+            Value::Object(BTreeMap::from([
+                ("id".to_owned(), Value::Text("ord_42".to_owned())),
+                (
+                    "items".to_owned(),
+                    Value::List(vec![Value::Object(BTreeMap::from([(
+                        "sku".to_owned(),
+                        Value::Text("PRO-1M".to_owned()),
+                    )]))]),
+                ),
+            ])),
+        )]));
+        let headers = vec![("x-custom-event".to_owned(), "order.created".to_owned())];
+        let query = vec![("source".to_owned(), "checkout".to_owned())];
+        let mut rng = Highest;
+        let executions = compiled.handle(
+            &Event {
+                kind: EventKind::Webhook { name: "orders" },
+                context: Context {
+                    webhook_name: Some("orders"),
+                    webhook_method: Some("POST"),
+                    webhook_body: Some(r#"{"order":{"id":"ord_42"}}"#),
+                    webhook_json: Some(&payload),
+                    webhook_headers: &headers,
+                    webhook_query: &query,
+                    ..Context::default()
+                },
+            },
+            &SavedVariables::default(),
+            &mut rng,
+        );
+        assert_eq!(executions.len(), 1);
+        let execution = &executions[0];
+        assert_eq!(execution.error, None);
+        assert!(execution.writes.iter().any(|write| {
+            write.scope == Scope::Bot
+                && write.name == "last_order"
+                && write.value == Some(Value::Text("ord_42".to_owned()))
+        }));
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::SendMessage {
+                    channel_id: ChannelTarget::Id(123456789012345678),
+                    message: MessagePayload::text(
+                        "[POST] orders: PRO-1M (order.created) ?src=checkout"
+                    ),
+                    reply_to_message_id: None,
+                },
+                Effect::WebhookResponse {
+                    status: 201,
+                    headers: vec![
+                        ("X-Processed".to_owned(), "true".to_owned()),
+                        ("Content-Type".to_owned(), "application/json".to_owned()),
+                    ],
+                    body: Some(r#"{"order":"ord_42"}"#.to_owned()),
+                },
+            ]
         );
     }
 }
