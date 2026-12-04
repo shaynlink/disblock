@@ -59,6 +59,9 @@ export interface SimulationInput {
   memberJoinedAt?: number;
   messageAttachmentUrls?: string[];
   messageEmbeds?: Array<Record<string, unknown>>;
+  reactionEmoji?: string;
+  reactionEmojiName?: string;
+  reactionEmojiId?: string;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -1575,7 +1578,12 @@ export function renderSimText(template: string, input: SimulationInput, state: S
       case "message.jump_url":
         return "https://discord.com/channels/111222333444555666/123456789012345679/123456789012345678";
       case "emoji":
-        return "🎉";
+      case "reaction.emoji":
+        return input.reactionEmoji ?? "🎉";
+      case "reaction.emoji.name":
+        return input.reactionEmojiName ?? input.reactionEmoji ?? "🎉";
+      case "reaction.emoji.id":
+        return input.reactionEmojiId ?? full;
       case "thread.name":
         return "Discussion";
       case "invite.code":

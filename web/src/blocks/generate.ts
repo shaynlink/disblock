@@ -664,6 +664,9 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         message_author_tag: "{message.author.tag}",
         message_author_avatar: "{message.author.avatar}",
         message_jump_url: "{message.jump_url}",
+        reaction_emoji: "{reaction.emoji}",
+        reaction_emoji_name: "{reaction.emoji.name}",
+        reaction_emoji_id: "{reaction.emoji.id}",
         timestamp: "{event.timestamp}",
       };
       return leaf({ type: "text", value: templates[text(block, "FIELD")] ?? "" });

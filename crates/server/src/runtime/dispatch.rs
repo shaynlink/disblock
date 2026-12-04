@@ -1350,7 +1350,8 @@ async fn on_reaction(
         .member
         .as_ref()
         .map(|member| Cow::Owned(user_tag(&member.user)));
-    let (event_emoji, rendered_emoji) = reaction_emoji(&reaction.emoji);
+    let (event_emoji, rendered_emoji, reaction_emoji_name, reaction_emoji_id) =
+        reaction_emoji(&reaction.emoji);
     let context = Context {
         user_id: Some(reaction.user_id.get()),
         user_name,
@@ -1371,6 +1372,8 @@ async fn on_reaction(
         channel_id: Some(reaction.channel_id.get()),
         message_id: Some(reaction.message_id.get()),
         emoji: Some(&rendered_emoji),
+        reaction_emoji_name,
+        reaction_emoji_id,
         ..Context::default()
     };
     let target = Target {
@@ -1939,16 +1942,25 @@ async fn on_voice_state_update(
     .await;
 }
 
-fn reaction_emoji(emoji: &EmojiReactionType) -> (EventEmoji<'_>, String) {
+fn reaction_emoji(
+    emoji: &EmojiReactionType,
+) -> (EventEmoji<'_>, String, Option<&str>, Option<u64>) {
     match emoji {
-        EmojiReactionType::Unicode { name } => (EventEmoji::Unicode(name), name.clone()),
+        EmojiReactionType::Unicode { name } => {
+            (EventEmoji::Unicode(name), name.clone(), Some(name), None)
+        }
         EmojiReactionType::Custom { animated, id, name } => {
             let text = match name.as_deref() {
                 Some(name) if *animated => format!("<a:{name}:{id}>"),
                 Some(name) => format!("<:{name}:{id}>"),
                 None => id.to_string(),
             };
-            (EventEmoji::Custom { id: id.get() }, text)
+            (
+                EventEmoji::Custom { id: id.get() },
+                text,
+                name.as_deref(),
+                Some(id.get()),
+            )
         }
     }
 }

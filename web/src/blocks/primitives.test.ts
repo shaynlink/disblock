@@ -2340,7 +2340,7 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
-  it("generates current message jump URL and event timestamp values", () => {
+  it("generates current message, reaction, and timestamp context values", () => {
     const workspace = workspaceFrom({
       blocks: {
         languageVersion: 0,
@@ -2372,6 +2372,20 @@ describe("primitive utility blocks", () => {
                           },
                         },
                       },
+                      next: {
+                        block: {
+                          type: "variable_set",
+                          fields: { SCOPE: "local", NAME: "emojiId" },
+                          inputs: {
+                            VALUE: {
+                              block: {
+                                type: "value_current_context",
+                                fields: { FIELD: "reaction_emoji_id" },
+                              },
+                            },
+                          },
+                        },
+                      },
                     },
                   },
                 },
@@ -2394,6 +2408,12 @@ describe("primitive utility blocks", () => {
         scope: "local",
         name: "timestamp",
         value: { type: "text", value: "{event.timestamp}" },
+      },
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "emojiid",
+        value: { type: "text", value: "{reaction.emoji.id}" },
       },
     ]);
   });

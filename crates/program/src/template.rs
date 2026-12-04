@@ -46,6 +46,10 @@ pub struct Context<'a> {
     pub selected: Option<&'a str>,
     /// Emoji rendered as text (`👍` or `<:name:id>`) when triggered by a reaction.
     pub emoji: Option<&'a str>,
+    /// Emoji name or Unicode glyph from the reaction event.
+    pub reaction_emoji_name: Option<&'a str>,
+    /// Custom emoji ID from the reaction event. Unicode emoji have no Discord ID.
+    pub reaction_emoji_id: Option<u64>,
     /// Modal text input values as `(custom_id, value)`.
     pub modal_fields: &'a [(String, String)],
     /// Right-clicked target ID (user ID for user command, message ID for message command).
@@ -145,6 +149,9 @@ impl Context<'_> {
             ),
             "selected" => self.selected.map(str::to_owned),
             "emoji" => self.emoji.map(str::to_owned),
+            "reaction.emoji" => self.emoji.map(str::to_owned),
+            "reaction.emoji.name" => self.reaction_emoji_name.map(str::to_owned),
+            "reaction.emoji.id" => self.reaction_emoji_id.map(|id| id.to_string()),
             "target" | "target.mention" => self.target_mention.map(str::to_owned),
             "target.id" => self.target_id.map(|id| id.to_string()),
             "target.name" => self.target_name.map(str::to_owned),
@@ -299,6 +306,21 @@ mod tests {
         assert_eq!(
             render("{event.timestamp}", |key| ctx.builtin(key)),
             "1735689600"
+        );
+    }
+
+    #[test]
+    fn renders_reaction_emoji_context() {
+        let mut ctx = context(&[]);
+        ctx.emoji = Some("<a:wave:123>");
+        ctx.reaction_emoji_name = Some("wave");
+        ctx.reaction_emoji_id = Some(123);
+        assert_eq!(
+            render(
+                "{reaction.emoji}|{reaction.emoji.name}|{reaction.emoji.id}",
+                |key| { ctx.builtin(key) }
+            ),
+            "<a:wave:123>|wave|123"
         );
     }
 

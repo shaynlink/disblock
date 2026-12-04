@@ -259,6 +259,39 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("Welcome");
   });
 
+  it("renders structured reaction emoji context", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "reaction_add" },
+          actions: [
+            {
+              type: "reply",
+              content: "{reaction.emoji}|{reaction.emoji.name}|{reaction.emoji.id}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      reactionEmoji: "<a:wave:123456789012345678>",
+      reactionEmojiName: "wave",
+      reactionEmojiId: "123456789012345678",
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("<a:wave:123456789012345678>|wave|123456789012345678");
+  });
+
   it("renders the current user avatar URL", () => {
     const program: Program = {
       handlers: [
