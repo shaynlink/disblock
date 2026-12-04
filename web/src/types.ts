@@ -574,6 +574,7 @@ export type Expr =
   | { type: "regex_find_first"; text: Expr; pattern: Expr }
   | { type: "regex_find_all"; text: Expr; pattern: Expr }
   | { type: "regex_replace"; text: Expr; pattern: Expr; replacement: Expr }
+  | { type: "regex_named_group"; text: Expr; pattern: Expr; group: Expr }
   | { type: "and"; left: Expr; right: Expr }
   | { type: "or"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }

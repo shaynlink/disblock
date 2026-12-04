@@ -1982,6 +1982,20 @@ const definitions = [
       "Replaces every Rust regular-expression match. Use $1, $2, or $name to reuse capture groups.",
   },
   {
+    type: "value_regex_named_group",
+    message0: "named regex group %3 from %1 matching %2",
+    args0: [
+      { type: "input_value", name: "TEXT" },
+      { type: "input_value", name: "PATTERN" },
+      { type: "input_value", name: "GROUP" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Returns one named group from the first match. Define it with Rust regex syntax, for example (?P<id>\\d+).",
+  },
+  {
     type: "logic_operation",
     message0: "%1 %2 %3",
     args0: [
@@ -3605,6 +3619,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_regex_find_first" },
         { kind: "block", type: "value_regex_find_all" },
         { kind: "block", type: "value_regex_replace" },
+        { kind: "block", type: "value_regex_named_group" },
         { kind: "block", type: "value_parse_number" },
         { kind: "block", type: "value_format_number" },
         { kind: "block", type: "value_parse_boolean" },

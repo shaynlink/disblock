@@ -1140,6 +1140,12 @@ pub enum Expr {
         pattern: Box<Expr>,
         replacement: Box<Expr>,
     },
+    /// Return a named capture from the first regular-expression match.
+    RegexNamedGroup {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+        group: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,

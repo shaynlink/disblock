@@ -781,6 +781,20 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [textValue.node, pattern.node, replacement.node] },
       };
     }
+    case "value_regex_named_group": {
+      const textValue = value(block, "TEXT");
+      const pattern = value(block, "PATTERN");
+      const group = value(block, "GROUP");
+      return {
+        expr: {
+          type: "regex_named_group",
+          text: textValue.expr,
+          pattern: pattern.expr,
+          group: group.expr,
+        },
+        node: { blockId: block.id, children: [textValue.node, pattern.node, group.node] },
+      };
+    }
     case "logic_operation": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");

@@ -626,6 +626,42 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("Ticket #, then #");
   });
 
+  it("simulates extracting a named regular-expression group", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "ticket",
+              value: {
+                type: "regex_named_group",
+                text: { type: "text", value: "Ticket 42" },
+                pattern: { type: "text", value: "Ticket (?P<id>\\d+)" },
+                group: { type: "text", value: "id" },
+              },
+            },
+            { type: "reply", content: "{var:ticket}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("42");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

@@ -630,6 +630,22 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         return String(evalExpr(expr.text, input, state)).slice(0, 2000);
       }
     }
+    case "regex_named_group": {
+      try {
+        const pattern = String(evalExpr(expr.pattern, input, state)).replace(
+          /\(\?P<([A-Za-z_]\w*)>/g,
+          "(?<$1>",
+        );
+        const group = String(evalExpr(expr.group, input, state));
+        return (
+          new RegExp(pattern, "u").exec(String(evalExpr(expr.text, input, state)))?.groups?.[
+            group
+          ] ?? ""
+        );
+      } catch {
+        return "";
+      }
+    }
     case "and":
       return (
         isTruthy(evalExpr(expr.left, input, state)) && isTruthy(evalExpr(expr.right, input, state))

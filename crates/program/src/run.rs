@@ -1992,6 +1992,19 @@ impl<R: Random> Runner<'_, R> {
                     MAX_MESSAGE_LEN,
                 ))
             }
+            Calc::RegexNamedGroup(text, pattern, group) => {
+                let text = self.eval(text)?.to_string();
+                let pattern = self.eval(pattern)?.to_string();
+                let group = self.eval(group)?.to_string();
+                Value::Text(
+                    Regex::new(&pattern)
+                        .map_err(|_| RunError::InvalidRegex)?
+                        .captures(&text)
+                        .and_then(|captures| captures.name(&group))
+                        .map(|matched| matched.as_str().to_owned())
+                        .unwrap_or_default(),
+                )
+            }
             Calc::And(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() && self.eval(right)?.is_truthy())
             }
@@ -4455,6 +4468,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("Ticket #, then #"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn extracts_a_named_regular_expression_group() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"ticket","value":{"type":"regex_named_group","text":{"type":"text","value":"Ticket 42"},"pattern":{"type":"text","value":"Ticket (?P<id>\\d+)"},"group":{"type":"text","value":"id"}}},
+                {"type":"reply","content":"{var:ticket}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("42"),
                 ephemeral: false,
             }]
         );

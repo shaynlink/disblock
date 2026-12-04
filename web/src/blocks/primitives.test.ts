@@ -673,6 +673,58 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a named regex group", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_regex_named_group",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "ticket" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_regex_named_group",
+                        inputs: {
+                          TEXT: { block: { type: "value_text", fields: { TEXT: "Ticket 42" } } },
+                          PATTERN: {
+                            block: { type: "value_text", fields: { TEXT: "Ticket (?P<id>\\d+)" } },
+                          },
+                          GROUP: { block: { type: "value_text", fields: { TEXT: "id" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "ticket",
+        value: {
+          type: "regex_named_group",
+          text: { type: "text", value: "Ticket 42" },
+          pattern: { type: "text", value: "Ticket (?P<id>\\d+)" },
+          group: { type: "text", value: "id" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {
