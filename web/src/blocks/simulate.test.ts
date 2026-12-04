@@ -970,6 +970,47 @@ describe("flow simulator", () => {
     );
   });
 
+  it("simulates concatenating native lists", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "list_concat",
+                left: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["first",1]' },
+                },
+                right: {
+                  type: "json_parse",
+                  value: { type: "text", value: '[true,"last"]' },
+                },
+              },
+            },
+            { type: "reply", content: "{var:items}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe('["first",1,true,"last"]');
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

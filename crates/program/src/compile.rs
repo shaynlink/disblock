@@ -1109,6 +1109,7 @@ pub(crate) enum Calc {
     ListIndexOf(Box<Calc>, Box<Calc>),
     ListSet(Box<Calc>, Box<Calc>, Box<Calc>),
     ListAppendNative(Box<Calc>, Box<Calc>),
+    ListConcat(Box<Calc>, Box<Calc>),
     ListRemoveValue(Box<Calc>, Box<Calc>),
     ListRemoveAt(Box<Calc>, Box<Calc>),
     JsonParse(Box<Calc>),
@@ -3864,6 +3865,9 @@ impl Checker<'_> {
             ),
             Expr::ListAppendNative { list, item } => {
                 Calc::ListAppendNative(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListConcat { left, right } => {
+                Calc::ListConcat(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
             Expr::ListRemoveValue { list, item } => {
                 Calc::ListRemoveValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)

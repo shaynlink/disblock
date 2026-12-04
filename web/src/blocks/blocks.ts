@@ -2984,6 +2984,18 @@ const definitions = [
     tooltip: "Returns a new native list with the item appended.",
   },
   {
+    type: "value_list_concat",
+    message0: "combine native lists %1 and %2",
+    args0: [
+      { type: "input_value", name: "LEFT" },
+      { type: "input_value", name: "RIGHT" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns a new native list containing the first list followed by the second.",
+  },
+  {
     type: "value_list_remove_value",
     message0: "remove value %2 from native list %1",
     args0: [
@@ -3826,6 +3838,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_list_index_of" },
         { kind: "block", type: "value_list_set" },
         { kind: "block", type: "value_list_append_native" },
+        { kind: "block", type: "value_list_concat" },
         { kind: "block", type: "value_list_remove_value" },
         { kind: "block", type: "value_list_remove_at" },
         {

@@ -1010,6 +1010,64 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates native list concatenation", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_list_concat");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "items" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_list_concat",
+                        inputs: {
+                          LEFT: { block: { type: "value_empty_list" } },
+                          RIGHT: {
+                            block: {
+                              type: "value_list_append_native",
+                              inputs: {
+                                LIST: { block: { type: "value_empty_list" } },
+                                ITEM: { block: { type: "value_text", fields: { TEXT: "last" } } },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "items",
+        value: {
+          type: "list_concat",
+          left: { type: "empty_list" },
+          right: {
+            type: "list_append_native",
+            list: { type: "empty_list" },
+            item: { type: "text", value: "last" },
+          },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native list value removal", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
       "value_list_remove_value",

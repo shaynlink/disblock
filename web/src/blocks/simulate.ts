@@ -882,6 +882,11 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       list.push(evalExpr(expr.item, input, state));
       return encodeNative(list);
     }
+    case "list_concat":
+      return encodeNative([
+        ...decodeNativeList(evalExpr(expr.left, input, state)),
+        ...decodeNativeList(evalExpr(expr.right, input, state)),
+      ]);
     case "list_remove_value": {
       const item = evalExpr(expr.item, input, state);
       return encodeNative(

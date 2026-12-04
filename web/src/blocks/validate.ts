@@ -2006,6 +2006,28 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "list_concat":
+      validateExpr(
+        v,
+        expr.left,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.right,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "list_length":
     case "list_get":
     case "list_contains":

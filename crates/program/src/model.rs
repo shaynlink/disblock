@@ -1322,6 +1322,11 @@ pub enum Expr {
         list: Box<Expr>,
         item: Box<Expr>,
     },
+    /// Combine two native lists without changing either input.
+    ListConcat {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     /// Remove every exact matching item from a native list.
     ListRemoveValue {
         list: Box<Expr>,

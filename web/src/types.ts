@@ -616,6 +616,7 @@ export type Expr =
   | { type: "list_index_of"; list: Expr; item: Expr }
   | { type: "list_set"; list: Expr; index: Expr; item: Expr }
   | { type: "list_append_native"; list: Expr; item: Expr }
+  | { type: "list_concat"; left: Expr; right: Expr }
   | { type: "list_remove_value"; list: Expr; item: Expr }
   | { type: "list_remove_at"; list: Expr; index: Expr }
   | { type: "json_parse"; value: Expr }
