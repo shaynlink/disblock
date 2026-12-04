@@ -2485,6 +2485,11 @@ impl<R: Random> Runner<'_, R> {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Number(date_part(timestamp, *part)?)
             }
+            Calc::DatePartTimezone(timestamp, timezone, part) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let timezone = self.eval(timezone)?.to_string();
+                Value::Number(date_part_in_timezone(timestamp, &timezone, *part)?)
+            }
             Calc::DateFormat(timestamp, format) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Text(format_timestamp(timestamp, *format)?)
@@ -3510,7 +3515,18 @@ fn parse_iso_timestamp(value: &str) -> Result<i64, RunError> {
 }
 
 fn date_part(timestamp: i64, part: DatePart) -> Result<i64, RunError> {
-    let date = validate_timestamp(timestamp)?;
+    date_part_from_datetime(validate_timestamp(timestamp)?, part)
+}
+
+fn date_part_in_timezone(timestamp: i64, timezone: &str, part: DatePart) -> Result<i64, RunError> {
+    let timezone = timezone.trim();
+    let tz = timezones::get_by_name(timezone)
+        .filter(|tz| tz.name() == timezone)
+        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    date_part_from_datetime(validate_timestamp(timestamp)?.to_timezone(tz), part)
+}
+
+fn date_part_from_datetime(date: OffsetDateTime, part: DatePart) -> Result<i64, RunError> {
     Ok(match part {
         DatePart::Day => i64::from(date.day()),
         DatePart::Month => i64::from(u8::from(date.month())),
@@ -4481,6 +4497,31 @@ mod tests {
                 message: MessagePayload::text(
                     "2024-01-01 01:00:00 UTC+01:00/2024-07-01 02:00:00 UTC+02:00"
                 ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn reads_iana_calendar_parts_in_local_time() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"parts","description":"Parts"},"actions":[
+                {"type":"set_variable","scope":"local","name":"hour","value":{"type":"date_part_timezone","timestamp":{"type":"number","value":1711845000},"timezone":{"type":"text","value":"Europe/Paris"},"part":"hour"}},
+                {"type":"set_variable","scope":"local","name":"weekday","value":{"type":"date_part_timezone","timestamp":{"type":"number","value":1711845000},"timezone":{"type":"text","value":"Europe/Paris"},"part":"weekday"}},
+                {"type":"reply","content":"{var:hour}/{var:weekday}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "parts",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("1/7"),
                 ephemeral: false,
             }]
         );

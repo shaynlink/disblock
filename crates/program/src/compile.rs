@@ -1137,6 +1137,7 @@ pub(crate) enum Calc {
     DateAdd(Box<Calc>, Box<Calc>, DateUnit),
     DateDifference(Box<Calc>, Box<Calc>, DateUnit),
     DatePart(Box<Calc>, DatePart),
+    DatePartTimezone(Box<Calc>, Box<Calc>, DatePart),
     DateFormat(Box<Calc>, DateFormat),
     DateFormatOffset(Box<Calc>, Box<Calc>, DateFormat),
     DateFormatTimezone(Box<Calc>, Box<Calc>, DateFormat),
@@ -3959,6 +3960,15 @@ impl Checker<'_> {
             Expr::DatePart { timestamp, part } => {
                 Calc::DatePart(self.boxed(0, timestamp, next)?, *part)
             }
+            Expr::DatePartTimezone {
+                timestamp,
+                timezone,
+                part,
+            } => Calc::DatePartTimezone(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, timezone, next)?,
+                *part,
+            ),
             Expr::DateFormat { timestamp, format } => {
                 Calc::DateFormat(self.boxed(0, timestamp, next)?, *format)
             }

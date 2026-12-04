@@ -2749,6 +2749,31 @@ const definitions = [
     tooltip: "Reads a UTC calendar component from a Unix timestamp.",
   },
   {
+    type: "value_date_part_timezone",
+    message0: "%2 of timestamp %1 in timezone %3",
+    args0: [
+      { type: "input_value", name: "TIMESTAMP" },
+      {
+        type: "field_dropdown",
+        name: "PART",
+        options: [
+          ["day", "day"],
+          ["month", "month"],
+          ["year", "year"],
+          ["hour", "hour"],
+          ["minute", "minute"],
+          ["weekday (Mon=1)", "weekday"],
+        ],
+      },
+      { type: "input_value", name: "TIMEZONE" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Reads a calendar component in an IANA timezone, including daylight-saving transitions.",
+  },
+  {
     type: "value_date_format",
     message0: "format timestamp %1 as %2",
     args0: [
@@ -3939,6 +3964,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_date_add" },
         { kind: "block", type: "value_date_difference" },
         { kind: "block", type: "value_date_part" },
+        {
+          kind: "block",
+          type: "value_date_part_timezone",
+          inputs: { TIMEZONE: { block: { type: "value_text", fields: { TEXT: "Europe/Paris" } } } },
+        },
         { kind: "block", type: "value_date_format" },
         {
           kind: "block",

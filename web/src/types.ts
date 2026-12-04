@@ -645,6 +645,7 @@ export type Expr =
   | { type: "date_add"; timestamp: Expr; amount: Expr; unit: DateUnit }
   | { type: "date_difference"; from: Expr; to: Expr; unit: DateUnit }
   | { type: "date_part"; timestamp: Expr; part: DatePart }
+  | { type: "date_part_timezone"; timestamp: Expr; timezone: Expr; part: DatePart }
   | { type: "date_format"; timestamp: Expr; format: DateFormat }
   | { type: "date_format_offset"; timestamp: Expr; offset_minutes: Expr; format: DateFormat }
   | { type: "date_format_timezone"; timestamp: Expr; timezone: Expr; format: DateFormat }

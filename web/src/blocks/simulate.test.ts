@@ -666,6 +666,53 @@ describe("flow simulator", () => {
     );
   });
 
+  it("simulates IANA calendar parts in local time", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "hour",
+              value: {
+                type: "date_part_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                part: "hour",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "weekday",
+              value: {
+                type: "date_part_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                part: "weekday",
+              },
+            },
+            { type: "reply", content: "{var:hour}/{var:weekday}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1/7");
+  });
+
   it("simulates regular-expression matches", () => {
     const program: Program = {
       handlers: [

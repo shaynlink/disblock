@@ -1441,6 +1441,12 @@ pub enum Expr {
         timestamp: Box<Expr>,
         part: DatePart,
     },
+    /// Read a calendar component from a timestamp in an IANA timezone.
+    DatePartTimezone {
+        timestamp: Box<Expr>,
+        timezone: Box<Expr>,
+        part: DatePart,
+    },
     /// Format a Unix timestamp in a stable UTC representation.
     DateFormat {
         timestamp: Box<Expr>,

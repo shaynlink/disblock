@@ -58,6 +58,12 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(timezoneBoundaryDialog.getByText(/start of day.*timezone/i)).toBeVisible();
     await timezoneBoundaryDialog.getByRole("button", { name: "Close" }).click();
 
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const timezonePartDialog = page.getByRole("dialog");
+    await timezonePartDialog.getByRole("combobox").fill("calendar component");
+    await expect(timezonePartDialog.getByText(/day of timestamp.*timezone/i)).toBeVisible();
+    await timezonePartDialog.getByRole("button", { name: "Close" }).click();
+
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Day" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "day");

@@ -818,6 +818,60 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates IANA calendar parts", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_date_part_timezone",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "local_hour" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_date_part_timezone",
+                        fields: { PART: "hour" },
+                        inputs: {
+                          TIMESTAMP: {
+                            block: { type: "value_number", fields: { NUM: 1711845000 } },
+                          },
+                          TIMEZONE: {
+                            block: { type: "value_text", fields: { TEXT: "Europe/Paris" } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "local_hour",
+        value: {
+          type: "date_part_timezone",
+          timestamp: { type: "number", value: 1711845000 },
+          timezone: { type: "text", value: "Europe/Paris" },
+          part: "hour",
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates a regex match", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_regex_matches");
     const workspace = workspaceFrom({

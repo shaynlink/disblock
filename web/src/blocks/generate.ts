@@ -1283,6 +1283,19 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [timestamp.node] },
       };
     }
+    case "value_date_part_timezone": {
+      const timestamp = value(block, "TIMESTAMP");
+      const timezone = value(block, "TIMEZONE");
+      return {
+        expr: {
+          type: "date_part_timezone",
+          timestamp: timestamp.expr,
+          timezone: timezone.expr,
+          part: oneOf(block, "PART", DATE_PARTS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, timezone.node] },
+      };
+    }
     case "value_date_format": {
       const timestamp = value(block, "TIMESTAMP");
       return {

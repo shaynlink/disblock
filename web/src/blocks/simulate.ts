@@ -1156,6 +1156,34 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           return ((date.getUTCDay() + 6) % 7) + 1;
       }
     }
+    case "date_part_timezone": {
+      const values = timezoneDateTimeParts(
+        Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))),
+        String(evalExpr(expr.timezone, input, state)),
+      );
+      if (!values) return null;
+      switch (expr.part) {
+        case "day":
+          return Number(values.day);
+        case "month":
+          return Number(values.month);
+        case "year":
+          return Number(values.year);
+        case "hour":
+          return Number(values.hour);
+        case "minute":
+          return Number(values.minute);
+        case "weekday":
+          return (
+            ((new Date(
+              Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)),
+            ).getUTCDay() +
+              6) %
+              7) +
+            1
+          );
+      }
+    }
     case "date_format": {
       const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
       const pad = (value: number) => String(value).padStart(2, "0");
