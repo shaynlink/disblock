@@ -485,6 +485,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         value,
       );
     }
+    case "is_url": {
+      const value = String(evalExpr(expr.value, input, state)).trim();
+      return /^https?:\/\/[^\s/@]+(?::[0-9]+)?(?:[/?#]|$)/i.test(value);
+    }
     case "random": {
       const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
       const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));

@@ -577,6 +577,7 @@ export type Expr =
   | { type: "is_number"; value: Expr }
   | { type: "is_discord_id"; value: Expr }
   | { type: "is_email"; value: Expr }
+  | { type: "is_url"; value: Expr }
   | { type: "between"; value: Expr; min: Expr; max: Expr; inclusive: boolean }
   | { type: "compare"; op: CompareOp; left: Expr; right: Expr }
   | { type: "regex_matches"; text: Expr; pattern: Expr }

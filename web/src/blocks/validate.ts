@@ -1975,6 +1975,7 @@ function validateExpr(
     case "is_defined":
     case "is_discord_id":
     case "is_email":
+    case "is_url":
       validateExpr(
         v,
         expr.value,

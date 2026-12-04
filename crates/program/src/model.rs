@@ -1142,6 +1142,10 @@ pub enum Expr {
     IsEmail {
         value: Box<Expr>,
     },
+    /// Check whether a value is an absolute HTTP(S) URL.
+    IsUrl {
+        value: Box<Expr>,
+    },
     Between {
         value: Box<Expr>,
         min: Box<Expr>,

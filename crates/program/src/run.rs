@@ -1967,6 +1967,7 @@ impl<R: Random> Runner<'_, R> {
                 Value::Bool(is_raw_snowflake_id(&self.eval(value)?.to_string()))
             }
             Calc::IsEmail(value) => Value::Bool(is_email(&self.eval(value)?.to_string())),
+            Calc::IsUrl(value) => Value::Bool(is_http_url(&self.eval(value)?.to_string())),
             Calc::Between {
                 value,
                 min,
@@ -3413,6 +3414,21 @@ fn is_email(value: &str) -> bool {
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
         })
+}
+
+fn is_http_url(value: &str) -> bool {
+    let value = value.trim();
+    if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    let Some(authority) = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"))
+    else {
+        return false;
+    };
+    let authority = authority.split(['/', '?', '#']).next().unwrap_or("");
+    !authority.is_empty() && !authority.contains('@') && !authority.starts_with(':')
 }
 
 fn truncate_chars(text: &str, max_chars: usize) -> String {

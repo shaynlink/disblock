@@ -774,6 +774,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "logic_is_url": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_url", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
     case "logic_compare": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");

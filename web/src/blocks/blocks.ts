@@ -2404,6 +2404,15 @@ const definitions = [
     tooltip: "Checks a practical email-address shape without sending a verification email.",
   },
   {
+    type: "logic_is_url",
+    message0: "%1 is an HTTP(S) URL",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Checks an absolute HTTP or HTTPS URL without making a network request.",
+  },
+  {
     type: "value_text_op",
     message0: "%1 of %2",
     args0: [
@@ -3726,6 +3735,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_between" },
         { kind: "block", type: "logic_is_discord_id" },
         { kind: "block", type: "logic_is_email" },
+        { kind: "block", type: "logic_is_url" },
         {
           kind: "block",
           type: "logic_list_contains",

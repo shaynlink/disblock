@@ -1050,6 +1050,7 @@ pub(crate) enum Calc {
     IsNumber(Box<Calc>),
     IsDiscordId(Box<Calc>),
     IsEmail(Box<Calc>),
+    IsUrl(Box<Calc>),
     Between {
         value: Box<Calc>,
         min: Box<Calc>,
@@ -3682,6 +3683,7 @@ impl Checker<'_> {
             Expr::IsNumber { value } => Calc::IsNumber(self.boxed(0, value, next)?),
             Expr::IsDiscordId { value } => Calc::IsDiscordId(self.boxed(0, value, next)?),
             Expr::IsEmail { value } => Calc::IsEmail(self.boxed(0, value, next)?),
+            Expr::IsUrl { value } => Calc::IsUrl(self.boxed(0, value, next)?),
             Expr::Between {
                 value,
                 min,
