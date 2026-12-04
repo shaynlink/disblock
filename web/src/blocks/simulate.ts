@@ -1440,6 +1440,7 @@ export function renderSimText(template: string, input: SimulationInput, state: S
       case "expression.count":
         return "42";
       case "now.unix":
+      case "event.timestamp":
         return String(Math.floor(Date.now() / 1000));
       case "cooldown.remaining":
         return String(state.cooldownRemaining ?? 0);
@@ -1461,6 +1462,8 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return "123456789012345678";
       case "message.content":
         return "Sample message text";
+      case "message.jump_url":
+        return "https://discord.com/channels/111222333444555666/123456789012345679/123456789012345678";
       case "emoji":
         return "🎉";
       case "thread.name":

@@ -2253,4 +2253,62 @@ describe("primitive utility blocks", () => {
       { type: "trace_branch", label: "new-member" },
     ]);
   });
+
+  it("generates current message jump URL and event timestamp values", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "link" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_current_context",
+                        fields: { FIELD: "message_jump_url" },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "timestamp" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_current_context",
+                            fields: { FIELD: "timestamp" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "link",
+        value: { type: "text", value: "{message.jump_url}" },
+      },
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "timestamp",
+        value: { type: "text", value: "{event.timestamp}" },
+      },
+    ]);
+  });
 });

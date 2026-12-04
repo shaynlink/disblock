@@ -84,6 +84,14 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "hello world",
   },
   {
+    token: "{message.jump_url}",
+    category: "Channel & Message",
+    description:
+      "Direct Discord link to the triggering message, available for messages in a server",
+    example:
+      "https://discord.com/channels/111222333444555666/123456789012345679/123456789012345678",
+  },
+  {
     token: "{emoji}",
     category: "Channel & Message",
     description: "Emoji used in a reaction trigger",
@@ -221,6 +229,12 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     token: "{now.unix}",
     category: "Channel & Message",
     description: "Current event time as Unix timestamp seconds (usable inside <t:{now.unix}:R>)",
+    example: "1735689600",
+  },
+  {
+    token: "{event.timestamp}",
+    category: "Channel & Message",
+    description: "Current event time as Unix timestamp seconds",
     example: "1735689600",
   },
   {

@@ -646,6 +646,7 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         server_id: "{server.id}",
         message_id: "{message.id}",
         message_content: "{message.content}",
+        message_jump_url: "{message.jump_url}",
         timestamp: "{event.timestamp}",
       };
       return leaf({ type: "text", value: templates[text(block, "FIELD")] ?? "" });

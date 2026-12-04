@@ -95,6 +95,11 @@ impl Context<'_> {
             "role.name" => self.role_name.map(str::to_owned),
             "message.id" => self.message_id.map(|id| id.to_string()),
             "message.content" => self.message_content.map(str::to_owned),
+            "message.jump_url" => self.guild_id.zip(self.channel_id).zip(self.message_id).map(
+                |((guild_id, channel_id), message_id)| {
+                    format!("https://discord.com/channels/{guild_id}/{channel_id}/{message_id}")
+                },
+            ),
             "selected" => self.selected.map(str::to_owned),
             "emoji" => self.emoji.map(str::to_owned),
             "target" | "target.mention" => self.target_mention.map(str::to_owned),
@@ -117,6 +122,11 @@ impl Context<'_> {
             "audit.reason" => self.audit_reason.map(str::to_owned),
             "stage.topic" => self.stage_topic.map(str::to_owned),
             "expression.count" => self.expression_count.map(|count| count.to_string()),
+            "event.timestamp" => Some(
+                self.now_unix
+                    .unwrap_or_else(current_unix_seconds)
+                    .to_string(),
+            ),
             "now.unix" => Some(
                 self.now_unix
                     .unwrap_or_else(current_unix_seconds)
@@ -219,10 +229,10 @@ mod tests {
         ctx.target_mention = Some("<@99>");
         assert_eq!(
             render(
-                "Hi {user} ({user.name}) in {channel} on {message.id}, hello {option.who}! Picked {selected} {emoji} [{modal.reason}] -> {target}",
+                "Hi {user} ({user.name}) in {channel} on {message.id} ({message.jump_url}), hello {option.who}! Picked {selected} {emoji} [{modal.reason}] -> {target}",
                 |key| ctx.builtin(key)
             ),
-            "Hi <@42> (ada) in <#9> on 11, hello world! Picked blue 👍 [because] -> <@99>"
+            "Hi <@42> (ada) in <#9> on 11 (https://discord.com/channels/7/9/11), hello world! Picked blue 👍 [because] -> <@99>"
         );
     }
 
@@ -233,6 +243,16 @@ mod tests {
         assert_eq!(render("{nope} {user", lookup), "{nope} {user");
         assert_eq!(render("{{user}}", lookup), "{<@42>}");
         assert_eq!(render("{option.missing}|{modal.missing}|", lookup), "||");
+    }
+
+    #[test]
+    fn renders_the_event_timestamp() {
+        let mut ctx = context(&[]);
+        ctx.now_unix = Some(1_735_689_600);
+        assert_eq!(
+            render("{event.timestamp}", |key| ctx.builtin(key)),
+            "1735689600"
+        );
     }
 
     #[test]
