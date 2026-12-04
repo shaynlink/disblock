@@ -857,6 +857,11 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (index < list.length) list[index] = evalExpr(expr.item, input, state);
       return encodeNative(list);
     }
+    case "list_append_native": {
+      const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
+      list.push(evalExpr(expr.item, input, state));
+      return encodeNative(list);
+    }
     case "list_remove_at": {
       const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
       const index = nativeIndex(evalExpr(expr.index, input, state));

@@ -1297,6 +1297,11 @@ pub enum Expr {
         index: Box<Expr>,
         item: Box<Expr>,
     },
+    /// Append an item to a native list.
+    ListAppendNative {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
     ListRemoveAt {
         list: Box<Expr>,
         index: Box<Expr>,

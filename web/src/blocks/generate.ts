@@ -1041,6 +1041,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [list.node, index.node, item.node] },
       };
     }
+    case "value_list_append_native": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_append_native", list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
     case "value_list_remove_at": {
       const list = value(block, "LIST");
       const index = value(block, "INDEX");

@@ -962,6 +962,54 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates native list append", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_list_append_native",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "items" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_list_append_native",
+                        inputs: {
+                          LIST: { block: { type: "value_empty_list" } },
+                          ITEM: { block: { type: "value_text", fields: { TEXT: "first" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "items",
+        value: {
+          type: "list_append_native",
+          list: { type: "empty_list" },
+          item: { type: "text", value: "first" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

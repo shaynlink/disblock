@@ -2939,6 +2939,18 @@ const definitions = [
     tooltip: "Returns a copy with an existing zero-based item replaced.",
   },
   {
+    type: "value_list_append_native",
+    message0: "append %2 to native list %1",
+    args0: [
+      { type: "input_value", name: "LIST" },
+      { type: "input_value", name: "ITEM" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns a new native list with the item appended.",
+  },
+  {
     type: "value_list_remove_at",
     message0: "remove list %1 item at index %2",
     args0: [
@@ -3766,6 +3778,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_list_length_native" },
         { kind: "block", type: "value_list_index_of" },
         { kind: "block", type: "value_list_set" },
+        { kind: "block", type: "value_list_append_native" },
         { kind: "block", type: "value_list_remove_at" },
         {
           kind: "block",
