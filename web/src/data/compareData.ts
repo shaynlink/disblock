@@ -1,5 +1,5 @@
 import { formatCount, formatEuros } from "../lib/plan.ts";
-import type { Locale } from "./landingData.ts";
+import type { Locale } from "./publicRoutes.ts";
 import { PLAN_GRID, gridLimits } from "./planGrid.ts";
 
 /**

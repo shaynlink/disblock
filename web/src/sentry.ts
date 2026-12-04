@@ -17,6 +17,10 @@ const sampleRate = environment === "production" ? 0.1 : 1.0;
 /**
  * Error tracking, tracing, logs and Session Replay. Disabled when no DSN is
  * configured, so local development sends nothing by default.
+ *
+ * Replay is about 40 KB gzip, as much as the rest of the error tracking: it loads once the
+ * browser is idle instead of with the app, so it never delays hydration. Errors raised
+ * before then are reported without a replay.
  */
 if (dsn) {
   Sentry.init({
@@ -31,8 +35,6 @@ if (dsn) {
         createRoutesFromChildren,
         matchRoutes,
       }),
-      // Text and media stay masked: bot tokens and member data never leave the page.
-      Sentry.replayIntegration({ maskAllText: true, blockAllMedia: true }),
       // Forward warnings and errors written to the console as Sentry logs.
       Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
     ],
@@ -42,4 +44,17 @@ if (dsn) {
     replaysSessionSampleRate: sampleRate,
     replaysOnErrorSampleRate: 1.0,
   });
+
+  const loadReplay = () => {
+    void import("./sentryReplay.ts").then(({ replayIntegration }) => {
+      // Text and media stay masked: bot tokens and member data never leave the page.
+      Sentry.addIntegration(replayIntegration({ maskAllText: true, blockAllMedia: true }));
+    });
+  };
+  // Safari has no requestIdleCallback.
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(loadReplay, { timeout: 5000 });
+  } else {
+    setTimeout(loadReplay, 2000);
+  }
 }

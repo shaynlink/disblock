@@ -17,17 +17,18 @@ import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
 import { Logo } from "../components/Logo.tsx";
 import { FaqList, PlanCards } from "../components/PublicSite.tsx";
-import { HELP_COPY } from "../data/docsData.ts";
+import { SITE_COPY } from "../data/siteCopy.ts";
+import { LANDING_COPY } from "../data/landingData.ts";
 import {
-  LANDING_COPY,
   LOCALE_META,
   type Locale,
   SUPPORTED_LOCALES,
   isLocale,
   publicRoutePath,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
+import { useHydrated } from "../lib/useHydrated.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
 
 export interface LandingPageProps {
@@ -115,11 +116,13 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
   const innerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const [isWide, setIsWide] = useState(false);
-  const cancelled = new URLSearchParams(location.search).get("login") === "cancelled";
+  // The build prerenders the landing without a query string.
+  const hydrated = useHydrated();
+  const cancelled = hydrated && new URLSearchParams(location.search).get("login") === "cancelled";
 
   useEffect(() => {
-    syncDocumentSeo(locale, "landing");
-  }, [locale]);
+    syncDocumentSeo(locale, "landing", copy.seo);
+  }, [locale, copy]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -231,8 +234,8 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     { to: publicRoutePath(locale, "pricing"), label: copy.nav.pricing },
     { to: publicRoutePath(locale, "templates"), label: copy.nav.templates },
     { to: publicRoutePath(locale, "compare/botghost"), label: copy.nav.compare },
-    { to: publicRoutePath(locale, "help"), label: HELP_COPY[locale].nav.helpCenter },
-    { to: publicRoutePath(locale, "docs/getting-started"), label: HELP_COPY[locale].nav.docs },
+    { to: publicRoutePath(locale, "help"), label: SITE_COPY[locale].help.nav.helpCenter },
+    { to: publicRoutePath(locale, "docs/getting-started"), label: SITE_COPY[locale].help.nav.docs },
   ];
   const legalLinks = [
     { to: publicRoutePath(locale, "legal"), label: copy.nav.legal },
@@ -301,7 +304,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                   onClick={closePopoverIfOpen}
                   className={NAV_LINK}
                 >
-                  {HELP_COPY[locale].nav.helpCenter}
+                  {SITE_COPY[locale].help.nav.helpCenter}
                 </Link>
               </li>
 

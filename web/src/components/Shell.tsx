@@ -27,7 +27,8 @@ import type { User } from "../types.ts";
 import { I18nProvider } from "./I18nProvider.tsx";
 import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
-import { Avatar, Segmented, Tag } from "./ui.tsx";
+import { Avatar, Segmented } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const BlockDocsDialog = lazy(() =>
   import("./BlockDocsDialog.tsx").then((mod) => ({ default: mod.BlockDocsDialog })),

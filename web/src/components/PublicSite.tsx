@@ -2,18 +2,15 @@ import type { ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Link } from "react-router";
 import { LOGIN_URL } from "../api.ts";
-import {
-  type FaqItem,
-  LANDING_COPY,
-  type LandingPlan,
-  type Locale,
-  type PublicPageKind,
-} from "../data/landingData.ts";
+import type { FaqItem } from "../data/landingData.ts";
+import { SITE_COPY } from "../data/siteCopy.ts";
+import { type LandingPlan } from "../data/plansCopy.ts";
+import { type Locale, type PublicPageKind } from "../data/publicRoutes.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { PublicSiteFooter, PublicSiteHeader, type PublicSection } from "./PublicChrome.tsx";
-import { Tag } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 /** Header, main landmark and footer of a public page. */
 export function PublicLayout({
@@ -50,7 +47,7 @@ export function Breadcrumbs({
   items: Array<{ label: string; to?: string }>;
 }) {
   return (
-    <nav aria-label={LANDING_COPY[locale].nav.breadcrumb} className="text-sm text-ink-muted">
+    <nav aria-label={SITE_COPY[locale].landing.nav.breadcrumb} className="text-sm text-ink-muted">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, index) => (
           <li key={item.label} className="flex items-center gap-1.5">

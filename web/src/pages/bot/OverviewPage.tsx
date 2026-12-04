@@ -5,15 +5,8 @@ import { categorizeTrigger, formatTriggerLabel } from "../../blocks/programDiff.
 import { ActivityList } from "../../components/ActivityList.tsx";
 import { WaitlistNotice } from "../../components/WaitlistNotice.tsx";
 import { useExecutions } from "../../useExecutions.ts";
-import {
-  Notice,
-  Panel,
-  PanelBody,
-  PanelHeader,
-  Stat,
-  StatGrid,
-  Tag,
-} from "../../components/ui.tsx";
+import { Notice, Panel, PanelBody, PanelHeader, Stat, StatGrid } from "../../components/ui.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
 import { gatewayGraceEnd, serverLimitExceeded } from "../../lib/plan.ts";
 import { useI18n } from "../../lib/useI18n.ts";

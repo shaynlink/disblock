@@ -14,8 +14,10 @@ import {
   localeUrl,
   publicCanonicalPath,
   templateSlugOf,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
+import { publicPageSources } from "../pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
+import { withAppLoader } from "./appLoader.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
 
 export interface PublicPageEntry {
@@ -114,14 +116,68 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     .join("\n");
 }
 
-/** The built `index.html` turned into a page's document, its markup prerendered. */
-export function pageDocument(
-  template: string,
+/** What the bundle holds, for a page's document to preload. */
+export interface BuiltAssets {
+  /** The URLs of the chunk holding a source file and of every chunk it imports. */
+  chunksOf: (source: string) => readonly string[];
+  /** The URL of a font file, by its name without hash: `inter-latin-wght-normal`. */
+  fontUrl: (file: string) => string;
+}
+
+/**
+ * The fonts a page may draw with, by what its markup uses: body text in Instrument Sans,
+ * `font-display` headings in Bricolage Grotesque, code in JetBrains Mono. Only the Latin
+ * files, which hold every character of English and French.
+ */
+const PAGE_FONTS: ReadonlyArray<{ file: string; drawsWith: (markup: string) => boolean }> = [
+  { file: "instrument-sans-latin-wght-normal", drawsWith: () => true },
+  {
+    file: "bricolage-grotesque-latin-wght-normal",
+    drawsWith: (markup) => markup.includes("font-display"),
+  },
+  {
+    file: "jetbrains-mono-latin-wght-normal",
+    drawsWith: (markup) => /font-mono|<(?:code|kbd|pre|samp)[\s>]/.test(markup),
+  },
+];
+
+const STYLESHEET = /[ \t]*<link rel="stylesheet"/;
+
+/**
+ * Preloads of the fonts `markup` draws with: the browser otherwise finds them only once the
+ * stylesheet has arrived and the page is laid out, so they download alongside it instead.
+ */
+function fontPreloads(markup: string, fontUrl: (file: string) => string): string {
+  return PAGE_FONTS.filter((font) => font.drawsWith(markup))
+    .map(
+      (font) =>
+        `    <link rel="preload" as="font" type="font/woff2" crossorigin href="${escapeHtml(fontUrl(font.file))}">\n`,
+    )
+    .join("");
+}
+
+/**
+ * The built `index.html` turned into a page's document, its markup prerendered. `#root`
+ * names the path it was rendered for: `main.tsx` hydrates it only on that URL. The head
+ * preloads the page's fonts, and the app's loader the chunks the page renders from.
+ */
+export async function pageDocument(
+  indexHtml: string,
   siteUrl: string,
   locale: Locale,
   page: PublicPageKind,
-): string {
+  assets: BuiltAssets,
+): Promise<string> {
+  if (!STYLESHEET.test(indexHtml)) {
+    throw new Error("The built index.html has no stylesheet");
+  }
   const seo = publicPageSeo(locale, page);
+  const markup = await renderPublicPageHtml(page, locale);
+  const template = withAppLoader(indexHtml, {
+    preloads: [...new Set(publicPageSources(locale, page).flatMap(assets.chunksOf))],
+    // The app's own home replaces the landing for a signed-in visitor: see `rendersPublicPageFirst`.
+    appForSignedIn: page === "landing" && locale === DEFAULT_LOCALE,
+  });
   return template
     .replace(/<html lang="[^"]*"/, `<html lang="${escapeHtml(LOCALE_META[locale].htmlLang)}"`)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(seo.title)}</title>`)
@@ -133,7 +189,11 @@ export function pageDocument(
       /[ \t]*<!--SEO_HEAD_START-->[\s\S]*?<!--SEO_HEAD_END-->/,
       seoHead(siteUrl, locale, page),
     )
-    .replace('<div id="root"></div>', `<div id="root">${renderPublicPageHtml(page, locale)}</div>`);
+    .replace(STYLESHEET, (stylesheet) => `${fontPreloads(markup, assets.fontUrl)}${stylesheet}`)
+    .replace(
+      '<div id="root"></div>',
+      `<div id="root" data-prerendered="${escapeHtml(publicCanonicalPath(locale, page))}">${markup}</div>`,
+    );
 }
 
 export function sitemapXml(siteUrl: string): string {

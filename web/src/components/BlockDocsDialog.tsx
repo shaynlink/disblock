@@ -6,9 +6,10 @@ import {
   searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
-import { publicRoutePath } from "../data/landingData.ts";
+import { publicRoutePath } from "../data/publicRoutes.ts";
 import { useI18n } from "../lib/useI18n.ts";
-import { Button, Dialog, Input, Tag } from "./ui.tsx";
+import { Button, Dialog, Input } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 type DocsTab = "blocks" | "placeholders" | "support";
 

@@ -4,15 +4,16 @@
  */
 import { Renderer } from "@takumi-rs/core";
 import { COMPARE_COPY } from "../data/compareData.ts";
-import { DOCS_COPY, HELP_COPY } from "../data/docsData.ts";
+import { DOCS_COPY } from "../data/docsCopy.ts";
+import { HELP_COPY } from "../data/docsData.ts";
+import { LEGAL_COPY } from "../data/legalCopy.ts";
 import {
-  LEGAL_COPY,
   type Locale,
   type PublicPageKind,
   docSlugOf,
   isLegalPageKind,
   templateSlugOf,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { escapeHtml } from "./build.ts";

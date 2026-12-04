@@ -1,24 +1,21 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Mail, Search } from "lucide-react";
 import { Link } from "react-router";
 import { DocInline } from "../components/DocContent.tsx";
 import { SoloBlock } from "../components/LandingVisuals.tsx";
 import { PublicSiteFooter, PublicSiteHeader } from "../components/PublicChrome.tsx";
+import { loadDocArticles } from "../data/docsArticles.ts";
+import { searchDocs, troubleshootingEntry } from "../data/docsSearch.ts";
+import { HELP_COMMON_ISSUES, HELP_COPY, HELP_POPULAR } from "../data/docsData.ts";
 import {
-  DOCS_COPY,
   DOC_SECTION_ARTICLES,
   DOC_SECTION_COLOURS,
   DOC_SECTION_IDS,
   type DocSlug,
-  HELP_COMMON_ISSUES,
-  HELP_COPY,
-  HELP_POPULAR,
   docSectionOf,
-  searchDocs,
-  troubleshootingEntry,
-} from "../data/docsData.ts";
+} from "../data/docsMeta.ts";
 import { SUPPORT_EMAIL } from "../data/legalEntity.ts";
-import { type Locale, docPageKind, publicRoutePath } from "../data/landingData.ts";
+import { type Locale, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
@@ -54,18 +51,18 @@ function SectionHeading({ eyebrow, title, id }: { eyebrow: string; title: string
 }
 
 export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps) {
+  const docs = use(loadDocArticles(locale));
   const help = HELP_COPY[locale];
-  const docs = DOCS_COPY[locale];
   const searchId = useId();
   const resultsId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const hits = useMemo(() => searchDocs(locale, query), [locale, query]);
+  const hits = useMemo(() => searchDocs(docs, query), [docs, query]);
   const searching = query.trim().length > 0;
 
   useEffect(() => {
-    syncDocumentSeo(locale, "help");
-  }, [locale]);
+    syncDocumentSeo(locale, "help", help.seo);
+  }, [locale, help]);
 
   // "/" focuses the search, as in the editor, unless the reader is already typing.
   useEffect(() => {
@@ -85,7 +82,7 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const commonIssues = HELP_COMMON_ISSUES.map((id) => troubleshootingEntry(locale, id)).filter(
+  const commonIssues = HELP_COMMON_ISSUES.map((id) => troubleshootingEntry(docs, id)).filter(
     (entry) => entry !== null,
   );
 

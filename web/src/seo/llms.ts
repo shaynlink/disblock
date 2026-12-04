@@ -5,23 +5,17 @@
  */
 import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
+import { DOCS_COPY } from "../data/docsCopy.ts";
+import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
+import { DOC_SECTION_ARTICLES, DOC_SECTION_IDS, isDocSlug } from "../data/docsMeta.ts";
+import { LANDING_COPY } from "../data/landingData.ts";
 import {
-  DOCS_COPY,
-  DOC_SECTION_ARTICLES,
-  DOC_SECTION_IDS,
-  type DocBlock,
-  HELP_COPY,
-  INLINE_BLOCK_PATTERN,
-  isDocSlug,
-} from "../data/docsData.ts";
-import {
-  LANDING_COPY,
   type Locale,
   type PublicPageKind,
   docPageKind,
   localeUrl,
   templatePageKind,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";

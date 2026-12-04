@@ -3,15 +3,8 @@ import { Loader2, Plus, Wallet } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { type AccountBilling, api } from "../api.ts";
 import { TopBar } from "../components/AppChrome.tsx";
-import {
-  Button,
-  Notice,
-  PageHeader,
-  Panel,
-  PanelBody,
-  PanelHeader,
-  Tag,
-} from "../components/ui.tsx";
+import { Button, Notice, PageHeader, Panel, PanelBody, PanelHeader } from "../components/ui.tsx";
+import { Tag } from "../components/Tag.tsx";
 import { formatCount, formatEuros } from "../lib/plan.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";

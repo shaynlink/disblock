@@ -119,6 +119,23 @@ tagged release yet: everything below ships with the V1 described in
   (PR #18, PR #22).
 - ROADMAP brought up to date with the pricing and hosting strategy and the V1
   order.
+- Prerendered public pages hydrate their HTML instead of rendering it again,
+  and load the app only after their first paint (at once for a signed-in
+  visitor or an app URL). Lighthouse mobile performance is 99–100 on every
+  public page, up from 86–92; the build renders them with the app's own
+  route tree so hydration matches.
+- Public pages load less and earlier: each page and each language of the
+  documentation is a chunk of its own (160 KB of JavaScript on the landing,
+  down from 211 KB), its chunks and fonts are preloaded, links prefetch the
+  page they lead to, Session Replay loads once the browser is idle, and
+  `/assets/*` is cached as immutable. Lighthouse mobile is 100 in every
+  category on the landing, pricing, a template, an article and the
+  comparison, in English and French, with first contentful paint at 0.9 s,
+  down from 1.5–1.7 s. `docs/operations.md` lists the Cloudflare zone
+  settings to check.
+- Signing in now returns to `/?signed_in=1`, which sets the session hint: the
+  landing asks `/api/me` only when the visitor has signed in, so signed-out
+  visitors no longer get a 401 in the console (Lighthouse best practices 100).
 
 ### Fixed
 
@@ -137,8 +154,6 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Known issues
 
-- Public pages score 86–89 for Lighthouse mobile performance, under the 95
-  target: they load the whole app bundle (workstream E).
 - Plans and credits are not yet validated against Stripe test mode on staging
   (workstream B).
 - HTTP interactions are not yet validated against a real Discord application

@@ -11,8 +11,8 @@ import {
   PanelBody,
   PanelHeader,
   Switch,
-  Tag,
 } from "../components/ui.tsx";
+import { Tag } from "../components/Tag.tsx";
 import { formatCount } from "../lib/plan.ts";
 import { useI18n } from "../lib/useI18n.ts";
 

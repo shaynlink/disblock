@@ -1,0 +1,1014 @@
+/** The documentation's articles in English: a chunk of its own, loaded by the English help pages only. */
+import type { DocArticles } from "./docsData.ts";
+
+export const DOCS_EN: DocArticles = {
+  "getting-started": {
+    title: "Create and host your first bot",
+    summary:
+      "Create a Discord application, connect it to Disblock, build a first command and invite the bot to your server.",
+    seoTitle: "Create your first Discord bot with Disblock — Docs",
+    seoDescription:
+      "Step by step: create a Discord application, connect its token to Disblock, build a slash command with blocks and invite the bot to your server.",
+    sections: [
+      {
+        id: "before-you-start",
+        heading: "Before you start",
+        blocks: [
+          {
+            type: "p",
+            text: "You need a Discord account and a server where you have the **Manage Server** permission, so you can invite the bot. Nothing else: Disblock runs in your browser and hosts the bot for you, around the clock.",
+          },
+          {
+            type: "p",
+            text: "A Discord bot is an **application** you own in the Discord Developer Portal. Disblock never creates it for you: you keep full ownership, and can take it elsewhere at any time.",
+          },
+        ],
+      },
+      {
+        id: "connect",
+        heading: "Create the application and connect it",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Sign in to Disblock with Discord",
+                text: "Disblock only asks Discord for your identity. It never reads your messages or servers.",
+              },
+              {
+                title: "Create an application",
+                text: "Open the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and give it the name your members will see.",
+              },
+              {
+                title: "Copy the bot token",
+                text: "In the application's **Bot** page, click **Reset Token**, confirm, and copy the token Discord shows once.",
+              },
+              {
+                title: "Paste it in Disblock",
+                text: "In **Bots**, click **New bot**, paste the token and click **Connect**. Disblock checks it with Discord, encrypts it and opens the bot's settings.",
+              },
+            ],
+          },
+          {
+            type: "callout",
+            tone: "warning",
+            title: "Treat the token like a password",
+            text: "Anyone holding it controls your bot. Never paste it in a channel or a screenshot. If it leaks, reset it in the Developer Portal and paste the new one in **Settings → Bot token**: your blocks and variables are kept.",
+          },
+        ],
+      },
+      {
+        id: "first-command",
+        heading: "Build a first command",
+        blocks: [
+          {
+            type: "p",
+            text: "Open the bot's **Blocks** page. Drag a [[trigger:when /… is used]] trigger from **Interactions** onto the canvas, name the command, then snap a [[action:reply]] block into its `do` slot.",
+          },
+          {
+            type: "blocks",
+            caption: "A /hello command that greets whoever runs it.",
+            blocks: [
+              { kind: "trigger", label: "when /hello is used", detail: "Say hello" },
+              { kind: "action", label: "reply", detail: "Hey {user}, welcome!", indent: 1 },
+            ],
+          },
+          {
+            type: "p",
+            text: "Prefer a head start? **Templates** loads a complete bot (welcome messages, levels, reaction roles, moderation, tickets…) that you can adapt. See [the block editor](block-editor#templates).",
+          },
+        ],
+      },
+      {
+        id: "save",
+        heading: "Save: your bot is live",
+        blocks: [
+          {
+            type: "p",
+            text: "Click **Save** or press `⌘/Ctrl + S`. In a few seconds Disblock:",
+          },
+          {
+            type: "list",
+            ordered: true,
+            items: [
+              "validates every block and points to the faulty one if something is missing;",
+              "registers your slash commands with Discord;",
+              "swaps the new program into the running bot, without disconnecting it.",
+            ],
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "Disblock owns the bot's slash commands",
+            text: "From now on, the commands registered for this application are the ones in your blocks. Commands you created elsewhere for the same application are replaced on save.",
+          },
+        ],
+      },
+      {
+        id: "invite",
+        heading: "Invite the bot to your server",
+        blocks: [
+          {
+            type: "p",
+            text: "In **Settings → Servers**, click **Add to a server**. The invite link already asks for the permissions your blocks need, and nothing more. Pick your server in Discord and authorize.",
+          },
+          {
+            type: "p",
+            text: "Type `/hello` in any channel: your bot answers. If a trigger listens to member or message events, enable its [privileged intents](discord-setup#privileged-intents) first.",
+          },
+        ],
+      },
+    ],
+  },
+  "block-editor": {
+    title: "Tour of the block editor",
+    summary:
+      "Where everything is in the editor: the palette, the canvas, the side panel, templates, history and shortcuts.",
+    seoTitle: "The Disblock block editor — Docs",
+    seoDescription:
+      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, local drafts, import and export, and keyboard shortcuts.",
+    sections: [
+      {
+        id: "layout",
+        heading: "The layout",
+        blocks: [
+          {
+            type: "table",
+            head: ["Area", "What it is for"],
+            rows: [
+              [
+                "Palette (left)",
+                "Every block, grouped by category: interactions, gateway events, logic, values, variables, messages, embeds, components, moderation, flow…",
+              ],
+              [
+                "Canvas (centre)",
+                "Your bot. Each stack starts with a trigger and runs from top to bottom.",
+              ],
+              [
+                "Side panel (right)",
+                "**Valid** lists problems, **Preview** renders replies like Discord, **Simulate** runs a trigger, **JSON** shows the program, **Block** details the selection.",
+              ],
+              [
+                "Toolbar (top)",
+                "History, Templates, Find block, Jump, Outline, Embed Builder, Import / Export, Docs and Save.",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "stacking",
+        heading: "How blocks fit together",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**Triggers** have a rounded cap: they start a stack and nothing snaps above them.",
+              "**Actions** snap one below the other and run in that order.",
+              "**C-shaped blocks** ([[logic:if]], loops, [[flow:cooldown]], a command's `do` slot) hold other blocks inside their mouth.",
+              "**Values** are round slots plugged into other blocks: text, numbers, comparisons, variables.",
+            ],
+          },
+          {
+            type: "p",
+            text: "A block's shape tells you where it fits: if it does not snap, it does not belong there. Right-click a block to duplicate, disable, delete or get help on it.",
+          },
+        ],
+      },
+      {
+        id: "find",
+        heading: "Find a block fast",
+        blocks: [
+          {
+            type: "p",
+            text: 'Press `⌘/Ctrl + K` (or `/`) and type what you want to do: "ban", "embed", "cooldown". The search tolerates typos and inserts the block where you are working. `⌘/Ctrl + J` jumps to a block already on the canvas, and **Outline** (`⌘/Ctrl + Shift + O`) lists every trigger, subflow and variable, with the ones nothing uses.',
+          },
+        ],
+      },
+      {
+        id: "templates",
+        heading: "Templates",
+        blocks: [
+          {
+            type: "p",
+            text: "**Templates** loads a complete, working bot you can adapt: Welcome & Goodbye, Levels & XP, Reaction Roles, Moderation, Support Tickets, Dynamic Tickets, AutoMod & Voice Shield, Events & Invite Hub, and more. Change the texts, channels and roles, then save.",
+          },
+          {
+            type: "p",
+            text: "Each template is tagged **Free** or **Pro**. Free templates answer commands, buttons and menus only, so any bot can save them. Pro templates use gateway events, which need [Pro, Ultra or Max](plans-and-billing#plans); on a Free bot their buttons are disabled and the dialog offers the Free version instead:",
+          },
+          {
+            type: "table",
+            head: ["Pro template", "Free version"],
+            rows: [
+              [
+                "Welcome & Goodbye",
+                "Verification Gate: rules with an “I accept” button that gives the member role",
+              ],
+              ["Levels & XP", "Levels with commands: `/claim-xp` once an hour and `/rank`"],
+              ["Reaction Roles", "Role Menu: a select menu that gives or removes a role"],
+              [
+                "Moderation",
+                "Moderation Commands: `/warn`, `/mute` and `/kick`, without the keyword filter",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "validation",
+        heading: "Validation before saving",
+        blocks: [
+          {
+            type: "p",
+            text: "The editor checks your program continuously against Discord's limits. Problems appear on the faulty block and in the **Valid** tab: an empty required field, a command name Discord refuses, a message that is too long, or a trigger that needs a [privileged intent](discord-setup#privileged-intents). A program with errors cannot be saved.",
+          },
+        ],
+      },
+      {
+        id: "history",
+        heading: "Drafts, history and import",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**Drafts**: unsaved changes are kept in this browser, per bot, so closing the tab loses nothing. They stay on your device and are cleared after 30 days.",
+              "**History**: every save is a version. Compare any version with the current one and restore it in one click.",
+              "**Import / Export**: download the workspace as JSON, or load one, to back it up or copy a bot.",
+            ],
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "One editor tab at a time",
+            text: "Drafts and preferences belong to one tab. A second editor tab still works, but without them, and it does not save its drafts.",
+          },
+        ],
+      },
+      {
+        id: "shortcuts",
+        heading: "Keyboard shortcuts",
+        blocks: [
+          {
+            type: "keys",
+            items: [
+              { keys: ["⌘/Ctrl", "K"], label: "Find and insert a block (also /)" },
+              { keys: ["⌘/Ctrl", "J"], label: "Jump to a block on the canvas" },
+              { keys: ["⌘/Ctrl", "Shift", "O"], label: "Open the workspace outline" },
+              { keys: ["⌘/Ctrl", "D"], label: "Duplicate the selected block" },
+              { keys: ["⌘/Ctrl", "E"], label: "Enable or disable the selected block" },
+              { keys: ["⌘/Ctrl", "Z"], label: "Undo" },
+              { keys: ["⌘/Ctrl", "Shift", "Z"], label: "Redo" },
+              { keys: ["⌘/Ctrl", "S"], label: "Save and deploy" },
+              { keys: ["?"], label: "Show every shortcut" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  triggers: {
+    title: "Triggers: commands, components and events",
+    summary:
+      "Every stack starts with a trigger. Learn which ones exist, what each one receives and what it needs from Discord.",
+    seoTitle: "Discord bot triggers: slash commands, buttons and events — Disblock Docs",
+    seoDescription:
+      "Slash commands with options, context menus, buttons, select menus, modals, member and message events, schedules and subflows in Disblock.",
+    sections: [
+      {
+        id: "overview",
+        heading: "Overview",
+        blocks: [
+          {
+            type: "table",
+            head: ["Family", "Examples", "Needs"],
+            rows: [
+              [
+                "Interactions",
+                "[[trigger:when /… is used]], user and message menus, [[trigger:when button ID … is clicked]], select menus, modals",
+                "Nothing: members start them",
+              ],
+              [
+                "Gateway events",
+                "member joins or leaves, message contains, reactions, bans, channels, roles, voice, polls, AutoMod",
+                "A paid plan; some need a [privileged intent](discord-setup#privileged-intents)",
+              ],
+              ["Schedules", "[[trigger:every … minutes / hours / days]]", "A paid plan"],
+              [
+                "Subflows",
+                "[[flow:subflow …]], started by [[flow:run subflow …]]",
+                "A trigger that runs it",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "slash-commands",
+        heading: "Slash commands",
+        blocks: [
+          {
+            type: "p",
+            text: "[[trigger:when /… is used]] registers a native Discord command. Give it a name (lowercase, no spaces), a description shown in Discord's command picker, and choose **who can run** it. Use [[trigger:when /… group … subcommand … is used]] to build commands such as `/ticket open`.",
+          },
+          {
+            type: "p",
+            text: "Add **options** in the `options` slot: text, number, member, channel, role, true/false… each with its own name. Read the value anywhere with `{option.NAME}`.",
+          },
+          {
+            type: "blocks",
+            caption: "A /warn command with a required member option.",
+            blocks: [
+              { kind: "trigger", label: "when /warn is used", detail: "Warn a member" },
+              { kind: "option", label: "option member", detail: "member · required", indent: 1 },
+              {
+                kind: "action",
+                label: "reply",
+                detail: "{option.member} has been warned.",
+                indent: 1,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "components",
+        heading: "Buttons, select menus and modals",
+        blocks: [
+          {
+            type: "p",
+            text: "Messages can carry buttons and select menus, and a command can open a modal. Each component has an **ID** you choose. A matching trigger runs when someone uses it: [[trigger:when button ID … is clicked]], [[trigger:when select menu ID … is chosen]], [[trigger:when modal ID … is submitted]].",
+          },
+          {
+            type: "callout",
+            tone: "tip",
+            title: "IDs must match exactly",
+            text: "The ID on the button and the ID on its trigger must be identical. If a click does nothing, compare both first. Read the choice with `{selected}` and modal fields with `{modal.ID}`.",
+          },
+          {
+            type: "p",
+            text: "**Context menus** appear when members right-click a user or a message, under **Apps**: [[trigger:when user menu … is used]] and [[trigger:when message menu … is used]].",
+          },
+        ],
+      },
+      {
+        id: "gateway-events",
+        heading: "Gateway events",
+        blocks: [
+          {
+            type: "p",
+            text: "Event triggers run on their own when something happens in a server: a member joins or leaves, a message contains a word, a reaction is added, a member is banned, a channel or role is created, a voice state changes, a poll gets a vote, AutoMod acts…",
+          },
+          {
+            type: "p",
+            text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile update]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
+          },
+          {
+            type: "p",
+            text: "Event triggers need a connection to Discord that stays open, so they are part of the [paid plans](plans-and-billing#plans): Pro, Ultra and Max. A Free bot answers commands, buttons, menus and modals, and can't save an event trigger.",
+          },
+        ],
+      },
+      {
+        id: "schedules",
+        heading: "Schedules",
+        blocks: [
+          {
+            type: "p",
+            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
+          },
+        ],
+      },
+      {
+        id: "subflows",
+        heading: "Subflows",
+        blocks: [
+          {
+            type: "p",
+            text: "A [[flow:subflow …]] is a named stack you write once and start from several triggers with [[flow:run subflow …]], for example the same logging steps after every moderation command. The **Outline** shows which triggers use each subflow.",
+          },
+        ],
+      },
+    ],
+  },
+  "logic-and-variables": {
+    title: "Logic and saved variables",
+    summary:
+      "Make decisions with conditions, remember values per member or per server, rate-limit with cooldowns and call web APIs.",
+    seoTitle: "Logic, variables and cooldowns for Discord bots — Disblock Docs",
+    seoDescription:
+      "Use if/else, comparisons, role checks and loops; store points per member or per server; add cooldowns and HTTPS requests to your Disblock bot.",
+    sections: [
+      {
+        id: "conditions",
+        heading: "Conditions",
+        blocks: [
+          {
+            type: "p",
+            text: "[[logic:if / else]] runs blocks only when a condition is true. Build conditions from comparisons (`=`, `≠`, `<`, `≥`…), text checks, [[logic:and / or / not]], [[logic:member has role]] and [[logic:member has permission]]. **Logic & State** and **Values** also hold random numbers, math, lists and loops; **Flow** holds [[flow:wait]] and [[flow:stop]].",
+          },
+          {
+            type: "blocks",
+            caption: "Only members with a Staff role can close a ticket.",
+            blocks: [
+              { kind: "trigger", label: "when /close is used", detail: "Close this ticket" },
+              { kind: "logic", label: "if", detail: "member has role Staff", indent: 1 },
+              { kind: "action", label: "reply", detail: "Ticket closed.", indent: 2 },
+            ],
+          },
+        ],
+      },
+      {
+        id: "variables",
+        heading: "Variables and their scopes",
+        blocks: [
+          {
+            type: "p",
+            text: "A variable has a name and a scope, picked in the block's first dropdown. The scope decides who shares the value and how long it lives:",
+          },
+          {
+            type: "table",
+            head: ["Scope", "Lives", "Read it in a message"],
+            rows: [
+              ["this run's", "Until the run ends", "`{var:NAME}`"],
+              ["member's", "Forever, one value per member and per server", "`{member:NAME}`"],
+              ["server's", "Forever, one value per server", "`{server:NAME}`"],
+            ],
+          },
+          {
+            type: "p",
+            text: "Member and server variables are **saved variables**: they survive restarts, deploys and new versions of your program. Use them for points, levels, counters or a ticket number.",
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "Free plan limit",
+            text: "A Free bot keeps up to 5 saved variables (member and server ones, counted by name). Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
+          },
+        ],
+      },
+      {
+        id: "cooldowns",
+        heading: "Cooldowns",
+        blocks: [
+          {
+            type: "p",
+            text: "[[flow:cooldown … for … s]] rate-limits a flow. Pick a scope (per run, per member or per server) and a name, then put in its `if active do` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
+          },
+          {
+            type: "blocks",
+            caption: "A daily reward, at most once every 24 hours per member.",
+            blocks: [
+              { kind: "trigger", label: "when /daily is used", detail: "Claim your reward" },
+              { kind: "flow", label: "cooldown member's daily", detail: "86400 s", indent: 1 },
+              {
+                kind: "action",
+                label: "reply",
+                detail: "Come back {cooldown.until}",
+                indent: 2,
+              },
+              { kind: "variable", label: "change member's coins by", detail: "50", indent: 1 },
+            ],
+          },
+        ],
+      },
+      {
+        id: "http",
+        heading: "Calling a web API",
+        blocks: [
+          {
+            type: "p",
+            text: "The [[flow:HTTP]] block in **Flow** sends a request to an external HTTPS address and makes its answer available to the next blocks: `{http.status}`, `{http.ok}`, `{http.body}` and `{http.json.PATH}` to read one field of a JSON answer.",
+          },
+        ],
+      },
+    ],
+  },
+  "messages-and-placeholders": {
+    title: "Messages, embeds and placeholders",
+    summary:
+      "Reply, send, react and DM; design embeds; and fill your texts with live values using placeholders.",
+    seoTitle: "Discord messages, embeds and placeholders — Disblock Docs",
+    seoDescription:
+      "Send replies and messages, build embeds with buttons, and use placeholders like {user}, {option.NAME} or {member:points} in your Disblock bot.",
+    sections: [
+      {
+        id: "sending",
+        heading: "Replying and sending",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "[[action:reply]] answers the interaction that started the flow. Tick **ephemeral** so only the member sees the answer.",
+              "[[action:send]] posts a message in a channel you choose, for example a welcome channel.",
+              "[[action:react with]] adds an emoji to the triggering message; other blocks DM a member, edit or delete messages, pin them or start threads.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "embeds",
+        heading: "Embeds and components",
+        blocks: [
+          {
+            type: "p",
+            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Interactions · Components** blocks, and handle them with their [triggers](triggers#components).",
+          },
+        ],
+      },
+      {
+        id: "placeholders",
+        heading: "Placeholders",
+        blocks: [
+          {
+            type: "p",
+            text: "Any text field accepts placeholders between braces. They are replaced when the block runs. The editor's placeholder button lists every one available; the most used are:",
+          },
+          {
+            type: "table",
+            head: ["Placeholder", "Becomes"],
+            rows: [
+              ["`{user}`", "A mention of the member who started the flow"],
+              ["`{user.name}`, `{user.id}`", "Their name, their ID"],
+              ["`{target}`", "The user targeted by a menu or a member event"],
+              ["`{channel}`, `{channel.name}`", "The current channel, as a link or a name"],
+              ["`{message.content}`", "The text of the triggering message"],
+              ["`{option.NAME}`", "The value of a command option"],
+              ["`{selected}`, `{modal.ID}`", "A select menu choice, a modal field"],
+              ["`{var:NAME}`, `{member:NAME}`, `{server:NAME}`", "A variable's value"],
+              [
+                "`{created.channel}`, `{created.role}`",
+                "A channel or role created earlier in the flow",
+              ],
+              ["`{now.unix}`", "The time, for Discord timestamps like `<t:{now.unix}:R>`"],
+            ],
+          },
+        ],
+      },
+      {
+        id: "mentions",
+        heading: "Safe mentions",
+        blocks: [
+          {
+            type: "callout",
+            tone: "note",
+            title: "No surprise pings",
+            text: "Values that come from members (options, message content, modal fields) can mention users but never `@everyone`, `@here` or a role. Someone typing `@everyone` into your command cannot make your bot ping the whole server.",
+          },
+        ],
+      },
+    ],
+  },
+  "testing-and-activity": {
+    title: "Test, simulate and read activity",
+    summary:
+      "Try flows before your members do, save test scenarios, then follow every run and error from the Activity page.",
+    seoTitle: "Test and debug your Discord bot — Disblock Docs",
+    seoDescription:
+      "Simulate triggers without Discord, save test scenarios, preview replies and read the execution log and usage stats of your Disblock bot.",
+    sections: [
+      {
+        id: "simulate",
+        heading: "Simulate without Discord",
+        blocks: [
+          {
+            type: "p",
+            text: "In the editor's side panel, **Simulate** runs a trigger of the current workspace, even unsaved, with sample values: who ran it, the options, the message. It shows each step taken, the variables written and the replies, rendered like Discord. Nothing is sent to Discord and saved variables are not touched.",
+          },
+        ],
+      },
+      {
+        id: "scenarios",
+        heading: "Test scenarios",
+        blocks: [
+          {
+            type: "p",
+            text: "Save a simulation as a **scenario** with the text the reply must contain. Replay all of them after a change to catch regressions in a click. Scenarios are kept in this browser.",
+          },
+        ],
+      },
+      {
+        id: "activity",
+        heading: "The Activity page",
+        blocks: [
+          {
+            type: "p",
+            text: "Every real run is logged: the trigger, when it ran, how long it took and, if it failed, the error. Filter by status or trigger, or search an error message. Above the log, usage analytics show total runs, success rate, average and p95 latency, daily runs and your busiest triggers.",
+          },
+          {
+            type: "p",
+            text: "The bot's **Overview** shows its connection status and its last five runs at a glance.",
+          },
+        ],
+      },
+      {
+        id: "reading-errors",
+        heading: "Reading an error",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**Missing Permissions** or **403**: the bot lacks a permission in that channel, or its role is below the role it manages. See [permissions](discord-setup#permissions).",
+              "**Unknown Channel / Role / Message**: an ID in a block points to something deleted, or in another server.",
+              "**monthly execution limit reached**: the bot used its runs for the month. See [plans](plans-and-billing#limits).",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  "discord-setup": {
+    title: "Intents, permissions and HTTP interactions",
+    summary:
+      "Invite the bot with the right permissions, enable privileged intents, and set up presence, tokens and HTTP interactions.",
+    seoTitle: "Discord intents, permissions and interactions endpoint — Disblock Docs",
+    seoDescription:
+      "Enable Server Members and Message Content intents, fix role hierarchy, set an Interactions Endpoint URL, presence and token for your Disblock bot.",
+    sections: [
+      {
+        id: "invite",
+        heading: "Inviting the bot",
+        blocks: [
+          {
+            type: "p",
+            text: "**Settings → Servers → Add to a server** opens Discord's invite screen with the permissions your blocks need, listed under **Included permissions**. After adding blocks that need more (moderation, channel management…), invite the bot again with the new link: Discord updates its permissions.",
+          },
+        ],
+      },
+      {
+        id: "privileged-intents",
+        heading: "Privileged intents",
+        blocks: [
+          {
+            type: "p",
+            text: "Discord hides some events unless the application turns them on. **Settings → Privileged intents** shows, for each one, whether your triggers need it and whether it is enabled on Discord:",
+          },
+          {
+            type: "table",
+            head: ["Intent", "Needed by"],
+            rows: [
+              [
+                "Server Members Intent",
+                "member joins, member leaves, member roles or profile update",
+              ],
+              ["Message Content Intent", "message contains, message is edited"],
+            ],
+          },
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Open the bot's page",
+                text: "Click **Open the bot's intents**, or go to your application's **Bot** page in the Developer Portal.",
+              },
+              {
+                title: "Enable the intents",
+                text: "Under **Privileged Gateway Intents**, turn on the ones marked **Required by triggers**, then **Save Changes**.",
+              },
+              {
+                title: "Refresh the status",
+                text: "Back in Disblock, click **Refresh status**. The bot reconnects with the new intents.",
+              },
+            ],
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "Bots in 100 servers or more",
+            text: "Past 100 servers, Discord requires verification before granting privileged intents. Smaller bots just switch them on.",
+          },
+        ],
+      },
+      {
+        id: "permissions",
+        heading: "Permissions and role order",
+        blocks: [
+          {
+            type: "p",
+            text: "A bot can only give, remove or moderate roles that sit **below its own role**. In **Server Settings → Roles**, drag the bot's role above the roles it manages. Channel permission overrides also apply: if the bot cannot see or write in a channel, it cannot post there.",
+          },
+        ],
+      },
+      {
+        id: "http-interactions",
+        heading: "HTTP interactions",
+        blocks: [
+          {
+            type: "p",
+            text: "Discord can deliver commands, buttons, menus and modals to a web address instead of the bot's live connection. Disblock gives each bot its own address and verifies every request's signature.",
+          },
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Copy the endpoint",
+                text: "In **Settings → HTTP interactions**, click **Copy URL**.",
+              },
+              {
+                title: "Paste it in Discord",
+                text: "In the application's **General Information** page, paste it into **Interactions Endpoint URL** and save.",
+              },
+              {
+                title: "Let Discord check it",
+                text: "Discord verifies the address immediately. Once it is accepted, interactions arrive through it.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "presence",
+        heading: "Presence, hosting and token",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts.',
+              "**Hosting**: start or stop the bot from its header. A stopped bot disconnects and does not answer.",
+              "**Bot token**: after resetting it in the Developer Portal, paste the new one here. Blocks and variables are kept.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  "plans-and-billing": {
+    title: "Plans, limits and billing",
+    summary:
+      "What Free, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
+    seoTitle: "Disblock plans, limits and billing — Docs",
+    seoDescription:
+      "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, saved variables, gateway events and scheduled tasks; prepaid credits; upgrade, change plan or cancel.",
+    sections: [
+      {
+        id: "plans",
+        heading: "Free, Pro, Ultra and Max",
+        blocks: [
+          {
+            type: "p",
+            text: "Plans apply **per bot**: you can keep one bot on Free and upgrade another. Each account hosts up to 3 Free bots; paid bots don't count.",
+          },
+          {
+            type: "table",
+            head: ["", "Free", "Pro", "Ultra", "Max"],
+            rows: [
+              ["Price per month", "€0", "€6", "€20", "€50"],
+              ["Price per year", "€0", "€60", "€200", "€500"],
+              ["Triggers", "Interactions", "All", "All", "All"],
+              ["Runs per month", "1,000", "25,000", "100,000", "1,000,000 (fair use)"],
+              ["Servers", "50", "2,500", "Unlimited", "Unlimited"],
+              ["Saved variables", "5", "Unlimited", "Unlimited", "Unlimited"],
+              ["Execution history", "7 days", "30 days", "90 days", "180 days"],
+              ["Program versions", "Last 10", "Last 50", "All", "All"],
+              ["Custom status", "—", "Included", "Included", "Included"],
+              ["“Made with Disblock” footer", "Yes", "—", "—", "—"],
+              ["Priority support", "—", "—", "Included", "Included"],
+            ],
+          },
+          {
+            type: "p",
+            text: "**Interactions** are slash commands, context menus, buttons, select menus and modals. **All** adds gateway events (members joining, messages, reactions, bans…) and scheduled tasks. Prices include tax; the yearly price is two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
+          },
+        ],
+      },
+      {
+        id: "limits",
+        heading: "How limits work",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "Each time a trigger runs counts as **one run**, whatever it does.",
+              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+              "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
+              "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
+              "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
+              "A Free bot adds **Made with Disblock** to the footer of the last embed of each message, after the footer's own text; plain text messages are unchanged. The editor's preview and simulator show it, and upgrading the bot removes it.",
+            ],
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "Checked by the server",
+            text: "Limits are enforced by Disblock's servers, not the browser: what the dashboard shows always matches what the bot can do.",
+          },
+        ],
+      },
+      {
+        id: "credits",
+        heading: "Credits",
+        blocks: [
+          {
+            type: "p",
+            text: "Credits are prepaid and shared by all the bots of your account. Add €5, €10 or €20 from **Account → Credits and usage**. When a bot passes its monthly runs, it buys 1,000 more runs for €0.50, as many times as needed. Nothing is billed after the fact: with no credits left, the bot stops at its limit.",
+          },
+          {
+            type: "p",
+            text: "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
+          },
+        ],
+      },
+      {
+        id: "upgrade",
+        heading: "Upgrade a bot",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              { title: "Open the bot's Billing page", text: "From the bot's menu." },
+              {
+                title: "Pick a period",
+                text: "Monthly, or yearly to get two months free.",
+              },
+              {
+                title: "Choose Pro, Ultra or Max",
+                text: "Pay on Stripe's secure page. The plan applies as soon as Stripe confirms the payment.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "manage",
+        heading: "Change plan, invoices and cancellation",
+        blocks: [
+          {
+            type: "p",
+            text: "**Manage subscription** opens Stripe's customer portal: move a bot to another plan, download invoices, change your card, switch period or cancel. A cancelled subscription stays active until the end of the paid period, and you can resume it until then. If a payment fails, the bot runs on Free until it is settled.",
+          },
+        ],
+      },
+    ],
+  },
+  "security-and-data": {
+    title: "Security and your data",
+    summary:
+      "How Disblock protects your bot token and your servers, what stays in your browser, and how to export or delete your data.",
+    seoTitle: "Security, privacy and data export — Disblock Docs",
+    seoDescription:
+      "How Disblock encrypts bot tokens, limits Discord intents and mentions, keeps editor data in your browser, and lets you export or delete your account.",
+    sections: [
+      {
+        id: "token",
+        heading: "Your bot token",
+        blocks: [
+          {
+            type: "p",
+            text: "Tokens are encrypted with AES-256-GCM, bound to their bot, before they are stored. They are only used to connect your bot to Discord and are never sent back to the browser, not even to you.",
+          },
+        ],
+      },
+      {
+        id: "least-privilege",
+        heading: "Least privilege",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "The bot connects with only the Discord events its blocks use.",
+              "The invite link asks only for the permissions its blocks use.",
+              "Values typed by members can never ping `@everyone`, `@here` or roles.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "browser-data",
+        heading: "What stays in your browser",
+        blocks: [
+          {
+            type: "p",
+            text: "The editor keeps drafts, canvas preferences, the block search index and test scenarios in your browser's storage. None of it is sent to Disblock. Clearing your browser data removes it; saved programs and their history stay on the server.",
+          },
+        ],
+      },
+      {
+        id: "export-delete",
+        heading: "Export or delete your data",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history and saved variables. Tokens are never included.",
+              "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
+              "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
+            ],
+          },
+          {
+            type: "p",
+            text: "The [privacy policy](privacy) details what is collected, where it is hosted and your rights.",
+          },
+        ],
+      },
+    ],
+  },
+  troubleshooting: {
+    title: "Troubleshooting",
+    summary: "Fixes for the problems we see most, from missing commands to permission errors.",
+    seoTitle: "Troubleshooting your Discord bot — Disblock Docs",
+    seoDescription:
+      "Fix slash commands that don't appear, events that never fire, Missing Permissions errors, failed interactions, token problems and plan limits in Disblock.",
+    sections: [
+      {
+        id: "commands",
+        heading: "Commands and interactions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "command-missing",
+                question: "My slash command doesn't show up in Discord",
+                answer: [
+                  "Check that you saved: commands are registered with Discord on save. Then reload Discord (`Ctrl/⌘ + R`), it caches the command list.",
+                  "If the command is greyed out or missing for some members, check its **who can run** setting. If the bot was invited without the commands scope, invite it again from **Settings → Servers**.",
+                ],
+              },
+              {
+                id: "interaction-failed",
+                question: 'Discord says "This interaction failed"',
+                answer: [
+                  "Discord shows this when no answer arrives within 3 seconds. Check that the bot is running in its **Overview**, then look for the run in **Activity**: an error there tells you which block failed.",
+                  "For a button, select menu or modal, make sure its ID matches the ID of a trigger exactly. If you set an [Interactions Endpoint URL](discord-setup#http-interactions), make sure it is the one shown in Settings.",
+                ],
+              },
+              {
+                id: "button-nothing",
+                question: "Clicking a button does nothing",
+                answer: [
+                  "Every button needs a [[trigger:when button ID … is clicked]] trigger with exactly the same ID. Link buttons open a URL and never start a trigger.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "events",
+        heading: "Events and permissions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "events-never-fire",
+                question: "Member join or message triggers never fire",
+                answer: [
+                  "They need privileged intents. In **Settings → Privileged intents**, any line marked **Required by triggers** but not enabled must be switched on in the Developer Portal. See [the steps](discord-setup#privileged-intents).",
+                ],
+              },
+              {
+                id: "missing-permissions",
+                question: "Missing Permissions (403) when posting or moderating",
+                answer: [
+                  "Move the bot's role above every role it gives, removes or moderates, in **Server Settings → Roles**. Then check the channel's permission overrides.",
+                  "If you added blocks that need new permissions, invite the bot again from **Settings → Servers**: the new link includes them.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "bot-account",
+        heading: "Bot, token and plan",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "bot-offline",
+                question: "The bot is offline or the token is rejected",
+                answer: [
+                  "If the token was reset in the Developer Portal, or Discord reset it after a leak, paste the new one in **Settings → Bot token**. Blocks and variables are kept.",
+                  "If the bot shows **Stopped**, start it again from its header.",
+                ],
+              },
+              {
+                id: "save-refused",
+                question: "Saving is refused because of the Free plan",
+                answer: [
+                  "Programs with an event trigger, a scheduled trigger, or more than 5 saved variables need a [paid plan](plans-and-billing#upgrade). The editor selects the block that needs it: remove it or merge variables, or upgrade the bot.",
+                ],
+              },
+              {
+                id: "limit-reached",
+                question: 'Activity shows "monthly execution limit reached"',
+                answer: [
+                  "The bot used its runs for the month (1,000 on Free) and your account has no [credits](plans-and-billing#credits) left. It answers again next month, right away once you add credits, or once it is on a higher plan.",
+                ],
+              },
+              {
+                id: "lost-changes",
+                question: "My unsaved changes are gone",
+                answer: [
+                  "Drafts live in the browser and the tab where you edited. Open the editor in that browser, and close other editor tabs: only one tab keeps drafts.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+};

@@ -52,9 +52,9 @@ test.describe("Public site", () => {
 
   test("Use this template, once signed in, opens the editor on that template", async ({ page }) => {
     const errors = watchPageErrors(page);
-    // A returning visitor in dev mock mode: the session hint makes public pages ask /api/me.
+    // A string runs in the page: the e2e project is type-checked without the DOM library.
     await page.addInitScript(
-      'localStorage.setItem("disblock_signed_in", "1"); sessionStorage.setItem("disblock_dev_mock", "1");',
+      `localStorage.setItem("disblock_signed_in", "1"); sessionStorage.setItem("disblock_dev_mock", "1");`,
     );
 
     await page.goto("/templates/role-menu");

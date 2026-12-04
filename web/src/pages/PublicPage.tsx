@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { templateBySlug } from "../blocks/templateCatalog.ts";
 import {
   type Locale,
@@ -5,26 +6,59 @@ import {
   docSlugOf,
   isLegalPageKind,
   templateSlugOf,
-} from "../data/landingData.ts";
-import { ComparePage } from "./ComparePage.tsx";
-import { DocsArticlePage } from "./DocsArticlePage.tsx";
-import { HelpCenterPage } from "./HelpCenterPage.tsx";
-import { LegalPage } from "./LegalPage.tsx";
-import { PricingPage } from "./PricingPage.tsx";
-import { TemplatePage, TemplatesPage } from "./TemplatePages.tsx";
+} from "../data/publicRoutes.ts";
+import { PUBLIC_PAGE_MODULES } from "./publicPageModules.ts";
 
-export type SubPageKind = Exclude<PublicPageKind, "landing">;
+const LandingPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.landing().then((mod) => ({ default: mod.LandingPage })),
+);
+const PricingPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.pricing().then((mod) => ({ default: mod.PricingPage })),
+);
+const TemplatesPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.templates().then((mod) => ({ default: mod.TemplatesPage })),
+);
+const TemplatePage = lazy(() =>
+  PUBLIC_PAGE_MODULES.templates().then((mod) => ({ default: mod.TemplatePage })),
+);
+const ComparePage = lazy(() =>
+  PUBLIC_PAGE_MODULES.compare().then((mod) => ({ default: mod.ComparePage })),
+);
+const LegalPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.legal().then((mod) => ({ default: mod.LegalPage })),
+);
+const HelpCenterPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.help().then((mod) => ({ default: mod.HelpCenterPage })),
+);
+const DocsArticlePage = lazy(() =>
+  PUBLIC_PAGE_MODULES.docs().then((mod) => ({ default: mod.DocsArticlePage })),
+);
 
-/** The public pages other than the landing. */
-export function PublicPage({
-  locale,
-  page,
-  signedIn = false,
-}: {
+interface PublicPageProps {
   locale: Locale;
-  page: SubPageKind;
+  page: PublicPageKind;
   signedIn?: boolean;
-}) {
+  /** The landing's dashboard button, for a signed-in visitor. */
+  onOpenDashboard?: () => void;
+}
+
+/**
+ * A public page, its code loaded on demand. The build prerenders it whole, and hydration
+ * keeps that HTML on screen until the page's chunk arrives. Moving to a page not loaded yet
+ * keeps the current one: router navigations are transitions.
+ */
+export function PublicPage(props: PublicPageProps) {
+  return (
+    <Suspense fallback={null}>
+      <PublicPageContent {...props} />
+    </Suspense>
+  );
+}
+
+function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: PublicPageProps) {
+  if (page === "landing") {
+    return <LandingPage locale={locale} signedIn={signedIn} onOpenDashboard={onOpenDashboard} />;
+  }
   if (isLegalPageKind(page)) {
     return <LegalPage locale={locale} kind={page} />;
   }

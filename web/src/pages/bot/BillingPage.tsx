@@ -8,15 +8,8 @@ import {
   type Plan,
   type PlanOffer,
 } from "../../api.ts";
-import {
-  Button,
-  Notice,
-  Panel,
-  PanelBody,
-  PanelHeader,
-  Segmented,
-  Tag,
-} from "../../components/ui.tsx";
+import { Button, Notice, Panel, PanelBody, PanelHeader, Segmented } from "../../components/ui.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { formatCount, formatEuros, planFeatures } from "../../lib/plan.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";

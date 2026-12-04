@@ -31,8 +31,8 @@ import {
   PanelBody,
   PanelHeader,
   Switch,
-  Tag,
 } from "../../components/ui.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { SELECT_CLASS, appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { BotIntents, BotPresence, PresenceActivityType, PresenceStatus } from "../../types.ts";

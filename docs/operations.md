@@ -95,6 +95,31 @@ When a public fact changes, update its date so the sitemap `lastmod` follows:
 `PRICING_UPDATED`, `TEMPLATES_UPDATED`, `COMPARE_CHECKED_ON` (after checking
 BotGhost's pricing page again), `DOC_UPDATED` and `LEGAL_UPDATED`.
 
+## Public site delivery
+
+Each prerendered page preloads what it renders with, so nothing waits on the
+app to discover it: the fonts its markup draws with (their Latin files), in
+the head ahead of the stylesheet, and its own chunks, which the inline loader
+fetches with the app's after the first paint. Each public page and each
+language of the documentation is a chunk of its own; hovering, focusing or
+touching a link prefetches the page it leads to. Sentry Session Replay loads
+once the browser is idle.
+
+`web/public/_headers` makes Workers Static Assets serve `/assets/*` (named
+after their content) as `immutable` for a year, and the Open Graph images for
+a day. Pages keep the default `max-age=0, must-revalidate` with an ETag, so a
+deploy shows at once.
+
+Zone settings to check once in the Cloudflare dashboard, for each zone:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Network → HTTP/3 (with QUIC) | On | Faster connection setup on mobile networks. |
+| Network → 0-RTT Connection Resumption | On | Off by default. Only `GET`, `HEAD` and `OPTIONS` use it, and those may be replayed: the API's `GET` routes only read. |
+| SSL/TLS → Edge Certificates → TLS 1.3 | On | One round trip fewer than TLS 1.2. |
+| Speed → Rocket Loader | Off | It defers inline scripts: the page's loader would no longer start the app after the first paint. |
+| Compression | Plan default | Free compresses with Zstandard, Pro and Business with Brotli; a Compression Rule can choose Zstandard on paid plans. |
+
 ## Cost guards
 
 The Free plan's capacity is set from the admin page (`/admin`), without a

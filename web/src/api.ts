@@ -140,21 +140,30 @@ function routeOf(path: string): string {
   return path.split("?")[0]!.replace(/\/[0-9a-f-]{36}(?=\/|$)/gi, "/:id");
 }
 
+/**
+ * Local development with `?mock=1` (kept for the tab) or `?mock=0`: requests go to the
+ * mocked API in `devMock.ts` first.
+ */
+export function routesToDevMock(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") {
+    return false;
+  }
+  const param = new URLSearchParams(window.location.search).get("mock");
+  let hasSessionMock = false;
+  try {
+    hasSessionMock = window.sessionStorage.getItem("disblock_dev_mock") === "1";
+  } catch {
+    hasSessionMock = false;
+  }
+  return param === "1" || param === "0" || hasSessionMock;
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (import.meta.env.DEV && typeof window !== "undefined") {
-    const param = new URLSearchParams(window.location.search).get("mock");
-    let hasSessionMock = false;
-    try {
-      hasSessionMock = window.sessionStorage.getItem("disblock_dev_mock") === "1";
-    } catch {
-      hasSessionMock = false;
-    }
-    if (param === "1" || param === "0" || hasSessionMock) {
-      const { tryDevMockRequest } = await import("./devMock.ts");
-      const mocked = await tryDevMockRequest<T>(method, path, body);
-      if (mocked.handled) {
-        return mocked.data;
-      }
+  if (routesToDevMock()) {
+    const { tryDevMockRequest } = await import("./devMock.ts");
+    const mocked = await tryDevMockRequest<T>(method, path, body);
+    if (mocked.handled) {
+      return mocked.data;
     }
   }
   const started = performance.now();
