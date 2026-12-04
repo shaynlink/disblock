@@ -72,7 +72,9 @@ import {
   createMissingTargetBlock,
   findHandlerIndexForTriggerBlock,
 } from "../blocks/workspaceAnalysis.ts";
-import { workspaceUsage } from "../blocks/workspaceGraph.ts";
+import { syncWorkspaceGraph, usageFromGraph } from "../blocks/workspaceGraph.ts";
+import { type WorkspaceInsight, workspaceInsights } from "../blocks/workspaceInsights.ts";
+import { type RenameVariableResult, renameVariable } from "../blocks/variableRefactor.ts";
 import {
   GenerateError,
   type MissingIntent,
@@ -86,7 +88,14 @@ import { DraftAutosave, type StoredDraft, pruneDrafts, readDraft } from "../lib/
 import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
 import { localStore } from "../lib/localStore.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
-import type { BotDetail, BotIntents, BotResources, Program, RestoredProgram } from "../types.ts";
+import type {
+  BotDetail,
+  BotIntents,
+  BotResources,
+  Program,
+  RestoredProgram,
+  Scope,
+} from "../types.ts";
 import type { BlockSearchMode } from "./BlockSearchDialog.tsx";
 import {
   EditorRightPane,
@@ -118,6 +127,7 @@ const BlockDocsDialog = lazy(() =>
 const TemplateDialog = lazy(() =>
   import("./TemplateDialog.tsx").then((mod) => ({ default: mod.TemplateDialog })),
 );
+import type { VariableRef } from "./WorkspaceOutlineDialog.tsx";
 const WorkspaceOutlineDialog = lazy(() =>
   import("./WorkspaceOutlineDialog.tsx").then((mod) => ({ default: mod.WorkspaceOutlineDialog })),
 );
@@ -151,6 +161,9 @@ function applyCanvasTheme(editor: Blockly.WorkspaceSvg, theme: AppTheme) {
 const INTENT_WARNING_ID = "disblock_intent";
 const SAVE_WARNING_ID = "disblock_save";
 const VALIDATION_WARNING_ID = "disblock_validation";
+const GRAPH_WARNING_ID = "disblock_graph";
+/** Graph checks wait for the workspace to settle, so a drag does not rewrite the graph each step. */
+const GRAPH_CHECK_DELAY_MS = 500;
 
 /** A local draft worth offering: one that differs from the bot's saved workspace. */
 function recoverableDraft(draft: StoredDraft | null, savedWorkspace: object): StoredDraft | null {
@@ -232,6 +245,9 @@ export function Editor({
   const savedSnapshot = useRef("");
   const intentWarningBlocks = useRef<Set<string>>(new Set());
   const validationWarningBlocks = useRef<Set<string>>(new Set());
+  const graphWarningBlocks = useRef<Set<string>>(new Set());
+  /** The variable blocks' menu entry is registered once, so it reads the current language here. */
+  const renameMenuLabel = useRef(copy.editor.rename.menuItem);
   const saveWarningBlock = useRef<string | null>(null);
   const latestIntents = useRef<IntentsState>({ kind: "loading" });
 
@@ -252,7 +268,7 @@ export function Editor({
   const [searchParams, setSearchParams] = useSearchParams();
   const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.has("templates"));
   // `?templates=<id>` opens the dialog on that template, as a public template page asks.
-  const [requestedTemplate] = useState(() => {
+  const [requestedTemplate, setRequestedTemplate] = useState(() => {
     const value = searchParams.get("templates");
     return value && isTemplateId(value) ? value : undefined;
   });
@@ -271,6 +287,7 @@ export function Editor({
   const injectionTheme = useRef(theme);
   const [gridSnap, setGridSnap] = useState(DEFAULT_EDITOR_PREFS.gridSnap);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlineRename, setOutlineRename] = useState<VariableRef | null>(null);
   const [outline, setOutline] = useState<WorkspaceOutline>({
     handlers: [],
     subflows: [],
@@ -292,6 +309,7 @@ export function Editor({
     [bot.id],
   );
   const [usage, setUsage] = useState<ReadonlyMap<OutlineNodeId, readonly string[]> | null>(null);
+  const [insights, setInsights] = useState<WorkspaceInsight[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState<SelectedBlockDetails | null>(null);
@@ -350,9 +368,6 @@ export function Editor({
       validationWarningBlocks.current.add(blockId);
     }
     setIssues(found);
-    if (found.length === 0) {
-      setIssuesOpen(false);
-    }
     return found;
   }, []);
 
@@ -452,6 +467,11 @@ export function Editor({
         setExtractSubflowName(`helper_${subflowCount + 1}`);
         setExtractSubflowBlockId(startBlock.id);
       },
+      onRenameVariable: (scope, name) => {
+        setOutlineRename({ scope, name });
+        setOutlineOpen(true);
+      },
+      renameVariableLabel: () => renameMenuLabel.current,
     });
 
     editor.addChangeListener((event) => {
@@ -589,28 +609,95 @@ export function Editor({
     };
   }, [bot.id]);
 
-  // The outline's dependency graph, stored in the LiliaDB graph model, tells which
-  // triggers end up using each subflow or variable.
+  // The dependency graph, stored in the LiliaDB graph model once the workspace settles:
+  // reachability finds subflows no trigger runs, and tells the outline which triggers end
+  // up using each subflow or variable.
   useEffect(() => {
-    if (!outlineOpen) {
-      return;
-    }
     let active = true;
-    void (async () => {
-      try {
-        const { db } = await localStore();
-        const next = await workspaceUsage(db, bot.id, outline);
-        if (active) {
-          setUsage(next);
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const { db } = await localStore();
+          await syncWorkspaceGraph(db, bot.id, outline);
+          const found = await workspaceInsights(db, bot.id, outline);
+          const nextUsage = outlineOpen ? await usageFromGraph(db, bot.id, outline) : null;
+          if (active) {
+            setInsights(found);
+            if (nextUsage) {
+              setUsage(nextUsage);
+            }
+          }
+        } catch (error) {
+          console.warn("LiliaDB: could not analyse the workspace graph.", error);
         }
-      } catch (error) {
-        console.warn("LiliaDB: could not analyse workspace usage.", error);
-      }
-    })();
+      })();
+    }, GRAPH_CHECK_DELAY_MS);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [bot.id, outline, outlineOpen]);
+
+  const insightIssues = useMemo(
+    (): EditorIssue[] =>
+      insights.map((insight) => {
+        const text = copy.editor.insights;
+        if (insight.kind === "unreachable_subflow") {
+          return {
+            id: `graph:subflow:${insight.name}`,
+            severity: "warning",
+            category: "structure",
+            blockId: insight.blockIds[0] ?? "",
+            triggerLabel: text.subflowTag,
+            message: insight.calledOnlyByUnreachable
+              ? text.calledOnlyByUnreachable(insight.name)
+              : text.unreachableSubflow(insight.name),
+          };
+        }
+        const variable = text.variable[insight.scope];
+        return {
+          id: `graph:${insight.kind}:${insight.scope}:${insight.name}`,
+          severity: "warning",
+          category: "structure",
+          blockId: insight.blockIds[0] ?? "",
+          triggerLabel: text.variableTag,
+          message:
+            insight.kind === "variable_never_read"
+              ? text.neverRead(variable, insight.name)
+              : text.neverWritten(variable, insight.name),
+        };
+      }),
+    [copy, insights],
+  );
+
+  // Graph checks mark their blocks under their own warning id, so validation, which
+  // rewrites its warnings on every change, leaves them alone.
+  useEffect(() => {
+    const editor = workspace.current;
+    if (!editor) {
+      return;
+    }
+    for (const id of graphWarningBlocks.current) {
+      editor.getBlockById(id)?.setWarningText(null, GRAPH_WARNING_ID);
+    }
+    graphWarningBlocks.current.clear();
+    const messagesByBlock = new Map<string, string[]>();
+    for (const [index, insight] of insights.entries()) {
+      const message = insightIssues[index]?.message;
+      if (!message) {
+        continue;
+      }
+      for (const blockId of insight.blockIds) {
+        messagesByBlock.set(blockId, [...(messagesByBlock.get(blockId) ?? []), message]);
+      }
+    }
+    for (const [blockId, messages] of messagesByBlock) {
+      editor.getBlockById(blockId)?.setWarningText(messages.join("\n"), GRAPH_WARNING_ID);
+      graphWarningBlocks.current.add(blockId);
+    }
+  }, [insights, insightIssues]);
+
+  const allIssues = useMemo(() => [...issues, ...insightIssues], [issues, insightIssues]);
 
   useEffect(() => {
     const editor = workspace.current;
@@ -1277,6 +1364,18 @@ export function Editor({
     setOutline(analyzeWorkspace(editor));
   }, [allTopCollapsed]);
 
+  useEffect(() => {
+    renameMenuLabel.current = copy.editor.rename.menuItem;
+  }, [copy]);
+
+  const handleRenameVariable = useCallback(
+    (scope: Scope, from: string, to: string): RenameVariableResult => {
+      const editor = workspace.current;
+      return editor ? renameVariable(editor, scope, from, to) : { ok: false, reason: "invalid" };
+    },
+    [],
+  );
+
   const handleCreateMissingTarget = useCallback((kind: MissingTargetKind, targetId: string) => {
     const editor = workspace.current;
     if (!editor) {
@@ -1339,10 +1438,10 @@ export function Editor({
   );
 
   const errorCount = useMemo(
-    () => issues.filter((issue) => issue.severity === "error").length,
-    [issues],
+    () => allIssues.filter((issue) => issue.severity === "error").length,
+    [allIssues],
   );
-  const warningCount = issues.length - errorCount;
+  const warningCount = allIssues.length - errorCount;
 
   const saveState =
     save.kind === "error" ? (
@@ -1532,7 +1631,7 @@ export function Editor({
             <BookOpen aria-hidden="true" />
           </Button>
           <span className="mx-1 h-[18px] w-px bg-line" aria-hidden="true" />
-          {issues.length === 0 ? (
+          {allIssues.length === 0 ? (
             <span className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-spark-ink">
               <CheckCircle2 aria-hidden="true" className="size-3.5" />
               {copy.editor.valid}
@@ -1610,12 +1709,12 @@ export function Editor({
               : "flex min-w-0 flex-col lg:flex-1"
           }
         >
-          {issuesOpen && issues.length > 0 && (
+          {issuesOpen && allIssues.length > 0 && (
             <ul
               aria-label="Editor validation issues"
               className="max-h-40 divide-y divide-line overflow-y-auto border-b border-line bg-surface-1"
             >
-              {issues.map((issue) => (
+              {allIssues.map((issue) => (
                 <li key={issue.id}>
                   <button
                     type="button"
@@ -1800,6 +1899,10 @@ export function Editor({
             onClose={() => setSearchMode(null)}
             onInsertBlock={handleInsertCatalogBlock}
             onInsertSnippet={handleInsertSnippet}
+            onOpenTemplate={(id) => {
+              setRequestedTemplate(id);
+              openTemplates();
+            }}
             onFocusBlock={handleFocusWorkspaceBlock}
           />
         )}
@@ -1808,9 +1911,14 @@ export function Editor({
             open={outlineOpen}
             outline={outline}
             usage={usage}
-            onClose={() => setOutlineOpen(false)}
+            onClose={() => {
+              setOutlineOpen(false);
+              setOutlineRename(null);
+            }}
             onFocusBlock={handleFocusWorkspaceBlock}
             onCreateMissingTarget={handleCreateMissingTarget}
+            onRenameVariable={handleRenameVariable}
+            initialRename={outlineRename}
           />
         )}
         {shortcutsOpen && (

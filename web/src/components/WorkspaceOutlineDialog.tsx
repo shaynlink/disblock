@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { AlertCircle, Database, Layers, LocateFixed, Plus, Workflow } from "lucide-react";
+import { type FormEvent, useId, useState } from "react";
+import { AlertCircle, Database, Layers, LocateFixed, Pencil, Plus, Workflow } from "lucide-react";
+import { sanitizeVariable } from "../blocks/blocks.ts";
+import type { RenameVariableResult } from "../blocks/variableRefactor.ts";
 import {
   type MissingTargetKind,
   type OutlineNodeId,
@@ -7,9 +9,85 @@ import {
   subflowNodeId,
   variableNodeId,
 } from "../blocks/workspaceAnalysis.ts";
-import { Button, Dialog } from "./ui.tsx";
+import { useI18n } from "../lib/useI18n.ts";
+import type { Scope } from "../types.ts";
+import { Button, Dialog, Input } from "./ui.tsx";
 
-type OutlineTab = "handlers" | "variables" | "orphans";
+export type OutlineTab = "handlers" | "variables" | "orphans";
+
+export interface VariableRef {
+  scope: Scope;
+  name: string;
+}
+
+/** The inline form that renames one variable everywhere the workspace uses it. */
+function RenameVariableForm({
+  variable,
+  onRename,
+  onDone,
+  onCancel,
+}: {
+  variable: VariableRef;
+  onRename: (scope: Scope, from: string, to: string) => RenameVariableResult;
+  onDone: (message: string) => void;
+  onCancel: () => void;
+}) {
+  const copy = useI18n().copy.editor.rename;
+  const inputId = useId();
+  const errorId = useId();
+  const [value, setValue] = useState(variable.name);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const result = onRename(variable.scope, variable.name, value);
+    if (result.ok) {
+      onDone(copy.done(variable.name, value, result.blocks, result.placeholders));
+      return;
+    }
+    setError(
+      result.reason === "taken"
+        ? copy.taken(value)
+        : result.reason === "unchanged"
+          ? copy.unchanged
+          : copy.invalid,
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-2 flex flex-wrap items-end gap-2">
+      <div className="min-w-48 flex-1 space-y-1">
+        <label htmlFor={inputId} className="text-xs font-medium text-ink-muted">
+          {copy.fieldLabel(`${variable.scope}:${variable.name}`)}
+        </label>
+        <Input
+          id={inputId}
+          value={value}
+          autoFocus
+          spellCheck={false}
+          aria-invalid={error !== null}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(event) => {
+            setValue(sanitizeVariable(event.target.value));
+            setError(null);
+          }}
+          className="font-mono"
+        />
+      </div>
+      <Button type="submit" size="sm">
+        {copy.submit}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        {copy.cancel}
+      </Button>
+      {error && (
+        <p id={errorId} role="alert" className="w-full text-xs text-danger">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
 
 const ORPHAN_LABEL: Record<MissingTargetKind, string> = {
   missing_button_handler: "Unlinked button click ID",
@@ -37,6 +115,8 @@ export function WorkspaceOutlineDialog({
   onClose,
   onFocusBlock,
   onCreateMissingTarget,
+  onRenameVariable,
+  initialRename = null,
 }: {
   open: boolean;
   outline: WorkspaceOutline;
@@ -44,8 +124,14 @@ export function WorkspaceOutlineDialog({
   onClose: () => void;
   onFocusBlock: (blockId: string) => void;
   onCreateMissingTarget: (kind: MissingTargetKind, targetId: string) => void;
+  onRenameVariable: (scope: Scope, from: string, to: string) => RenameVariableResult;
+  /** Opens on the Variables tab with this variable's rename form, from a block's menu. */
+  initialRename?: VariableRef | null;
 }) {
-  const [tab, setTab] = useState<OutlineTab>("handlers");
+  const renameCopy = useI18n().copy.editor.rename;
+  const [tab, setTab] = useState<OutlineTab>(initialRename ? "variables" : "handlers");
+  const [renaming, setRenaming] = useState<VariableRef | null>(initialRename);
+  const [renamed, setRenamed] = useState<string | null>(null);
   const handlerLabels = new Map(
     outline.handlers.map((handler) => [handler.blockId, handler.label]),
   );
@@ -218,6 +304,9 @@ export function WorkspaceOutlineDialog({
 
           {tab === "variables" && (
             <section className="space-y-2">
+              <p role="status" className="text-xs text-spark-ink empty:hidden">
+                {renamed}
+              </p>
               {outline.variables.length === 0 ? (
                 <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
                   No local, member, or server variables are used in this workspace yet.
@@ -227,9 +316,9 @@ export function WorkspaceOutlineDialog({
                   {outline.variables.map((item) => (
                     <li
                       key={`${item.scope}:${item.name}`}
-                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
                     >
-                      <div className="min-w-0 space-y-0.5">
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center gap-2">
                           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
                             {item.scope}:{item.name}
@@ -240,20 +329,45 @@ export function WorkspaceOutlineDialog({
                           {item.reads === 1 ? "" : "s"}
                         </p>
                         {usedBy(variableNodeId(item.scope, item.name))}
+                        {renaming?.scope === item.scope && renaming.name === item.name && (
+                          <RenameVariableForm
+                            variable={renaming}
+                            onRename={onRenameVariable}
+                            onDone={(message) => {
+                              setRenaming(null);
+                              setRenamed(message);
+                            }}
+                            onCancel={() => setRenaming(null)}
+                          />
+                        )}
                       </div>
-                      {item.blockIds[0] && (
+                      <div className="flex items-center gap-2">
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
+                          aria-label={`${renameCopy.action} ${item.scope}:${item.name}`}
                           onClick={() => {
-                            onFocusBlock(item.blockIds[0]!);
-                            onClose();
+                            setRenamed(null);
+                            setRenaming({ scope: item.scope, name: item.name });
                           }}
                         >
-                          <LocateFixed className="size-3.5" aria-hidden="true" />
-                          Focus
+                          <Pencil className="size-3.5" aria-hidden="true" />
+                          {renameCopy.action}
                         </Button>
-                      )}
+                        {item.blockIds[0] && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              onFocusBlock(item.blockIds[0]!);
+                              onClose();
+                            }}
+                          >
+                            <LocateFixed className="size-3.5" aria-hidden="true" />
+                            Focus
+                          </Button>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>

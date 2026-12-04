@@ -370,7 +370,8 @@ function tryConnectNewBlock(
   return false;
 }
 
-function runGrouped<T>(fn: () => T): T {
+/** Runs workspace changes as one Blockly event group, so a single undo reverts them all. */
+export function runGrouped<T>(fn: () => T): T {
   const previousGroup = Blockly.Events.getGroup();
   if (!previousGroup) {
     Blockly.Events.setGroup(true);

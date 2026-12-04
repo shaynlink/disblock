@@ -44,11 +44,18 @@ const ARCHIVE_DURATIONS = [
   ["1 week", "10080"],
 ];
 
-/** Variable names: lowercase letters, digits and `_`, 32 characters at most. */
+/**
+ * Variable names: lowercase letters, digits and `_`, 32 characters at most. Accented letters
+ * keep their base letter, and spaces, dashes and apostrophes become `_`.
+ */
 export function sanitizeVariable(value: string): string {
   return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[\s-]+/g, "_")
+    .replaceAll("œ", "oe")
+    .replaceAll("æ", "ae")
+    .replace(/[\s'’-]+/g, "_")
     .replace(/[^a-z0-9_]/g, "")
     .slice(0, 32);
 }

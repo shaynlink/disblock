@@ -197,6 +197,8 @@ export default defineConfig({
         ]
       : []),
   ]),
+  // The editor's word vectors (`src/search/wordVectors.bin`), fetched as a hashed asset.
+  assetsInclude: ["**/*.bin"],
   build: {
     // Uploaded to Sentry then deleted, so production never serves them.
     sourcemap: "hidden",
