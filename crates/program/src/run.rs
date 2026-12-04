@@ -519,6 +519,11 @@ pub enum Effect {
         role_id: RoleTarget,
         reason: Option<String>,
     },
+    CreateGuildEmoji {
+        name: String,
+        image: String,
+        reason: Option<String>,
+    },
     DeleteGuildEmoji {
         emoji_id: u64,
         reason: Option<String>,
@@ -1604,6 +1609,19 @@ impl<R: Random> Runner<'_, R> {
                 let role_id = self.role_target(role_id)?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteRole { role_id, reason })?;
+            }
+            Step::CreateGuildEmoji {
+                name,
+                image,
+                reason,
+            } => {
+                let name = self.render_required(name, 32, "emoji name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateGuildEmoji {
+                    name,
+                    image: image.clone(),
+                    reason,
+                })?;
             }
             Step::DeleteGuildEmoji { emoji_id, reason } => {
                 let emoji_id = self.snowflake_id(emoji_id)?;
@@ -5206,6 +5224,35 @@ mod tests {
             vec![Effect::DeleteGuildEmoji {
                 emoji_id: 123_456_789_012_345_678,
                 reason: Some("outdated".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_creating_a_guild_emoji() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"create_guild_emoji","name":"party_{user.name}","image":"data:image/png;base64,iVBORw0KGgo=","reason":"celebration"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::CreateGuildEmoji {
+                name: "party_ada".to_owned(),
+                image: "data:image/png;base64,iVBORw0KGgo=".to_owned(),
+                reason: Some("celebration".to_owned()),
             }]
         );
     }

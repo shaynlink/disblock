@@ -1725,6 +1725,20 @@ const definitions = [
     tooltip: "Deletes a server role (supports {created.role.id}).",
   },
   {
+    type: "create_guild_emoji",
+    message0: "create server emoji named %1",
+    args0: [{ type: "field_input", name: "NAME", text: "party" }],
+    message1: "image data URI %1",
+    args1: [{ type: "field_multiline_text", name: "IMAGE", text: "", maxLength: 10_000_000 }],
+    message2: "reason %1",
+    args2: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Creates a custom server emoji from a PNG, JPEG, WebP, or GIF base64 data URI. The bot needs Manage Expressions.",
+  },
+  {
     type: "delete_guild_emoji",
     message0: "delete server emoji %1",
     args0: [{ type: "field_input", name: "EMOJI_ID", text: "" }],
@@ -4740,6 +4754,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "create_role" },
         { kind: "block", type: "update_role" },
         { kind: "block", type: "delete_role" },
+        { kind: "block", type: "create_guild_emoji" },
         { kind: "block", type: "delete_guild_emoji" },
         { kind: "block", type: "update_guild_emoji" },
         { kind: "block", type: "delete_guild_sticker" },

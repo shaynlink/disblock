@@ -2668,6 +2668,41 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates server emoji creation", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("create_guild_emoji");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "create_guild_emoji",
+                  fields: {
+                    NAME: "party",
+                    IMAGE: "data:image/png;base64,iVBORw0KGgo=",
+                    REASON: "celebration",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "create_guild_emoji",
+        name: "party",
+        image: "data:image/png;base64,iVBORw0KGgo=",
+        reason: "celebration",
+      },
+    ]);
+  });
+
   it("publishes and generates server emoji rename", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild_emoji");
     const workspace = workspaceFrom({

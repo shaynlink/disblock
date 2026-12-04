@@ -396,6 +396,8 @@ pub enum StepError {
     InvalidUrl(String),
     #[error("server icon must be a non-empty PNG, JPEG, WebP, or GIF data URI encoded in base64")]
     InvalidGuildIcon,
+    #[error("emoji image must be a non-empty PNG, JPEG, WebP, or GIF data URI encoded in base64")]
+    InvalidEmojiImage,
     #[error("a server update needs a name or icon")]
     EmptyGuildUpdate,
     #[error("a widget update cannot set and clear the invitation channel together")]
@@ -769,6 +771,11 @@ pub(crate) enum Step {
     },
     DeleteRole {
         role_id: String,
+        reason: Option<String>,
+    },
+    CreateGuildEmoji {
+        name: String,
+        image: String,
         reason: Option<String>,
     },
     DeleteGuildEmoji {
@@ -2986,6 +2993,25 @@ impl Checker<'_> {
                 self.require(!matches!(trigger, TriggerKind::Schedule), "delete role")?;
                 Step::DeleteRole {
                     role_id: self.id_or_template(role_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateGuildEmoji {
+                name,
+                image,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "create server emoji",
+                )?;
+                Step::CreateGuildEmoji {
+                    name: self
+                        .required_text(name, MAX_EMOJI_NAME_LEN, "emoji name")
+                        .map_err(|err| self.fail(err))?,
+                    image: required_emoji_image(image).map_err(|err| self.fail(err))?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,
@@ -5738,6 +5764,36 @@ fn optional_guild_icon(value: &str) -> Result<Option<String>, StepError> {
         return Err(StepError::InvalidGuildIcon);
     }
     Ok(Some(value.to_owned()))
+}
+
+fn required_emoji_image(value: &str) -> Result<String, StepError> {
+    let value = value.trim();
+    if value.is_empty() || value.chars().count() > MAX_GUILD_ICON_DATA_URI_LEN {
+        return Err(StepError::InvalidEmojiImage);
+    }
+    let Some((media_type, data)) = value.split_once(";base64,") else {
+        return Err(StepError::InvalidEmojiImage);
+    };
+    if ![
+        "data:image/png",
+        "data:image/jpeg",
+        "data:image/jpg",
+        "data:image/webp",
+        "data:image/gif",
+    ]
+    .iter()
+    .any(|prefix| media_type.eq_ignore_ascii_case(prefix))
+    {
+        return Err(StepError::InvalidEmojiImage);
+    }
+    if data.is_empty()
+        || base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .is_err()
+    {
+        return Err(StepError::InvalidEmojiImage);
+    }
+    Ok(value.to_owned())
 }
 
 fn parse_url(value: &str, max_len: usize) -> Result<String, StepError> {

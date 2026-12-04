@@ -539,6 +539,13 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Create a custom emoji in the server from an image data URI.
+    CreateGuildEmoji {
+        name: String,
+        image: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a custom emoji from the server.
     DeleteGuildEmoji {
         emoji_id: String,

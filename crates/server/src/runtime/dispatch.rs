@@ -2657,6 +2657,20 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the role"))
         }
+        Effect::CreateGuildEmoji {
+            name,
+            image,
+            reason,
+        } => {
+            let mut request = http.create_emoji(guild_id()?, name, image);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "create the server emoji"))
+        }
         Effect::DeleteGuildEmoji { emoji_id, reason } => {
             let emoji_id =
                 Id::<EmojiMarker>::new_checked(*emoji_id).ok_or("invalid server emoji ID")?;

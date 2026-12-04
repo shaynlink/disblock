@@ -3314,6 +3314,45 @@ function validateStatementList(
           );
         }
         break;
+      case "create_guild_emoji":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create server emoji cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EMOJI_NAME_LEN,
+          "Emoji name",
+          blockId,
+          triggerLabel,
+        );
+        if (!isValidImageDataUri(stmt.image)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Emoji image must be a PNG, JPEG, WebP, or GIF data URI encoded in base64.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_guild_emoji":
         if (trigger && trigger.type === "schedule") {
           v.push(
