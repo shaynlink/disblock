@@ -2456,6 +2456,29 @@ function validateStatementList(
         }
         break;
       }
+      case "edit_original_interaction_response":
+      case "delete_original_interaction_response": {
+        if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Original interaction responses can only be managed from an interaction, not "${triggerLabel}".`,
+          );
+        }
+        state.canShowModal = false;
+        if (checkIntrinsic && stmt.type === "edit_original_interaction_response") {
+          v.checkRequiredText(
+            stmt.content,
+            DISCORD_LIMITS.MAX_MESSAGE_LEN,
+            "Original interaction response content",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      }
       case "show_modal": {
         if (
           trigger &&

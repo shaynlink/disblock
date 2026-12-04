@@ -2259,6 +2259,17 @@ export function simulateHandler(
           );
           break;
         }
+        case "edit_original_interaction_response":
+        case "delete_original_interaction_response": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const detail =
+            stmt.type === "edit_original_interaction_response"
+              ? `Edited original interaction response: ${renderSimText(stmt.content, input, state).slice(0, 40)}`
+              : "Deleted original interaction response";
+          actions.push({ type: stmt.type, summary: detail });
+          pushTrace(blockId, stmt.type, "ran", detail);
+          break;
+        }
         case "direct_message": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const rendered = renderSimText(stmt.content, input, state);

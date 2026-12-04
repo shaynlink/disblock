@@ -282,6 +282,12 @@ pub enum Statement {
         #[serde(default)]
         components: Vec<ComponentRow>,
     },
+    /// Replace the original response created for the current interaction.
+    EditOriginalInteractionResponse {
+        content: String,
+    },
+    /// Delete the original response created for the current interaction.
+    DeleteOriginalInteractionResponse,
     /// Open a modal form as the initial response to an interaction.
     ShowModal {
         id: String,

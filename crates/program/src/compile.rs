@@ -589,6 +589,10 @@ pub(crate) enum Step {
     UpdateMessage {
         message: CompiledMessage,
     },
+    EditOriginalInteractionResponse {
+        content: String,
+    },
+    DeleteOriginalInteractionResponse,
     ShowModal {
         id: String,
         title: String,
@@ -2411,6 +2415,30 @@ impl Checker<'_> {
                 Step::UpdateMessage {
                     message: self.check_message(content, embeds, components, None, &[], false)?,
                 }
+            }
+            Statement::EditOriginalInteractionResponse { content } => {
+                self.require(
+                    trigger.is_interaction(),
+                    "edit original interaction response",
+                )?;
+                self.can_show_modal = false;
+                Step::EditOriginalInteractionResponse {
+                    content: self
+                        .required_text(
+                            content,
+                            MAX_MESSAGE_LEN,
+                            "original interaction response content",
+                        )
+                        .map_err(|reason| self.fail(reason))?,
+                }
+            }
+            Statement::DeleteOriginalInteractionResponse => {
+                self.require(
+                    trigger.is_interaction(),
+                    "delete original interaction response",
+                )?;
+                self.can_show_modal = false;
+                Step::DeleteOriginalInteractionResponse
             }
             Statement::ShowModal { id, title, inputs } => {
                 self.require(trigger.can_open_modal(), "open modal")?;
@@ -6044,6 +6072,10 @@ mod tests {
 
         assert!(program(
             r#"{"handlers":[{"trigger":{"type":"slash_command","name":"x","description":"x"},"actions":[{"type":"update_message","content":"no"}]}]}"#
+        ).is_err());
+
+        assert!(program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[{"type":"edit_original_interaction_response","content":"no"}]}]}"#
         ).is_err());
 
         assert!(program(

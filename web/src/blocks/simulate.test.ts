@@ -292,6 +292,36 @@ describe("flow simulator", () => {
     expect(result.trace[0]?.detail).toContain("deletes after 15s");
   });
 
+  it("simulates original interaction response actions", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "status", description: "Status", options: [] },
+          actions: [
+            { type: "edit_original_interaction_response", content: "Ready {user.name}" },
+            { type: "delete_original_interaction_response" },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions.map((action) => action.summary)).toEqual([
+      "Edited original interaction response: Ready alice",
+      "Deleted original interaction response",
+    ]);
+  });
+
   it("renders structured reaction emoji context", () => {
     const program: Program = {
       handlers: [

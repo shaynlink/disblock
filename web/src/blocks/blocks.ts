@@ -625,6 +625,24 @@ const definitions = [
     tooltip: `Edit the message whose button or menu was clicked. Leave text and embeds empty to only update buttons and menus. ${PLACEHOLDERS}`,
   },
   {
+    type: "edit_original_interaction_response",
+    message0: "edit original interaction response to %1",
+    args0: [{ type: "field_multiline_text", name: "CONTENT", text: "Done.", maxLength: 2000 }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip: `Replace the response created for this interaction. The runtime automatically defers the interaction when needed. ${PLACEHOLDERS}`,
+  },
+  {
+    type: "delete_original_interaction_response",
+    message0: "delete original interaction response",
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip:
+      "Delete the response created for this interaction. The runtime automatically defers the interaction when needed.",
+  },
+  {
     type: "message_poll",
     message0: "poll %1 duration %2 hours multiselect %3",
     args0: [
@@ -4335,6 +4353,8 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "send_rich_message" },
         { kind: "block", type: "send_temporary_message" },
         { kind: "block", type: "update_message" },
+        { kind: "block", type: "edit_original_interaction_response" },
+        { kind: "block", type: "delete_original_interaction_response" },
         {
           kind: "block",
           type: "message_poll",

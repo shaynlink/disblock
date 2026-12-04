@@ -355,6 +355,10 @@ pub enum Effect {
     UpdateMessage {
         message: MessagePayload,
     },
+    EditOriginalInteractionResponse {
+        content: String,
+    },
+    DeleteOriginalInteractionResponse,
     ShowModal {
         id: String,
         title: String,
@@ -1146,6 +1150,17 @@ impl<R: Random> Runner<'_, R> {
             Step::UpdateMessage { message } => {
                 let message = self.message(message, false)?;
                 self.emit(Effect::UpdateMessage { message })?;
+            }
+            Step::EditOriginalInteractionResponse { content } => {
+                let content = self.render_required(
+                    content,
+                    MAX_MESSAGE_LEN,
+                    "original interaction response content",
+                )?;
+                self.emit(Effect::EditOriginalInteractionResponse { content })?;
+            }
+            Step::DeleteOriginalInteractionResponse => {
+                self.emit(Effect::DeleteOriginalInteractionResponse)?;
             }
             Step::ShowModal { id, title, inputs } => {
                 let title = self.render_required(title, MAX_MODAL_TITLE_LEN, "modal title")?;
@@ -4661,6 +4676,37 @@ mod tests {
                 message: MessagePayload::text("Welcome <@42>!"),
                 delete_after_seconds: 15,
             }]
+        );
+    }
+
+    #[test]
+    fn plans_original_interaction_response_actions() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"status","description":"Status"},"actions":[
+                {"type":"edit_original_interaction_response","content":"Ready for {user.name}"},
+                {"type":"delete_original_interaction_response"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::SlashCommand { name: "status" },
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("slash command matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::EditOriginalInteractionResponse {
+                    content: "Ready for ada".to_owned(),
+                },
+                Effect::DeleteOriginalInteractionResponse,
+            ]
         );
     }
 

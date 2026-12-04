@@ -2193,6 +2193,10 @@ async fn perform(
             let message = apply_created_placeholders(message, created_state);
             reply.update(bot, &message).await
         }
+        Effect::EditOriginalInteractionResponse { content } => {
+            reply.edit_original(bot, content).await
+        }
+        Effect::DeleteOriginalInteractionResponse => reply.delete_original(bot).await,
         Effect::ShowModal { id, title, inputs } => reply.show_modal(bot, id, title, inputs).await,
         Effect::CreateThreadFromMessage {
             name,
@@ -4529,6 +4533,41 @@ impl Reply<'_> {
             }
         };
         result.map_err(|error| describe(&error, "update the message"))
+    }
+
+    async fn edit_original(&mut self, bot: &BotContext, content: &str) -> Result<(), String> {
+        let Self::Interaction(interaction) = self else {
+            return Err("editing the original response needs an interaction trigger".to_owned());
+        };
+        if interaction.state == ReplyState::Pending {
+            return Err("the original interaction response has not been created yet".to_owned());
+        }
+        bot.http
+            .interaction(bot.application_id)
+            .update_response(interaction.token)
+            .content(Some(content))
+            .await
+            .map(drop)
+            .map_err(|error| describe(&error, "edit the original interaction response"))?;
+        interaction.state = ReplyState::Sent;
+        Ok(())
+    }
+
+    async fn delete_original(&mut self, bot: &BotContext) -> Result<(), String> {
+        let Self::Interaction(interaction) = self else {
+            return Err("deleting the original response needs an interaction trigger".to_owned());
+        };
+        if interaction.state == ReplyState::Pending {
+            return Err("the original interaction response has not been created yet".to_owned());
+        }
+        bot.http
+            .interaction(bot.application_id)
+            .delete_response(interaction.token)
+            .await
+            .map(drop)
+            .map_err(|error| describe(&error, "delete the original interaction response"))?;
+        interaction.state = ReplyState::Sent;
+        Ok(())
     }
 
     /// Make sure every interaction is answered, and report errors ephemerally.

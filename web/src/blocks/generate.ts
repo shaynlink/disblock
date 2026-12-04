@@ -2060,6 +2060,16 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
       };
     }
+    case "edit_original_interaction_response":
+      return {
+        statement: { type: "edit_original_interaction_response", content: text(block, "CONTENT") },
+        node: { blockId: block.id },
+      };
+    case "delete_original_interaction_response":
+      return {
+        statement: { type: "delete_original_interaction_response" },
+        node: { blockId: block.id },
+      };
     case "show_modal": {
       const inputBlocks = stack(block, "INPUTS");
       return {

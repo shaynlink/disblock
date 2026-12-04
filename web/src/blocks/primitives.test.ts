@@ -2345,6 +2345,37 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates original interaction response actions", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("edit_original_interaction_response");
+    expect(catalog).toContain("delete_original_interaction_response");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "status", DESCRIPTION: "Show status" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "edit_original_interaction_response",
+                  fields: { CONTENT: "Ready {user.name}" },
+                  next: { block: { type: "delete_original_interaction_response" } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "edit_original_interaction_response", content: "Ready {user.name}" },
+      { type: "delete_original_interaction_response" },
+    ]);
+  });
+
   it("publishes and generates observability actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("flow_debug_log");

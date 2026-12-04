@@ -158,13 +158,14 @@ function asPreviewMessage(
       };
     case "update_message":
     case "edit_message":
+    case "edit_original_interaction_response":
       return {
         handlerIndex,
         trigger,
         kind: "updated message",
         content: statement.content,
-        embeds: statement.embeds,
-        components: statement.components,
+        ...("embeds" in statement ? { embeds: statement.embeds } : {}),
+        ...("components" in statement ? { components: statement.components } : {}),
         ephemeral: false,
         condition,
       };
