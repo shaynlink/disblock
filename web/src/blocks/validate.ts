@@ -1926,6 +1926,28 @@ function validateExpr(
         );
       }
       return;
+    case "date_from_parts_timezone":
+      for (const [index, child] of [
+        expr.year,
+        expr.month,
+        expr.day,
+        expr.hour,
+        expr.minute,
+        expr.second,
+        expr.timezone,
+      ].entries()) {
+        validateExpr(
+          v,
+          child,
+          node?.children[index],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
     case "date_part":
     case "date_format":
     case "discord_timestamp_at":

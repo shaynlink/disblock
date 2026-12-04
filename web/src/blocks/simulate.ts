@@ -1150,6 +1150,35 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
       return Math.floor(millis / 1000);
     }
+    case "date_from_parts_timezone": {
+      const year = asNumber(evalExpr(expr.year, input, state));
+      const month = asNumber(evalExpr(expr.month, input, state));
+      const day = asNumber(evalExpr(expr.day, input, state));
+      const hour = asNumber(evalExpr(expr.hour, input, state));
+      const minute = asNumber(evalExpr(expr.minute, input, state));
+      const second = asNumber(evalExpr(expr.second, input, state));
+      const timezone = String(evalExpr(expr.timezone, input, state));
+      if (![year, month, day, hour, minute, second].every(Number.isInteger)) return null;
+      const target = Date.UTC(year, month - 1, day, hour, minute, second) / 1000;
+      let candidate = target;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const local = timezoneDateTimeParts(candidate, timezone);
+        if (!local) return null;
+        const localAsUtc =
+          Date.UTC(
+            Number(local.year),
+            Number(local.month) - 1,
+            Number(local.day),
+            Number(local.hour),
+            Number(local.minute),
+            Number(local.second),
+          ) / 1000;
+        const correction = target - localAsUtc;
+        if (correction === 0) return candidate;
+        candidate += correction;
+      }
+      return null;
+    }
     case "date_add": {
       const timestamp = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
       const amount = Math.trunc(asNumber(evalExpr(expr.amount, input, state)));

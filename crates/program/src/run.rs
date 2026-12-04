@@ -621,6 +621,8 @@ pub enum RunError {
     InvalidIsoDate,
     #[error("invalid UTC date components")]
     InvalidDateParts,
+    #[error("the local date and time does not exist in the selected timezone")]
+    NonexistentLocalDateTime,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
@@ -2487,6 +2489,18 @@ impl<R: Random> Runner<'_, R> {
                     number(&self.eval(second)?)?,
                 )?)
             }
+            Calc::DateFromPartsTimezone(year, month, day, hour, minute, second, timezone) => {
+                let timezone = self.eval(timezone)?.to_string();
+                Value::Number(timestamp_from_parts_in_timezone(
+                    number(&self.eval(year)?)?,
+                    number(&self.eval(month)?)?,
+                    number(&self.eval(day)?)?,
+                    number(&self.eval(hour)?)?,
+                    number(&self.eval(minute)?)?,
+                    number(&self.eval(second)?)?,
+                    &timezone,
+                )?)
+            }
             Calc::DateAdd(timestamp, amount, unit) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 let amount = number(&self.eval(amount)?)?;
@@ -3557,6 +3571,42 @@ fn timestamp_from_parts(
     minute: i64,
     second: i64,
 ) -> Result<i64, RunError> {
+    Ok(
+        date_time_from_parts(year, month, day, hour, minute, second)?
+            .assume_utc()
+            .unix_timestamp(),
+    )
+}
+
+fn timestamp_from_parts_in_timezone(
+    year: i64,
+    month: i64,
+    day: i64,
+    hour: i64,
+    minute: i64,
+    second: i64,
+    timezone: &str,
+) -> Result<i64, RunError> {
+    let timezone = timezone.trim();
+    let tz = timezones::get_by_name(timezone)
+        .filter(|tz| tz.name() == timezone)
+        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    date_time_from_parts(year, month, day, hour, minute, second)?
+        // An autumn overlap deterministically uses the earlier instant.
+        .assume_timezone(tz)
+        .take_first()
+        .map(|date_time| date_time.unix_timestamp())
+        .ok_or(RunError::NonexistentLocalDateTime)
+}
+
+fn date_time_from_parts(
+    year: i64,
+    month: i64,
+    day: i64,
+    hour: i64,
+    minute: i64,
+    second: i64,
+) -> Result<time::PrimitiveDateTime, RunError> {
     let year = i32::try_from(year).map_err(|_| RunError::InvalidDateParts)?;
     let month = u8::try_from(month)
         .ok()
@@ -3568,7 +3618,6 @@ fn timestamp_from_parts(
     let second = u8::try_from(second).map_err(|_| RunError::InvalidDateParts)?;
     Date::from_calendar_date(year, month, day)
         .and_then(|date| Time::from_hms(hour, minute, second).map(|time| date.with_time(time)))
-        .map(|date_time| date_time.assume_utc().unix_timestamp())
         .map_err(|_| RunError::InvalidDateParts)
 }
 
@@ -4555,6 +4604,46 @@ mod tests {
             &SavedVariables::default(),
         );
         assert_eq!(execution.error, Some(RunError::InvalidDateParts));
+    }
+
+    #[test]
+    fn creates_timestamps_from_local_timezone_parts() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"parts","description":"Parts"},"actions":[
+                {"type":"set_variable","scope":"local","name":"timestamp","value":{"type":"date_from_parts_timezone","year":{"type":"number","value":2024},"month":{"type":"number","value":1},"day":{"type":"number","value":1},"hour":{"type":"number","value":0},"minute":{"type":"number","value":0},"second":{"type":"number","value":0},"timezone":{"type":"text","value":"Europe/Paris"}}},
+                {"type":"reply","content":"{var:timestamp}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "parts",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("1704063600"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn rejects_nonexistent_local_timezone_times() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"parts","description":"Parts"},"actions":[
+                {"type":"set_variable","scope":"local","name":"timestamp","value":{"type":"date_from_parts_timezone","year":{"type":"number","value":2024},"month":{"type":"number","value":3},"day":{"type":"number","value":31},"hour":{"type":"number","value":2},"minute":{"type":"number","value":30},"second":{"type":"number","value":0},"timezone":{"type":"text","value":"Europe/Paris"}}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "parts",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, Some(RunError::NonexistentLocalDateTime));
     }
 
     #[test]

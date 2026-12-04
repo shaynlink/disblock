@@ -1436,6 +1436,16 @@ pub enum Expr {
         minute: Box<Expr>,
         second: Box<Expr>,
     },
+    /// Create a Unix timestamp from local calendar components in an IANA timezone.
+    DateFromPartsTimezone {
+        year: Box<Expr>,
+        month: Box<Expr>,
+        day: Box<Expr>,
+        hour: Box<Expr>,
+        minute: Box<Expr>,
+        second: Box<Expr>,
+        timezone: Box<Expr>,
+    },
     /// Add a number of seconds, minutes, hours, or days to a Unix timestamp.
     DateAdd {
         timestamp: Box<Expr>,

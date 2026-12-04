@@ -2701,6 +2701,24 @@ const definitions = [
       "Creates a UTC Unix timestamp from validated year, month, day, hour, minute, and second components.",
   },
   {
+    type: "value_date_from_parts_timezone",
+    message0: "timestamp from %1 - %2 - %3 at %4 : %5 : %6 in timezone %7",
+    args0: [
+      { type: "input_value", name: "YEAR" },
+      { type: "input_value", name: "MONTH" },
+      { type: "input_value", name: "DAY" },
+      { type: "input_value", name: "HOUR" },
+      { type: "input_value", name: "MINUTE" },
+      { type: "input_value", name: "SECOND" },
+      { type: "input_value", name: "TIMEZONE" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Creates a timestamp from local components in an IANA timezone. Ambiguous autumn times use the earlier instant; nonexistent spring times are rejected.",
+  },
+  {
     type: "value_date_add",
     message0: "add %2 %3 to timestamp %1",
     args0: [
@@ -3987,6 +4005,16 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
             YEAR: { block: { type: "value_number", fields: { NUM: 2024 } } },
             MONTH: { block: { type: "value_number", fields: { NUM: 1 } } },
             DAY: { block: { type: "value_number", fields: { NUM: 1 } } },
+          },
+        },
+        {
+          kind: "block",
+          type: "value_date_from_parts_timezone",
+          inputs: {
+            YEAR: { block: { type: "value_number", fields: { NUM: 2024 } } },
+            MONTH: { block: { type: "value_number", fields: { NUM: 1 } } },
+            DAY: { block: { type: "value_number", fields: { NUM: 1 } } },
+            TIMEZONE: { block: { type: "value_text", fields: { TEXT: "Europe/Paris" } } },
           },
         },
         { kind: "block", type: "value_date_add" },
