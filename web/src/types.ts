@@ -645,6 +645,10 @@ export type Statement =
   | { type: "react"; emoji: string }
   | { type: "debug_log"; message: string }
   | { type: "trace_branch"; label: string }
+  | { type: "measure_duration"; label: string; actions: Statement[] }
+  | { type: "increment_metric"; name: string; by: Expr }
+  | { type: "sample"; rate_percent: number; actions: Statement[] }
+  | { type: "notify_owner"; message: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "assert"; condition: Expr; message: Expr }
   | { type: "throw"; message: Expr }

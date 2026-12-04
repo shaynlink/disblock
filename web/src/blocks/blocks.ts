@@ -4308,6 +4308,52 @@ const definitions = [
       "Marks the current path in the low-volume runtime trace log without posting it to Discord. Server variables are redacted.",
   },
   {
+    type: "flow_measure_duration",
+    message0: "measure duration as %1",
+    args0: [{ type: "field_input", name: "LABEL", text: "external_call" }],
+    message1: "actions %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Measures the real elapsed time of the nested external actions and writes it to the runtime log.",
+  },
+  {
+    type: "flow_increment_metric",
+    message0: "increment metric %1 by %2",
+    args0: [
+      { type: "field_input", name: "NAME", text: "orders_processed" },
+      { type: "input_value", name: "BY" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Atomically increments a persistent counter for this bot. Metric names use lowercase letters, numbers, and _.",
+  },
+  {
+    type: "flow_sample",
+    message0: "sample %1 %% of executions",
+    args0: [{ type: "field_number", name: "RATE", value: 10, min: 1, max: 100, precision: 1 }],
+    message1: "actions %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip: "Runs nested actions only for the chosen percentage of matching executions.",
+  },
+  {
+    type: "flow_notify_owner",
+    message0: "notify bot owner %1",
+    args0: [{ type: "field_input", name: "MESSAGE", text: "Flow failed: {var:error}" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Sends the bot owner a DM. Place it in a try/catch recovery branch to notify on errors.",
+  },
+  {
     type: "flow_repeat",
     message0: "repeat %1 times (index local %2)",
     args0: [
@@ -5373,6 +5419,14 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "flow_wait_until" },
         { kind: "block", type: "flow_debug_log" },
         { kind: "block", type: "flow_trace_branch" },
+        { kind: "block", type: "flow_measure_duration" },
+        {
+          kind: "block",
+          type: "flow_increment_metric",
+          inputs: { BY: { block: { type: "value_number", fields: { NUM: 1 } } } },
+        },
+        { kind: "block", type: "flow_sample" },
+        { kind: "block", type: "flow_notify_owner" },
         {
           kind: "block",
           type: "flow_assert",

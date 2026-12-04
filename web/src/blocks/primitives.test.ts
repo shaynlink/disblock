@@ -3130,6 +3130,80 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates measured, sampled, and owner observability actions", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect([...catalog]).toEqual(
+      expect.arrayContaining([
+        "flow_measure_duration",
+        "flow_increment_metric",
+        "flow_sample",
+        "flow_notify_owner",
+      ]),
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_measure_duration",
+                  fields: { LABEL: "welcome_delivery" },
+                  inputs: {
+                    ACTIONS: {
+                      block: { type: "flow_debug_log", fields: { MESSAGE: "measured" } },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "flow_increment_metric",
+                      fields: { NAME: "members_welcomed" },
+                      inputs: { BY: { block: { type: "value_number", fields: { NUM: 1 } } } },
+                      next: {
+                        block: {
+                          type: "flow_sample",
+                          fields: { RATE: 100 },
+                          inputs: {
+                            ACTIONS: {
+                              block: {
+                                type: "flow_notify_owner",
+                                fields: { MESSAGE: "sampled failure" },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "measure_duration",
+        label: "welcome_delivery",
+        actions: [{ type: "debug_log", message: "measured" }],
+      },
+      {
+        type: "increment_metric",
+        name: "members_welcomed",
+        by: { type: "number", value: 1 },
+      },
+      {
+        type: "sample",
+        rate_percent: 100,
+        actions: [{ type: "notify_owner", message: "sampled failure" }],
+      },
+    ]);
+  });
+
   it("generates current message, reaction, and timestamp context values", () => {
     const workspace = workspaceFrom({
       blocks: {

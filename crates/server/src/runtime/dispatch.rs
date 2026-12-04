@@ -68,6 +68,7 @@ use twilight_util::builder::interaction_response::{
 
 use super::BotContext;
 use super::log::Record;
+use super::metrics;
 use super::tasks;
 use super::variables;
 
@@ -2417,6 +2418,48 @@ async fn perform(
         }
         Effect::TraceBranch { label } => {
             tracing::trace!(bot = %bot.id, label, "flow branch trace");
+            Ok(())
+        }
+        Effect::MeasureDuration { label, effects } => {
+            let started = Instant::now();
+            let mut result = Ok(());
+            for nested in effects {
+                if let Err(error) =
+                    Box::pin(perform(bot, nested, target, reply, created_state)).await
+                {
+                    result = Err(error);
+                    break;
+                }
+            }
+            let duration_ms = started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
+            tracing::info!(
+                bot = %bot.id,
+                label,
+                duration_ms,
+                outcome = if result.is_ok() { "success" } else { "error" },
+                "flow duration measurement"
+            );
+            result
+        }
+        Effect::IncrementMetric { name, by } => metrics::increment(&bot.db, bot.id, name, *by)
+            .await
+            .map_err(|error| format!("could not increment metric: {error}")),
+        Effect::NotifyOwner { message } => {
+            let owner_id: Option<String> = sqlx::query_scalar(
+                "SELECT u.discord_id FROM users u JOIN bots b ON b.owner_id = u.id WHERE b.id = $1",
+            )
+            .bind(bot.id)
+            .fetch_optional(&bot.db)
+            .await
+            .map_err(|error| format!("could not find bot owner: {error}"))?;
+            match owner_id.and_then(|id| id.parse::<u64>().ok()) {
+                Some(owner_id) => {
+                    if let Err(error) = perform_dm(http, owner_id, message).await {
+                        tracing::warn!(bot = %bot.id, %error, "could not notify bot owner");
+                    }
+                }
+                None => tracing::warn!(bot = %bot.id, "bot owner has no valid Discord ID"),
+            }
             Ok(())
         }
         Effect::SendMessage {
@@ -5512,6 +5555,44 @@ enum ReplyState {
     Sent,
 }
 
+fn first_leaf_effect(effects: &[Effect]) -> Option<&Effect> {
+    for effect in effects {
+        match effect {
+            Effect::MeasureDuration { effects, .. } => {
+                if let Some(effect) = first_leaf_effect(effects) {
+                    return Some(effect);
+                }
+            }
+            effect => return Some(effect),
+        }
+    }
+    None
+}
+
+fn contains_modal(effects: &[Effect]) -> bool {
+    effects.iter().any(|effect| match effect {
+        Effect::ShowModal { .. } => true,
+        Effect::MeasureDuration { effects, .. } => contains_modal(effects),
+        _ => false,
+    })
+}
+
+fn find_defer(effects: &[Effect]) -> Option<bool> {
+    effects.iter().find_map(|effect| match effect {
+        Effect::DeferInteraction { ephemeral } => Some(*ephemeral),
+        Effect::MeasureDuration { effects, .. } => find_defer(effects),
+        _ => None,
+    })
+}
+
+fn find_response(effects: &[Effect]) -> Option<&Effect> {
+    effects.iter().find_map(|effect| match effect {
+        effect @ (Effect::Reply { .. } | Effect::UpdateMessage { .. }) => Some(effect),
+        Effect::MeasureDuration { effects, .. } => find_response(effects),
+        _ => None,
+    })
+}
+
 impl Reply<'_> {
     /// Interactions must be answered within 3 seconds. When the first effect
     /// is not an immediate reply, update, or modal, acknowledge right away.
@@ -5520,21 +5601,14 @@ impl Reply<'_> {
             return;
         };
         if matches!(
-            effects.first(),
+            first_leaf_effect(effects),
             Some(Effect::Reply { .. } | Effect::UpdateMessage { .. } | Effect::ShowModal { .. })
-        ) || effects
-            .iter()
-            .any(|effect| matches!(effect, Effect::ShowModal { .. }))
+        ) || contains_modal(effects)
         {
             return;
         }
-        let explicit_defer = effects.iter().find_map(|effect| match effect {
-            Effect::DeferInteraction { ephemeral } => Some(*ephemeral),
-            _ => None,
-        });
-        let first_response = effects
-            .iter()
-            .find(|effect| matches!(effect, Effect::Reply { .. } | Effect::UpdateMessage { .. }));
+        let explicit_defer = find_defer(effects);
+        let first_response = find_response(effects);
         let (response, next_state, original_is_source) = match (explicit_defer, first_response) {
             (Some(false), _) if interaction.is_component => (
                 InteractionResponse {

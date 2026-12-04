@@ -3293,6 +3293,40 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "trace_branch", label: text(block, "LABEL") },
         node: { blockId: block.id },
       };
+    case "flow_measure_duration": {
+      const actions = stack(block, "ACTIONS").map(readStatement);
+      return {
+        statement: {
+          type: "measure_duration",
+          label: text(block, "LABEL"),
+          actions: actions.map((entry) => entry.statement),
+        },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_increment_metric": {
+      const by = value(block, "BY");
+      return {
+        statement: { type: "increment_metric", name: text(block, "NAME"), by: by.expr },
+        node: { blockId: block.id, expr: by.node },
+      };
+    }
+    case "flow_sample": {
+      const actions = stack(block, "ACTIONS").map(readStatement);
+      return {
+        statement: {
+          type: "sample",
+          rate_percent: Math.trunc(num(block, "RATE")),
+          actions: actions.map((entry) => entry.statement),
+        },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_notify_owner":
+      return {
+        statement: { type: "notify_owner", message: text(block, "MESSAGE") },
+        node: { blockId: block.id },
+      };
     case "flow_assert": {
       const condition = value(block, "CONDITION");
       const message = optionalValue(block, "MESSAGE");

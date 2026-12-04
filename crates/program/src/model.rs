@@ -850,6 +850,25 @@ pub enum Statement {
     TraceBranch {
         label: String,
     },
+    /// Run actions and record how long their external effects take.
+    MeasureDuration {
+        label: String,
+        actions: Vec<Statement>,
+    },
+    /// Increment a bot-local, persistent observability counter.
+    IncrementMetric {
+        name: String,
+        by: Expr,
+    },
+    /// Execute nested actions only for a percentage of matching runs.
+    Sample {
+        rate_percent: u8,
+        actions: Vec<Statement>,
+    },
+    /// Send an operational alert to the bot owner. Usually placed in a catch branch.
+    NotifyOwner {
+        message: String,
+    },
     If {
         condition: Expr,
         #[serde(rename = "then")]

@@ -384,6 +384,8 @@ pub enum StepError {
     InvalidMutexName(String),
     #[error("mutex lease duration must be between 1 and {MAX_MUTEX_TTL_SECONDS} seconds")]
     InvalidMutexTtl,
+    #[error("sampling rate must be between 1 and 100 percent")]
+    InvalidSamplingRate,
     #[error("a scoreboard limit must be between 1 and 100")]
     InvalidScoreboardLimit,
     #[error("transactions may contain only storage mutations")]
@@ -1027,6 +1029,21 @@ pub(crate) enum Step {
     },
     TraceBranch {
         label: String,
+    },
+    MeasureDuration {
+        label: String,
+        steps: Vec<Step>,
+    },
+    IncrementMetric {
+        name: String,
+        by: Calc,
+    },
+    Sample {
+        rate_percent: u8,
+        steps: Vec<Step>,
+    },
+    NotifyOwner {
+        message: String,
     },
     If {
         condition: Calc,
@@ -3898,6 +3915,33 @@ impl Checker<'_> {
             Statement::TraceBranch { label } => Step::TraceBranch {
                 label: self
                     .required_text(label, MAX_DEBUG_LOG_LEN, "trace label")
+                    .map_err(|reason| self.fail(reason))?,
+            },
+            Statement::MeasureDuration { label, actions } => Step::MeasureDuration {
+                label: self
+                    .required_text(label, MAX_NAME_LEN, "duration label")
+                    .map_err(|reason| self.fail(reason))?,
+                steps: self.sub_block(Branch::Then, actions, nesting)?,
+            },
+            Statement::IncrementMetric { name, by } => Step::IncrementMetric {
+                name: self.check_var(Scope::Local, name)?,
+                by: self.check_expr(by)?,
+            },
+            Statement::Sample {
+                rate_percent,
+                actions,
+            } => {
+                if !(1..=100).contains(rate_percent) {
+                    return Err(self.fail(StepError::InvalidSamplingRate));
+                }
+                Step::Sample {
+                    rate_percent: *rate_percent,
+                    steps: self.sub_block(Branch::Then, actions, nesting)?,
+                }
+            }
+            Statement::NotifyOwner { message } => Step::NotifyOwner {
+                message: self
+                    .required_text(message, MAX_MESSAGE_LEN, "owner notification")
                     .map_err(|reason| self.fail(reason))?,
             },
             Statement::If {

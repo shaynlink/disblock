@@ -2567,6 +2567,54 @@ export function simulateHandler(
           pushTrace(blockId, "trace_branch", "ran", label);
           break;
         }
+        case "measure_duration": {
+          const actionError = runStatements(stmt.actions, node?.then);
+          if (actionError) return actionError;
+          actions.push({
+            type: "measure_duration",
+            summary: `Measured duration: ${renderSimText(stmt.label, input, state)} (simulated)`,
+          });
+          pushTrace(blockId, "measure_duration", "ran", "Measured nested actions");
+          break;
+        }
+        case "increment_metric": {
+          const by = Math.trunc(asNumber(evalExpr(stmt.by, input, state)));
+          if (by < 1) {
+            const message = "Metric increment must be at least 1.";
+            pushTrace(blockId, "increment_metric", "error", message);
+            return message;
+          }
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          actions.push({ type: "increment_metric", summary: `Metric ${stmt.name} +${by}` });
+          pushTrace(blockId, "increment_metric", "ran", `${stmt.name} +${by}`);
+          break;
+        }
+        case "sample": {
+          if (stmt.rate_percent !== 100) {
+            pushTrace(
+              blockId,
+              "sample",
+              "ran",
+              `Skipped sampled actions (${stmt.rate_percent}% in simulation)`,
+            );
+            break;
+          }
+          pushTrace(blockId, "sample", "ran", "100% sample selected");
+          const actionError = runStatements(stmt.actions, node?.then);
+          if (actionError) return actionError;
+          break;
+        }
+        case "notify_owner": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const message = renderSimText(
+            stmt.message.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            input,
+            state,
+          );
+          actions.push({ type: "notify_owner", summary: `Owner alert: ${message}` });
+          pushTrace(blockId, "notify_owner", "ran", message);
+          break;
+        }
         case "reply":
         case "followup_interaction":
         case "send_message":

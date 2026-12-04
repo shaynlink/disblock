@@ -2338,6 +2338,22 @@ describe("flow simulator", () => {
           actions: [
             { type: "debug_log", message: "member={member:xp} token={server:token}" },
             { type: "trace_branch", label: "reward-{server:token}" },
+            {
+              type: "measure_duration",
+              label: "notification",
+              actions: [
+                {
+                  type: "increment_metric",
+                  name: "notifications",
+                  by: { type: "number", value: 1 },
+                },
+              ],
+            },
+            {
+              type: "sample",
+              rate_percent: 100,
+              actions: [{ type: "notify_owner", message: "failed: {server:token}" }],
+            },
           ],
         },
       ],
@@ -2360,6 +2376,18 @@ describe("flow simulator", () => {
     expect(result.actions).toContainEqual({
       type: "trace_branch",
       summary: "Trace branch: reward-[server value redacted]",
+    });
+    expect(result.actions).toContainEqual({
+      type: "increment_metric",
+      summary: "Metric notifications +1",
+    });
+    expect(result.actions).toContainEqual({
+      type: "measure_duration",
+      summary: "Measured duration: notification (simulated)",
+    });
+    expect(result.actions).toContainEqual({
+      type: "notify_owner",
+      summary: "Owner alert: failed: [server value redacted]",
     });
   });
 

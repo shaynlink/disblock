@@ -734,6 +734,18 @@ pub enum Effect {
     TraceBranch {
         label: String,
     },
+    /// The dispatcher measures the elapsed wall time while it performs these effects.
+    MeasureDuration {
+        label: String,
+        effects: Vec<Effect>,
+    },
+    IncrementMetric {
+        name: String,
+        by: i64,
+    },
+    NotifyOwner {
+        message: String,
+    },
     ScheduleTask {
         timestamp: i64,
         event_name: String,
@@ -846,6 +858,8 @@ pub enum RunError {
     InvalidVariableTtl(i64),
     #[error("mutex lease duration {0}s must be between 1 and {MAX_MUTEX_TTL_SECONDS}s")]
     InvalidMutexTtl(i64),
+    #[error("metric increment {0} must be at least 1")]
+    InvalidMetricIncrement(i64),
     #[error("at most {MAX_HTTP_REQUESTS_PER_RUN} HTTP requests can run in a single trigger")]
     TooManyHttpRequests,
     #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
@@ -1053,6 +1067,7 @@ fn plan(
         changed: BTreeMap::new(),
         roles: context.roles.to_vec(),
         effects: Vec::new(),
+        effects_emitted: 0,
         waited: 0,
         cooldown_remaining: 0,
         cooldown_until: 0,
@@ -1277,6 +1292,8 @@ struct Runner<'a, R> {
     /// The member's roles, including the ones this run adds or removes.
     roles: Vec<u64>,
     effects: Vec<Effect>,
+    /// Retains the real effect count while measurement wrappers temporarily own effects.
+    effects_emitted: usize,
     waited: u32,
     cooldown_remaining: i64,
     cooldown_until: i64,
@@ -2169,6 +2186,45 @@ impl<R: Random> Runner<'_, R> {
                 let label = redact_server_templates(label);
                 self.emit(Effect::TraceBranch {
                     label: self.render_required(&label, MAX_DEBUG_LOG_LEN, "trace label")?,
+                })?;
+            }
+            Step::MeasureDuration { label, steps } => {
+                let start = self.effects.len();
+                let flow = self.block(steps)?;
+                let effects = self.effects.split_off(start);
+                let label = redact_server_templates(label);
+                self.effects.push(Effect::MeasureDuration {
+                    label: self.render_required(&label, MAX_DEBUG_LOG_LEN, "duration label")?,
+                    effects,
+                });
+                return Ok(flow);
+            }
+            Step::IncrementMetric { name, by } => {
+                let by = number(&self.eval(by)?)?;
+                if by < 1 {
+                    return Err(RunError::InvalidMetricIncrement(by));
+                }
+                self.emit(Effect::IncrementMetric {
+                    name: name.clone(),
+                    by,
+                })?;
+            }
+            Step::Sample {
+                rate_percent,
+                steps,
+            } => {
+                if self.random.between(1, 100) <= i64::from(*rate_percent) {
+                    return self.block(steps);
+                }
+            }
+            Step::NotifyOwner { message } => {
+                let message = redact_server_templates(message);
+                self.emit(Effect::NotifyOwner {
+                    message: self.render_required(
+                        &message,
+                        MAX_MESSAGE_LEN,
+                        "owner notification",
+                    )?,
                 })?;
             }
             Step::If {
@@ -3601,9 +3657,10 @@ impl<R: Random> Runner<'_, R> {
     }
 
     fn emit(&mut self, effect: Effect) -> Result<(), RunError> {
-        if self.effects.len() >= MAX_EFFECTS {
+        if self.effects_emitted >= MAX_EFFECTS {
             return Err(RunError::TooManyEffects);
         }
+        self.effects_emitted += 1;
         self.effects.push(effect);
         Ok(())
     }
@@ -4855,6 +4912,47 @@ mod tests {
                 Effect::TraceBranch {
                     label: "premium-[server value redacted]".to_owned(),
                 }
+            ]
+        );
+    }
+
+    #[test]
+    fn plans_observability_measurements_metrics_sampling_and_owner_alerts() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"observe","description":"Observe"},"actions":[
+                {"type":"measure_duration","label":"send_notice","actions":[{"type":"reply","content":"done"}]},
+                {"type":"increment_metric","name":"orders_processed","by":{"type":"number","value":2}},
+                {"type":"sample","rate_percent":100,"actions":[{"type":"trace_branch","label":"sampled"}]},
+                {"type":"notify_owner","message":"Flow failed: {var:error}"}
+            ]}]}"#,
+        );
+
+        let execution = run_slash(
+            &compiled,
+            "observe",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::MeasureDuration {
+                    label: "send_notice".to_owned(),
+                    effects: vec![Effect::Reply {
+                        message: MessagePayload::text("done"),
+                        ephemeral: false,
+                    }],
+                },
+                Effect::IncrementMetric {
+                    name: "orders_processed".to_owned(),
+                    by: 2,
+                },
+                Effect::TraceBranch {
+                    label: "sampled".to_owned(),
+                },
+                Effect::NotifyOwner {
+                    message: "Flow failed: ".to_owned(),
+                },
             ]
         );
     }

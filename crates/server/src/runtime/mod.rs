@@ -4,6 +4,7 @@
 mod commands;
 pub(crate) mod dispatch;
 pub mod log;
+mod metrics;
 mod quota;
 mod sessions;
 mod tasks;
