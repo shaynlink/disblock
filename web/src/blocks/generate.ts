@@ -579,6 +579,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
   switch (block.type) {
     case "value_text":
       return leaf({ type: "text", value: text(block, "TEXT") });
+    case "value_null":
+      return leaf({ type: "null" });
     case "value_number":
       return leaf({ type: "number", value: Math.trunc(num(block, "NUM")) });
     case "value_decimal":
@@ -1234,6 +1236,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       const inner = value(block, "VALUE");
       return {
         expr: { type: "is_empty", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "logic_is_defined": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_defined", value: inner.expr },
         node: { blockId: block.id, children: [inner.node] },
       };
     }

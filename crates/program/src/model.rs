@@ -1012,6 +1012,8 @@ pub enum TargetField {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Expr {
+    /// An explicit missing value.
+    Null {},
     /// A template, rendered like message contents.
     Text {
         value: String,
@@ -1404,6 +1406,10 @@ pub enum Expr {
     },
     /// Whether a value renders to empty or whitespace-only text.
     IsEmpty {
+        value: Box<Expr>,
+    },
+    /// Whether a value is not `null`; empty text remains defined.
+    IsDefined {
         value: Box<Expr>,
     },
     /// Return the primitive runtime type: `null`, `boolean`, `integer`, `decimal`, `text`, `list`, or `object`.

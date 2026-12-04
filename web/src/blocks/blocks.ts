@@ -1842,6 +1842,15 @@ const definitions = [
     tooltip: "Returns true when text has no visible characters.",
   },
   {
+    type: "logic_is_defined",
+    message0: "%1 is defined",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Returns false only for null. Empty text, zero, and false remain defined.",
+  },
+  {
     type: "logic_same_type",
     message0: "%1 has same type as %2",
     args0: [
@@ -2095,6 +2104,13 @@ const definitions = [
     output: null,
     colour: VALUE_COLOUR,
     tooltip: `Some text. ${PLACEHOLDERS}`,
+  },
+  {
+    type: "value_null",
+    message0: "null",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "An explicit missing value.",
   },
   {
     type: "value_number",
@@ -3576,6 +3592,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
             VALUE: { block: { type: "value_text", fields: { TEXT: "{args}" } } },
           },
         },
+        { kind: "block", type: "logic_is_defined" },
         { kind: "block", type: "logic_var_exists" },
         { kind: "block", type: "logic_same_type" },
         { kind: "block", type: "logic_number_test" },
@@ -3605,6 +3622,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
       colour: VALUE_COLOUR,
       contents: [
         { kind: "block", type: "value_text" },
+        { kind: "block", type: "value_null" },
         { kind: "block", type: "value_number" },
         { kind: "block", type: "value_decimal", fields: { VALUE: "12.50" } },
         { kind: "block", type: "value_option" },

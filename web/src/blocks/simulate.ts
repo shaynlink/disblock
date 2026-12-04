@@ -35,7 +35,7 @@ export function hasSimulatedPermission(
 const MAX_SIMULATED_EFFECTS = 50;
 const MAX_SUBFLOW_DEPTH = 8;
 
-export type SimValue = string | number | boolean;
+export type SimValue = string | number | boolean | null;
 
 export interface SimulationInput {
   userName: string;
@@ -167,6 +167,7 @@ function simListItemMatches(entry: string, target: string, caseSensitive: boolea
 }
 
 function simValueType(value: SimValue): string {
+  if (value === null) return "null";
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "number") return "integer";
   return "text";
@@ -363,7 +364,7 @@ function readNativeJsonPath(value: unknown, path: string): unknown {
 }
 
 function nativeText(value: unknown): string {
-  return nativeItem(value).toString();
+  return nativeItem(value)?.toString() ?? "";
 }
 
 function nativeEquals(left: unknown, right: unknown): boolean {
@@ -402,6 +403,8 @@ function deleteVar(state: SimState, scope: Scope, name: string): void {
 
 function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue {
   switch (expr.type) {
+    case "null":
+      return null;
     case "text":
       return renderSimText(expr.value, input, state);
     case "number":
@@ -1024,6 +1027,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return hasVar(state, expr.scope, expr.name);
     case "is_empty":
       return String(evalExpr(expr.value, input, state)).trim().length === 0;
+    case "is_defined":
+      return evalExpr(expr.value, input, state) !== null;
     case "value_type":
       return simValueType(evalExpr(expr.value, input, state));
     case "value_length": {

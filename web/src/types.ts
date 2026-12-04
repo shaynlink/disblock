@@ -538,6 +538,7 @@ export type Statement =
   | { type: "http_request"; method: HttpMethod; url: string; headers?: string; body?: string };
 
 export type Expr =
+  | { type: "null" }
   | { type: "text"; value: string }
   | { type: "number"; value: number }
   | { type: "decimal"; value: string }
@@ -635,6 +636,7 @@ export type Expr =
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }
   | { type: "var_exists"; scope: Scope; name: string }
   | { type: "is_empty"; value: Expr }
+  | { type: "is_defined"; value: Expr }
   | { type: "value_type"; value: Expr }
   | { type: "value_length"; value: Expr }
   | { type: "same_type"; left: Expr; right: Expr }

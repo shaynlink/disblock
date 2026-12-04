@@ -871,6 +871,55 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates null and defined-value checks", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("value_null");
+    expect(catalog).toContain("logic_is_defined");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "missing" },
+                  inputs: { VALUE: { block: { type: "value_null" } } },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "member", NAME: "defined" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "logic_is_defined",
+                            inputs: { VALUE: { block: { type: "value_null" } } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "set_variable", scope: "member", name: "missing", value: { type: "null" } },
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "defined",
+        value: { type: "is_defined", value: { type: "null" } },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

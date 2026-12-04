@@ -1848,6 +1848,7 @@ impl<R: Random> Runner<'_, R> {
 
     fn eval(&mut self, calc: &Calc) -> Result<Value, RunError> {
         Ok(match calc {
+            Calc::Null => Value::Null(()),
             Calc::Text(template) => Value::Text(self.render(template)),
             Calc::Number(value) => Value::Number(*value),
             Calc::Decimal(value) => Value::Decimal(
@@ -2403,6 +2404,7 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::VarExists(scope, name) => Value::Bool(self.has_var(*scope, name)),
             Calc::IsEmpty(value) => Value::Bool(self.eval(value)?.to_string().trim().is_empty()),
+            Calc::IsDefined(value) => Value::Bool(!matches!(self.eval(value)?, Value::Null(()))),
             Calc::ValueType(value) => Value::Text(value_type_name(&self.eval(value)?).to_owned()),
             Calc::ValueLength(value) => Value::Number(value_length(&self.eval(value)?)),
             Calc::SameType(left, right) => Value::Bool(
@@ -3608,6 +3610,33 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("yes/yes/no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn distinguishes_null_from_an_empty_but_defined_value() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"null","description":"Null"},"actions":[
+                {"type":"set_variable","scope":"local","name":"missing","value":{"type":"null"}},
+                {"type":"set_variable","scope":"local","name":"empty","value":{"type":"text","value":""}},
+                {"type":"set_variable","scope":"local","name":"has_missing","value":{"type":"is_defined","value":{"type":"variable","scope":"local","name":"missing"}}},
+                {"type":"set_variable","scope":"local","name":"has_empty","value":{"type":"is_defined","value":{"type":"variable","scope":"local","name":"empty"}}},
+                {"type":"reply","content":"{var:has_missing}/{var:has_empty}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "null",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("no/yes"),
                 ephemeral: false,
             }]
         );

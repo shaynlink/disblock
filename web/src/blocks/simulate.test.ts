@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Program } from "../types.ts";
-import { simulateHandler } from "./simulate.ts";
+import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
   it("evaluates conditions, variables, subflows, and created-entity chaining", () => {
@@ -750,6 +750,43 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("true/true");
   });
 
+  it("simulates null and defined-value checks", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "missing",
+              value: { type: "null" },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "defined",
+              value: { type: "is_defined", value: { type: "null" } },
+            },
+            { type: "reply", content: "{var:missing}/{var:defined}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("/false");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [
@@ -984,7 +1021,7 @@ describe("flow simulator", () => {
     expect(first.error).toBeNull();
     expect(first.messages[0]?.content).toBe("coin#1#true");
 
-    const nextVars: Record<string, string | number | boolean> = {};
+    const nextVars: Record<string, SimValue> = {};
     for (const w of first.variableWrites) {
       nextVars[`${w.scope}:${w.name}`] = w.value;
     }

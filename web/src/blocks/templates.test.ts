@@ -2,7 +2,7 @@ import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import { generateProgramWithMap } from "./generate.ts";
-import { simulateHandler } from "./simulate.ts";
+import { type SimValue, simulateHandler } from "./simulate.ts";
 import { BOT_TEMPLATES, hasCustomWorkspaceBlocks, insertTemplate } from "./templates.ts";
 import { validateWorkspace } from "./validate.ts";
 
@@ -199,7 +199,7 @@ describe("ready-made bot templates", () => {
     expect(firstDaily.error).toBeNull();
     expect(firstDaily.messages[0]?.content).toBe("🎒 Found **Ruby**! Bag (`1` item(s)): `Ruby`");
 
-    const savedVars: Record<string, string | number | boolean> = {};
+    const savedVars: Record<string, SimValue> = {};
     for (const w of firstDaily.variableWrites) {
       savedVars[`${w.scope}:${w.name}`] = w.value;
     }

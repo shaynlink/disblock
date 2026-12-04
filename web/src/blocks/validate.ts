@@ -1447,6 +1447,8 @@ function validateExpr(
   }
 
   switch (expr.type) {
+    case "null":
+      return;
     case "text":
       if (checkIntrinsic && charLen(expr.value) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
         v.push(
@@ -1920,6 +1922,7 @@ function validateExpr(
       }
       return;
     case "is_empty":
+    case "is_defined":
       validateExpr(
         v,
         expr.value,

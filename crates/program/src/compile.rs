@@ -1019,6 +1019,7 @@ pub(crate) struct CompiledSelectOption {
 /// A checked expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Calc {
+    Null,
     Text(String),
     Number(i64),
     Decimal(String),
@@ -1128,6 +1129,7 @@ pub(crate) enum Calc {
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
     VarExists(Scope, String),
     IsEmpty(Box<Calc>),
+    IsDefined(Box<Calc>),
     ValueType(Box<Calc>),
     ValueLength(Box<Calc>),
     SameType(Box<Calc>, Box<Calc>),
@@ -3515,6 +3517,7 @@ impl Checker<'_> {
         let next = depth + 1;
 
         Ok(match expr {
+            Expr::Null {} => Calc::Null,
             Expr::Text { value } => {
                 if value.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);
@@ -3929,6 +3932,7 @@ impl Checker<'_> {
                 Calc::VarExists(*scope, self.variable(*scope, name)?)
             }
             Expr::IsEmpty { value } => Calc::IsEmpty(self.boxed(0, value, next)?),
+            Expr::IsDefined { value } => Calc::IsDefined(self.boxed(0, value, next)?),
             Expr::ValueType { value } => Calc::ValueType(self.boxed(0, value, next)?),
             Expr::ValueLength { value } => Calc::ValueLength(self.boxed(0, value, next)?),
             Expr::SameType { left, right } => {
