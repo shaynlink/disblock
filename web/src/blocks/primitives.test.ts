@@ -26,12 +26,62 @@ describe("primitive utility blocks", () => {
       "value_random_decimal",
       "logic_number_test",
       "logic_between",
+      "logic_is_discord_id",
       "value_text_substring",
       "value_text_truncate",
       "value_parse_number",
     ]) {
       expect(types.has(type)).toBe(true);
     }
+  });
+
+  it("publishes and generates a Discord ID validator", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_is_discord_id");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "valid" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_is_discord_id",
+                        inputs: {
+                          VALUE: {
+                            block: {
+                              type: "value_text",
+                              fields: { TEXT: "123456789012345678" },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "valid",
+        value: {
+          type: "is_discord_id",
+          value: { type: "text", value: "123456789012345678" },
+        },
+      },
+    ]);
   });
 
   it("publishes and generates native collection and JSON primitives", () => {

@@ -574,6 +574,7 @@ export type Expr =
   | { type: "is_even"; value: Expr }
   | { type: "is_odd"; value: Expr }
   | { type: "is_number"; value: Expr }
+  | { type: "is_discord_id"; value: Expr }
   | { type: "between"; value: Expr; min: Expr; max: Expr; inclusive: boolean }
   | { type: "compare"; op: CompareOp; left: Expr; right: Expr }
   | { type: "regex_matches"; text: Expr; pattern: Expr }

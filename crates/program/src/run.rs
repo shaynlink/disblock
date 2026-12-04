@@ -1963,6 +1963,9 @@ impl<R: Random> Runner<'_, R> {
             Calc::IsEven(value) => Value::Bool(number(&self.eval(value)?)?.rem_euclid(2) == 0),
             Calc::IsOdd(value) => Value::Bool(number(&self.eval(value)?)?.rem_euclid(2) != 0),
             Calc::IsNumber(value) => Value::Bool(self.eval(value)?.as_decimal().is_some()),
+            Calc::IsDiscordId(value) => {
+                Value::Bool(is_raw_snowflake_id(&self.eval(value)?.to_string()))
+            }
             Calc::Between {
                 value,
                 min,
@@ -3374,6 +3377,14 @@ fn parse_snowflake_or_mention(value: &str) -> Option<u64> {
         .then(|| digits.parse::<u64>().ok())
         .flatten()
         .filter(|id| *id != 0)
+}
+
+/// Validate a raw Discord snowflake ID, without accepting a mention or a list.
+fn is_raw_snowflake_id(value: &str) -> bool {
+    let value = value.trim();
+    (17..=20).contains(&value.len())
+        && value.bytes().all(|byte| byte.is_ascii_digit())
+        && value.bytes().any(|byte| byte != b'0')
 }
 
 fn truncate_chars(text: &str, max_chars: usize) -> String {
@@ -4874,6 +4885,32 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("yes/no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn validates_raw_discord_snowflake_ids() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"id","description":"ID"},"actions":[
+                {"type":"set_variable","scope":"local","name":"valid","value":{"type":"is_discord_id","value":{"type":"text","value":"123456789012345678"}}},
+                {"type":"set_variable","scope":"local","name":"mention","value":{"type":"is_discord_id","value":{"type":"text","value":"<@123456789012345678>"}}},
+                {"type":"set_variable","scope":"local","name":"zero","value":{"type":"is_discord_id","value":{"type":"text","value":"000000000000000000"}}},
+                {"type":"reply","content":"{var:valid}/{var:mention}/{var:zero}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "id",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no/no"),
                 ephemeral: false,
             }]
         );

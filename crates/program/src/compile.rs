@@ -1048,6 +1048,7 @@ pub(crate) enum Calc {
     IsEven(Box<Calc>),
     IsOdd(Box<Calc>),
     IsNumber(Box<Calc>),
+    IsDiscordId(Box<Calc>),
     Between {
         value: Box<Calc>,
         min: Box<Calc>,
@@ -3678,6 +3679,7 @@ impl Checker<'_> {
             Expr::IsEven { value } => Calc::IsEven(self.boxed(0, value, next)?),
             Expr::IsOdd { value } => Calc::IsOdd(self.boxed(0, value, next)?),
             Expr::IsNumber { value } => Calc::IsNumber(self.boxed(0, value, next)?),
+            Expr::IsDiscordId { value } => Calc::IsDiscordId(self.boxed(0, value, next)?),
             Expr::Between {
                 value,
                 min,

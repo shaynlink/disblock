@@ -759,6 +759,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node, min.node, max.node] },
       };
     }
+    case "logic_is_discord_id": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_discord_id", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
     case "logic_compare": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");

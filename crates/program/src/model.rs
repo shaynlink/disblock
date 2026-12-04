@@ -1133,6 +1133,10 @@ pub enum Expr {
     IsNumber {
         value: Box<Expr>,
     },
+    /// Check whether a value is a raw, non-zero Discord snowflake ID.
+    IsDiscordId {
+        value: Box<Expr>,
+    },
     Between {
         value: Box<Expr>,
         min: Box<Expr>,

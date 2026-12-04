@@ -475,6 +475,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (ids.some((id) => !/^\d{17,20}$/.test(id) || /^0+$/.test(id))) return "";
       return `https://discord.com/channels/${ids[0]}/${ids[1]}/${ids[2]}`;
     }
+    case "is_discord_id": {
+      const id = String(evalExpr(expr.value, input, state)).trim();
+      return /^\d{17,20}$/.test(id) && !/^0+$/.test(id);
+    }
     case "random": {
       const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
       const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));

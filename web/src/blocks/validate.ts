@@ -1973,6 +1973,7 @@ function validateExpr(
       return;
     case "is_empty":
     case "is_defined":
+    case "is_discord_id":
       validateExpr(
         v,
         expr.value,
