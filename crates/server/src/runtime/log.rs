@@ -52,7 +52,9 @@ fn trigger_kind(trigger: &str) -> &'static str {
         t if t.starts_with("reaction") => "reaction",
         t if t.starts_with("button") => "button",
         t if t.starts_with("select") => "select_menu",
-        t if t.starts_with("every") || t.starts_with("schedule") => "schedule",
+        t if t.starts_with("every") || t.starts_with("at ") || t.starts_with("schedule") => {
+            "schedule"
+        }
         _ => "other",
     }
 }

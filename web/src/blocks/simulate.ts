@@ -35,16 +35,35 @@ export function hasSimulatedPermission(
 
 const MAX_SIMULATED_EFFECTS = 50;
 const MAX_SUBFLOW_DEPTH = 8;
+const MAX_CUSTOM_EVENT_DEPTH = 8;
 
-export type SimValue = string | number | boolean;
+export type SimValue = string | number | boolean | null;
 
 export interface SimulationInput {
   userName: string;
   userId: string;
+  userTag?: string;
+  userAvatar?: string;
   channelId: string;
   channelName: string;
+  channelType?: string;
+  channelTopic?: string;
+  channelParentId?: string;
+  channelIsNsfw?: boolean;
+  messageAuthorId?: string;
+  messageAuthorName?: string;
+  messageAuthorTag?: string;
+  messageAuthorAvatar?: string;
   roleIds: string[];
+  userIsBot?: boolean;
   memberPermissions?: CommandPermission[];
+  memberTimeoutUntil?: number;
+  memberJoinedAt?: number;
+  messageAttachmentUrls?: string[];
+  messageEmbeds?: Array<Record<string, unknown>>;
+  reactionEmoji?: string;
+  reactionEmojiName?: string;
+  reactionEmojiId?: string;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -55,6 +74,15 @@ export interface SimulationInput {
     ok?: boolean;
     body?: string;
     json?: unknown;
+    headers?: Record<string, string>;
+  };
+  webhook?: {
+    name?: string;
+    method?: string;
+    body?: string;
+    json?: unknown;
+    headers?: Record<string, string>;
+    query?: Record<string, string>;
   };
 }
 
@@ -82,6 +110,11 @@ export interface SimulationResult {
   actions: SimulatedAction[];
   variableWrites: SimulatedVariableWrite[];
   trace: SimulatedTraceStep[];
+  webhookResponse?: {
+    status: number;
+    headers: Array<[string, string]>;
+    body?: string;
+  };
   error: string | null;
 }
 
@@ -89,8 +122,7 @@ interface SimState {
   roles: Set<string>;
   permissions: Set<CommandPermission>;
   locals: Map<string, SimValue>;
-  memberVars: Map<string, SimValue>;
-  serverVars: Map<string, SimValue>;
+  persistentVars: Map<Exclude<Scope, "local">, Map<string, SimValue>>;
   writes: Map<string, SimulatedVariableWrite>;
   createdChannelId?: string;
   createdChannelName?: string;
@@ -99,17 +131,29 @@ interface SimState {
   createdInviteCode?: string;
   createdEventId?: string;
   createdWebhookId?: string;
+  createdTaskId?: string;
   subflowDepth: number;
+  customEventDepth: number;
+  customEventPayload?: unknown;
+  returning: boolean;
+  returnValue?: SimValue;
   stopped: boolean;
   loopSignal?: "break" | "continue";
   cooldownRemaining?: number;
   cooldownUntil?: number;
   httpRequests: number;
+  mutexSequence: number;
   httpResponse?: {
     status: number;
     ok: boolean;
     body: string;
     json?: unknown;
+    headers: Record<string, string>;
+  };
+  webhookResponse?: {
+    status: number;
+    headers: Array<[string, string]>;
+    body?: string;
   };
 }
 
@@ -168,6 +212,13 @@ function simListItemMatches(entry: string, target: string, caseSensitive: boolea
   return caseSensitive ? entry === target : entry.toLowerCase() === target.toLowerCase();
 }
 
+function simValueType(value: SimValue): string {
+  if (value === null) return "null";
+  if (typeof value === "boolean") return "boolean";
+  if (typeof value === "number") return "integer";
+  return "text";
+}
+
 function asNumber(value: SimValue | undefined): number {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : 0;
@@ -177,6 +228,107 @@ function asNumber(value: SimValue | undefined): number {
   }
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+interface TimezoneDateTimeParts {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  second: string;
+  offset: string;
+}
+
+function timezoneDateTimeParts(timestamp: number, timezone: string): TimezoneDateTimeParts | null {
+  const date = new Date(timestamp * 1000);
+  if (!Number.isFinite(date.getTime()) || !timezone.trim()) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone.trim(),
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "longOffset",
+    }).formatToParts(date);
+    const values = Object.fromEntries(
+      parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]),
+    );
+    const offset = values.timeZoneName === "GMT" ? "Z" : values.timeZoneName?.replace("GMT", "");
+    if (
+      !values.year ||
+      !values.month ||
+      !values.day ||
+      !values.hour ||
+      !values.minute ||
+      !values.second
+    ) {
+      return null;
+    }
+    if (offset !== "Z" && !/^[+-]\d{2}:\d{2}$/.test(offset ?? "")) return null;
+    return {
+      year: values.year,
+      month: values.month,
+      day: values.day,
+      hour: values.hour,
+      minute: values.minute,
+      second: values.second,
+      offset,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function formatTimestampInTimezone(
+  timestamp: number,
+  timezone: string,
+  format: "iso" | "date" | "time" | "date_time",
+): SimValue {
+  const values = timezoneDateTimeParts(timestamp, timezone);
+  if (!values) return null;
+  if (format === "iso") {
+    return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}${values.offset}`;
+  }
+  if (format === "date") return `${values.year}-${values.month}-${values.day}`;
+  if (format === "time") return `${values.hour}:${values.minute}:${values.second}${values.offset}`;
+  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second} ${values.offset === "Z" ? "UTC" : `UTC${values.offset}`}`;
+}
+
+function timezoneDayBoundary(timestamp: number, timezone: string, end: boolean): number | null {
+  const local = timezoneDateTimeParts(timestamp, timezone);
+  if (!local) return null;
+  const target =
+    Date.UTC(
+      Number(local.year),
+      Number(local.month) - 1,
+      Number(local.day),
+      end ? 23 : 0,
+      end ? 59 : 0,
+      end ? 59 : 0,
+    ) / 1000;
+  let candidate = target;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const rendered = timezoneDateTimeParts(candidate, timezone);
+    if (!rendered) return null;
+    const renderedAsUtc =
+      Date.UTC(
+        Number(rendered.year),
+        Number(rendered.month) - 1,
+        Number(rendered.day),
+        Number(rendered.hour),
+        Number(rendered.minute),
+        Number(rendered.second),
+      ) / 1000;
+    const correction = target - renderedAsUtc;
+    if (correction === 0) return candidate;
+    candidate += correction;
+  }
+  return null;
 }
 
 function isTruthy(value: SimValue | undefined): boolean {
@@ -192,47 +344,327 @@ function isTruthy(value: SimValue | undefined): boolean {
   return false;
 }
 
+function simulatedAccountAge(userId: string): number {
+  try {
+    const created = 1_420_070_400 + Number(BigInt(userId) >> 22n) / 1000;
+    return Math.max(0, Math.floor(Date.now() / 1000) - created);
+  } catch {
+    return 0;
+  }
+}
+
+function decodeNativeList(value: SimValue): unknown[] {
+  if (typeof value !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function decodeNativeObject(value: SimValue): Record<string, unknown> {
+  if (typeof value !== "string") return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function nativeIndex(value: SimValue): number {
+  return Math.max(0, Math.trunc(asNumber(value)));
+}
+
+function encodeNative(value: unknown): string {
+  return JSON.stringify(value);
+}
+
+function parseCsv(value: string): string[] {
+  const values: string[] = [];
+  let current = "";
+  let quoted = false;
+  let endedWithRecordBreak = false;
+
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index] ?? "";
+    if (character === '"' && quoted && value[index + 1] === '"') {
+      current += '"';
+      index += 1;
+      endedWithRecordBreak = false;
+    } else if (character === '"' && quoted) {
+      quoted = false;
+      endedWithRecordBreak = false;
+    } else if (character === '"' && current.length === 0) {
+      quoted = true;
+      endedWithRecordBreak = false;
+    } else if (character === "," && !quoted) {
+      values.push(current);
+      current = "";
+      endedWithRecordBreak = false;
+    } else if ((character === "\r" || character === "\n") && !quoted) {
+      if (character === "\r" && value[index + 1] === "\n") index += 1;
+      values.push(current);
+      current = "";
+      endedWithRecordBreak = true;
+    } else {
+      current += character;
+      endedWithRecordBreak = false;
+    }
+  }
+
+  if (!endedWithRecordBreak || current.length > 0 || values.length === 0) values.push(current);
+  return values.slice(0, 100);
+}
+
+function stringifyCsv(values: string[]): string {
+  return values
+    .map((value) => (/[,"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value))
+    .join(",");
+}
+
+function nativeItem(value: unknown): SimValue {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  return encodeNative(value);
+}
+
+function base64Encode(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function base64Decode(value: string): string {
+  try {
+    const bytes = Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return "";
+  }
+}
+
+function sha256(value: string): string {
+  const constants = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const bytes = new TextEncoder().encode(value);
+  const padded = new Uint8Array((bytes.length + 9 + 63) & ~63);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  new DataView(padded.buffer).setUint32(padded.length - 4, bytes.length * 8);
+  const hash = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  const words = new Uint32Array(64);
+  const rotateRight = (word: number, shift: number) => (word >>> shift) | (word << (32 - shift));
+
+  for (let offset = 0; offset < padded.length; offset += 64) {
+    const view = new DataView(padded.buffer, offset, 64);
+    for (let index = 0; index < 16; index += 1) words[index] = view.getUint32(index * 4);
+    for (let index = 16; index < 64; index += 1) {
+      const first = words[index - 15]!;
+      const second = words[index - 2]!;
+      words[index] =
+        (words[index - 16]! +
+          (rotateRight(first, 7) ^ rotateRight(first, 18) ^ (first >>> 3)) +
+          words[index - 7]! +
+          (rotateRight(second, 17) ^ rotateRight(second, 19) ^ (second >>> 10))) >>>
+        0;
+    }
+    let [a, b, c, d, e, f, g, h] = hash;
+    for (let index = 0; index < 64; index += 1) {
+      const first =
+        (h! +
+          (rotateRight(e!, 6) ^ rotateRight(e!, 11) ^ rotateRight(e!, 25)) +
+          ((e! & f!) ^ (~e! & g!)) +
+          constants[index]! +
+          words[index]!) >>>
+        0;
+      const second =
+        (rotateRight(a!, 2) ^ rotateRight(a!, 13) ^ rotateRight(a!, 22)) +
+        ((a! & b!) ^ (a! & c!) ^ (b! & c!));
+      [h, g, f, e, d, c, b, a] = [g, f, e, (d! + first) >>> 0, c, b, a, (first + second) >>> 0];
+    }
+    hash[0] = (hash[0]! + a!) >>> 0;
+    hash[1] = (hash[1]! + b!) >>> 0;
+    hash[2] = (hash[2]! + c!) >>> 0;
+    hash[3] = (hash[3]! + d!) >>> 0;
+    hash[4] = (hash[4]! + e!) >>> 0;
+    hash[5] = (hash[5]! + f!) >>> 0;
+    hash[6] = (hash[6]! + g!) >>> 0;
+    hash[7] = (hash[7]! + h!) >>> 0;
+  }
+  return hash.map((word) => word.toString(16).padStart(8, "0")).join("");
+}
+
+function decodeNativeValue(value: SimValue): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+function readNativeJsonPath(value: unknown, path: string): unknown {
+  let current = value;
+  let rest = path.trim().replace(/^\$/, "");
+
+  while (rest.length > 0) {
+    if (rest.startsWith(".")) {
+      rest = rest.slice(1);
+      if (!rest) return undefined;
+    }
+    if (rest.startsWith("[")) {
+      const end = rest.indexOf("]");
+      const index = Number(rest.slice(1, end));
+      if (end < 0 || !Number.isInteger(index) || index < 0 || !Array.isArray(current)) {
+        return undefined;
+      }
+      if (index >= current.length) return undefined;
+      current = current[index];
+      rest = rest.slice(end + 1);
+      continue;
+    }
+
+    const dot = rest.indexOf(".");
+    const bracket = rest.indexOf("[");
+    const end =
+      [dot, bracket].filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? rest.length;
+    const key = rest.slice(0, end);
+    if (!key || current === null || current === undefined) {
+      return undefined;
+    }
+    if (Array.isArray(current)) {
+      if (!/^\d+$/.test(key)) return undefined;
+      const idx = Number(key);
+      if (idx < 0 || idx >= current.length) return undefined;
+      current = current[idx];
+    } else if (typeof current === "object") {
+      if (!Object.prototype.hasOwnProperty.call(current, key)) {
+        return undefined;
+      }
+      current = (current as Record<string, unknown>)[key];
+    } else {
+      return undefined;
+    }
+    rest = rest.slice(end);
+  }
+
+  return current;
+}
+
+function nativeText(value: unknown): string {
+  return nativeItem(value)?.toString() ?? "";
+}
+
+function nativeEquals(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 function getVar(state: SimState, scope: Scope, name: string): SimValue | undefined {
   if (scope === "local") return state.locals.get(name);
-  if (scope === "member") return state.memberVars.get(name);
-  return state.serverVars.get(name);
+  return state.persistentVars.get(scope)?.get(name);
 }
 
 function hasVar(state: SimState, scope: Scope, name: string): boolean {
   if (scope === "local") return state.locals.has(name);
-  if (scope === "member") return state.memberVars.has(name);
-  return state.serverVars.has(name);
+  return state.persistentVars.get(scope)?.has(name) ?? false;
 }
 
 function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
   if (scope === "local") {
     state.locals.set(name, value);
-  } else if (scope === "member") {
-    state.memberVars.set(name, value);
   } else {
-    state.serverVars.set(name, value);
+    state.persistentVars.get(scope)?.set(name, value);
   }
   if (scope !== "local") {
     state.writes.set(`${scope}:${name}`, { scope, name, value });
   }
 }
 
+function deleteVar(state: SimState, scope: Scope, name: string): void {
+  if (scope === "local") {
+    state.locals.delete(name);
+  } else {
+    state.persistentVars.get(scope)?.delete(name);
+  }
+  state.writes.delete(`${scope}:${name}`);
+}
+
 function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue {
   switch (expr.type) {
+    case "null":
+      return null;
+    case "empty_list":
+      return encodeNative([]);
+    case "empty_object":
+      return encodeNative({});
     case "text":
       return renderSimText(expr.value, input, state);
     case "number":
       return expr.value;
+    case "decimal":
+      return Number(expr.value);
     case "boolean":
       return expr.value;
     case "variable":
       return getVar(state, expr.scope, expr.name) ?? "";
+    case "variable_default":
+      return getVar(state, expr.scope, expr.name) ?? evalExpr(expr.fallback, input, state);
+    case "variable_keys": {
+      if (expr.scope === "local") return encodeNative([]);
+      return encodeNative(
+        [...(state.persistentVars.get(expr.scope)?.keys() ?? [])]
+          .filter((name) => name.startsWith(expr.prefix))
+          .sort()
+          .slice(0, 100),
+      );
+    }
+    case "stored_variable": {
+      const name = String(evalExpr(expr.name, input, state));
+      return expr.scope === "local" ? "" : (getVar(state, expr.scope, name) ?? "");
+    }
+    case "score": {
+      const scores = decodeNativeObject(getVar(state, expr.scope, expr.name) ?? "");
+      return asNumber(scores[String(evalExpr(expr.participant, input, state))] as SimValue);
+    }
+    case "scoreboard": {
+      const scores = decodeNativeObject(getVar(state, expr.scope, expr.name) ?? "");
+      return encodeNative(
+        Object.entries(scores)
+          .map(([id, score]) => ({ id, score: asNumber(score as SimValue) }))
+          .sort((left, right) => right.score - left.score || left.id.localeCompare(right.id))
+          .slice(0, expr.limit)
+          .map((entry, index) => ({ ...entry, rank: index + 1 })),
+      );
+    }
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":
       return input.selected ?? "First option";
     case "modal_field":
       return input.options[`modal.${expr.id}`] ?? "Submitted text";
+    case "member_roles":
+      return encodeNative(input.roleIds);
+    case "message_attachment_urls":
+      return encodeNative(input.messageAttachmentUrls ?? []);
+    case "message_embeds":
+      return encodeNative(input.messageEmbeds ?? []);
     case "target":
       switch (expr.field) {
         case "id":
@@ -248,6 +680,75 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         case "author_mention":
           return "@TargetUser";
       }
+    case "custom_event_payload": {
+      const path = String(evalExpr(expr.path, input, state));
+      const value = readNativeJsonPath(state.customEventPayload, path);
+      if (value === undefined || value === null) return null;
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        return value;
+      }
+      return encodeNative(value);
+    }
+    case "created_task_id":
+      return state.createdTaskId ?? "{created.task.id}";
+    case "webhook_payload": {
+      const path = String(evalExpr(expr.path, input, state)).trim();
+      const json = parseSimWebhookJson(input);
+      if (json !== undefined) {
+        const value = !path || path === "$" ? json : readNativeJsonPath(json, path);
+        if (value === undefined || value === null) return null;
+        if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+          return value;
+        }
+        return encodeNative(value);
+      }
+      if ((!path || path === "$") && input.webhook?.body !== undefined) {
+        return input.webhook.body;
+      }
+      return null;
+    }
+    case "webhook_header": {
+      const name = String(evalExpr(expr.name, input, state)).trim();
+      if (!name || isSensitiveHttpHeader(name)) return null;
+      const header = Object.entries(input.webhook?.headers ?? {}).find(
+        ([storedName]) => storedName.toLowerCase() === name.toLowerCase(),
+      )?.[1];
+      return header ?? null;
+    }
+    case "mention": {
+      const raw = String(evalExpr(expr.id, input, state)).trim();
+      const id = raw.replace(/^<(@!|@&|@|#)/, "").replace(/>$/, "");
+      if (!/^\d{17,20}$/.test(id) || /^0+$/.test(id)) return "";
+      switch (expr.kind) {
+        case "channel":
+          return `<#${id}>`;
+        case "role":
+          return `<@&${id}>`;
+        case "user":
+          return `<@${id}>`;
+      }
+    }
+    case "message_link": {
+      const ids = [expr.guild_id, expr.channel_id, expr.message_id].map((id) =>
+        String(evalExpr(id, input, state)).trim(),
+      );
+      if (ids.some((id) => !/^\d{17,20}$/.test(id) || /^0+$/.test(id))) return "";
+      return `https://discord.com/channels/${ids[0]}/${ids[1]}/${ids[2]}`;
+    }
+    case "is_discord_id": {
+      const id = String(evalExpr(expr.value, input, state)).trim();
+      return /^\d{17,20}$/.test(id) && !/^0+$/.test(id);
+    }
+    case "is_email": {
+      const value = String(evalExpr(expr.value, input, state)).trim();
+      return /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(
+        value,
+      );
+    }
+    case "is_url": {
+      const value = String(evalExpr(expr.value, input, state)).trim();
+      return /^https?:\/\/[^\s/@]+(?::[0-9]+)?(?:[/?#]|$)/i.test(value);
+    }
     case "random": {
       const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
       const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));
@@ -256,6 +757,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
       return Math.floor((min + max) / 2);
     }
+    case "generate_uuid":
+      return crypto.randomUUID();
     case "math": {
       const left = asNumber(evalExpr(expr.left, input, state));
       const right = asNumber(evalExpr(expr.right, input, state));
@@ -271,6 +774,73 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         case "modulo":
           return right === 0 ? 0 : left % right;
       }
+    }
+    case "number_unary": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      switch (expr.op) {
+        case "abs":
+          return Math.abs(value);
+        case "round":
+          return Math.round(value);
+        case "floor":
+          return Math.floor(value);
+        case "ceil":
+          return Math.ceil(value);
+        case "sqrt":
+          return value < 0 ? 0 : Math.sqrt(value);
+        case "log":
+          return value <= 0 ? 0 : Math.log(value);
+      }
+    }
+    case "number_binary": {
+      const left = asNumber(evalExpr(expr.left, input, state));
+      const right = asNumber(evalExpr(expr.right, input, state));
+      switch (expr.op) {
+        case "power":
+          return left ** right;
+        case "min":
+          return Math.min(left, right);
+        case "max":
+          return Math.max(left, right);
+        case "percentage":
+          return right === 0 ? 0 : (left * 100) / right;
+        case "percent_of":
+          return (left * right) / 100;
+      }
+    }
+    case "clamp": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const min = asNumber(evalExpr(expr.min, input, state));
+      const max = asNumber(evalExpr(expr.max, input, state));
+      return Math.min(Math.max(value, Math.min(min, max)), Math.max(min, max));
+    }
+    case "map_range": {
+      const fromMin = asNumber(evalExpr(expr.from_min, input, state));
+      const fromMax = asNumber(evalExpr(expr.from_max, input, state));
+      if (fromMin === fromMax) return 0;
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const toMin = asNumber(evalExpr(expr.to_min, input, state));
+      const toMax = asNumber(evalExpr(expr.to_max, input, state));
+      return toMin + ((value - fromMin) * (toMax - toMin)) / (fromMax - fromMin);
+    }
+    case "random_decimal": {
+      const min = asNumber(evalExpr(expr.min, input, state));
+      const max = asNumber(evalExpr(expr.max, input, state));
+      return (min + max) / 2;
+    }
+    case "is_even":
+      return Math.trunc(asNumber(evalExpr(expr.value, input, state))) % 2 === 0;
+    case "is_odd":
+      return Math.trunc(asNumber(evalExpr(expr.value, input, state))) % 2 !== 0;
+    case "is_number":
+      return !Number.isNaN(Number(evalExpr(expr.value, input, state)));
+    case "between": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const min = asNumber(evalExpr(expr.min, input, state));
+      const max = asNumber(evalExpr(expr.max, input, state));
+      return expr.inclusive
+        ? value >= Math.min(min, max) && value <= Math.max(min, max)
+        : value > Math.min(min, max) && value < Math.max(min, max);
     }
     case "compare": {
       const left = evalExpr(expr.left, input, state);
@@ -315,6 +885,80 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
       return String(left) < String(right);
     }
+    case "regex_matches": {
+      try {
+        return new RegExp(String(evalExpr(expr.pattern, input, state)), "u").test(
+          String(evalExpr(expr.text, input, state)),
+        );
+      } catch {
+        return false;
+      }
+    }
+    case "regex_is_valid": {
+      try {
+        const pattern = String(evalExpr(expr.pattern, input, state)).replace(
+          /\(\?P<([A-Za-z_]\w*)>/g,
+          "(?<$1>",
+        );
+        new RegExp(pattern, "u");
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    case "regex_find_first": {
+      try {
+        return (
+          String(evalExpr(expr.text, input, state)).match(
+            new RegExp(String(evalExpr(expr.pattern, input, state)), "u"),
+          )?.[0] ?? ""
+        );
+      } catch {
+        return "";
+      }
+    }
+    case "regex_find_all": {
+      try {
+        return encodeNative(
+          Array.from(
+            String(evalExpr(expr.text, input, state)).matchAll(
+              new RegExp(String(evalExpr(expr.pattern, input, state)), "gu"),
+            ),
+            (matched) => matched[0],
+          ),
+        );
+      } catch {
+        return encodeNative([]);
+      }
+    }
+    case "regex_replace": {
+      try {
+        return String(evalExpr(expr.text, input, state))
+          .replace(
+            new RegExp(String(evalExpr(expr.pattern, input, state)), "gu"),
+            String(evalExpr(expr.replacement, input, state)),
+          )
+          .slice(0, 2000);
+      } catch {
+        return String(evalExpr(expr.text, input, state)).slice(0, 2000);
+      }
+    }
+    case "regex_named_group": {
+      try {
+        const pattern = String(evalExpr(expr.pattern, input, state)).replace(
+          /\(\?P<([A-Za-z_]\w*)>/g,
+          "(?<$1>",
+        );
+        const group = String(evalExpr(expr.group, input, state));
+        return (
+          new RegExp(pattern, "u").exec(String(evalExpr(expr.text, input, state)))?.groups?.[
+            group
+          ] ?? ""
+        );
+      } catch {
+        return "";
+      }
+    }
     case "and":
       return (
         isTruthy(evalExpr(expr.left, input, state)) && isTruthy(evalExpr(expr.right, input, state))
@@ -323,12 +967,33 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return (
         isTruthy(evalExpr(expr.left, input, state)) || isTruthy(evalExpr(expr.right, input, state))
       );
+    case "xor":
+      return (
+        isTruthy(evalExpr(expr.left, input, state)) !== isTruthy(evalExpr(expr.right, input, state))
+      );
     case "not":
       return !isTruthy(evalExpr(expr.value, input, state));
     case "has_role":
       return state.roles.has(expr.role_id.trim());
+    case "has_any_role":
+      return decodeNativeList(evalExpr(expr.roles, input, state)).some((role) =>
+        state.roles.has(String(role)),
+      );
+    case "has_all_roles": {
+      const roles = decodeNativeList(evalExpr(expr.roles, input, state)).map(String);
+      return roles.length > 0 && roles.every((role) => state.roles.has(role));
+    }
     case "has_permission":
       return hasSimulatedPermission(expr.permission, state.permissions);
+    case "member_is_timed_out":
+      return (input.memberTimeoutUntil ?? 0) > Math.floor(Date.now() / 1000);
+    case "user_account_age":
+      return simulatedAccountAge(input.userId);
+    case "member_join_age":
+      return Math.max(
+        0,
+        Math.floor(Date.now() / 1000) - (input.memberJoinedAt ?? Date.now() / 1000),
+      );
     case "text_op": {
       const text = String(evalExpr(expr.value, input, state));
       switch (expr.op) {
@@ -340,6 +1005,49 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           return text.toLowerCase();
         case "trim":
           return text.trim();
+        case "capitalize":
+          return text ? `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}` : "";
+        case "title_case":
+          return text
+            .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase())
+            .replace(/(\p{L})(\p{L}*)/gu, (_word, first, rest) => `${first}${rest.toLowerCase()}`);
+        case "reverse":
+          return Array.from(text).reverse().join("");
+        case "url_encode":
+          return encodeURIComponent(text);
+        case "url_decode":
+          try {
+            return decodeURIComponent(text.replaceAll("+", " "));
+          } catch {
+            return text;
+          }
+        case "base64_encode":
+          return base64Encode(text);
+        case "base64_decode":
+          return base64Decode(text);
+        case "sha256":
+          return sha256(text);
+        case "escape_markdown":
+          return text.replace(/[\\*_~`|>[\]]/g, "\\$&");
+        case "escape_mentions":
+          return text.replaceAll("@", "@\u200b");
+        case "strip_mentions":
+          return text
+            .replaceAll("@everyone", "everyone")
+            .replaceAll("@here", "here")
+            .replaceAll("<@", "<@\u200B")
+            .replaceAll("<#", "<#\u200B");
+        case "strip_markdown":
+          return text.replace(/[\\*_~`|>[\]]/g, "");
+        case "sanitize_text":
+          return Array.from(text)
+            .filter(
+              (character) => character === "\n" || character === "\t" || !/\p{Cc}/u.test(character),
+            )
+            .join("")
+            .trim();
+        case "truncate_discord_message":
+          return Array.from(text).slice(0, 2000).join("");
       }
     }
     case "text_replace": {
@@ -348,6 +1056,221 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const to = String(evalExpr(expr.to, input, state));
       return from ? source.replaceAll(from, to).slice(0, 2000) : source.slice(0, 2000);
     }
+    case "text_replace_first": {
+      const source = String(evalExpr(expr.text, input, state));
+      const from = String(evalExpr(expr.from, input, state));
+      return from
+        ? source.replace(from, String(evalExpr(expr.to, input, state))).slice(0, 2000)
+        : source.slice(0, 2000);
+    }
+    case "text_substring": {
+      const text = Array.from(String(evalExpr(expr.text, input, state)));
+      const start = Math.max(0, Math.trunc(asNumber(evalExpr(expr.start, input, state))));
+      const length = Math.max(0, Math.trunc(asNumber(evalExpr(expr.length, input, state))));
+      return text.slice(start, start + length).join("");
+    }
+    case "text_char_at": {
+      const text = Array.from(String(evalExpr(expr.text, input, state)));
+      return text[Math.max(0, Math.trunc(asNumber(evalExpr(expr.index, input, state))))] ?? "";
+    }
+    case "text_index_of":
+      return String(evalExpr(expr.text, input, state)).indexOf(
+        String(evalExpr(expr.search, input, state)),
+      );
+    case "text_truncate": {
+      const text = Array.from(String(evalExpr(expr.text, input, state)));
+      const length = Math.max(0, Math.trunc(asNumber(evalExpr(expr.length, input, state))));
+      if (text.length <= length) return text.join("");
+      const suffix = expr.suffix ?? "";
+      return `${text.slice(0, Math.max(0, length - Array.from(suffix).length)).join("")}${suffix}`;
+    }
+    case "text_pad": {
+      const text = String(evalExpr(expr.text, input, state));
+      const length = Math.max(0, Math.trunc(asNumber(evalExpr(expr.length, input, state))));
+      const fill = String(evalExpr(expr.fill, input, state)) || " ";
+      return expr.end ? text.padEnd(length, fill) : text.padStart(length, fill);
+    }
+    case "text_repeat":
+      return String(evalExpr(expr.text, input, state))
+        .repeat(
+          Math.max(0, Math.min(2000, Math.trunc(asNumber(evalExpr(expr.count, input, state))))),
+        )
+        .slice(0, 2000);
+    case "parse_number": {
+      const value = Number(evalExpr(expr.value, input, state));
+      return expr.integer ? Math.trunc(value) : value;
+    }
+    case "format_number": {
+      const value = asNumber(evalExpr(expr.value, input, state));
+      const decimals = Math.max(
+        0,
+        Math.min(6, Math.trunc(asNumber(evalExpr(expr.decimals, input, state)))),
+      );
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping: true,
+      }).format(value);
+    }
+    case "parse_boolean":
+      return ["true", "yes", "1", "on"].includes(
+        String(evalExpr(expr.value, input, state))
+          .trim()
+          .toLowerCase(),
+      );
+    case "split_text":
+      return encodeNative(String(evalExpr(expr.text, input, state)).split(expr.separator || ","));
+    case "join_list":
+      return decodeNativeList(evalExpr(expr.list, input, state))
+        .map(nativeText)
+        .join(expr.separator || ",");
+    case "csv_parse":
+      return encodeNative(parseCsv(String(evalExpr(expr.value, input, state))));
+    case "csv_stringify":
+      return stringifyCsv(decodeNativeList(evalExpr(expr.list, input, state)).map(nativeText));
+    case "list_first":
+      return nativeItem(decodeNativeList(evalExpr(expr.list, input, state))[0]);
+    case "list_last": {
+      const list = decodeNativeList(evalExpr(expr.list, input, state));
+      return nativeItem(list.at(-1));
+    }
+    case "list_slice": {
+      const list = decodeNativeList(evalExpr(expr.list, input, state));
+      const start = nativeIndex(evalExpr(expr.start, input, state));
+      const length = nativeIndex(evalExpr(expr.length, input, state));
+      return encodeNative(list.slice(start, start + length));
+    }
+    case "list_reverse":
+      return encodeNative([...decodeNativeList(evalExpr(expr.list, input, state))].reverse());
+    case "list_sort":
+      return encodeNative(
+        [...decodeNativeList(evalExpr(expr.list, input, state))].sort((a, b) =>
+          nativeText(a).localeCompare(nativeText(b)),
+        ),
+      );
+    case "list_shuffle":
+      return encodeNative([...decodeNativeList(evalExpr(expr.list, input, state))].reverse());
+    case "list_unique":
+      return encodeNative(
+        decodeNativeList(evalExpr(expr.list, input, state)).filter(
+          (value, index, list) =>
+            list.findIndex((candidate) => nativeEquals(candidate, value)) === index,
+        ),
+      );
+    case "list_filter_empty":
+      return encodeNative(
+        decodeNativeList(evalExpr(expr.list, input, state)).filter(
+          (value) => value !== null && nativeText(value).trim().length > 0,
+        ),
+      );
+    case "list_length_native":
+      return decodeNativeList(evalExpr(expr.list, input, state)).length;
+    case "list_contains_value":
+      return decodeNativeList(evalExpr(expr.list, input, state)).some((value) =>
+        nativeEquals(value, evalExpr(expr.item, input, state)),
+      );
+    case "list_count_value": {
+      const item = evalExpr(expr.item, input, state);
+      return decodeNativeList(evalExpr(expr.list, input, state)).filter((value) =>
+        nativeEquals(value, item),
+      ).length;
+    }
+    case "list_index_of":
+      return decodeNativeList(evalExpr(expr.list, input, state)).findIndex((value) =>
+        nativeEquals(value, evalExpr(expr.item, input, state)),
+      );
+    case "list_set": {
+      const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
+      const index = nativeIndex(evalExpr(expr.index, input, state));
+      if (index < list.length) list[index] = evalExpr(expr.item, input, state);
+      return encodeNative(list);
+    }
+    case "list_append_native": {
+      const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
+      list.push(evalExpr(expr.item, input, state));
+      return encodeNative(list);
+    }
+    case "list_concat":
+      return encodeNative([
+        ...decodeNativeList(evalExpr(expr.left, input, state)),
+        ...decodeNativeList(evalExpr(expr.right, input, state)),
+      ]);
+    case "list_remove_value": {
+      const item = evalExpr(expr.item, input, state);
+      return encodeNative(
+        decodeNativeList(evalExpr(expr.list, input, state)).filter(
+          (value) => !nativeEquals(value, item),
+        ),
+      );
+    }
+    case "list_remove_at": {
+      const list = [...decodeNativeList(evalExpr(expr.list, input, state))];
+      const index = nativeIndex(evalExpr(expr.index, input, state));
+      if (index < list.length) list.splice(index, 1);
+      return encodeNative(list);
+    }
+    case "json_parse": {
+      try {
+        return encodeNative(JSON.parse(String(evalExpr(expr.value, input, state))));
+      } catch {
+        return "";
+      }
+    }
+    case "json_stringify":
+      return String(evalExpr(expr.value, input, state));
+    case "json_path":
+      return nativeItem(
+        readNativeJsonPath(
+          decodeNativeValue(evalExpr(expr.value, input, state)),
+          String(evalExpr(expr.path, input, state)),
+        ),
+      );
+    case "object_create":
+      return encodeNative({
+        [String(evalExpr(expr.key, input, state))]: evalExpr(expr.value, input, state),
+      });
+    case "object_get":
+      return nativeItem(
+        decodeNativeObject(evalExpr(expr.object, input, state))[
+          String(evalExpr(expr.key, input, state))
+        ],
+      );
+    case "object_has_key":
+      return Object.prototype.hasOwnProperty.call(
+        decodeNativeObject(evalExpr(expr.object, input, state)),
+        String(evalExpr(expr.key, input, state)),
+      );
+    case "object_set":
+      return encodeNative({
+        ...decodeNativeObject(evalExpr(expr.object, input, state)),
+        [String(evalExpr(expr.key, input, state))]: evalExpr(expr.value, input, state),
+      });
+    case "object_remove": {
+      const object = { ...decodeNativeObject(evalExpr(expr.object, input, state)) };
+      delete object[String(evalExpr(expr.key, input, state))];
+      return encodeNative(object);
+    }
+    case "object_keys":
+      return encodeNative(
+        Object.keys(decodeNativeObject(evalExpr(expr.object, input, state))).sort(),
+      );
+    case "object_values":
+      return encodeNative(
+        Object.entries(decodeNativeObject(evalExpr(expr.object, input, state)))
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([, value]) => value),
+      );
+    case "object_entries":
+      return encodeNative(
+        Object.entries(decodeNativeObject(evalExpr(expr.object, input, state)))
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, value]) => ({ key, value })),
+      );
+    case "object_merge":
+      return encodeNative({
+        ...decodeNativeObject(evalExpr(expr.left, input, state)),
+        ...decodeNativeObject(evalExpr(expr.right, input, state)),
+      });
     case "random_choice": {
       const choices = renderSimText(expr.items, input, state)
         .split(",")
@@ -355,10 +1278,209 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         .filter((item) => item.length > 0);
       return choices[0] ?? "";
     }
+    case "random_choice_weighted": {
+      const items = decodeNativeList(evalExpr(expr.items, input, state));
+      const weights = decodeNativeList(evalExpr(expr.weights, input, state));
+      for (let index = 0; index < Math.min(items.length, weights.length); index += 1) {
+        if (Number.isInteger(weights[index]) && Number(weights[index]) > 0) {
+          return nativeItem(items[index]);
+        }
+      }
+      return null;
+    }
     case "discord_timestamp": {
       const offset = Math.trunc(asNumber(evalExpr(expr.offset_seconds, input, state)));
       const nowSec = Math.floor(Date.now() / 1000);
       const unix = nowSec + Math.max(-31_536_000_000, Math.min(31_536_000_000, offset));
+      const codes: Record<typeof expr.style, string> = {
+        relative: "R",
+        short_time: "t",
+        long_time: "T",
+        short_date: "d",
+        long_date: "D",
+        short_date_time: "f",
+        long_date_time: "F",
+      };
+      return `<t:${unix}:${codes[expr.style]}>`;
+    }
+    case "date_now":
+      return Math.floor(Date.now() / 1000);
+    case "date_parse_iso": {
+      const text = String(evalExpr(expr.value, input, state)).trim();
+      const millis = Date.parse(text.length === 10 ? `${text}T00:00:00Z` : text);
+      return Number.isNaN(millis) ? 0 : Math.floor(millis / 1000);
+    }
+    case "date_from_parts": {
+      const year = asNumber(evalExpr(expr.year, input, state));
+      const month = asNumber(evalExpr(expr.month, input, state));
+      const day = asNumber(evalExpr(expr.day, input, state));
+      const hour = asNumber(evalExpr(expr.hour, input, state));
+      const minute = asNumber(evalExpr(expr.minute, input, state));
+      const second = asNumber(evalExpr(expr.second, input, state));
+      if (![year, month, day, hour, minute, second].every(Number.isInteger)) return null;
+      const millis = Date.UTC(year, month - 1, day, hour, minute, second);
+      const date = new Date(millis);
+      if (
+        Number.isNaN(millis) ||
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day ||
+        date.getUTCHours() !== hour ||
+        date.getUTCMinutes() !== minute ||
+        date.getUTCSeconds() !== second
+      ) {
+        return null;
+      }
+      return Math.floor(millis / 1000);
+    }
+    case "date_from_parts_timezone": {
+      const year = asNumber(evalExpr(expr.year, input, state));
+      const month = asNumber(evalExpr(expr.month, input, state));
+      const day = asNumber(evalExpr(expr.day, input, state));
+      const hour = asNumber(evalExpr(expr.hour, input, state));
+      const minute = asNumber(evalExpr(expr.minute, input, state));
+      const second = asNumber(evalExpr(expr.second, input, state));
+      const timezone = String(evalExpr(expr.timezone, input, state));
+      if (![year, month, day, hour, minute, second].every(Number.isInteger)) return null;
+      const target = Date.UTC(year, month - 1, day, hour, minute, second) / 1000;
+      let candidate = target;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const local = timezoneDateTimeParts(candidate, timezone);
+        if (!local) return null;
+        const localAsUtc =
+          Date.UTC(
+            Number(local.year),
+            Number(local.month) - 1,
+            Number(local.day),
+            Number(local.hour),
+            Number(local.minute),
+            Number(local.second),
+          ) / 1000;
+        const correction = target - localAsUtc;
+        if (correction === 0) return candidate;
+        candidate += correction;
+      }
+      return null;
+    }
+    case "date_add": {
+      const timestamp = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
+      const amount = Math.trunc(asNumber(evalExpr(expr.amount, input, state)));
+      const seconds = { seconds: 1, minutes: 60, hours: 3600, days: 86400 }[expr.unit];
+      return timestamp + amount * seconds;
+    }
+    case "date_difference": {
+      const from = Math.trunc(asNumber(evalExpr(expr.from, input, state)));
+      const to = Math.trunc(asNumber(evalExpr(expr.to, input, state)));
+      const seconds = { seconds: 1, minutes: 60, hours: 3600, days: 86400 }[expr.unit];
+      return Math.trunc((to - from) / seconds);
+    }
+    case "date_part": {
+      const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
+      switch (expr.part) {
+        case "day":
+          return date.getUTCDate();
+        case "month":
+          return date.getUTCMonth() + 1;
+        case "year":
+          return date.getUTCFullYear();
+        case "hour":
+          return date.getUTCHours();
+        case "minute":
+          return date.getUTCMinutes();
+        case "weekday":
+          return ((date.getUTCDay() + 6) % 7) + 1;
+      }
+    }
+    case "date_part_timezone": {
+      const values = timezoneDateTimeParts(
+        Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))),
+        String(evalExpr(expr.timezone, input, state)),
+      );
+      if (!values) return null;
+      switch (expr.part) {
+        case "day":
+          return Number(values.day);
+        case "month":
+          return Number(values.month);
+        case "year":
+          return Number(values.year);
+        case "hour":
+          return Number(values.hour);
+        case "minute":
+          return Number(values.minute);
+        case "weekday":
+          return (
+            ((new Date(
+              Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)),
+            ).getUTCDay() +
+              6) %
+              7) +
+            1
+          );
+      }
+    }
+    case "date_format": {
+      const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const y = date.getUTCFullYear();
+      const m = pad(date.getUTCMonth() + 1);
+      const d = pad(date.getUTCDate());
+      const h = pad(date.getUTCHours());
+      const min = pad(date.getUTCMinutes());
+      const sec = pad(date.getUTCSeconds());
+      if (expr.format === "iso") return `${y}-${m}-${d}T${h}:${min}:${sec}Z`;
+      if (expr.format === "date") return `${y}-${m}-${d}`;
+      if (expr.format === "time") return `${h}:${min}:${sec}Z`;
+      return `${y}-${m}-${d} ${h}:${min}:${sec} UTC`;
+    }
+    case "date_format_offset": {
+      const timestamp = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
+      const offsetMinutes = Math.trunc(asNumber(evalExpr(expr.offset_minutes, input, state)));
+      if (offsetMinutes < -840 || offsetMinutes > 840) return null;
+      const date = new Date((timestamp + offsetMinutes * 60) * 1000);
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const y = date.getUTCFullYear();
+      const m = pad(date.getUTCMonth() + 1);
+      const d = pad(date.getUTCDate());
+      const h = pad(date.getUTCHours());
+      const min = pad(date.getUTCMinutes());
+      const sec = pad(date.getUTCSeconds());
+      const sign = offsetMinutes < 0 ? "-" : "+";
+      const absoluteOffset = Math.abs(offsetMinutes);
+      const offset = `${sign}${pad(Math.floor(absoluteOffset / 60))}:${pad(absoluteOffset % 60)}`;
+      if (expr.format === "iso")
+        return `${y}-${m}-${d}T${h}:${min}:${sec}${offsetMinutes === 0 ? "Z" : offset}`;
+      if (expr.format === "date") return `${y}-${m}-${d}`;
+      if (expr.format === "time") return `${h}:${min}:${sec}${offsetMinutes === 0 ? "Z" : offset}`;
+      return `${y}-${m}-${d} ${h}:${min}:${sec} ${offsetMinutes === 0 ? "UTC" : `UTC${offset}`}`;
+    }
+    case "date_format_timezone":
+      return formatTimestampInTimezone(
+        Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))),
+        String(evalExpr(expr.timezone, input, state)),
+        expr.format,
+      );
+    case "date_boundary": {
+      const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
+      return Math.floor(
+        Date.UTC(
+          date.getUTCFullYear(),
+          date.getUTCMonth(),
+          date.getUTCDate(),
+          expr.end ? 23 : 0,
+          expr.end ? 59 : 0,
+          expr.end ? 59 : 0,
+        ) / 1000,
+      );
+    }
+    case "date_boundary_timezone":
+      return timezoneDayBoundary(
+        Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))),
+        String(evalExpr(expr.timezone, input, state)),
+        expr.end,
+      );
+    case "discord_timestamp_at": {
+      const unix = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
       const codes: Record<typeof expr.style, string> = {
         relative: "R",
         short_time: "t",
@@ -378,6 +1500,28 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return hasVar(state, expr.scope, expr.name);
     case "is_empty":
       return String(evalExpr(expr.value, input, state)).trim().length === 0;
+    case "is_defined":
+      return evalExpr(expr.value, input, state) !== null;
+    case "value_type":
+      return simValueType(evalExpr(expr.value, input, state));
+    case "value_length": {
+      const value = evalExpr(expr.value, input, state);
+      if (typeof value !== "string") return 0;
+      try {
+        const native = JSON.parse(value) as unknown;
+        if (Array.isArray(native)) return native.length;
+        if (native && typeof native === "object") return Object.keys(native).length;
+        if (typeof native === "string") return Array.from(native).length;
+      } catch {
+        return Array.from(value).length;
+      }
+      return 0;
+    }
+    case "same_type":
+      return (
+        simValueType(evalExpr(expr.left, input, state)) ===
+        simValueType(evalExpr(expr.right, input, state))
+      );
     case "text_concat":
       return `${String(evalExpr(expr.left, input, state))}${String(evalExpr(expr.right, input, state))}`.slice(
         0,
@@ -434,14 +1578,40 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return `@${input.userName || "SampleUser"}`;
       case "user.name":
         return input.userName || "SampleUser";
+      case "user.tag":
+        return input.userTag || input.userName || "SampleUser";
       case "user.id":
         return input.userId || "123456789012345678";
+      case "user.avatar":
+        return input.userAvatar || "https://cdn.discordapp.com/embed/avatars/0.png";
+      case "user.is_bot":
+        return String(input.userIsBot ?? false);
+      case "user.created_timestamp":
+        return "1420070400";
       case "channel":
         return `#${input.channelName || "general"}`;
       case "channel.id":
         return input.channelId || "123456789012345679";
       case "channel.name":
         return input.channelName || "general";
+      case "channel.type":
+        return input.channelType ?? "GuildText";
+      case "channel.topic":
+        return input.channelTopic ?? "";
+      case "channel.parent_id":
+        return input.channelParentId ?? "";
+      case "channel.nsfw":
+        return String(input.channelIsNsfw ?? false);
+      case "message.author":
+        return `@${(input.messageAuthorName ?? input.userName) || "MessageAuthor"}`;
+      case "message.author.id":
+        return input.messageAuthorId ?? "987654321098765432";
+      case "message.author.name":
+        return input.messageAuthorName ?? "MessageAuthor";
+      case "message.author.tag":
+        return input.messageAuthorTag ?? input.messageAuthorName ?? "MessageAuthor";
+      case "message.author.avatar":
+        return input.messageAuthorAvatar ?? "https://cdn.discordapp.com/embed/avatars/1.png";
       case "created.channel":
         return state.createdChannelName
           ? `#${state.createdChannelName}`
@@ -477,6 +1647,7 @@ export function renderSimText(template: string, input: SimulationInput, state: S
       case "expression.count":
         return "42";
       case "now.unix":
+      case "event.timestamp":
         return String(Math.floor(Date.now() / 1000));
       case "cooldown.remaining":
         return String(state.cooldownRemaining ?? 0);
@@ -490,6 +1661,12 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return state.httpResponse ? String(state.httpResponse.ok) : full;
       case "http.body":
         return state.httpResponse ? state.httpResponse.body.slice(0, 1900) : full;
+      case "webhook.name":
+        return input.webhook?.name ?? "webhook";
+      case "webhook.method":
+        return input.webhook?.method ?? "POST";
+      case "webhook.body":
+        return (input.webhook?.body ?? "").slice(0, 1900);
       case "selected":
         return input.selected ?? "First option";
       case "server.id":
@@ -498,8 +1675,15 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return "123456789012345678";
       case "message.content":
         return "Sample message text";
+      case "message.jump_url":
+        return "https://discord.com/channels/111222333444555666/123456789012345679/123456789012345678";
       case "emoji":
-        return "🎉";
+      case "reaction.emoji":
+        return input.reactionEmoji ?? "🎉";
+      case "reaction.emoji.name":
+        return input.reactionEmojiName ?? input.reactionEmoji ?? "🎉";
+      case "reaction.emoji.id":
+        return input.reactionEmojiId ?? full;
       case "thread.name":
         return "Discussion";
       case "invite.code":
@@ -530,6 +1714,35 @@ export function renderSimText(template: string, input: SimulationInput, state: S
           const resolved = lookupSimJsonPath(state.httpResponse.json, path);
           return resolved === null ? "" : resolved.slice(0, 1900);
         }
+        if (key.startsWith("http.header.") && state.httpResponse) {
+          const name = key.slice("http.header.".length);
+          if (!/^[A-Za-z0-9-]+$/.test(name) || isSensitiveHttpHeader(name)) return "";
+          const header = Object.entries(state.httpResponse.headers ?? {}).find(
+            ([storedName]) => storedName.toLowerCase() === name.toLowerCase(),
+          )?.[1];
+          return header?.slice(0, 1900) ?? "";
+        }
+        if (key.startsWith("webhook.json.")) {
+          const path = key.slice("webhook.json.".length);
+          const json = parseSimWebhookJson(input);
+          const resolved = lookupSimJsonPath(json, path);
+          return resolved === null ? "" : resolved.slice(0, 1900);
+        }
+        if (key.startsWith("webhook.header.")) {
+          const name = key.slice("webhook.header.".length);
+          if (!/^[A-Za-z0-9-]+$/.test(name) || isSensitiveHttpHeader(name)) return "";
+          const header = Object.entries(input.webhook?.headers ?? {}).find(
+            ([storedName]) => storedName.toLowerCase() === name.toLowerCase(),
+          )?.[1];
+          return header?.slice(0, 1900) ?? "";
+        }
+        if (key.startsWith("webhook.query.")) {
+          const name = key.slice("webhook.query.".length);
+          return (input.webhook?.query?.[name] ?? "").slice(0, 1900);
+        }
+        if (key.startsWith("bot:")) {
+          return String(getVar(state, "bot", key.slice(4)) ?? "");
+        }
         if (key.startsWith("var:")) {
           return String(getVar(state, "local", key.slice(4)) ?? "");
         }
@@ -542,6 +1755,57 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return full;
     }
   });
+}
+
+function parseSimWebhookJson(input: SimulationInput): unknown {
+  if (input.webhook?.json !== undefined) {
+    return input.webhook.json;
+  }
+  const body = input.webhook?.body?.trim();
+  if (!body) return undefined;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+}
+
+function isSensitiveHttpHeader(name: string): boolean {
+  return ["authorization", "proxy-authorization", "cookie", "set-cookie"].includes(
+    name.toLowerCase(),
+  );
+}
+
+function parseSimHttpQuery(
+  raw: string,
+  input: SimulationInput,
+  state: SimState,
+): [string, string][] | string {
+  const query: [string, string][] = [];
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (query.length >= 20) return "At most 20 HTTP query parameters are allowed.";
+    const separator = trimmed.indexOf("=");
+    if (separator < 1) return `HTTP query parameter "${trimmed}" must use name=value format.`;
+    const name = trimmed.slice(0, separator).trim();
+    const value = trimmed.slice(separator + 1).trim();
+    if (!name || name.length > 128 || /[\s\p{Cc}&=]/u.test(name)) {
+      return `HTTP query parameter name "${name}" is invalid.`;
+    }
+    const rendered = renderSimText(value, input, state);
+    if (rendered.length > 256 || /[\p{Cc}]/u.test(rendered)) {
+      return `HTTP query parameter "${name}" has an invalid value.`;
+    }
+    query.push([name, rendered]);
+  }
+  return query;
+}
+
+function appendSimQuery(url: string, query: readonly [string, string][]): string {
+  if (query.length === 0) return url;
+  const encoded = new URLSearchParams(Array.from(query)).toString();
+  return `${url}${url.includes("?") ? "&" : "?"}${encoded}`;
 }
 
 function renderEmbeds(
@@ -645,26 +1909,47 @@ export function simulateHandler(
   }
 
   const trigger = triggerLabel(handler.trigger);
-  const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item.actions]));
+  const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item]));
   const subflowNodesByName = new Map(
     (program.subflows ?? []).map((item, idx) => [item.name, map?.subflows?.[idx]?.actions]),
   );
+  const customEventHandlers = new Map<
+    string,
+    Array<{ actions: Statement[]; nodes?: StatementNode[] }>
+  >();
+  for (let index = 0; index < program.handlers.length; index += 1) {
+    const item = program.handlers[index]!;
+    if (item.trigger.type !== "custom_event") continue;
+    const handlers = customEventHandlers.get(item.trigger.name) ?? [];
+    handlers.push({ actions: item.actions, nodes: map?.handlers?.[index]?.actions });
+    customEventHandlers.set(item.trigger.name, handlers);
+  }
   const state: SimState = {
     roles: new Set(input.roleIds),
     permissions: new Set(input.memberPermissions ?? []),
     locals: new Map(),
-    memberVars: new Map(),
-    serverVars: new Map(),
+    persistentVars: new Map([
+      ["bot", new Map()],
+      ["guild", new Map()],
+      ["channel", new Map()],
+      ["member", new Map()],
+      ["user", new Map()],
+      ["message", new Map()],
+      ["server", new Map()],
+    ]),
     writes: new Map(),
     subflowDepth: 0,
+    customEventDepth: 0,
+    returning: false,
     stopped: false,
     httpRequests: 0,
+    mutexSequence: 0,
   };
   for (const [key, value] of Object.entries(input.variables)) {
-    if (key.startsWith("member:")) {
-      state.memberVars.set(key.slice(7), value);
-    } else if (key.startsWith("server:")) {
-      state.serverVars.set(key.slice(7), value);
+    const separator = key.indexOf(":");
+    const scope = key.slice(0, separator) as Scope;
+    if (separator > 0 && scope !== "local" && state.persistentVars.has(scope)) {
+      state.persistentVars.get(scope)?.set(key.slice(separator + 1), value);
     } else {
       state.locals.set(key, value);
     }
@@ -716,10 +2001,74 @@ export function simulateHandler(
           if (branchErr) return branchErr;
           break;
         }
+        case "assert": {
+          const passed = isTruthy(evalExpr(stmt.condition, input, state));
+          if (!passed) {
+            const message =
+              String(evalExpr(stmt.message, input, state)).trim() || "Assertion failed";
+            pushTrace(blockId, stmt.type, "error", message);
+            return message;
+          }
+          pushTrace(blockId, stmt.type, "ran", "Assertion passed");
+          break;
+        }
+        case "throw": {
+          const message =
+            String(evalExpr(stmt.message, input, state)).trim() || "Error thrown by flow";
+          pushTrace(blockId, stmt.type, "error", message);
+          return message;
+        }
+        case "try_catch": {
+          const tryError = runStatements(stmt.try, node?.then);
+          if (!tryError) {
+            pushTrace(blockId, stmt.type, "ran", "Protected actions completed");
+            break;
+          }
+          setVar(state, "local", stmt.error_var, tryError);
+          pushTrace(blockId, stmt.type, "branch_else", `Caught: ${tryError}`);
+          const catchError = runStatements(stmt.catch, node?.else);
+          if (catchError) return catchError;
+          break;
+        }
+        case "switch": {
+          const switchValue = evalExpr(stmt.value, input, state);
+          const matchIndex = stmt.cases.findIndex((entry) =>
+            nativeEquals(switchValue, evalExpr(entry.value, input, state)),
+          );
+          const branch = matchIndex >= 0 ? stmt.cases[matchIndex]!.then : stmt.default;
+          pushTrace(
+            blockId,
+            "switch",
+            matchIndex >= 0 ? "branch_then" : "branch_else",
+            matchIndex >= 0 ? `Matched case ${matchIndex + 1}` : "No case matched → default branch",
+          );
+          const branchErr = runStatements(branch, matchIndex >= 0 ? node?.then : node?.else);
+          if (branchErr) return branchErr;
+          break;
+        }
         case "set_variable": {
           const val = evalExpr(stmt.value, input, state);
           setVar(state, stmt.scope, stmt.name, val);
           pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} = ${String(val)}`);
+          break;
+        }
+        case "set_stored_variable": {
+          const name = String(evalExpr(stmt.name, input, state));
+          const val = evalExpr(stmt.value, input, state);
+          setVar(state, stmt.scope, name, val);
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${name} = ${String(val)}`);
+          break;
+        }
+        case "set_variable_ttl": {
+          const val = evalExpr(stmt.value, input, state);
+          const ttl = asNumber(evalExpr(stmt.ttl_seconds, input, state));
+          setVar(state, stmt.scope, stmt.name, val);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `${stmt.scope}:${stmt.name} = ${String(val)} (expires in ${ttl}s)`,
+          );
           break;
         }
         case "change_variable": {
@@ -733,6 +2082,110 @@ export function simulateHandler(
             "ran",
             `${stmt.scope}:${stmt.name} ${delta >= 0 ? "+" : ""}${delta} → ${next}`,
           );
+          break;
+        }
+        case "compare_and_set_variable": {
+          const expected = evalExpr(stmt.expected, input, state);
+          const matched = nativeEquals(getVar(state, stmt.scope, stmt.name), expected);
+          if (matched) setVar(state, stmt.scope, stmt.name, evalExpr(stmt.value, input, state));
+          setVar(state, "local", stmt.result_var, matched);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `${stmt.scope}:${stmt.name} ${matched ? "updated" : "unchanged"}`,
+          );
+          break;
+        }
+        case "delete_variable": {
+          deleteVar(state, stmt.scope, stmt.name);
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} deleted`);
+          break;
+        }
+        case "append_variable_list": {
+          const list = decodeNativeList(getVar(state, stmt.scope, stmt.name) ?? "");
+          const item = evalExpr(stmt.item, input, state);
+          if (!stmt.unique || !list.some((entry) => nativeEquals(entry, item))) {
+            list.push(item);
+          }
+          setVar(state, stmt.scope, stmt.name, encodeNative(list));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} list updated`);
+          break;
+        }
+        case "remove_variable_list": {
+          const item = evalExpr(stmt.item, input, state);
+          const list = decodeNativeList(getVar(state, stmt.scope, stmt.name) ?? "").filter(
+            (entry) => !nativeEquals(entry, item),
+          );
+          setVar(state, stmt.scope, stmt.name, encodeNative(list));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} list updated`);
+          break;
+        }
+        case "set_variable_object_field": {
+          const object = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
+          object[String(evalExpr(stmt.key, input, state))] = evalExpr(stmt.value, input, state);
+          setVar(state, stmt.scope, stmt.name, encodeNative(object));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} object updated`);
+          break;
+        }
+        case "transaction": {
+          const locals = new Map(state.locals);
+          const persistentVars = new Map(
+            [...state.persistentVars].map(([scope, values]) => [scope, new Map(values)]),
+          );
+          const writes = new Map(state.writes);
+          const transactionError = runStatements(stmt.actions, node?.then);
+          if (transactionError) {
+            state.locals = locals;
+            state.persistentVars = persistentVars;
+            state.writes = writes;
+            pushTrace(blockId, stmt.type, "error", "Storage writes rolled back");
+            return transactionError;
+          }
+          pushTrace(blockId, stmt.type, "ran", "Storage writes will commit atomically");
+          break;
+        }
+        case "acquire_mutex": {
+          const key = `__mutex_${stmt.name}`;
+          if (getVar(state, stmt.scope, key) !== undefined) {
+            setVar(state, "local", stmt.result_var, null);
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} busy`);
+          } else {
+            state.mutexSequence += 1;
+            const token = `sim-mutex-${state.mutexSequence}`;
+            setVar(state, stmt.scope, key, token);
+            setVar(state, "local", stmt.result_var, token);
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} acquired`);
+          }
+          break;
+        }
+        case "release_mutex": {
+          const key = `__mutex_${stmt.name}`;
+          const token = evalExpr(stmt.token, input, state);
+          if (token !== null && nativeEquals(getVar(state, stmt.scope, key), token)) {
+            deleteVar(state, stmt.scope, key);
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} released`);
+          } else {
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} was not released`);
+          }
+          break;
+        }
+        case "set_score": {
+          const scores = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
+          scores[String(evalExpr(stmt.participant, input, state))] = asNumber(
+            evalExpr(stmt.score, input, state),
+          );
+          setVar(state, stmt.scope, stmt.name, encodeNative(scores));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} score set`);
+          break;
+        }
+        case "change_score": {
+          const scores = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
+          const participant = String(evalExpr(stmt.participant, input, state));
+          scores[participant] =
+            asNumber(scores[participant] as SimValue) + asNumber(evalExpr(stmt.by, input, state));
+          setVar(state, stmt.scope, stmt.name, encodeNative(scores));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} score changed`);
           break;
         }
         case "call_subflow": {
@@ -752,11 +2205,91 @@ export function simulateHandler(
           }
           pushTrace(blockId, stmt.type, "subflow", `Call subflow "${stmt.name}"`);
           state.subflowDepth += 1;
-          const err = runStatements(target, subflowNodesByName.get(stmt.name));
+          const parameters = target.parameters ?? [];
+          const callArguments = stmt.arguments ?? [];
+          if (parameters.length !== callArguments.length) {
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              `Expected ${parameters.length} argument(s), got ${callArguments.length}`,
+            );
+            return `Helper "${stmt.name}" expects ${parameters.length} argument(s).`;
+          }
+          const previous = parameters.map(
+            (parameter) => [parameter, state.locals.get(parameter)] as const,
+          );
+          for (let index = 0; index < parameters.length; index += 1) {
+            state.locals.set(parameters[index]!, evalExpr(callArguments[index]!, input, state));
+          }
+          const err = runStatements(target.actions, subflowNodesByName.get(stmt.name));
+          for (const [parameter, value] of previous) {
+            if (value === undefined) state.locals.delete(parameter);
+            else state.locals.set(parameter, value);
+          }
           state.subflowDepth -= 1;
           if (err) return err;
+          if (state.returning) {
+            if (state.returnValue !== undefined) state.locals.set("result", state.returnValue);
+            state.returning = false;
+            state.returnValue = undefined;
+          }
           break;
         }
+        case "emit_custom_event": {
+          if (state.customEventDepth >= MAX_CUSTOM_EVENT_DEPTH) {
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              `Custom event recursion limit (${MAX_CUSTOM_EVENT_DEPTH})`,
+            );
+            return `Custom event recursion exceeded ${MAX_CUSTOM_EVENT_DEPTH} levels.`;
+          }
+          const handlers = customEventHandlers.get(stmt.name);
+          if (!handlers?.length) {
+            pushTrace(blockId, stmt.type, "error", `Unknown custom event "${stmt.name}"`);
+            return `No custom event named "${stmt.name}" is defined.`;
+          }
+          const previousPayload = state.customEventPayload;
+          state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
+          state.customEventDepth += 1;
+          pushTrace(blockId, stmt.type, "subflow", `Emit custom event "${stmt.name}"`);
+          for (const customHandler of handlers) {
+            const err = runStatements(customHandler.actions, customHandler.nodes);
+            if (err) {
+              state.customEventDepth -= 1;
+              state.customEventPayload = previousPayload;
+              return err;
+            }
+            if (state.stopped) break;
+          }
+          state.customEventDepth -= 1;
+          state.customEventPayload = previousPayload;
+          break;
+        }
+        case "schedule_task": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          state.createdTaskId = "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86";
+          const timestamp = String(evalExpr(stmt.timestamp, input, state));
+          const summary = `Scheduled custom event "${stmt.event_name}" at ${timestamp} (${state.createdTaskId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "cancel_task": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const taskId = String(evalExpr(stmt.task_id, input, state));
+          const summary = `Cancelled task ${taskId}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "return":
+          state.returnValue = stmt.value ? evalExpr(stmt.value, input, state) : undefined;
+          state.returning = true;
+          pushTrace(blockId, "return", "stopped", "Returned from reusable helper");
+          return null;
         case "stop":
           state.stopped = true;
           actions.push({ type: "stop", summary: "Stopped handler execution." });
@@ -865,6 +2398,50 @@ export function simulateHandler(
             pushTrace(blockId, "http_request", "error", `Invalid HTTPS URL: ${renderedUrl}`);
             return "HTTP request URL must use https:// without spaces after replacing placeholders.";
           }
+          const renderedQuery = parseSimHttpQuery(stmt.query ?? "", input, state);
+          if (typeof renderedQuery === "string") {
+            pushTrace(blockId, "http_request", "error", renderedQuery);
+            return renderedQuery;
+          }
+          if (
+            stmt.timeout_seconds !== undefined &&
+            (!Number.isInteger(stmt.timeout_seconds) ||
+              stmt.timeout_seconds < 1 ||
+              stmt.timeout_seconds > 30)
+          ) {
+            pushTrace(blockId, "http_request", "error", "HTTP timeout must be 1..30 seconds");
+            return "HTTP timeout must be an integer between 1 and 30 seconds.";
+          }
+          if (
+            stmt.retry &&
+            (!Number.isInteger(stmt.retry.attempts) ||
+              stmt.retry.attempts < 1 ||
+              stmt.retry.attempts > 5 ||
+              !Number.isInteger(stmt.retry.backoff_seconds) ||
+              stmt.retry.backoff_seconds < 1 ||
+              stmt.retry.backoff_seconds > 60)
+          ) {
+            pushTrace(blockId, "http_request", "error", "Invalid retry policy");
+            return "HTTP retry attempts must be 1..5 and backoff must be 1..60 seconds.";
+          }
+          if (
+            stmt.pagination &&
+            (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(stmt.pagination.page_parameter) ||
+              !Number.isInteger(stmt.pagination.max_pages) ||
+              stmt.pagination.max_pages < 1 ||
+              stmt.pagination.max_pages > 10)
+          ) {
+            pushTrace(blockId, "http_request", "error", "Invalid pagination settings");
+            return "HTTP pagination needs a query parameter and 1 to 10 pages.";
+          }
+          const requestUrl = appendSimQuery(renderedUrl, renderedQuery);
+          if (stmt.json_body) {
+            const json = JSON.stringify(evalExpr(stmt.json_body, input, state));
+            if (json.length > 4000) {
+              pushTrace(blockId, "http_request", "error", "JSON body exceeds 4000 characters");
+              return "HTTP request body must be at most 4000 characters.";
+            }
+          }
           const mock = input.httpResponse;
           const status = mock?.status ?? 200;
           const ok = mock?.ok ?? (status >= 200 && status < 300);
@@ -883,18 +2460,81 @@ export function simulateHandler(
             parsedJson = { status: 200, ok: true, message: "Hello from mock API" };
             body = JSON.stringify(parsedJson);
           }
-          state.httpResponse = { status, ok, body, json: parsedJson };
+          state.httpResponse = { status, ok, body, json: parsedJson, headers: mock?.headers ?? {} };
           if (!trackEffect()) return "Reached simulated effect cap.";
+          const reliability = [
+            stmt.timeout_seconds ? `${stmt.timeout_seconds}s timeout` : "",
+            stmt.retry && stmt.retry.attempts > 1 ? `${stmt.retry.attempts} attempts` : "",
+            stmt.pagination && stmt.pagination.max_pages > 1
+              ? `${stmt.pagination.max_pages} pages`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
           actions.push({
             type: "http_request",
-            summary: `${stmt.method.toUpperCase()} ${renderedUrl} → ${status}`,
+            summary: `${stmt.method.toUpperCase()} ${requestUrl} → ${status}${reliability ? ` (${reliability})` : ""}`,
           });
           pushTrace(
             blockId,
             "http_request",
             "ran",
-            `${stmt.method.toUpperCase()} ${renderedUrl} (${status})`,
+            `${stmt.method.toUpperCase()} ${requestUrl} (${status})`,
           );
+          break;
+        }
+        case "webhook_response": {
+          if (state.webhookResponse) {
+            pushTrace(blockId, "webhook_response", "error", "Webhook response was already sent");
+            return "Webhook response was already sent.";
+          }
+          if (!Number.isInteger(stmt.status) || stmt.status < 200 || stmt.status > 599) {
+            pushTrace(blockId, "webhook_response", "error", `Invalid HTTP status ${stmt.status}`);
+            return `HTTP response status ${stmt.status} must be between 200 and 599.`;
+          }
+          const headers: Array<[string, string]> = [];
+          for (const line of (stmt.headers ?? "").split("\n")) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            const colon = trimmed.indexOf(":");
+            if (colon > 0) {
+              headers.push([
+                trimmed.slice(0, colon).trim(),
+                renderSimText(trimmed.slice(colon + 1).trim(), input, state),
+              ]);
+            }
+          }
+          let body: string | undefined;
+          if (stmt.status !== 204 && stmt.status !== 304) {
+            if (stmt.json_body) {
+              body = JSON.stringify(decodeNativeValue(evalExpr(stmt.json_body, input, state)));
+              if (body.length > 4000) {
+                pushTrace(
+                  blockId,
+                  "webhook_response",
+                  "error",
+                  "JSON body exceeds 4000 characters",
+                );
+                return "Webhook response body exceeds 4000 characters.";
+              }
+              if (!headers.some(([name]) => name.toLowerCase() === "content-type")) {
+                headers.push(["Content-Type", "application/json"]);
+              }
+            } else if (stmt.body?.trim()) {
+              body = renderSimText(stmt.body, input, state);
+            }
+          }
+          state.webhookResponse = {
+            status: stmt.status,
+            headers,
+            ...(body !== undefined ? { body } : {}),
+          };
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          actions.push({
+            type: "webhook_response",
+            summary: `HTTP ${stmt.status}${body ? `: ${body.slice(0, 80)}` : ""}`,
+          });
+          pushTrace(blockId, "webhook_response", "ran", `Responded with HTTP ${stmt.status}`);
           break;
         }
         case "wait":
@@ -902,17 +2542,100 @@ export function simulateHandler(
           actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
           pushTrace(blockId, "wait", "ran", `Waited ${stmt.seconds}s`);
           break;
+        case "wait_until": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const timestamp = String(evalExpr(stmt.timestamp, input, state));
+          actions.push({ type: "wait_until", summary: `Waited until ${timestamp}.` });
+          pushTrace(blockId, "wait_until", "ran", `Waited until ${timestamp}`);
+          break;
+        }
+        case "debug_log": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const message = renderSimText(
+            stmt.message.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            input,
+            state,
+          );
+          actions.push({ type: "debug_log", summary: `Debug: ${message}` });
+          pushTrace(blockId, "debug_log", "ran", message);
+          break;
+        }
+        case "trace_branch": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const label = renderSimText(
+            stmt.label.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            input,
+            state,
+          );
+          actions.push({ type: "trace_branch", summary: `Trace branch: ${label}` });
+          pushTrace(blockId, "trace_branch", "ran", label);
+          break;
+        }
+        case "measure_duration": {
+          const actionError = runStatements(stmt.actions, node?.then);
+          if (actionError) return actionError;
+          actions.push({
+            type: "measure_duration",
+            summary: `Measured duration: ${renderSimText(stmt.label, input, state)} (simulated)`,
+          });
+          pushTrace(blockId, "measure_duration", "ran", "Measured nested actions");
+          break;
+        }
+        case "increment_metric": {
+          const by = Math.trunc(asNumber(evalExpr(stmt.by, input, state)));
+          if (by < 1) {
+            const message = "Metric increment must be at least 1.";
+            pushTrace(blockId, "increment_metric", "error", message);
+            return message;
+          }
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          actions.push({ type: "increment_metric", summary: `Metric ${stmt.name} +${by}` });
+          pushTrace(blockId, "increment_metric", "ran", `${stmt.name} +${by}`);
+          break;
+        }
+        case "sample": {
+          if (stmt.rate_percent !== 100) {
+            pushTrace(
+              blockId,
+              "sample",
+              "ran",
+              `Skipped sampled actions (${stmt.rate_percent}% in simulation)`,
+            );
+            break;
+          }
+          pushTrace(blockId, "sample", "ran", "100% sample selected");
+          const actionError = runStatements(stmt.actions, node?.then);
+          if (actionError) return actionError;
+          break;
+        }
+        case "notify_owner": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const message = renderSimText(
+            stmt.message.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            input,
+            state,
+          );
+          actions.push({ type: "notify_owner", summary: `Owner alert: ${message}` });
+          pushTrace(blockId, "notify_owner", "ran", message);
+          break;
+        }
         case "reply":
+        case "followup_interaction":
         case "send_message":
+        case "send_temporary_message":
         case "update_message":
         case "edit_message": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const kind =
             stmt.type === "reply"
               ? "reply"
-              : stmt.type === "send_message"
-                ? "message"
-                : "updated message";
+              : stmt.type === "followup_interaction"
+                ? "interaction follow-up"
+                : stmt.type === "send_message"
+                  ? "message"
+                  : stmt.type === "send_temporary_message"
+                    ? "temporary message"
+                    : "updated message";
           const rendered = renderSimText(stmt.content, input, state);
           messages.push({
             handlerIndex,
@@ -920,8 +2643,12 @@ export function simulateHandler(
             trigger,
             kind,
             content: rendered,
-            embeds: renderEmbeds(stmt.embeds, input, state),
-            components: renderComponents(stmt.components, input, state),
+            embeds: renderEmbeds("embeds" in stmt ? stmt.embeds : undefined, input, state),
+            components: renderComponents(
+              "components" in stmt ? stmt.components : undefined,
+              input,
+              state,
+            ),
             ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
             ...("attachments" in stmt && stmt.attachments
               ? {
@@ -931,13 +2658,51 @@ export function simulateHandler(
                   })),
                 }
               : {}),
-            ephemeral: stmt.type === "reply" ? stmt.ephemeral : false,
+            ephemeral:
+              stmt.type === "reply" || stmt.type === "followup_interaction"
+                ? stmt.ephemeral
+                : false,
           });
           pushTrace(
             blockId,
             stmt.type,
             "ran",
-            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
+            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}${stmt.type === "send_temporary_message" ? ` (deletes after ${stmt.delete_after_seconds}s)` : ""}`,
+          );
+          break;
+        }
+        case "edit_original_interaction_response":
+        case "delete_original_interaction_response": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const detail =
+            stmt.type === "edit_original_interaction_response"
+              ? `Edited original interaction response: ${renderSimText(stmt.content, input, state).slice(0, 40)}`
+              : "Deleted original interaction response";
+          actions.push({ type: stmt.type, summary: detail });
+          pushTrace(blockId, stmt.type, "ran", detail);
+          break;
+        }
+        case "defer_interaction": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const detail = stmt.ephemeral
+            ? "Deferred interaction with an ephemeral response."
+            : "Deferred interaction.";
+          actions.push({ type: stmt.type, summary: detail });
+          pushTrace(blockId, stmt.type, "ran", detail);
+          break;
+        }
+        case "remove_user_reaction": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const user = renderSimText(stmt.user_id, input, state);
+          actions.push({
+            type: stmt.type,
+            summary: `Removed ${stmt.emoji} reaction from ${user || "user"}`,
+          });
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `Removed ${stmt.emoji} reaction from ${user || "user"}`,
           );
           break;
         }
@@ -1024,6 +2789,126 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_role": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `Updated role ${stmt.role_id}: ${name}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "set_role_position": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Moved role ${renderSimText(stmt.role_id, input, state)} to position ${stmt.position}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_guild": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = stmt.name ? ` to "${renderSimText(stmt.name, input, state)}"` : "";
+          const icon = stmt.icon ? " and updated its icon" : "";
+          const summary = `Updated server${name}${icon}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_guild_widget": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const channel = stmt.clear_channel
+            ? " and cleared the invitation channel"
+            : stmt.channel_id
+              ? ` with invitation channel ${renderSimText(stmt.channel_id, input, state)}`
+              : "";
+          const summary = `${stmt.enabled ? "Enabled" : "Disabled"} server widget${channel}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_guild_rules_channel": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const channel = stmt.clear_channel
+            ? "Cleared server rules channel."
+            : `Set server rules channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+          actions.push({ type: stmt.type, summary: channel });
+          pushTrace(blockId, stmt.type, "ran", channel);
+          break;
+        }
+        case "update_guild_public_updates_channel": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const channel = stmt.clear_channel
+            ? "Cleared server public updates channel."
+            : `Set server public updates channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+          actions.push({ type: stmt.type, summary: channel });
+          pushTrace(blockId, stmt.type, "ran", channel);
+          break;
+        }
+        case "update_guild_system_channel": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const channel = stmt.clear_channel
+            ? "Cleared server system channel."
+            : `Set server system channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+          actions.push({ type: stmt.type, summary: channel });
+          pushTrace(blockId, stmt.type, "ran", channel);
+          break;
+        }
+        case "update_automod_rule": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `${stmt.enabled ? "Enabled" : "Disabled"} AutoMod rule ${stmt.rule_id}: ${name}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "delete_automod_rule": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Deleted AutoMod rule ${stmt.rule_id}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_guild_sticker": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Created server sticker ${renderSimText(stmt.name, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_guild_sticker": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Updated server sticker ${renderSimText(stmt.sticker_id, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_guild_emoji": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Created server emoji ${renderSimText(stmt.name, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "delete_guild_emoji": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Deleted server emoji ${renderSimText(stmt.emoji_id, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_guild_emoji": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Renamed server emoji ${renderSimText(stmt.emoji_id, input, state)} to ${renderSimText(stmt.name, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "delete_guild_sticker": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Deleted server sticker ${renderSimText(stmt.sticker_id, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_invite": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           state.createdInviteCode = "xyz789";
@@ -1041,11 +2926,31 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_scheduled_event": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `Updated scheduled event ${stmt.event_id}: ${name}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_webhook": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const name = renderSimText(stmt.name, input, state);
           state.createdWebhookId = "123456789012345684";
           const summary = `Created webhook "${name}" (${state.createdWebhookId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "update_webhook": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const webhookId = renderSimText(stmt.webhook_id, input, state);
+          const name = renderSimText(stmt.name, input, state);
+          const channel = stmt.channel_id
+            ? ` and moved it to channel ${renderSimText(stmt.channel_id, input, state)}`
+            : "";
+          const summary = `Updated webhook ${webhookId} to "${name}"${channel}.`;
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
@@ -1160,6 +3065,7 @@ export function simulateHandler(
     actions,
     variableWrites: Array.from(state.writes.values()),
     trace,
+    ...(state.webhookResponse ? { webhookResponse: state.webhookResponse } : {}),
     error,
   };
 }

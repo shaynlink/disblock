@@ -1,5 +1,15 @@
 import { type ReactNode, Suspense, lazy, useMemo, useState } from "react";
-import { Check, CircleDot, Copy, CopyPlus, Eye, PanelRightClose, Play, Power } from "lucide-react";
+import {
+  Check,
+  CircleDot,
+  Copy,
+  CopyPlus,
+  Eye,
+  PanelRightClose,
+  Play,
+  Power,
+  Star,
+} from "lucide-react";
 import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
 import type { Plan } from "../api.ts";
 import {
@@ -13,6 +23,8 @@ import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
 import { planWatermark } from "../blocks/watermark.ts";
+import { costLabelForBlock } from "../blocks/editorCost.ts";
+import type { StaticValuePreview } from "../blocks/valuePreview.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
 import { Button, Notice, Segmented } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
@@ -39,6 +51,7 @@ export interface SelectedBlockDetails extends WorkspaceBlockSummary {
   description: string;
   canRun: boolean;
   capability?: DiscordCapability;
+  valuePreview?: StaticValuePreview | null;
 }
 
 /**
@@ -61,6 +74,10 @@ export function EditorRightPane({
   onTestBlock,
   plan = null,
   onUpgrade,
+  isFavorite = false,
+  alias,
+  onToggleFavorite,
+  onSaveAlias,
   className,
 }: {
   bot: BotRecord;
@@ -80,6 +97,10 @@ export function EditorRightPane({
   /** The bot's plan, once known. */
   plan?: Plan | null;
   onUpgrade?: () => void;
+  isFavorite?: boolean;
+  alias?: string;
+  onToggleFavorite?: (blockType: string) => void;
+  onSaveAlias?: (blockType: string, alias: string) => void;
   className?: string;
 }) {
   const { copy } = useI18n();
@@ -101,6 +122,7 @@ export function EditorRightPane({
   const watermark = useMemo(() => planWatermark(plan), [plan]);
   const formattedJson = program ? JSON.stringify(program, null, 2) : "";
   const previewCount = program && !error ? getPreviewMessages(program, programMap).length : 0;
+  const blockCost = selectedBlock ? costLabelForBlock(selectedBlock.type) : null;
   const programSummary = program
     ? `${program.handlers.length} handler${program.handlers.length === 1 ? "" : "s"}${
         program.subflows?.length
@@ -264,8 +286,9 @@ export function EditorRightPane({
                     </Tag>
                   </div>
                   <h2 className="mt-1.5 font-display text-base leading-5 font-semibold text-ink">
-                    {selectedBlock.label}
+                    {alias || selectedBlock.label}
                   </h2>
+                  {alias && <p className="mt-0.5 text-xs text-ink-muted">{selectedBlock.label}</p>}
                   <code className="mt-0.5 block truncate font-mono text-[11px] text-ink-muted">
                     {selectedBlock.type}
                   </code>
@@ -304,7 +327,83 @@ export function EditorRightPane({
                     {selectedBlock.disabled ? "Enable" : "Disable"}
                   </Button>
                 )}
+                {onToggleFavorite && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onToggleFavorite(selectedBlock.type)}
+                    aria-pressed={isFavorite}
+                  >
+                    <Star className={isFavorite ? "fill-current" : undefined} />
+                    {isFavorite ? "Unfavorite" : "Favorite"}
+                  </Button>
+                )}
               </div>
+
+              {onSaveAlias && (
+                <form
+                  className="rounded-lg border border-line bg-surface-2 p-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const value = new FormData(event.currentTarget).get("alias");
+                    onSaveAlias(selectedBlock.type, typeof value === "string" ? value : "");
+                  }}
+                >
+                  <label
+                    className="block text-xs font-semibold text-ink"
+                    htmlFor={`alias-${selectedBlock.blockId}`}
+                  >
+                    Palette alias
+                  </label>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id={`alias-${selectedBlock.blockId}`}
+                      name="alias"
+                      key={`${selectedBlock.type}:${alias ?? ""}`}
+                      defaultValue={alias ?? ""}
+                      maxLength={60}
+                      placeholder="e.g. Announce"
+                      className="h-8 min-w-0 flex-1 rounded-md border border-line-control bg-surface-1 px-2 text-xs text-ink"
+                    />
+                    <Button type="submit" variant="outline" size="sm">
+                      Save
+                    </Button>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-4 text-ink-muted">
+                    Shown in the block palette and search only.
+                  </p>
+                </form>
+              )}
+
+              {selectedBlock.valuePreview && (
+                <section
+                  aria-label="Calculated value"
+                  className="overflow-hidden rounded-lg border border-line bg-surface-2"
+                >
+                  <h3 className="border-b border-line px-3 py-2 text-xs font-semibold text-ink">
+                    Calculated value
+                  </h3>
+                  {"value" in selectedBlock.valuePreview ? (
+                    <pre className="overflow-x-auto p-3 font-mono text-xs text-spark-ink">
+                      {JSON.stringify(selectedBlock.valuePreview.value, null, 2)}
+                    </pre>
+                  ) : (
+                    <p className="p-3 text-xs leading-relaxed text-ink-muted">
+                      {selectedBlock.valuePreview.reason}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {blockCost && (
+                <section
+                  aria-label="API cost"
+                  className="rounded-lg border border-line bg-surface-2 p-3"
+                >
+                  <h3 className="text-xs font-semibold text-ink">API cost & limit</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">{blockCost}</p>
+                </section>
+              )}
 
               {selectedBlock.capability && (
                 <section

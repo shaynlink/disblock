@@ -27,6 +27,7 @@ describe("block catalog", () => {
     const categories = getBlockCategories();
     expect(categories).toContain("Interactions");
     expect(categories).toContain("Gateway Events");
+    expect(categories).toContain("Organisation");
     expect(categories).toContain("API Messages");
     expect(categories).toContain("Interactions · Components");
 
@@ -35,6 +36,7 @@ describe("block catalog", () => {
     expect(poll).toBeDefined();
     expect(poll?.toolboxState.inputs?.ANSWERS).toBeDefined();
     expect(poll?.description).not.toContain("Placeholders:");
+    expect(catalog.some((entry) => entry.type === "editor_comment")).toBe(true);
   });
 
   it("ranks block search matches by label, type, category, and tooltip", () => {

@@ -36,6 +36,46 @@ describe("generateProgram", () => {
     });
   });
 
+  it("keeps editor comments and regions in the saved workspace but out of the runtime program", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "organize", DESCRIPTION: "Organized" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "editor_comment",
+                  fields: { TEXT: "Runs before the response" },
+                  next: {
+                    block: {
+                      type: "editor_region",
+                      fields: { NAME: "Response" },
+                      inputs: {
+                        ACTIONS: {
+                          block: {
+                            type: "reply",
+                            fields: { CONTENT: "Ready", EPHEMERAL: false },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "reply", content: "Ready", ephemeral: false },
+    ]);
+  });
+
   it("reads options, stacked actions and every trigger, top to bottom", () => {
     const workspace = workspaceFrom({
       blocks: {
@@ -250,6 +290,169 @@ describe("generateProgram", () => {
         type: "direct_message",
         member_id: "{user.id}",
         content: "Please do not spam.",
+      },
+    ]);
+  });
+
+  it("generates custom event triggers, payloads, and emit actions", () => {
+    const program = generateProgram(
+      workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "custom_event",
+              x: 0,
+              y: 0,
+              fields: { NAME: "member_verified" },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "rank" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_custom_event_payload",
+                          inputs: {
+                            PATH: {
+                              block: { type: "value_text", fields: { TEXT: "profile.rank" } },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            {
+              type: "slash_command",
+              x: 0,
+              y: 180,
+              fields: { NAME: "verify", DESCRIPTION: "Verify a member" },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "emit_custom_event",
+                    fields: { NAME: "member_verified" },
+                    inputs: { PAYLOAD: { block: { type: "value_empty_object" } } },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "custom_event", name: "member_verified" },
+        actions: [
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "rank",
+            value: { type: "custom_event_payload", path: { type: "text", value: "profile.rank" } },
+          },
+        ],
+      },
+      {
+        trigger: {
+          type: "slash_command",
+          name: "verify",
+          description: "Verify a member",
+          options: [],
+        },
+        actions: [
+          { type: "emit_custom_event", name: "member_verified", payload: { type: "empty_object" } },
+        ],
+      },
+    ]);
+  });
+
+  it("generates a one-shot Unix timestamp trigger", () => {
+    const program = generateProgram(
+      workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "at_time",
+              fields: { TIMESTAMP: 1_800_000_000 },
+              inputs: { ACTIONS: { block: { type: "flow_stop" } } },
+            },
+          ],
+        },
+      }),
+    );
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "at_time", timestamp: 1_800_000_000 },
+        actions: [{ type: "stop" }],
+      },
+    ]);
+  });
+
+  it("generates atomic storage, mutex, and sorted score blocks", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "rank", DESCRIPTION: "Rank" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "storage_transaction",
+                  inputs: {
+                    ACTIONS: {
+                      block: {
+                        type: "score_change",
+                        fields: { SCOPE: "guild", NAME: "xp" },
+                        inputs: {
+                          PARTICIPANT: { block: { type: "value_text", fields: { TEXT: "alice" } } },
+                          BY: { block: { type: "value_number", fields: { NUM: 5 } } },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "mutex_acquire",
+                      fields: { SCOPE: "guild", NAME: "counting", RESULT_VAR: "token" },
+                      inputs: { TTL: { block: { type: "value_number", fields: { NUM: 30 } } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "transaction",
+        actions: [
+          {
+            type: "change_score",
+            scope: "guild",
+            name: "xp",
+            participant: { type: "text", value: "alice" },
+            by: { type: "number", value: 5 },
+          },
+        ],
+      },
+      {
+        type: "acquire_mutex",
+        scope: "guild",
+        name: "counting",
+        ttl_seconds: { type: "number", value: 30 },
+        result_var: "token",
       },
     ]);
   });
@@ -1649,6 +1852,7 @@ describe("editor validation mapping and intents", () => {
                                     NAME: "AMA",
                                     LOCATION: "Stage",
                                     STARTS_IN_MINUTES: 60,
+                                    STARTS_AT: "1710000180",
                                     DURATION_MINUTES: 90,
                                     DESCRIPTION: "Weekly AMA",
                                     REASON: "",
@@ -1725,6 +1929,7 @@ describe("editor validation mapping and intents", () => {
             name: "AMA",
             description: "Weekly AMA",
             starts_in_minutes: 60,
+            starts_at: "1710000180",
             duration_minutes: 90,
             location: "Stage",
           },
@@ -1751,25 +1956,36 @@ describe("editor validation mapping and intents", () => {
                   fields: { NAME: "AuditRelay", CHANNEL_ID: "123456789012345678", REASON: "audit" },
                   next: {
                     block: {
-                      type: "execute_webhook",
+                      type: "update_webhook",
                       fields: {
                         WEBHOOK_ID: "{created.webhook.id}",
-                        USERNAME: "Watcher",
-                        AVATAR_URL: "https://example.com/a.png",
-                        CONTENT: "{audit.action}: {audit.reason}",
-                      },
-                      inputs: {
-                        EMBEDS: {
-                          block: {
-                            type: "embed",
-                            fields: { TITLE: "Entry", DESCRIPTION: "{audit.target_id}" },
-                          },
-                        },
+                        NAME: "Audit Relay",
+                        CHANNEL_ID: "234567890123456789",
+                        REASON: "rename",
                       },
                       next: {
                         block: {
-                          type: "delete_webhook",
-                          fields: { WEBHOOK_ID: "{created.webhook.id}", REASON: "cleanup" },
+                          type: "execute_webhook",
+                          fields: {
+                            WEBHOOK_ID: "{created.webhook.id}",
+                            USERNAME: "Watcher",
+                            AVATAR_URL: "https://example.com/a.png",
+                            CONTENT: "{audit.action}: {audit.reason}",
+                          },
+                          inputs: {
+                            EMBEDS: {
+                              block: {
+                                type: "embed",
+                                fields: { TITLE: "Entry", DESCRIPTION: "{audit.target_id}" },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "delete_webhook",
+                              fields: { WEBHOOK_ID: "{created.webhook.id}", REASON: "cleanup" },
+                            },
+                          },
                         },
                       },
                     },
@@ -1859,6 +2075,13 @@ describe("editor validation mapping and intents", () => {
             channel_id: "123456789012345678",
             name: "AuditRelay",
             reason: "audit",
+          },
+          {
+            type: "update_webhook",
+            webhook_id: "{created.webhook.id}",
+            name: "Audit Relay",
+            channel_id: "234567890123456789",
+            reason: "rename",
           },
           {
             type: "execute_webhook",
@@ -2601,6 +2824,7 @@ describe("editor validation mapping and intents", () => {
                   fields: {
                     METHOD: "post",
                     URL: "https://api.example.com/v1/weather",
+                    QUERY: "city=Paris\nunits=metric",
                     HEADERS:
                       "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
                     BODY: '{"city":"Paris"}',
@@ -2636,7 +2860,9 @@ describe("editor validation mapping and intents", () => {
             type: "http_request",
             method: "post",
             url: "https://api.example.com/v1/weather",
+            query: "city=Paris\nunits=metric",
             headers: "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+            timeout_seconds: 5,
             body: '{"city":"Paris"}',
           },
           {
@@ -2647,5 +2873,169 @@ describe("editor validation mapping and intents", () => {
         ],
       },
     ]);
+  });
+
+  it("generates HTTP JSON requests from native values", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_http_json_request",
+                  fields: {
+                    METHOD: "post",
+                    URL: "https://api.example.com/events",
+                    QUERY: "source=discord",
+                    HEADERS: "X-Trace: {user.id}",
+                  },
+                  inputs: {
+                    JSON: {
+                      block: {
+                        type: "value_object_create",
+                        inputs: {
+                          KEY: { block: { type: "value_text", fields: { TEXT: "event" } } },
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "member_join" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "http_request",
+        method: "post",
+        url: "https://api.example.com/events",
+        query: "source=discord",
+        headers: "X-Trace: {user.id}",
+        timeout_seconds: 5,
+        json_body: {
+          type: "object_create",
+          key: { type: "text", value: "event" },
+          value: { type: "text", value: "member_join" },
+        },
+      },
+    ]);
+  });
+
+  it("generates incoming webhook triggers, payload/header expressions, and HTTP responses", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "webhook_received",
+            fields: {
+              NAME: "github_push",
+              SIGNATURE_ALGORITHM: "hmac_sha256_hex",
+              SIGNATURE_HEADER: "x-hub-signature-256",
+              TIMESTAMP_HEADER: "",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "bot", NAME: "last_repo" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_webhook_payload",
+                        inputs: {
+                          PATH: { block: { type: "value_text", fields: { TEXT: "repo.name" } } },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "local", NAME: "event_name" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_webhook_header",
+                            inputs: {
+                              NAME: {
+                                block: { type: "value_text", fields: { TEXT: "x-github-event" } },
+                              },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "flow_webhook_json_response",
+                          fields: { STATUS: 202, HEADERS: "X-Handled: yes" },
+                          inputs: {
+                            JSON: {
+                              block: {
+                                type: "value_object_create",
+                                inputs: {
+                                  KEY: { block: { type: "value_text", fields: { TEXT: "ok" } } },
+                                  VALUE: {
+                                    block: { type: "logic_boolean", fields: { VALUE: "true" } },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace)).toEqual({
+      handlers: [
+        {
+          trigger: {
+            type: "webhook_received",
+            name: "github_push",
+            signature_algorithm: "hmac_sha256_hex",
+            signature_header: "x-hub-signature-256",
+          },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "bot",
+              name: "last_repo",
+              value: { type: "webhook_payload", path: { type: "text", value: "repo.name" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "event_name",
+              value: { type: "webhook_header", name: { type: "text", value: "x-github-event" } },
+            },
+            {
+              type: "webhook_response",
+              status: 202,
+              headers: "X-Handled: yes",
+              json_body: {
+                type: "object_create",
+                key: { type: "text", value: "ok" },
+                value: { type: "boolean", value: true },
+              },
+            },
+          ],
+        },
+      ],
+    });
   });
 });

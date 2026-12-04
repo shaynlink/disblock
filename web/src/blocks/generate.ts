@@ -6,11 +6,15 @@ import type {
   ButtonStyle,
   ChannelFilter,
   ChannelPermissionPreset,
+  DiscordReadKind,
   CommandOption,
   CommandOptionChoice,
   CommandPermission,
   CompareOp,
   ComponentRow,
+  DateFormat,
+  DatePart,
+  DateUnit,
   Embed,
   EmbedAuthor,
   EmbedField,
@@ -23,6 +27,10 @@ import type {
   Handler,
   HttpMethod,
   MathOp,
+  MentionKind,
+  MessageTransferKind,
+  NumberBinaryOp,
+  NumberUnaryOp,
   ModalInputSpec,
   OptionKind,
   PermissionTargetKind,
@@ -43,6 +51,7 @@ import type {
   TimestampStyle,
   Trigger,
   VoiceModAction,
+  WebhookSignatureAlgorithm,
 } from "../types.ts";
 
 /** A block the program cannot be built from, to point the user at. */
@@ -179,9 +188,60 @@ const TARGET_FIELDS: readonly TargetField[] = [
   "author_id",
   "author_mention",
 ];
-const SCOPES: readonly Scope[] = ["local", "member", "server"];
+const MENTION_KINDS: readonly MentionKind[] = ["user", "channel", "role"];
+const SCOPES: readonly Scope[] = [
+  "local",
+  "bot",
+  "guild",
+  "channel",
+  "member",
+  "user",
+  "message",
+  "server",
+];
 const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
+const DISCORD_READ_KINDS: readonly DiscordReadKind[] = [
+  "guild",
+  "channel",
+  "member",
+  "user",
+  "role",
+  "message",
+  "attachment",
+  "invite",
+  "emoji",
+  "sticker",
+  "channels",
+  "members",
+  "roles",
+  "messages",
+  "invites",
+  "emojis",
+  "stickers",
+  "find_channel",
+  "find_member",
+  "find_role",
+  "member_count",
+  "online_member_count",
+  "channel_permissions",
+  "role_hierarchy",
+];
+const MESSAGE_TRANSFER_KINDS: readonly MessageTransferKind[] = ["quote", "copy", "forward"];
+const WEBHOOK_SIGNATURE_ALGORITHMS: readonly WebhookSignatureAlgorithm[] = [
+  "none",
+  "hmac_sha256_hex",
+  "hmac_sha256_base64",
+  "hmac_sha256_timestamp",
+];
 const MATH_OPS: readonly MathOp[] = ["add", "subtract", "multiply", "divide", "modulo"];
+const NUMBER_UNARY_OPS: readonly NumberUnaryOp[] = ["abs", "round", "floor", "ceil", "sqrt", "log"];
+const NUMBER_BINARY_OPS: readonly NumberBinaryOp[] = [
+  "power",
+  "min",
+  "max",
+  "percentage",
+  "percent_of",
+];
 const COMPARE_OPS: readonly CompareOp[] = [
   "equal",
   "not_equal",
@@ -193,7 +253,26 @@ const COMPARE_OPS: readonly CompareOp[] = [
   "starts_with",
   "ends_with",
 ];
-const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = ["length", "uppercase", "lowercase", "trim"];
+const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
+  "length",
+  "uppercase",
+  "lowercase",
+  "trim",
+  "capitalize",
+  "title_case",
+  "reverse",
+  "url_encode",
+  "url_decode",
+  "base64_encode",
+  "base64_decode",
+  "sha256",
+  "escape_markdown",
+  "escape_mentions",
+  "strip_mentions",
+  "strip_markdown",
+  "sanitize_text",
+  "truncate_discord_message",
+];
 const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
   "relative",
   "short_time",
@@ -203,6 +282,9 @@ const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
   "short_date_time",
   "long_date_time",
 ];
+const DATE_UNITS: readonly DateUnit[] = ["seconds", "minutes", "hours", "days"];
+const DATE_PARTS: readonly DatePart[] = ["day", "month", "year", "hour", "minute", "weekday"];
+const DATE_FORMATS: readonly DateFormat[] = ["iso", "date", "time", "date_time"];
 
 function text(block: Blockly.Block, field: string): string {
   return String(block.getFieldValue(field) ?? "");
@@ -215,6 +297,13 @@ function optionalText(block: Blockly.Block, field: string): string | undefined {
 
 function num(block: Blockly.Block, field: string): number {
   return Number(block.getFieldValue(field) ?? 0);
+}
+
+function optionalInteger(block: Blockly.Block, field: string): number | undefined {
+  const raw = block.getFieldValue(field);
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.trunc(value) : undefined;
 }
 
 function checked(block: Blockly.Block, field: string): boolean {
@@ -253,6 +342,26 @@ function stack(block: Blockly.Block, input: string): Blockly.Block[] {
     }
   }
   return blocks;
+}
+
+/**
+ * Editor organisation blocks carry no runtime behaviour. Regions flatten their
+ * contents so a workspace can be annotated and collapsed without changing the
+ * program that is sent to the server.
+ */
+function readStatements(
+  block: Blockly.Block,
+  input: string,
+): Array<{ statement: Statement; node: StatementNode }> {
+  return stack(block, input).flatMap((entry) => {
+    if (entry.type === "editor_comment") {
+      return [];
+    }
+    if (entry.type === "editor_region") {
+      return readStatements(entry, "ACTIONS");
+    }
+    return [readStatement(entry)];
+  });
 }
 
 function readOptionChoice(block: Blockly.Block): CommandOptionChoice {
@@ -501,6 +610,31 @@ function readTriggerWithMap(
         },
         optionBlockIds: [],
       };
+    case "at_time":
+      return {
+        trigger: { type: "at_time", timestamp: Math.trunc(num(block, "TIMESTAMP")) },
+        optionBlockIds: [],
+      };
+    case "custom_event":
+      return {
+        trigger: { type: "custom_event", name: text(block, "NAME").trim() },
+        optionBlockIds: [],
+      };
+    case "webhook_received": {
+      const signatureAlgorithm = oneOf(block, "SIGNATURE_ALGORITHM", WEBHOOK_SIGNATURE_ALGORITHMS);
+      const signatureHeader = text(block, "SIGNATURE_HEADER").trim();
+      const timestampHeader = text(block, "TIMESTAMP_HEADER").trim();
+      return {
+        trigger: {
+          type: "webhook_received",
+          name: text(block, "NAME").trim(),
+          signature_algorithm: signatureAlgorithm,
+          ...(signatureHeader ? { signature_header: signatureHeader } : {}),
+          ...(timestampHeader ? { timestamp_header: timestampHeader } : {}),
+        },
+        optionBlockIds: [],
+      };
+    }
     default:
       return null;
   }
@@ -515,6 +649,21 @@ function value(block: Blockly.Block, input: string): { expr: Expr; node: ExprNod
   return readExpr(target);
 }
 
+function optionalValue(
+  block: Blockly.Block,
+  input: string,
+): { expr: Expr; node?: ExprNode } | null {
+  const target = block.getInputTargetBlock(input);
+  return target && target.isEnabled() ? readExpr(target) : null;
+}
+
+function subflowParameters(block: Blockly.Block): string[] {
+  return text(block, "PARAMETERS")
+    .split(",")
+    .map((parameter) => parameter.trim())
+    .filter(Boolean);
+}
+
 function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
   const leaf = (expr: Expr): { expr: Expr; node: ExprNode } => ({
     expr,
@@ -523,8 +672,16 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
   switch (block.type) {
     case "value_text":
       return leaf({ type: "text", value: text(block, "TEXT") });
+    case "value_null":
+      return leaf({ type: "null" });
+    case "value_empty_list":
+      return leaf({ type: "empty_list" });
+    case "value_empty_object":
+      return leaf({ type: "empty_object" });
     case "value_number":
       return leaf({ type: "number", value: Math.trunc(num(block, "NUM")) });
+    case "value_decimal":
+      return leaf({ type: "decimal", value: text(block, "VALUE").trim() });
     case "logic_boolean":
       return leaf({ type: "boolean", value: text(block, "VALUE") === "true" });
     case "variable_get":
@@ -533,14 +690,158 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         scope: oneOf(block, "SCOPE", SCOPES),
         name: text(block, "NAME"),
       });
+    case "variable_default": {
+      const fallback = value(block, "FALLBACK");
+      return {
+        expr: {
+          type: "variable_default",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          fallback: fallback.expr,
+        },
+        node: { blockId: block.id, children: [fallback.node] },
+      };
+    }
+    case "variable_keys":
+      return leaf({
+        type: "variable_keys",
+        scope: oneOf(block, "SCOPE", SCOPES),
+        prefix: text(block, "PREFIX").trim(),
+      });
+    case "stored_variable": {
+      const name = value(block, "NAME");
+      return {
+        expr: {
+          type: "stored_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: name.expr,
+        },
+        node: { blockId: block.id, children: [name.node] },
+      };
+    }
+    case "score_get": {
+      const participant = value(block, "PARTICIPANT");
+      return {
+        expr: {
+          type: "score",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          participant: participant.expr,
+        },
+        node: { blockId: block.id, children: [participant.node] },
+      };
+    }
+    case "scoreboard":
+      return leaf({
+        type: "scoreboard",
+        scope: oneOf(block, "SCOPE", SCOPES),
+        name: text(block, "NAME"),
+        limit: Math.trunc(num(block, "LIMIT")),
+      });
     case "value_option":
       return leaf({ type: "option", name: text(block, "NAME") });
     case "value_selected":
       return leaf({ type: "selected" });
     case "value_modal_field":
       return leaf({ type: "modal_field", id: text(block, "ID").trim() });
+    case "value_member_roles":
+      return leaf({ type: "member_roles" });
+    case "value_message_attachment_urls":
+      return leaf({ type: "message_attachment_urls" });
+    case "value_message_embeds":
+      return leaf({ type: "message_embeds" });
+    case "value_current_context": {
+      const templates: Record<string, string> = {
+        user_id: "{user.id}",
+        user_mention: "{user}",
+        user_tag: "{user.tag}",
+        user_avatar: "{user.avatar}",
+        user_is_bot: "{user.is_bot}",
+        user_created_timestamp: "{user.created_timestamp}",
+        channel_id: "{channel.id}",
+        channel_name: "{channel.name}",
+        channel_type: "{channel.type}",
+        channel_topic: "{channel.topic}",
+        channel_parent_id: "{channel.parent_id}",
+        channel_nsfw: "{channel.nsfw}",
+        server_id: "{server.id}",
+        message_id: "{message.id}",
+        message_content: "{message.content}",
+        message_author_mention: "{message.author}",
+        message_author_id: "{message.author.id}",
+        message_author_name: "{message.author.name}",
+        message_author_tag: "{message.author.tag}",
+        message_author_avatar: "{message.author.avatar}",
+        message_jump_url: "{message.jump_url}",
+        reaction_emoji: "{reaction.emoji}",
+        reaction_emoji_name: "{reaction.emoji.name}",
+        reaction_emoji_id: "{reaction.emoji.id}",
+        timestamp: "{event.timestamp}",
+      };
+      return leaf({ type: "text", value: templates[text(block, "FIELD")] ?? "" });
+    }
+    case "logic_current_user_is_bot":
+      return leaf({
+        type: "compare",
+        op: "equal",
+        left: { type: "text", value: "{user.is_bot}" },
+        right: { type: "text", value: "true" },
+      });
+    case "logic_current_channel_is_nsfw":
+      return leaf({
+        type: "compare",
+        op: "equal",
+        left: { type: "text", value: "{channel.nsfw}" },
+        right: { type: "text", value: "true" },
+      });
     case "value_target":
       return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
+    case "value_custom_event_payload": {
+      const path = value(block, "PATH");
+      return {
+        expr: { type: "custom_event_payload", path: path.expr },
+        node: { blockId: block.id, children: [path.node] },
+      };
+    }
+    case "value_created_task_id":
+      return leaf({ type: "created_task_id" });
+    case "value_webhook_payload": {
+      const path = optionalValue(block, "PATH");
+      const expr = path ? path.expr : ({ type: "text", value: "" } as const);
+      const child = path?.node ?? { blockId: block.id, children: [] };
+      return {
+        expr: { type: "webhook_payload", path: expr },
+        node: { blockId: block.id, children: [child] },
+      };
+    }
+    case "value_webhook_header": {
+      const name = value(block, "NAME");
+      return {
+        expr: { type: "webhook_header", name: name.expr },
+        node: { blockId: block.id, children: [name.node] },
+      };
+    }
+    case "value_discord_mention": {
+      const id = value(block, "ID");
+      return {
+        expr: { type: "mention", kind: oneOf(block, "KIND", MENTION_KINDS), id: id.expr },
+        node: { blockId: block.id, children: [id.node] },
+      };
+    }
+    case "value_message_link": {
+      const guildId = value(block, "GUILD_ID");
+      const channelId = value(block, "CHANNEL_ID");
+      const messageId = value(block, "MESSAGE_ID");
+      return {
+        expr: {
+          type: "message_link",
+          guild_id: guildId.expr,
+          channel_id: channelId.expr,
+          message_id: messageId.expr,
+        },
+        node: { blockId: block.id, children: [guildId.node, channelId.node, messageId.node] },
+      };
+    }
     case "value_random": {
       const min = value(block, "MIN");
       const max = value(block, "MAX");
@@ -549,6 +850,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [min.node, max.node] },
       };
     }
+    case "value_generate_uuid":
+      return leaf({ type: "generate_uuid" });
     case "value_math": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");
@@ -562,6 +865,106 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [left.node, right.node] },
       };
     }
+    case "value_number_unary": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "number_unary", op: oneOf(block, "OP", NUMBER_UNARY_OPS), value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_number_binary": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: {
+          type: "number_binary",
+          op: oneOf(block, "OP", NUMBER_BINARY_OPS),
+          left: left.expr,
+          right: right.expr,
+        },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "value_clamp": {
+      const inner = value(block, "VALUE");
+      const min = value(block, "MIN");
+      const max = value(block, "MAX");
+      return {
+        expr: { type: "clamp", value: inner.expr, min: min.expr, max: max.expr },
+        node: { blockId: block.id, children: [inner.node, min.node, max.node] },
+      };
+    }
+    case "value_map_range": {
+      const entries = ["VALUE", "FROM_MIN", "FROM_MAX", "TO_MIN", "TO_MAX"].map((input) =>
+        value(block, input),
+      );
+      return {
+        expr: {
+          type: "map_range",
+          value: entries[0]!.expr,
+          from_min: entries[1]!.expr,
+          from_max: entries[2]!.expr,
+          to_min: entries[3]!.expr,
+          to_max: entries[4]!.expr,
+        },
+        node: { blockId: block.id, children: entries.map((entry) => entry.node) },
+      };
+    }
+    case "value_random_decimal": {
+      const min = value(block, "MIN");
+      const max = value(block, "MAX");
+      return {
+        expr: { type: "random_decimal", min: min.expr, max: max.expr },
+        node: { blockId: block.id, children: [min.node, max.node] },
+      };
+    }
+    case "logic_number_test": {
+      const inner = value(block, "VALUE");
+      const test = text(block, "TEST");
+      const expr =
+        test === "even"
+          ? { type: "is_even" as const, value: inner.expr }
+          : test === "odd"
+            ? { type: "is_odd" as const, value: inner.expr }
+            : { type: "is_number" as const, value: inner.expr };
+      return { expr, node: { blockId: block.id, children: [inner.node] } };
+    }
+    case "logic_between": {
+      const inner = value(block, "VALUE");
+      const min = value(block, "MIN");
+      const max = value(block, "MAX");
+      return {
+        expr: {
+          type: "between",
+          value: inner.expr,
+          min: min.expr,
+          max: max.expr,
+          inclusive: checked(block, "INCLUSIVE"),
+        },
+        node: { blockId: block.id, children: [inner.node, min.node, max.node] },
+      };
+    }
+    case "logic_is_discord_id": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_discord_id", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "logic_is_email": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_email", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "logic_is_url": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_url", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
     case "logic_compare": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");
@@ -573,6 +976,65 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           right: right.expr,
         },
         node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "logic_regex_matches": {
+      const textValue = value(block, "TEXT");
+      const pattern = value(block, "PATTERN");
+      return {
+        expr: { type: "regex_matches", text: textValue.expr, pattern: pattern.expr },
+        node: { blockId: block.id, children: [textValue.node, pattern.node] },
+      };
+    }
+    case "logic_regex_is_valid": {
+      const pattern = value(block, "PATTERN");
+      return {
+        expr: { type: "regex_is_valid", pattern: pattern.expr },
+        node: { blockId: block.id, children: [pattern.node] },
+      };
+    }
+    case "value_regex_find_first": {
+      const textValue = value(block, "TEXT");
+      const pattern = value(block, "PATTERN");
+      return {
+        expr: { type: "regex_find_first", text: textValue.expr, pattern: pattern.expr },
+        node: { blockId: block.id, children: [textValue.node, pattern.node] },
+      };
+    }
+    case "value_regex_find_all": {
+      const textValue = value(block, "TEXT");
+      const pattern = value(block, "PATTERN");
+      return {
+        expr: { type: "regex_find_all", text: textValue.expr, pattern: pattern.expr },
+        node: { blockId: block.id, children: [textValue.node, pattern.node] },
+      };
+    }
+    case "value_regex_replace": {
+      const textValue = value(block, "TEXT");
+      const pattern = value(block, "PATTERN");
+      const replacement = value(block, "REPLACEMENT");
+      return {
+        expr: {
+          type: "regex_replace",
+          text: textValue.expr,
+          pattern: pattern.expr,
+          replacement: replacement.expr,
+        },
+        node: { blockId: block.id, children: [textValue.node, pattern.node, replacement.node] },
+      };
+    }
+    case "value_regex_named_group": {
+      const textValue = value(block, "TEXT");
+      const pattern = value(block, "PATTERN");
+      const group = value(block, "GROUP");
+      return {
+        expr: {
+          type: "regex_named_group",
+          text: textValue.expr,
+          pattern: pattern.expr,
+          group: group.expr,
+        },
+        node: { blockId: block.id, children: [textValue.node, pattern.node, group.node] },
       };
     }
     case "logic_operation": {
@@ -594,10 +1056,38 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "logic_xor": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "xor", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
     case "has_role":
       return leaf({ type: "has_role", role_id: text(block, "ROLE_ID").trim() });
+    case "logic_has_any_role": {
+      const roles = value(block, "ROLES");
+      return {
+        expr: { type: "has_any_role", roles: roles.expr },
+        node: { blockId: block.id, children: [roles.node] },
+      };
+    }
+    case "logic_has_all_roles": {
+      const roles = value(block, "ROLES");
+      return {
+        expr: { type: "has_all_roles", roles: roles.expr },
+        node: { blockId: block.id, children: [roles.node] },
+      };
+    }
     case "has_permission":
       return leaf({ type: "has_permission", permission: readCommandPermission(block) });
+    case "logic_member_is_timed_out":
+      return leaf({ type: "member_is_timed_out" });
+    case "value_user_account_age":
+      return leaf({ type: "user_account_age" });
+    case "value_member_join_age":
+      return leaf({ type: "member_join_age" });
     case "value_text_op": {
       const inner = value(block, "VALUE");
       return {
@@ -623,8 +1113,316 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [source.node, from.node, to.node] },
       };
     }
+    case "value_text_replace_first": {
+      const textValue = value(block, "TEXT");
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: { type: "text_replace_first", text: textValue.expr, from: from.expr, to: to.expr },
+        node: { blockId: block.id, children: [textValue.node, from.node, to.node] },
+      };
+    }
+    case "value_text_substring": {
+      const textValue = value(block, "TEXT");
+      const start = value(block, "START");
+      const length = value(block, "LENGTH");
+      return {
+        expr: {
+          type: "text_substring",
+          text: textValue.expr,
+          start: start.expr,
+          length: length.expr,
+        },
+        node: { blockId: block.id, children: [textValue.node, start.node, length.node] },
+      };
+    }
+    case "value_text_char_at": {
+      const textValue = value(block, "TEXT");
+      const index = value(block, "INDEX");
+      return {
+        expr: { type: "text_char_at", text: textValue.expr, index: index.expr },
+        node: { blockId: block.id, children: [textValue.node, index.node] },
+      };
+    }
+    case "value_text_index_of": {
+      const textValue = value(block, "TEXT");
+      const search = value(block, "SEARCH");
+      return {
+        expr: { type: "text_index_of", text: textValue.expr, search: search.expr },
+        node: { blockId: block.id, children: [textValue.node, search.node] },
+      };
+    }
+    case "value_text_truncate": {
+      const textValue = value(block, "TEXT");
+      const length = value(block, "LENGTH");
+      return {
+        expr: {
+          type: "text_truncate",
+          text: textValue.expr,
+          length: length.expr,
+          ...(optionalText(block, "SUFFIX") ? { suffix: text(block, "SUFFIX") } : {}),
+        },
+        node: { blockId: block.id, children: [textValue.node, length.node] },
+      };
+    }
+    case "value_text_pad": {
+      const textValue = value(block, "TEXT");
+      const length = value(block, "LENGTH");
+      const fill = value(block, "FILL");
+      return {
+        expr: {
+          type: "text_pad",
+          text: textValue.expr,
+          length: length.expr,
+          fill: fill.expr,
+          end: text(block, "SIDE") === "end",
+        },
+        node: { blockId: block.id, children: [textValue.node, length.node, fill.node] },
+      };
+    }
+    case "value_text_repeat": {
+      const textValue = value(block, "TEXT");
+      const count = value(block, "COUNT");
+      return {
+        expr: { type: "text_repeat", text: textValue.expr, count: count.expr },
+        node: { blockId: block.id, children: [textValue.node, count.node] },
+      };
+    }
+    case "value_parse_number": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "parse_number", value: inner.expr, integer: checked(block, "INTEGER") },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_format_number": {
+      const source = value(block, "VALUE");
+      const decimals = value(block, "DECIMALS");
+      return {
+        expr: { type: "format_number", value: source.expr, decimals: decimals.expr },
+        node: { blockId: block.id, children: [source.node, decimals.node] },
+      };
+    }
+    case "value_parse_boolean": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "parse_boolean", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_list_split": {
+      const textValue = value(block, "TEXT");
+      return {
+        expr: { type: "split_text", text: textValue.expr, separator: text(block, "SEPARATOR") },
+        node: { blockId: block.id, children: [textValue.node] },
+      };
+    }
+    case "value_list_join": {
+      const list = value(block, "LIST");
+      return {
+        expr: { type: "join_list", list: list.expr, separator: text(block, "SEPARATOR") },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_csv_parse": {
+      const source = value(block, "VALUE");
+      return {
+        expr: { type: "csv_parse", value: source.expr },
+        node: { blockId: block.id, children: [source.node] },
+      };
+    }
+    case "value_csv_stringify": {
+      const list = value(block, "LIST");
+      return {
+        expr: { type: "csv_stringify", list: list.expr },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_list_first":
+    case "value_list_last":
+    case "value_list_reverse":
+    case "value_list_sort":
+    case "value_list_shuffle":
+    case "value_list_unique":
+    case "value_list_filter_empty":
+    case "value_list_length_native": {
+      const list = value(block, "LIST");
+      const type = block.type.replace("value_", "") as
+        | "list_first"
+        | "list_last"
+        | "list_reverse"
+        | "list_sort"
+        | "list_shuffle"
+        | "list_unique"
+        | "list_filter_empty"
+        | "list_length_native";
+      return {
+        expr: { type, list: list.expr },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
+    case "value_list_slice": {
+      const list = value(block, "LIST");
+      const start = value(block, "START");
+      const length = value(block, "LENGTH");
+      return {
+        expr: { type: "list_slice", list: list.expr, start: start.expr, length: length.expr },
+        node: { blockId: block.id, children: [list.node, start.node, length.node] },
+      };
+    }
+    case "logic_list_contains_value":
+    case "value_list_index_of": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      const type =
+        block.type === "logic_list_contains_value" ? "list_contains_value" : "list_index_of";
+      return {
+        expr: { type, list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "logic_object_has_key": {
+      const object = value(block, "OBJECT");
+      const key = value(block, "KEY");
+      return {
+        expr: { type: "object_has_key", object: object.expr, key: key.expr },
+        node: { blockId: block.id, children: [object.node, key.node] },
+      };
+    }
+    case "value_list_set": {
+      const list = value(block, "LIST");
+      const index = value(block, "INDEX");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_set", list: list.expr, index: index.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, index.node, item.node] },
+      };
+    }
+    case "value_list_append_native": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_append_native", list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_count_value": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_count_value", list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_concat": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "list_concat", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
+    case "value_list_remove_value": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_remove_value", list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
+    case "value_list_remove_at": {
+      const list = value(block, "LIST");
+      const index = value(block, "INDEX");
+      return {
+        expr: { type: "list_remove_at", list: list.expr, index: index.expr },
+        node: { blockId: block.id, children: [list.node, index.node] },
+      };
+    }
+    case "value_json_parse": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "json_parse", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_json_stringify": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "json_stringify", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_json_path": {
+      const source = value(block, "VALUE");
+      const path = value(block, "PATH");
+      return {
+        expr: { type: "json_path", value: source.expr, path: path.expr },
+        node: { blockId: block.id, children: [source.node, path.node] },
+      };
+    }
+    case "value_object_create": {
+      const key = value(block, "KEY");
+      const objectValue = value(block, "VALUE");
+      return {
+        expr: { type: "object_create", key: key.expr, value: objectValue.expr },
+        node: { blockId: block.id, children: [key.node, objectValue.node] },
+      };
+    }
+    case "value_object_get":
+    case "value_object_remove": {
+      const object = value(block, "OBJECT");
+      const key = value(block, "KEY");
+      const type = block.type === "value_object_get" ? "object_get" : "object_remove";
+      return {
+        expr: { type, object: object.expr, key: key.expr },
+        node: { blockId: block.id, children: [object.node, key.node] },
+      };
+    }
+    case "value_object_set": {
+      const object = value(block, "OBJECT");
+      const key = value(block, "KEY");
+      const objectValue = value(block, "VALUE");
+      return {
+        expr: { type: "object_set", object: object.expr, key: key.expr, value: objectValue.expr },
+        node: { blockId: block.id, children: [object.node, key.node, objectValue.node] },
+      };
+    }
+    case "value_object_keys": {
+      const object = value(block, "OBJECT");
+      return {
+        expr: { type: "object_keys", object: object.expr },
+        node: { blockId: block.id, children: [object.node] },
+      };
+    }
+    case "value_object_values":
+    case "value_object_entries": {
+      const object = value(block, "OBJECT");
+      return {
+        expr: {
+          type: block.type === "value_object_values" ? "object_values" : "object_entries",
+          object: object.expr,
+        },
+        node: { blockId: block.id, children: [object.node] },
+      };
+    }
+    case "value_object_merge": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "object_merge", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
     case "value_random_choice":
       return leaf({ type: "random_choice", items: text(block, "ITEMS") });
+    case "value_random_choice_weighted": {
+      const items = value(block, "ITEMS");
+      const weights = value(block, "WEIGHTS");
+      return {
+        expr: { type: "random_choice_weighted", items: items.expr, weights: weights.expr },
+        node: { blockId: block.id, children: [items.node, weights.node] },
+      };
+    }
     case "value_discord_timestamp": {
       const offset = value(block, "OFFSET");
       return {
@@ -634,6 +1432,193 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           style: oneOf(block, "STYLE", TIMESTAMP_STYLES),
         },
         node: { blockId: block.id, children: [offset.node] },
+      };
+    }
+    case "value_date_now":
+      return leaf({ type: "date_now" });
+    case "value_date_parse_iso": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "date_parse_iso", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_date_from_parts": {
+      const year = value(block, "YEAR");
+      const month = value(block, "MONTH");
+      const day = value(block, "DAY");
+      const hour = value(block, "HOUR");
+      const minute = value(block, "MINUTE");
+      const second = value(block, "SECOND");
+      return {
+        expr: {
+          type: "date_from_parts",
+          year: year.expr,
+          month: month.expr,
+          day: day.expr,
+          hour: hour.expr,
+          minute: minute.expr,
+          second: second.expr,
+        },
+        node: {
+          blockId: block.id,
+          children: [year.node, month.node, day.node, hour.node, minute.node, second.node],
+        },
+      };
+    }
+    case "value_date_from_parts_timezone": {
+      const year = value(block, "YEAR");
+      const month = value(block, "MONTH");
+      const day = value(block, "DAY");
+      const hour = value(block, "HOUR");
+      const minute = value(block, "MINUTE");
+      const second = value(block, "SECOND");
+      const timezone = value(block, "TIMEZONE");
+      return {
+        expr: {
+          type: "date_from_parts_timezone",
+          year: year.expr,
+          month: month.expr,
+          day: day.expr,
+          hour: hour.expr,
+          minute: minute.expr,
+          second: second.expr,
+          timezone: timezone.expr,
+        },
+        node: {
+          blockId: block.id,
+          children: [
+            year.node,
+            month.node,
+            day.node,
+            hour.node,
+            minute.node,
+            second.node,
+            timezone.node,
+          ],
+        },
+      };
+    }
+    case "value_date_add": {
+      const timestamp = value(block, "TIMESTAMP");
+      const amount = value(block, "AMOUNT");
+      return {
+        expr: {
+          type: "date_add",
+          timestamp: timestamp.expr,
+          amount: amount.expr,
+          unit: oneOf(block, "UNIT", DATE_UNITS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, amount.node] },
+      };
+    }
+    case "value_date_difference": {
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: {
+          type: "date_difference",
+          from: from.expr,
+          to: to.expr,
+          unit: oneOf(block, "UNIT", DATE_UNITS),
+        },
+        node: { blockId: block.id, children: [from.node, to.node] },
+      };
+    }
+    case "value_date_part": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "date_part",
+          timestamp: timestamp.expr,
+          part: oneOf(block, "PART", DATE_PARTS),
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
+      };
+    }
+    case "value_date_part_timezone": {
+      const timestamp = value(block, "TIMESTAMP");
+      const timezone = value(block, "TIMEZONE");
+      return {
+        expr: {
+          type: "date_part_timezone",
+          timestamp: timestamp.expr,
+          timezone: timezone.expr,
+          part: oneOf(block, "PART", DATE_PARTS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, timezone.node] },
+      };
+    }
+    case "value_date_format": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "date_format",
+          timestamp: timestamp.expr,
+          format: oneOf(block, "FORMAT", DATE_FORMATS),
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
+      };
+    }
+    case "value_date_format_offset": {
+      const timestamp = value(block, "TIMESTAMP");
+      const offsetMinutes = value(block, "OFFSET");
+      return {
+        expr: {
+          type: "date_format_offset",
+          timestamp: timestamp.expr,
+          offset_minutes: offsetMinutes.expr,
+          format: oneOf(block, "FORMAT", DATE_FORMATS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, offsetMinutes.node] },
+      };
+    }
+    case "value_date_format_timezone": {
+      const timestamp = value(block, "TIMESTAMP");
+      const timezone = value(block, "TIMEZONE");
+      return {
+        expr: {
+          type: "date_format_timezone",
+          timestamp: timestamp.expr,
+          timezone: timezone.expr,
+          format: oneOf(block, "FORMAT", DATE_FORMATS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, timezone.node] },
+      };
+    }
+    case "value_date_boundary": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "date_boundary",
+          timestamp: timestamp.expr,
+          end: text(block, "BOUNDARY") === "end",
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
+      };
+    }
+    case "value_date_boundary_timezone": {
+      const timestamp = value(block, "TIMESTAMP");
+      const timezone = value(block, "TIMEZONE");
+      return {
+        expr: {
+          type: "date_boundary_timezone",
+          timestamp: timestamp.expr,
+          timezone: timezone.expr,
+          end: text(block, "BOUNDARY") === "end",
+        },
+        node: { blockId: block.id, children: [timestamp.node, timezone.node] },
+      };
+    }
+    case "value_discord_timestamp_at": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        expr: {
+          type: "discord_timestamp_at",
+          timestamp: timestamp.expr,
+          style: oneOf(block, "STYLE", TIMESTAMP_STYLES),
+        },
+        node: { blockId: block.id, children: [timestamp.node] },
       };
     }
     case "logic_ternary": {
@@ -663,6 +1648,21 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "logic_is_defined": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "is_defined", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "logic_same_type": {
+      const left = value(block, "LEFT");
+      const right = value(block, "RIGHT");
+      return {
+        expr: { type: "same_type", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      };
+    }
     case "value_concat": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");
@@ -677,6 +1677,20 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return {
         expr: { type: "coalesce", value: val.expr, fallback: fallback.expr },
         node: { blockId: block.id, children: [val.node, fallback.node] },
+      };
+    }
+    case "value_type_of": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "value_type", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_length_of": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "value_length", value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
       };
     }
     case "value_list_length": {
@@ -1112,6 +2126,39 @@ function readModalInput(block: Blockly.Block): ModalInputSpec {
 
 function readStatement(block: Blockly.Block): { statement: Statement; node: StatementNode } {
   switch (block.type) {
+    case "emit_custom_event": {
+      const payload = value(block, "PAYLOAD");
+      return {
+        statement: {
+          type: "emit_custom_event",
+          name: text(block, "NAME").trim(),
+          payload: payload.expr,
+        },
+        node: { blockId: block.id, expr: payload.node },
+      };
+    }
+    case "flow_schedule_task": {
+      const timestamp = value(block, "TIMESTAMP");
+      const payload = value(block, "PAYLOAD");
+      return {
+        statement: {
+          type: "schedule_task",
+          timestamp: timestamp.expr,
+          event_name: text(block, "NAME").trim(),
+          payload: payload.expr,
+          result_scope: oneOf(block, "RESULT_SCOPE", SCOPES),
+          result_name: text(block, "RESULT_NAME").trim(),
+        },
+        node: { blockId: block.id, expr: timestamp.node },
+      };
+    }
+    case "flow_cancel_task": {
+      const taskId = value(block, "TASK_ID");
+      return {
+        statement: { type: "cancel_task", task_id: taskId.expr },
+        node: { blockId: block.id, expr: taskId.node },
+      };
+    }
     case "reply":
       return {
         statement: {
@@ -1139,6 +2186,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "defer_interaction":
+      return {
+        statement: { type: "defer_interaction", ephemeral: checked(block, "EPHEMERAL") },
+        node: { blockId: block.id },
+      };
+    case "followup_interaction":
+      return {
+        statement: {
+          type: "followup_interaction",
+          content: text(block, "CONTENT"),
+          ephemeral: checked(block, "EPHEMERAL"),
+        },
+        node: { blockId: block.id },
+      };
     case "send_message":
       return {
         statement: {
@@ -1168,6 +2229,27 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "send_temporary_message":
+      return {
+        statement: {
+          type: "send_temporary_message",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          content: text(block, "CONTENT"),
+          delete_after_seconds: Math.trunc(num(block, "DELETE_AFTER_SECONDS")),
+        },
+        node: { blockId: block.id },
+      };
+    case "transfer_message":
+      return {
+        statement: {
+          type: "transfer_message",
+          kind: oneOf(block, "KIND", MESSAGE_TRANSFER_KINDS),
+          source_channel_id: text(block, "SOURCE_CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          destination_channel_id: text(block, "DESTINATION_CHANNEL_ID").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "update_message": {
       const rich = readRichBody(block, false);
       return {
@@ -1178,6 +2260,18 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
       };
     }
+    case "edit_original_interaction_response": {
+      const rich = readRichBody(block, false);
+      return {
+        statement: { type: "edit_original_interaction_response", ...rich.body },
+        node: { blockId: block.id, embeds: rich.embeds, components: rich.components },
+      };
+    }
+    case "delete_original_interaction_response":
+      return {
+        statement: { type: "delete_original_interaction_response" },
+        node: { blockId: block.id },
+      };
     case "show_modal": {
       const inputBlocks = stack(block, "INPUTS");
       return {
@@ -1387,12 +2481,181 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_role": {
+      const color = optionalText(block, "COLOR");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_role",
+          role_id: text(block, "ROLE_ID").trim(),
+          name: text(block, "NAME"),
+          ...(color !== undefined ? { color } : {}),
+          hoist: checked(block, "HOIST"),
+          mentionable: checked(block, "MENTIONABLE"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "set_role_position": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "set_role_position",
+          role_id: text(block, "ROLE_ID").trim(),
+          position: Math.trunc(num(block, "POSITION")),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild": {
+      const name = optionalText(block, "NAME");
+      const icon = optionalText(block, "ICON");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild",
+          ...(name !== undefined ? { name } : {}),
+          ...(icon !== undefined ? { icon } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild_widget": {
+      const channelMode = oneOf(block, "CHANNEL_MODE", ["keep", "set", "clear"] as const);
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_widget",
+          enabled: checked(block, "ENABLED"),
+          ...(channelMode === "set" ? { channel_id: text(block, "CHANNEL_ID").trim() } : {}),
+          ...(channelMode === "clear" ? { clear_channel: true } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild_rules_channel": {
+      const channelMode = oneOf(block, "CHANNEL_MODE", ["set", "clear"] as const);
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_rules_channel",
+          ...(channelMode === "set" ? { channel_id: text(block, "CHANNEL_ID").trim() } : {}),
+          ...(channelMode === "clear" ? { clear_channel: true } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild_public_updates_channel": {
+      const channelMode = oneOf(block, "CHANNEL_MODE", ["set", "clear"] as const);
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_public_updates_channel",
+          ...(channelMode === "set" ? { channel_id: text(block, "CHANNEL_ID").trim() } : {}),
+          ...(channelMode === "clear" ? { clear_channel: true } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild_system_channel": {
+      const channelMode = oneOf(block, "CHANNEL_MODE", ["set", "clear"] as const);
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_system_channel",
+          ...(channelMode === "set" ? { channel_id: text(block, "CHANNEL_ID").trim() } : {}),
+          ...(channelMode === "clear" ? { clear_channel: true } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_role": {
       const reason = optionalText(block, "REASON");
       return {
         statement: {
           type: "delete_role",
           role_id: text(block, "ROLE_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_guild_sticker": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_guild_sticker",
+          name: text(block, "NAME").trim(),
+          description: text(block, "DESCRIPTION").trim(),
+          tags: text(block, "TAGS").trim(),
+          file_base64: text(block, "FILE_BASE64").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild_sticker": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_sticker",
+          sticker_id: text(block, "STICKER_ID").trim(),
+          name: text(block, "NAME").trim(),
+          description: text(block, "DESCRIPTION").trim(),
+          tags: text(block, "TAGS").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_guild_emoji": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_guild_emoji",
+          name: text(block, "NAME").trim(),
+          image: text(block, "IMAGE").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_guild_emoji": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_guild_emoji",
+          emoji_id: text(block, "EMOJI_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_guild_emoji": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_emoji",
+          emoji_id: text(block, "EMOJI_ID").trim(),
+          name: text(block, "NAME").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_guild_sticker": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_guild_sticker",
+          sticker_id: text(block, "STICKER_ID").trim(),
           ...(reason !== undefined ? { reason } : {}),
         },
         node: { blockId: block.id },
@@ -1489,6 +2752,30 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_automod_rule": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_automod_rule",
+          rule_id: text(block, "RULE_ID").trim(),
+          name: text(block, "NAME"),
+          enabled: checked(block, "ENABLED"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_automod_rule": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_automod_rule",
+          rule_id: text(block, "RULE_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_triggering_message":
       return { statement: { type: "delete_message" }, node: { blockId: block.id } };
     case "edit_message": {
@@ -1527,6 +2814,17 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "remove_user_reaction":
+      return {
+        statement: {
+          type: "remove_user_reaction",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          user_id: text(block, "USER_ID").trim(),
+          emoji: text(block, "EMOJI").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "end_poll":
       return {
         statement: {
@@ -1563,6 +2861,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "create_scheduled_event": {
       const description = optionalText(block, "DESCRIPTION");
+      const startsAt = optionalText(block, "STARTS_AT");
       const reason = optionalText(block, "REASON");
       return {
         statement: {
@@ -1570,8 +2869,23 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           name: text(block, "NAME"),
           ...(description !== undefined ? { description } : {}),
           starts_in_minutes: Math.trunc(num(block, "STARTS_IN_MINUTES")),
+          ...(startsAt !== undefined ? { starts_at: startsAt } : {}),
           duration_minutes: Math.trunc(num(block, "DURATION_MINUTES")),
           location: text(block, "LOCATION"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_scheduled_event": {
+      const description = optionalText(block, "DESCRIPTION");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_scheduled_event",
+          event_id: text(block, "EVENT_ID").trim(),
+          name: text(block, "NAME"),
+          ...(description !== undefined ? { description } : {}),
           ...(reason !== undefined ? { reason } : {}),
         },
         node: { blockId: block.id },
@@ -1595,6 +2909,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           type: "create_webhook",
           channel_id: text(block, "CHANNEL_ID").trim(),
           name: text(block, "NAME"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "update_webhook": {
+      const channelId = optionalText(block, "CHANNEL_ID");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_webhook",
+          webhook_id: text(block, "WEBHOOK_ID").trim(),
+          name: text(block, "NAME"),
+          ...(channelId !== undefined ? { channel_id: channelId.trim() } : {}),
           ...(reason !== undefined ? { reason } : {}),
         },
         node: { blockId: block.id },
@@ -1695,8 +3023,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     case "logic_if": {
       const cond = value(block, "CONDITION");
-      const thenBranch = stack(block, "THEN").map(readStatement);
-      const elseBranch = stack(block, "ELSE").map(readStatement);
+      const thenBranch = readStatements(block, "THEN");
+      const elseBranch = readStatements(block, "ELSE");
       return {
         statement: {
           type: "if",
@@ -1714,7 +3042,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "logic_if_only": {
       const cond = value(block, "CONDITION");
-      const thenBranch = stack(block, "THEN").map(readStatement);
+      const thenBranch = readStatements(block, "THEN");
       return {
         statement: {
           type: "if",
@@ -1732,10 +3060,10 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "logic_if_elseif": {
       const cond1 = value(block, "COND1");
-      const then1 = stack(block, "THEN1").map(readStatement);
+      const then1 = readStatements(block, "THEN1");
       const cond2 = value(block, "COND2");
-      const then2 = stack(block, "THEN2").map(readStatement);
-      const elseBranch = stack(block, "ELSE").map(readStatement);
+      const then2 = readStatements(block, "THEN2");
+      const elseBranch = readStatements(block, "ELSE");
       const nestedElseIf: Statement = {
         type: "if",
         condition: cond2.expr,
@@ -1763,6 +3091,32 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "logic_switch_three": {
+      const valueExpr = value(block, "VALUE");
+      const cases = ["1", "2", "3"].map((index) => {
+        const caseValue = value(block, `CASE${index}`);
+        const thenBranch = readStatements(block, `THEN${index}`);
+        return { value: caseValue, thenBranch };
+      });
+      const defaultBranch = readStatements(block, "DEFAULT");
+      return {
+        statement: {
+          type: "switch",
+          value: valueExpr.expr,
+          cases: cases.map((entry) => ({
+            value: entry.value.expr,
+            then: entry.thenBranch.map((statement) => statement.statement),
+          })),
+          default: defaultBranch.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: valueExpr.node,
+          then: cases.flatMap((entry) => entry.thenBranch.map((statement) => statement.node)),
+          else: defaultBranch.map((entry) => entry.node),
+        },
+      };
+    }
     case "variable_set": {
       const val = value(block, "VALUE");
       return {
@@ -1771,6 +3125,33 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           scope: oneOf(block, "SCOPE", SCOPES),
           name: text(block, "NAME"),
           value: val.expr,
+        },
+        node: { blockId: block.id, expr: val.node },
+      };
+    }
+    case "stored_variable_set": {
+      const val = value(block, "VALUE");
+      const name = value(block, "NAME");
+      return {
+        statement: {
+          type: "set_stored_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: name.expr,
+          value: val.expr,
+        },
+        node: { blockId: block.id, expr: val.node },
+      };
+    }
+    case "variable_set_ttl": {
+      const val = value(block, "VALUE");
+      const ttl = value(block, "TTL");
+      return {
+        statement: {
+          type: "set_variable_ttl",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          value: val.expr,
+          ttl_seconds: ttl.expr,
         },
         node: { blockId: block.id, expr: val.node },
       };
@@ -1787,22 +3168,258 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: by.node },
       };
     }
+    case "variable_compare_and_set": {
+      const expected = value(block, "EXPECTED");
+      const next = value(block, "VALUE");
+      return {
+        statement: {
+          type: "compare_and_set_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          expected: expected.expr,
+          value: next.expr,
+          result_var: text(block, "RESULT_VAR").trim(),
+        },
+        node: { blockId: block.id, expr: expected.node },
+      };
+    }
+    case "variable_delete":
+      return {
+        statement: {
+          type: "delete_variable",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+        },
+        node: { blockId: block.id },
+      };
+    case "variable_list_append": {
+      const item = value(block, "ITEM");
+      return {
+        statement: {
+          type: "append_variable_list",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          item: item.expr,
+          unique: checked(block, "UNIQUE"),
+        },
+        node: { blockId: block.id, expr: item.node },
+      };
+    }
+    case "variable_list_remove": {
+      const item = value(block, "ITEM");
+      return {
+        statement: {
+          type: "remove_variable_list",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          item: item.expr,
+        },
+        node: { blockId: block.id, expr: item.node },
+      };
+    }
+    case "variable_object_set": {
+      const key = value(block, "KEY");
+      const objectValue = value(block, "VALUE");
+      return {
+        statement: {
+          type: "set_variable_object_field",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          key: key.expr,
+          value: objectValue.expr,
+        },
+        node: { blockId: block.id, expr: key.node },
+      };
+    }
+    case "storage_transaction": {
+      const actions = readStatements(block, "ACTIONS");
+      return {
+        statement: { type: "transaction", actions: actions.map((entry) => entry.statement) },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "mutex_acquire": {
+      const ttl = value(block, "TTL");
+      return {
+        statement: {
+          type: "acquire_mutex",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          ttl_seconds: ttl.expr,
+          result_var: text(block, "RESULT_VAR").trim(),
+        },
+        node: { blockId: block.id, expr: ttl.node },
+      };
+    }
+    case "mutex_release": {
+      const token = value(block, "TOKEN");
+      return {
+        statement: {
+          type: "release_mutex",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          token: token.expr,
+        },
+        node: { blockId: block.id, expr: token.node },
+      };
+    }
+    case "score_set": {
+      const participant = value(block, "PARTICIPANT");
+      const score = value(block, "SCORE");
+      return {
+        statement: {
+          type: "set_score",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          participant: participant.expr,
+          score: score.expr,
+        },
+        node: { blockId: block.id, expr: participant.node },
+      };
+    }
+    case "score_change": {
+      const participant = value(block, "PARTICIPANT");
+      const by = value(block, "BY");
+      return {
+        statement: {
+          type: "change_score",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          participant: participant.expr,
+          by: by.expr,
+        },
+        node: { blockId: block.id, expr: participant.node },
+      };
+    }
     case "flow_wait":
       return {
         statement: { type: "wait", seconds: Math.trunc(num(block, "SECONDS")) },
         node: { blockId: block.id },
       };
-    case "subflow_call":
+    case "flow_wait_until": {
+      const timestamp = value(block, "TIMESTAMP");
       return {
-        statement: { type: "call_subflow", name: text(block, "NAME").trim() },
+        statement: { type: "wait_until", timestamp: timestamp.expr },
+        node: { blockId: block.id, expr: timestamp.node },
+      };
+    }
+    case "flow_debug_log":
+      return {
+        statement: { type: "debug_log", message: text(block, "MESSAGE") },
         node: { blockId: block.id },
       };
+    case "flow_trace_branch":
+      return {
+        statement: { type: "trace_branch", label: text(block, "LABEL") },
+        node: { blockId: block.id },
+      };
+    case "flow_measure_duration": {
+      const actions = readStatements(block, "ACTIONS");
+      return {
+        statement: {
+          type: "measure_duration",
+          label: text(block, "LABEL"),
+          actions: actions.map((entry) => entry.statement),
+        },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_increment_metric": {
+      const by = value(block, "BY");
+      return {
+        statement: { type: "increment_metric", name: text(block, "NAME"), by: by.expr },
+        node: { blockId: block.id, expr: by.node },
+      };
+    }
+    case "flow_sample": {
+      const actions = readStatements(block, "ACTIONS");
+      return {
+        statement: {
+          type: "sample",
+          rate_percent: Math.trunc(num(block, "RATE")),
+          actions: actions.map((entry) => entry.statement),
+        },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_notify_owner":
+      return {
+        statement: { type: "notify_owner", message: text(block, "MESSAGE") },
+        node: { blockId: block.id },
+      };
+    case "flow_assert": {
+      const condition = value(block, "CONDITION");
+      const message = optionalValue(block, "MESSAGE");
+      return {
+        statement: {
+          type: "assert",
+          condition: condition.expr,
+          message: message?.expr ?? { type: "text", value: "Assertion failed" },
+        },
+        node: { blockId: block.id, expr: condition.node },
+      };
+    }
+    case "flow_throw": {
+      const message = optionalValue(block, "MESSAGE");
+      return {
+        statement: { type: "throw", message: message?.expr ?? { type: "text", value: "Error" } },
+        node: { blockId: block.id, expr: message?.node },
+      };
+    }
+    case "flow_try_catch": {
+      const tryBranch = readStatements(block, "TRY");
+      const catchBranch = readStatements(block, "CATCH");
+      return {
+        statement: {
+          type: "try_catch",
+          try: tryBranch.map((entry) => entry.statement),
+          catch: catchBranch.map((entry) => entry.statement),
+          error_var: text(block, "ERROR_VAR").trim(),
+        },
+        node: {
+          blockId: block.id,
+          then: tryBranch.map((entry) => entry.node),
+          else: catchBranch.map((entry) => entry.node),
+        },
+      };
+    }
+    case "subflow_call": {
+      const callArguments = ["ARG1", "ARG2", "ARG3"].map((input) => optionalValue(block, input));
+      const lastArgument = callArguments.reduce(
+        (last, argument, index) => (argument ? index : last),
+        -1,
+      );
+      return {
+        statement: {
+          type: "call_subflow",
+          name: text(block, "NAME").trim(),
+          ...(lastArgument >= 0
+            ? {
+                arguments: callArguments
+                  .slice(0, lastArgument + 1)
+                  .map((argument) => argument?.expr ?? { type: "text", value: "" }),
+              }
+            : {}),
+        },
+        node: {
+          blockId: block.id,
+          expr: callArguments[0]?.node,
+        },
+      };
+    }
+    case "flow_return": {
+      const result = optionalValue(block, "VALUE");
+      return {
+        statement: { type: "return", ...(result ? { value: result.expr } : {}) },
+        node: { blockId: block.id, expr: result?.node },
+      };
+    }
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
     case "flow_repeat": {
       const count = value(block, "COUNT");
       const indexVar = optionalText(block, "INDEX_VAR");
-      const body = stack(block, "DO").map(readStatement);
+      const body = readStatements(block, "DO");
       return {
         statement: {
           type: "repeat",
@@ -1819,7 +3436,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "flow_for_each": {
       const list = value(block, "LIST");
-      const body = stack(block, "DO").map(readStatement);
+      const body = readStatements(block, "DO");
       return {
         statement: {
           type: "for_each",
@@ -1839,9 +3456,10 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       return { statement: { type: "break" }, node: { blockId: block.id } };
     case "flow_continue":
       return { statement: { type: "continue" }, node: { blockId: block.id } };
-    case "flow_cooldown": {
+    case "flow_cooldown":
+    case "flow_throttle": {
       const seconds = value(block, "SECONDS");
-      const onCooldown = stack(block, "ON_COOLDOWN").map(readStatement);
+      const onCooldown = readStatements(block, "ON_COOLDOWN");
       return {
         statement: {
           type: "cooldown",
@@ -1858,17 +3476,143 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "flow_http_request": {
+      const query = text(block, "QUERY");
       const headers = text(block, "HEADERS");
       const body = text(block, "BODY");
+      const auth = text(block, "AUTH");
+      const authValue = text(block, "AUTH_VALUE");
+      const pageParameter = text(block, "PAGE_PARAMETER").trim();
+      const retryAttempts = optionalInteger(block, "RETRY_ATTEMPTS") ?? 1;
+      const timeoutSeconds = optionalInteger(block, "TIMEOUT");
       return {
         statement: {
           type: "http_request",
           method: oneOf(block, "METHOD", HTTP_METHODS),
           url: text(block, "URL").trim(),
+          ...(query.trim() ? { query } : {}),
+          ...(headers.trim() ? { headers } : {}),
+          ...(auth !== "none" && authValue.trim()
+            ? {
+                auth:
+                  auth === "bearer"
+                    ? { type: "bearer" as const, token: authValue }
+                    : { type: "basic" as const, credentials: authValue },
+              }
+            : {}),
+          ...(retryAttempts > 1
+            ? {
+                retry: {
+                  attempts: retryAttempts,
+                  backoff_seconds: optionalInteger(block, "RETRY_BACKOFF") ?? 1,
+                },
+              }
+            : {}),
+          ...(timeoutSeconds !== undefined ? { timeout_seconds: timeoutSeconds } : {}),
+          ...(pageParameter
+            ? {
+                pagination: {
+                  page_parameter: pageParameter,
+                  start_page: optionalInteger(block, "PAGE_START") ?? 1,
+                  max_pages: optionalInteger(block, "PAGE_MAX") ?? 1,
+                  stop_on_empty: checked(block, "PAGE_STOP_EMPTY"),
+                },
+              }
+            : {}),
+          ...(body.trim() ? { body } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "flow_http_json_request": {
+      const query = text(block, "QUERY");
+      const headers = text(block, "HEADERS");
+      const json = value(block, "JSON");
+      const auth = text(block, "AUTH");
+      const authValue = text(block, "AUTH_VALUE");
+      const pageParameter = text(block, "PAGE_PARAMETER").trim();
+      const retryAttempts = optionalInteger(block, "RETRY_ATTEMPTS") ?? 1;
+      const timeoutSeconds = optionalInteger(block, "TIMEOUT");
+      return {
+        statement: {
+          type: "http_request",
+          method: oneOf(block, "METHOD", HTTP_METHODS),
+          url: text(block, "URL").trim(),
+          ...(query.trim() ? { query } : {}),
+          ...(headers.trim() ? { headers } : {}),
+          ...(auth !== "none" && authValue.trim()
+            ? {
+                auth:
+                  auth === "bearer"
+                    ? { type: "bearer" as const, token: authValue }
+                    : { type: "basic" as const, credentials: authValue },
+              }
+            : {}),
+          ...(retryAttempts > 1
+            ? {
+                retry: {
+                  attempts: retryAttempts,
+                  backoff_seconds: optionalInteger(block, "RETRY_BACKOFF") ?? 1,
+                },
+              }
+            : {}),
+          ...(timeoutSeconds !== undefined ? { timeout_seconds: timeoutSeconds } : {}),
+          ...(pageParameter
+            ? {
+                pagination: {
+                  page_parameter: pageParameter,
+                  start_page: optionalInteger(block, "PAGE_START") ?? 1,
+                  max_pages: optionalInteger(block, "PAGE_MAX") ?? 1,
+                  stop_on_empty: checked(block, "PAGE_STOP_EMPTY"),
+                },
+              }
+            : {}),
+          json_body: json.expr,
+        },
+        node: { blockId: block.id, expr: json.node },
+      };
+    }
+    case "flow_discord_read":
+      return {
+        statement: {
+          type: "discord_read",
+          kind: oneOf(block, "KIND", DISCORD_READ_KINDS),
+          ...(text(block, "IDENTIFIER").trim()
+            ? { identifier: text(block, "IDENTIFIER").trim() }
+            : {}),
+          ...(text(block, "AUXILIARY_ID").trim()
+            ? { auxiliary_id: text(block, "AUXILIARY_ID").trim() }
+            : {}),
+          attachment_index: Math.trunc(num(block, "ATTACHMENT_INDEX")),
+          limit: Math.trunc(num(block, "LIMIT")),
+        },
+        node: { blockId: block.id },
+      };
+    case "flow_webhook_response": {
+      const status = Math.trunc(num(block, "STATUS"));
+      const headers = text(block, "HEADERS");
+      const body = text(block, "BODY");
+      return {
+        statement: {
+          type: "webhook_response",
+          status,
           ...(headers.trim() ? { headers } : {}),
           ...(body.trim() ? { body } : {}),
         },
         node: { blockId: block.id },
+      };
+    }
+    case "flow_webhook_json_response": {
+      const status = Math.trunc(num(block, "STATUS"));
+      const headers = text(block, "HEADERS");
+      const json = value(block, "JSON");
+      return {
+        statement: {
+          type: "webhook_response",
+          status,
+          ...(headers.trim() ? { headers } : {}),
+          json_body: json.expr,
+        },
+        node: { blockId: block.id, expr: json.node },
       };
     }
     default:
@@ -1896,9 +3640,11 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
       continue;
     }
     if (block.type === "subflow_def") {
-      const actions = stack(block, "ACTIONS").map(readStatement);
+      const actions = readStatements(block, "ACTIONS");
+      const parameters = subflowParameters(block);
       subflows.push({
         name: text(block, "NAME").trim(),
+        ...(parameters.length > 0 ? { parameters } : {}),
         actions: actions.map((entry) => entry.statement),
       });
       subflowNodes.push({
@@ -1911,7 +3657,7 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
     if (!parsedTrigger) {
       continue;
     }
-    const actions = stack(block, "ACTIONS").map(readStatement);
+    const actions = readStatements(block, "ACTIONS");
     handlers.push({
       trigger: parsedTrigger.trigger,
       actions: actions.map((entry) => entry.statement),

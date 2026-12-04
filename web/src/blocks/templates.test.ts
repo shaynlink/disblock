@@ -4,7 +4,7 @@ import type { Program } from "../types.ts";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import { requiresPaidPlan } from "./discordCapabilities.ts";
 import { generateProgramWithMap } from "./generate.ts";
-import { simulateHandler } from "./simulate.ts";
+import { type SimValue, simulateHandler } from "./simulate.ts";
 import { hasCustomWorkspaceBlocks } from "./catalog.ts";
 import { insertTemplate } from "./templateInsert.ts";
 import { BOT_TEMPLATES, type BotTemplate } from "./templates.ts";
@@ -354,7 +354,7 @@ describe("ready-made bot templates", () => {
     expect(firstDaily.error).toBeNull();
     expect(firstDaily.messages[0]?.content).toBe("🎒 Found **Ruby**! Bag (`1` item(s)): `Ruby`");
 
-    const savedVars: Record<string, string | number | boolean> = {};
+    const savedVars: Record<string, SimValue> = {};
     for (const w of firstDaily.variableWrites) {
       savedVars[`${w.scope}:${w.name}`] = w.value;
     }

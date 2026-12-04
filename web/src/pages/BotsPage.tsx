@@ -124,7 +124,14 @@ export function BotsPage() {
         </div>
       )}
 
-      <AddBotDialog open={adding} onClose={() => setAdding(false)} />
+      <AddBotDialog
+        open={adding}
+        onClose={() => {
+          setAdding(false);
+          // A bot connected without finishing setup shows it at once.
+          void api.bots().then(setBots, () => undefined);
+        }}
+      />
     </>
   );
 }
@@ -157,6 +164,9 @@ function BotCard({
                 ·
               </span>
               <span className="truncate font-mono">{bot.application_id}</span>
+              {!bot.interactions_verified_at && (
+                <Tag tone="warning">{copy.connectBot.pendingTag}</Tag>
+              )}
             </div>
           </div>
         </Link>

@@ -10,10 +10,12 @@ import type {
   BotUsageStats,
   BotVersionDetail,
   BotVersionSummary,
+  BotWebhookSummary,
   ErrorLocation,
   ExecutionEntry,
   Program,
   RestoredProgram,
+  SetWebhookSecretResponse,
   User,
 } from "./types.ts";
 
@@ -276,6 +278,11 @@ export const api = {
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
   botStats: (id: string, days = 14) =>
     request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
+  botWebhooks: (id: string) => request<BotWebhookSummary[]>("GET", `/bots/${id}/webhooks`),
+  setWebhookSecret: (id: string, name: string, payload: { secret?: string; generate?: boolean }) =>
+    request<SetWebhookSecretResponse>("PUT", `/bots/${id}/webhooks/${name}/secret`, payload),
+  deleteWebhookSecret: (id: string, name: string) =>
+    request<void>("DELETE", `/bots/${id}/webhooks/${name}/secret`),
   plans: () => request<PlanOffer[]>("GET", "/billing/plans"),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, plan: Plan, interval: BillingInterval) =>
@@ -309,6 +316,23 @@ export function inviteUrl(applicationId: string, permissions = BOT_PERMISSIONS):
 }
 
 /** Discord avatar of a user or bot, or the default one. */
+/**
+ * Where Discord sends the bot's slash commands, components and modals. The
+ * web origin forwards /interactions to the API, like /api, unless an explicit
+ * HTTPS tunnel origin is provided in local development.
+ */
+export function interactionEndpointUrl(botId: string): string {
+  const origin = (
+    import.meta.env.VITE_INTERACTIONS_ORIGIN?.trim() || window.location.origin
+  ).replace(/\/+$/, "");
+  return `${origin}/interactions/${botId}`;
+}
+
+/** The application's General Information page, where the endpoint URL is set. */
+export function developerPortalUrl(applicationId: string): string {
+  return `https://discord.com/developers/applications/${applicationId}/information`;
+}
+
 export function avatarUrl(userId: string, hash: string | null): string {
   if (!hash) {
     return "https://cdn.discordapp.com/embed/avatars/0.png";

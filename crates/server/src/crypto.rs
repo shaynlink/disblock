@@ -35,14 +35,48 @@ impl TokenCipher {
     }
 
     pub fn seal(&self, bot_id: Uuid, token: &str) -> Result<Sealed, CryptoError> {
+        self.seal_aad(bot_id.as_bytes(), token)
+    }
+
+    pub fn open(
+        &self,
+        bot_id: Uuid,
+        nonce: &[u8],
+        ciphertext: &[u8],
+    ) -> Result<String, CryptoError> {
+        self.open_aad(bot_id.as_bytes(), nonce, ciphertext)
+    }
+
+    pub fn seal_webhook_secret(
+        &self,
+        bot_id: Uuid,
+        webhook_name: &str,
+        secret: &str,
+    ) -> Result<Sealed, CryptoError> {
+        let aad = webhook_aad(bot_id, webhook_name);
+        self.seal_aad(&aad, secret)
+    }
+
+    pub fn open_webhook_secret(
+        &self,
+        bot_id: Uuid,
+        webhook_name: &str,
+        nonce: &[u8],
+        ciphertext: &[u8],
+    ) -> Result<String, CryptoError> {
+        let aad = webhook_aad(bot_id, webhook_name);
+        self.open_aad(&aad, nonce, ciphertext)
+    }
+
+    fn seal_aad(&self, aad: &[u8], plaintext: &str) -> Result<Sealed, CryptoError> {
         let nonce = Nonce::generate();
         let ciphertext = self
             .cipher
             .encrypt(
                 &nonce,
                 Payload {
-                    msg: token.as_bytes(),
-                    aad: bot_id.as_bytes(),
+                    msg: plaintext.as_bytes(),
+                    aad,
                 },
             )
             .map_err(|_| CryptoError::Encrypt)?;
@@ -52,12 +86,7 @@ impl TokenCipher {
         })
     }
 
-    pub fn open(
-        &self,
-        bot_id: Uuid,
-        nonce: &[u8],
-        ciphertext: &[u8],
-    ) -> Result<String, CryptoError> {
+    fn open_aad(&self, aad: &[u8], nonce: &[u8], ciphertext: &[u8]) -> Result<String, CryptoError> {
         let nonce = Nonce::try_from(nonce).map_err(|_| CryptoError::Decrypt)?;
         let plaintext = self
             .cipher
@@ -65,12 +94,16 @@ impl TokenCipher {
                 &nonce,
                 Payload {
                     msg: ciphertext,
-                    aad: bot_id.as_bytes(),
+                    aad,
                 },
             )
             .map_err(|_| CryptoError::Decrypt)?;
         String::from_utf8(plaintext).map_err(|_| CryptoError::Decrypt)
     }
+}
+
+fn webhook_aad(bot_id: Uuid, webhook_name: &str) -> Vec<u8> {
+    format!("webhook:{bot_id}:{webhook_name}").into_bytes()
 }
 
 #[cfg(test)]
@@ -93,5 +126,26 @@ mod tests {
                 .open(Uuid::new_v4(), &sealed.nonce, &sealed.ciphertext)
                 .is_err()
         );
+    }
+
+    #[test]
+    fn binds_webhook_secrets_to_bot_and_webhook_name() {
+        let cipher = TokenCipher::new(&[9; 32]);
+        let bot = Uuid::new_v4();
+        let sealed = cipher
+            .seal_webhook_secret(bot, "github", "whsec_abc")
+            .expect("seal");
+        assert_eq!(
+            cipher
+                .open_webhook_secret(bot, "github", &sealed.nonce, &sealed.ciphertext)
+                .expect("open"),
+            "whsec_abc"
+        );
+        assert!(
+            cipher
+                .open_webhook_secret(bot, "stripe", &sealed.nonce, &sealed.ciphertext)
+                .is_err()
+        );
+        assert!(cipher.open(bot, &sealed.nonce, &sealed.ciphertext).is_err());
     }
 }

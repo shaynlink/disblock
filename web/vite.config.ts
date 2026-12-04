@@ -239,6 +239,9 @@ export default defineConfig({
   },
   server: {
     // The Rust API, as Cloudflare routes /api in production.
-    proxy: { "/api": "http://localhost:8080" },
+    proxy: {
+      "/api": "http://localhost:8080",
+      "/interactions": "http://localhost:8080",
+    },
   },
 });

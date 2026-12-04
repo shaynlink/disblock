@@ -3,10 +3,18 @@ import type { Database } from "@liliadb/wasm";
 /** Editor preferences, stored in the LiliaDB key/value model. */
 export interface EditorPrefs {
   gridSnap: boolean;
+  /** Block types pinned by the author in the palette and inspector. */
+  favoriteBlockTypes: string[];
+  /** Personal display names for block types; the underlying program schema is unchanged. */
+  blockAliases: Record<string, string>;
 }
 
-/** The canvas follows the app theme (Night or Day), so only grid snapping is stored here. */
-export const DEFAULT_EDITOR_PREFS: EditorPrefs = { gridSnap: true };
+/** Editor-only conveniences; none of these fields are sent with a bot program. */
+export const DEFAULT_EDITOR_PREFS: EditorPrefs = {
+  gridSnap: true,
+  favoriteBlockTypes: [],
+  blockAliases: {},
+};
 
 const NAMESPACE = "editor_prefs";
 const encoder = new TextEncoder();
@@ -26,8 +34,22 @@ async function readValue(db: Database, key: keyof EditorPrefs): Promise<unknown>
 
 export async function readEditorPrefs(db: Database): Promise<EditorPrefs> {
   const gridSnap = await readValue(db, "gridSnap");
+  const favoriteBlockTypes = await readValue(db, "favoriteBlockTypes");
+  const blockAliases = await readValue(db, "blockAliases");
   return {
     gridSnap: typeof gridSnap === "boolean" ? gridSnap : DEFAULT_EDITOR_PREFS.gridSnap,
+    favoriteBlockTypes: Array.isArray(favoriteBlockTypes)
+      ? favoriteBlockTypes.filter((entry): entry is string => typeof entry === "string")
+      : DEFAULT_EDITOR_PREFS.favoriteBlockTypes,
+    blockAliases:
+      blockAliases && typeof blockAliases === "object" && !Array.isArray(blockAliases)
+        ? Object.fromEntries(
+            Object.entries(blockAliases).filter(
+              (entry): entry is [string, string] =>
+                typeof entry[0] === "string" && typeof entry[1] === "string",
+            ),
+          )
+        : DEFAULT_EDITOR_PREFS.blockAliases,
   };
 }
 

@@ -19,6 +19,8 @@ export function BlockSearchDialog({
   initialMode,
   workspaceBlocks,
   markPaidBlocks = false,
+  favoriteBlockTypes = [],
+  blockAliases = {},
   onClose,
   onInsertBlock,
   onInsertSnippet,
@@ -29,6 +31,8 @@ export function BlockSearchDialog({
   workspaceBlocks: WorkspaceBlockSummary[];
   /** Tag gateway and schedule blocks "Pro", for a bot on Free. */
   markPaidBlocks?: boolean;
+  favoriteBlockTypes?: readonly string[];
+  blockAliases?: Readonly<Record<string, string>>;
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
   onInsertSnippet?: (snippet: BlockSnippet) => void;
@@ -48,6 +52,8 @@ export function BlockSearchDialog({
           initialMode={initialMode}
           workspaceBlocks={workspaceBlocks}
           markPaidBlocks={markPaidBlocks}
+          favoriteBlockTypes={favoriteBlockTypes}
+          blockAliases={blockAliases}
           onClose={onClose}
           onInsertBlock={onInsertBlock}
           onInsertSnippet={onInsertSnippet}
@@ -62,6 +68,8 @@ function BlockSearchBody({
   initialMode,
   workspaceBlocks,
   markPaidBlocks,
+  favoriteBlockTypes,
+  blockAliases,
   onClose,
   onInsertBlock,
   onInsertSnippet,
@@ -70,6 +78,8 @@ function BlockSearchBody({
   initialMode: BlockSearchMode;
   workspaceBlocks: WorkspaceBlockSummary[];
   markPaidBlocks: boolean;
+  favoriteBlockTypes: readonly string[];
+  blockAliases: Readonly<Record<string, string>>;
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
   onInsertSnippet?: (snippet: BlockSnippet) => void;
@@ -93,7 +103,13 @@ function BlockSearchBody({
     inputRef.current?.focus();
   }, []);
 
-  const addResults = useBlockSearch(query, selectedCategory);
+  const searchedBlocks = useBlockSearch(query, selectedCategory);
+  const addResults = useMemo(() => {
+    const favorites = new Set(favoriteBlockTypes);
+    return [...searchedBlocks].sort(
+      (left, right) => Number(favorites.has(right.type)) - Number(favorites.has(left.type)),
+    );
+  }, [favoriteBlockTypes, searchedBlocks]);
 
   const workspaceResults = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -374,8 +390,14 @@ function BlockSearchBody({
                       className="size-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: entry.colour }}
                     />
-                    <span className="text-sm font-medium">{entry.label}</span>
+                    <span className="text-sm font-medium">
+                      {blockAliases[entry.type] || entry.label}
+                    </span>
+                    {blockAliases[entry.type] && (
+                      <span className="text-xs text-muted-foreground">{entry.label}</span>
+                    )}
                     <Tag>{entry.category}</Tag>
+                    {favoriteBlockTypes.includes(entry.type) && <Tag tone="accent">Favorite</Tag>}
                     {markPaidBlocks && requiresPaidPlan(entry.type) && (
                       <Tag tone="accent" title={copy.plans.paidBlockHint}>
                         {copy.plans.paidBadge}

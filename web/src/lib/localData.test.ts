@@ -24,7 +24,13 @@ describe("editor preferences (key/value)", () => {
   it("defaults until written, then round-trips", async () => {
     expect(await readEditorPrefs(db)).toEqual(DEFAULT_EDITOR_PREFS);
     await writeEditorPref(db, "gridSnap", false);
-    expect(await readEditorPrefs(db)).toEqual({ gridSnap: false });
+    await writeEditorPref(db, "favoriteBlockTypes", ["reply"]);
+    await writeEditorPref(db, "blockAliases", { reply: "announce" });
+    expect(await readEditorPrefs(db)).toEqual({
+      gridSnap: false,
+      favoriteBlockTypes: ["reply"],
+      blockAliases: { reply: "announce" },
+    });
   });
 });
 

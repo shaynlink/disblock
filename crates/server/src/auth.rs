@@ -116,8 +116,8 @@ async fn export_account(
                    ), '[]'::jsonb),
                    'variables', COALESCE((
                      SELECT jsonb_agg(jsonb_build_object(
-                       'guild_id', v.guild_id, 'user_id', v.user_id, 'name', v.name,
-                       'value', v.value, 'updated_at', v.updated_at
+                       'guild_id', v.guild_id, 'user_id', v.user_id, 'scope', v.scope, 'name', v.name,
+                       'value', v.value, 'expires_at', v.expires_at, 'updated_at', v.updated_at
                      ) ORDER BY v.guild_id, v.user_id, v.name)
                      FROM bot_variables v WHERE v.bot_id = b.id
                    ), '[]'::jsonb)

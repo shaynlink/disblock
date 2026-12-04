@@ -1,6 +1,6 @@
 //! Atomic, per-bot execution reservations.
 
-use sqlx::{PgConnection, PgExecutor};
+use sqlx::{PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
 use crate::credits;
@@ -24,6 +24,12 @@ pub async fn reserve(
     let monthly = monthly_executions(conn, bot_id).await?;
     Ok(credits::buy_executions(conn, bot_id, count, monthly).await?
         && try_reserve(&mut *conn, bot_id, count).await?)
+}
+
+/// Compatibility wrapper for program execution paths that only hold the pool.
+pub async fn reserve_many(db: &PgPool, bot_id: Uuid, count: i32) -> Result<bool, sqlx::Error> {
+    let mut connection = db.acquire().await?;
+    reserve(&mut connection, bot_id, count).await
 }
 
 /// The monthly executions of the bot's current plan.

@@ -9,6 +9,8 @@ import type { BlockCatalogEntry } from "./catalog.ts";
 
 const COLLECTION = "block_catalog";
 const MANIFEST_SPACE = "search_indexes";
+/** LiliaDB rejects a batch with more than 1,000 operations. */
+const MAX_BATCH_OPERATIONS = 500;
 /** Bumped whenever the indexed text or the embedding changes shape. */
 const INDEX_VERSION = 1;
 export const EMBEDDING_DIM = 256;
@@ -87,7 +89,7 @@ function parseManifest(value: JsonValue | undefined): IndexManifest | null {
 
 /**
  * Indexes the block catalog unless the stored index already matches it.
- * Old documents are replaced and the manifest updated in the same transaction.
+ * Old documents are replaced in bounded batches, then the manifest is updated.
  */
 export async function ensureBlockSearchIndex(
   db: Database,
@@ -120,13 +122,17 @@ export async function ensureBlockSearchIndex(
       vector: embedText(nameText(entry)),
     });
   }
-  operations.push({
-    model: "json_put",
-    space: MANIFEST_SPACE,
-    id: COLLECTION,
-    value: { fingerprint, ids: entries.map((entry) => entry.type) },
-  });
-  await db.batch(operations);
+  for (let offset = 0; offset < operations.length; offset += MAX_BATCH_OPERATIONS) {
+    await db.batch(operations.slice(offset, offset + MAX_BATCH_OPERATIONS));
+  }
+  await db.batch([
+    {
+      model: "json_put",
+      space: MANIFEST_SPACE,
+      id: COLLECTION,
+      value: { fingerprint, ids: entries.map((entry) => entry.type) },
+    },
+  ]);
 }
 
 /** Turns free text into an FTS5 query of quoted prefix terms, safe from FTS syntax. */

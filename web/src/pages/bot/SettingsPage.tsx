@@ -16,6 +16,10 @@ import {
 import { Link, useNavigate } from "react-router";
 import { api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
+import {
+  InteractionsEndpoint,
+  InteractionsStatusTag,
+} from "../../components/InteractionsEndpoint.tsx";
 import { programRequiredIntents, programRequiredPermissions } from "../../blocks/programDiff.ts";
 import {
   Avatar,
@@ -31,7 +35,13 @@ import {
 import { Tag } from "../../components/Tag.tsx";
 import { SELECT_CLASS, appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
-import type { BotIntents, BotPresence, PresenceActivityType, PresenceStatus } from "../../types.ts";
+import type {
+  BotIntents,
+  BotPresence,
+  BotWebhookSummary,
+  PresenceActivityType,
+  PresenceStatus,
+} from "../../types.ts";
 import { useBot } from "./context.ts";
 
 const PRESENCE_DOT_CLASS: Record<PresenceStatus, string> = {
@@ -71,7 +81,6 @@ export function SettingsPage() {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
-  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [intents, setIntents] = useState<BotIntents | null>(null);
   const [intentsError, setIntentsError] = useState<string | null>(null);
   const [loadingIntents, setLoadingIntents] = useState(true);
@@ -90,6 +99,13 @@ export function SettingsPage() {
   const [replacingToken, setReplacingToken] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
   const [tokenReplaced, setTokenReplaced] = useState(false);
+
+  const [webhooks, setWebhooks] = useState<BotWebhookSummary[]>([]);
+  const [webhooksError, setWebhooksError] = useState<string | null>(null);
+  const [webhookSecrets, setWebhookSecrets] = useState<Record<string, string>>({});
+  const [generatedSecrets, setGeneratedSecrets] = useState<Record<string, string>>({});
+  const [savingWebhook, setSavingWebhook] = useState<string | null>(null);
+  const [copiedWebhookKey, setCopiedWebhookKey] = useState<string | null>(null);
 
   const requiredIntents = programRequiredIntents(detail.program);
   const requiredPermissions = programRequiredPermissions(detail.program);
@@ -131,6 +147,26 @@ export function SettingsPage() {
     };
   }, [bot.id]);
 
+  useEffect(() => {
+    let active = true;
+    api
+      .botWebhooks(bot.id)
+      .then((loaded) => {
+        if (!active) return;
+        setWebhooks(loaded);
+        setWebhooksError(null);
+      })
+      .catch((failure) => {
+        if (!active) return;
+        setWebhooksError(
+          failure instanceof Error ? failure.message : "Could not load incoming webhooks.",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [bot.id, detail.program]);
+
   const copyAppId = async () => {
     try {
       await navigator.clipboard.writeText(bot.application_id);
@@ -141,18 +177,63 @@ export function SettingsPage() {
     }
   };
 
-  const interactionEndpoint = `${window.location.origin}/interactions/${bot.id}`;
-
-  const copyInteractionEndpoint = async () => {
+  const copyWebhookText = async (key: string, value: string) => {
     try {
-      await navigator.clipboard.writeText(interactionEndpoint);
-      setCopiedEndpoint(true);
-      setTimeout(() => setCopiedEndpoint(false), 1800);
+      await navigator.clipboard.writeText(value);
+      setCopiedWebhookKey(key);
+      setTimeout(() => setCopiedWebhookKey((prev) => (prev === key ? null : prev)), 1800);
     } catch {
       // Clipboard API unavailable in restricted contexts.
     }
   };
 
+  const saveWebhookSecret = async (name: string, generate: boolean) => {
+    setSavingWebhook(name);
+    setWebhooksError(null);
+    try {
+      const result = await api.setWebhookSecret(bot.id, name, {
+        ...(generate ? { generate: true } : { secret: webhookSecrets[name] ?? "" }),
+      });
+      setWebhookSecrets((prev) => ({ ...prev, [name]: "" }));
+      if (result.secret) {
+        const secret = result.secret;
+        setGeneratedSecrets((prev) => ({ ...prev, [name]: secret }));
+      } else {
+        setGeneratedSecrets((prev) => {
+          const next = { ...prev };
+          delete next[name];
+          return next;
+        });
+      }
+      setWebhooks(await api.botWebhooks(bot.id));
+    } catch (failure) {
+      setWebhooksError(
+        failure instanceof Error ? failure.message : "Could not save webhook signing secret.",
+      );
+    } finally {
+      setSavingWebhook(null);
+    }
+  };
+
+  const clearWebhookSecret = async (name: string) => {
+    setSavingWebhook(name);
+    setWebhooksError(null);
+    try {
+      await api.deleteWebhookSecret(bot.id, name);
+      setGeneratedSecrets((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+      setWebhooks(await api.botWebhooks(bot.id));
+    } catch (failure) {
+      setWebhooksError(
+        failure instanceof Error ? failure.message : "Could not remove webhook signing secret.",
+      );
+    } finally {
+      setSavingWebhook(null);
+    }
+  };
   const remove = async () => {
     setRemoving(true);
     setError(null);
@@ -260,44 +341,159 @@ export function SettingsPage() {
         <PanelHeader
           title={copy.settings.interactionsTitle}
           description={copy.settings.interactionsDescription}
-          action={
-            bot.interactions_verified_at ? (
-              <Tag tone="accent">
-                <CheckCircle2 />
-                {copy.settings.interactionsVerified}
-              </Tag>
-            ) : (
-              <Tag tone="neutral">
-                <Loader2 className="animate-spin" />
-                {copy.settings.interactionsWaiting}
-              </Tag>
-            )
-          }
+          action={<InteractionsStatusTag bot={bot} />}
+        />
+        <PanelBody>
+          <InteractionsEndpoint bot={bot} />
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader
+          title={copy.settings.webhooksTitle}
+          description={copy.settings.webhooksDescription}
         />
         <PanelBody className="grid gap-4">
-          <div className="grid gap-1.5">
-            <span className="text-xs font-medium text-ink-muted">
-              {copy.settings.interactionsEndpointLabel}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="min-w-0 flex-1 overflow-x-auto rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs text-ink">
-                {interactionEndpoint}
-              </code>
-              <Button type="button" variant="outline" size="sm" onClick={copyInteractionEndpoint}>
-                {copiedEndpoint ? (
-                  <Check className="size-3.5 text-spark-ink" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-                {copiedEndpoint ? copy.settings.copied : copy.settings.copyEndpoint}
-              </Button>
+          {webhooksError && <Notice tone="danger">{webhooksError}</Notice>}
+          {webhooks.length === 0 ? (
+            <p className="text-sm text-ink-muted">{copy.settings.webhooksEmpty}</p>
+          ) : (
+            <div className="grid gap-3">
+              {webhooks.map((hook) => {
+                const url = `${window.location.origin}/api/webhooks/${bot.id}/${hook.name}`;
+                const generated = generatedSecrets[hook.name];
+                const requiresSecret = hook.signature_algorithm !== "none";
+                const draftSecret = webhookSecrets[hook.name] ?? "";
+                const busy = savingWebhook === hook.name;
+                return (
+                  <div
+                    key={hook.name}
+                    className="grid gap-3 rounded-md border border-line bg-surface-2 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="font-mono text-xs font-semibold text-ink">
+                          {hook.name}
+                        </code>
+                        <Tag>{hook.signature_algorithm}</Tag>
+                        {!hook.configured_in_program && (
+                          <Tag tone="warning">{copy.settings.webhookOrphanedBadge}</Tag>
+                        )}
+                      </div>
+                      <Tag
+                        tone={hook.has_secret ? "accent" : requiresSecret ? "warning" : undefined}
+                      >
+                        {hook.has_secret
+                          ? copy.settings.webhookSecretConfigured
+                          : requiresSecret
+                            ? copy.settings.webhookSecretRequired
+                            : copy.settings.webhookSecretMissing}
+                      </Tag>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <code className="min-w-0 flex-1 overflow-x-auto rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs text-ink">
+                        {url}
+                      </code>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void copyWebhookText(`url:${hook.name}`, url)}
+                      >
+                        {copiedWebhookKey === `url:${hook.name}` ? (
+                          <Check className="size-3.5 text-spark-ink" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        {copiedWebhookKey === `url:${hook.name}`
+                          ? copy.settings.copied
+                          : copy.settings.copyEndpoint}
+                      </Button>
+                    </div>
+
+                    {generated && (
+                      <div className="grid gap-1.5 rounded-xs border border-spark-ink/30 bg-surface-3 p-2.5">
+                        <p className="text-xs font-medium text-spark-ink">
+                          {copy.settings.webhookGeneratedNotice}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <code className="min-w-0 flex-1 overflow-x-auto font-mono text-xs text-ink">
+                            {generated}
+                          </code>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void copyWebhookText(`secret:${hook.name}`, generated)}
+                          >
+                            {copiedWebhookKey === `secret:${hook.name}` ? (
+                              <Check className="size-3.5 text-spark-ink" />
+                            ) : (
+                              <Copy className="size-3.5" />
+                            )}
+                            {copiedWebhookKey === `secret:${hook.name}`
+                              ? copy.settings.copied
+                              : copy.settings.copyId}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        type="password"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-label={`Signing secret for ${hook.name}`}
+                        placeholder={copy.settings.webhookSecretPlaceholder}
+                        value={draftSecret}
+                        onChange={(event) =>
+                          setWebhookSecrets((prev) => ({
+                            ...prev,
+                            [hook.name]: event.target.value,
+                          }))
+                        }
+                        className="min-w-[200px] flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy || !draftSecret.trim()}
+                        onClick={() => void saveWebhookSecret(hook.name, false)}
+                      >
+                        {busy ? <Loader2 className="animate-spin" /> : <KeyRound />}
+                        {copy.settings.webhookSaveSecret}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void saveWebhookSecret(hook.name, true)}
+                      >
+                        <RefreshCw />
+                        {copy.settings.webhookGenerateSecret}
+                      </Button>
+                      {hook.has_secret && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void clearWebhookSecret(hook.name)}
+                        >
+                          <Trash2 />
+                          {copy.settings.webhookDeleteSecret}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
-            <li>{copy.settings.interactionsStepOne}</li>
-            <li>{copy.settings.interactionsStepTwo}</li>
-            <li>{copy.settings.interactionsStepThree}</li>
-          </ol>
+          )}
         </PanelBody>
       </Panel>
 

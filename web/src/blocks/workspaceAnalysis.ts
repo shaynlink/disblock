@@ -108,6 +108,12 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return `message contains “${field("PATTERN") || "…"}”`;
     case "schedule":
       return `every ${field("INTERVAL") || "1"} ${field("UNIT") || "hours"}`;
+    case "at_time":
+      return `at timestamp ${field("TIMESTAMP") || "…"}`;
+    case "custom_event":
+      return `custom event “${field("NAME") || "…"}”`;
+    case "webhook_received":
+      return `webhook “${field("NAME") || "…"}”`;
     default:
       return block.type.replace(/_/g, " ");
   }
@@ -140,7 +146,7 @@ function extractPlaceholderVars(
   addVar: (scope: Scope, name: string, kind: "read" | "write", blockId: string) => void,
   blockId: string,
 ): void {
-  const regex = /\{(var|member|server):([^{}]+)\}/g;
+  const regex = /\{(bot|guild|channel|member|user|message|server):([^{}]+)\}/g;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(text)) !== null) {
     const rawScope = match[1];
@@ -148,7 +154,7 @@ function extractPlaceholderVars(
     if (!name) {
       continue;
     }
-    const scope: Scope = rawScope === "var" ? "local" : rawScope === "member" ? "member" : "server";
+    const scope = rawScope as Scope;
     addVar(scope, name, "read", blockId);
   }
 }

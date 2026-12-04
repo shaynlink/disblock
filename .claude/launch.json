@@ -1,0 +1,134 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "exec",
+        "vp",
+        "dev",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "web-redesign",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock-app-redesign/web",
+        "exec",
+        "vp",
+        "dev",
+        "--port",
+        "5177",
+        "--strictPort"
+      ],
+      "port": 5177
+    },
+    {
+      "name": "api-redesign",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/shayn/Development/disblock/disblock-app-redesign && set -a && source .env && set +a && cargo run -p disblock-server -- migrate && exec cargo run -p disblock-server"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "web-plans",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/v1-blueprint-next-steps-8cd1c9/web",
+        "exec",
+        "vp",
+        "dev",
+        "--port",
+        "5178",
+        "--strictPort"
+      ],
+      "port": 5178
+    },
+    {
+      "name": "web-site-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/v1-blueprint-next-steps-8cd1c9/web",
+        "exec",
+        "vp",
+        "preview",
+        "--port",
+        "5179",
+        "--strictPort"
+      ],
+      "port": 5179
+    },
+    {
+      "name": "web-perf-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/public-site-perf/web",
+        "exec",
+        "vp",
+        "preview",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "web-docs-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/v1-docs-help/web",
+        "exec",
+        "vp",
+        "preview",
+        "--port",
+        "5181",
+        "--strictPort"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "web-search-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/editor-liliadb-search/web",
+        "exec",
+        "vp",
+        "dev",
+        "--port",
+        "5182",
+        "--strictPort"
+      ],
+      "port": 5182
+    },
+    {
+      "name": "web-i18n-fr",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/editor-i18n-fr/web",
+        "exec",
+        "vp",
+        "dev",
+        "--port",
+        "5183",
+        "--strictPort"
+      ],
+      "port": 5183
+    }
+  ]
+}

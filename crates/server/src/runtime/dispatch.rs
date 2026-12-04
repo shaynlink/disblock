@@ -1,19 +1,21 @@
 //! Turns gateway events into program executions and performs their effects.
 
 use std::borrow::Cow;
+use std::collections::{BTreeMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use disblock_program::{
-    ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget, CompiledProgram, Context,
-    Effect, EmojiRef, EntitySelectKind, Event, EventEmoji, EventKind, Execution,
-    ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget, MessagePayload,
+    AtTimeSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget,
+    CompiledProgram, Context, DiscordReadKind, Effect, EmojiRef, EmojiTarget, EntitySelectKind,
+    Event, EventEmoji, EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod,
+    HttpPagination, HttpRetryPolicy, InviteTarget, MessagePayload, MessageTransferKind,
     PermissionTargetKind, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables,
-    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle,
-    VoiceModAction, WebhookTarget,
+    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
+    TaskTarget, TextInputStyle, Value, VariableWrite, VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -38,19 +40,20 @@ use twilight_model::channel::message::{
 };
 use twilight_model::channel::stage_instance::PrivacyLevel as StagePrivacyLevel;
 use twilight_model::channel::thread::AutoArchiveDuration;
-use twilight_model::channel::{ChannelType, Message};
+use twilight_model::channel::{Channel, ChannelType, Message};
 use twilight_model::gateway::GatewayReaction;
 use twilight_model::gateway::event::Event as GatewayEvent;
 use twilight_model::guild::auto_moderation::AutoModerationEventType;
 use twilight_model::guild::scheduled_event::PrivacyLevel;
-use twilight_model::guild::{Member, Permissions};
+use twilight_model::guild::{Member, Permissions, RolePosition};
 use twilight_model::http::attachment::Attachment;
 use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
-    ChannelMarker, GenericMarker, GuildMarker, InteractionMarker, MessageMarker, RoleMarker,
-    ScheduledEventMarker, UserMarker, WebhookMarker,
+    AutoModerationRuleMarker, ChannelMarker, EmojiMarker, GenericMarker, GuildMarker,
+    InteractionMarker, MessageMarker, RoleMarker, ScheduledEventMarker, StickerMarker, UserMarker,
+    WebhookMarker,
 };
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
@@ -65,6 +68,8 @@ use twilight_util::builder::interaction_response::{
 use super::BotContext;
 use super::interaction_ack::{self, AckReceiver, DeferKind, FirstResponse, InteractionAck};
 use super::log::Record;
+use super::metrics;
+use super::tasks;
 use super::variables;
 use crate::guards::RateDecision;
 
@@ -110,34 +115,38 @@ async fn plan_executions(
     program: &CompiledProgram,
     event: &Event<'_>,
 ) -> Result<Vec<Execution>, String> {
-    match (event.context.guild_id, event.context.user_id) {
-        (Some(guild_id), Some(user_id)) if program.uses_saved_variables() => {
-            variables::plan_and_save(&bot.db, bot.id, guild_id, user_id, |saved| {
-                program.handle(event, saved, &mut ThreadRandom)
-            })
+    if program.uses_saved_variables() {
+        variables::plan_and_save(
+            &bot.db,
+            bot.id,
+            variables::VariableContext {
+                guild_id: event.context.guild_id,
+                user_id: event.context.user_id,
+                channel_id: event.context.channel_id,
+                message_id: event.context.message_id,
+            },
+            |saved| program.handle(event, saved, &mut ThreadRandom),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(bot = %bot.id, %error, "failed to load variables");
+            "could not load saved variables".to_owned()
+        })?
+        .ok_or_else(|| "monthly execution limit reached for this bot's plan".to_owned())
+    } else {
+        let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
+        let count =
+            i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
+        if super::quota::reserve_many(&bot.db, bot.id, count)
             .await
             .map_err(|error| {
-                tracing::error!(bot = %bot.id, %error, "failed to load variables");
-                "could not load saved variables".to_owned()
-            })?
-            .ok_or_else(|| "monthly execution limit reached for this bot's plan".to_owned())
-        }
-        _ => {
-            let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
-            let count =
-                i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
-            let reserved = match bot.db.acquire().await {
-                Ok(mut conn) => super::quota::reserve(&mut conn, bot.id, count).await,
-                Err(error) => Err(error),
-            };
-            if reserved.map_err(|error| {
                 tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
                 "could not reserve the execution quota".to_owned()
-            })? {
-                Ok(executions)
-            } else {
-                Err("monthly execution limit reached for this bot's plan".to_owned())
-            }
+            })?
+        {
+            Ok(executions)
+        } else {
+            Err("monthly execution limit reached for this bot's plan".to_owned())
         }
     }
 }
@@ -154,6 +163,95 @@ fn record_failure(bot: &BotContext, trigger: &str, error: String) {
 
 fn role_ids(roles: &[Id<RoleMarker>]) -> Vec<u64> {
     roles.iter().map(|role| role.get()).collect()
+}
+
+fn message_embed_values(embeds: &[Embed]) -> Vec<BTreeMap<String, Value>> {
+    embeds
+        .iter()
+        .map(|embed| {
+            let mut value = BTreeMap::from([
+                ("type".to_owned(), Value::Text(embed.kind.clone())),
+                (
+                    "fields".to_owned(),
+                    Value::List(
+                        embed
+                            .fields
+                            .iter()
+                            .map(|field| {
+                                Value::Object(BTreeMap::from([
+                                    ("name".to_owned(), Value::Text(field.name.clone())),
+                                    ("value".to_owned(), Value::Text(field.value.clone())),
+                                    ("inline".to_owned(), Value::Bool(field.inline)),
+                                ]))
+                            })
+                            .collect(),
+                    ),
+                ),
+            ]);
+            if let Some(title) = &embed.title {
+                value.insert("title".to_owned(), Value::Text(title.clone()));
+            }
+            if let Some(description) = &embed.description {
+                value.insert("description".to_owned(), Value::Text(description.clone()));
+            }
+            if let Some(url) = &embed.url {
+                value.insert("url".to_owned(), Value::Text(url.clone()));
+            }
+            if let Some(color) = embed.color {
+                value.insert("color".to_owned(), Value::Number(i64::from(color)));
+            }
+            if let Some(timestamp) = &embed.timestamp {
+                value.insert("timestamp".to_owned(), Value::Number(timestamp.as_secs()));
+            }
+            if let Some(author) = &embed.author {
+                let mut author_value =
+                    BTreeMap::from([("name".to_owned(), Value::Text(author.name.clone()))]);
+                if let Some(url) = &author.url {
+                    author_value.insert("url".to_owned(), Value::Text(url.clone()));
+                }
+                if let Some(icon_url) = &author.icon_url {
+                    author_value.insert("icon_url".to_owned(), Value::Text(icon_url.clone()));
+                }
+                value.insert("author".to_owned(), Value::Object(author_value));
+            }
+            if let Some(footer) = &embed.footer {
+                let mut footer_value =
+                    BTreeMap::from([("text".to_owned(), Value::Text(footer.text.clone()))]);
+                if let Some(icon_url) = &footer.icon_url {
+                    footer_value.insert("icon_url".to_owned(), Value::Text(icon_url.clone()));
+                }
+                value.insert("footer".to_owned(), Value::Object(footer_value));
+            }
+            if let Some(image) = &embed.image {
+                value.insert("image_url".to_owned(), Value::Text(image.url.clone()));
+            }
+            if let Some(thumbnail) = &embed.thumbnail {
+                value.insert(
+                    "thumbnail_url".to_owned(),
+                    Value::Text(thumbnail.url.clone()),
+                );
+            }
+            value
+        })
+        .collect()
+}
+
+fn apply_interaction_channel_context<'a>(context: &mut Context<'a>, channel: Option<&'a Channel>) {
+    let Some(channel) = channel else {
+        return;
+    };
+    context.channel_name = channel.name.as_deref();
+    context.channel_kind = Some(channel.kind.name());
+    context.channel_topic = channel.topic.as_deref();
+    context.channel_parent_id = channel.parent_id.map(Id::get);
+    context.channel_nsfw = channel.nsfw;
+}
+
+fn apply_message_author_context<'a>(context: &mut Context<'a>, author: &'a User) {
+    context.message_author_id = Some(author.id.get());
+    context.message_author_name = Some(display_name(author));
+    context.message_author_tag = Some(Cow::Owned(user_tag(author)));
+    context.message_author_avatar = Some(Cow::Owned(user_avatar_url(author)));
 }
 
 pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
@@ -427,6 +525,160 @@ pub async fn on_schedule(bot: &BotContext, program: &CompiledProgram, spec: Sche
     .await;
 }
 
+pub async fn on_at_time(bot: &BotContext, program: &CompiledProgram, spec: AtTimeSpec) {
+    let event = Event {
+        kind: EventKind::AtTime {
+            timestamp: spec.timestamp,
+        },
+        context: Context::default(),
+    };
+    let target = Target {
+        guild_id: None,
+        user_id: None,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "scheduled task",
+    )
+    .await;
+}
+
+/// Execute a persistent dynamic task as a named custom event.
+pub async fn on_dynamic_task(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    name: String,
+    payload: Value,
+) {
+    let event = Event {
+        kind: EventKind::CustomEvent {
+            name: &name,
+            payload: &payload,
+        },
+        context: Context::default(),
+    };
+    let target = Target {
+        guild_id: None,
+        user_id: None,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "dynamic task",
+    )
+    .await;
+}
+
+/// Incoming HTTP webhook request forwarded from `/api/webhooks/{bot_id}/{name}`.
+#[derive(Debug, Clone)]
+pub struct IncomingWebhookRequest {
+    pub name: String,
+    pub method: String,
+    pub body: String,
+    pub json: Option<Value>,
+    pub headers: Vec<(String, String)>,
+    pub query: Vec<(String, String)>,
+}
+
+/// Custom HTTP response produced by a `webhook_response` block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebhookHttpResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Option<String>,
+}
+
+/// Result returned to the incoming webhook HTTP endpoint.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WebhookExecutionOutcome {
+    Response(WebhookHttpResponse),
+    CompletedDefault,
+    AcceptedAsync,
+    QuotaExceeded,
+    Failed(String),
+}
+
+const WEBHOOK_RESPONSE_WAIT: Duration = Duration::from_secs(10);
+
+/// Execute a verified incoming webhook handler and wait for an explicit HTTP
+/// response (up to [`WEBHOOK_RESPONSE_WAIT`]) before returning to the caller.
+pub async fn handle_incoming_webhook(
+    bot: Arc<BotContext>,
+    program: Arc<CompiledProgram>,
+    request: IncomingWebhookRequest,
+) -> WebhookExecutionOutcome {
+    let event = Event {
+        kind: EventKind::Webhook {
+            name: &request.name,
+        },
+        context: Context {
+            webhook_name: Some(&request.name),
+            webhook_method: Some(&request.method),
+            webhook_body: Some(&request.body),
+            webhook_json: request.json.as_ref(),
+            webhook_headers: &request.headers,
+            webhook_query: &request.query,
+            ..Context::default()
+        },
+    };
+    let label = format!("webhook \"{}\"", request.name);
+    let minute = match admit_run(&bot) {
+        Ok(minute) => minute,
+        Err(error) => {
+            record_failure(&bot, &label, error.clone());
+            return WebhookExecutionOutcome::Failed(error);
+        }
+    };
+    let executions = match plan(&bot, &program, &event, minute).await {
+        Ok(executions) => executions,
+        Err(error) => {
+            record_failure(&bot, &label, error.clone());
+            if error.contains("monthly execution limit") {
+                return WebhookExecutionOutcome::QuotaExceeded;
+            }
+            return WebhookExecutionOutcome::Failed(error);
+        }
+    };
+    let Some(execution) = executions.into_iter().next() else {
+        return WebhookExecutionOutcome::CompletedDefault;
+    };
+
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let bot_id = bot.id;
+    let trigger_name = execution.trigger.clone();
+    tokio::spawn(async move {
+        let outcome = run_with_webhook(
+            &bot,
+            execution,
+            Target {
+                guild_id: None,
+                user_id: None,
+            },
+            Reply::Unavailable,
+            Some(tx),
+        )
+        .await;
+        if let Some(error) = outcome {
+            tracing::debug!(bot = %bot_id, trigger = %trigger_name, %error, "incoming webhook execution finished with error");
+        }
+    });
+
+    match tokio::time::timeout(WEBHOOK_RESPONSE_WAIT, rx).await {
+        Ok(Ok(Ok(response))) => WebhookExecutionOutcome::Response(response),
+        Ok(Ok(Err(None))) => WebhookExecutionOutcome::CompletedDefault,
+        Ok(Ok(Err(Some(error)))) => WebhookExecutionOutcome::Failed(error),
+        Ok(Err(_)) => WebhookExecutionOutcome::CompletedDefault,
+        Err(_) => WebhookExecutionOutcome::AcceptedAsync,
+    }
+}
+
 async fn run_many(
     bot: &BotContext,
     program: &CompiledProgram,
@@ -476,6 +728,33 @@ async fn on_interaction(
         .as_ref()
         .and_then(|member| member.permissions)
         .map_or(0, |perms| perms.bits());
+    let member_timeout_until = interaction
+        .member
+        .as_ref()
+        .and_then(|member| member.communication_disabled_until.as_ref())
+        .map(|timestamp| timestamp.as_secs());
+    let member_joined_at = interaction
+        .member
+        .as_ref()
+        .and_then(|member| member.joined_at.as_ref())
+        .map(|timestamp| timestamp.as_secs());
+    let message_attachment_urls: Vec<_> = interaction
+        .message
+        .as_ref()
+        .map(|message| {
+            message
+                .attachments
+                .iter()
+                .map(|attachment| attachment.url.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    let message_embeds = interaction
+        .message
+        .as_ref()
+        .map(|message| message_embed_values(&message.embeds))
+        .unwrap_or_default();
+    let message_author = interaction.message.as_ref().map(|message| &message.author);
     let channel_id = interaction.channel.as_ref().map(|c| c.id);
 
     match (interaction.kind, &interaction.data) {
@@ -500,6 +779,14 @@ async fn on_interaction(
                         None,
                     );
                     context.permissions = permissions;
+                    context.member_timeout_until = member_timeout_until;
+                    context.member_joined_at = member_joined_at;
+                    context.message_attachment_urls = &message_attachment_urls;
+                    context.message_embeds = &message_embeds;
+                    apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+                    if let Some(author) = message_author {
+                        apply_message_author_context(&mut context, author);
+                    }
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -549,6 +836,14 @@ async fn on_interaction(
                         None,
                     );
                     context.permissions = permissions;
+                    context.member_timeout_until = member_timeout_until;
+                    context.member_joined_at = member_joined_at;
+                    context.message_attachment_urls = &message_attachment_urls;
+                    context.message_embeds = &message_embeds;
+                    apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+                    if let Some(author) = message_author {
+                        apply_message_author_context(&mut context, author);
+                    }
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -589,11 +884,22 @@ async fn on_interaction(
                         None,
                     );
                     context.permissions = permissions;
+                    context.member_timeout_until = member_timeout_until;
+                    context.member_joined_at = member_joined_at;
+                    context.message_attachment_urls = &message_attachment_urls;
+                    context.message_embeds = &message_embeds;
+                    apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+                    if let Some(author) = message_author {
+                        apply_message_author_context(&mut context, author);
+                    }
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
                     context.target_content = target_content;
                     context.target_author_id = target_author_id;
+                    if let Some(message) = target_msg {
+                        apply_message_author_context(&mut context, &message.author);
+                    }
                     run_interaction(
                         bot,
                         program,
@@ -656,6 +962,14 @@ async fn on_interaction(
                 selected_ref,
             );
             context.permissions = permissions;
+            context.member_timeout_until = member_timeout_until;
+            context.member_joined_at = member_joined_at;
+            context.message_attachment_urls = &message_attachment_urls;
+            context.message_embeds = &message_embeds;
+            apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+            if let Some(author) = message_author {
+                apply_message_author_context(&mut context, author);
+            }
             run_interaction(
                 bot,
                 program,
@@ -682,6 +996,14 @@ async fn on_interaction(
                 None,
             );
             context.permissions = permissions;
+            context.member_timeout_until = member_timeout_until;
+            context.member_joined_at = member_joined_at;
+            context.message_attachment_urls = &message_attachment_urls;
+            context.message_embeds = &message_embeds;
+            apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+            if let Some(author) = message_author {
+                apply_message_author_context(&mut context, author);
+            }
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,
@@ -876,7 +1198,15 @@ async fn on_member_add(
         return;
     }
     let roles = role_ids(&member.roles);
-    let context = context_for(&member.user, &roles, Some(guild_id), None, None, &[], None);
+    let mut context = context_for(&member.user, &roles, Some(guild_id), None, None, &[], None);
+    context.member_timeout_until = member
+        .communication_disabled_until
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
+    context.member_joined_at = member
+        .joined_at
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: Some(guild_id),
         user_id: Some(member.user.id),
@@ -934,7 +1264,7 @@ async fn on_member_update(
         return;
     }
     let roles = role_ids(&member.roles);
-    let context = context_for(
+    let mut context = context_for(
         &member.user,
         &roles,
         Some(member.guild_id),
@@ -943,6 +1273,14 @@ async fn on_member_update(
         &[],
         None,
     );
+    context.member_timeout_until = member
+        .communication_disabled_until
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
+    context.member_joined_at = member
+        .joined_at
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: Some(member.guild_id),
         user_id: Some(member.user.id),
@@ -1003,6 +1341,12 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         .as_ref()
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
+    let message_attachment_urls: Vec<_> = message
+        .attachments
+        .iter()
+        .map(|attachment| attachment.url.clone())
+        .collect();
+    let message_embeds = message_embed_values(&message.embeds);
     let mut context = context_for(
         &message.author,
         &roles,
@@ -1013,6 +1357,19 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         None,
     );
     context.message_content = Some(&message.content);
+    apply_message_author_context(&mut context, &message.author);
+    context.message_attachment_urls = &message_attachment_urls;
+    context.message_embeds = &message_embeds;
+    context.member_timeout_until = message
+        .member
+        .as_ref()
+        .and_then(|member| member.communication_disabled_until.as_ref())
+        .map(|timestamp| timestamp.as_secs());
+    context.member_joined_at = message
+        .member
+        .as_ref()
+        .and_then(|member| member.joined_at.as_ref())
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: message.guild_id,
         user_id: Some(message.author.id),
@@ -1046,6 +1403,12 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         .as_ref()
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
+    let message_attachment_urls: Vec<_> = message
+        .attachments
+        .iter()
+        .map(|attachment| attachment.url.clone())
+        .collect();
+    let message_embeds = message_embed_values(&message.embeds);
     let mut context = context_for(
         &message.author,
         &roles,
@@ -1056,6 +1419,19 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         None,
     );
     context.message_content = Some(&message.content);
+    apply_message_author_context(&mut context, &message.author);
+    context.message_attachment_urls = &message_attachment_urls;
+    context.message_embeds = &message_embeds;
+    context.member_timeout_until = message
+        .member
+        .as_ref()
+        .and_then(|member| member.communication_disabled_until.as_ref())
+        .map(|timestamp| timestamp.as_secs());
+    context.member_joined_at = message
+        .member
+        .as_ref()
+        .and_then(|member| member.joined_at.as_ref())
+        .map(|timestamp| timestamp.as_secs());
     let target = Target {
         guild_id: message.guild_id,
         user_id: Some(message.author.id),
@@ -1139,15 +1515,38 @@ async fn on_reaction(
         .member
         .as_ref()
         .map(|member| display_name(&member.user));
-    let (event_emoji, rendered_emoji) = reaction_emoji(&reaction.emoji);
+    let user_avatar = reaction
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_avatar_url(&member.user)));
+    let user_tag = reaction
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_tag(&member.user)));
+    let (event_emoji, rendered_emoji, reaction_emoji_name, reaction_emoji_id) =
+        reaction_emoji(&reaction.emoji);
     let context = Context {
         user_id: Some(reaction.user_id.get()),
         user_name,
+        user_tag,
+        user_avatar,
+        member_timeout_until: reaction
+            .member
+            .as_ref()
+            .and_then(|member| member.communication_disabled_until.as_ref())
+            .map(|timestamp| timestamp.as_secs()),
+        member_joined_at: reaction
+            .member
+            .as_ref()
+            .and_then(|member| member.joined_at.as_ref())
+            .map(|timestamp| timestamp.as_secs()),
         roles: &roles,
         guild_id: Some(guild_id.get()),
         channel_id: Some(reaction.channel_id.get()),
         message_id: Some(reaction.message_id.get()),
         emoji: Some(&rendered_emoji),
+        reaction_emoji_name,
+        reaction_emoji_id,
         ..Context::default()
     };
     let target = Target {
@@ -1233,6 +1632,10 @@ async fn on_channel_event(
         guild_id: Some(guild_id.get()),
         channel_id: Some(channel.id.get()),
         channel_name: channel.name.as_deref(),
+        channel_kind: Some(channel.kind.name()),
+        channel_topic: channel.topic.as_deref(),
+        channel_parent_id: channel.parent_id.map(Id::get),
+        channel_nsfw: channel.nsfw,
         ..Context::default()
     };
     let target = Target {
@@ -1299,6 +1702,14 @@ async fn on_invite_create(
     let context = Context {
         user_id: invite.inviter.as_ref().map(|u| u.id.get()),
         user_name: invite.inviter.as_ref().map(display_name),
+        user_tag: invite
+            .inviter
+            .as_ref()
+            .map(|user| Cow::Owned(user_tag(user))),
+        user_avatar: invite
+            .inviter
+            .as_ref()
+            .map(|user| Cow::Owned(user_avatar_url(user))),
         guild_id: Some(invite.guild_id.get()),
         channel_id: Some(invite.channel_id.get()),
         invite_code: Some(&invite.code),
@@ -1363,6 +1774,14 @@ async fn on_scheduled_event(
     let context = Context {
         user_id: user_id.map(Id::get),
         user_name: scheduled_event.creator.as_ref().map(display_name),
+        user_tag: scheduled_event
+            .creator
+            .as_ref()
+            .map(|user| Cow::Owned(user_tag(user))),
+        user_avatar: scheduled_event
+            .creator
+            .as_ref()
+            .map(|user| Cow::Owned(user_avatar_url(user))),
         guild_id: Some(scheduled_event.guild_id.get()),
         channel_id: scheduled_event.channel_id.map(Id::get),
         scheduled_event_id: Some(scheduled_event.id.get()),
@@ -1649,9 +2068,29 @@ async fn on_voice_state_update(
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
     let user_name = voice.member.as_ref().map(|m| display_name(&m.user));
+    let user_avatar = voice
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_avatar_url(&member.user)));
+    let user_tag = voice
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_tag(&member.user)));
     let context = Context {
         user_id: Some(voice.user_id.get()),
         user_name,
+        user_tag,
+        user_avatar,
+        member_timeout_until: voice
+            .member
+            .as_ref()
+            .and_then(|member| member.communication_disabled_until.as_ref())
+            .map(|timestamp| timestamp.as_secs()),
+        member_joined_at: voice
+            .member
+            .as_ref()
+            .and_then(|member| member.joined_at.as_ref())
+            .map(|timestamp| timestamp.as_secs()),
         roles: &roles,
         guild_id: Some(guild_id.get()),
         channel_id: voice.channel_id.map(Id::get),
@@ -1676,22 +2115,55 @@ async fn on_voice_state_update(
     .await;
 }
 
-fn reaction_emoji(emoji: &EmojiReactionType) -> (EventEmoji<'_>, String) {
+fn reaction_emoji(
+    emoji: &EmojiReactionType,
+) -> (EventEmoji<'_>, String, Option<&str>, Option<u64>) {
     match emoji {
-        EmojiReactionType::Unicode { name } => (EventEmoji::Unicode(name), name.clone()),
+        EmojiReactionType::Unicode { name } => {
+            (EventEmoji::Unicode(name), name.clone(), Some(name), None)
+        }
         EmojiReactionType::Custom { animated, id, name } => {
             let text = match name.as_deref() {
                 Some(name) if *animated => format!("<a:{name}:{id}>"),
                 Some(name) => format!("<:{name}:{id}>"),
                 None => id.to_string(),
             };
-            (EventEmoji::Custom { id: id.get() }, text)
+            (
+                EventEmoji::Custom { id: id.get() },
+                text,
+                name.as_deref(),
+                Some(id.get()),
+            )
         }
     }
 }
 
 fn display_name(user: &User) -> &str {
     user.global_name.as_deref().unwrap_or(&user.name)
+}
+
+fn user_tag(user: &User) -> String {
+    if user.discriminator == 0 {
+        user.name.clone()
+    } else {
+        format!("{}#{:04}", user.name, user.discriminator)
+    }
+}
+
+fn user_avatar_url(user: &User) -> String {
+    match user.avatar {
+        Some(avatar) => {
+            let extension = if avatar.is_animated() { "gif" } else { "png" };
+            format!(
+                "https://cdn.discordapp.com/avatars/{}/{}.{}?size=1024",
+                user.id, avatar, extension
+            )
+        }
+        None => format!(
+            "https://cdn.discordapp.com/embed/avatars/{}.png",
+            (user.id.get() >> 22) % 6
+        ),
+    }
 }
 
 fn context_for<'a>(
@@ -1706,6 +2178,9 @@ fn context_for<'a>(
     Context {
         user_id: Some(user.id.get()),
         user_name: Some(display_name(user)),
+        user_tag: Some(Cow::Owned(user_tag(user))),
+        user_avatar: Some(Cow::Owned(user_avatar_url(user))),
+        user_is_bot: Some(user.bot),
         roles,
         guild_id: guild_id.map(Id::get),
         channel_id: channel_id.map(Id::get),
@@ -1744,6 +2219,9 @@ struct Target {
 }
 
 const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
+const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
+const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
+const MAX_HTTP_REQUEST_URL_LEN: usize = 8_192;
 const HELD_NOTICE: &str =
     "This bot is paused on Disblock for now. Its owner can see why in the dashboard.";
 const RATE_LIMIT_NOTICE: &str =
@@ -1751,26 +2229,66 @@ const RATE_LIMIT_NOTICE: &str =
 const SERVER_LIMIT_NOTICE: &str =
     "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
 
-async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: Reply<'_>) {
+async fn run(bot: &BotContext, execution: Execution, target: Target, reply: Reply<'_>) {
+    let _ = run_with_webhook(bot, execution, target, reply, None).await;
+}
+
+async fn run_with_webhook(
+    bot: &BotContext,
+    execution: Execution,
+    target: Target,
+    mut reply: Reply<'_>,
+    webhook_tx: Option<tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<String>>>>,
+) -> Option<String> {
     let started = Instant::now();
     let mut error = save_writes(bot, &execution, target).await.err();
+    let mut webhook_tx = webhook_tx;
 
     if error.is_none() {
         reply.prepare(bot, &execution.effects).await;
-        let mut created = RunCreatedState::default();
+        let (tx, mut rx_slot) = if let Some(sender) = webhook_tx.take() {
+            let (inner_tx, inner_rx) = tokio::sync::oneshot::channel();
+            (Some(inner_tx), Some((sender, inner_rx)))
+        } else {
+            (None, None)
+        };
+        let mut created = RunCreatedState {
+            webhook_tx: tx,
+            ..RunCreatedState::default()
+        };
         for effect in &execution.effects {
             if let Err(message) = perform(bot, effect, target, &mut reply, &mut created).await {
                 error = Some(message);
                 break;
             }
+            if let Some((outer_tx, mut inner_rx)) = rx_slot.take() {
+                if let Ok(response) = inner_rx.try_recv() {
+                    let _ = outer_tx.send(Ok(response));
+                } else {
+                    rx_slot = Some((outer_tx, inner_rx));
+                }
+            }
         }
-    }
-    // The plan stopped early: its effects ran, then report why it stopped.
-    if error.is_none() {
-        error = execution
-            .error
-            .as_ref()
-            .map(|reason| format!("stopped: {reason}"));
+        // The plan stopped early: its effects ran, then report why it stopped.
+        if error.is_none() {
+            error = execution
+                .error
+                .as_ref()
+                .map(|reason| format!("stopped: {reason}"));
+        }
+        if let Some((outer_tx, _)) = rx_slot {
+            let _ = outer_tx.send(Err(error.clone()));
+        }
+    } else {
+        if let Some(outer_tx) = webhook_tx.take() {
+            let _ = outer_tx.send(Err(error.clone()));
+        }
+        if error.is_none() {
+            error = execution
+                .error
+                .as_ref()
+                .map(|reason| format!("stopped: {reason}"));
+        }
     }
 
     reply
@@ -1780,9 +2298,10 @@ async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: 
     bot.log.record(Record {
         bot_id: bot.id,
         trigger: execution.trigger,
-        error,
+        error: error.clone(),
         duration: started.elapsed(),
     });
+    error
 }
 
 /// Saved before the effects run, so a slow effect cannot hold stale values.
@@ -1794,17 +2313,11 @@ async fn save_writes(
     if execution.writes.is_empty() {
         return Ok(());
     }
-    let guild_id = target
-        .guild_id
-        .ok_or_else(|| "variables can only be saved inside a server".to_owned())?;
-    let user_id = target
-        .user_id
-        .ok_or_else(|| "variables require a member".to_owned())?;
     variables::save(
         &bot.db,
         bot.id,
-        guild_id.get(),
-        user_id.get(),
+        target.guild_id.map(Id::get),
+        target.user_id.map(Id::get),
         &execution.writes,
     )
     .await
@@ -1820,16 +2333,22 @@ struct HttpResponseState {
     ok: bool,
     body: String,
     json: Option<serde_json::Value>,
+    headers: Vec<(String, String)>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 struct RunCreatedState {
     channel: Option<Id<ChannelMarker>>,
     role: Option<Id<RoleMarker>>,
+    emoji: Option<Id<EmojiMarker>>,
+    sticker: Option<Id<StickerMarker>>,
     invite_code: Option<String>,
     scheduled_event: Option<Id<ScheduledEventMarker>>,
     webhook: Option<(Id<WebhookMarker>, Option<String>)>,
+    task: Option<uuid::Uuid>,
     http_response: Option<HttpResponseState>,
+    discord_read: Option<serde_json::Value>,
+    webhook_tx: Option<tokio::sync::oneshot::Sender<WebhookHttpResponse>>,
 }
 
 async fn perform(
@@ -1854,12 +2373,124 @@ async fn perform(
     let created_role = created_state.role;
 
     match effect {
+        Effect::DeferInteraction { .. } => {
+            if matches!(reply, Reply::Interaction(_)) {
+                Ok(())
+            } else {
+                Err("deferring needs an interaction trigger".to_owned())
+            }
+        }
         Effect::Reply { message, ephemeral } => {
             let message = finish_message(bot, message, created_state);
             reply.send(bot, &message, *ephemeral).await
         }
+        Effect::FollowupInteraction { message, ephemeral } => {
+            let message = apply_created_placeholders(message, created_state);
+            reply.followup(bot, &message, *ephemeral).await
+        }
+        Effect::ScheduleTask {
+            timestamp,
+            event_name,
+            payload,
+            result_scope,
+            result_name,
+        } => {
+            let task_id = tasks::schedule(&bot.db, bot.id, *timestamp, event_name, payload.clone())
+                .await
+                .map_err(|error| format!("could not schedule task: {error}"))?;
+            let write = VariableWrite {
+                scope: *result_scope,
+                name: result_name.clone(),
+                value: Some(Value::Text(task_id.to_string())),
+                expires_at: None,
+            };
+            if let Err(error) = variables::save(
+                &bot.db,
+                bot.id,
+                target.guild_id.map(Id::get),
+                target.user_id.map(Id::get),
+                &[write],
+            )
+            .await
+            {
+                let _ = tasks::cancel(&bot.db, bot.id, task_id).await;
+                return Err(format!("could not save task ID: {error}"));
+            }
+            created_state.task = Some(task_id);
+            Ok(())
+        }
+        Effect::CancelTask { task_id } => {
+            let task_id = match task_id {
+                TaskTarget::Id(id) => {
+                    uuid::Uuid::parse_str(id).map_err(|_| "task ID must be a UUID".to_owned())?
+                }
+                TaskTarget::LastCreated => created_state
+                    .task
+                    .ok_or_else(|| "no dynamic task was created earlier in this run".to_owned())?,
+            };
+            tasks::cancel(&bot.db, bot.id, task_id)
+                .await
+                .map_err(|error| format!("could not cancel task: {error}"))
+        }
         Effect::Wait { seconds } => {
             tokio::time::sleep(Duration::from_secs(u64::from(*seconds))).await;
+            Ok(())
+        }
+        Effect::WaitUntil { timestamp } => {
+            let now = OffsetDateTime::now_utc().unix_timestamp();
+            if let Some(seconds) = timestamp.checked_sub(now).filter(|seconds| *seconds > 0) {
+                tokio::time::sleep(Duration::from_secs(seconds as u64)).await;
+            }
+            Ok(())
+        }
+        Effect::DebugLog { message } => {
+            tracing::debug!(bot = %bot.id, message, "flow debug log");
+            Ok(())
+        }
+        Effect::TraceBranch { label } => {
+            tracing::trace!(bot = %bot.id, label, "flow branch trace");
+            Ok(())
+        }
+        Effect::MeasureDuration { label, effects } => {
+            let started = Instant::now();
+            let mut result = Ok(());
+            for nested in effects {
+                if let Err(error) =
+                    Box::pin(perform(bot, nested, target, reply, created_state)).await
+                {
+                    result = Err(error);
+                    break;
+                }
+            }
+            let duration_ms = started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
+            tracing::info!(
+                bot = %bot.id,
+                label,
+                duration_ms,
+                outcome = if result.is_ok() { "success" } else { "error" },
+                "flow duration measurement"
+            );
+            result
+        }
+        Effect::IncrementMetric { name, by } => metrics::increment(&bot.db, bot.id, name, *by)
+            .await
+            .map_err(|error| format!("could not increment metric: {error}")),
+        Effect::NotifyOwner { message } => {
+            let owner_id: Option<String> = sqlx::query_scalar(
+                "SELECT u.discord_id FROM users u JOIN bots b ON b.owner_id = u.id WHERE b.id = $1",
+            )
+            .bind(bot.id)
+            .fetch_optional(&bot.db)
+            .await
+            .map_err(|error| format!("could not find bot owner: {error}"))?;
+            match owner_id.and_then(|id| id.parse::<u64>().ok()) {
+                Some(owner_id) => {
+                    if let Err(error) = perform_dm(http, owner_id, message).await {
+                        tracing::warn!(bot = %bot.id, %error, "could not notify bot owner");
+                    }
+                }
+                None => tracing::warn!(bot = %bot.id, "bot owner has no valid Discord ID"),
+            }
             Ok(())
         }
         Effect::SendMessage {
@@ -1871,10 +2502,45 @@ async fn perform(
             let message = finish_message(bot, message, created_state);
             send_channel_message(http, channel_id, &message, *reply_to_message_id).await
         }
+        Effect::SendTemporaryMessage {
+            channel_id,
+            message,
+            delete_after_seconds,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message = apply_created_placeholders(message, created_state);
+            send_temporary_channel_message(&bot.http, channel_id, &message, *delete_after_seconds)
+                .await
+        }
+        Effect::TransferMessage {
+            kind,
+            source_channel_id,
+            message_id,
+            destination_channel_id,
+        } => {
+            let source_channel_id = resolve_channel_target(*source_channel_id, created_channel)?;
+            let destination_channel_id =
+                resolve_channel_target(*destination_channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            transfer_message(
+                http,
+                target.guild_id,
+                *kind,
+                source_channel_id,
+                message_id,
+                destination_channel_id,
+            )
+            .await
+        }
         Effect::UpdateMessage { message } => {
             let message = finish_message(bot, message, created_state);
             reply.update(bot, &message).await
         }
+        Effect::EditOriginalInteractionResponse { message } => {
+            let message = apply_created_placeholders(message, created_state);
+            reply.edit_original(bot, &message).await
+        }
+        Effect::DeleteOriginalInteractionResponse => reply.delete_original(bot).await,
         Effect::ShowModal { id, title, inputs } => reply.show_modal(bot, id, title, inputs).await,
         Effect::CreateThreadFromMessage {
             name,
@@ -2198,6 +2864,143 @@ async fn perform(
             created_state.role = Some(role_id);
             Ok(())
         }
+        Effect::UpdateRole {
+            role_id,
+            name,
+            color,
+            hoist,
+            mentionable,
+            reason,
+        } => {
+            let role_id = resolve_role_target(*role_id, created_role)?;
+            perform_update_role(
+                http,
+                guild_id()?,
+                role_id,
+                name,
+                *color,
+                *hoist,
+                *mentionable,
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::SetRolePosition {
+            role_id,
+            position,
+            reason,
+        } => {
+            let role_id = resolve_role_target(*role_id, created_role)?;
+            perform_set_role_position(http, guild_id()?, role_id, *position, reason.as_deref())
+                .await
+        }
+        Effect::UpdateGuild { name, icon, reason } => {
+            let mut request = http.update_guild(guild_id()?);
+            if let Some(name) = name {
+                request = request.name(name);
+            }
+            if let Some(icon) = icon {
+                request = request.icon(Some(icon));
+            }
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server"))
+        }
+        Effect::UpdateGuildWidget {
+            enabled,
+            channel_id,
+            clear_channel,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            let mut request = http
+                .update_guild_widget_settings(guild_id()?)
+                .enabled(*enabled);
+            if *clear_channel {
+                request = request.channel_id(None);
+            } else if let Some(channel_id) = channel_id {
+                request = request.channel_id(Some(channel_id));
+            }
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server widget"))
+        }
+        Effect::UpdateGuildRulesChannel {
+            channel_id,
+            clear_channel,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            let mut request = http.update_guild(guild_id()?);
+            if *clear_channel {
+                request = request.rules_channel(None);
+            } else if let Some(channel_id) = channel_id {
+                request = request.rules_channel(Some(channel_id));
+            }
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server rules channel"))
+        }
+        Effect::UpdateGuildPublicUpdatesChannel {
+            channel_id,
+            clear_channel,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            let mut request = http.update_guild(guild_id()?);
+            if *clear_channel {
+                request = request.public_updates_channel(None);
+            } else if let Some(channel_id) = channel_id {
+                request = request.public_updates_channel(Some(channel_id));
+            }
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server public updates channel"))
+        }
+        Effect::UpdateGuildSystemChannel {
+            channel_id,
+            clear_channel,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            let mut request = http.update_guild(guild_id()?);
+            if *clear_channel {
+                request = request.system_channel(None);
+            } else if let Some(channel_id) = channel_id {
+                request = request.system_channel(Some(channel_id));
+            }
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server system channel"))
+        }
         Effect::DeleteRole { role_id, reason } => {
             let role_id = resolve_role_target(*role_id, created_role)?;
             let mut request = http.delete_role(guild_id()?, role_id);
@@ -2208,6 +3011,102 @@ async fn perform(
                 .await
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the role"))
+        }
+        Effect::CreateGuildSticker {
+            name,
+            description,
+            tags,
+            file,
+            reason,
+        } => {
+            let mut request = http.create_guild_sticker(guild_id()?, name, description, tags, file);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            let sticker = request
+                .await
+                .map_err(|error| describe(&error, "create the server sticker"))?
+                .model()
+                .await
+                .map_err(|error| format!("could not read created server sticker: {error}"))?;
+            created_state.sticker = Some(sticker.id);
+            Ok(())
+        }
+        Effect::UpdateGuildSticker {
+            sticker_id,
+            name,
+            description,
+            tags,
+            reason,
+        } => {
+            let sticker_id = resolve_sticker_target(*sticker_id, created_state.sticker)?;
+            let mut request = http
+                .update_guild_sticker(guild_id()?, sticker_id)
+                .name(name)
+                .description(description)
+                .tags(tags);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server sticker"))
+        }
+        Effect::CreateGuildEmoji {
+            name,
+            image,
+            reason,
+        } => {
+            let mut request = http.create_emoji(guild_id()?, name, image);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            let emoji = request
+                .await
+                .map_err(|error| describe(&error, "create the server emoji"))?
+                .model()
+                .await
+                .map_err(|error| format!("could not read created server emoji: {error}"))?;
+            created_state.emoji = Some(emoji.id);
+            Ok(())
+        }
+        Effect::DeleteGuildEmoji { emoji_id, reason } => {
+            let emoji_id = resolve_emoji_target(*emoji_id, created_state.emoji)?;
+            let mut request = http.delete_emoji(guild_id()?, emoji_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the server emoji"))
+        }
+        Effect::UpdateGuildEmoji {
+            emoji_id,
+            name,
+            reason,
+        } => {
+            let emoji_id = resolve_emoji_target(*emoji_id, created_state.emoji)?;
+            let mut request = http.update_emoji(guild_id()?, emoji_id).name(name);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server emoji"))
+        }
+        Effect::DeleteGuildSticker { sticker_id, reason } => {
+            let sticker_id = resolve_sticker_target(*sticker_id, created_state.sticker)?;
+            let mut request = http.delete_guild_sticker(guild_id()?, sticker_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the server sticker"))
         }
         Effect::CreateAutoModRule {
             name,
@@ -2229,6 +3128,34 @@ async fn perform(
                 reason.as_deref(),
             )
             .await
+        }
+        Effect::UpdateAutoModRule {
+            rule_id,
+            name,
+            enabled,
+            reason,
+        } => {
+            let rule_id = Id::new_checked(*rule_id).ok_or("invalid AutoMod rule ID")?;
+            perform_update_automod_rule(
+                http,
+                guild_id()?,
+                rule_id,
+                name,
+                *enabled,
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::DeleteAutoModRule { rule_id, reason } => {
+            let rule_id = Id::new_checked(*rule_id).ok_or("invalid AutoMod rule ID")?;
+            let mut request = http.delete_auto_moderation_rule(guild_id()?, rule_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the AutoMod rule"))
         }
         Effect::DeleteMessage => {
             let Reply::Message {
@@ -2278,6 +3205,17 @@ async fn perform(
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
             perform_clear_reactions(http, channel_id, message_id, emoji.as_ref()).await
         }
+        Effect::RemoveUserReaction {
+            channel_id,
+            message_id,
+            user_id,
+            emoji,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let user_id = Id::new_checked(*user_id).ok_or("invalid user ID")?;
+            perform_remove_user_reaction(http, channel_id, message_id, user_id, emoji).await
+        }
         Effect::EndPoll {
             channel_id,
             message_id,
@@ -2324,6 +3262,7 @@ async fn perform(
             name,
             description,
             starts_in_minutes,
+            starts_at,
             duration_minutes,
             location,
             reason,
@@ -2334,6 +3273,7 @@ async fn perform(
                 name,
                 description.as_deref(),
                 *starts_in_minutes,
+                *starts_at,
                 *duration_minutes,
                 location,
                 reason.as_deref(),
@@ -2341,6 +3281,24 @@ async fn perform(
             .await?;
             created_state.scheduled_event = Some(event_id);
             Ok(())
+        }
+        Effect::UpdateScheduledEvent {
+            event_id,
+            name,
+            description,
+            reason,
+        } => {
+            let event_id =
+                resolve_scheduled_event_target(*event_id, created_state.scheduled_event)?;
+            perform_update_scheduled_event(
+                http,
+                guild_id()?,
+                event_id,
+                name,
+                description.as_deref(),
+                reason.as_deref(),
+            )
+            .await
         }
         Effect::DeleteScheduledEvent { event_id, reason } => {
             let event_id =
@@ -2362,6 +3320,26 @@ async fn perform(
             let created = perform_create_webhook(http, channel_id, name, reason.as_deref()).await?;
             created_state.webhook = Some(created);
             Ok(())
+        }
+        Effect::UpdateWebhook {
+            webhook_id,
+            name,
+            channel_id,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            perform_update_webhook(
+                http,
+                guild_id()?,
+                *webhook_id,
+                created_state.webhook.as_ref(),
+                name,
+                channel_id,
+                reason.as_deref(),
+            )
+            .await
         }
         Effect::ExecuteWebhook {
             webhook_id,
@@ -2474,11 +3452,74 @@ async fn perform(
         Effect::HttpRequest {
             method,
             url,
+            query,
+            headers,
+            retry,
+            timeout_seconds,
+            pagination,
+            body,
+        } => {
+            let response = perform_http_request_with_policy(
+                *method,
+                url,
+                query,
+                headers,
+                body.as_deref(),
+                *retry,
+                *timeout_seconds,
+                pagination.as_ref(),
+            )
+            .await?;
+            created_state.http_response = Some(response);
+            Ok(())
+        }
+        Effect::DiscordRead {
+            kind,
+            identifier,
+            auxiliary_id,
+            attachment_index,
+            limit,
+        } => {
+            created_state.discord_read = Some(
+                perform_discord_read(
+                    http,
+                    guild_id()?,
+                    *kind,
+                    identifier,
+                    auxiliary_id,
+                    *attachment_index,
+                    *limit,
+                )
+                .await?,
+            );
+            Ok(())
+        }
+        Effect::WebhookResponse {
+            status,
             headers,
             body,
         } => {
-            let response = perform_http_request(*method, url, headers, body.as_deref()).await?;
-            created_state.http_response = Some(response);
+            let Some(tx) = created_state.webhook_tx.take() else {
+                return Err("webhook response was already sent".to_owned());
+            };
+            let rendered_headers = headers
+                .iter()
+                .map(|(name, value)| {
+                    (
+                        name.clone(),
+                        replace_created_placeholders(value, created_state)
+                            .replace(['\r', '\n'], " "),
+                    )
+                })
+                .collect();
+            let rendered_body = body
+                .as_deref()
+                .map(|text| replace_created_placeholders(text, created_state));
+            let _ = tx.send(WebhookHttpResponse {
+                status: *status,
+                headers: rendered_headers,
+                body: rendered_body,
+            });
             Ok(())
         }
     }
@@ -2570,6 +3611,255 @@ fn resolve_scheduled_event_target(
     }
 }
 
+fn resolve_emoji_target(
+    target: EmojiTarget,
+    last_created_emoji: Option<Id<EmojiMarker>>,
+) -> Result<Id<EmojiMarker>, String> {
+    match target {
+        EmojiTarget::Id(id) => {
+            Id::new_checked(id).ok_or_else(|| "invalid server emoji ID".to_owned())
+        }
+        EmojiTarget::LastCreated => {
+            last_created_emoji.ok_or_else(|| "no emoji was created earlier in this run".to_owned())
+        }
+    }
+}
+
+fn resolve_sticker_target(
+    target: StickerTarget,
+    last_created_sticker: Option<Id<StickerMarker>>,
+) -> Result<Id<StickerMarker>, String> {
+    match target {
+        StickerTarget::Id(id) => {
+            Id::new_checked(id).ok_or_else(|| "invalid server sticker ID".to_owned())
+        }
+        StickerTarget::LastCreated => last_created_sticker
+            .ok_or_else(|| "no sticker was created earlier in this run".to_owned()),
+    }
+}
+
+fn discord_id<T>(value: &str, label: &str) -> Result<Id<T>, String> {
+    let value = value
+        .parse::<u64>()
+        .ok()
+        .and_then(Id::new_checked)
+        .ok_or_else(|| format!("invalid {label} ID"))?;
+    Ok(value)
+}
+
+fn discord_json<T: serde::Serialize>(value: T) -> Result<serde_json::Value, String> {
+    serde_json::to_value(value)
+        .map_err(|error| format!("could not serialize Discord response: {error}"))
+}
+
+fn limit_discord_list(mut value: serde_json::Value, limit: u16) -> serde_json::Value {
+    if let Some(items) = value.as_array_mut() {
+        items.truncate(usize::from(limit));
+    }
+    value
+}
+
+async fn perform_discord_read(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    kind: DiscordReadKind,
+    identifier: &str,
+    auxiliary_id: &str,
+    attachment_index: u16,
+    limit: u16,
+) -> Result<serde_json::Value, String> {
+    macro_rules! read_model {
+        ($request:expr, $what:literal) => {
+            $request
+                .await
+                .map_err(|error| describe(&error, concat!("read ", $what)))?
+                .model()
+                .await
+                .map_err(|error| format!("could not decode {}: {error}", $what))?
+        };
+    }
+    macro_rules! list_model {
+        ($request:expr, $what:literal) => {{
+            let model = read_model!($request, $what);
+            limit_discord_list(discord_json(model)?, limit)
+        }};
+    }
+
+    match kind {
+        DiscordReadKind::Guild => discord_json(read_model!(http.guild(guild_id), "guild")),
+        DiscordReadKind::Channel => discord_json(read_model!(
+            http.channel(discord_id::<ChannelMarker>(identifier, "channel")?),
+            "channel"
+        )),
+        DiscordReadKind::Member => discord_json(read_model!(
+            http.guild_member(guild_id, discord_id::<UserMarker>(identifier, "member")?),
+            "member"
+        )),
+        DiscordReadKind::User => discord_json(read_model!(
+            http.user(discord_id::<UserMarker>(identifier, "user")?),
+            "user"
+        )),
+        DiscordReadKind::Role => discord_json(read_model!(
+            http.role(guild_id, discord_id::<RoleMarker>(identifier, "role")?),
+            "role"
+        )),
+        DiscordReadKind::Message => discord_json(read_model!(
+            http.message(
+                discord_id::<ChannelMarker>(auxiliary_id, "channel")?,
+                discord_id::<MessageMarker>(identifier, "message")?,
+            ),
+            "message"
+        )),
+        DiscordReadKind::Attachment => {
+            let message = read_model!(
+                http.message(
+                    discord_id::<ChannelMarker>(auxiliary_id, "channel")?,
+                    discord_id::<MessageMarker>(identifier, "message")?,
+                ),
+                "message"
+            );
+            let attachment = message
+                .attachments
+                .get(usize::from(attachment_index))
+                .ok_or_else(|| format!("message has no attachment at index {attachment_index}"))?;
+            discord_json(attachment)
+        }
+        DiscordReadKind::Invite => {
+            discord_json(read_model!(http.invite(identifier).with_counts(), "invite"))
+        }
+        DiscordReadKind::Emoji => discord_json(read_model!(
+            http.emoji(guild_id, discord_id::<EmojiMarker>(identifier, "emoji")?),
+            "emoji"
+        )),
+        DiscordReadKind::Sticker => discord_json(read_model!(
+            http.guild_sticker(
+                guild_id,
+                discord_id::<StickerMarker>(identifier, "sticker")?
+            ),
+            "sticker"
+        )),
+        DiscordReadKind::Channels => Ok(list_model!(http.guild_channels(guild_id), "channels")),
+        DiscordReadKind::Members => Ok(list_model!(
+            http.guild_members(guild_id).limit(limit),
+            "members"
+        )),
+        DiscordReadKind::Roles => Ok(list_model!(http.roles(guild_id), "roles")),
+        DiscordReadKind::Messages => Ok(list_model!(
+            http.channel_messages(discord_id::<ChannelMarker>(auxiliary_id, "channel")?)
+                .limit(limit),
+            "messages"
+        )),
+        DiscordReadKind::Invites => Ok(list_model!(http.guild_invites(guild_id), "invites")),
+        DiscordReadKind::Emojis => Ok(list_model!(http.emojis(guild_id), "emojis")),
+        DiscordReadKind::Stickers => Ok(list_model!(http.guild_stickers(guild_id), "stickers")),
+        DiscordReadKind::FindChannel => {
+            let channels = read_model!(http.guild_channels(guild_id), "channels");
+            let found = channels.into_iter().find(|channel| {
+                channel
+                    .name
+                    .as_deref()
+                    .is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+            });
+            Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
+        }
+        DiscordReadKind::FindMember => {
+            let members = read_model!(
+                http.search_guild_members(guild_id, identifier).limit(limit),
+                "members"
+            );
+            let found = members.into_iter().find(|member| {
+                member
+                    .nick
+                    .as_deref()
+                    .is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+                    || member.user.name.eq_ignore_ascii_case(identifier)
+                    || member
+                        .user
+                        .global_name
+                        .as_deref()
+                        .is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+            });
+            Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
+        }
+        DiscordReadKind::FindRole => {
+            let roles = read_model!(http.roles(guild_id), "roles");
+            let found = roles
+                .into_iter()
+                .find(|role| role.name.eq_ignore_ascii_case(identifier));
+            Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
+        }
+        DiscordReadKind::MemberCount | DiscordReadKind::OnlineMemberCount => {
+            let guild = read_model!(http.guild(guild_id).with_counts(true), "guild counts");
+            let count = if matches!(kind, DiscordReadKind::MemberCount) {
+                guild.approximate_member_count
+            } else {
+                guild.approximate_presence_count
+            };
+            Ok(serde_json::json!({ "count": count.unwrap_or_default() }))
+        }
+        DiscordReadKind::ChannelPermissions => {
+            let user_id = discord_id::<UserMarker>(identifier, "member")?;
+            let channel_id = discord_id::<ChannelMarker>(auxiliary_id, "channel")?;
+            let (member, channel, roles) = tokio::try_join!(
+                async {
+                    Ok::<_, String>(read_model!(http.guild_member(guild_id, user_id), "member"))
+                },
+                async { Ok::<_, String>(read_model!(http.channel(channel_id), "channel")) },
+                async { Ok::<_, String>(read_model!(http.roles(guild_id), "roles")) },
+            )?;
+            let member_roles: HashSet<u64> = member.roles.iter().map(|role| role.get()).collect();
+            let mut permissions = roles
+                .iter()
+                .filter(|role| {
+                    role.id.get() == guild_id.get() || member_roles.contains(&role.id.get())
+                })
+                .fold(Permissions::empty(), |all, role| all | role.permissions);
+            if !permissions.contains(Permissions::ADMINISTRATOR) {
+                if let Some(overwrites) = channel.permission_overwrites.as_deref() {
+                    let apply =
+                        |permissions: &mut Permissions, allow: Permissions, deny: Permissions| {
+                            *permissions &= !deny;
+                            *permissions |= allow;
+                        };
+                    for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && overwrite.id.get() == guild_id.get()) {
+                        apply(&mut permissions, overwrite.allow, overwrite.deny);
+                    }
+                    let (allow, deny) = overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && member_roles.contains(&overwrite.id.get())).fold((Permissions::empty(), Permissions::empty()), |(allow, deny), overwrite| (allow | overwrite.allow, deny | overwrite.deny));
+                    apply(&mut permissions, allow, deny);
+                    for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Member) && overwrite.id.get() == user_id.get()) {
+                        apply(&mut permissions, overwrite.allow, overwrite.deny);
+                    }
+                }
+            }
+            Ok(
+                serde_json::json!({ "permissions": permissions.bits().to_string(), "administrator": permissions.contains(Permissions::ADMINISTRATOR) }),
+            )
+        }
+        DiscordReadKind::RoleHierarchy => {
+            let left = discord_id::<RoleMarker>(identifier, "role")?;
+            let right = discord_id::<RoleMarker>(auxiliary_id, "role")?;
+            let roles = read_model!(http.roles(guild_id), "roles");
+            let left_position = roles
+                .iter()
+                .find(|role| role.id == left)
+                .map(|role| role.position);
+            let right_position = roles
+                .iter()
+                .find(|role| role.id == right)
+                .map(|role| role.position);
+            let comparison = match (left_position, right_position) {
+                (Some(left), Some(right)) if left > right => "higher",
+                (Some(left), Some(right)) if left < right => "lower",
+                (Some(_), Some(_)) => "equal",
+                _ => "not_found",
+            };
+            Ok(
+                serde_json::json!({ "comparison": comparison, "higher": comparison == "higher", "left_position": left_position, "right_position": right_position }),
+            )
+        }
+    }
+}
+
 fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String {
     let mut out = text.to_owned();
     if let Some(channel_id) = created.channel {
@@ -2584,6 +3874,12 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
             .replace("{created.role}", &format!("<@&{id_str}>"))
             .replace("{created.role.id}", &id_str);
     }
+    if let Some(emoji_id) = created.emoji {
+        out = out.replace("{created.emoji.id}", &emoji_id.get().to_string());
+    }
+    if let Some(sticker_id) = created.sticker {
+        out = out.replace("{created.sticker.id}", &sticker_id.get().to_string());
+    }
     if let Some(code) = created.invite_code.as_deref() {
         out = out.replace("{created.invite.code}", code).replace(
             "{created.invite.url}",
@@ -2596,8 +3892,14 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
     if let Some((webhook_id, _)) = created.webhook {
         out = out.replace("{created.webhook.id}", &webhook_id.get().to_string());
     }
+    if let Some(task_id) = created.task {
+        out = out.replace("{created.task.id}", &task_id.to_string());
+    }
     if let Some(http) = created.http_response.as_ref() {
         out = expand_http_placeholders(&out, http);
+    }
+    if let Some(read) = created.discord_read.as_ref() {
+        out = expand_discord_read_placeholders(&out, read);
     }
     out
 }
@@ -2637,6 +3939,51 @@ fn lookup_json_path(value: &serde_json::Value, path: &str) -> Option<String> {
         serde_json::Value::Null => String::new(),
         other => other.to_string(),
     })
+}
+
+fn expand_discord_read_placeholders(text: &str, value: &serde_json::Value) -> String {
+    let mut out = text.replace(
+        "{discord.read.json}",
+        &truncate_str_chars(&value.to_string(), MAX_HTTP_PLACEHOLDER_LEN),
+    );
+    const PREFIX: &str = "{discord.read.json.";
+    let mut result = String::with_capacity(out.len());
+    let mut cursor = 0;
+    while let Some(rel_start) = out[cursor..].find(PREFIX) {
+        let start = cursor + rel_start;
+        result.push_str(&out[cursor..start]);
+        let path_start = start + PREFIX.len();
+        let Some(rel_end) = out[path_start..].find('}') else {
+            result.push_str(&out[start..]);
+            cursor = out.len();
+            break;
+        };
+        let end = path_start + rel_end;
+        let path = &out[path_start..end];
+        let replacement = lookup_json_path(value, path)
+            .map(|raw| truncate_str_chars(&raw, MAX_HTTP_PLACEHOLDER_LEN))
+            .unwrap_or_default();
+        result.push_str(&replacement);
+        cursor = end + 1;
+    }
+    if cursor < out.len() {
+        result.push_str(&out[cursor..]);
+    }
+    out = result;
+    if let Some(count) = value.get("count") {
+        out = out.replace("{discord.read.count}", &count.to_string());
+    }
+    if let Some(found) = value.get("found") {
+        out = out.replace(
+            "{discord.read.found}",
+            found
+                .as_bool()
+                .unwrap_or(false)
+                .then_some("true")
+                .unwrap_or("false"),
+        );
+    }
+    out
 }
 
 fn expand_http_placeholders(text: &str, http: &HttpResponseState) -> String {
@@ -2679,7 +4026,57 @@ fn expand_http_placeholders(text: &str, http: &HttpResponseState) -> String {
         result.push_str(&out[cursor..]);
     }
     out = result;
-    out
+    expand_http_header_placeholders(&out, http)
+}
+
+fn expand_http_header_placeholders(text: &str, http: &HttpResponseState) -> String {
+    const PREFIX: &str = "{http.header.";
+    let mut result = String::with_capacity(text.len());
+    let mut cursor = 0;
+    while let Some(rel_start) = text[cursor..].find(PREFIX) {
+        let start = cursor + rel_start;
+        result.push_str(&text[cursor..start]);
+        let name_start = start + PREFIX.len();
+        let Some(rel_end) = text[name_start..].find('}') else {
+            result.push_str(&text[start..]);
+            cursor = text.len();
+            break;
+        };
+        let end = name_start + rel_end;
+        let name = &text[name_start..end];
+        if !is_valid_http_header_name(name) {
+            result.push_str(&text[start..=end]);
+        } else {
+            let value = http
+                .headers
+                .iter()
+                .find_map(|(stored_name, value)| {
+                    stored_name.eq_ignore_ascii_case(name).then_some(value)
+                })
+                .map(|value| truncate_str_chars(value, MAX_HTTP_PLACEHOLDER_LEN))
+                .unwrap_or_default();
+            result.push_str(&value);
+        }
+        cursor = end + 1;
+    }
+    if cursor < text.len() {
+        result.push_str(&text[cursor..]);
+    }
+    result
+}
+
+fn is_valid_http_header_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+}
+
+fn is_sensitive_http_header(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "authorization" | "proxy-authorization" | "cookie" | "set-cookie"
+    )
 }
 
 fn is_public_ip(ip: IpAddr) -> bool {
@@ -2730,13 +4127,109 @@ fn is_public_ip(ip: IpAddr) -> bool {
     }
 }
 
-async fn perform_http_request(
+async fn perform_http_request_with_policy(
     method: HttpMethod,
     raw_url: &str,
+    query: &[(String, String)],
     headers: &[(String, String)],
     body: Option<&str>,
+    retry: Option<HttpRetryPolicy>,
+    timeout_seconds: Option<u8>,
+    pagination: Option<&HttpPagination>,
 ) -> Result<HttpResponseState, String> {
-    let parsed = reqwest::Url::parse(raw_url)
+    let page_count = pagination.map_or(1, |settings| settings.max_pages);
+    let mut pages = Vec::with_capacity(usize::from(page_count));
+    for offset in 0..page_count {
+        let mut page_query = query.to_vec();
+        if let Some(settings) = pagination {
+            page_query.retain(|(name, _)| name != &settings.page_parameter);
+            page_query.push((
+                settings.page_parameter.clone(),
+                settings
+                    .start_page
+                    .saturating_add(i64::from(offset))
+                    .to_string(),
+            ));
+        }
+        let response = perform_http_request_with_retry(
+            method,
+            raw_url,
+            &page_query,
+            headers,
+            body,
+            retry,
+            timeout_seconds,
+        )
+        .await?;
+        let empty_page = matches!(response.json, Some(serde_json::Value::Array(ref values)) if values.is_empty());
+        pages.push(response);
+        if pagination.is_some_and(|settings| settings.stop_on_empty && empty_page) {
+            break;
+        }
+    }
+
+    let mut last = pages
+        .pop()
+        .expect("HTTP pagination always fetches one page");
+    if pagination.is_some() {
+        let json = pages
+            .iter()
+            .chain(std::iter::once(&last))
+            .map(|response| response.json.clone())
+            .collect::<Option<Vec<_>>>()
+            .map(serde_json::Value::Array);
+        if let Some(json) = json {
+            last.body = truncate_str_chars(&json.to_string(), MAX_HTTP_RESPONSE_BYTES);
+            last.json = Some(json);
+        }
+    }
+    Ok(last)
+}
+
+async fn perform_http_request_with_retry(
+    method: HttpMethod,
+    raw_url: &str,
+    query: &[(String, String)],
+    headers: &[(String, String)],
+    body: Option<&str>,
+    retry: Option<HttpRetryPolicy>,
+    timeout_seconds: Option<u8>,
+) -> Result<HttpResponseState, String> {
+    let attempts = retry.map_or(1, |policy| policy.attempts);
+    let backoff = retry.map_or(0, |policy| u64::from(policy.backoff_seconds));
+    for attempt in 0..attempts {
+        match perform_http_request_once(method, raw_url, query, headers, body, timeout_seconds)
+            .await
+        {
+            Ok(response)
+                if attempt + 1 >= attempts
+                    || !(response.status == 429 || response.status >= 500) =>
+            {
+                return Ok(response);
+            }
+            Ok(_) | Err(_) if attempt + 1 < attempts => {
+                let multiplier = 1_u64 << u32::from(attempt).min(5);
+                tokio::time::sleep(Duration::from_secs(
+                    backoff.saturating_mul(multiplier).min(60),
+                ))
+                .await;
+            }
+            Err(error) => return Err(error),
+            Ok(response) => return Ok(response),
+        }
+    }
+    unreachable!("validated HTTP retry has at least one attempt")
+}
+
+async fn perform_http_request_once(
+    method: HttpMethod,
+    raw_url: &str,
+    query: &[(String, String)],
+    headers: &[(String, String)],
+    body: Option<&str>,
+    timeout_seconds: Option<u8>,
+) -> Result<HttpResponseState, String> {
+    let mut parsed = reqwest::Url::parse(raw_url)
         .map_err(|_| "HTTP request URL could not be parsed".to_owned())?;
     if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
         return Err("HTTP request URL must use https:// without credentials".to_owned());
@@ -2783,7 +4276,9 @@ async fn perform_http_request(
 
     let mut client_builder = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(HTTP_REQUEST_TIMEOUT)
+        .timeout(timeout_seconds.map_or(HTTP_REQUEST_TIMEOUT, |seconds| {
+            Duration::from_secs(u64::from(seconds))
+        }))
         .user_agent("disblock-bot/1.0");
     if let Some(domain) = domain_to_pin.as_deref() {
         client_builder = client_builder.resolve_to_addrs(domain, &resolved_addrs);
@@ -2791,6 +4286,18 @@ async fn perform_http_request(
     let client = client_builder
         .build()
         .map_err(|e| format!("failed to configure HTTP client: {e}"))?;
+
+    if !query.is_empty() {
+        let mut pairs = parsed.query_pairs_mut();
+        for (name, value) in query {
+            pairs.append_pair(name, value);
+        }
+    }
+    if parsed.as_str().len() > MAX_HTTP_REQUEST_URL_LEN {
+        return Err(format!(
+            "HTTP request URL with query parameters exceeds {MAX_HTTP_REQUEST_URL_LEN} characters"
+        ));
+    }
 
     let reqwest_method = match method {
         HttpMethod::Get => reqwest::Method::GET,
@@ -2813,6 +4320,20 @@ async fn perform_http_request(
         .map_err(|e| format!("HTTP request failed: {e}"))?;
     let status = response.status().as_u16();
     let ok = response.status().is_success();
+    let headers = response
+        .headers()
+        .iter()
+        .filter(|(name, _)| !is_sensitive_http_header(name.as_str()))
+        .filter_map(|(name, value)| {
+            value.to_str().ok().map(|value| {
+                (
+                    name.as_str().to_owned(),
+                    truncate_str_chars(value, MAX_HTTP_RESPONSE_HEADER_LEN),
+                )
+            })
+        })
+        .take(MAX_HTTP_RESPONSE_HEADERS)
+        .collect();
     let mut bytes = Vec::new();
     while let Some(chunk) = response
         .chunk()
@@ -2836,6 +4357,7 @@ async fn perform_http_request(
         ok,
         body: body_str,
         json,
+        headers,
     })
 }
 
@@ -2860,6 +4382,8 @@ fn apply_created_placeholders<'a>(
 ) -> Cow<'a, MessagePayload> {
     if created.channel.is_none()
         && created.role.is_none()
+        && created.emoji.is_none()
+        && created.sticker.is_none()
         && created.invite_code.is_none()
         && created.scheduled_event.is_none()
         && created.webhook.is_none()
@@ -2938,6 +4462,20 @@ async fn perform_clear_reactions(
     }
 }
 
+async fn perform_remove_user_reaction(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    user_id: Id<UserMarker>,
+    emoji: &EmojiRef,
+) -> Result<(), String> {
+    let reaction = request_reaction_type(emoji)?;
+    http.delete_reaction(channel_id, message_id, &reaction, user_id)
+        .await
+        .map(drop)
+        .map_err(|error| describe(&error, "remove the user's reaction"))
+}
+
 async fn perform_create_invite(
     http: &twilight_http::Client,
     channel_id: Id<ChannelMarker>,
@@ -2970,12 +4508,13 @@ async fn perform_create_scheduled_event(
     name: &str,
     description: Option<&str>,
     starts_in_minutes: u32,
+    starts_at: Option<i64>,
     duration_minutes: u32,
     location: &str,
     reason: Option<&str>,
 ) -> Result<Id<ScheduledEventMarker>, String> {
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    let start_epoch = now + i64::from(starts_in_minutes) * 60;
+    let start_epoch = starts_at.unwrap_or(now + i64::from(starts_in_minutes) * 60);
     let end_epoch = start_epoch + i64::from(duration_minutes) * 60;
     let start_ts = Timestamp::from_secs(start_epoch).map_err(|_| "invalid event start time")?;
     let end_ts = Timestamp::from_secs(end_epoch).map_err(|_| "invalid event end time")?;
@@ -2995,6 +4534,28 @@ async fn perform_create_scheduled_event(
         .await
         .map_err(|error| format!("could not read created scheduled event: {error}"))?;
     Ok(event.id)
+}
+
+async fn perform_update_scheduled_event(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    event_id: Id<ScheduledEventMarker>,
+    name: &str,
+    description: Option<&str>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http
+        .update_guild_scheduled_event(guild_id, event_id)
+        .name(name);
+    if let Some(description) = description {
+        req = req.description(Some(description));
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the scheduled event"))
 }
 
 async fn perform_create_webhook(
@@ -3098,6 +4659,28 @@ async fn perform_delete_webhook(
     req.await
         .map(drop)
         .map_err(|error| describe(&error, "delete the webhook"))
+}
+
+async fn perform_update_webhook(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    target: WebhookTarget,
+    last_created: Option<&(Id<WebhookMarker>, Option<String>)>,
+    name: &str,
+    channel_id: Option<Id<ChannelMarker>>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let (webhook_id, _) = resolve_webhook_credentials(http, guild_id, target, last_created).await?;
+    let mut req = http.update_webhook(webhook_id).name(name);
+    if let Some(channel_id) = channel_id {
+        req = req.channel_id(channel_id);
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the webhook"))
 }
 
 async fn perform_update_channel(
@@ -3215,6 +4798,50 @@ async fn perform_create_role(
     Ok(role.id)
 }
 
+async fn perform_update_role(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    role_id: Id<RoleMarker>,
+    name: &str,
+    color: Option<u32>,
+    hoist: bool,
+    mentionable: bool,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http
+        .update_role(guild_id, role_id)
+        .name(Some(name))
+        .color(color)
+        .hoist(hoist)
+        .mentionable(mentionable);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the role"))
+}
+
+async fn perform_set_role_position(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    role_id: Id<RoleMarker>,
+    position: u64,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let positions = [RolePosition {
+        id: role_id,
+        position,
+    }];
+    let mut req = http.update_role_positions(guild_id, &positions);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "move the role"))
+}
+
 async fn perform_create_automod_rule(
     http: &twilight_http::Client,
     guild_id: Id<GuildMarker>,
@@ -3243,6 +4870,26 @@ async fn perform_create_automod_rule(
         .await
         .map(drop)
         .map_err(|error| describe(&error, "create the AutoMod rule"))
+}
+
+async fn perform_update_automod_rule(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    rule_id: Id<AutoModerationRuleMarker>,
+    name: &str,
+    enabled: bool,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http
+        .update_auto_moderation_rule(guild_id, rule_id)
+        .name(name)
+        .enabled(enabled);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the AutoMod rule"))
 }
 
 async fn perform_create_channel(
@@ -3403,6 +5050,120 @@ async fn send_channel_message(
     req.await
         .map(drop)
         .map_err(|error| describe(&error, "send the message"))
+}
+
+async fn send_temporary_channel_message(
+    http: &std::sync::Arc<twilight_http::Client>,
+    channel_id: Id<ChannelMarker>,
+    message: &MessagePayload,
+    delete_after_seconds: u32,
+) -> Result<(), String> {
+    let (embeds, components) = build_rich(message)?;
+    let mut req = http.create_message(channel_id);
+    if let Some(content) = message.content.as_deref() {
+        req = req.content(content);
+    }
+    if !embeds.is_empty() {
+        req = req.embeds(&embeds);
+    }
+    if !components.is_empty() {
+        req = req.components(&components);
+    }
+    let created = req
+        .await
+        .map_err(|error| describe(&error, "send the temporary message"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not decode the temporary message: {error}"))?;
+    let client = std::sync::Arc::clone(http);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(u64::from(delete_after_seconds))).await;
+        if let Err(error) = client.delete_message(channel_id, created.id).await {
+            tracing::debug!(%error, "failed to delete temporary message");
+        }
+    });
+    Ok(())
+}
+
+async fn transfer_message(
+    http: &twilight_http::Client,
+    guild_id: Option<Id<GuildMarker>>,
+    kind: MessageTransferKind,
+    source_channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    destination_channel_id: Id<ChannelMarker>,
+) -> Result<(), String> {
+    let source = http
+        .message(source_channel_id, message_id)
+        .await
+        .map_err(|error| describe(&error, "read the source message"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not decode the source message: {error}"))?;
+    let attachment_urls = source
+        .attachments
+        .iter()
+        .map(|attachment| attachment.url.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let source_content = source.content.replace('@', "@\u{200b}");
+    let link_guild = guild_id.map_or_else(|| "@me".to_owned(), |id| id.get().to_string());
+    let source_link = format!(
+        "https://discord.com/channels/{link_guild}/{}/{}",
+        source_channel_id.get(),
+        message_id.get()
+    );
+    let body = match kind {
+        MessageTransferKind::Quote => format!(
+            "> **{}** said:\n{}\n{}",
+            source.author.name,
+            quote_text(&source_content),
+            source_link
+        ),
+        MessageTransferKind::Copy => {
+            join_message_parts(&[source_content.as_str(), &attachment_urls])
+        }
+        MessageTransferKind::Forward => format!(
+            "**Forwarded from {}**\n{}\n{}{}",
+            source.author.name,
+            source_content,
+            source_link,
+            if attachment_urls.is_empty() {
+                String::new()
+            } else {
+                format!("\n{attachment_urls}")
+            }
+        ),
+    };
+    let content = truncate_str_chars(&body, 2_000);
+    send_channel_message(
+        http,
+        destination_channel_id,
+        &MessagePayload::text(content),
+        None,
+    )
+    .await
+}
+
+fn quote_text(content: &str) -> String {
+    if content.is_empty() {
+        "*(no text content)*".to_owned()
+    } else {
+        content
+            .lines()
+            .map(|line| format!("> {line}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+fn join_message_parts(parts: &[&str]) -> String {
+    parts
+        .iter()
+        .copied()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 async fn perform_timeout(
@@ -3827,6 +5588,44 @@ enum ReplyState {
     Sent,
 }
 
+fn first_leaf_effect(effects: &[Effect]) -> Option<&Effect> {
+    for effect in effects {
+        match effect {
+            Effect::MeasureDuration { effects, .. } => {
+                if let Some(effect) = first_leaf_effect(effects) {
+                    return Some(effect);
+                }
+            }
+            effect => return Some(effect),
+        }
+    }
+    None
+}
+
+fn contains_modal(effects: &[Effect]) -> bool {
+    effects.iter().any(|effect| match effect {
+        Effect::ShowModal { .. } => true,
+        Effect::MeasureDuration { effects, .. } => contains_modal(effects),
+        _ => false,
+    })
+}
+
+fn find_defer(effects: &[Effect]) -> Option<bool> {
+    effects.iter().find_map(|effect| match effect {
+        Effect::DeferInteraction { ephemeral } => Some(*ephemeral),
+        Effect::MeasureDuration { effects, .. } => find_defer(effects),
+        _ => None,
+    })
+}
+
+fn find_response(effects: &[Effect]) -> Option<&Effect> {
+    effects.iter().find_map(|effect| match effect {
+        effect @ (Effect::Reply { .. } | Effect::UpdateMessage { .. }) => Some(effect),
+        Effect::MeasureDuration { effects, .. } => find_response(effects),
+        _ => None,
+    })
+}
+
 /// How an interaction's first response goes out: right away, or after a
 /// defer. Either way, `fallback` is the defer the HTTP route sends when the
 /// program is too slow.
@@ -3841,17 +5640,14 @@ struct FirstResponsePlan {
 /// reply or update needs.
 fn first_response_plan(effects: &[Effect], is_component: bool) -> FirstResponsePlan {
     let immediate = matches!(
-        effects.first(),
+        first_leaf_effect(effects),
         Some(Effect::Reply { .. } | Effect::UpdateMessage { .. } | Effect::ShowModal { .. })
-    ) || effects
-        .iter()
-        .any(|effect| matches!(effect, Effect::ShowModal { .. }));
-    let first_response = effects
-        .iter()
-        .find(|effect| matches!(effect, Effect::Reply { .. } | Effect::UpdateMessage { .. }));
-    let fallback = match first_response {
-        Some(Effect::UpdateMessage { .. }) => DeferKind::Update,
-        Some(Effect::Reply { ephemeral, .. }) => DeferKind::Message {
+    ) || contains_modal(effects);
+    let fallback = match (find_defer(effects), find_response(effects)) {
+        (Some(false), _) if is_component => DeferKind::Update,
+        (Some(ephemeral), _) => DeferKind::Message { ephemeral },
+        (_, Some(Effect::UpdateMessage { .. })) => DeferKind::Update,
+        (_, Some(Effect::Reply { ephemeral, .. })) => DeferKind::Message {
             ephemeral: *ephemeral,
         },
         _ if is_component => DeferKind::Update,
@@ -4130,6 +5926,96 @@ impl Reply<'_> {
         result.map_err(|error| describe(&error, "update the message"))
     }
 
+    async fn followup(
+        &mut self,
+        bot: &BotContext,
+        payload: &MessagePayload,
+        ephemeral: bool,
+    ) -> Result<(), String> {
+        let Self::Interaction(interaction) = self else {
+            return Err("sending a follow-up needs an interaction trigger".to_owned());
+        };
+        if interaction.state == ReplyState::Pending {
+            return Err(
+                "send or defer the initial interaction response before a follow-up".to_owned(),
+            );
+        }
+        let (embeds, components) = build_rich(payload)?;
+        let poll = payload.poll.as_ref().map(build_poll);
+        let attachments = build_attachments(&payload.attachments);
+        let client = bot.http.interaction(bot.application_id);
+        let mut req = client
+            .create_followup(interaction.token)
+            .flags(flags(ephemeral));
+        if let Some(content) = payload.content.as_deref() {
+            req = req.content(content);
+        }
+        if !embeds.is_empty() {
+            req = req.embeds(&embeds);
+        }
+        if !components.is_empty() {
+            req = req.components(&components);
+        }
+        if let Some(poll) = poll {
+            req = req.poll(poll);
+        }
+        if !attachments.is_empty() {
+            req = req.attachments(&attachments);
+        }
+        req.await
+            .map(drop)
+            .map_err(|error| describe(&error, "send the interaction follow-up"))?;
+        interaction.state = ReplyState::Sent;
+        Ok(())
+    }
+
+    async fn edit_original(
+        &mut self,
+        bot: &BotContext,
+        payload: &MessagePayload,
+    ) -> Result<(), String> {
+        let Self::Interaction(interaction) = self else {
+            return Err("editing the original response needs an interaction trigger".to_owned());
+        };
+        if interaction.state == ReplyState::Pending {
+            return Err("the original interaction response has not been created yet".to_owned());
+        }
+        let (embeds, components) = build_rich(payload)?;
+        let keep_body = payload.content.is_none() && embeds.is_empty();
+        let client = bot.http.interaction(bot.application_id);
+        let mut request = client
+            .update_response(interaction.token)
+            .components(Some(&components));
+        if !keep_body {
+            request = request
+                .content(payload.content.as_deref())
+                .embeds(Some(&embeds));
+        }
+        request
+            .await
+            .map(drop)
+            .map_err(|error| describe(&error, "edit the original interaction response"))?;
+        interaction.state = ReplyState::Sent;
+        Ok(())
+    }
+
+    async fn delete_original(&mut self, bot: &BotContext) -> Result<(), String> {
+        let Self::Interaction(interaction) = self else {
+            return Err("deleting the original response needs an interaction trigger".to_owned());
+        };
+        if interaction.state == ReplyState::Pending {
+            return Err("the original interaction response has not been created yet".to_owned());
+        }
+        bot.http
+            .interaction(bot.application_id)
+            .delete_response(interaction.token)
+            .await
+            .map(drop)
+            .map_err(|error| describe(&error, "delete the original interaction response"))?;
+        interaction.state = ReplyState::Sent;
+        Ok(())
+    }
+
     /// Make sure every interaction is answered, and report errors ephemerally.
     async fn finish(&mut self, bot: &BotContext, notice: Option<&str>) {
         let Self::Interaction(interaction) = self else {
@@ -4216,12 +6102,50 @@ mod tests {
         ModalInteractionActionRow, ModalInteractionLabel, ModalInteractionTextInput,
     };
     use twilight_model::http::interaction::InteractionResponseType;
+    use twilight_model::util::ImageHash;
+
+    fn user(avatar: Option<ImageHash>) -> User {
+        User {
+            accent_color: None,
+            avatar,
+            avatar_decoration: None,
+            avatar_decoration_data: None,
+            banner: None,
+            bot: false,
+            discriminator: 0,
+            email: None,
+            flags: None,
+            global_name: None,
+            id: Id::new(4_194_304),
+            locale: None,
+            mfa_enabled: None,
+            name: "ada".to_owned(),
+            premium_type: None,
+            primary_guild: None,
+            public_flags: None,
+            system: None,
+            verified: None,
+        }
+    }
 
     fn reply(ephemeral: bool) -> Effect {
         Effect::Reply {
             message: MessagePayload::default(),
             ephemeral,
         }
+    }
+
+    #[test]
+    fn builds_custom_and_default_user_avatar_urls() {
+        let avatar = ImageHash::parse(b"0123456789abcdef0123456789abcdef").expect("valid hash");
+        assert_eq!(
+            user_avatar_url(&user(Some(avatar))),
+            "https://cdn.discordapp.com/avatars/4194304/0123456789abcdef0123456789abcdef.png?size=1024"
+        );
+        assert_eq!(
+            user_avatar_url(&user(None)),
+            "https://cdn.discordapp.com/embed/avatars/1.png"
+        );
     }
 
     #[test]
@@ -4234,6 +6158,16 @@ mod tests {
                 fallback: DeferKind::Message { ephemeral: true },
             }
         );
+    }
+
+    #[test]
+    fn formats_modern_and_legacy_user_tags() {
+        let modern = user(None);
+        assert_eq!(user_tag(&modern), "ada");
+
+        let mut legacy = user(None);
+        legacy.discriminator = 42;
+        assert_eq!(user_tag(&legacy), "ada#0042");
     }
 
     #[test]
@@ -4495,6 +6429,9 @@ mod tests {
 
     #[test]
     fn expands_http_placeholders_and_json_paths() {
+        assert!(is_sensitive_http_header("Set-Cookie"));
+        assert!(is_sensitive_http_header("authorization"));
+        assert!(!is_sensitive_http_header("ETag"));
         let created = RunCreatedState {
             http_response: Some(HttpResponseState {
                 status: 200,
@@ -4506,17 +6443,34 @@ mod tests {
                     "enabled": true,
                     "empty": null
                 })),
+                headers: vec![("etag".to_owned(), "W/\"abc123\"".to_owned())],
             }),
             ..RunCreatedState::default()
         };
 
         let rendered = replace_created_placeholders(
-            "status={http.status} ok={http.ok} who={http.json.user.name} score={http.json.items.0.score} missing={http.json.missing} raw={http.body}",
+            "status={http.status} ok={http.ok} who={http.json.user.name} score={http.json.items.0.score} etag={http.header.ETag} cookie={http.header.Set-Cookie} missing={http.json.missing} raw={http.body}",
             &created,
         );
         assert_eq!(
             rendered,
-            "status=200 ok=true who=Ada score=42 missing= raw={\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}"
+            "status=200 ok=true who=Ada score=42 etag=W/\"abc123\" cookie= missing= raw={\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}"
+        );
+    }
+
+    #[test]
+    fn expands_created_expression_placeholders() {
+        let created = RunCreatedState {
+            emoji: Some(Id::new(123_456_789_012_345_678)),
+            sticker: Some(Id::new(222_222_222_222_222_222)),
+            ..RunCreatedState::default()
+        };
+        assert_eq!(
+            replace_created_placeholders(
+                "emoji={created.emoji.id} sticker={created.sticker.id}",
+                &created,
+            ),
+            "emoji=123456789012345678 sticker=222222222222222222"
         );
     }
 }

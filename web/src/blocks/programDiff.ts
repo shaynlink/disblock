@@ -51,6 +51,9 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "automod_execution":
       return "server";
     case "schedule":
+    case "at_time":
+    case "custom_event":
+    case "webhook_received":
       return "schedules";
   }
 }
@@ -133,6 +136,12 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return trigger.rule_id ? `automod (${trigger.rule_id})` : "automod";
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
+    case "at_time":
+      return `at ${trigger.timestamp}`;
+    case "custom_event":
+      return `event: ${trigger.name}`;
+    case "webhook_received":
+      return `webhook: ${trigger.name}`;
   }
 }
 
@@ -300,6 +309,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
     for (const stmt of stmts) {
       switch (stmt.type) {
         case "reply":
+        case "followup_interaction":
         case "send_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant(1n << 14n, "Embed Links");
@@ -307,6 +317,10 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           if (stmt.attachments && stmt.attachments.length > 0) {
             grant(1n << 15n, "Attach Files");
           }
+          break;
+        case "transfer_message":
+          grant(1n << 10n, "View Channel");
+          grant(1n << 11n, "Send Messages");
           break;
         case "update_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
@@ -330,6 +344,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "unpin_message":
         case "publish_message":
         case "clear_reactions":
+        case "remove_user_reaction":
           grant(1n << 13n, "Manage Messages");
           break;
         case "create_channel":
@@ -352,6 +367,13 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "set_nickname":
           grant(1n << 27n, "Manage Nicknames");
           break;
+        case "create_role":
+        case "update_role":
+        case "set_role_position":
+        case "delete_role":
+        case "set_member_role":
+          grant(1n << 28n, "Manage Roles");
+          break;
         case "moderate_voice":
           if (stmt.action === "mute" || stmt.action === "unmute") {
             grant(1n << 22n, "Mute Members");
@@ -362,6 +384,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           }
           break;
         case "create_webhook":
+        case "update_webhook":
         case "execute_webhook":
         case "delete_webhook":
           grant(1n << 29n, "Manage Webhooks");
@@ -370,7 +393,20 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           grant(1n << 0n, "Create Invite");
           break;
         case "delete_invite":
+        case "update_guild":
+        case "update_guild_widget":
+        case "update_guild_rules_channel":
+        case "update_guild_public_updates_channel":
+        case "update_guild_system_channel":
           grant(1n << 5n, "Manage Server");
+          break;
+        case "create_guild_sticker":
+        case "update_guild_sticker":
+        case "create_guild_emoji":
+        case "delete_guild_emoji":
+        case "update_guild_emoji":
+        case "delete_guild_sticker":
+          grant(1n << 30n, "Manage Expressions");
           break;
         case "create_scheduled_event":
         case "delete_scheduled_event":
