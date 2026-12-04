@@ -3552,6 +3552,16 @@ const definitions = [
       "Writes a message to the bot runtime log without posting it to Discord. Server variables are redacted.",
   },
   {
+    type: "flow_trace_branch",
+    message0: "trace branch %1",
+    args0: [{ type: "field_input", name: "LABEL", text: "allowed" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Marks the current path in the low-volume runtime trace log without posting it to Discord. Server variables are redacted.",
+  },
+  {
     type: "flow_repeat",
     message0: "repeat %1 times (index local %2)",
     args0: [
@@ -4344,6 +4354,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_wait" },
         { kind: "block", type: "flow_debug_log" },
+        { kind: "block", type: "flow_trace_branch" },
         {
           kind: "block",
           type: "flow_assert",

@@ -793,6 +793,9 @@ pub(crate) enum Step {
     DebugLog {
         message: String,
     },
+    TraceBranch {
+        label: String,
+    },
     If {
         condition: Calc,
         then_steps: Vec<Step>,
@@ -2990,6 +2993,11 @@ impl Checker<'_> {
             Statement::DebugLog { message } => Step::DebugLog {
                 message: self
                     .required_text(message, MAX_DEBUG_LOG_LEN, "debug message")
+                    .map_err(|reason| self.fail(reason))?,
+            },
+            Statement::TraceBranch { label } => Step::TraceBranch {
+                label: self
+                    .required_text(label, MAX_DEBUG_LOG_LEN, "trace label")
                     .map_err(|reason| self.fail(reason))?,
             },
             Statement::If {

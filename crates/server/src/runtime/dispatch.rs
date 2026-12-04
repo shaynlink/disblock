@@ -1849,6 +1849,10 @@ async fn perform(
             tracing::debug!(bot = %bot.id, message, "flow debug log");
             Ok(())
         }
+        Effect::TraceBranch { label } => {
+            tracing::trace!(bot = %bot.id, label, "flow branch trace");
+            Ok(())
+        }
         Effect::SendMessage {
             channel_id,
             message,

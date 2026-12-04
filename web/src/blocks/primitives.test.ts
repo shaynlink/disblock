@@ -2222,8 +2222,10 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
-  it("publishes and generates a debug log action", () => {
-    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("flow_debug_log");
+  it("publishes and generates observability actions", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("flow_debug_log");
+    expect(catalog).toContain("flow_trace_branch");
     const workspace = workspaceFrom({
       blocks: {
         languageVersion: 0,
@@ -2235,6 +2237,9 @@ describe("primitive utility blocks", () => {
                 block: {
                   type: "flow_debug_log",
                   fields: { MESSAGE: "Joined: {user.name}" },
+                  next: {
+                    block: { type: "flow_trace_branch", fields: { LABEL: "new-member" } },
+                  },
                 },
               },
             },
@@ -2245,6 +2250,7 @@ describe("primitive utility blocks", () => {
 
     expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
       { type: "debug_log", message: "Joined: {user.name}" },
+      { type: "trace_branch", label: "new-member" },
     ]);
   });
 });

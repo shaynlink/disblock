@@ -622,6 +622,10 @@ pub enum Statement {
     DebugLog {
         message: String,
     },
+    /// Mark a path through a flow in the low-volume trace log.
+    TraceBranch {
+        label: String,
+    },
     If {
         condition: Expr,
         #[serde(rename = "then")]

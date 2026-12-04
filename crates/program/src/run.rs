@@ -573,6 +573,9 @@ pub enum Effect {
     DebugLog {
         message: String,
     },
+    TraceBranch {
+        label: String,
+    },
     Wait {
         seconds: u32,
     },
@@ -1573,6 +1576,12 @@ impl<R: Random> Runner<'_, R> {
                 let message = redact_server_templates(message);
                 self.emit(Effect::DebugLog {
                     message: self.render_required(&message, MAX_DEBUG_LOG_LEN, "debug message")?,
+                })?;
+            }
+            Step::TraceBranch { label } => {
+                let label = redact_server_templates(label);
+                self.emit(Effect::TraceBranch {
+                    label: self.render_required(&label, MAX_DEBUG_LOG_LEN, "trace label")?,
                 })?;
             }
             Step::If {
@@ -3864,9 +3873,9 @@ mod tests {
     }
 
     #[test]
-    fn emits_a_redacted_debug_log() {
+    fn emits_redacted_observability_logs() {
         let compiled = program(
-            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"debug","description":"Debug"},"actions":[{"type":"debug_log","message":"member={member:xp}, secret={server:token}"}]}]}"#,
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"debug","description":"Debug"},"actions":[{"type":"debug_log","message":"member={member:xp}, secret={server:token}"},{"type":"trace_branch","label":"premium-{server:token}"}]}]}"#,
         );
         let saved = SavedVariables {
             member: HashMap::from([("xp".to_owned(), Value::Number(7))]),
@@ -3878,9 +3887,14 @@ mod tests {
 
         assert_eq!(
             execution.effects,
-            vec![Effect::DebugLog {
-                message: "member=7, secret=[server value redacted]".to_owned(),
-            }]
+            vec![
+                Effect::DebugLog {
+                    message: "member=7, secret=[server value redacted]".to_owned(),
+                },
+                Effect::TraceBranch {
+                    label: "premium-[server value redacted]".to_owned(),
+                }
+            ]
         );
     }
 

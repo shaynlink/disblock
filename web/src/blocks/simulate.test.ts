@@ -1822,7 +1822,10 @@ describe("flow simulator", () => {
       handlers: [
         {
           trigger: { type: "slash_command", name: "debug", description: "Debug", options: [] },
-          actions: [{ type: "debug_log", message: "member={member:xp} token={server:token}" }],
+          actions: [
+            { type: "debug_log", message: "member={member:xp} token={server:token}" },
+            { type: "trace_branch", label: "reward-{server:token}" },
+          ],
         },
       ],
     };
@@ -1840,6 +1843,10 @@ describe("flow simulator", () => {
     expect(result.actions).toContainEqual({
       type: "debug_log",
       summary: "Debug: member=7 token=[server value redacted]",
+    });
+    expect(result.actions).toContainEqual({
+      type: "trace_branch",
+      summary: "Trace branch: reward-[server value redacted]",
     });
   });
 });

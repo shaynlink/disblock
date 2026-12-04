@@ -2020,6 +2020,17 @@ export function simulateHandler(
           pushTrace(blockId, "debug_log", "ran", message);
           break;
         }
+        case "trace_branch": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const label = renderSimText(
+            stmt.label.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            input,
+            state,
+          );
+          actions.push({ type: "trace_branch", summary: `Trace branch: ${label}` });
+          pushTrace(blockId, "trace_branch", "ran", label);
+          break;
+        }
         case "reply":
         case "send_message":
         case "update_message":
