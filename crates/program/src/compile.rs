@@ -407,6 +407,10 @@ pub enum StepError {
     PublicUpdatesChannelConflict,
     #[error("a public updates channel update needs a channel or an explicit clear request")]
     EmptyPublicUpdatesChannelUpdate,
+    #[error("a system channel update cannot set and clear a channel together")]
+    SystemChannelConflict,
+    #[error("a system channel update needs a channel or an explicit clear request")]
+    EmptySystemChannelUpdate,
     #[error("a message can have at most {MAX_COMPONENT_ROWS} component rows")]
     TooManyComponentRows,
     #[error("a button row must have 1 to {MAX_ROW_BUTTONS} buttons")]
@@ -753,6 +757,11 @@ pub(crate) enum Step {
         reason: Option<String>,
     },
     UpdateGuildPublicUpdatesChannel {
+        channel_id: Option<String>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
+    UpdateGuildSystemChannel {
         channel_id: Option<String>,
         clear_channel: bool,
         reason: Option<String>,
@@ -2923,6 +2932,35 @@ impl Checker<'_> {
                     return Err(self.fail(StepError::EmptyPublicUpdatesChannelUpdate));
                 }
                 Step::UpdateGuildPublicUpdatesChannel {
+                    channel_id,
+                    clear_channel: *clear_channel,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildSystemChannel {
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "update server system channel",
+                )?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| self.id_or_template(id))
+                    .transpose()?;
+                if *clear_channel && channel_id.is_some() {
+                    return Err(self.fail(StepError::SystemChannelConflict));
+                }
+                if !*clear_channel && channel_id.is_none() {
+                    return Err(self.fail(StepError::EmptySystemChannelUpdate));
+                }
+                Step::UpdateGuildSystemChannel {
                     channel_id,
                     clear_channel: *clear_channel,
                     reason: self

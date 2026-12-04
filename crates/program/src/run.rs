@@ -510,6 +510,11 @@ pub enum Effect {
         clear_channel: bool,
         reason: Option<String>,
     },
+    UpdateGuildSystemChannel {
+        channel_id: Option<ChannelTarget>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
     DeleteRole {
         role_id: RoleTarget,
         reason: Option<String>,
@@ -1561,6 +1566,22 @@ impl<R: Random> Runner<'_, R> {
                     .transpose()?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::UpdateGuildPublicUpdatesChannel {
+                    channel_id,
+                    clear_channel: *clear_channel,
+                    reason,
+                })?;
+            }
+            Step::UpdateGuildSystemChannel {
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(|id| self.channel_target(id))
+                    .transpose()?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateGuildSystemChannel {
                     channel_id,
                     clear_channel: *clear_channel,
                     reason,
@@ -5063,6 +5084,35 @@ mod tests {
                 channel_id: Some(ChannelTarget::Id(123_456_789_012_345_678)),
                 clear_channel: false,
                 reason: Some("community setup".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_an_updated_guild_system_channel() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_guild_system_channel","channel_id":"123456789012345678","reason":"welcomer setup"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateGuildSystemChannel {
+                channel_id: Some(ChannelTarget::Id(123_456_789_012_345_678)),
+                clear_channel: false,
+                reason: Some("welcomer setup".to_owned()),
             }]
         );
     }

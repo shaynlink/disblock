@@ -2351,6 +2351,19 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_guild_system_channel": {
+      const channelMode = oneOf(block, "CHANNEL_MODE", ["set", "clear"] as const);
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_system_channel",
+          ...(channelMode === "set" ? { channel_id: text(block, "CHANNEL_ID").trim() } : {}),
+          ...(channelMode === "clear" ? { clear_channel: true } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_role": {
       const reason = optionalText(block, "REASON");
       return {
