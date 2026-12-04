@@ -90,6 +90,7 @@ pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
 const MAX_EMOJI_NAME_LEN: usize = 32;
+const MAX_STICKER_FILE_BYTES: usize = 512 * 1024;
 pub(crate) const MAX_GUILD_NAME_LEN: usize = 100;
 const MAX_GUILD_ICON_DATA_URI_LEN: usize = 10_000_000;
 pub(crate) const MAX_AUTOMOD_RULE_NAME_LEN: usize = 100;
@@ -398,6 +399,10 @@ pub enum StepError {
     InvalidGuildIcon,
     #[error("emoji image must be a non-empty PNG, JPEG, WebP, or GIF data URI encoded in base64")]
     InvalidEmojiImage,
+    #[error("sticker file must be non-empty Base64 data")]
+    InvalidStickerFile,
+    #[error("sticker file can be at most 512 KiB")]
+    StickerFileTooLarge,
     #[error("a server update needs a name or icon")]
     EmptyGuildUpdate,
     #[error("a widget update cannot set and clear the invitation channel together")]
@@ -771,6 +776,13 @@ pub(crate) enum Step {
     },
     DeleteRole {
         role_id: String,
+        reason: Option<String>,
+    },
+    CreateGuildSticker {
+        name: String,
+        description: String,
+        tags: String,
+        file: Vec<u8>,
         reason: Option<String>,
     },
     CreateGuildEmoji {
@@ -2993,6 +3005,33 @@ impl Checker<'_> {
                 self.require(!matches!(trigger, TriggerKind::Schedule), "delete role")?;
                 Step::DeleteRole {
                     role_id: self.id_or_template(role_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateGuildSticker {
+                name,
+                description,
+                tags,
+                file_base64,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "create server sticker",
+                )?;
+                Step::CreateGuildSticker {
+                    name: self
+                        .required_text(name, MAX_EMOJI_NAME_LEN, "sticker name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .required_text(description, 100, "sticker description")
+                        .map_err(|err| self.fail(err))?,
+                    tags: self
+                        .required_text(tags, 200, "sticker tags")
+                        .map_err(|err| self.fail(err))?,
+                    file: decode_sticker_file(file_base64).map_err(|err| self.fail(err))?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,
@@ -5796,6 +5835,19 @@ fn required_emoji_image(value: &str) -> Result<String, StepError> {
     Ok(value.to_owned())
 }
 
+fn decode_sticker_file(value: &str) -> Result<Vec<u8>, StepError> {
+    let file = base64::engine::general_purpose::STANDARD
+        .decode(value.trim())
+        .map_err(|_| StepError::InvalidStickerFile)?;
+    if file.is_empty() {
+        return Err(StepError::InvalidStickerFile);
+    }
+    if file.len() > MAX_STICKER_FILE_BYTES {
+        return Err(StepError::StickerFileTooLarge);
+    }
+    Ok(file)
+}
+
 fn parse_url(value: &str, max_len: usize) -> Result<String, StepError> {
     let trimmed = value.trim();
     let rest = trimmed
@@ -6168,6 +6220,22 @@ mod tests {
         assert_eq!(
             optional_guild_icon("data:image/png;base64,not valid!"),
             Err(StepError::InvalidGuildIcon)
+        );
+    }
+
+    #[test]
+    fn decodes_and_limits_sticker_files() {
+        assert_eq!(decode_sticker_file("AQID"), Ok(vec![1, 2, 3]));
+        assert_eq!(
+            decode_sticker_file("not base64!"),
+            Err(StepError::InvalidStickerFile)
+        );
+        let oversized =
+            base64::engine::general_purpose::STANDARD
+                .encode(vec![0_u8; MAX_STICKER_FILE_BYTES + 1]);
+        assert_eq!(
+            decode_sticker_file(&oversized),
+            Err(StepError::StickerFileTooLarge)
         );
     }
 

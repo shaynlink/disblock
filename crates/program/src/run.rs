@@ -519,6 +519,13 @@ pub enum Effect {
         role_id: RoleTarget,
         reason: Option<String>,
     },
+    CreateGuildSticker {
+        name: String,
+        description: String,
+        tags: String,
+        file: Vec<u8>,
+        reason: Option<String>,
+    },
     CreateGuildEmoji {
         name: String,
         image: String,
@@ -1609,6 +1616,25 @@ impl<R: Random> Runner<'_, R> {
                 let role_id = self.role_target(role_id)?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteRole { role_id, reason })?;
+            }
+            Step::CreateGuildSticker {
+                name,
+                description,
+                tags,
+                file,
+                reason,
+            } => {
+                let name = self.render_required(name, 32, "sticker name")?;
+                let description = self.render_required(description, 100, "sticker description")?;
+                let tags = self.render_required(tags, 200, "sticker tags")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::CreateGuildSticker {
+                    name,
+                    description,
+                    tags,
+                    file: file.clone(),
+                    reason,
+                })?;
             }
             Step::CreateGuildEmoji {
                 name,
@@ -5252,6 +5278,37 @@ mod tests {
             vec![Effect::CreateGuildEmoji {
                 name: "party_ada".to_owned(),
                 image: "data:image/png;base64,iVBORw0KGgo=".to_owned(),
+                reason: Some("celebration".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_creating_a_guild_sticker() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"create_guild_sticker","name":"party_{user.name}","description":"Celebrate {user.name}","tags":"party,celebrate","file_base64":"AQID","reason":"celebration"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::CreateGuildSticker {
+                name: "party_ada".to_owned(),
+                description: "Celebrate ada".to_owned(),
+                tags: "party,celebrate".to_owned(),
+                file: vec![1, 2, 3],
                 reason: Some("celebration".to_owned()),
             }]
         );

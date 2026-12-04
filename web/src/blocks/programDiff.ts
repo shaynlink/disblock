@@ -379,6 +379,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_guild_system_channel":
           grant(1n << 5n, "Manage Server");
           break;
+        case "create_guild_sticker":
         case "create_guild_emoji":
         case "delete_guild_emoji":
         case "update_guild_emoji":

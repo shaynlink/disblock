@@ -108,6 +108,7 @@ export const DISCORD_LIMITS = {
   MAX_NICKNAME_LEN: 32,
   MAX_ROLE_NAME_LEN: 100,
   MAX_EMOJI_NAME_LEN: 32,
+  MAX_STICKER_FILE_BYTES: 512 * 1024,
   MAX_GUILD_NAME_LEN: 100,
   MAX_AUTOMOD_RULE_NAME_LEN: 100,
   MAX_AUTOMOD_KEYWORDS: 100,
@@ -282,6 +283,16 @@ export function isValidImageDataUri(value: string): boolean {
   try {
     atob(match[1]);
     return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidBase64(value: string, maxBytes?: number): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || !/^[A-Za-z0-9+/]+={0,2}$/.test(trimmed)) return false;
+  try {
+    return maxBytes === undefined || atob(trimmed).length <= maxBytes;
   } catch {
     return false;
   }
@@ -3304,6 +3315,47 @@ function validateStatementList(
           break;
         }
         v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_guild_sticker":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create server sticker cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EMOJI_NAME_LEN,
+          "Sticker name",
+          blockId,
+          triggerLabel,
+        );
+        v.checkRequiredText(stmt.description, 100, "Sticker description", blockId, triggerLabel);
+        v.checkRequiredText(stmt.tags, 200, "Sticker tags", blockId, triggerLabel);
+        if (!isValidBase64(stmt.file_base64, DISCORD_LIMITS.MAX_STICKER_FILE_BYTES)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Sticker file must be non-empty Base64 data up to 512 KiB.",
+          );
+        }
         if (stmt.reason) {
           v.checkOptionalText(
             stmt.reason,

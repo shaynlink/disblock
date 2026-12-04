@@ -539,6 +539,15 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Create a server sticker from a Base64-encoded file.
+    CreateGuildSticker {
+        name: String,
+        description: String,
+        tags: String,
+        file_base64: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Create a custom emoji in the server from an image data URI.
     CreateGuildEmoji {
         name: String,

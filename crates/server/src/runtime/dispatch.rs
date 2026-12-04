@@ -2657,6 +2657,22 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the role"))
         }
+        Effect::CreateGuildSticker {
+            name,
+            description,
+            tags,
+            file,
+            reason,
+        } => {
+            let mut request = http.create_guild_sticker(guild_id()?, name, description, tags, file);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "create the server sticker"))
+        }
         Effect::CreateGuildEmoji {
             name,
             image,

@@ -2375,6 +2375,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "create_guild_sticker": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "create_guild_sticker",
+          name: text(block, "NAME").trim(),
+          description: text(block, "DESCRIPTION").trim(),
+          tags: text(block, "TAGS").trim(),
+          file_base64: text(block, "FILE_BASE64").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "create_guild_emoji": {
       const reason = optionalText(block, "REASON");
       return {
