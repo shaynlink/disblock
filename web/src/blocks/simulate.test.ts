@@ -932,6 +932,44 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("<@&333333333333333333>");
   });
 
+  it("simulates creating a Discord message link", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "link",
+              value: {
+                type: "message_link",
+                guild_id: { type: "text", value: "111111111111111111" },
+                channel_id: { type: "text", value: "222222222222222222" },
+                message_id: { type: "text", value: "333333333333333333" },
+              },
+            },
+            { type: "reply", content: "{var:link}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "https://discord.com/channels/111111111111111111/222222222222222222/333333333333333333",
+    );
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

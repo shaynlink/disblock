@@ -555,6 +555,7 @@ export type Expr =
   | { type: "modal_field"; id: string }
   | { type: "target"; field: TargetField }
   | { type: "mention"; kind: MentionKind; id: Expr }
+  | { type: "message_link"; guild_id: Expr; channel_id: Expr; message_id: Expr }
   | { type: "random"; min: Expr; max: Expr }
   | { type: "generate_uuid" }
   | { type: "math"; op: MathOp; left: Expr; right: Expr }

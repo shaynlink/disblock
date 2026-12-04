@@ -643,6 +643,20 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [id.node] },
       };
     }
+    case "value_message_link": {
+      const guildId = value(block, "GUILD_ID");
+      const channelId = value(block, "CHANNEL_ID");
+      const messageId = value(block, "MESSAGE_ID");
+      return {
+        expr: {
+          type: "message_link",
+          guild_id: guildId.expr,
+          channel_id: channelId.expr,
+          message_id: messageId.expr,
+        },
+        node: { blockId: block.id, children: [guildId.node, channelId.node, messageId.node] },
+      };
+    }
     case "value_random": {
       const min = value(block, "MIN");
       const max = value(block, "MAX");

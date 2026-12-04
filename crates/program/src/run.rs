@@ -1903,6 +1903,22 @@ impl<R: Random> Runner<'_, R> {
                         .unwrap_or_default(),
                 )
             }
+            Calc::MessageLink(guild_id, channel_id, message_id) => {
+                let guild_id = self.eval(guild_id)?.to_string();
+                let channel_id = self.eval(channel_id)?.to_string();
+                let message_id = self.eval(message_id)?.to_string();
+                Value::Text(
+                    parse_snowflake_or_mention(&guild_id)
+                        .zip(parse_snowflake_or_mention(&channel_id))
+                        .zip(parse_snowflake_or_mention(&message_id))
+                        .map(|((guild_id, channel_id), message_id)| {
+                            format!(
+                                "https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
+                            )
+                        })
+                        .unwrap_or_default(),
+                )
+            }
             Calc::Random(min, max) => {
                 let (a, b) = (number(&self.eval(min)?)?, number(&self.eval(max)?)?);
                 Value::Number(self.random.between(a.min(b), a.max(b)))
@@ -3763,6 +3779,32 @@ mod tests {
             vec![Effect::Reply {
                 message: MessagePayload::text(
                     "<@111111111111111111>/<#222222222222222222>/<@&333333333333333333>",
+                ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn creates_a_discord_message_link() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"link","description":"Link"},"actions":[
+                {"type":"set_variable","scope":"local","name":"link","value":{"type":"message_link","guild_id":{"type":"text","value":"111111111111111111"},"channel_id":{"type":"text","value":"222222222222222222"},"message_id":{"type":"text","value":"333333333333333333"}}},
+                {"type":"reply","content":"{var:link}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "link",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "https://discord.com/channels/111111111111111111/222222222222222222/333333333333333333",
                 ),
                 ephemeral: false,
             }]

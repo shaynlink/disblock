@@ -1126,6 +1126,69 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a Discord message link", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_message_link");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "link" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_message_link",
+                        inputs: {
+                          GUILD_ID: {
+                            block: {
+                              type: "value_text",
+                              fields: { TEXT: "111111111111111111" },
+                            },
+                          },
+                          CHANNEL_ID: {
+                            block: {
+                              type: "value_text",
+                              fields: { TEXT: "222222222222222222" },
+                            },
+                          },
+                          MESSAGE_ID: {
+                            block: {
+                              type: "value_text",
+                              fields: { TEXT: "333333333333333333" },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "link",
+        value: {
+          type: "message_link",
+          guild_id: { type: "text", value: "111111111111111111" },
+          channel_id: { type: "text", value: "222222222222222222" },
+          message_id: { type: "text", value: "333333333333333333" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

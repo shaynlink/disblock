@@ -1463,6 +1463,20 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "message_link":
+      for (const [index, value] of [expr.guild_id, expr.channel_id, expr.message_id].entries()) {
+        validateExpr(
+          v,
+          value,
+          node?.children[index],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
     case "text":
       if (checkIntrinsic && charLen(expr.value) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
         v.push(

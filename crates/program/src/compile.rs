@@ -1036,6 +1036,7 @@ pub(crate) enum Calc {
     ModalField(String),
     Target(TargetField),
     Mention(MentionKind, Box<Calc>),
+    MessageLink(Box<Calc>, Box<Calc>, Box<Calc>),
     Random(Box<Calc>, Box<Calc>),
     GenerateUuid,
     Math(MathOp, Box<Calc>, Box<Calc>),
@@ -3630,6 +3631,15 @@ impl Checker<'_> {
                 Calc::Target(*field)
             }
             Expr::Mention { kind, id } => Calc::Mention(*kind, self.boxed(0, id, next)?),
+            Expr::MessageLink {
+                guild_id,
+                channel_id,
+                message_id,
+            } => Calc::MessageLink(
+                self.boxed(0, guild_id, next)?,
+                self.boxed(1, channel_id, next)?,
+                self.boxed(2, message_id, next)?,
+            ),
             Expr::Random { min, max } => {
                 Calc::Random(self.boxed(0, min, next)?, self.boxed(1, max, next)?)
             }

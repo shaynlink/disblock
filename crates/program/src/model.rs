@@ -1081,6 +1081,12 @@ pub enum Expr {
         kind: MentionKind,
         id: Box<Expr>,
     },
+    /// Build a Discord message URL from guild, channel, and message IDs.
+    MessageLink {
+        guild_id: Box<Expr>,
+        channel_id: Box<Expr>,
+        message_id: Box<Expr>,
+    },
     /// A whole number between `min` and `max`, both included.
     Random {
         min: Box<Expr>,

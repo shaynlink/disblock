@@ -2208,6 +2208,19 @@ const definitions = [
     tooltip: "Formats a valid Discord ID as a user, channel, or role mention.",
   },
   {
+    type: "value_message_link",
+    message0: "message link in server %1 channel %2 message %3",
+    args0: [
+      { type: "input_value", name: "GUILD_ID" },
+      { type: "input_value", name: "CHANNEL_ID" },
+      { type: "input_value", name: "MESSAGE_ID" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Builds a Discord message URL from valid guild, channel, and message IDs.",
+  },
+  {
     type: "value_random",
     message0: "random from %1 to %2",
     args0: [
@@ -3690,6 +3703,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_modal_field" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_discord_mention" },
+        { kind: "block", type: "value_message_link" },
         {
           kind: "block",
           type: "value_random",

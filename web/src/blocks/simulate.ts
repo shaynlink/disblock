@@ -468,6 +468,13 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           return `<@${id}>`;
       }
     }
+    case "message_link": {
+      const ids = [expr.guild_id, expr.channel_id, expr.message_id].map((id) =>
+        String(evalExpr(id, input, state)).trim(),
+      );
+      if (ids.some((id) => !/^\d{17,20}$/.test(id) || /^0+$/.test(id))) return "";
+      return `https://discord.com/channels/${ids[0]}/${ids[1]}/${ids[2]}`;
+    }
     case "random": {
       const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
       const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));
