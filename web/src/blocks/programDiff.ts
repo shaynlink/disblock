@@ -375,6 +375,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_guild":
         case "update_guild_widget":
         case "update_guild_rules_channel":
+        case "update_guild_public_updates_channel":
           grant(1n << 5n, "Manage Server");
           break;
         case "create_scheduled_event":
