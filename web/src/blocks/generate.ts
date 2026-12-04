@@ -1181,6 +1181,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
     }
     case "value_random_choice":
       return leaf({ type: "random_choice", items: text(block, "ITEMS") });
+    case "value_random_choice_weighted": {
+      const items = value(block, "ITEMS");
+      const weights = value(block, "WEIGHTS");
+      return {
+        expr: { type: "random_choice_weighted", items: items.expr, weights: weights.expr },
+        node: { blockId: block.id, children: [items.node, weights.node] },
+      };
+    }
     case "value_discord_timestamp": {
       const offset = value(block, "OFFSET");
       return {

@@ -1813,6 +1813,28 @@ function validateExpr(
       }
       return;
     }
+    case "random_choice_weighted":
+      validateExpr(
+        v,
+        expr.items,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.weights,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "discord_timestamp":
       validateExpr(
         v,

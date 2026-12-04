@@ -1393,6 +1393,11 @@ pub enum Expr {
     RandomChoice {
         items: String,
     },
+    /// Pick an item from a native list using matching positive integer weights.
+    RandomChoiceWeighted {
+        items: Box<Expr>,
+        weights: Box<Expr>,
+    },
     /// Format a Discord dynamic timestamp tag (`<t:UNIX:style>`) relative to now.
     DiscordTimestamp {
         offset_seconds: Box<Expr>,

@@ -1049,6 +1049,47 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("2");
   });
 
+  it("simulates weighted random choice from native lists", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "pick",
+              value: {
+                type: "random_choice_weighted",
+                items: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["rare","common"]' },
+                },
+                weights: {
+                  type: "json_parse",
+                  value: { type: "text", value: "[0,5]" },
+                },
+              },
+            },
+            { type: "reply", content: "{var:pick}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("common");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

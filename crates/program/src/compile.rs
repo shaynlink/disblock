@@ -1126,6 +1126,7 @@ pub(crate) enum Calc {
     ObjectEntries(Box<Calc>),
     ObjectMerge(Box<Calc>, Box<Calc>),
     RandomChoice(String),
+    RandomChoiceWeighted(Box<Calc>, Box<Calc>),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
     DateNow,
     DateParseIso(Box<Calc>),
@@ -3922,6 +3923,10 @@ impl Checker<'_> {
                 self.note_template(items);
                 Calc::RandomChoice(items.clone())
             }
+            Expr::RandomChoiceWeighted { items, weights } => Calc::RandomChoiceWeighted(
+                self.boxed(0, items, next)?,
+                self.boxed(1, weights, next)?,
+            ),
             Expr::DiscordTimestamp {
                 offset_seconds,
                 style,

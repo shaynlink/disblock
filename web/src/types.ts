@@ -633,6 +633,7 @@ export type Expr =
   | { type: "object_entries"; object: Expr }
   | { type: "object_merge"; left: Expr; right: Expr }
   | { type: "random_choice"; items: string }
+  | { type: "random_choice_weighted"; items: Expr; weights: Expr }
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
   | { type: "date_now" }
   | { type: "date_parse_iso"; value: Expr }

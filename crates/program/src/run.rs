@@ -2407,6 +2407,36 @@ impl<R: Random> Runner<'_, R> {
                     Value::Text(choices[idx].to_owned())
                 }
             }
+            Calc::RandomChoiceWeighted(items, weights) => {
+                let items = native_list(self.eval(items)?);
+                let weights = native_list(self.eval(weights)?);
+                let weighted: Vec<(Value, i64)> = items
+                    .into_iter()
+                    .zip(weights)
+                    .filter_map(|(item, weight)| {
+                        number(&weight)
+                            .ok()
+                            .filter(|weight| *weight > 0)
+                            .map(|weight| (item, weight))
+                    })
+                    .collect();
+                let total = weighted
+                    .iter()
+                    .fold(0_i64, |total, (_, weight)| total.saturating_add(*weight));
+                if total <= 0 {
+                    Value::Null(())
+                } else {
+                    let picked = self.random.between(1, total);
+                    let mut cursor = 0_i64;
+                    weighted
+                        .into_iter()
+                        .find_map(|(item, weight)| {
+                            cursor = cursor.saturating_add(weight);
+                            (picked <= cursor).then_some(item)
+                        })
+                        .unwrap_or(Value::Null(()))
+                }
+            }
             Calc::DiscordTimestamp(offset_seconds, style) => {
                 let offset = number(&self.eval(offset_seconds)?)?;
                 let base = self.context.now_unix.unwrap_or_else(current_unix_seconds);
@@ -3789,6 +3819,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("2"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn picks_a_weighted_native_list_value() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"weighted","description":"Weighted"},"actions":[
+                {"type":"set_variable","scope":"local","name":"pick","value":{"type":"random_choice_weighted","items":{"type":"json_parse","value":{"type":"text","value":"[\"rare\",\"common\"]"}},"weights":{"type":"json_parse","value":{"type":"text","value":"[0,5]"}}}},
+                {"type":"reply","content":"{var:pick}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "weighted",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("common"),
                 ephemeral: false,
             }]
         );

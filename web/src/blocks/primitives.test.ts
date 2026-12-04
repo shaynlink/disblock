@@ -1131,6 +1131,84 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates weighted random choice", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_random_choice_weighted",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "pick" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_random_choice_weighted",
+                        inputs: {
+                          ITEMS: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '["rare","common"]' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          WEIGHTS: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: "[1,9]" },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "pick",
+        value: {
+          type: "random_choice_weighted",
+          items: {
+            type: "json_parse",
+            value: { type: "text", value: '["rare","common"]' },
+          },
+          weights: {
+            type: "json_parse",
+            value: { type: "text", value: "[1,9]" },
+          },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native list value removal", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
       "value_list_remove_value",

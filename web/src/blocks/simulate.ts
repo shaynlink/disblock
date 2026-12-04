@@ -976,6 +976,16 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         .filter((item) => item.length > 0);
       return choices[0] ?? "";
     }
+    case "random_choice_weighted": {
+      const items = decodeNativeList(evalExpr(expr.items, input, state));
+      const weights = decodeNativeList(evalExpr(expr.weights, input, state));
+      for (let index = 0; index < Math.min(items.length, weights.length); index += 1) {
+        if (Number.isInteger(weights[index]) && Number(weights[index]) > 0) {
+          return nativeItem(items[index]);
+        }
+      }
+      return null;
+    }
     case "discord_timestamp": {
       const offset = Math.trunc(asNumber(evalExpr(expr.offset_seconds, input, state)));
       const nowSec = Math.floor(Date.now() / 1000);

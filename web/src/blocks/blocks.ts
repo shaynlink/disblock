@@ -2571,6 +2571,19 @@ const definitions = [
     tooltip: `Picks one random item from a comma-separated list (1 to 50 entries). ${PLACEHOLDERS}`,
   },
   {
+    type: "value_random_choice_weighted",
+    message0: "weighted random choice from %1 with weights %2",
+    args0: [
+      { type: "input_value", name: "ITEMS" },
+      { type: "input_value", name: "WEIGHTS" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Picks from matching native-list positions. Only positive whole-number weights are used; no valid pair returns null.",
+  },
+  {
     type: "value_discord_timestamp",
     message0: "Discord timestamp %1 sec from now (%2)",
     args0: [
@@ -3772,6 +3785,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_format_number" },
         { kind: "block", type: "value_parse_boolean" },
         { kind: "block", type: "value_random_choice" },
+        { kind: "block", type: "value_random_choice_weighted" },
         {
           kind: "block",
           type: "value_concat",
