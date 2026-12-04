@@ -68,12 +68,10 @@ async fn handle(
             ApiError::Unauthorized
         })?;
 
-        let secret = state.cipher.open_webhook_secret(
-            bot_id,
-            &name,
-            &secret_nonce,
-            &secret_ciphertext,
-        )?;
+        let secret =
+            state
+                .cipher
+                .open_webhook_secret(bot_id, &name, &secret_nonce, &secret_ciphertext)?;
         let now = OffsetDateTime::now_utc().unix_timestamp();
         if !verify_webhook_signature(
             spec.signature_algorithm,
@@ -482,12 +480,12 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn handles_signed_incoming_webhook_and_returns_custom_response(db: sqlx::PgPool) {
-        use std::sync::Arc;
         use crate::config::Config;
         use crate::crypto::TokenCipher;
         use crate::ratelimit::RateLimits;
         use crate::runtime::Runtime;
         use crate::runtime::log::ExecutionLog;
+        use std::sync::Arc;
 
         let owner = Uuid::new_v4();
         let bot_id = Uuid::new_v4();
@@ -584,7 +582,10 @@ mod tests {
         // Invalid signature is rejected with 401 before touching quota.
         let payload = br#"{"order":{"id":"ord_99"}}"#;
         let mut bad_headers = HeaderMap::new();
-        bad_headers.insert("x-hub-signature-256", HeaderValue::from_static("sha256=deadbeef"));
+        bad_headers.insert(
+            "x-hub-signature-256",
+            HeaderValue::from_static("sha256=deadbeef"),
+        );
         let err = handle(
             State(state.clone()),
             Path((bot_id, "orders".to_owned())),

@@ -1054,9 +1054,9 @@ struct SetWebhookSecretResponse {
 fn is_valid_webhook_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 32
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_')
+        && name.bytes().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+        })
 }
 
 async fn list_webhooks(
@@ -1064,14 +1064,13 @@ async fn list_webhooks(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<BotWebhookSummary>>, ApiError> {
-    let program: DbJson<Program> = sqlx::query_scalar(
-        "SELECT program FROM bots WHERE id = $1 AND owner_id = $2",
-    )
-    .bind(id)
-    .bind(user.id)
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or(ApiError::NotFound)?;
+    let program: DbJson<Program> =
+        sqlx::query_scalar("SELECT program FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(id)
+            .bind(user.id)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or(ApiError::NotFound)?;
 
     let secret_names: std::collections::HashSet<String> =
         sqlx::query_scalar("SELECT webhook_name FROM bot_webhook_secrets WHERE bot_id = $1")

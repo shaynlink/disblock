@@ -119,7 +119,8 @@ impl Value {
                     Some(field) => field,
                     None => return Self::Null(()),
                 },
-                Self::List(items) => match key.parse::<usize>().ok().and_then(|idx| items.get(idx)) {
+                Self::List(items) => match key.parse::<usize>().ok().and_then(|idx| items.get(idx))
+                {
                     Some(item) => item,
                     None => return Self::Null(()),
                 },

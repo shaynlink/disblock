@@ -86,12 +86,7 @@ impl TokenCipher {
         })
     }
 
-    fn open_aad(
-        &self,
-        aad: &[u8],
-        nonce: &[u8],
-        ciphertext: &[u8],
-    ) -> Result<String, CryptoError> {
+    fn open_aad(&self, aad: &[u8], nonce: &[u8], ciphertext: &[u8]) -> Result<String, CryptoError> {
         let nonce = Nonce::try_from(nonce).map_err(|_| CryptoError::Decrypt)?;
         let plaintext = self
             .cipher
@@ -151,10 +146,6 @@ mod tests {
                 .open_webhook_secret(bot, "stripe", &sealed.nonce, &sealed.ciphertext)
                 .is_err()
         );
-        assert!(
-            cipher
-                .open(bot, &sealed.nonce, &sealed.ciphertext)
-                .is_err()
-        );
+        assert!(cipher.open(bot, &sealed.nonce, &sealed.ciphertext).is_err());
     }
 }

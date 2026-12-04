@@ -16,6 +16,7 @@ const args = new Set(process.argv.slice(2));
 const profileEnabled = args.has("--profile");
 const noDocker = args.has("--no-docker");
 const noMigrate = args.has("--no-migrate");
+const noTunnel = args.has("--no-tunnel");
 const verbose = args.has("--verbose");
 const reportIntervalMs = 5_000;
 const profileIntervalMs = 60_000;
@@ -30,6 +31,7 @@ Options:
   --verbose       Include watcher diagnostics and pass verbose logging to the API.
   --no-docker     Do not start the local Postgres container.
   --no-migrate    Do not apply database migrations before launching the API.
+  --no-tunnel     Do not start the configured Cloudflare tunnel.
   -h, --help      Show this help.
 
 The report is written to .dev/disblock-dev.jsonl and is never committed.`);
@@ -37,7 +39,7 @@ The report is written to .dev/disblock-dev.jsonl and is never committed.`);
 }
 
 for (const arg of args) {
-  if (!new Set(["--profile", "--verbose", "--no-docker", "--no-migrate"]).has(arg)) {
+  if (!new Set(["--profile", "--verbose", "--no-docker", "--no-migrate", "--no-tunnel"]).has(arg)) {
     console.error(`Unknown option: ${arg}`);
     process.exit(2);
   }
@@ -75,10 +77,10 @@ function event(kind, fields = {}) {
   }
 }
 
-function start(name, command, commandArgs) {
+function start(name, command, commandArgs, extraEnv = {}) {
   const child = spawn(command, commandArgs, {
     cwd: root,
-    env: process.env,
+    env: { ...process.env, ...extraEnv },
     stdio: ["inherit", "pipe", "pipe"],
   });
   children.set(name, child);
@@ -306,9 +308,27 @@ process.on("SIGTERM", () => shutdown());
 if (!noDocker) await command("docker", ["compose", "up", "-d", "postgres"]);
 if (!noMigrate) await command("cargo", ["run", "-p", "disblock-server", "--", "migrate"]);
 
+const apiPort = process.env.PORT ?? "8080";
+const tunnelToken = process.env.CLOUDFLARE_TUNNEL_TOKEN?.trim();
+const tunnelName = process.env.CLOUDFLARE_TUNNEL_NAME?.trim();
+const interactionsOrigin = process.env.DEV_INTERACTIONS_URL?.trim().replace(/\/+$/, "");
+const tunnelMode = noTunnel
+  ? null
+  : tunnelToken
+    ? "cloudflared:token"
+    : tunnelName
+      ? `cloudflared:${tunnelName}`
+      : null;
+
+if (interactionsOrigin && !process.env.VITE_INTERACTIONS_ORIGIN) {
+  process.env.VITE_INTERACTIONS_ORIGIN = interactionsOrigin;
+}
+
 event("ready", {
   web: "http://localhost:5173",
-  api: `http://localhost:${process.env.PORT ?? "8080"}`,
+  api: `http://localhost:${apiPort}`,
+  interactions: interactionsOrigin || null,
+  tunnel: tunnelMode,
   hotReload: { web: "Vite HMR", api: "cargo-watch" },
   debug: { rustBacktrace: process.env.RUST_BACKTRACE, rustLog: process.env.RUST_LOG },
   report: profileEnabled ? relative(root, reportPath) : null,
@@ -331,6 +351,13 @@ start("api", "cargo", [
   "run -p disblock-server",
 ]);
 start("web", "pnpm", ["--dir", "web", "dev"]);
+if (!noTunnel) {
+  if (tunnelToken) {
+    start("tunnel", "cloudflared", ["tunnel", "run"], { TUNNEL_TOKEN: tunnelToken });
+  } else if (tunnelName) {
+    start("tunnel", "cloudflared", ["tunnel", "run", "--url", `http://localhost:${apiPort}`, tunnelName]);
+  }
+}
 
 await metrics();
 setInterval(() => void metrics(), reportIntervalMs).unref();
