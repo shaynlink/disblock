@@ -208,7 +208,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         onFocusBlock={() => {}}
       />,
     );
-    expect(searchHtml).toContain("Block palette");
+    expect(searchHtml).toContain("Search blocks, snippets, templates, placeholders and docs");
     expect(searchHtml).toContain("API Webhooks &amp; Events");
 
     expect(searchHtml).not.toContain("Needs Pro, Ultra or Max");
@@ -441,7 +441,17 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
               disabled: false,
             },
           ],
-          variables: [{ scope: "member", name: "xp", reads: 1, writes: 1, blockIds: ["b1"] }],
+          variables: [
+            {
+              scope: "member",
+              name: "xp",
+              reads: 1,
+              writes: 1,
+              checks: 0,
+              loopWrites: 0,
+              blockIds: ["b1"],
+            },
+          ],
           orphans: [
             {
               kind: "missing_button_handler",
@@ -464,6 +474,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         onClose={() => {}}
         onFocusBlock={() => {}}
         onCreateMissingTarget={() => {}}
+        onRenameVariable={() => ({ ok: true, blocks: 1, placeholders: 0 })}
       />,
     );
     expect(outlineHtml).toContain("Workspace outline");
@@ -471,6 +482,36 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(outlineHtml).toContain("log_action");
     expect(outlineHtml).toContain("Unlinked targets (1)");
     expect(outlineHtml).toContain("Used by /ticket");
+
+    const renameHtml = renderToStaticMarkup(
+      <WorkspaceOutlineDialog
+        open
+        outline={{
+          handlers: [],
+          subflows: [],
+          variables: [
+            {
+              scope: "member",
+              name: "xp",
+              reads: 1,
+              writes: 1,
+              checks: 0,
+              loopWrites: 0,
+              blockIds: ["b1"],
+            },
+          ],
+          orphans: [],
+          links: [],
+        }}
+        onClose={() => {}}
+        onFocusBlock={() => {}}
+        onCreateMissingTarget={() => {}}
+        onRenameVariable={() => ({ ok: true, blocks: 1, placeholders: 0 })}
+        initialRename={{ scope: "member", name: "xp" }}
+      />,
+    );
+    expect(renameHtml).toContain('aria-selected="true"');
+    expect(renameHtml).toContain("New name for member:xp");
 
     const interactiveProgram: Program = {
       handlers: [

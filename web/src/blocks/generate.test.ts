@@ -583,6 +583,11 @@ describe("sanitizeVariable", () => {
   it("keeps names the server accepts", () => {
     expect(sanitizeVariable("XP Points-2")).toBe("xp_points_2");
   });
+
+  it("keeps the base letter of accented letters and splits words at apostrophes", () => {
+    expect(sanitizeVariable("Pièces d'or")).toBe("pieces_d_or");
+    expect(sanitizeVariable("Œuvre ÉTÉ’s")).toBe("oeuvre_ete_s");
+  });
 });
 
 describe("rich messages and on-click triggers", () => {

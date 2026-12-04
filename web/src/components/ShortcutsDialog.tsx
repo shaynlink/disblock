@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/useI18n.ts";
 import { Dialog } from "./ui.tsx";
 
 interface ShortcutItem {
@@ -5,39 +6,45 @@ interface ShortcutItem {
   label: string;
 }
 
-const SHORTCUT_GROUPS: ReadonlyArray<{ title: string; items: readonly ShortcutItem[] }> = [
-  {
-    title: "Navigation & palette",
-    items: [
-      { keys: ["⌘/Ctrl", "K"], label: "Find & insert a block (also /)" },
-      { keys: ["⌘/Ctrl", "J"], label: "Jump to an existing block in workspace" },
-      {
-        keys: ["⌘/Ctrl", "Shift", "O"],
-        label: "Open workspace outline (handlers, vars & orphans)",
-      },
-      { keys: ["?"], label: "Show keyboard shortcuts" },
-    ],
-  },
-  {
-    title: "Editing blocks",
-    items: [
-      { keys: ["⌘/Ctrl", "D"], label: "Duplicate selected block" },
-      { keys: ["⌘/Ctrl", "E"], label: "Enable or disable selected block" },
-      { keys: ["⌘/Ctrl", "C / V / X"], label: "Copy, paste, or cut selected block" },
-      { keys: ["Delete / Backspace"], label: "Delete selected block" },
-    ],
-  },
-  {
-    title: "History & saving",
-    items: [
-      { keys: ["⌘/Ctrl", "Z"], label: "Undo" },
-      { keys: ["⌘/Ctrl", "Shift", "Z"], label: "Redo" },
-      { keys: ["⌘/Ctrl", "S"], label: "Save bot & deploy changes" },
-    ],
-  },
-];
+/** The shortcuts by group; `searchLabel` names Cmd+K in the interface's language. */
+function shortcutGroups(
+  searchLabel: string,
+): ReadonlyArray<{ title: string; items: readonly ShortcutItem[] }> {
+  return [
+    {
+      title: "Navigation & palette",
+      items: [
+        { keys: ["⌘/Ctrl", "K"], label: searchLabel },
+        { keys: ["⌘/Ctrl", "J"], label: "Jump to an existing block in workspace" },
+        {
+          keys: ["⌘/Ctrl", "Shift", "O"],
+          label: "Open workspace outline (handlers, vars & orphans)",
+        },
+        { keys: ["?"], label: "Show keyboard shortcuts" },
+      ],
+    },
+    {
+      title: "Editing blocks",
+      items: [
+        { keys: ["⌘/Ctrl", "D"], label: "Duplicate selected block" },
+        { keys: ["⌘/Ctrl", "E"], label: "Enable or disable selected block" },
+        { keys: ["⌘/Ctrl", "C / V / X"], label: "Copy, paste, or cut selected block" },
+        { keys: ["Delete / Backspace"], label: "Delete selected block" },
+      ],
+    },
+    {
+      title: "History & saving",
+      items: [
+        { keys: ["⌘/Ctrl", "Z"], label: "Undo" },
+        { keys: ["⌘/Ctrl", "Shift", "Z"], label: "Redo" },
+        { keys: ["⌘/Ctrl", "S"], label: "Save bot & deploy changes" },
+      ],
+    },
+  ];
+}
 
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const searchLabel = useI18n().copy.editor.search.shortcut;
   return (
     <Dialog
       open={open}
@@ -47,7 +54,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       description="Speed up editing when building and navigating bot flows."
     >
       <div className="space-y-4">
-        {SHORTCUT_GROUPS.map((group) => (
+        {shortcutGroups(searchLabel).map((group) => (
           <section key={group.title} className="space-y-2">
             <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               {group.title}

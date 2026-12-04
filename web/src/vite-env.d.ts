@@ -5,4 +5,6 @@ interface ImportMetaEnv {
   readonly VITE_RELEASE_VERSION?: string;
   readonly VITE_SENTRY_ENVIRONMENT?: string;
   readonly VITE_INTERACTIONS_ORIGIN?: string;
+  readonly VITE_SUPPORT_DISCORD_URL?: string;
+  readonly VITE_STATUS_PAGE_URL?: string;
 }

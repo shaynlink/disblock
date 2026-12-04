@@ -4,9 +4,12 @@ import {
   templateBySlug,
   templateSlug,
 } from "../blocks/templateCatalog.ts";
+import { BLOCK_CATEGORY_SLUG_LIST, BLOCK_REFERENCE_UPDATED } from "../data/blockCategories.ts";
+import { blockReferenceSeo } from "../data/blockReference.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { COMPARE_CHECKED_ON, COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
-import { HELP_COPY } from "../data/docsData.ts";
+import { type DocArticle, HELP_COPY, stripInline } from "../data/docsData.ts";
 import { DOC_SLUGS, DOC_UPDATED } from "../data/docsMeta.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import { LEGAL_COPY, LEGAL_UPDATED } from "../data/legalCopy.ts";
@@ -15,8 +18,11 @@ import {
   type Locale,
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
+  blockCategoryOf,
+  blockCategoryPageKind,
   docPageKind,
   docSlugOf,
+  isBlockReferencePageKind,
   isLegalPageKind,
   localeUrl,
   templatePageKind,
@@ -74,6 +80,9 @@ export function publicPageSeo(
       description: templates.pageDescription(template),
     });
   }
+  if (isBlockReferencePageKind(page)) {
+    return withAlt(blockReferenceSeo(locale, blockCategoryOf(page)));
+  }
   const slug = docSlugOf(page);
   if (!slug) {
     throw new Error(`Unknown public page "${page}"`);
@@ -93,7 +102,12 @@ export function publicPageLastModified(page: PublicPageKind): string {
     return LEGAL_UPDATED[page];
   }
   if (page === "help") {
-    return Object.values(DOC_UPDATED).reduce((latest, date) => (date > latest ? date : latest));
+    return [...Object.values(DOC_UPDATED), BLOCK_REFERENCE_UPDATED].reduce((latest, date) =>
+      date > latest ? date : latest,
+    );
+  }
+  if (isBlockReferencePageKind(page)) {
+    return BLOCK_REFERENCE_UPDATED;
   }
   if (page === "pricing") {
     return PRICING_UPDATED;
@@ -133,6 +147,47 @@ function faqPage(locale: Locale, items: Array<{ question: string; answer: string
       acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
   };
+}
+
+/** An article's step-by-step guide, when it has one: its first list of steps, as a `HowTo`. */
+function articleHowTo(article: DocArticle, inLanguage: string, url: string): JsonLd[] {
+  for (const section of article.sections) {
+    for (const block of section.blocks) {
+      if (block.type === "steps") {
+        return [
+          {
+            "@type": "HowTo",
+            name: stripInline(section.heading),
+            description: article.summary,
+            inLanguage,
+            url: `${url}#${section.id}`,
+            step: block.items.map((step, index) => ({
+              "@type": "HowToStep",
+              position: index + 1,
+              name: stripInline(step.title),
+              text: stripInline(step.text),
+            })),
+          },
+        ];
+      }
+    }
+  }
+  return [];
+}
+
+/** An article's questions and answers, when it has some, as a `FAQPage`. */
+function articleFaq(locale: Locale, article: DocArticle): JsonLd[] {
+  const items = article.sections.flatMap((section) =>
+    section.blocks.flatMap((block) =>
+      block.type === "qa"
+        ? block.items.map((item) => ({
+            question: stripInline(item.question),
+            answer: item.answer.map(stripInline).join(" "),
+          }))
+        : [],
+    ),
+  );
+  return items.length > 0 ? [faqPage(locale, items)] : [];
 }
 
 function euros(cents: number): string {
@@ -311,10 +366,61 @@ export function buildJsonLd(
     };
   }
 
+  const helpCenter = {
+    name: HELP_COPY[locale].nav.helpCenter,
+    url: localeUrl(siteUrl, locale, "help"),
+  };
+
+  if (isBlockReferencePageKind(page)) {
+    const blocks = BLOCK_REFERENCE_COPY[locale];
+    const seo = blockReferenceSeo(locale, blockCategoryOf(page));
+    const reference = { name: blocks.title, url: localeUrl(siteUrl, locale, "docs/blocks") };
+    const category = blockCategoryOf(page);
+    if (category === null) {
+      return {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            name: seo.title,
+            description: seo.description,
+            inLanguage,
+            url,
+            dateModified,
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: BLOCK_CATEGORY_SLUG_LIST.map((slug, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                name: blocks.categories[slug].name,
+                url: localeUrl(siteUrl, locale, blockCategoryPageKind(slug)),
+              })),
+            },
+          },
+          breadcrumbs([helpCenter, reference]),
+        ],
+      };
+    }
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "TechArticle",
+          headline: blocks.categories[category].name,
+          description: seo.description,
+          inLanguage,
+          url,
+          dateModified,
+          isPartOf: { "@type": "CollectionPage", url: reference.url },
+        },
+        breadcrumbs([helpCenter, reference, { name: blocks.categories[category].name, url }]),
+      ],
+    };
+  }
+
   const slug = docSlugOf(page);
   if (slug) {
     const article = DOCS_COPY[locale][slug];
-    const help = HELP_COPY[locale];
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -325,12 +431,11 @@ export function buildJsonLd(
           inLanguage,
           url,
           dateModified,
-          isPartOf: { "@type": "CollectionPage", url: localeUrl(siteUrl, locale, "help") },
+          isPartOf: { "@type": "CollectionPage", url: helpCenter.url },
         },
-        breadcrumbs([
-          { name: help.nav.helpCenter, url: localeUrl(siteUrl, locale, "help") },
-          { name: article.title, url },
-        ]),
+        ...articleHowTo(article, inLanguage, url),
+        ...articleFaq(locale, article),
+        breadcrumbs([helpCenter, { name: article.title, url }]),
       ],
     };
   }

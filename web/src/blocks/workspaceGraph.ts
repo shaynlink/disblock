@@ -107,6 +107,15 @@ export async function triggersUsing(
   return reached.filter((id) => id.startsWith(prefix)).map((id) => id.slice(prefix.length));
 }
 
+/** Every node the given nodes lead to through calls, reads and writes, themselves included. */
+export async function reachableFrom(
+  db: Database,
+  botId: string,
+  starts: readonly OutlineNodeId[],
+): Promise<string[]> {
+  return db.graph.reachability(graphName(botId), [...starts], { direction: "outgoing" });
+}
+
 /**
  * Stores the outline's graph, then maps every subflow and variable node to the
  * block ids of the triggers that use it.
@@ -117,6 +126,18 @@ export async function workspaceUsage(
   outline: WorkspaceOutline,
 ): Promise<Map<OutlineNodeId, string[]>> {
   await syncWorkspaceGraph(db, botId, outline);
+  return usageFromGraph(db, botId, outline);
+}
+
+/**
+ * Maps every subflow and variable node to the block ids of the triggers that use it, from
+ * the stored graph (`syncWorkspaceGraph` must have run for this outline).
+ */
+export async function usageFromGraph(
+  db: Database,
+  botId: string,
+  outline: WorkspaceOutline,
+): Promise<Map<OutlineNodeId, string[]>> {
   const targets: OutlineNodeId[] = [
     ...new Set([
       ...outline.subflows.map((subflow) => subflowNodeId(subflow.name)),

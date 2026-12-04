@@ -393,17 +393,18 @@ export function MessagePreview({
   interactiveActions?: InteractivePreviewActions;
   onFocusBlock?: (blockId: string) => void;
 }) {
+  const text = useI18n().copy.editor.discordPreview;
   return (
     <article className="border-t border-white/10 px-4 py-4 first:border-t-0">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium text-[#b5bac1]">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded bg-white/10 px-1.5 py-0.5">{message.kind}</span>
-          <span>when {message.trigger}</span>
+          <span>{text.when(message.trigger)}</span>
           {message.condition && <span>• {message.condition}</span>}
           {message.ephemeral && (
             <span className="inline-flex items-center gap-1 rounded bg-[#5865f2]/25 px-1.5 py-0.5 text-[#c9d0ff]">
               <Lock className="size-3" aria-hidden="true" />
-              Only you
+              {text.onlyYou}
             </span>
           )}
         </div>
@@ -411,11 +412,11 @@ export function MessagePreview({
           <button
             type="button"
             onClick={() => onFocusBlock(message.blockId!)}
-            title="Jump to source block on canvas"
+            title={text.locateTitle}
             className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[#dbdee1] hover:bg-white/10 hover:text-white"
           >
             <LocateFixed className="size-2.5" aria-hidden="true" />
-            Locate block
+            {text.locate}
           </button>
         )}
       </div>
@@ -484,6 +485,7 @@ export function DiscordPreview({
   watermark?: Watermark | null;
   onUpgrade?: () => void;
 }) {
+  const text = useI18n().copy.editor.discordPreview;
   const messages = program ? getPreviewMessages(program, programMap, watermark) : [];
   const watermarkNote =
     watermark && !error && messages.some((message) => message.embeds?.length) ? (
@@ -493,7 +495,7 @@ export function DiscordPreview({
   if (embedded) {
     return (
       <section
-        aria-label="Discord preview"
+        aria-label={text.label}
         className="flex min-h-[200px] flex-1 flex-col bg-[#313338] text-[#dbdee1]"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -507,7 +509,7 @@ export function DiscordPreview({
         {watermarkNote}
         <p className="flex items-center gap-2 border-t border-white/10 px-4 py-2 text-[11px] text-[#949ba4]">
           <ImageIcon className="size-3.5" aria-hidden="true" />
-          Static preview — use Simulate to click buttons, menus and modals.
+          {text.staticFooter}
         </p>
       </section>
     );
@@ -524,16 +526,12 @@ export function DiscordPreview({
         <div>
           <h4 className="flex items-center gap-2 text-sm font-semibold">
             <Eye className="size-4 text-[#b5bac1]" aria-hidden="true" />
-            Live Discord preview
+            {text.title}
           </h4>
-          <p className="mt-0.5 text-xs text-[#b5bac1]">
-            Sample values replace dynamic placeholders.
-          </p>
+          <p className="mt-0.5 text-xs text-[#b5bac1]">{text.subtitle}</p>
         </div>
         {program && (
-          <span className="text-xs text-[#b5bac1]">
-            {messages.length} message{messages.length === 1 ? "" : "s"}
-          </span>
+          <span className="text-xs text-[#b5bac1]">{text.messages(messages.length)}</span>
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -542,7 +540,7 @@ export function DiscordPreview({
       {watermarkNote}
       <p className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-[#949ba4]">
         <ImageIcon className="size-3.5" aria-hidden="true" />
-        Preview only — buttons, menus, and modals are not interactive.
+        {text.previewOnlyFooter}
       </p>
     </aside>
   );
@@ -578,13 +576,14 @@ function PreviewMessages({
   error: string | null;
   onFocusBlock?: (blockId: string) => void;
 }) {
+  const text = useI18n().copy.editor.discordPreview;
   if (error) {
     return (
       <div
         className="m-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100"
         role="status"
       >
-        Finish the incomplete connected block to refresh the preview. {error}
+        {text.incomplete} {error}
       </div>
     );
   }
@@ -592,7 +591,7 @@ function PreviewMessages({
     return (
       <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center text-sm text-[#b5bac1]">
         <MessageSquare className="mb-3 size-7" aria-hidden="true" />
-        Add a reply, message, modal, or direct-message block to see it here.
+        {text.empty}
       </div>
     );
   }

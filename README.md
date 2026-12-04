@@ -96,10 +96,14 @@ Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shay
 
 - key/value: canvas preferences; JSON documents: unsaved drafts per bot, pruned
   after 30 days with a SQL query;
-- full-text (BM25) and vector search fused by Reciprocal Rank Fusion: the block
-  palette, which also finds misspelt names;
+- full-text (BM25) and vector search fused by Reciprocal Rank Fusion: the Cmd+K
+  search over blocks, snippets, templates, placeholders and help articles. One
+  vector finds misspelt names (character trigrams); another finds what a query
+  means, in French or English, from static word vectors distilled once from a
+  multilingual model (`web/scripts/embeddings/`), with no model in the browser;
 - graph: the workspace's trigger → subflow → variable dependencies, so the outline
-  shows which triggers use each subflow and variable.
+  shows which triggers use each subflow and variable, the editor warns about
+  subflows no trigger runs, and a variable can be renamed everywhere at once.
 
 The OPFS database belongs to one tab at a time: a second editor tab falls back to
 memory, without the first tab's drafts and preferences. Nothing in it is sent to

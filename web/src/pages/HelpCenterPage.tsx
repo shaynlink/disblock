@@ -1,9 +1,12 @@
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Mail, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Activity, Mail, Search } from "lucide-react";
 import { Link } from "react-router";
 import { DocInline } from "../components/DocContent.tsx";
 import { SoloBlock } from "../components/LandingVisuals.tsx";
 import { PublicSiteFooter, PublicSiteHeader } from "../components/PublicChrome.tsx";
+import { DiscordIcon } from "../components/DiscordIcon.tsx";
+import { BLOCK_REFERENCE_COPY, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
+import type { BlockSearchHit } from "../data/blockSearch.ts";
 import { loadDocArticles } from "../data/docsArticles.ts";
 import { searchDocs, troubleshootingEntry } from "../data/docsSearch.ts";
 import { HELP_COMMON_ISSUES, HELP_COPY, HELP_POPULAR } from "../data/docsData.ts";
@@ -15,7 +18,8 @@ import {
   docSectionOf,
 } from "../data/docsMeta.ts";
 import { SUPPORT_EMAIL } from "../data/legalEntity.ts";
-import { type Locale, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { type Locale, blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
@@ -31,6 +35,37 @@ const QUICK_START_COLOURS = [
   "var(--block-logic)",
   "var(--block-action)",
 ];
+
+type BlockSearcher = (query: string) => BlockSearchHit[];
+
+/**
+ * Searches the block reference once the reader starts typing: the blocks and their
+ * descriptions in this language load then, so the help center does not carry them.
+ */
+function useBlockSearch(locale: Locale, query: string): BlockSearchHit[] {
+  const [searcher, setSearcher] = useState<{ locale: Locale; search: BlockSearcher } | null>(null);
+  const searching = query.trim().length > 0;
+  const ready = searcher?.locale === locale;
+
+  useEffect(() => {
+    if (!searching || ready) {
+      return;
+    }
+    let active = true;
+    void Promise.all([import("../data/blockSearch.ts"), loadBlockDescriptions(locale)]).then(
+      ([mod, descriptions]) => {
+        if (active) {
+          setSearcher({ locale, search: (text) => mod.searchBlocks(text, descriptions) });
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [locale, searching, ready]);
+
+  return useMemo(() => (searcher && ready ? searcher.search(query) : []), [searcher, ready, query]);
+}
 
 function articleHref(locale: Locale, slug: DocSlug, anchor?: string | null): string {
   return `${publicRoutePath(locale, docPageKind(slug))}${anchor ? `#${anchor}` : ""}`;
@@ -58,6 +93,8 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const hits = useMemo(() => searchDocs(docs, query), [docs, query]);
+  const blockHits = useBlockSearch(locale, query);
+  const blocksCopy = BLOCK_REFERENCE_COPY[locale];
   const searching = query.trim().length > 0;
 
   useEffect(() => {
@@ -157,43 +194,83 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
               <div id={resultsId} aria-live="polite">
                 {searching && (
                   <div className="mt-3 overflow-hidden rounded-xl border border-line bg-surface-1 shadow-pop">
-                    {hits.length === 0 ? (
+                    {hits.length === 0 && blockHits.length === 0 ? (
                       <div className="px-5 py-6 text-center">
                         <p className="text-sm font-medium text-ink">{help.hero.noResults}</p>
                         <p className="mt-1 text-sm text-ink-muted">{help.hero.noResultsHint}</p>
                       </div>
                     ) : (
-                      <ul aria-label={help.hero.resultsLabel} className="divide-y divide-line">
-                        {hits.map((hit) => {
-                          const section = docSectionOf(hit.slug);
-                          return (
-                            <li key={hit.slug}>
-                              <Link
-                                to={articleHref(locale, hit.slug, hit.anchor)}
-                                className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2"
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="size-2.5 shrink-0 rounded-[3px]"
-                                  style={{ backgroundColor: DOC_SECTION_COLOURS[section] }}
-                                />
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-sm font-semibold text-ink">
-                                    {hit.title}
+                      <>
+                        <ul aria-label={help.hero.resultsLabel} className="divide-y divide-line">
+                          {hits.map((hit) => {
+                            const section = docSectionOf(hit.slug);
+                            return (
+                              <li key={hit.slug}>
+                                <Link
+                                  to={articleHref(locale, hit.slug, hit.anchor)}
+                                  className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2"
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="size-2.5 shrink-0 rounded-[3px]"
+                                    style={{ backgroundColor: DOC_SECTION_COLOURS[section] }}
+                                  />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-semibold text-ink">
+                                      {hit.title}
+                                    </span>
+                                    <span className="block truncate text-[13px] text-ink-muted">
+                                      {hit.context}
+                                    </span>
                                   </span>
-                                  <span className="block truncate text-[13px] text-ink-muted">
-                                    {hit.context}
-                                  </span>
-                                </span>
-                                <ArrowRight
-                                  aria-hidden="true"
-                                  className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
-                                />
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
+                                  <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                                  />
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {blockHits.length > 0 && (
+                          <div className="border-t border-line">
+                            <p className="px-4 pt-3 pb-1 text-xs font-semibold tracking-[0.06em] text-ink-muted uppercase">
+                              {blocksCopy.searchHeading}
+                            </p>
+                            <ul
+                              aria-label={blocksCopy.searchHeading}
+                              className="divide-y divide-line"
+                            >
+                              {blockHits.map(({ block, description, colour }) => (
+                                <li key={block.type}>
+                                  <Link
+                                    to={blockDocsPath(locale, block.category, block.type)}
+                                    className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className="size-2.5 shrink-0 rounded-[3px]"
+                                      style={{ backgroundColor: colour }}
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-sm font-semibold text-ink">
+                                        {block.label}
+                                      </span>
+                                      <span className="block truncate text-[13px] text-ink-muted">
+                                        {blocksCopy.categories[block.category].name} · {description}
+                                      </span>
+                                    </span>
+                                    <ArrowRight
+                                      aria-hidden="true"
+                                      className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                                    />
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -311,6 +388,23 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                 );
               })}
             </div>
+            <Link
+              to={publicRoutePath(locale, "docs/blocks")}
+              className="group mt-4 flex flex-col gap-4 rounded-xl border border-line bg-surface-1 p-6 transition-colors hover:border-line-strong hover:bg-surface-2 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>
+                <span className="block font-display text-lg font-semibold text-ink">
+                  {blocksCopy.title}
+                </span>
+                <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
+                  {blocksCopy.hero.subtitle}
+                </span>
+              </span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+              />
+            </Link>
           </div>
         </section>
 
@@ -373,7 +467,32 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                 <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">
                   {SUPPORT_EMAIL ? help.contact.text : help.contact.noEmailText}
                 </p>
-                <p className="mt-3 text-[13px] text-ink-faint">{help.contact.communityNote}</p>
+                {SUPPORT_DISCORD_URL || STATUS_PAGE_URL ? (
+                  <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                    {SUPPORT_DISCORD_URL && (
+                      <a
+                        href={SUPPORT_DISCORD_URL}
+                        rel="noopener"
+                        className="inline-flex items-center gap-1.5 font-medium text-spark-ink hover:underline"
+                      >
+                        <DiscordIcon />
+                        {help.nav.community}
+                      </a>
+                    )}
+                    {STATUS_PAGE_URL && (
+                      <a
+                        href={STATUS_PAGE_URL}
+                        rel="noopener"
+                        className="inline-flex items-center gap-1.5 font-medium text-spark-ink hover:underline"
+                      >
+                        <Activity className="size-4" aria-hidden="true" />
+                        {help.nav.status}
+                      </a>
+                    )}
+                  </p>
+                ) : (
+                  <p className="mt-3 text-[13px] text-ink-faint">{help.contact.communityNote}</p>
+                )}
               </div>
             </div>
             {SUPPORT_EMAIL ? (

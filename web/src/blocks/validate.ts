@@ -23,6 +23,7 @@ import {
   type SubflowNode,
   generateProgramWithMap,
 } from "./generate.ts";
+import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 
 export type IssueSeverity = "error" | "warning";
 export type IssueCategory =
@@ -5778,7 +5779,15 @@ function validateTrigger(
   }
 }
 
-export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
+/**
+ * Checks the workspace against Discord's limits and the runtime's rules. `text` holds
+ * the interface's words for the checks made on the canvas itself; the rest of the
+ * messages describe blocks and stay as they are.
+ */
+export function validateWorkspace(
+  workspace: Blockly.Workspace,
+  text: AppCopy["editor"]["issues"] = APP_COPY.en.editor.issues,
+): EditorIssue[] {
   const v = new Validator();
 
   for (const block of workspace.getTopBlocks(true)) {
@@ -5786,13 +5795,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
       continue;
     }
     if (!TRIGGER_BLOCK_TYPES.has(block.type) && block.type !== "subflow_def") {
-      v.push(
-        "warning",
-        "structure",
-        block.id,
-        "Unattached block",
-        "This block is not attached to a trigger, so it will not run.",
-      );
+      v.push("warning", "structure", block.id, text.unattachedTag, text.unattachedMessage);
     }
   }
 
@@ -5802,7 +5805,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
     ({ program, map } = generateProgramWithMap(workspace));
   } catch (error) {
     if (error instanceof GenerateError) {
-      v.push("error", "missing_value", error.blockId, "Incomplete block", error.message);
+      v.push("error", "missing_value", error.blockId, text.incompleteTag, error.message);
       return v.issues;
     }
     throw error;

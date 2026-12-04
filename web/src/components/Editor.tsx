@@ -75,7 +75,9 @@ import {
   createMissingTargetBlock,
   findHandlerIndexForTriggerBlock,
 } from "../blocks/workspaceAnalysis.ts";
-import { workspaceUsage } from "../blocks/workspaceGraph.ts";
+import { syncWorkspaceGraph, usageFromGraph } from "../blocks/workspaceGraph.ts";
+import { type WorkspaceInsight, workspaceInsights } from "../blocks/workspaceInsights.ts";
+import { type RenameVariableResult, renameVariable } from "../blocks/variableRefactor.ts";
 import {
   GenerateError,
   type MissingIntent,
@@ -89,7 +91,14 @@ import { DraftAutosave, type StoredDraft, pruneDrafts, readDraft } from "../lib/
 import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
 import { localStore } from "../lib/localStore.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
-import type { BotDetail, BotIntents, BotResources, Program, RestoredProgram } from "../types.ts";
+import type {
+  BotDetail,
+  BotIntents,
+  BotResources,
+  Program,
+  RestoredProgram,
+  Scope,
+} from "../types.ts";
 import type { BlockSearchMode } from "./BlockSearchDialog.tsx";
 import {
   EditorRightPane,
@@ -124,6 +133,7 @@ const TemplateDialog = lazy(() =>
 const HelperLibraryDialog = lazy(() =>
   import("./HelperLibraryDialog.tsx").then((mod) => ({ default: mod.HelperLibraryDialog })),
 );
+import type { VariableRef } from "./WorkspaceOutlineDialog.tsx";
 const WorkspaceOutlineDialog = lazy(() =>
   import("./WorkspaceOutlineDialog.tsx").then((mod) => ({ default: mod.WorkspaceOutlineDialog })),
 );
@@ -157,6 +167,9 @@ function applyCanvasTheme(editor: Blockly.WorkspaceSvg, theme: AppTheme) {
 const INTENT_WARNING_ID = "disblock_intent";
 const SAVE_WARNING_ID = "disblock_save";
 const VALIDATION_WARNING_ID = "disblock_validation";
+const GRAPH_WARNING_ID = "disblock_graph";
+/** Graph checks wait for the workspace to settle, so a drag does not rewrite the graph each step. */
+const GRAPH_CHECK_DELAY_MS = 500;
 
 /** A local draft worth offering: one that differs from the bot's saved workspace. */
 function recoverableDraft(draft: StoredDraft | null, savedWorkspace: object): StoredDraft | null {
@@ -239,6 +252,12 @@ export function Editor({
   const savedSnapshot = useRef("");
   const intentWarningBlocks = useRef<Set<string>>(new Set());
   const validationWarningBlocks = useRef<Set<string>>(new Set());
+  const graphWarningBlocks = useRef<Set<string>>(new Set());
+  /**
+   * The editor's words in the current language, for callbacks registered once (the variable
+   * blocks' menu entry, validation, saving) that must not change identity with the locale.
+   */
+  const editorCopy = useRef(copy.editor);
   const saveWarningBlock = useRef<string | null>(null);
   const latestIntents = useRef<IntentsState>({ kind: "loading" });
 
@@ -259,7 +278,7 @@ export function Editor({
   const [searchParams, setSearchParams] = useSearchParams();
   const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.has("templates"));
   // `?templates=<id>` opens the dialog on that template, as a public template page asks.
-  const [requestedTemplate] = useState(() => {
+  const [requestedTemplate, setRequestedTemplate] = useState(() => {
     const value = searchParams.get("templates");
     return value && isTemplateId(value) ? value : undefined;
   });
@@ -285,6 +304,7 @@ export function Editor({
     DEFAULT_EDITOR_PREFS.blockAliases,
   );
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlineRename, setOutlineRename] = useState<VariableRef | null>(null);
   const [outline, setOutline] = useState<WorkspaceOutline>({
     handlers: [],
     subflows: [],
@@ -306,6 +326,7 @@ export function Editor({
     [bot.id],
   );
   const [usage, setUsage] = useState<ReadonlyMap<OutlineNodeId, readonly string[]> | null>(null);
+  const [insights, setInsights] = useState<WorkspaceInsight[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState<SelectedBlockDetails | null>(null);
@@ -349,7 +370,7 @@ export function Editor({
     }
     validationWarningBlocks.current.clear();
 
-    const found = validateWorkspace(editor);
+    const found = validateWorkspace(editor, editorCopy.current.issues);
     const messagesByBlock = new Map<string, string[]>();
     for (const issue of found) {
       if (!issue.blockId) {
@@ -364,9 +385,6 @@ export function Editor({
       validationWarningBlocks.current.add(blockId);
     }
     setIssues(found);
-    if (found.length === 0) {
-      setIssuesOpen(false);
-    }
     return found;
   }, []);
 
@@ -378,7 +396,7 @@ export function Editor({
       setPreview({
         program: null,
         map: null,
-        error: error instanceof Error ? error.message : "Could not generate preview.",
+        error: error instanceof Error ? error.message : editorCopy.current.status.previewFailed,
       });
     }
   }, []);
@@ -466,6 +484,11 @@ export function Editor({
         setExtractSubflowName(`helper_${subflowCount + 1}`);
         setExtractSubflowBlockId(startBlock.id);
       },
+      onRenameVariable: (scope, name) => {
+        setOutlineRename({ scope, name });
+        setOutlineOpen(true);
+      },
+      renameVariableLabel: () => editorCopy.current.rename.menuItem,
     });
 
     editor.addChangeListener((event) => {
@@ -605,28 +628,95 @@ export function Editor({
     };
   }, [bot.id]);
 
-  // The outline's dependency graph, stored in the LiliaDB graph model, tells which
-  // triggers end up using each subflow or variable.
+  // The dependency graph, stored in the LiliaDB graph model once the workspace settles:
+  // reachability finds subflows no trigger runs, and tells the outline which triggers end
+  // up using each subflow or variable.
   useEffect(() => {
-    if (!outlineOpen) {
-      return;
-    }
     let active = true;
-    void (async () => {
-      try {
-        const { db } = await localStore();
-        const next = await workspaceUsage(db, bot.id, outline);
-        if (active) {
-          setUsage(next);
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const { db } = await localStore();
+          await syncWorkspaceGraph(db, bot.id, outline);
+          const found = await workspaceInsights(db, bot.id, outline);
+          const nextUsage = outlineOpen ? await usageFromGraph(db, bot.id, outline) : null;
+          if (active) {
+            setInsights(found);
+            if (nextUsage) {
+              setUsage(nextUsage);
+            }
+          }
+        } catch (error) {
+          console.warn("LiliaDB: could not analyse the workspace graph.", error);
         }
-      } catch (error) {
-        console.warn("LiliaDB: could not analyse workspace usage.", error);
-      }
-    })();
+      })();
+    }, GRAPH_CHECK_DELAY_MS);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [bot.id, outline, outlineOpen]);
+
+  const insightIssues = useMemo(
+    (): EditorIssue[] =>
+      insights.map((insight) => {
+        const text = copy.editor.insights;
+        if (insight.kind === "unreachable_subflow") {
+          return {
+            id: `graph:subflow:${insight.name}`,
+            severity: "warning",
+            category: "structure",
+            blockId: insight.blockIds[0] ?? "",
+            triggerLabel: text.subflowTag,
+            message: insight.calledOnlyByUnreachable
+              ? text.calledOnlyByUnreachable(insight.name)
+              : text.unreachableSubflow(insight.name),
+          };
+        }
+        const variable = text.variable[insight.scope];
+        return {
+          id: `graph:${insight.kind}:${insight.scope}:${insight.name}`,
+          severity: "warning",
+          category: "structure",
+          blockId: insight.blockIds[0] ?? "",
+          triggerLabel: text.variableTag,
+          message:
+            insight.kind === "variable_never_read"
+              ? text.neverRead(variable, insight.name)
+              : text.neverWritten(variable, insight.name),
+        };
+      }),
+    [copy, insights],
+  );
+
+  // Graph checks mark their blocks under their own warning id, so validation, which
+  // rewrites its warnings on every change, leaves them alone.
+  useEffect(() => {
+    const editor = workspace.current;
+    if (!editor) {
+      return;
+    }
+    for (const id of graphWarningBlocks.current) {
+      editor.getBlockById(id)?.setWarningText(null, GRAPH_WARNING_ID);
+    }
+    graphWarningBlocks.current.clear();
+    const messagesByBlock = new Map<string, string[]>();
+    for (const [index, insight] of insights.entries()) {
+      const message = insightIssues[index]?.message;
+      if (!message) {
+        continue;
+      }
+      for (const blockId of insight.blockIds) {
+        messagesByBlock.set(blockId, [...(messagesByBlock.get(blockId) ?? []), message]);
+      }
+    }
+    for (const [blockId, messages] of messagesByBlock) {
+      editor.getBlockById(blockId)?.setWarningText(messages.join("\n"), GRAPH_WARNING_ID);
+      graphWarningBlocks.current.add(blockId);
+    }
+  }, [insights, insightIssues]);
+
+  const allIssues = useMemo(() => [...issues, ...insightIssues], [issues, insightIssues]);
 
   useEffect(() => {
     const editor = workspace.current;
@@ -703,7 +793,8 @@ export function Editor({
         setSave((current) => (current.kind === "error" ? { kind: "idle" } : current));
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not check intents";
+      const message =
+        error instanceof Error ? error.message : editorCopy.current.status.intentsCheckFailed;
       setSave({ kind: "error", message });
     } finally {
       setCheckingIntents(false);
@@ -788,7 +879,7 @@ export function Editor({
       setSave({ kind: "saved" });
       onSaved(versionedWorkspace, program);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not save";
+      const message = error instanceof Error ? error.message : editorCopy.current.status.saveFailed;
       const upgrade = error instanceof ApiError && error.planRequired;
       if (error instanceof ApiError && error.location) {
         const blockId = resolveErrorBlockId(map, error.location);
@@ -1024,7 +1115,7 @@ export function Editor({
     if (blocker.state !== "blocked") {
       return;
     }
-    if (window.confirm("Your blocks have unsaved changes. Leave without saving?")) {
+    if (window.confirm(editorCopy.current.status.leaveConfirm)) {
       blocker.proceed();
     } else {
       blocker.reset();
@@ -1293,6 +1384,22 @@ export function Editor({
     setOutline(analyzeWorkspace(editor));
   }, [allTopCollapsed]);
 
+  // Validation messages are built in the current language: rebuild them when it changes.
+  useEffect(() => {
+    editorCopy.current = copy.editor;
+    if (workspace.current) {
+      syncValidationWarnings(workspace.current);
+    }
+  }, [copy, syncValidationWarnings]);
+
+  const handleRenameVariable = useCallback(
+    (scope: Scope, from: string, to: string): RenameVariableResult => {
+      const editor = workspace.current;
+      return editor ? renameVariable(editor, scope, from, to) : { ok: false, reason: "invalid" };
+    },
+    [],
+  );
+
   const handleCreateMissingTarget = useCallback((kind: MissingTargetKind, targetId: string) => {
     const editor = workspace.current;
     if (!editor) {
@@ -1404,10 +1511,10 @@ export function Editor({
   );
 
   const errorCount = useMemo(
-    () => issues.filter((issue) => issue.severity === "error").length,
-    [issues],
+    () => allIssues.filter((issue) => issue.severity === "error").length,
+    [allIssues],
   );
-  const warningCount = issues.length - errorCount;
+  const warningCount = allIssues.length - errorCount;
   const editorCost = useMemo(() => estimateEditorCost(preview.program), [preview.program]);
 
   const saveState =
@@ -1425,12 +1532,12 @@ export function Editor({
     ) : save.kind === "saved" && !dirty ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
         <Check className="size-3.5" aria-hidden="true" />
-        Saved and live
+        {copy.editor.status.savedLive}
       </span>
     ) : dirty && !busy ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-warning">
         <AlertCircle className="size-3.5" aria-hidden="true" />
-        Unsaved changes
+        {copy.editor.status.unsaved}
       </span>
     ) : null;
 
@@ -1440,7 +1547,7 @@ export function Editor({
         <Notice
           tone="warning"
           className="rounded-none border-b border-line px-4"
-          title={`Missing Discord ${uniqueMissingIntents.length === 1 ? "intent" : "intents"}`}
+          title={copy.editor.missingIntents.title(uniqueMissingIntents.length)}
           action={
             <>
               <a
@@ -1450,37 +1557,42 @@ export function Editor({
                 className={appButtonClass("outline", "sm")}
               >
                 <ExternalLink />
-                Open Discord intents
+                {copy.editor.missingIntents.open}
               </a>
               <Button variant="ghost" size="sm" onClick={recheckIntents} disabled={checkingIntents}>
                 <RefreshCw className={checkingIntents ? "animate-spin" : undefined} />
-                Re-check
+                {copy.editor.missingIntents.recheck}
               </Button>
             </>
           }
         >
-          Enable {uniqueMissingIntents.map((item) => item.label).join(" and ")} under{" "}
-          <span className="font-medium">Bot → Privileged Gateway Intents</span> before saving.
+          {copy.editor.missingIntents.enableBefore(
+            uniqueMissingIntents
+              .map((item) => item.label)
+              .join(` ${copy.editor.missingIntents.and} `),
+          )}
+          <span className="font-medium">Bot → Privileged Gateway Intents</span>
+          {copy.editor.missingIntents.enableAfter}
         </Notice>
       )}
       {pendingDraft && (
         <Notice
           tone="info"
           className="rounded-none border-b border-line px-4"
-          title="Unsaved local draft recovered"
+          title={copy.editor.draft.title}
           action={
             <>
               <Button variant="ghost" size="sm" onClick={handleDiscardDraft}>
-                Discard
+                {copy.editor.draft.discard}
               </Button>
               <Button variant="outline" size="sm" onClick={handleRestoreDraft}>
                 <RotateCcw aria-hidden="true" />
-                Restore draft
+                {copy.editor.draft.restore}
               </Button>
             </>
           }
         >
-          You have edits from an earlier browser session that have not been saved to this bot yet.
+          {copy.editor.draft.body}
         </Notice>
       )}
       <h1 className="sr-only">{copy.editor.blockEditorTitle}</h1>
@@ -1495,8 +1607,8 @@ export function Editor({
             size="sm"
             onClick={handleUndo}
             disabled={!canUndo}
-            aria-label="Undo"
-            title="Undo (⌘Z / Ctrl+Z)"
+            aria-label={copy.editor.undo}
+            title={copy.editor.undoTitle}
             className="w-7 px-0"
           >
             <Undo2 />
@@ -1506,8 +1618,8 @@ export function Editor({
             size="sm"
             onClick={handleRedo}
             disabled={!canRedo}
-            aria-label="Redo"
-            title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
+            aria-label={copy.editor.redo}
+            title={copy.editor.redoTitle}
             className="w-7 px-0"
           >
             <Redo2 />
@@ -1517,7 +1629,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => openBlockSearch("add")}
-            title="Find and insert a block (⌘K / Ctrl+K)"
+            title={copy.editor.findBlockTitle}
           >
             <Search />
             {copy.editor.findBlock}
@@ -1529,7 +1641,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => openBlockSearch("workspace")}
-            title="Jump to a block in this workspace (⌘J / Ctrl+J)"
+            title={copy.editor.jumpTitle}
             aria-label={copy.editor.jump}
             className="w-7 px-0"
           >
@@ -1556,7 +1668,7 @@ export function Editor({
               }
               setOutlineOpen(true);
             }}
-            title="Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)"
+            title={copy.editor.outlineTitle}
             aria-label={copy.editor.outline}
             className={outline.orphans.length > 0 ? "px-1.5" : "w-7 px-0"}
           >
@@ -1579,7 +1691,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setEmbedBuilderOpen(true)}
-            title="Open visual Embed & Rich Message builder"
+            title={copy.editor.embedBuilderTitle}
             aria-label={copy.editor.embedBuilder}
             className="w-7 px-0"
           >
@@ -1589,7 +1701,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setImportExportOpen(true)}
-            title="Import or export .disblock.json workspace"
+            title={copy.editor.importExportTitle}
             aria-label={copy.editor.importExport}
             className="w-7 px-0"
           >
@@ -1599,14 +1711,14 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setDocsOpen(true)}
-            title="Browse block reference, placeholders, and support guide"
+            title={copy.editor.docsTitle}
             aria-label={copy.editor.docs}
             className="w-7 px-0"
           >
             <BookOpen aria-hidden="true" />
           </Button>
           <span className="mx-1 h-[18px] w-px bg-line" aria-hidden="true" />
-          {issues.length === 0 ? (
+          {allIssues.length === 0 ? (
             <span className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-spark-ink">
               <CheckCircle2 aria-hidden="true" className="size-3.5" />
               {copy.editor.valid}
@@ -1626,14 +1738,7 @@ export function Editor({
               ) : (
                 <AlertTriangle aria-hidden="true" className="size-3.5" />
               )}
-              <span>
-                {errorCount > 0
-                  ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}`
-                  : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
-                {errorCount > 0 && warningCount > 0
-                  ? ` · ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`
-                  : ""}
-              </span>
+              <span>{copy.editor.issues.count(errorCount, warningCount)}</span>
               <ChevronDown
                 aria-hidden="true"
                 className={cn("size-3.5 transition-transform", issuesOpen && "rotate-180")}
@@ -1662,31 +1767,31 @@ export function Editor({
             size="sm"
             onClick={refreshResources}
             disabled={busy || refreshingResources}
-            title="Reload Discord servers, channels, and roles"
+            title={copy.editor.status.syncTitle}
           >
             <RefreshCw className={refreshingResources ? "animate-spin" : undefined} />
             {resources
-              ? `${resources.guilds.length} server${resources.guilds.length === 1 ? "" : "s"}`
-              : "Sync Discord"}
+              ? copy.editor.status.servers(resources.guilds.length)
+              : copy.editor.status.syncDiscord}
           </Button>
           <Button size="sm" onClick={saveProgram} disabled={busy || !dirty}>
             {busy ? <Loader2 className="animate-spin" /> : <Save />}
             {save.kind === "checking"
-              ? "Checking intents…"
+              ? copy.editor.status.checkingIntents
               : save.kind === "saving"
-                ? "Saving…"
+                ? copy.editor.status.saving
                 : copy.editor.save}
           </Button>
         </div>
       </div>
       <div className="flex justify-center border-b border-line bg-surface-1 px-3 py-2 lg:hidden">
         <Segmented<"blocks" | "inspector">
-          label="Editor panes"
+          label={copy.editor.panes.label}
           value={mobilePane}
           onChange={selectMobilePane}
           options={[
-            { value: "blocks", label: "Blocks" },
-            { value: "inspector", label: "Preview & Test" },
+            { value: "blocks", label: copy.editor.panes.blocks },
+            { value: "inspector", label: copy.editor.panes.inspector },
           ]}
         />
       </div>
@@ -1698,12 +1803,12 @@ export function Editor({
               : "flex min-w-0 flex-col lg:flex-1"
           }
         >
-          {issuesOpen && issues.length > 0 && (
+          {issuesOpen && allIssues.length > 0 && (
             <ul
-              aria-label="Editor validation issues"
+              aria-label={copy.editor.issues.listLabel}
               className="max-h-40 divide-y divide-line overflow-y-auto border-b border-line bg-surface-1"
             >
-              {issues.map((issue) => (
+              {allIssues.map((issue) => (
                 <li key={issue.id}>
                   <button
                     type="button"
@@ -1728,7 +1833,9 @@ export function Editor({
                       <Tag tone="outline">{issue.triggerLabel}</Tag>
                       <span className="truncate text-ink">{issue.message}</span>
                     </span>
-                    <span className="shrink-0 font-medium text-ink-muted">Focus</span>
+                    <span className="shrink-0 font-medium text-ink-muted">
+                      {copy.editor.issues.focus}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -1741,14 +1848,14 @@ export function Editor({
             />
             <div
               role="toolbar"
-              aria-label="Canvas view"
+              aria-label={copy.editor.canvas.label}
               className="absolute top-3 right-3 z-10 inline-flex items-center gap-0.5 rounded-md border border-line bg-surface-2 p-1 shadow-float"
             >
               <button
                 type="button"
                 onClick={() => handleZoomStep(-1)}
-                aria-label="Zoom out"
-                title="Zoom out"
+                aria-label={copy.editor.canvas.zoomOut}
+                title={copy.editor.canvas.zoomOut}
                 className={appButtonClass("ghost", "icon", "size-7")}
               >
                 <Minus aria-hidden="true" />
@@ -1756,7 +1863,7 @@ export function Editor({
               <button
                 type="button"
                 onClick={handleZoomReset}
-                title="Reset zoom to 100%"
+                title={copy.editor.canvas.resetZoom}
                 className="h-7 min-w-11 cursor-pointer rounded-sm px-1 text-center font-mono text-[11px] font-medium text-ink-muted hover:bg-surface-3 hover:text-ink"
               >
                 {zoomPercent}%
@@ -1764,8 +1871,8 @@ export function Editor({
               <button
                 type="button"
                 onClick={() => handleZoomStep(1)}
-                aria-label="Zoom in"
-                title="Zoom in"
+                aria-label={copy.editor.canvas.zoomIn}
+                title={copy.editor.canvas.zoomIn}
                 className={appButtonClass("ghost", "icon", "size-7")}
               >
                 <Plus aria-hidden="true" />
@@ -1775,8 +1882,8 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={handleZoomToFit}
-                aria-label="Zoom to fit"
-                title="Fit all blocks in view"
+                aria-label={copy.editor.canvas.fit}
+                title={copy.editor.canvas.fitTitle}
                 className="w-7 px-0"
               >
                 <Maximize2 />
@@ -1785,8 +1892,8 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={handleCleanUp}
-                aria-label="Clean up blocks"
-                title="Tidy up workspace layout"
+                aria-label={copy.editor.canvas.cleanUp}
+                title={copy.editor.canvas.cleanUpTitle}
                 className="w-7 px-0"
               >
                 <LayoutGrid />
@@ -1795,9 +1902,13 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={handleToggleCollapseAll}
-                aria-label={allTopCollapsed ? "Expand all handlers" : "Collapse all handlers"}
+                aria-label={
+                  allTopCollapsed ? copy.editor.canvas.expandAll : copy.editor.canvas.collapseAll
+                }
                 title={
-                  allTopCollapsed ? "Expand all top-level blocks" : "Collapse all top-level blocks"
+                  allTopCollapsed
+                    ? copy.editor.canvas.expandAllTitle
+                    : copy.editor.canvas.collapseAllTitle
                 }
                 className="w-7 px-0"
               >
@@ -1808,10 +1919,10 @@ export function Editor({
                 size="sm"
                 onClick={handleToggleGridSnap}
                 aria-pressed={gridSnap}
-                aria-label={gridSnap ? "Disable grid snap" : "Enable grid snap"}
-                title={
-                  gridSnap ? "Snap to grid enabled (click to toggle)" : "Snap to grid disabled"
+                aria-label={
+                  gridSnap ? copy.editor.canvas.disableSnap : copy.editor.canvas.enableSnap
                 }
+                title={gridSnap ? copy.editor.canvas.snapOnTitle : copy.editor.canvas.snapOffTitle}
                 className={cn("w-7 px-0", gridSnap && "bg-surface-3 text-spark-ink")}
               >
                 <Magnet />
@@ -1820,8 +1931,8 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={() => setShortcutsOpen(true)}
-                aria-label="Keyboard shortcuts"
-                title="Keyboard shortcuts (?)"
+                aria-label={copy.editor.canvas.shortcuts}
+                title={copy.editor.canvas.shortcutsTitle}
                 className="w-7 px-0"
               >
                 <Keyboard />
@@ -1832,10 +1943,10 @@ export function Editor({
                   size="sm"
                   onClick={toggleRightPane}
                   className="hidden lg:inline-flex"
-                  title="Show Preview, Simulator & JSON panel"
+                  title={copy.editor.canvas.inspectorTitle}
                 >
                   <PanelRightOpen aria-hidden="true" />
-                  Inspector
+                  {copy.editor.canvas.inspector}
                 </Button>
               )}
             </div>
@@ -1894,6 +2005,10 @@ export function Editor({
             onClose={() => setSearchMode(null)}
             onInsertBlock={handleInsertCatalogBlock}
             onInsertSnippet={handleInsertSnippet}
+            onOpenTemplate={(id) => {
+              setRequestedTemplate(id);
+              openTemplates();
+            }}
             onFocusBlock={handleFocusWorkspaceBlock}
           />
         )}
@@ -1902,9 +2017,14 @@ export function Editor({
             open={outlineOpen}
             outline={outline}
             usage={usage}
-            onClose={() => setOutlineOpen(false)}
+            onClose={() => {
+              setOutlineOpen(false);
+              setOutlineRename(null);
+            }}
             onFocusBlock={handleFocusWorkspaceBlock}
             onCreateMissingTarget={handleCreateMissingTarget}
+            onRenameVariable={handleRenameVariable}
+            initialRename={outlineRename}
           />
         )}
         {shortcutsOpen && (
@@ -1962,13 +2082,13 @@ export function Editor({
       <Dialog
         open={extractSubflowBlockId !== null}
         onClose={() => setExtractSubflowBlockId(null)}
-        title="Extract chain to Subflow"
-        description="Move this block and everything connected below it into a reusable subflow."
+        title={copy.editor.extractSubflow.title}
+        description={copy.editor.extractSubflow.description}
         size="md"
       >
         <form onSubmit={handleConfirmExtractSubflow} className="space-y-4">
           <label className="block space-y-1.5 text-sm">
-            <span className="font-medium">Subflow name</span>
+            <span className="font-medium">{copy.editor.extractSubflow.nameLabel}</span>
             <Input
               autoFocus
               value={extractSubflowName}
@@ -1976,16 +2096,16 @@ export function Editor({
               placeholder="audit_log"
             />
             <span className="block text-xs text-ink-muted">
-              Normalized ID:{" "}
+              {copy.editor.extractSubflow.normalizedId}{" "}
               <code className="font-mono">{sanitizeName(extractSubflowName) || "helper"}</code>
             </span>
           </label>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setExtractSubflowBlockId(null)}>
-              Cancel
+              {copy.editor.extractSubflow.cancel}
             </Button>
             <Button type="submit" size="sm">
-              Extract subflow
+              {copy.editor.extractSubflow.submit}
             </Button>
           </div>
         </form>

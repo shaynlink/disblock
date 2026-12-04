@@ -1,0 +1,1977 @@
+{
+  "categories": [
+    {
+      "slug": "interactions",
+      "name": "Interactions",
+      "colour": "#5450d6"
+    },
+    {
+      "slug": "gateway-events",
+      "name": "Gateway Events",
+      "colour": "#5450d6"
+    },
+    {
+      "slug": "interaction-options",
+      "name": "Interactions · Options",
+      "colour": "#c2337a"
+    },
+    {
+      "slug": "logic-and-state",
+      "name": "Logic & State",
+      "colour": "#1873b8"
+    },
+    {
+      "slug": "organisation",
+      "name": "Organisation",
+      "colour": "#5c6570"
+    },
+    {
+      "slug": "values",
+      "name": "Values",
+      "colour": "#0c7a86"
+    },
+    {
+      "slug": "variables",
+      "name": "Variables",
+      "colour": "#8b45c7"
+    },
+    {
+      "slug": "messages",
+      "name": "API Messages",
+      "colour": "#1b7f45"
+    },
+    {
+      "slug": "embeds",
+      "name": "Embeds",
+      "colour": "#2b63d9"
+    },
+    {
+      "slug": "components",
+      "name": "Interactions · Components",
+      "colour": "#c25412"
+    },
+    {
+      "slug": "channels-and-threads",
+      "name": "API Channels & Threads",
+      "colour": "#0f7f78"
+    },
+    {
+      "slug": "webhooks-and-events",
+      "name": "API Webhooks & Events",
+      "colour": "#0f7f78"
+    },
+    {
+      "slug": "guild-and-members",
+      "name": "API Guild & Members",
+      "colour": "#9a6100"
+    },
+    {
+      "slug": "moderation",
+      "name": "API Moderation",
+      "colour": "#cc3333"
+    },
+    {
+      "slug": "flow",
+      "name": "Flow",
+      "colour": "#5c6570"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "slash_command",
+      "category": "interactions",
+      "label": "when /… is used",
+      "description": "A slash command members can type in your server. Restrict 'who can run' to hide it from non-staff by default."
+    },
+    {
+      "type": "slash_subcommand",
+      "category": "interactions",
+      "label": "when /… group … subcommand … is used",
+      "description": "A slash subcommand (leave group blank for /command subcommand, or set group for /command group subcommand)."
+    },
+    {
+      "type": "user_command",
+      "category": "interactions",
+      "label": "when user menu … is used",
+      "description": "Appears when right-clicking a user → Apps. Use {target}, {target.id}, or {target.name}."
+    },
+    {
+      "type": "message_command",
+      "category": "interactions",
+      "label": "when message menu … is used",
+      "description": "Appears when right-clicking a message → Apps. Use {target.id}, {target.content}, {target.author}, or {target.author.id}."
+    },
+    {
+      "type": "button_click",
+      "category": "interactions",
+      "label": "when button ID … is clicked",
+      "description": "Runs when someone clicks a button with this ID."
+    },
+    {
+      "type": "select_menu_trigger",
+      "category": "interactions",
+      "label": "when select menu ID … is chosen",
+      "description": "Runs when someone picks an option or member/role/channel from a select menu with this ID. Use {selected} or the selected value block."
+    },
+    {
+      "type": "modal_submit",
+      "category": "interactions",
+      "label": "when modal ID … is submitted",
+      "description": "Runs when someone submits a modal opened with 'open modal'. Read inputs with {modal.ID}."
+    },
+    {
+      "type": "member_join",
+      "category": "gateway-events",
+      "label": "when a member joins",
+      "description": "Runs when someone joins a server. Needs the Server Members intent."
+    },
+    {
+      "type": "member_leave",
+      "category": "gateway-events",
+      "label": "when a member leaves",
+      "description": "Runs when someone leaves a server. Needs the Server Members intent."
+    },
+    {
+      "type": "member_update",
+      "category": "gateway-events",
+      "label": "when a member's roles or profile update",
+      "description": "Runs when a member's roles or nickname change. Needs the Server Members intent."
+    },
+    {
+      "type": "member_ban",
+      "category": "gateway-events",
+      "label": "when a member is banned",
+      "description": "Runs when a user is banned from a server. Use {user} and {user.id}."
+    },
+    {
+      "type": "member_unban",
+      "category": "gateway-events",
+      "label": "when a user is unbanned",
+      "description": "Runs when a user is unbanned from a server. Use {user} and {user.id}."
+    },
+    {
+      "type": "message_contains",
+      "category": "gateway-events",
+      "label": "when a message contains …",
+      "description": "Runs when a message contains this text. Needs the Message Content intent."
+    },
+    {
+      "type": "message_edit",
+      "category": "gateway-events",
+      "label": "when a message is edited",
+      "description": "Runs when a message is edited. Needs the Message Content intent. Use {message.content} and {channel}."
+    },
+    {
+      "type": "message_delete",
+      "category": "gateway-events",
+      "label": "when a message is deleted",
+      "description": "Runs when a message is deleted in a channel. Use {message.id} and {channel}."
+    },
+    {
+      "type": "reaction_add",
+      "category": "gateway-events",
+      "label": "when reaction … is added",
+      "description": "Runs when someone reacts to a message. Leave emoji or message ID blank to match any. Use {emoji} and {message.id}."
+    },
+    {
+      "type": "reaction_remove",
+      "category": "gateway-events",
+      "label": "when reaction … is removed",
+      "description": "Runs when someone removes a reaction. Leave emoji or message ID blank to match any. Use {emoji} and {message.id}."
+    },
+    {
+      "type": "thread_create",
+      "category": "gateway-events",
+      "label": "when a thread is created",
+      "description": "Runs when a new thread or forum post is created. Use {thread.name} and {channel}."
+    },
+    {
+      "type": "channel_create",
+      "category": "gateway-events",
+      "label": "when a channel is created",
+      "description": "Runs when a server channel is created. Use {channel}, {channel.id}, and {channel.name}."
+    },
+    {
+      "type": "channel_delete",
+      "category": "gateway-events",
+      "label": "when a channel is deleted",
+      "description": "Runs when a server channel is deleted. Use {channel.name} and {channel.id}."
+    },
+    {
+      "type": "role_create",
+      "category": "gateway-events",
+      "label": "when a role is created",
+      "description": "Runs when a server role is created. Use {role}, {role.id}, and {role.name}."
+    },
+    {
+      "type": "role_delete",
+      "category": "gateway-events",
+      "label": "when a role is deleted",
+      "description": "Runs when a server role is deleted. Use {role.id}."
+    },
+    {
+      "type": "invite_create",
+      "category": "gateway-events",
+      "label": "when an invite is created",
+      "description": "Runs when an invite link is created. Use {invite.code}, {user}, and {channel}."
+    },
+    {
+      "type": "invite_delete",
+      "category": "gateway-events",
+      "label": "when an invite is deleted",
+      "description": "Runs when an invite link expires or is revoked. Use {invite.code} and {channel}."
+    },
+    {
+      "type": "guild_scheduled_event",
+      "category": "gateway-events",
+      "label": "when a scheduled event is created",
+      "description": "Runs for Discord server scheduled-event changes. Use {event.id}, {event.name}, and {event.description}; subscriber events also provide {user}."
+    },
+    {
+      "type": "audit_log_entry_create",
+      "category": "gateway-events",
+      "label": "when an audit log entry is created",
+      "description": "Runs when Discord writes a server audit log entry (requires View Audit Log permission). Use {audit.action}, {audit.target_id}, {audit.reason}, and {user}."
+    },
+    {
+      "type": "stage_instance_event",
+      "category": "gateway-events",
+      "label": "when a Stage instance is started",
+      "description": "Runs when a Stage live session starts, changes topic, or ends. Use {stage.topic}, {channel}, and {channel.id}."
+    },
+    {
+      "type": "webhooks_update",
+      "category": "gateway-events",
+      "label": "when channel webhooks are updated",
+      "description": "Runs when webhooks in a channel are created, edited, or deleted. Use {channel} and {channel.id}."
+    },
+    {
+      "type": "guild_expressions_update",
+      "category": "gateway-events",
+      "label": "when server custom emojis are updated",
+      "description": "Runs when custom emojis or stickers are modified. Use {expression.count}."
+    },
+    {
+      "type": "automod_execution",
+      "category": "gateway-events",
+      "label": "when AutoMod runs (rule ID …)",
+      "description": "Runs when Discord AutoMod blocks or flags content. Leave rule ID blank for any rule. Use {automod.keyword}, {automod.rule_id}, {user}."
+    },
+    {
+      "type": "poll_vote_add",
+      "category": "gateway-events",
+      "label": "when someone votes on a poll",
+      "description": "Runs when a member votes on a poll. Use {user}, {poll.answer_id}, {message.id}."
+    },
+    {
+      "type": "poll_vote_remove",
+      "category": "gateway-events",
+      "label": "when someone unvotes a poll",
+      "description": "Runs when a member removes a poll vote. Use {user}, {poll.answer_id}, {message.id}."
+    },
+    {
+      "type": "voice_state_update",
+      "category": "gateway-events",
+      "label": "when voice state changes",
+      "description": "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}."
+    },
+    {
+      "type": "schedule",
+      "category": "gateway-events",
+      "label": "every … minutes",
+      "description": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days)."
+    },
+    {
+      "type": "at_time",
+      "category": "gateway-events",
+      "label": "when Unix timestamp … is reached",
+      "description": "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed."
+    },
+    {
+      "type": "custom_event",
+      "category": "gateway-events",
+      "label": "when custom event … is emitted",
+      "description": "Runs synchronously when another handler emits this custom event. Read the supplied value with custom event payload."
+    },
+    {
+      "type": "webhook_received",
+      "category": "gateway-events",
+      "label": "when webhook … is received",
+      "description": "Runs when an HTTP POST arrives at /api/webhooks/{bot_id}/{name}. Configure signing secrets in Bot Settings. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or native webhook blocks."
+    },
+    {
+      "type": "command_option",
+      "category": "interaction-options",
+      "label": "option … text required",
+      "description": "Use its value in messages with {option.NAME}. Add fixed choices or comma-separated autocomplete suggestions. Bounds apply to number and text options; channel and attachment filters are comma-separated (for example text,forum or image,.pdf)."
+    },
+    {
+      "type": "command_option_choice",
+      "category": "interaction-options",
+      "label": "choice label … value …",
+      "description": "A fixed choice shown to users for text, number, or decimal options."
+    },
+    {
+      "type": "logic_if_only",
+      "category": "logic-and-state",
+      "label": "if …",
+      "description": "Compact conditional block that runs actions only when the condition is true."
+    },
+    {
+      "type": "logic_if",
+      "category": "logic-and-state",
+      "label": "if …",
+      "description": "Runs the first branch when the condition holds, the second one otherwise."
+    },
+    {
+      "type": "logic_if_elseif",
+      "category": "logic-and-state",
+      "label": "if …",
+      "description": "Checks two conditions in sequence with a fallback else branch."
+    },
+    {
+      "type": "logic_switch_three",
+      "category": "logic-and-state",
+      "label": "switch …",
+      "description": "Evaluates the value once, then runs the first matching case or the default branch."
+    },
+    {
+      "type": "logic_compare",
+      "category": "logic-and-state",
+      "label": "… = …",
+      "description": "Numbers compare as numbers, everything else as text. Contains ignores case."
+    },
+    {
+      "type": "logic_operation",
+      "category": "logic-and-state",
+      "label": "… and …",
+      "description": "And is true when both conditions are; or when at least one of them is."
+    },
+    {
+      "type": "logic_not",
+      "category": "logic-and-state",
+      "label": "not …",
+      "description": "True when the condition is false, and false when it is true."
+    },
+    {
+      "type": "logic_xor",
+      "category": "logic-and-state",
+      "label": "… xor …",
+      "description": "True when exactly one input is true."
+    },
+    {
+      "type": "logic_ternary",
+      "category": "logic-and-state",
+      "label": "if … then … else …",
+      "description": "Inline condition returning one of two values depending on whether it is true."
+    },
+    {
+      "type": "logic_is_empty",
+      "category": "logic-and-state",
+      "label": "… is empty",
+      "description": "Returns true when text has no visible characters."
+    },
+    {
+      "type": "logic_is_defined",
+      "category": "logic-and-state",
+      "label": "… is defined",
+      "description": "Returns false only for null. Empty text, zero, and false remain defined."
+    },
+    {
+      "type": "logic_var_exists",
+      "category": "logic-and-state",
+      "label": "this run's … is set",
+      "description": "Checks whether a local, member, or server variable has been assigned a value."
+    },
+    {
+      "type": "logic_same_type",
+      "category": "logic-and-state",
+      "label": "… has same type as …",
+      "description": "Returns true only when both values share the same primitive runtime type."
+    },
+    {
+      "type": "logic_number_test",
+      "category": "logic-and-state",
+      "label": "is even …",
+      "description": "Tests a value without changing it. Even and odd require a whole number."
+    },
+    {
+      "type": "logic_between",
+      "category": "logic-and-state",
+      "label": "… is between … and … (inclusive )",
+      "description": "True when a numeric value lies inside the bounds."
+    },
+    {
+      "type": "logic_is_discord_id",
+      "category": "logic-and-state",
+      "label": "… is a Discord ID",
+      "description": "True for a raw non-zero Discord snowflake ID (17 to 20 digits), not a mention."
+    },
+    {
+      "type": "logic_is_email",
+      "category": "logic-and-state",
+      "label": "… is an email address",
+      "description": "Checks a practical email-address shape without sending a verification email."
+    },
+    {
+      "type": "logic_is_url",
+      "category": "logic-and-state",
+      "label": "… is an HTTP(S) URL",
+      "description": "Checks an absolute HTTP or HTTPS URL without making a network request."
+    },
+    {
+      "type": "logic_list_contains",
+      "category": "logic-and-state",
+      "label": "list … split by … contains … (case-sensitive )",
+      "description": "Checks whether a trimmed delimited list contains the given item."
+    },
+    {
+      "type": "logic_list_contains_value",
+      "category": "logic-and-state",
+      "label": "list … contains value …",
+      "description": "Checks exact value equality in a native list."
+    },
+    {
+      "type": "logic_object_has_key",
+      "category": "logic-and-state",
+      "label": "object … has field …",
+      "description": "Checks whether a field exists, even when its value is null."
+    },
+    {
+      "type": "logic_regex_matches",
+      "category": "logic-and-state",
+      "label": "text … matches regex …",
+      "description": "Checks a Rust regular expression. Invalid patterns stop the current run with an explicit error."
+    },
+    {
+      "type": "logic_regex_is_valid",
+      "category": "logic-and-state",
+      "label": "is valid regex pattern …",
+      "description": "Checks whether a pattern is valid for the Rust regex engine without stopping the run."
+    },
+    {
+      "type": "has_role",
+      "category": "logic-and-state",
+      "label": "member has role …",
+      "description": "Whether the member who triggered this has the role."
+    },
+    {
+      "type": "logic_has_any_role",
+      "category": "logic-and-state",
+      "label": "member has any role in …",
+      "description": "Checks whether the member has at least one role ID from a native list."
+    },
+    {
+      "type": "logic_has_all_roles",
+      "category": "logic-and-state",
+      "label": "member has all roles in …",
+      "description": "Checks whether the member has every role ID from a non-empty native list."
+    },
+    {
+      "type": "has_permission",
+      "category": "logic-and-state",
+      "label": "member has permission Manage Messages",
+      "description": "True when the member running a command, button, menu, or modal holds this Discord permission (or Administrator)."
+    },
+    {
+      "type": "logic_member_is_timed_out",
+      "category": "logic-and-state",
+      "label": "current member is timed out",
+      "description": "True while Discord reports an active communication timeout for the current member. False when no member context is available."
+    },
+    {
+      "type": "logic_current_user_is_bot",
+      "category": "logic-and-state",
+      "label": "current user is bot",
+      "description": "True when the current Discord account is a bot. It is false when Discord did not provide a user object."
+    },
+    {
+      "type": "logic_current_channel_is_nsfw",
+      "category": "logic-and-state",
+      "label": "current channel is NSFW",
+      "description": "True when Discord supplied the current channel and marked it NSFW. It is false when that metadata is unavailable."
+    },
+    {
+      "type": "logic_boolean",
+      "category": "logic-and-state",
+      "label": "true",
+      "description": "A condition that is always true, or always false."
+    },
+    {
+      "type": "editor_comment",
+      "category": "organisation",
+      "label": "comment …",
+      "description": "A saved editor note. Comments are never sent to the bot runtime."
+    },
+    {
+      "type": "editor_region",
+      "category": "organisation",
+      "label": "region …",
+      "description": "Groups related editor blocks. Collapse the region from its context menu; it is flattened before your bot runs."
+    },
+    {
+      "type": "value_text",
+      "category": "values",
+      "label": "“ … ”",
+      "description": "Some text."
+    },
+    {
+      "type": "value_null",
+      "category": "values",
+      "label": "null",
+      "description": "An explicit missing value."
+    },
+    {
+      "type": "value_empty_list",
+      "category": "values",
+      "label": "empty list",
+      "description": "An empty native list."
+    },
+    {
+      "type": "value_empty_object",
+      "category": "values",
+      "label": "empty object",
+      "description": "An empty native object."
+    },
+    {
+      "type": "value_number",
+      "category": "values",
+      "label": "…",
+      "description": "A whole number."
+    },
+    {
+      "type": "value_decimal",
+      "category": "values",
+      "label": "decimal …",
+      "description": "An exact base-10 decimal. Use it for prices, percentages, and values that must not be rounded by binary floating point."
+    },
+    {
+      "type": "value_option",
+      "category": "values",
+      "label": "option …",
+      "description": "The value given to this slash command option, empty when it was left out."
+    },
+    {
+      "type": "value_selected",
+      "category": "values",
+      "label": "selected value",
+      "description": "The option value(s) or ID(s) chosen in a select menu trigger."
+    },
+    {
+      "type": "value_modal_field",
+      "category": "values",
+      "label": "modal field …",
+      "description": "The text submitted in a modal input with this ID."
+    },
+    {
+      "type": "value_member_roles",
+      "category": "values",
+      "label": "current member role IDs",
+      "description": "A native list of role IDs held by the member who triggered this run."
+    },
+    {
+      "type": "value_message_attachment_urls",
+      "category": "values",
+      "label": "triggering message attachment URLs",
+      "description": "A native list of CDN URLs attached to the triggering message. It is empty when the event has no message or attachments."
+    },
+    {
+      "type": "value_message_embeds",
+      "category": "values",
+      "label": "triggering message embeds",
+      "description": "A native list of embed objects from the triggering message. Use object fields such as title, description, url, author, footer, image_url, thumbnail_url, fields, color, and timestamp."
+    },
+    {
+      "type": "value_current_context",
+      "category": "values",
+      "label": "current user ID",
+      "description": "A typed shortcut for a value from the current Discord event context. Reaction emoji fields are available only for reaction events; custom emoji ID is blank for Unicode emoji."
+    },
+    {
+      "type": "value_user_account_age",
+      "category": "values",
+      "label": "current user account age (seconds)",
+      "description": "Returns the triggering Discord account age in seconds, derived from its snowflake ID. Returns 0 when no user is available."
+    },
+    {
+      "type": "value_member_join_age",
+      "category": "values",
+      "label": "current member join age (seconds)",
+      "description": "Returns seconds since the member joined this server. Returns 0 when Discord did not provide member data."
+    },
+    {
+      "type": "value_target",
+      "category": "values",
+      "label": "target ID",
+      "description": "Information about the right-clicked user or message in a context menu command."
+    },
+    {
+      "type": "value_custom_event_payload",
+      "category": "values",
+      "label": "custom event payload at …",
+      "description": "Reads a JSON path such as profile.rank or items[0] from the current custom event payload. Returns null when absent."
+    },
+    {
+      "type": "value_created_task_id",
+      "category": "values",
+      "label": "created task ID",
+      "description": "The UUID of the latest dynamic task scheduled in this flow."
+    },
+    {
+      "type": "value_webhook_payload",
+      "category": "values",
+      "label": "webhook payload at …",
+      "description": "Reads a JSON path (e.g. order.id or items[0].sku) from the incoming webhook JSON body, or the full payload when empty. Returns null when absent."
+    },
+    {
+      "type": "value_webhook_header",
+      "category": "values",
+      "label": "webhook header …",
+      "description": "Reads an incoming webhook HTTP header (case-insensitive, e.g. x-github-event). Sensitive headers like Authorization and Cookie are redacted."
+    },
+    {
+      "type": "value_discord_mention",
+      "category": "values",
+      "label": "mention user from ID …",
+      "description": "Formats a valid Discord ID as a user, channel, or role mention."
+    },
+    {
+      "type": "value_message_link",
+      "category": "values",
+      "label": "message link in server … channel … message …",
+      "description": "Builds a Discord message URL from valid guild, channel, and message IDs."
+    },
+    {
+      "type": "value_random",
+      "category": "values",
+      "label": "random from … to …",
+      "description": "A whole number between the two, both included."
+    },
+    {
+      "type": "value_generate_uuid",
+      "category": "values",
+      "label": "generate UUID v4",
+      "description": "Generates a random UUID v4 for correlation and record identifiers, not a stored secret."
+    },
+    {
+      "type": "value_math",
+      "category": "values",
+      "label": "… + …",
+      "description": "Whole numbers only: division drops the remainder."
+    },
+    {
+      "type": "value_number_unary",
+      "category": "values",
+      "label": "absolute value of …",
+      "description": "An exact decimal numeric operation. Square root needs a non-negative value; log needs a positive value."
+    },
+    {
+      "type": "value_number_binary",
+      "category": "values",
+      "label": "… to the power of …",
+      "description": "Exact decimal operation. “A as % of B” returns A / B × 100; “A % of B” returns A × B / 100."
+    },
+    {
+      "type": "value_clamp",
+      "category": "values",
+      "label": "clamp … between … and …",
+      "description": "Keeps a number within the two bounds, regardless of their order."
+    },
+    {
+      "type": "value_map_range",
+      "category": "values",
+      "label": "map … from …–… to …–…",
+      "description": "Linearly converts a number from one range to another."
+    },
+    {
+      "type": "value_random_decimal",
+      "category": "values",
+      "label": "random decimal from … to …",
+      "description": "Picks an exact decimal with up to six fractional digits, including both bounds."
+    },
+    {
+      "type": "value_text_op",
+      "category": "values",
+      "label": "length of …",
+      "description": "Measures text length, formats text, removes unsafe control characters, or clamps text to Discord's 2,000-character message limit."
+    },
+    {
+      "type": "value_text_replace",
+      "category": "values",
+      "label": "in … replace … with …",
+      "description": "Replaces every occurrence of a substring with another value."
+    },
+    {
+      "type": "value_text_replace_first",
+      "category": "values",
+      "label": "in … replace first … with …",
+      "description": "Replaces only the first occurrence of a substring."
+    },
+    {
+      "type": "value_text_substring",
+      "category": "values",
+      "label": "substring of … from index … length …",
+      "description": "Returns characters from a zero-based index, safely stopping at the end."
+    },
+    {
+      "type": "value_text_char_at",
+      "category": "values",
+      "label": "character of … at index …",
+      "description": "Returns one character at a zero-based index, or empty text when it is outside the value."
+    },
+    {
+      "type": "value_text_index_of",
+      "category": "values",
+      "label": "index of … in …",
+      "description": "Returns the zero-based character index, or -1 when the text is absent."
+    },
+    {
+      "type": "value_text_truncate",
+      "category": "values",
+      "label": "truncate … to … characters with …",
+      "description": "Shortens text to the requested character count, adding a suffix only when it was shortened."
+    },
+    {
+      "type": "value_text_pad",
+      "category": "values",
+      "label": "pad … to … with … on start",
+      "description": "Pads text until it reaches the requested character length."
+    },
+    {
+      "type": "value_text_repeat",
+      "category": "values",
+      "label": "repeat … … times",
+      "description": "Repeats text safely, up to Discord’s message length."
+    },
+    {
+      "type": "value_regex_find_first",
+      "category": "values",
+      "label": "first regex … match in …",
+      "description": "Returns the first full match, or empty text when none is found."
+    },
+    {
+      "type": "value_regex_find_all",
+      "category": "values",
+      "label": "all regex … matches in …",
+      "description": "Returns a list containing every full match, or an empty list when none is found."
+    },
+    {
+      "type": "value_regex_replace",
+      "category": "values",
+      "label": "in … replace regex … with …",
+      "description": "Replaces every Rust regular-expression match. Use $1, $2, or $name to reuse capture groups."
+    },
+    {
+      "type": "value_regex_named_group",
+      "category": "values",
+      "label": "named regex group … from … matching …",
+      "description": "Returns one named group from the first match. Define it with Rust regex syntax, for example (?P<id>\\d+)."
+    },
+    {
+      "type": "value_parse_number",
+      "category": "values",
+      "label": "parse … as whole number",
+      "description": "Parses text, a boolean, or a number into an exact decimal. Whole number drops the fractional part."
+    },
+    {
+      "type": "value_format_number",
+      "category": "values",
+      "label": "format number … with … decimals",
+      "description": "Formats with comma grouping and 0 to 6 decimal places."
+    },
+    {
+      "type": "value_parse_boolean",
+      "category": "values",
+      "label": "parse … as boolean",
+      "description": "Returns true for true, yes, 1, or on (ignoring case and surrounding spaces)."
+    },
+    {
+      "type": "value_random_choice",
+      "category": "values",
+      "label": "random choice from …",
+      "description": "Picks one random item from a comma-separated list (1 to 50 entries)."
+    },
+    {
+      "type": "value_random_choice_weighted",
+      "category": "values",
+      "label": "weighted random choice from … with weights …",
+      "description": "Picks from matching native-list positions. Only positive whole-number weights are used; no valid pair returns null."
+    },
+    {
+      "type": "value_concat",
+      "category": "values",
+      "label": "join … + …",
+      "description": "Joins two values together as text (up to 2000 characters)."
+    },
+    {
+      "type": "value_coalesce",
+      "category": "values",
+      "label": "… if empty use …",
+      "description": "Returns the first value when non-empty, or the fallback otherwise."
+    },
+    {
+      "type": "value_type_of",
+      "category": "values",
+      "label": "type of …",
+      "description": "Returns null, boolean, integer, decimal, text, list, or object."
+    },
+    {
+      "type": "value_length_of",
+      "category": "values",
+      "label": "length of …",
+      "description": "Counts text characters, list items, or object fields. Other values have length zero."
+    },
+    {
+      "type": "value_date_now",
+      "category": "values",
+      "label": "current Unix timestamp",
+      "description": "Returns the event time as Unix seconds. The value stays stable for the whole run."
+    },
+    {
+      "type": "value_date_parse_iso",
+      "category": "values",
+      "label": "parse ISO date …",
+      "description": "Parses an ISO-8601 timestamp or a YYYY-MM-DD date in UTC into Unix seconds."
+    },
+    {
+      "type": "value_date_from_parts",
+      "category": "values",
+      "label": "UTC timestamp from … - … - … at … : … : …",
+      "description": "Creates a UTC Unix timestamp from validated year, month, day, hour, minute, and second components."
+    },
+    {
+      "type": "value_date_from_parts_timezone",
+      "category": "values",
+      "label": "timestamp from … - … - … at … : … : … in timezone …",
+      "description": "Creates a timestamp from local components in an IANA timezone. Ambiguous autumn times use the earlier instant; nonexistent spring times are rejected."
+    },
+    {
+      "type": "value_date_add",
+      "category": "values",
+      "label": "add … seconds to timestamp …",
+      "description": "Adds a fixed UTC duration to a Unix timestamp."
+    },
+    {
+      "type": "value_date_difference",
+      "category": "values",
+      "label": "difference from … to … in seconds",
+      "description": "Returns the signed whole-unit difference between Unix timestamps."
+    },
+    {
+      "type": "value_date_part",
+      "category": "values",
+      "label": "day of timestamp …",
+      "description": "Reads a UTC calendar component from a Unix timestamp."
+    },
+    {
+      "type": "value_date_part_timezone",
+      "category": "values",
+      "label": "day of timestamp … in timezone …",
+      "description": "Reads a calendar component in an IANA timezone, including daylight-saving transitions."
+    },
+    {
+      "type": "value_date_format",
+      "category": "values",
+      "label": "format timestamp … as ISO-8601",
+      "description": "Formats a Unix timestamp in UTC."
+    },
+    {
+      "type": "value_date_format_offset",
+      "category": "values",
+      "label": "format timestamp … as ISO-8601 at UTC offset (minutes) …",
+      "description": "Converts a timestamp to a fixed UTC offset (-840 to 840 minutes). It does not apply daylight-saving rules."
+    },
+    {
+      "type": "value_date_format_timezone",
+      "category": "values",
+      "label": "format timestamp … as ISO-8601 in timezone …",
+      "description": "Formats a timestamp in an IANA timezone such as Europe/Paris, including daylight-saving transitions."
+    },
+    {
+      "type": "value_date_boundary",
+      "category": "values",
+      "label": "UTC start of day for timestamp …",
+      "description": "Returns 00:00:00 or 23:59:59 UTC on the same calendar day."
+    },
+    {
+      "type": "value_date_boundary_timezone",
+      "category": "values",
+      "label": "start of day for timestamp … in timezone …",
+      "description": "Returns the start or end of the local calendar day in an IANA timezone, including daylight-saving transitions."
+    },
+    {
+      "type": "value_discord_timestamp",
+      "category": "values",
+      "label": "Discord timestamp … sec from now (relative (in 5m))",
+      "description": "Builds a localized Discord <t:UNIX:style> tag offset in seconds from the event time."
+    },
+    {
+      "type": "value_discord_timestamp_at",
+      "category": "values",
+      "label": "Discord timestamp for … (relative (in 5m))",
+      "description": "Builds a localized Discord <t:UNIX:style> tag from a Unix timestamp."
+    },
+    {
+      "type": "value_list_length",
+      "category": "values",
+      "label": "length of list … split by …",
+      "description": "Counts non-empty items in a delimited list."
+    },
+    {
+      "type": "value_list_get",
+      "category": "values",
+      "label": "item #… from list … split by …",
+      "description": "Gets the 1-based item from a delimited list (empty text if out of range)."
+    },
+    {
+      "type": "value_list_append",
+      "category": "values",
+      "label": "add … to list … split by … (unique )",
+      "description": "Appends an item to a delimited list (skipping duplicates when unique is checked)."
+    },
+    {
+      "type": "value_list_remove",
+      "category": "values",
+      "label": "remove … from list … split by … (case-sensitive )",
+      "description": "Removes matching items from a delimited list."
+    },
+    {
+      "type": "value_list_split",
+      "category": "values",
+      "label": "split text … by …",
+      "description": "Creates a native list from text. Items keep their original types only after JSON parsing."
+    },
+    {
+      "type": "value_list_join",
+      "category": "values",
+      "label": "join list … with …",
+      "description": "Converts a native list into text."
+    },
+    {
+      "type": "value_csv_parse",
+      "category": "values",
+      "label": "CSV to list …",
+      "description": "Parses comma-separated text, including quoted commas and escaped quotes."
+    },
+    {
+      "type": "value_csv_stringify",
+      "category": "values",
+      "label": "list to CSV …",
+      "description": "Converts a native list to CSV, quoting commas, quotes, and line breaks."
+    },
+    {
+      "type": "value_list_first",
+      "category": "values",
+      "label": "first item of list …",
+      "description": "Returns null if the list is empty."
+    },
+    {
+      "type": "value_list_last",
+      "category": "values",
+      "label": "last item of list …",
+      "description": "Returns null if the list is empty."
+    },
+    {
+      "type": "value_list_slice",
+      "category": "values",
+      "label": "slice list … from index … for … items",
+      "description": "Returns a zero-based slice of a native list."
+    },
+    {
+      "type": "value_list_reverse",
+      "category": "values",
+      "label": "reverse list …",
+      "description": "Returns a reversed copy of the list."
+    },
+    {
+      "type": "value_list_sort",
+      "category": "values",
+      "label": "sort list …",
+      "description": "Sorts list values by their displayed text."
+    },
+    {
+      "type": "value_list_shuffle",
+      "category": "values",
+      "label": "shuffle list …",
+      "description": "Returns a random ordering of a list."
+    },
+    {
+      "type": "value_list_unique",
+      "category": "values",
+      "label": "unique values from list …",
+      "description": "Keeps the first occurrence of every exactly equal value."
+    },
+    {
+      "type": "value_list_filter_empty",
+      "category": "values",
+      "label": "remove empty values from list …",
+      "description": "Removes null, empty and whitespace-only list values."
+    },
+    {
+      "type": "value_list_length_native",
+      "category": "values",
+      "label": "size of list …",
+      "description": "Counts every item in a native list."
+    },
+    {
+      "type": "value_list_count_value",
+      "category": "values",
+      "label": "count … in native list …",
+      "description": "Counts exact matching values in a native list."
+    },
+    {
+      "type": "value_list_index_of",
+      "category": "values",
+      "label": "index of … in list …",
+      "description": "Returns the zero-based index, or -1 when the value is absent."
+    },
+    {
+      "type": "value_list_set",
+      "category": "values",
+      "label": "set list … at index … to …",
+      "description": "Returns a copy with an existing zero-based item replaced."
+    },
+    {
+      "type": "value_list_append_native",
+      "category": "values",
+      "label": "append … to native list …",
+      "description": "Returns a new native list with the item appended."
+    },
+    {
+      "type": "value_list_concat",
+      "category": "values",
+      "label": "combine native lists … and …",
+      "description": "Returns a new native list containing the first list followed by the second."
+    },
+    {
+      "type": "value_list_remove_value",
+      "category": "values",
+      "label": "remove value … from native list …",
+      "description": "Returns a new native list with every exact matching item removed."
+    },
+    {
+      "type": "value_list_remove_at",
+      "category": "values",
+      "label": "remove list … item at index …",
+      "description": "Returns a copy without the zero-based item, if present."
+    },
+    {
+      "type": "value_json_parse",
+      "category": "values",
+      "label": "parse JSON …",
+      "description": "Creates a typed list or object from valid JSON."
+    },
+    {
+      "type": "value_json_stringify",
+      "category": "values",
+      "label": "JSON text of …",
+      "description": "Converts a native value into JSON text."
+    },
+    {
+      "type": "value_json_path",
+      "category": "values",
+      "label": "JSON path … in …",
+      "description": "Reads a native object or list with a simple path such as profile.name or items[0]."
+    },
+    {
+      "type": "value_object_create",
+      "category": "values",
+      "label": "object with key … value …",
+      "description": "Creates a one-field object; use set object field to add fields."
+    },
+    {
+      "type": "value_object_get",
+      "category": "values",
+      "label": "object … field …",
+      "description": "Returns null when the field does not exist."
+    },
+    {
+      "type": "value_object_set",
+      "category": "values",
+      "label": "set object … field … to …",
+      "description": "Returns a copy with the field added or replaced."
+    },
+    {
+      "type": "value_object_remove",
+      "category": "values",
+      "label": "remove field … from object …",
+      "description": "Returns a copy without the field."
+    },
+    {
+      "type": "value_object_keys",
+      "category": "values",
+      "label": "keys of object …",
+      "description": "Returns the object's keys as a native list."
+    },
+    {
+      "type": "value_object_values",
+      "category": "values",
+      "label": "values of object …",
+      "description": "Returns the object's values as a native list, ordered by key."
+    },
+    {
+      "type": "value_object_entries",
+      "category": "values",
+      "label": "entries of object …",
+      "description": "Returns {key, value} objects as a native list, ordered by key."
+    },
+    {
+      "type": "value_object_merge",
+      "category": "values",
+      "label": "merge object … with …",
+      "description": "Combines two objects. Fields in the second object replace matching fields in the first."
+    },
+    {
+      "type": "variable_change",
+      "category": "variables",
+      "label": "change this run's … by …",
+      "description": "Adds a number to the variable, which starts at 0."
+    },
+    {
+      "type": "variable_set",
+      "category": "variables",
+      "label": "set this run's … to …",
+      "description": "Member and server variables are saved between runs."
+    },
+    {
+      "type": "stored_variable_set",
+      "category": "variables",
+      "label": "store this run's value … as key …",
+      "description": "Stores a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _."
+    },
+    {
+      "type": "variable_get",
+      "category": "variables",
+      "label": "this run's …",
+      "description": "A variable's value. Member and server variables are saved between runs."
+    },
+    {
+      "type": "variable_default",
+      "category": "variables",
+      "label": "get this run's … or default …",
+      "description": "Uses the fallback only when this variable was never set. Stored null remains null."
+    },
+    {
+      "type": "variable_keys",
+      "category": "variables",
+      "label": "stored this run's keys starting with …",
+      "description": "Returns up to 100 stored key names in alphabetical order. Use an empty prefix to list every key in this scope."
+    },
+    {
+      "type": "stored_variable",
+      "category": "variables",
+      "label": "stored this run's value named …",
+      "description": "Reads a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _."
+    },
+    {
+      "type": "score_get",
+      "category": "variables",
+      "label": "score of … in this run's …",
+      "description": "Returns a participant's stored score, or 0 when that participant is not ranked yet."
+    },
+    {
+      "type": "scoreboard",
+      "category": "variables",
+      "label": "top … scores from this run's …",
+      "description": "Returns a native list of {id, score, rank}, sorted by score descending then ID. Read fields with JSON path or for each."
+    },
+    {
+      "type": "variable_set_ttl",
+      "category": "variables",
+      "label": "set this run's … to … for … seconds (expires)",
+      "description": "Stores a persistent value that expires automatically. The duration must be between 1 second and 30 days."
+    },
+    {
+      "type": "variable_compare_and_set",
+      "category": "variables",
+      "label": "atomically if this run's … equals … write …; result local …",
+      "description": "Compare-and-set is serialized with every persistent write for this bot. It writes only when the current value exactly matches, then stores true or false in the local result."
+    },
+    {
+      "type": "variable_delete",
+      "category": "variables",
+      "label": "delete this run's …",
+      "description": "Removes a saved value atomically. A local value is removed during this run."
+    },
+    {
+      "type": "variable_list_append",
+      "category": "variables",
+      "label": "add … to list variable this run's … (unique )",
+      "description": "Updates a native stored list in the same transaction as the run."
+    },
+    {
+      "type": "variable_list_remove",
+      "category": "variables",
+      "label": "remove … from list variable this run's …",
+      "description": "Removes every exactly matching item from a native stored list."
+    },
+    {
+      "type": "variable_object_set",
+      "category": "variables",
+      "label": "set object variable this run's … field … to …",
+      "description": "Creates or updates one object field in the same transaction as the run."
+    },
+    {
+      "type": "storage_transaction",
+      "category": "variables",
+      "label": "atomic storage transaction …",
+      "description": "Commits every enclosed storage mutation together. If one fails, its writes roll back. Discord and wait actions are intentionally not allowed inside."
+    },
+    {
+      "type": "mutex_acquire",
+      "category": "variables",
+      "label": "try mutex this run's … for … seconds; token in local …",
+      "description": "Creates a short lease only if the mutex is free. The local token is null when busy; pass the returned token to release it. Leases expire after at most 5 minutes."
+    },
+    {
+      "type": "mutex_release",
+      "category": "variables",
+      "label": "release mutex this run's … with token …",
+      "description": "Releases the lease only when its token still matches; an expired or foreign lease is never removed."
+    },
+    {
+      "type": "score_set",
+      "category": "variables",
+      "label": "set score this run's … participant … to …",
+      "description": "Sets one persistent participant score. The scoreboard value is an object and is updated atomically with the run."
+    },
+    {
+      "type": "score_change",
+      "category": "variables",
+      "label": "change score this run's … participant … by …",
+      "description": "Adds to one persistent participant score. Missing scores start at zero."
+    },
+    {
+      "type": "reply",
+      "category": "messages",
+      "label": "reply …",
+      "description": "Answer the command or the message."
+    },
+    {
+      "type": "reply_rich",
+      "category": "messages",
+      "label": "reply with rich message …",
+      "description": "Answer with optional text, embeds, buttons, select menus, poll, and files."
+    },
+    {
+      "type": "defer_interaction",
+      "category": "messages",
+      "label": "defer interaction (only visible to them )",
+      "description": "Acknowledge an interaction immediately before slow work. Put it before subsequent actions; a later reply updates the deferred response."
+    },
+    {
+      "type": "followup_interaction",
+      "category": "messages",
+      "label": "send interaction follow-up …",
+      "description": "Send an additional message for the current slash command, button, menu, or modal interaction. It never replaces the initial response."
+    },
+    {
+      "type": "send_message",
+      "category": "messages",
+      "label": "send …",
+      "description": "Pick a channel from your server or enter an ID / {template}."
+    },
+    {
+      "type": "send_rich_message",
+      "category": "messages",
+      "label": "send rich message …",
+      "description": "Send a rich message with optional text, embeds, buttons, menus, poll, files, or targeted reply ID."
+    },
+    {
+      "type": "send_temporary_message",
+      "category": "messages",
+      "label": "send temporary message …",
+      "description": "Posts plain text then automatically deletes it after 1 to 3,600 seconds. The bot needs Manage Messages in the destination channel."
+    },
+    {
+      "type": "transfer_message",
+      "category": "messages",
+      "label": "quote message ID … from channel … to channel …",
+      "description": "Read another message and reproduce it safely. Quote preserves attribution and a link; copy reproduces text and attachment URLs; forward includes attribution, a link, and attachment URLs."
+    },
+    {
+      "type": "update_message",
+      "category": "messages",
+      "label": "update clicked message …",
+      "description": "Edit the message whose button or menu was clicked. Leave text and embeds empty to only update buttons and menus."
+    },
+    {
+      "type": "edit_original_interaction_response",
+      "category": "messages",
+      "label": "edit original interaction response to …",
+      "description": "Replace the response created for this interaction, including embeds and components. The runtime automatically defers the interaction when needed."
+    },
+    {
+      "type": "delete_original_interaction_response",
+      "category": "messages",
+      "label": "delete original interaction response",
+      "description": "Delete the response created for this interaction. The runtime automatically defers the interaction when needed."
+    },
+    {
+      "type": "message_poll",
+      "category": "messages",
+      "label": "poll … duration … hours multiselect",
+      "description": "Attach a native Discord poll (1 to 10 answers, up to 32 days)."
+    },
+    {
+      "type": "poll_answer",
+      "category": "messages",
+      "label": "answer … emoji …",
+      "description": "One option in a Discord poll (up to 55 characters)."
+    },
+    {
+      "type": "message_attachment",
+      "category": "messages",
+      "label": "file … content …",
+      "description": "Attach a generated text/JSON/CSV file to the message."
+    },
+    {
+      "type": "react",
+      "category": "messages",
+      "label": "react with …",
+      "description": "A unicode emoji, or a custom one written name:id."
+    },
+    {
+      "type": "clear_reactions",
+      "category": "messages",
+      "label": "clear reactions on message … in channel … emoji …",
+      "description": "Clears all reactions from a message, or only one emoji if specified."
+    },
+    {
+      "type": "remove_user_reaction",
+      "category": "messages",
+      "label": "remove user … reaction … from message … in channel …",
+      "description": "Removes one user's reaction for an emoji. The bot needs Manage Messages in the channel."
+    },
+    {
+      "type": "edit_message",
+      "category": "messages",
+      "label": "edit message … in channel … with text …",
+      "description": "Edits one of the bot's existing messages by ID."
+    },
+    {
+      "type": "delete_message_by_id",
+      "category": "messages",
+      "label": "delete message … in channel … reason …",
+      "description": "Deletes any message by channel ID and message ID."
+    },
+    {
+      "type": "end_poll",
+      "category": "messages",
+      "label": "end poll on message … in channel …",
+      "description": "Ends a native Discord poll immediately."
+    },
+    {
+      "type": "pin_message",
+      "category": "messages",
+      "label": "pin message … in channel …",
+      "description": "Pins a message in a channel. Needs Manage Messages."
+    },
+    {
+      "type": "unpin_message",
+      "category": "messages",
+      "label": "unpin message … in channel …",
+      "description": "Unpins a message in a channel. Needs Manage Messages."
+    },
+    {
+      "type": "publish_message",
+      "category": "messages",
+      "label": "publish announcement … in channel …",
+      "description": "Crossposts an announcement channel message to following servers."
+    },
+    {
+      "type": "execute_webhook",
+      "category": "messages",
+      "label": "send webhook … message …",
+      "description": "Posts a message through a webhook on this server (supports {created.webhook.id} and optional thread ID such as {created.channel.id})."
+    },
+    {
+      "type": "trigger_typing",
+      "category": "messages",
+      "label": "show typing indicator in channel …",
+      "description": "Shows the bot typing indicator in a channel for ~10 seconds."
+    },
+    {
+      "type": "embed",
+      "category": "embeds",
+      "label": "embed title …",
+      "description": "A rich Discord embed card. Color is a hex code like #5865F2."
+    },
+    {
+      "type": "embed_field",
+      "category": "embeds",
+      "label": "field … value … inline",
+      "description": "Add a field to the embed (up to 25)."
+    },
+    {
+      "type": "embed_author",
+      "category": "embeds",
+      "label": "author … icon URL …",
+      "description": "Set the author header of the embed."
+    },
+    {
+      "type": "embed_footer",
+      "category": "embeds",
+      "label": "footer … icon URL …",
+      "description": "Set the footer text of the embed."
+    },
+    {
+      "type": "embed_image",
+      "category": "embeds",
+      "label": "image URL …",
+      "description": "Large image shown at the bottom of the embed (http:// or https://)."
+    },
+    {
+      "type": "embed_thumbnail",
+      "category": "embeds",
+      "label": "thumbnail URL …",
+      "description": "Small image shown at the top-right of the embed (http:// or https://)."
+    },
+    {
+      "type": "embed_url",
+      "category": "embeds",
+      "label": "title URL …",
+      "description": "Makes the embed title a clickable link (http:// or https://)."
+    },
+    {
+      "type": "component_button",
+      "category": "components",
+      "label": "button … style blue ID …",
+      "description": "An interactive button. Handle clicks with \"when button ID ... is clicked\"."
+    },
+    {
+      "type": "component_link_button",
+      "category": "components",
+      "label": "link button … URL …",
+      "description": "Opens a web URL when clicked (does not trigger the bot)."
+    },
+    {
+      "type": "component_select_menu",
+      "category": "components",
+      "label": "select menu ID … placeholder …",
+      "description": "A dropdown menu (up to 25 options). Handle choices with \"when select menu ID ... is chosen\"."
+    },
+    {
+      "type": "component_entity_select_menu",
+      "category": "components",
+      "label": "Discord members menu ID … placeholder …",
+      "description": "Auto-populated Discord picker for members, roles, or channels. Handle choices with 'when select menu ID ... is chosen' and use {selected}."
+    },
+    {
+      "type": "select_option",
+      "category": "components",
+      "label": "option … value …",
+      "description": "One choice in a select menu. Its value becomes {selected} when chosen."
+    },
+    {
+      "type": "component_new_row",
+      "category": "components",
+      "label": "new row",
+      "description": "Starts a new line of buttons below the previous ones (up to 5 rows per message)."
+    },
+    {
+      "type": "show_modal",
+      "category": "components",
+      "label": "open modal ID … title …",
+      "description": "Opens a popup form (must be the first response on a command, button, or select menu). Handle submissions with 'when modal ID ... is submitted'."
+    },
+    {
+      "type": "modal_text_input",
+      "category": "components",
+      "label": "input ID … label … style short line",
+      "description": "A text field inside a modal (up to 5 per modal). Read it on submit with {modal.ID}."
+    },
+    {
+      "type": "create_thread_from_message",
+      "category": "channels-and-threads",
+      "label": "start thread … on message archive 1 hour",
+      "description": "Starts a public thread on the triggering or right-clicked message."
+    },
+    {
+      "type": "create_thread",
+      "category": "channels-and-threads",
+      "label": "create thread … in channel …",
+      "description": "Creates a public or private thread inside a text or announcement channel."
+    },
+    {
+      "type": "create_forum_post",
+      "category": "channels-and-threads",
+      "label": "create forum post … in channel …",
+      "description": "Creates a new post in a forum or media channel."
+    },
+    {
+      "type": "join_thread",
+      "category": "channels-and-threads",
+      "label": "join thread …",
+      "description": "Makes the bot join the thread."
+    },
+    {
+      "type": "create_channel",
+      "category": "channels-and-threads",
+      "label": "create text channel named … in category … topic … slowmode … sec",
+      "description": "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks."
+    },
+    {
+      "type": "update_channel",
+      "category": "channels-and-threads",
+      "label": "update channel … name … topic …",
+      "description": "Updates a channel's name, topic, or slowmode delay (leave name/topic blank or slowmode as keep to preserve them)."
+    },
+    {
+      "type": "delete_channel",
+      "category": "channels-and-threads",
+      "label": "delete channel … reason …",
+      "description": "Deletes a channel or thread (supports {created.channel.id})."
+    },
+    {
+      "type": "set_channel_permission",
+      "category": "channels-and-threads",
+      "label": "in channel … set role … permission to allow view & send",
+      "description": "Applies or resets a permission override for a role or member on a channel."
+    },
+    {
+      "type": "update_thread",
+      "category": "channels-and-threads",
+      "label": "update thread … rename to … archive keep lock keep",
+      "description": "Updates a thread's name, archived status, or lock state."
+    },
+    {
+      "type": "add_thread_member",
+      "category": "channels-and-threads",
+      "label": "add member … to thread …",
+      "description": "Adds a member to a thread."
+    },
+    {
+      "type": "remove_thread_member",
+      "category": "channels-and-threads",
+      "label": "remove member … from thread …",
+      "description": "Removes a member from a thread."
+    },
+    {
+      "type": "create_invite",
+      "category": "webhooks-and-events",
+      "label": "create invite for … max age (sec) … max uses … temporary reason …",
+      "description": "Creates a channel invite (0 = unlimited). Use {created.invite.url} or {created.invite.code} in later blocks."
+    },
+    {
+      "type": "delete_invite",
+      "category": "webhooks-and-events",
+      "label": "delete invite … reason …",
+      "description": "Revokes a server invite by its code (supports {invite.code} and {created.invite.code})."
+    },
+    {
+      "type": "create_scheduled_event",
+      "category": "webhooks-and-events",
+      "label": "create scheduled event … at … in … min for … min",
+      "description": "Creates an external scheduled event. Set an exact Unix start (within 30 days) or use the relative offset. Use {created.event.id} later."
+    },
+    {
+      "type": "update_scheduled_event",
+      "category": "webhooks-and-events",
+      "label": "update scheduled event … name …",
+      "description": "Updates a scheduled event's name and optional description. Supports {event.id} and {created.event.id}."
+    },
+    {
+      "type": "delete_scheduled_event",
+      "category": "webhooks-and-events",
+      "label": "delete scheduled event … reason …",
+      "description": "Deletes a scheduled event (supports {event.id} and {created.event.id})."
+    },
+    {
+      "type": "create_webhook",
+      "category": "webhooks-and-events",
+      "label": "create webhook named … in channel … reason …",
+      "description": "Creates a channel webhook and exposes its ID as {created.webhook.id}."
+    },
+    {
+      "type": "update_webhook",
+      "category": "webhooks-and-events",
+      "label": "update webhook … name … move to channel … reason …",
+      "description": "Updates a webhook name and optionally moves it to another channel (supports {created.webhook.id})."
+    },
+    {
+      "type": "delete_webhook",
+      "category": "webhooks-and-events",
+      "label": "delete webhook … reason …",
+      "description": "Deletes a webhook belonging to this server (supports {created.webhook.id})."
+    },
+    {
+      "type": "create_stage_instance",
+      "category": "webhooks-and-events",
+      "label": "start Stage in channel … topic … reason …",
+      "description": "Starts a live Stage instance in a Stage channel (topic up to 120 characters)."
+    },
+    {
+      "type": "update_stage_instance",
+      "category": "webhooks-and-events",
+      "label": "update Stage in channel … topic … reason …",
+      "description": "Updates the topic of an active Stage instance."
+    },
+    {
+      "type": "delete_stage_instance",
+      "category": "webhooks-and-events",
+      "label": "end Stage in channel … reason …",
+      "description": "Ends the active Stage instance in a Stage channel."
+    },
+    {
+      "type": "add_role",
+      "category": "guild-and-members",
+      "label": "give role …",
+      "description": "Pick a role or enter {option.role} / {selected}. The bot's role must be above it."
+    },
+    {
+      "type": "remove_role",
+      "category": "guild-and-members",
+      "label": "remove role …",
+      "description": "Pick a role or enter {option.role} / {selected}. The bot's role must be above it."
+    },
+    {
+      "type": "set_member_role",
+      "category": "guild-and-members",
+      "label": "give role … on member …",
+      "description": "Adds or removes a role for any member ID ({user.id}, {option.member}, {target.id}). Supports {created.role.id}."
+    },
+    {
+      "type": "create_role",
+      "category": "guild-and-members",
+      "label": "create role … color … display separately mentionable",
+      "description": "Creates a server role (optional #RRGGBB color). Use {created.role.id} or {created.role} in later blocks."
+    },
+    {
+      "type": "update_role",
+      "category": "guild-and-members",
+      "label": "update role … name … color … display separately mentionable",
+      "description": "Updates a role's name, optional color, member-list display and mentionability. Supports {created.role.id}."
+    },
+    {
+      "type": "set_role_position",
+      "category": "guild-and-members",
+      "label": "move role … to position …",
+      "description": "Moves a role in the server hierarchy. Position 1 is immediately above @everyone; Discord enforces the bot's role hierarchy. Supports {created.role.id}."
+    },
+    {
+      "type": "delete_role",
+      "category": "guild-and-members",
+      "label": "delete role …",
+      "description": "Deletes a server role (supports {created.role.id})."
+    },
+    {
+      "type": "create_guild_sticker",
+      "category": "guild-and-members",
+      "label": "create server sticker named …",
+      "description": "Creates a server sticker from a Base64 file up to 512 KiB. The bot needs Manage Expressions."
+    },
+    {
+      "type": "update_guild_sticker",
+      "category": "guild-and-members",
+      "label": "update server sticker … name …",
+      "description": "Updates a server sticker's name, description and tags. Supports {created.sticker.id}; the bot needs Manage Expressions."
+    },
+    {
+      "type": "create_guild_emoji",
+      "category": "guild-and-members",
+      "label": "create server emoji named …",
+      "description": "Creates a custom server emoji from a PNG, JPEG, WebP, or GIF base64 data URI and exposes {created.emoji.id}. The bot needs Manage Expressions."
+    },
+    {
+      "type": "delete_guild_emoji",
+      "category": "guild-and-members",
+      "label": "delete server emoji …",
+      "description": "Deletes a custom server emoji by ID (supports {created.emoji.id}). The bot needs Manage Expressions."
+    },
+    {
+      "type": "update_guild_emoji",
+      "category": "guild-and-members",
+      "label": "rename server emoji … to …",
+      "description": "Renames a custom server emoji (supports {created.emoji.id}). The bot needs Manage Expressions."
+    },
+    {
+      "type": "delete_guild_sticker",
+      "category": "guild-and-members",
+      "label": "delete server sticker …",
+      "description": "Deletes a server sticker by ID (supports {created.sticker.id}). The bot needs Manage Expressions."
+    },
+    {
+      "type": "update_guild",
+      "category": "guild-and-members",
+      "label": "update server name …",
+      "description": "Changes the current server name and/or icon. Icon must be a data:image/png|jpeg|webp|gif;base64,... URI. The bot needs Manage Server."
+    },
+    {
+      "type": "update_guild_widget",
+      "category": "guild-and-members",
+      "label": "set server widget enabled",
+      "description": "Enables or disables the public server widget and optionally sets or clears its invitation channel. The bot needs Manage Server."
+    },
+    {
+      "type": "update_guild_rules_channel",
+      "category": "guild-and-members",
+      "label": "set server rules channel to …",
+      "description": "Sets or clears the Community server rules channel. Discord enforces the Community server requirement; the bot needs Manage Server."
+    },
+    {
+      "type": "update_guild_public_updates_channel",
+      "category": "guild-and-members",
+      "label": "set server public updates channel to …",
+      "description": "Sets or clears the Community server public updates channel. Discord enforces the Community server requirement; the bot needs Manage Server."
+    },
+    {
+      "type": "update_guild_system_channel",
+      "category": "guild-and-members",
+      "label": "set server system channel to …",
+      "description": "Sets or clears the server system channel for Discord system messages. The bot needs Manage Server."
+    },
+    {
+      "type": "timeout_member",
+      "category": "moderation",
+      "label": "timeout member … for … minutes",
+      "description": "Prevents a member from communicating for up to 28 days. Use {user.id}, {target.id}, or {option.member}. The bot needs Moderate Members."
+    },
+    {
+      "type": "remove_timeout",
+      "category": "moderation",
+      "label": "remove timeout from …",
+      "description": "Clears a member's communication timeout."
+    },
+    {
+      "type": "set_nickname",
+      "category": "moderation",
+      "label": "set nickname of … to …",
+      "description": "Changes a member's nickname (leave blank to reset it)."
+    },
+    {
+      "type": "moderate_voice",
+      "category": "moderation",
+      "label": "voice mute member … move to channel …",
+      "description": "Server-mutes, deafens, disconnects, or moves a member in voice. Destination channel is required for move."
+    },
+    {
+      "type": "kick_member",
+      "category": "moderation",
+      "label": "kick member …",
+      "description": "Removes a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Kick Members."
+    },
+    {
+      "type": "ban_member",
+      "category": "moderation",
+      "label": "ban member …",
+      "description": "Bans a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Ban Members."
+    },
+    {
+      "type": "unban_user",
+      "category": "moderation",
+      "label": "unban user …",
+      "description": "Removes a ban for a user ID on the server. The bot needs Ban Members."
+    },
+    {
+      "type": "create_automod_rule",
+      "category": "moderation",
+      "label": "create AutoMod rule … blocking keywords …",
+      "description": "Creates a keyword-blocking AutoMod rule (comma-separated keywords) with optional alert channel."
+    },
+    {
+      "type": "update_automod_rule",
+      "category": "moderation",
+      "label": "update AutoMod rule … name … enabled",
+      "description": "Updates an AutoMod rule's name and enabled state without changing its keywords or actions."
+    },
+    {
+      "type": "delete_automod_rule",
+      "category": "moderation",
+      "label": "delete AutoMod rule …",
+      "description": "Deletes an AutoMod rule by ID."
+    },
+    {
+      "type": "delete_triggering_message",
+      "category": "moderation",
+      "label": "delete triggering message",
+      "description": "Deletes the message that matched a message trigger. The bot needs Manage Messages in that channel."
+    },
+    {
+      "type": "bulk_delete_messages",
+      "category": "moderation",
+      "label": "bulk delete last … messages in channel …",
+      "description": "Deletes 2 to 100 recent messages (under 14 days old). Needs Manage Messages."
+    },
+    {
+      "type": "direct_message_member",
+      "category": "moderation",
+      "label": "direct message member …",
+      "description": "Sends a private message. Use {user.id}, {target.id}, or {option.member}."
+    },
+    {
+      "type": "flow_repeat",
+      "category": "flow",
+      "label": "repeat … times (index local …)",
+      "description": "Repeats actions up to 25 times, optionally saving the 1-based counter into a local variable."
+    },
+    {
+      "type": "flow_for_each",
+      "category": "flow",
+      "label": "for each local … in … split by …",
+      "description": "Iterates over up to 25 trimmed non-empty items in a separated text list."
+    },
+    {
+      "type": "flow_break",
+      "category": "flow",
+      "label": "break loop",
+      "description": "Exits the current repeat or for-each loop early."
+    },
+    {
+      "type": "flow_continue",
+      "category": "flow",
+      "label": "next loop iteration",
+      "description": "Skips the rest of the current loop pass and moves to the next iteration."
+    },
+    {
+      "type": "flow_cooldown",
+      "category": "flow",
+      "label": "cooldown this run's … for … s",
+      "description": "Rate-limits runs using {scope} cooldown state (persists for member/server). Use {cooldown.remaining} and {cooldown.until} inside the active branch."
+    },
+    {
+      "type": "flow_throttle",
+      "category": "flow",
+      "label": "throttle this run's … for … s",
+      "description": "Explicit throttle alias for cooldown. It stores the next allowed time in the selected persistent scope; the active branch runs while throttled."
+    },
+    {
+      "type": "flow_http_request",
+      "category": "flow",
+      "label": "HTTP GET …",
+      "description": "Calls an external HTTPS API (max 3 actions per run). Retries only transient transport, 429, and 5xx failures. Enter a page parameter to collect numbered JSON pages as {http.json.0}, {http.json.1}, etc.; authorization and cookie headers are never exposed."
+    },
+    {
+      "type": "flow_http_json_request",
+      "category": "flow",
+      "label": "HTTP JSON GET …",
+      "description": "Sends a native object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header. Retry, timeout, and pagination use the same bounded settings as the HTTP block."
+    },
+    {
+      "type": "flow_discord_read",
+      "category": "flow",
+      "label": "read Discord current server identifier/name … auxiliary channel/role ID … attachment index … limit …",
+      "description": "Reads a Discord REST resource. For messages, attachments, and permission checks, auxiliary ID is the channel ID; for role hierarchy it is the second role. Attachment index starts at zero. Use the next action with {discord.read.json.PATH}, {discord.read.count}, or {discord.read.found}."
+    },
+    {
+      "type": "flow_webhook_response",
+      "category": "flow",
+      "label": "respond to webhook with status …",
+      "description": "Sends a custom HTTP status, headers, and text body back to the incoming webhook caller."
+    },
+    {
+      "type": "flow_webhook_json_response",
+      "category": "flow",
+      "label": "respond to webhook with JSON status … body …",
+      "description": "Sends a custom HTTP status, headers, and serialized JSON value back to the incoming webhook caller."
+    },
+    {
+      "type": "flow_wait",
+      "category": "flow",
+      "label": "wait … seconds",
+      "description": "Up to 300 seconds, and 10 minutes for a whole run."
+    },
+    {
+      "type": "flow_wait_until",
+      "category": "flow",
+      "label": "wait until Unix timestamp …",
+      "description": "Waits until an exact timestamp (up to 300 seconds ahead). Use a dynamic task for durable long waits."
+    },
+    {
+      "type": "flow_debug_log",
+      "category": "flow",
+      "label": "debug log …",
+      "description": "Writes a message to the bot runtime log without posting it to Discord. Server variables are redacted."
+    },
+    {
+      "type": "flow_trace_branch",
+      "category": "flow",
+      "label": "trace branch …",
+      "description": "Marks the current path in the low-volume runtime trace log without posting it to Discord. Server variables are redacted."
+    },
+    {
+      "type": "flow_measure_duration",
+      "category": "flow",
+      "label": "measure duration as …",
+      "description": "Measures the real elapsed time of the nested external actions and writes it to the runtime log."
+    },
+    {
+      "type": "flow_increment_metric",
+      "category": "flow",
+      "label": "increment metric … by …",
+      "description": "Atomically increments a persistent counter for this bot. Metric names use lowercase letters, numbers, and _."
+    },
+    {
+      "type": "flow_sample",
+      "category": "flow",
+      "label": "sample … %% of executions",
+      "description": "Runs nested actions only for the chosen percentage of matching executions."
+    },
+    {
+      "type": "flow_notify_owner",
+      "category": "flow",
+      "label": "notify bot owner …",
+      "description": "Sends the bot owner a DM. Place it in a try/catch recovery branch to notify on errors."
+    },
+    {
+      "type": "flow_assert",
+      "category": "flow",
+      "label": "assert … otherwise fail …",
+      "description": "Stops the current run with this message when the condition is false."
+    },
+    {
+      "type": "flow_throw",
+      "category": "flow",
+      "label": "throw error …",
+      "description": "Stops the current run immediately with this error message."
+    },
+    {
+      "type": "flow_try_catch",
+      "category": "flow",
+      "label": "try …",
+      "description": "Runs the catch actions when a protected action fails. The error text is stored locally."
+    },
+    {
+      "type": "flow_return",
+      "category": "flow",
+      "label": "return from helper value …",
+      "description": "Ends the current reusable helper. Its optional value becomes the caller's local variable result."
+    },
+    {
+      "type": "flow_stop",
+      "category": "flow",
+      "label": "stop",
+      "description": "Ends this trigger's run here."
+    },
+    {
+      "type": "subflow_def",
+      "category": "flow",
+      "label": "helper … parameters …",
+      "description": "Define a reusable helper. List up to three local parameter names separated by commas."
+    },
+    {
+      "type": "subflow_call",
+      "category": "flow",
+      "label": "run subflow …",
+      "description": "Run a helper with up to three typed arguments. Arguments are isolated local values."
+    },
+    {
+      "type": "emit_custom_event",
+      "category": "flow",
+      "label": "emit custom event … with payload …",
+      "description": "Runs every matching custom-event handler synchronously. The payload can be an object, list, or primitive."
+    },
+    {
+      "type": "flow_schedule_task",
+      "category": "flow",
+      "label": "schedule custom event … at Unix timestamp … with payload …",
+      "description": "Stores a durable one-shot task and saves its UUID in the selected persistent variable. The named custom-event handler receives the payload after restarts too."
+    },
+    {
+      "type": "flow_cancel_task",
+      "category": "flow",
+      "label": "cancel task …",
+      "description": "Cancels a pending dynamic task by UUID. Use created task ID to cancel one scheduled earlier in the same flow."
+    }
+  ]
+}
