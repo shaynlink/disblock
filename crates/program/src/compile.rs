@@ -1106,6 +1106,7 @@ pub(crate) enum Calc {
     ListFilterEmpty(Box<Calc>),
     ListLengthNative(Box<Calc>),
     ListContainsValue(Box<Calc>, Box<Calc>),
+    ListCountValue(Box<Calc>, Box<Calc>),
     ListIndexOf(Box<Calc>, Box<Calc>),
     ListSet(Box<Calc>, Box<Calc>, Box<Calc>),
     ListAppendNative(Box<Calc>, Box<Calc>),
@@ -3854,6 +3855,9 @@ impl Checker<'_> {
             Expr::ListLengthNative { list } => Calc::ListLengthNative(self.boxed(0, list, next)?),
             Expr::ListContainsValue { list, item } => {
                 Calc::ListContainsValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListCountValue { list, item } => {
+                Calc::ListCountValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
             }
             Expr::ListIndexOf { list, item } => {
                 Calc::ListIndexOf(self.boxed(0, list, next)?, self.boxed(1, item, next)?)

@@ -2280,6 +2280,14 @@ impl<R: Random> Runner<'_, R> {
             Calc::ListContainsValue(list, item) => {
                 Value::Bool(native_list(self.eval(list)?).contains(&self.eval(item)?))
             }
+            Calc::ListCountValue(list, item) => {
+                let item = self.eval(item)?;
+                let count = native_list(self.eval(list)?)
+                    .iter()
+                    .filter(|entry| *entry == &item)
+                    .count();
+                Value::Number(i64::try_from(count).unwrap_or(i64::MAX))
+            }
             Calc::ListIndexOf(list, item) => {
                 let item = self.eval(item)?;
                 let index = native_list(self.eval(list)?)
@@ -3757,6 +3765,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text(r#"["first",1,true,"last"]"#),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn counts_matching_native_list_values() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"count","description":"Count"},"actions":[
+                {"type":"set_variable","scope":"local","name":"count","value":{"type":"list_count_value","list":{"type":"json_parse","value":{"type":"text","value":"[\"red\",\"blue\",\"red\"]"}},"item":{"type":"text","value":"red"}}},
+                {"type":"reply","content":"{var:count}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "count",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("2"),
                 ephemeral: false,
             }]
         );

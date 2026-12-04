@@ -1308,6 +1308,11 @@ pub enum Expr {
         list: Box<Expr>,
         item: Box<Expr>,
     },
+    /// Count the exact matching items in a native list.
+    ListCountValue {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
     ListIndexOf {
         list: Box<Expr>,
         item: Box<Expr>,

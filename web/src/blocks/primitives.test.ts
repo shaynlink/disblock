@@ -1068,6 +1068,69 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates native list value counting", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_list_count_value",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "count" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_list_count_value",
+                        inputs: {
+                          LIST: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '["red","blue","red"]' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          ITEM: { block: { type: "value_text", fields: { TEXT: "red" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "count",
+        value: {
+          type: "list_count_value",
+          list: {
+            type: "json_parse",
+            value: { type: "text", value: '["red","blue","red"]' },
+          },
+          item: { type: "text", value: "red" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native list value removal", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
       "value_list_remove_value",

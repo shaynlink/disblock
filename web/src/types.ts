@@ -613,6 +613,7 @@ export type Expr =
   | { type: "list_filter_empty"; list: Expr }
   | { type: "list_length_native"; list: Expr }
   | { type: "list_contains_value"; list: Expr; item: Expr }
+  | { type: "list_count_value"; list: Expr; item: Expr }
   | { type: "list_index_of"; list: Expr; item: Expr }
   | { type: "list_set"; list: Expr; index: Expr; item: Expr }
   | { type: "list_append_native"; list: Expr; item: Expr }

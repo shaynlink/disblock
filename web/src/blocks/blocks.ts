@@ -2996,6 +2996,18 @@ const definitions = [
     tooltip: "Returns a new native list containing the first list followed by the second.",
   },
   {
+    type: "value_list_count_value",
+    message0: "count %2 in native list %1",
+    args0: [
+      { type: "input_value", name: "LIST" },
+      { type: "input_value", name: "ITEM" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Counts exact matching values in a native list.",
+  },
+  {
     type: "value_list_remove_value",
     message0: "remove value %2 from native list %1",
     args0: [
@@ -3835,6 +3847,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_list_unique" },
         { kind: "block", type: "value_list_filter_empty" },
         { kind: "block", type: "value_list_length_native" },
+        { kind: "block", type: "value_list_count_value" },
         { kind: "block", type: "value_list_index_of" },
         { kind: "block", type: "value_list_set" },
         { kind: "block", type: "value_list_append_native" },

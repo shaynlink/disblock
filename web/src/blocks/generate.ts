@@ -1072,6 +1072,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [list.node, item.node] },
       };
     }
+    case "value_list_count_value": {
+      const list = value(block, "LIST");
+      const item = value(block, "ITEM");
+      return {
+        expr: { type: "list_count_value", list: list.expr, item: item.expr },
+        node: { blockId: block.id, children: [list.node, item.node] },
+      };
+    }
     case "value_list_concat": {
       const left = value(block, "LEFT");
       const right = value(block, "RIGHT");

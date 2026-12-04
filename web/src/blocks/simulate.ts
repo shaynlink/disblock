@@ -867,6 +867,12 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return decodeNativeList(evalExpr(expr.list, input, state)).some((value) =>
         nativeEquals(value, evalExpr(expr.item, input, state)),
       );
+    case "list_count_value": {
+      const item = evalExpr(expr.item, input, state);
+      return decodeNativeList(evalExpr(expr.list, input, state)).filter((value) =>
+        nativeEquals(value, item),
+      ).length;
+    }
     case "list_index_of":
       return decodeNativeList(evalExpr(expr.list, input, state)).findIndex((value) =>
         nativeEquals(value, evalExpr(expr.item, input, state)),

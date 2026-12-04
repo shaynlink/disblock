@@ -2028,6 +2028,28 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "list_count_value":
+      validateExpr(
+        v,
+        expr.list,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.item,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "list_length":
     case "list_get":
     case "list_contains":

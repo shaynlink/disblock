@@ -1011,6 +1011,44 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe('["first",1,true,"last"]');
   });
 
+  it("simulates counting matching native list values", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "count",
+              value: {
+                type: "list_count_value",
+                list: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["red","blue","red"]' },
+                },
+                item: { type: "text", value: "red" },
+              },
+            },
+            { type: "reply", content: "{var:count}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("2");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [
