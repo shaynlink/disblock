@@ -2419,6 +2419,18 @@ const definitions = [
     colour: LOGIC_COLOUR,
   },
   {
+    type: "logic_xor",
+    message0: "%1 xor %2",
+    args0: [
+      { type: "input_value", name: "LEFT" },
+      { type: "input_value", name: "RIGHT" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "True when exactly one input is true.",
+  },
+  {
     type: "logic_boolean",
     message0: "%1",
     args0: [
@@ -4387,6 +4399,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "logic_operation" },
         { kind: "block", type: "logic_not" },
+        { kind: "block", type: "logic_xor" },
         {
           kind: "block",
           type: "logic_ternary",

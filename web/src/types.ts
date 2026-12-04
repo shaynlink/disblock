@@ -701,6 +701,7 @@ export type Expr =
   | { type: "regex_is_valid"; pattern: Expr }
   | { type: "and"; left: Expr; right: Expr }
   | { type: "or"; left: Expr; right: Expr }
+  | { type: "xor"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }
   | { type: "has_role"; role_id: string }
   | { type: "has_any_role"; roles: Expr }

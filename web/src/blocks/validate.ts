@@ -1735,6 +1735,7 @@ function validateExpr(
     case "compare":
     case "and":
     case "or":
+    case "xor":
       validateExpr(
         v,
         expr.left,

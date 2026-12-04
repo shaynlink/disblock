@@ -26,6 +26,7 @@ describe("primitive utility blocks", () => {
       "value_random_decimal",
       "logic_number_test",
       "logic_between",
+      "logic_xor",
       "logic_is_discord_id",
       "logic_is_email",
       "logic_is_url",
@@ -35,6 +36,51 @@ describe("primitive utility blocks", () => {
     ]) {
       expect(types.has(type)).toBe(true);
     }
+  });
+
+  it("publishes and generates exclusive-or", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "exactly_one" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_xor",
+                        inputs: {
+                          LEFT: { block: { type: "logic_boolean", fields: { VALUE: "true" } } },
+                          RIGHT: { block: { type: "logic_boolean", fields: { VALUE: "false" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "exactly_one",
+        value: {
+          type: "xor",
+          left: { type: "boolean", value: true },
+          right: { type: "boolean", value: false },
+        },
+      },
+    ]);
   });
 
   it("publishes and generates a Discord ID validator", () => {

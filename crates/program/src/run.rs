@@ -2625,6 +2625,9 @@ impl<R: Random> Runner<'_, R> {
             Calc::Or(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() || self.eval(right)?.is_truthy())
             }
+            Calc::Xor(left, right) => {
+                Value::Bool(self.eval(left)?.is_truthy() ^ self.eval(right)?.is_truthy())
+            }
             Calc::Not(value) => Value::Bool(!self.eval(value)?.is_truthy()),
             Calc::HasRole(role_id) => Value::Bool(self.roles.contains(role_id)),
             Calc::HasAnyRole(roles) => Value::Bool(
@@ -8410,6 +8413,29 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("https://cdn.discordapp.com/attachments/example.png"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn evaluates_exclusive_or() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"xor","description":"Exclusive or"},"actions":[
+                {"type":"if","condition":{"type":"xor","left":{"type":"boolean","value":true},"right":{"type":"boolean","value":false}},"then":[{"type":"reply","content":"exactly one"}],"else":[{"type":"reply","content":"other"}]}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "xor",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("exactly one"),
                 ephemeral: false,
             }]
         );

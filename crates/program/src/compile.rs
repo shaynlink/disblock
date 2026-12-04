@@ -1245,6 +1245,7 @@ pub(crate) enum Calc {
     RegexIsValid(Box<Calc>),
     And(Box<Calc>, Box<Calc>),
     Or(Box<Calc>, Box<Calc>),
+    Xor(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
     HasRole(u64),
     HasAnyRole(Box<Calc>),
@@ -4402,6 +4403,9 @@ impl Checker<'_> {
             }
             Expr::Or { left, right } => {
                 Calc::Or(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
+            Expr::Xor { left, right } => {
+                Calc::Xor(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
             Expr::Not { value } => Calc::Not(self.boxed(0, value, next)?),
             Expr::HasRole { role_id } => {

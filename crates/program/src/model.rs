@@ -1394,6 +1394,11 @@ pub enum Expr {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// Whether exactly one value is truthy.
+    Xor {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     Not {
         value: Box<Expr>,
     },

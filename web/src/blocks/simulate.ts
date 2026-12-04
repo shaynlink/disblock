@@ -886,6 +886,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return (
         isTruthy(evalExpr(expr.left, input, state)) || isTruthy(evalExpr(expr.right, input, state))
       );
+    case "xor":
+      return (
+        isTruthy(evalExpr(expr.left, input, state)) !== isTruthy(evalExpr(expr.right, input, state))
+      );
     case "not":
       return !isTruthy(evalExpr(expr.value, input, state));
     case "has_role":
