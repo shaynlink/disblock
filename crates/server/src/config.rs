@@ -247,10 +247,7 @@ fn stripe_prefixes(name: &str) -> (&'static [&'static str], &'static str) {
             &["sk_", "rk_"],
             "must be a secret or restricted key (sk_... or rk_...)",
         ),
-        "STRIPE_WEBHOOK_SECRET" => (
-            &["whsec_"],
-            "must be a webhook signing secret (whsec_...)",
-        ),
+        "STRIPE_WEBHOOK_SECRET" => (&["whsec_"], "must be a webhook signing secret (whsec_...)"),
         _ => (
             &["price_"],
             "must be a Price ID (price_...), not a Product ID",
@@ -271,7 +268,11 @@ mod tests {
 
     /// A well-formed value for each Stripe variable.
     fn valid(name: &str) -> Option<String> {
-        Some(format!("{}{}", stripe_prefixes(name).0[0], name.to_lowercase()))
+        Some(format!(
+            "{}{}",
+            stripe_prefixes(name).0[0],
+            name.to_lowercase()
+        ))
     }
 
     #[test]
