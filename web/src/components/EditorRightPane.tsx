@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense, lazy, useMemo, useState } from "react";
 import {
+  BookOpen,
   Check,
   CircleDot,
   Copy,
@@ -18,7 +19,9 @@ import {
   requiresPaidPlan,
 } from "../blocks/discordCapabilities.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
-import { cn } from "../lib/styles.ts";
+import { blockCategorySlug } from "../data/blockCategories.ts";
+import { blockDocsPath } from "../data/publicRoutes.ts";
+import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
@@ -103,7 +106,9 @@ export function EditorRightPane({
   onSaveAlias?: (blockType: string, alias: string) => void;
   className?: string;
 }) {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
+  const text = copy.editor.inspector;
+  const docsCategory = selectedBlock ? blockCategorySlug(selectedBlock.category) : null;
   const [internalTab, setInternalTab] = useState<RightPaneTab>("preview");
   const [copiedJson, setCopiedJson] = useState(false);
 
@@ -124,12 +129,8 @@ export function EditorRightPane({
   const previewCount = program && !error ? getPreviewMessages(program, programMap).length : 0;
   const blockCost = selectedBlock ? costLabelForBlock(selectedBlock.type) : null;
   const programSummary = program
-    ? `${program.handlers.length} handler${program.handlers.length === 1 ? "" : "s"}${
-        program.subflows?.length
-          ? ` · ${program.subflows.length} subflow${program.subflows.length === 1 ? "" : "s"}`
-          : ""
-      }`
-    : "No compiled program";
+    ? text.programSummary(program.handlers.length, program.subflows?.length ?? 0)
+    : text.noProgram;
 
   const copyJson = async () => {
     if (!formattedJson || typeof navigator === "undefined" || !navigator.clipboard) {
@@ -146,14 +147,14 @@ export function EditorRightPane({
 
   return (
     <aside
-      aria-label="Preview and debug"
+      aria-label={text.label}
       className={cn(
         "flex min-h-[420px] w-full flex-col border-t bg-surface-1 text-ink lg:min-h-0 lg:w-[400px] lg:shrink-0 lg:border-t-0 lg:border-l",
         className,
       )}
     >
       <div className="flex items-center justify-between gap-2 border-b border-line px-2">
-        <div role="tablist" aria-label="Inspector tabs" className="flex items-center gap-1">
+        <div role="tablist" aria-label={text.tabsLabel} className="flex items-center gap-1">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = currentTab === tab.id || (tab.id === "preview" && currentTab === "json");
@@ -194,16 +195,14 @@ export function EditorRightPane({
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
             <Segmented<"preview" | "json">
-              label="Preview format"
+              label={text.formatLabel}
               value={currentTab}
               onChange={selectTab}
               options={PREVIEW_VIEWS}
             />
             {currentTab === "preview" ? (
               <span className="text-[11px] text-ink-muted">
-                {program && !error
-                  ? `${previewCount} message${previewCount === 1 ? "" : "s"} · sample values`
-                  : ""}
+                {program && !error ? text.sampleMessages(previewCount) : ""}
               </span>
             ) : (
               <div className="flex items-center gap-2">
@@ -215,7 +214,7 @@ export function EditorRightPane({
                   disabled={!program || Boolean(error)}
                 >
                   {copiedJson ? <Check className="text-spark-ink" /> : <Copy />}
-                  {copiedJson ? "Copied" : "Copy JSON"}
+                  {copiedJson ? text.copied : text.copyJson}
                 </Button>
               </div>
             )}
@@ -233,8 +232,8 @@ export function EditorRightPane({
             />
           ) : error ? (
             <div className="p-4">
-              <Notice tone="warning" title="Nothing compiled yet">
-                Complete the incomplete blocks to inspect the compiled program. {error}
+              <Notice tone="warning" title={text.nothingCompiled}>
+                {text.nothingCompiledBody} {error}
               </Notice>
             </div>
           ) : (
@@ -249,7 +248,7 @@ export function EditorRightPane({
         <Suspense
           fallback={
             <div className="flex min-h-40 flex-1 items-center justify-center p-4 text-xs text-ink-muted">
-              Loading simulator…
+              {text.loadingSimulator}
             </div>
           }
         >
@@ -282,7 +281,7 @@ export function EditorRightPane({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Tag>{selectedBlock.category}</Tag>
                     <Tag tone={selectedBlock.disabled ? "warning" : "accent"}>
-                      {selectedBlock.disabled ? "Disabled" : "Active"}
+                      {selectedBlock.disabled ? text.disabled : text.active}
                     </Tag>
                   </div>
                   <h2 className="mt-1.5 font-display text-base leading-5 font-semibold text-ink">
@@ -296,15 +295,14 @@ export function EditorRightPane({
               </div>
 
               <p className="text-[13px] leading-[19px] text-ink-muted">
-                {selectedBlock.description ||
-                  "Use this block to define part of your bot's behavior."}
+                {selectedBlock.description || text.defaultDescription}
               </p>
 
               <div className="flex flex-wrap gap-2">
                 {selectedBlock.canRun && onTestBlock && (
                   <Button size="sm" onClick={() => onTestBlock(selectedBlock.blockId)}>
                     <Play />
-                    Test this trigger
+                    {text.testTrigger}
                   </Button>
                 )}
                 {onDuplicateBlock && (
@@ -314,7 +312,7 @@ export function EditorRightPane({
                     onClick={() => onDuplicateBlock(selectedBlock.blockId)}
                   >
                     <CopyPlus />
-                    Duplicate
+                    {text.duplicate}
                   </Button>
                 )}
                 {onToggleBlockEnabled && (
@@ -324,7 +322,7 @@ export function EditorRightPane({
                     onClick={() => onToggleBlockEnabled(selectedBlock.blockId)}
                   >
                     <Power />
-                    {selectedBlock.disabled ? "Enable" : "Disable"}
+                    {selectedBlock.disabled ? text.enable : text.disable}
                   </Button>
                 )}
                 {onToggleFavorite && (
@@ -337,6 +335,18 @@ export function EditorRightPane({
                     <Star className={isFavorite ? "fill-current" : undefined} />
                     {isFavorite ? "Unfavorite" : "Favorite"}
                   </Button>
+                )}
+                {docsCategory && (
+                  // A new tab, so the editor and its unsaved changes stay open.
+                  <a
+                    href={blockDocsPath(locale, docsCategory, selectedBlock.type)}
+                    target="_blank"
+                    rel="noopener"
+                    className={appButtonClass("outline", "sm")}
+                  >
+                    <BookOpen />
+                    {copy.plans.blockDocs}
+                  </a>
                 )}
               </div>
 
@@ -407,11 +417,11 @@ export function EditorRightPane({
 
               {selectedBlock.capability && (
                 <section
-                  aria-label="Discord capability"
+                  aria-label={text.capability}
                   className="overflow-hidden rounded-lg border border-line bg-surface-2"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-                    <h3 className="text-xs font-semibold text-ink">Discord capability</h3>
+                    <h3 className="text-xs font-semibold text-ink">{text.capability}</h3>
                     <Tag tone="info">
                       {capabilityTransportLabel(selectedBlock.capability.transport)}
                     </Tag>
@@ -424,31 +434,33 @@ export function EditorRightPane({
                         copy.plans.inspectorEveryPlan
                       )}
                     </CapabilityRow>
-                    <CapabilityRow label="Resource">
+                    <CapabilityRow label={text.resource}>
                       {selectedBlock.capability.resource}
                     </CapabilityRow>
-                    <CapabilityRow label={selectedBlock.capability.event ? "Event" : "Endpoint"}>
+                    <CapabilityRow
+                      label={selectedBlock.capability.event ? text.event : text.endpoint}
+                    >
                       <code className="font-mono text-[11px] break-words">
                         {selectedBlock.capability.event ?? selectedBlock.capability.endpoint}
                       </code>
                     </CapabilityRow>
                     {selectedBlock.capability.intents.length > 0 && (
-                      <CapabilityRow label="Intents">
+                      <CapabilityRow label={text.intents}>
                         {selectedBlock.capability.intents.join(", ")}
                       </CapabilityRow>
                     )}
                     {selectedBlock.capability.permissions.length > 0 && (
-                      <CapabilityRow label="Permissions">
+                      <CapabilityRow label={text.permissions}>
                         {selectedBlock.capability.permissions.join(", ")}
                       </CapabilityRow>
                     )}
                     {selectedBlock.capability.data.length > 0 && (
-                      <CapabilityRow label="Data">
+                      <CapabilityRow label={text.data}>
                         {selectedBlock.capability.data.join(", ")}
                       </CapabilityRow>
                     )}
                     {selectedBlock.capability.limits && (
-                      <CapabilityRow label="Limits">
+                      <CapabilityRow label={text.limits}>
                         {selectedBlock.capability.limits}
                       </CapabilityRow>
                     )}
@@ -465,7 +477,7 @@ export function EditorRightPane({
                   )}
                   {selectedBlock.capability.privileged && (
                     <p className="border-t border-line bg-warning-soft px-3 py-2 text-xs text-ink">
-                      Privileged intent required in the Discord Developer Portal.
+                      {text.privileged}
                     </p>
                   )}
                 </section>
@@ -474,9 +486,9 @@ export function EditorRightPane({
           ) : (
             <div className="flex min-h-48 flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-line-strong p-6 text-center">
               <CircleDot className="size-5 text-ink-muted" aria-hidden="true" />
-              <h2 className="mt-3 text-sm font-medium text-ink">No block selected</h2>
+              <h2 className="mt-3 text-sm font-medium text-ink">{text.noBlock}</h2>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-muted">
-                Select a block on the canvas to inspect it and access quick actions.
+                {text.noBlockBody}
               </p>
             </div>
           )}

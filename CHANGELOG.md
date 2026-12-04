@@ -9,6 +9,34 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Editor search, checks and refactoring on LiliaDB (ROADMAP #20–22):
+  - Cmd+K searches blocks, snippets, templates, placeholders and help
+    articles at once, in the interface's language. Results are grouped: a
+    block or snippet is inserted, a template opens, a placeholder is copied,
+    an article opens in a new tab. The search finds misspelt names and what
+    a query means, in English or French ("when someone joins", "expulser un
+    membre"), from word vectors that ship with the editor; no model runs in
+    the browser and nothing leaves it.
+  - The editor warns about subflows that no trigger runs, even through other
+    subflows, and about variables written but never read or read but never
+    written. These warnings never block a save.
+  - A variable can be renamed everywhere it is used, placeholders included,
+    from the outline or a variable block's right-click menu. One undo
+    reverts the rename.
+  - A variable name typed with accents or apostrophes keeps its letters:
+    "Pièces d'or" becomes `pieces_d_or` instead of `pices_dor`.
+- Docs & Help (workstream F): a public block reference at `/docs/blocks`,
+  generated from the editor's catalog so it covers all 149 blocks. One page
+  per palette category, in English and French, with each block drawn as in
+  the editor at its own anchor, what it does, whether it needs Pro, and the
+  Discord intents and bot permissions it uses. The help center's search finds
+  blocks too, also by their French descriptions and by inflected words. The
+  sidebar's "Docs & Help" now opens the help center, the block inspector has
+  a "Block docs" link to the selected block, and the editor's block dialog
+  links each block and its support tab to the docs. Step-by-step articles
+  carry `HowTo` and question articles `FAQPage` structured data. The help
+  center and footer link to the community Discord and status page once
+  `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL` are set.
 - Public site, SEO and GEO (workstream E): a `/pricing` page with every limit
   side by side, credits and a billing FAQ; `/templates` and one page per
   template (what it does, what you set up, its plan and Discord intents) with

@@ -6,35 +6,14 @@ import {
   searchBlockCatalog,
 } from "../blocks/catalog.ts";
 import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
-import { publicRoutePath } from "../data/publicRoutes.ts";
+import { blockCategorySlug } from "../data/blockCategories.ts";
+import { blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { AppLocale } from "../lib/i18nCopy.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { Button, Dialog, Input } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
 
 type DocsTab = "blocks" | "placeholders" | "support";
-
-const TROUBLESHOOTING_ITEMS = [
-  {
-    title: "Slash command not showing up or grayed out",
-    detail:
-      "Check the 'who can run' permission on the slash command block. Wait up to a minute after saving for Discord global command propagation, or verify Bot scope & applications.commands in your invite URL.",
-  },
-  {
-    title: "Member join or message triggers never fire",
-    detail:
-      "Open Settings → Privileged intents and confirm Server Members Intent and Message Content Intent are enabled in your Discord Developer Portal.",
-  },
-  {
-    title: "Missing Permissions (HTTP 403) when moderating or posting",
-    detail:
-      "Move the bot's Discord role above any target roles it assigns or moderates, and re-invite using Settings → Add to a server for updated permission bitmasks.",
-  },
-  {
-    title: "Bot token rejected or bot disconnects with 4004",
-    detail:
-      "Paste the reset token directly in Settings → Bot token without deleting your bot or losing saved blocks and variables.",
-  },
-] as const;
 
 /**
  * Interactive Block Reference, Placeholder Cheat Sheet, and Troubleshooting Guide.
@@ -49,7 +28,7 @@ export function BlockDocsDialog({
   onClose: () => void;
   onInsertBlock?: (entry: BlockCatalogEntry) => void;
 }) {
-  const { locale } = useI18n();
+  const { copy, locale } = useI18n();
   const [tab, setTab] = useState<DocsTab>("blocks");
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -189,6 +168,7 @@ export function BlockDocsDialog({
                         <p className="text-xs text-muted-foreground">{entry.description}</p>
                       )}
                     </div>
+                    <BlockDocsLink locale={locale} entry={entry} label={copy.blockHelp.docsLink} />
                     {onInsertBlock && (
                       <Button
                         type="button"
@@ -235,38 +215,72 @@ export function BlockDocsDialog({
         )}
 
         {tab === "support" && (
-          <div className="grid gap-3">
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {TROUBLESHOOTING_ITEMS.map((item) => (
-                <div key={item.title} className="rounded-lg border bg-muted/20 p-3.5">
-                  <p className="text-sm font-medium text-foreground">{item.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3 text-xs">
-              <div>
-                <p className="font-medium text-foreground">Help center & guides</p>
-                <p className="text-muted-foreground">
-                  Step-by-step guides for setup, intents, plans and limits, and every
-                  troubleshooting fix.
-                </p>
-              </div>
-              <a
-                href={publicRoutePath(locale, "help")}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-spark-ink hover:underline"
-              >
-                Open the help center
-                <ExternalLink className="size-3" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
+          <ul className="grid gap-2.5 sm:grid-cols-3">
+            {[
+              {
+                href: publicRoutePath(locale, "docs/blocks"),
+                title: copy.blockHelp.referenceTitle,
+                text: copy.blockHelp.referenceText,
+              },
+              {
+                href: publicRoutePath(locale, docPageKind("troubleshooting")),
+                title: copy.blockHelp.troubleshootingTitle,
+                text: copy.blockHelp.troubleshootingText,
+              },
+              {
+                href: publicRoutePath(locale, "help"),
+                title: copy.blockHelp.helpCenterTitle,
+                text: copy.blockHelp.helpCenterText,
+              },
+            ].map((item) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex h-full flex-col rounded-lg border bg-muted/20 p-3.5 transition-colors hover:bg-muted/40"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    {item.title}
+                    <ExternalLink className="size-3" aria-hidden="true" />
+                  </span>
+                  <span className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {item.text}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </Dialog>
+  );
+}
+
+/** Opens a block's section of the block reference in a new tab, keeping the editor open. */
+function BlockDocsLink({
+  locale,
+  entry,
+  label,
+}: {
+  locale: AppLocale;
+  entry: BlockCatalogEntry;
+  label: (block: string) => string;
+}) {
+  const category = blockCategorySlug(entry.category);
+  if (!category) {
+    return null;
+  }
+  return (
+    <a
+      href={blockDocsPath(locale, category, entry.type)}
+      target="_blank"
+      rel="noopener"
+      aria-label={label(entry.label)}
+      title={label(entry.label)}
+      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      <BookOpen className="size-4" aria-hidden="true" />
+    </a>
   );
 }

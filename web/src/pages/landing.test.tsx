@@ -122,10 +122,12 @@ describe("landing page i18n and SSR", () => {
           expect(pageLd["@type"]).toBe("CollectionPage");
           expect(pageLd.hasPart).toHaveLength(DOC_SLUGS.length);
         } else if (page.startsWith("docs/")) {
-          const [article, breadcrumb] = pageLd["@graph"] as Array<Record<string, unknown>>;
-          expect(article?.["@type"]).toBe("TechArticle");
-          expect(article?.url).toBe(localeUrl("https://disblock.org", locale, page));
-          expect(breadcrumb?.["@type"]).toBe("BreadcrumbList");
+          const graph = pageLd["@graph"] as Array<Record<string, unknown>>;
+          expect(graph[0]?.["@type"]).toBe(
+            page === "docs/blocks" ? "CollectionPage" : "TechArticle",
+          );
+          expect(graph[0]?.url).toBe(localeUrl("https://disblock.org", locale, page));
+          expect(graph.at(-1)?.["@type"]).toBe("BreadcrumbList");
         } else if (isLegalPageKind(page)) {
           expect(pageLd["@type"]).toBe("WebPage");
           expect(pageLd.url).toBe(localeUrl("https://disblock.org", locale, page));

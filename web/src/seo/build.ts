@@ -11,6 +11,7 @@ import {
   type PublicPageKind,
   SUPPORTED_LOCALES,
   docSlugOf,
+  isBlockReferencePageKind,
   localeUrl,
   publicCanonicalPath,
   templateSlugOf,
@@ -66,6 +67,9 @@ function sitemapEntry(page: PublicPageKind, locale: Locale) {
   }
   if (docSlugOf(page) || templateSlugOf(page) || page === "compare/botghost") {
     return { priority: "0.6", changefreq: "monthly" };
+  }
+  if (isBlockReferencePageKind(page)) {
+    return { priority: "0.5", changefreq: "monthly" };
   }
   return { priority: "0.4", changefreq: "monthly" };
 }

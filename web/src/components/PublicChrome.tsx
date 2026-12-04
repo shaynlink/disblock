@@ -11,6 +11,7 @@ import {
   publicRoutePath,
 } from "../data/publicRoutes.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
+import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
@@ -165,6 +166,10 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
     { to: publicRoutePath(locale, "privacy"), label: landing.nav.privacy },
     { to: publicRoutePath(locale, "terms"), label: landing.nav.terms },
   ];
+  const external = [
+    { href: SUPPORT_DISCORD_URL, label: help.nav.community },
+    { href: STATUS_PAGE_URL, label: help.nav.status },
+  ].filter((link): link is { href: string; label: string } => link.href !== null);
 
   return (
     <footer className="border-t border-line">
@@ -182,6 +187,17 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
                 <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
                   {link.label}
                 </Link>
+              </li>
+            ))}
+            {external.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  rel="noopener"
+                  className="text-ink-muted transition-colors hover:text-ink"
+                >
+                  {link.label}
+                </a>
               </li>
             ))}
           </ul>

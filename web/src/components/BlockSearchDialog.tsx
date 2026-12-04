@@ -1,5 +1,5 @@
 import { CornerDownLeft, Search } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type BlockCatalogEntry,
   type WorkspaceBlockSummary,
@@ -7,8 +7,11 @@ import {
 } from "../blocks/catalog.ts";
 import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
 import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
-import { useBlockSearch } from "../blocks/useBlockSearch.ts";
+import type { TemplateId } from "../blocks/templateCatalog.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import type { SearchKind } from "../search/searchDocuments.ts";
+import { type SearchResult, searchResults } from "../search/searchResults.ts";
+import { useEditorSearch } from "../search/useEditorSearch.ts";
 import { Dialog, Input } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
 
@@ -24,6 +27,7 @@ export function BlockSearchDialog({
   onClose,
   onInsertBlock,
   onInsertSnippet,
+  onOpenTemplate,
   onFocusBlock,
 }: {
   open: boolean;
@@ -36,15 +40,17 @@ export function BlockSearchDialog({
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
   onInsertSnippet?: (snippet: BlockSnippet) => void;
+  onOpenTemplate?: (id: TemplateId) => void;
   onFocusBlock: (blockId: string) => void;
 }) {
+  const text = useI18n().copy.editor.search;
   return (
     <Dialog
       open={open}
       onClose={onClose}
       size="xl"
-      title="Block palette"
-      description="Search any Discord block or snippet to insert, or jump directly to a block in your bot."
+      title={text.title}
+      description={text.description}
     >
       {open && (
         <BlockSearchBody
@@ -57,6 +63,7 @@ export function BlockSearchDialog({
           onClose={onClose}
           onInsertBlock={onInsertBlock}
           onInsertSnippet={onInsertSnippet}
+          onOpenTemplate={onOpenTemplate}
           onFocusBlock={onFocusBlock}
         />
       )}
@@ -68,11 +75,12 @@ function BlockSearchBody({
   initialMode,
   workspaceBlocks,
   markPaidBlocks,
-  favoriteBlockTypes,
-  blockAliases,
+  favoriteBlockTypes: _favoriteBlockTypes,
+  blockAliases: _blockAliases,
   onClose,
   onInsertBlock,
   onInsertSnippet,
+  onOpenTemplate,
   onFocusBlock,
 }: {
   initialMode: BlockSearchMode;
@@ -83,19 +91,23 @@ function BlockSearchBody({
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
   onInsertSnippet?: (snippet: BlockSnippet) => void;
+  onOpenTemplate?: (id: TemplateId) => void;
   onFocusBlock: (blockId: string) => void;
 }) {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
+  const text = copy.editor.search;
   const [mode, setMode] = useState<BlockSearchMode>(initialMode);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [status, setStatus] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const inputId = useId();
   const listboxId = useId();
   const optionIdPrefix = useId();
+  const groupIdPrefix = useId();
 
   const categories = useMemo(() => getBlockCategories(), []);
 
@@ -103,13 +115,29 @@ function BlockSearchBody({
     inputRef.current?.focus();
   }, []);
 
-  const searchedBlocks = useBlockSearch(query, selectedCategory);
-  const addResults = useMemo(() => {
-    const favorites = new Set(favoriteBlockTypes);
-    return [...searchedBlocks].sort(
-      (left, right) => Number(favorites.has(right.type)) - Number(favorites.has(left.type)),
-    );
-  }, [favoriteBlockTypes, searchedBlocks]);
+  const search = useEditorSearch(mode === "add" ? query : "", locale);
+
+  const allResults = useMemo(
+    () =>
+      searchResults({
+        query,
+        category: selectedCategory,
+        locale,
+        hits: search.hits,
+        documents: search.documents,
+        withSnippets: onInsertSnippet !== undefined,
+        withTemplates: onOpenTemplate !== undefined,
+      }),
+    [
+      query,
+      selectedCategory,
+      locale,
+      search.hits,
+      search.documents,
+      onInsertSnippet,
+      onOpenTemplate,
+    ],
+  );
 
   const workspaceResults = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -117,9 +145,9 @@ function BlockSearchBody({
       return workspaceBlocks;
     }
     return workspaceBlocks.filter((item) => {
-      const text =
+      const itemText =
         `${item.label} ${item.category} ${item.type} ${item.type.replace(/_/g, " ")}`.toLowerCase();
-      return tokens.every((token) => text.includes(token));
+      return tokens.every((token) => itemText.includes(token));
     });
   }, [query, workspaceBlocks]);
 
@@ -129,15 +157,15 @@ function BlockSearchBody({
       return BLOCK_SNIPPETS;
     }
     return BLOCK_SNIPPETS.filter((item) => {
-      const text =
+      const itemText =
         `${item.title} ${item.category} ${item.description} ${item.searchText}`.toLowerCase();
-      return tokens.every((token) => text.includes(token));
+      return tokens.every((token) => itemText.includes(token));
     });
   }, [query]);
 
   const resultCount =
     mode === "add"
-      ? addResults.length
+      ? allResults.length
       : mode === "snippets"
         ? snippetResults.length
         : workspaceResults.length;
@@ -150,12 +178,36 @@ function BlockSearchBody({
     }
   }, [clampedActiveIndex, resultCount]);
 
+  const runResult = (item: SearchResult) => {
+    switch (item.kind) {
+      case "block":
+        onInsertBlock(item.entry);
+        onClose();
+        return;
+      case "snippet":
+        onInsertSnippet?.(item.snippet);
+        onClose();
+        return;
+      case "template":
+        onOpenTemplate?.(item.template.id);
+        onClose();
+        return;
+      case "placeholder":
+        void copyText(item.entry.token).then((copied) =>
+          setStatus(copied ? text.copied(item.entry.token) : text.copyFailed),
+        );
+        return;
+      case "doc":
+        window.open(item.href, "_blank", "noopener,noreferrer");
+        onClose();
+    }
+  };
+
   const selectCurrent = (index: number) => {
     if (mode === "add") {
-      const entry = addResults[index];
-      if (entry) {
-        onInsertBlock(entry);
-        onClose();
+      const item = allResults[index];
+      if (item) {
+        runResult(item);
       }
       return;
     }
@@ -213,69 +265,180 @@ function BlockSearchBody({
 
   const activeOptionId = resultCount > 0 ? `${optionIdPrefix}-${clampedActiveIndex}` : undefined;
 
+  const switchMode = (next: BlockSearchMode) => {
+    setMode(next);
+    setActiveIndex(0);
+    setStatus(null);
+    inputRef.current?.focus();
+  };
+
+  const option = (index: number, key: string, content: ReactNode, action: string) => {
+    const active = index === clampedActiveIndex;
+    return (
+      <button
+        key={key}
+        ref={(node) => {
+          optionRefs.current[index] = node;
+        }}
+        id={`${optionIdPrefix}-${index}`}
+        type="button"
+        role="option"
+        tabIndex={-1}
+        aria-selected={active}
+        onMouseEnter={() => setActiveIndex(index)}
+        onClick={() => selectCurrent(index)}
+        className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+          active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
+        }`}
+      >
+        {content}
+        <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
+          {action}
+          <CornerDownLeft aria-hidden="true" className="size-3.5" />
+        </span>
+      </button>
+    );
+  };
+
+  const resultContent = (item: SearchResult): { content: ReactNode; action: string } => {
+    switch (item.kind) {
+      case "block":
+        return {
+          action: text.insert,
+          content: (
+            <ResultText
+              colour={item.entry.colour}
+              title={item.entry.label}
+              tags={
+                <>
+                  <Tag>{item.entry.category}</Tag>
+                  {markPaidBlocks && requiresPaidPlan(item.entry.type) && (
+                    <Tag tone="accent" title={copy.plans.paidBlockHint}>
+                      {copy.plans.paidBadge}
+                    </Tag>
+                  )}
+                </>
+              }
+              detail={search.translatedBlocks?.[item.entry.type] ?? item.entry.description}
+            />
+          ),
+        };
+      case "snippet":
+        return {
+          action: text.insertSnippet,
+          content: (
+            <ResultText
+              colour={item.snippet.colour}
+              title={item.snippet.title}
+              tags={<Tag>{item.snippet.category}</Tag>}
+              detail={item.snippet.description}
+            />
+          ),
+        };
+      case "template":
+        return {
+          action: text.openTemplate,
+          content: (
+            <ResultText
+              title={item.template.name}
+              tags={
+                <>
+                  <Tag>{item.template.category}</Tag>
+                  {item.template.plan === "paid" && (
+                    <Tag tone="accent" title={copy.plans.paidBlockHint}>
+                      {copy.plans.paidBadge}
+                    </Tag>
+                  )}
+                </>
+              }
+              detail={item.template.summary}
+            />
+          ),
+        };
+      case "placeholder":
+        return {
+          action: text.copy,
+          content: (
+            <ResultText
+              title={<code className="font-mono text-[13px]">{item.entry.token}</code>}
+              tags={<Tag>{item.entry.category}</Tag>}
+              detail={item.entry.description}
+            />
+          ),
+        };
+      case "doc":
+        return {
+          action: text.openDoc,
+          content: <ResultText title={item.doc.title} detail={item.excerpt} />,
+        };
+    }
+  };
+
+  const groupedResults = () => {
+    const groups: Array<{ kind: SearchKind; items: Array<{ item: SearchResult; index: number }> }> =
+      [];
+    allResults.forEach((item, index) => {
+      const last = groups.at(-1);
+      if (last?.kind === item.kind) {
+        last.items.push({ item, index });
+      } else {
+        groups.push({ kind: item.kind, items: [{ item, index }] });
+      }
+    });
+    return groups.map((group) => {
+      const labelId = `${groupIdPrefix}-${group.kind}`;
+      return (
+        <div key={group.kind} role="group" aria-labelledby={labelId} className="space-y-1">
+          <p
+            id={labelId}
+            className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+          >
+            {text.groups[group.kind]}
+          </p>
+          {group.items.map(({ item, index }) => {
+            const { content, action } = resultContent(item);
+            return option(index, item.id, content, action);
+          })}
+        </div>
+      );
+    });
+  };
+
+  const modeButton = (value: BlockSearchMode, label: string) => (
+    <button
+      type="button"
+      aria-pressed={mode === value}
+      onClick={() => switchMode(value)}
+      className={`min-h-7 cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+        mode === value
+          ? "bg-background text-foreground shadow-xs"
+          : "text-muted-foreground hover:text-foreground"
+      }`}
+    >
+      {label}
+    </button>
+  );
+
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-lg border bg-muted/40 p-1">
-          <button
-            type="button"
-            aria-pressed={mode === "add"}
-            onClick={() => {
-              setMode("add");
-              setActiveIndex(0);
-              inputRef.current?.focus();
-            }}
-            className={`min-h-7 cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-              mode === "add"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Add block
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "workspace"}
-            onClick={() => {
-              setMode("workspace");
-              setActiveIndex(0);
-              inputRef.current?.focus();
-            }}
-            className={`min-h-7 cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-              mode === "workspace"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            In workspace ({workspaceBlocks.length})
-          </button>
-          {onInsertSnippet && (
-            <button
-              type="button"
-              aria-pressed={mode === "snippets"}
-              onClick={() => {
-                setMode("snippets");
-                setActiveIndex(0);
-                inputRef.current?.focus();
-              }}
-              className={`min-h-7 cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                mode === "snippets"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Snippets ({BLOCK_SNIPPETS.length})
-            </button>
-          )}
+          {modeButton("add", text.modeAll)}
+          {modeButton("workspace", text.modeWorkspace(workspaceBlocks.length))}
+          {onInsertSnippet && modeButton("snippets", text.modeSnippets(BLOCK_SNIPPETS.length))}
         </div>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {resultCount} {resultCount === 1 ? "result" : "results"}
+          {text.results(resultCount)}
         </span>
       </div>
 
       <div className="relative">
         <label htmlFor={inputId} className="visually-hidden">
-          {mode === "add" ? "Search blocks to insert" : "Search blocks in workspace"}
+          {mode === "add"
+            ? text.inputLabelAll
+            : mode === "snippets"
+              ? text.inputLabelSnippets
+              : text.inputLabelWorkspace}
         </label>
         <Search
           aria-hidden="true"
@@ -295,55 +458,44 @@ function BlockSearchBody({
           onChange={(event) => {
             setQuery(event.target.value);
             setActiveIndex(0);
+            setStatus(null);
           }}
           onKeyDown={handleInputKeyDown}
           placeholder={
             mode === "add"
-              ? "Search triggers, embeds, buttons, moderation, variables…"
+              ? text.placeholderAll
               : mode === "snippets"
-                ? "Search reusable block snippets (guard, embed, confirm, XP)…"
-                : "Filter triggers or blocks in this bot…"
+                ? text.placeholderSnippets
+                : text.placeholderWorkspace
           }
           className="h-10 pl-9"
         />
       </div>
 
       {mode === "add" && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Filter by category">
-          <button
-            type="button"
-            aria-pressed={selectedCategory === null}
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={text.categoryFilter}>
+          <CategoryChip
+            active={selectedCategory === null}
             onClick={() => {
               setSelectedCategory(null);
               setActiveIndex(0);
             }}
-            className={`min-h-7 cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-              selectedCategory === null
-                ? "border-line-strong bg-surface-3 text-ink shadow-raise"
-                : "border-border bg-background text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-            }`}
           >
-            All
-          </button>
+            {text.allCategories}
+          </CategoryChip>
           {categories.map((category) => {
             const active = selectedCategory === category;
             return (
-              <button
+              <CategoryChip
                 key={category}
-                type="button"
-                aria-pressed={active}
+                active={active}
                 onClick={() => {
                   setSelectedCategory(active ? null : category);
                   setActiveIndex(0);
                 }}
-                className={`min-h-7 cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                  active
-                    ? "border-line-strong bg-surface-3 text-ink shadow-raise"
-                    : "border-border bg-background text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                }`}
               >
                 {category}
-              </button>
+              </CategoryChip>
             );
           })}
         </div>
@@ -352,161 +504,138 @@ function BlockSearchBody({
       <div
         id={listboxId}
         role="listbox"
-        aria-label={mode === "add" ? "Available blocks" : "Blocks in workspace"}
+        aria-label={
+          mode === "add"
+            ? text.listAll
+            : mode === "snippets"
+              ? text.listSnippets
+              : text.listWorkspace
+        }
         className="max-h-[340px] space-y-1 overflow-y-auto rounded-lg border bg-muted/20 p-1.5"
       >
         {resultCount === 0 ? (
           <p className="px-3 py-8 text-center text-sm text-muted-foreground">
             {mode === "add"
-              ? "No blocks match that search."
+              ? text.emptyAll
               : mode === "snippets"
-                ? "No snippets match that search."
-                : "No blocks in this workspace match that filter."}
+                ? text.emptySnippets
+                : text.emptyWorkspace}
           </p>
         ) : mode === "add" ? (
-          addResults.map((entry, index) => {
-            const active = index === clampedActiveIndex;
-            return (
-              <button
-                key={entry.type}
-                ref={(node) => {
-                  optionRefs.current[index] = node;
-                }}
-                id={`${optionIdPrefix}-${index}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={active}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => selectCurrent(index)}
-                className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                  active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
-                }`}
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: entry.colour }}
-                    />
-                    <span className="text-sm font-medium">
-                      {blockAliases[entry.type] || entry.label}
-                    </span>
-                    {blockAliases[entry.type] && (
-                      <span className="text-xs text-muted-foreground">{entry.label}</span>
-                    )}
-                    <Tag>{entry.category}</Tag>
-                    {favoriteBlockTypes.includes(entry.type) && <Tag tone="accent">Favorite</Tag>}
-                    {markPaidBlocks && requiresPaidPlan(entry.type) && (
-                      <Tag tone="accent" title={copy.plans.paidBlockHint}>
-                        {copy.plans.paidBadge}
-                      </Tag>
-                    )}
-                  </div>
-                  {entry.description && (
-                    <p className="truncate text-xs text-muted-foreground">{entry.description}</p>
-                  )}
-                </div>
-                <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-                  Insert
-                  <CornerDownLeft aria-hidden="true" className="size-3.5" />
-                </span>
-              </button>
-            );
-          })
+          groupedResults()
         ) : mode === "snippets" ? (
-          snippetResults.map((snippet, index) => {
-            const active = index === clampedActiveIndex;
-            return (
-              <button
-                key={snippet.id}
-                ref={(node) => {
-                  optionRefs.current[index] = node;
-                }}
-                id={`${optionIdPrefix}-${index}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={active}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => selectCurrent(index)}
-                className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                  active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
-                }`}
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: snippet.colour }}
-                    />
-                    <span className="text-sm font-medium">{snippet.title}</span>
-                    <Tag>{snippet.category}</Tag>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">{snippet.description}</p>
-                </div>
-                <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-                  Insert snippet
-                  <CornerDownLeft aria-hidden="true" className="size-3.5" />
-                </span>
-              </button>
-            );
-          })
+          snippetResults.map((snippet, index) =>
+            option(
+              index,
+              snippet.id,
+              <ResultText
+                colour={snippet.colour}
+                title={snippet.title}
+                tags={<Tag>{snippet.category}</Tag>}
+                detail={snippet.description}
+              />,
+              text.insertSnippet,
+            ),
+          )
         ) : (
-          workspaceResults.map((item, index) => {
-            const active = index === clampedActiveIndex;
-            return (
-              <button
-                key={item.blockId}
-                ref={(node) => {
-                  optionRefs.current[index] = node;
-                }}
-                id={`${optionIdPrefix}-${index}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={active}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => selectCurrent(index)}
-                className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                  active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: item.colour }}
-                  />
-                  <span className="truncate text-sm font-medium">{item.label}</span>
-                  <Tag>{item.category}</Tag>
-                  {item.disabled && <Tag>Disabled</Tag>}
-                </div>
-                <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-                  Jump
-                  <CornerDownLeft aria-hidden="true" className="size-3.5" />
-                </span>
-              </button>
-            );
-          })
+          workspaceResults.map((item, index) =>
+            option(
+              index,
+              item.blockId,
+              <ResultText
+                colour={item.colour}
+                title={item.label}
+                tags={
+                  <>
+                    <Tag>{item.category}</Tag>
+                    {item.disabled && <Tag>{text.disabled}</Tag>}
+                  </>
+                }
+              />,
+              text.jump,
+            ),
+          )
         )}
       </div>
 
+      <p role="status" className="text-xs text-spark-ink empty:hidden">
+        {status}
+      </p>
+
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
-        <span>
-          Tip: select a block first to auto-connect new actions, options, embeds, or buttons.
-        </span>
+        <span>{mode === "add" && search.meaning ? text.meaning : text.tip}</span>
         <span className="flex items-center gap-2">
           <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">↑↓</kbd>
-          navigate
+          {text.navigate}
           <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">Enter</kbd>
-          select
+          {text.select}
           <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">Esc</kbd>
-          close
+          {text.close}
         </span>
       </div>
     </div>
   );
+}
+
+function CategoryChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-7 cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+        active
+          ? "border-line-strong bg-surface-3 text-ink shadow-raise"
+          : "border-border bg-background text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ResultText({
+  colour,
+  title,
+  tags,
+  detail,
+}: {
+  colour?: string;
+  title: ReactNode;
+  tags?: ReactNode;
+  detail?: string;
+}) {
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {colour && (
+          <span
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: colour }}
+          />
+        )}
+        <span className="text-sm font-medium">{title}</span>
+        {tags}
+      </div>
+      {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+    </div>
+  );
+}
+
+async function copyText(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -39,6 +39,8 @@ export interface SiteCopy {
       backToHome: string;
       signIn: string;
       openDashboard: string;
+      community: string;
+      status: string;
     };
     article: {
       breadcrumb: string;
@@ -93,6 +95,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         backToHome: "Back to home",
         signIn: "Sign in with Discord",
         openDashboard: "Open dashboard",
+        community: "Community Discord",
+        status: "Status",
       },
       article: {
         breadcrumb: "Breadcrumb",
@@ -145,6 +149,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         backToHome: "Retour à l'accueil",
         signIn: "Connexion avec Discord",
         openDashboard: "Ouvrir le tableau de bord",
+        community: "Discord communautaire",
+        status: "Statut",
       },
       article: {
         breadcrumb: "Fil d'Ariane",
