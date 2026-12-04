@@ -3313,6 +3313,30 @@ function validateStatementList(
           );
         }
         break;
+      case "delete_guild_sticker":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete server sticker cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.sticker_id, "Server sticker ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "create_automod_rule": {
         if (trigger && trigger.type === "schedule") {
           v.push(

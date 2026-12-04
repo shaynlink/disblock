@@ -519,6 +519,10 @@ pub enum Effect {
         role_id: RoleTarget,
         reason: Option<String>,
     },
+    DeleteGuildSticker {
+        sticker_id: u64,
+        reason: Option<String>,
+    },
     CreateAutoModRule {
         name: String,
         keywords: Vec<String>,
@@ -1591,6 +1595,11 @@ impl<R: Random> Runner<'_, R> {
                 let role_id = self.role_target(role_id)?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteRole { role_id, reason })?;
+            }
+            Step::DeleteGuildSticker { sticker_id, reason } => {
+                let sticker_id = self.snowflake_id(sticker_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteGuildSticker { sticker_id, reason })?;
             }
             Step::CreateAutoModRule {
                 name,
@@ -5113,6 +5122,34 @@ mod tests {
                 channel_id: Some(ChannelTarget::Id(123_456_789_012_345_678)),
                 clear_channel: false,
                 reason: Some("welcomer setup".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_deleting_a_guild_sticker() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"delete_guild_sticker","sticker_id":"123456789012345678","reason":"outdated"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::DeleteGuildSticker {
+                sticker_id: 123_456_789_012_345_678,
+                reason: Some("outdated".to_owned()),
             }]
         );
     }

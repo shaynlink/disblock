@@ -2375,6 +2375,17 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "delete_guild_sticker": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_guild_sticker",
+          sticker_id: text(block, "STICKER_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "timeout_member":
       return {
         statement: {

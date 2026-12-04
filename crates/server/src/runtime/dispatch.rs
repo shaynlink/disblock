@@ -52,7 +52,7 @@ use twilight_model::http::permission_overwrite::{PermissionOverwrite, Permission
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
     AutoModerationRuleMarker, ChannelMarker, GenericMarker, GuildMarker, InteractionMarker,
-    MessageMarker, RoleMarker, ScheduledEventMarker, UserMarker, WebhookMarker,
+    MessageMarker, RoleMarker, ScheduledEventMarker, StickerMarker, UserMarker, WebhookMarker,
 };
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
@@ -2655,6 +2655,18 @@ async fn perform(
                 .await
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the role"))
+        }
+        Effect::DeleteGuildSticker { sticker_id, reason } => {
+            let sticker_id =
+                Id::<StickerMarker>::new_checked(*sticker_id).ok_or("invalid server sticker ID")?;
+            let mut request = http.delete_guild_sticker(guild_id()?, sticker_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the server sticker"))
         }
         Effect::CreateAutoModRule {
             name,

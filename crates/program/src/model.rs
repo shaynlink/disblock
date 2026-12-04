@@ -539,6 +539,12 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Delete a sticker from the server.
+    DeleteGuildSticker {
+        sticker_id: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Create an AutoMod keyword blocking rule in the server.
     #[serde(rename = "create_automod_rule")]
     CreateAutoModRule {

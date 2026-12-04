@@ -476,6 +476,7 @@ export type Statement =
       reason?: string;
     }
   | { type: "delete_role"; role_id: string; reason?: string }
+  | { type: "delete_guild_sticker"; sticker_id: string; reason?: string }
   | {
       type: "create_automod_rule";
       name: string;
