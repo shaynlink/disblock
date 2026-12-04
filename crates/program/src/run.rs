@@ -4971,6 +4971,32 @@ mod tests {
     }
 
     #[test]
+    fn validates_email_address_shapes() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"email","description":"Email"},"actions":[
+                {"type":"set_variable","scope":"local","name":"valid","value":{"type":"is_email","value":{"type":"text","value":"ada+bot@example.co.uk"}}},
+                {"type":"set_variable","scope":"local","name":"domain","value":{"type":"is_email","value":{"type":"text","value":"ada@example"}}},
+                {"type":"set_variable","scope":"local","name":"label","value":{"type":"is_email","value":{"type":"text","value":"ada@-example.com"}}},
+                {"type":"reply","content":"{var:valid}/{var:domain}/{var:label}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "email",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no/no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
     fn rejects_an_invalid_computed_variable_name() {
         let compiled = program(
             r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ticket","description":"Ticket"},"actions":[
