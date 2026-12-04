@@ -3220,6 +3220,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       const query = text(block, "QUERY");
       const headers = text(block, "HEADERS");
       const body = text(block, "BODY");
+      const auth = text(block, "AUTH");
+      const authValue = text(block, "AUTH_VALUE");
       return {
         statement: {
           type: "http_request",
@@ -3227,6 +3229,14 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           url: text(block, "URL").trim(),
           ...(query.trim() ? { query } : {}),
           ...(headers.trim() ? { headers } : {}),
+          ...(auth !== "none" && authValue.trim()
+            ? {
+                auth:
+                  auth === "bearer"
+                    ? { type: "bearer" as const, token: authValue }
+                    : { type: "basic" as const, credentials: authValue },
+              }
+            : {}),
           ...(body.trim() ? { body } : {}),
         },
         node: { blockId: block.id },
@@ -3236,6 +3246,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       const query = text(block, "QUERY");
       const headers = text(block, "HEADERS");
       const json = value(block, "JSON");
+      const auth = text(block, "AUTH");
+      const authValue = text(block, "AUTH_VALUE");
       return {
         statement: {
           type: "http_request",
@@ -3243,6 +3255,14 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           url: text(block, "URL").trim(),
           ...(query.trim() ? { query } : {}),
           ...(headers.trim() ? { headers } : {}),
+          ...(auth !== "none" && authValue.trim()
+            ? {
+                auth:
+                  auth === "bearer"
+                    ? { type: "bearer" as const, token: authValue }
+                    : { type: "basic" as const, credentials: authValue },
+              }
+            : {}),
           json_body: json.expr,
         },
         node: { blockId: block.id, expr: json.node },

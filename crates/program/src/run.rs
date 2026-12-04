@@ -31,10 +31,10 @@ use crate::compile::{
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
-    EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, MentionKind,
-    NumberBinaryOp, NumberUnaryOp, PermissionTargetKind, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle, TextTransformOp,
-    TimestampStyle, VoiceModAction,
+    EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, MathOp,
+    MentionKind, NumberBinaryOp, NumberUnaryOp, PermissionTargetKind, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle,
+    TextTransformOp, TimestampStyle, VoiceModAction,
 };
 use crate::template::{
     Context, MAX_MESSAGE_LEN, current_unix_seconds, discord_snowflake_timestamp, render_max,
@@ -2406,6 +2406,7 @@ impl<R: Random> Runner<'_, R> {
                 url,
                 query,
                 headers,
+                auth,
                 body,
             } => {
                 if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
@@ -2427,6 +2428,17 @@ impl<R: Random> Runner<'_, R> {
                         (name.clone(), self.render(value).replace(['\r', '\n'], " "))
                     })
                     .collect();
+                if let Some(auth) = auth {
+                    let value = match auth {
+                        HttpAuth::Bearer { token } => format!("Bearer {}", self.render(token)),
+                        HttpAuth::Basic { credentials } => {
+                            format!("Basic {}", BASE64.encode(self.render(credentials)))
+                        }
+                    };
+                    rendered_headers
+                        .retain(|(name, _)| !name.eq_ignore_ascii_case("authorization"));
+                    rendered_headers.push(("Authorization".to_owned(), value));
+                }
                 let rendered_query = query
                     .iter()
                     .map(|(name, value)| {
@@ -8270,6 +8282,7 @@ mod tests {
                                 "url": "{option.endpoint}",
                                 "query": "name={user.name}\nempty=",
                                 "headers": "X-User: {user.name}",
+                                "auth": {"type": "bearer", "token": "secret-token"},
                                 "body": "{\"who\":\"{user.name}\"}"
                             },
                             {"type": "reply", "content": "Temp: {http.json.temp}"}
@@ -8317,7 +8330,10 @@ mod tests {
                         ("name".to_owned(), "Alice".to_owned()),
                         ("empty".to_owned(), String::new()),
                     ],
-                    headers: vec![("X-User".to_owned(), "Alice".to_owned())],
+                    headers: vec![
+                        ("X-User".to_owned(), "Alice".to_owned()),
+                        ("Authorization".to_owned(), "Bearer secret-token".to_owned()),
+                    ],
                     body: Some("{\"who\":\"Alice\"}".to_owned()),
                 },
                 Effect::Reply {

@@ -8,11 +8,11 @@ use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
     DateUnit, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
-    GuildChannelKind, Handler, HttpMethod, MathOp, MentionKind, ModalInputSpec, NumberBinaryOp,
-    NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
-    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
-    SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
-    VoiceModAction,
+    GuildChannelKind, Handler, HttpAuth, HttpMethod, MathOp, MentionKind, ModalInputSpec,
+    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program,
+    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
+    Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle,
+    Trigger, VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -1074,6 +1074,7 @@ pub(crate) enum Step {
         url: String,
         query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
+        auth: Option<HttpAuth>,
         body: Option<HttpBody>,
     },
 }
@@ -3957,6 +3958,7 @@ impl Checker<'_> {
                 url,
                 query,
                 headers,
+                auth,
                 body,
                 json_body,
             } => {
@@ -3980,6 +3982,7 @@ impl Checker<'_> {
                     url,
                     query,
                     headers: parsed_headers,
+                    auth: auth.clone(),
                     body,
                 }
             }

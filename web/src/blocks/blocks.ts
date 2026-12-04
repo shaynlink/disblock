@@ -4172,6 +4172,19 @@ const definitions = [
         maxLength: 4000,
       },
     ],
+    message4: "authentication %1 value %2",
+    args4: [
+      {
+        type: "field_dropdown",
+        name: "AUTH",
+        options: [
+          ["none", "none"],
+          ["Bearer", "bearer"],
+          ["Basic", "basic"],
+        ],
+      },
+      { type: "field_input", name: "AUTH_VALUE", text: "" },
+    ],
     previousStatement: "action",
     nextStatement: "action",
     colour: FLOW_COLOUR,
@@ -4191,6 +4204,19 @@ const definitions = [
     args2: [{ type: "field_multiline_text", name: "QUERY", text: "", maxLength: 6000 }],
     message3: "headers %1",
     args3: [{ type: "field_multiline_text", name: "HEADERS", text: "", maxLength: 2000 }],
+    message4: "authentication %1 value %2",
+    args4: [
+      {
+        type: "field_dropdown",
+        name: "AUTH",
+        options: [
+          ["none", "none"],
+          ["Bearer", "bearer"],
+          ["Basic", "basic"],
+        ],
+      },
+      { type: "field_input", name: "AUTH_VALUE", text: "" },
+    ],
     previousStatement: "action",
     nextStatement: "action",
     colour: FLOW_COLOUR,

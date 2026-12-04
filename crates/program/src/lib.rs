@@ -28,7 +28,7 @@ pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
     DateUnit, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec, EntitySelectKind, Expr,
-    ExpressionEventKind, GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec,
+    ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, MathOp, ModalInputSpec,
     NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
     Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
     StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,

@@ -127,6 +127,7 @@ export type Scope =
   | "message"
   | "server";
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
+export type HttpAuth = { type: "bearer"; token: string } | { type: "basic"; credentials: string };
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";
 
@@ -650,6 +651,7 @@ export type Statement =
       url: string;
       query?: string;
       headers?: string;
+      auth?: HttpAuth;
       body?: string;
       json_body?: Expr;
     };

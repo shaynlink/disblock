@@ -953,6 +953,9 @@ pub enum Statement {
         query: String,
         #[serde(default)]
         headers: String,
+        /// Optional structured authentication, rendered at execution time.
+        #[serde(default)]
+        auth: Option<HttpAuth>,
         #[serde(default)]
         body: String,
         /// A native value serialized as JSON at runtime. It cannot be combined with `body`.
@@ -977,6 +980,14 @@ pub enum HttpMethod {
     Put,
     Patch,
     Delete,
+}
+
+/// Authentication added to an outbound HTTP request without exposing it in a response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum HttpAuth {
+    Bearer { token: String },
+    Basic { credentials: String },
 }
 
 fn default_comma() -> String {
