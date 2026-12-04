@@ -3995,6 +3995,35 @@ const definitions = [
       "Reads a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
   },
   {
+    type: "score_get",
+    message0: "score of %3 in %1 %2",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "xp" },
+      { type: "input_value", name: "PARTICIPANT" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip: "Returns a participant's stored score, or 0 when that participant is not ranked yet.",
+  },
+  {
+    type: "scoreboard",
+    message0: "top %3 scores from %1 %2",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "xp" },
+      { type: "field_number", name: "LIMIT", value: 10, min: 1, max: 100, precision: 1 },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Returns a native list of {id, score, rank}, sorted by score descending then ID. Read fields with JSON path or for each.",
+  },
+  {
     type: "variable_set",
     message0: "set %1 %2 to %3",
     args0: [
@@ -4125,6 +4154,78 @@ const definitions = [
     colour: VARIABLE_COLOUR,
     extensions: [VARIABLE_EXTENSION],
     tooltip: "Creates or updates one object field in the same transaction as the run.",
+  },
+  {
+    type: "storage_transaction",
+    message0: "atomic storage transaction %1",
+    args0: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    tooltip:
+      "Commits every enclosed storage mutation together. If one fails, its writes roll back. Discord and wait actions are intentionally not allowed inside.",
+  },
+  {
+    type: "mutex_acquire",
+    message0: "try mutex %1 %2 for %3 seconds; token in local %4",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "counting" },
+      { type: "input_value", name: "TTL" },
+      { type: "field_input", name: "RESULT_VAR", text: "lock_token" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Creates a short lease only if the mutex is free. The local token is null when busy; pass the returned token to release it. Leases expire after at most 5 minutes.",
+  },
+  {
+    type: "mutex_release",
+    message0: "release mutex %1 %2 with token %3",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "counting" },
+      { type: "input_value", name: "TOKEN" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Releases the lease only when its token still matches; an expired or foreign lease is never removed.",
+  },
+  {
+    type: "score_set",
+    message0: "set score %1 %2 participant %3 to %4",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "xp" },
+      { type: "input_value", name: "PARTICIPANT" },
+      { type: "input_value", name: "SCORE" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Sets one persistent participant score. The scoreboard value is an object and is updated atomically with the run.",
+  },
+  {
+    type: "score_change",
+    message0: "change score %1 %2 participant %3 by %4",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "xp" },
+      { type: "input_value", name: "PARTICIPANT" },
+      { type: "input_value", name: "BY" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: VARIABLE_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip: "Adds to one persistent participant score. Missing scores start at zero.",
   },
   {
     type: "flow_wait",
@@ -4976,12 +5077,34 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "variable_default", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_keys", fields: { SCOPE: "guild" } },
         { kind: "block", type: "stored_variable", fields: { SCOPE: "member" } },
+        { kind: "block", type: "score_get", fields: { SCOPE: "guild" } },
+        { kind: "block", type: "scoreboard", fields: { SCOPE: "guild" } },
         { kind: "block", type: "variable_set_ttl", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_compare_and_set", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_delete", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_list_append", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_list_remove", fields: { SCOPE: "member" } },
         { kind: "block", type: "variable_object_set", fields: { SCOPE: "member" } },
+        {
+          kind: "block",
+          type: "storage_transaction",
+          inputs: {
+            ACTIONS: {
+              block: {
+                type: "score_change",
+                fields: { SCOPE: "guild", NAME: "xp" },
+                inputs: {
+                  PARTICIPANT: { block: { type: "value_text", fields: { TEXT: "member_42" } } },
+                  BY: { block: { type: "value_number", fields: { NUM: 10 } } },
+                },
+              },
+            },
+          },
+        },
+        { kind: "block", type: "mutex_acquire", fields: { SCOPE: "guild" } },
+        { kind: "block", type: "mutex_release", fields: { SCOPE: "guild" } },
+        { kind: "block", type: "score_set", fields: { SCOPE: "guild" } },
+        { kind: "block", type: "score_change", fields: { SCOPE: "guild" } },
       ],
     },
     {

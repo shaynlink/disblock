@@ -23,11 +23,11 @@ use crate::compile::{
     MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
     MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
     MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
-    MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
-    MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
-    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
-    MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_MUTEX_TTL_SECONDS, MAX_NICKNAME_LEN,
+    MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN,
+    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
+    MAX_STAGE_TOPIC_LEN, MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN,
+    MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
@@ -833,6 +833,8 @@ pub enum RunError {
     InvalidCooldown(i64),
     #[error("variable TTL {0}s must be between 1 and {MAX_VARIABLE_TTL_SECONDS}s")]
     InvalidVariableTtl(i64),
+    #[error("mutex lease duration {0}s must be between 1 and {MAX_MUTEX_TTL_SECONDS}s")]
+    InvalidMutexTtl(i64),
     #[error("at most {MAX_HTTP_REQUESTS_PER_RUN} HTTP requests can run in a single trigger")]
     TooManyHttpRequests,
     #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
@@ -1106,6 +1108,32 @@ fn native_object(value: Value) -> BTreeMap<String, Value> {
         Value::Object(entries) => entries,
         _ => BTreeMap::new(),
     }
+}
+
+fn scoreboard(value: Value, limit: u16) -> Value {
+    let mut scores: Vec<(String, i64)> = native_object(value)
+        .into_iter()
+        .filter_map(|(id, score)| score.as_number().map(|score| (id, score)))
+        .collect();
+    scores.sort_unstable_by(|(left_id, left_score), (right_id, right_score)| {
+        right_score
+            .cmp(left_score)
+            .then_with(|| left_id.cmp(right_id))
+    });
+    Value::List(
+        scores
+            .into_iter()
+            .take(usize::from(limit))
+            .enumerate()
+            .map(|(index, (id, score))| {
+                Value::Object(BTreeMap::from([
+                    ("id".to_owned(), Value::Text(id)),
+                    ("score".to_owned(), Value::Number(score)),
+                    ("rank".to_owned(), Value::Number((index + 1) as i64)),
+                ]))
+            })
+            .collect(),
+    )
 }
 
 /// Read a value by a deliberately small JSON path: `profile.name`,
@@ -2248,6 +2276,74 @@ impl<R: Random> Runner<'_, R> {
                 object.insert(key, value);
                 self.set(*scope, name, Value::Object(object));
             }
+            Step::Transaction(steps) => {
+                let changed_before = self.changed.clone();
+                let locals_before = self.locals.clone();
+                match self.block(steps) {
+                    Ok(flow) => return Ok(flow),
+                    Err(error) => {
+                        self.changed = changed_before;
+                        self.locals = locals_before;
+                        return Err(error);
+                    }
+                }
+            }
+            Step::AcquireMutex {
+                scope,
+                name,
+                ttl_seconds,
+                result_var,
+            } => {
+                let ttl_seconds = number(&self.eval(ttl_seconds)?)?;
+                if !(1..=MAX_MUTEX_TTL_SECONDS).contains(&ttl_seconds) {
+                    return Err(RunError::InvalidMutexTtl(ttl_seconds));
+                }
+                if self.has_var(*scope, name) {
+                    self.set(Scope::Local, result_var, Value::Null(()));
+                } else {
+                    let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                    let expires_at = now.checked_add(ttl_seconds).ok_or(RunError::Overflow)?;
+                    let token = generate_uuid_v4(self.random);
+                    self.set_with_expiry(*scope, name, Value::Text(token.clone()), expires_at);
+                    self.set(Scope::Local, result_var, Value::Text(token));
+                }
+            }
+            Step::ReleaseMutex { scope, name, token } => {
+                let token = self.eval(token)?;
+                if self.get(*scope, name) == token && !matches!(token, Value::Null(())) {
+                    self.delete(*scope, name);
+                }
+            }
+            Step::SetScore {
+                scope,
+                name,
+                participant,
+                score,
+            } => {
+                let participant = self.eval(participant)?.to_string();
+                let score = number(&self.eval(score)?)?;
+                let mut scores = native_object(self.get(*scope, name));
+                scores.insert(participant, Value::Number(score));
+                self.set(*scope, name, Value::Object(scores));
+            }
+            Step::ChangeScore {
+                scope,
+                name,
+                participant,
+                by,
+            } => {
+                let participant = self.eval(participant)?.to_string();
+                let by = number(&self.eval(by)?)?;
+                let mut scores = native_object(self.get(*scope, name));
+                let current = scores
+                    .get(&participant)
+                    .map(number)
+                    .transpose()?
+                    .unwrap_or(0);
+                let score = current.checked_add(by).ok_or(RunError::Overflow)?;
+                scores.insert(participant, Value::Number(score));
+                self.set(*scope, name, Value::Object(scores));
+            }
             Step::ScheduleTask {
                 timestamp,
                 event_name,
@@ -2613,6 +2709,14 @@ impl<R: Random> Runner<'_, R> {
                 let name = variable_name(self.eval(name)?)?;
                 self.get(*scope, &name)
             }
+            Calc::Score(scope, name, participant) => {
+                let participant = self.eval(participant)?.to_string();
+                native_object(self.get(*scope, name))
+                    .get(&participant)
+                    .cloned()
+                    .unwrap_or(Value::Number(0))
+            }
+            Calc::Scoreboard(scope, name, limit) => scoreboard(self.get(*scope, name), *limit),
             Calc::Option(name) => {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }
@@ -9150,6 +9254,110 @@ mod tests {
                     body: Some(r#"{"order":"ord_42"}"#.to_owned()),
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn scores_are_updated_and_ranked_deterministically() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"rank","description":"Rank"},"actions":[
+                {"type":"set_score","scope":"guild","name":"xp","participant":{"type":"text","value":"bob"},"score":{"type":"number","value":10}},
+                {"type":"change_score","scope":"guild","name":"xp","participant":{"type":"text","value":"alice"},"by":{"type":"number","value":12}},
+                {"type":"set_variable","scope":"local","name":"board","value":{"type":"scoreboard","scope":"guild","name":"xp","limit":10}},
+                {"type":"reply","content":"{var:board}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "rank",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+
+        assert_eq!(execution.error, None);
+        assert!(execution.writes.iter().any(|write| {
+            write.scope == Scope::Guild
+                && write.name == "xp"
+                && write.value
+                    == Some(Value::Object(BTreeMap::from([
+                        ("alice".to_owned(), Value::Number(12)),
+                        ("bob".to_owned(), Value::Number(10)),
+                    ])))
+        }));
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    r#"[{"id":"alice","rank":1,"score":12},{"id":"bob","rank":2,"score":10}]"#,
+                ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn mutex_release_requires_its_acquisition_token() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"lock","description":"Lock"},"actions":[
+                {"type":"acquire_mutex","scope":"guild","name":"counting","ttl_seconds":{"type":"number","value":30},"result_var":"token"},
+                {"type":"release_mutex","scope":"guild","name":"counting","token":{"type":"variable","scope":"local","name":"token"}}
+            ]}]}"#,
+        );
+
+        let released = run_slash(
+            &compiled,
+            "lock",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(released.error, None);
+        assert_eq!(
+            released.writes,
+            vec![VariableWrite {
+                scope: Scope::Guild,
+                name: "__mutex_counting".to_owned(),
+                value: None,
+                expires_at: None,
+            }]
+        );
+
+        let mut saved = SavedVariables::default();
+        saved.guild.insert(
+            "__mutex_counting".to_owned(),
+            Value::Text("other-token".to_owned()),
+        );
+        let busy = run_slash(&compiled, "lock", context(&[], &[]), &saved);
+        assert_eq!(busy.error, None);
+        assert!(busy.writes.is_empty());
+    }
+
+    #[test]
+    fn storage_transaction_rolls_back_its_own_writes_on_failure() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"atomic","description":"Atomic"},"actions":[
+                {"type":"set_variable","scope":"guild","name":"before","value":{"type":"number","value":1}},
+                {"type":"transaction","actions":[
+                    {"type":"set_variable","scope":"guild","name":"inside","value":{"type":"number","value":2}},
+                    {"type":"change_score","scope":"guild","name":"xp","participant":{"type":"text","value":"alice"},"by":{"type":"text","value":"not-a-number"}}
+                ]}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "atomic",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+
+        assert!(matches!(execution.error, Some(RunError::NotANumber(_))));
+        assert_eq!(
+            execution.writes,
+            vec![VariableWrite {
+                scope: Scope::Guild,
+                name: "before".to_owned(),
+                value: Some(Value::Number(1)),
+                expires_at: None,
+            }]
         );
     }
 }

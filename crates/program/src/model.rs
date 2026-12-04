@@ -918,6 +918,39 @@ pub enum Statement {
         key: Expr,
         value: Expr,
     },
+    /// Run storage-only mutations as one atomic unit. If a mutation fails, every
+    /// write made by this transaction is discarded.
+    Transaction {
+        actions: Vec<Statement>,
+    },
+    /// Try to acquire a persistent mutex lease. `result_var` receives a unique
+    /// release token, or `null` when the mutex is already held.
+    AcquireMutex {
+        scope: Scope,
+        name: String,
+        ttl_seconds: Expr,
+        result_var: String,
+    },
+    /// Release a mutex only when `token` matches the lease acquired by this run.
+    ReleaseMutex {
+        scope: Scope,
+        name: String,
+        token: Expr,
+    },
+    /// Set one participant's score in a persistent, sorted-score collection.
+    SetScore {
+        scope: Scope,
+        name: String,
+        participant: Expr,
+        score: Expr,
+    },
+    /// Add to one participant's score, which starts at zero.
+    ChangeScore {
+        scope: Scope,
+        name: String,
+        participant: Expr,
+        by: Expr,
+    },
     /// Queue a durable custom event for an exact Unix timestamp.
     /// The created task ID is available as the `created_task_id` expression.
     ScheduleTask {
@@ -1421,6 +1454,18 @@ pub enum Expr {
     StoredVariable {
         scope: Scope,
         name: Box<Expr>,
+    },
+    /// Read one participant's score, returning zero when it is absent.
+    Score {
+        scope: Scope,
+        name: String,
+        participant: Box<Expr>,
+    },
+    /// Return `{ id, score, rank }` entries ordered by score descending then ID.
+    Scoreboard {
+        scope: Scope,
+        name: String,
+        limit: u16,
     },
     /// A slash command option, empty when it was not given.
     Option {

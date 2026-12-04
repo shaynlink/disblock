@@ -139,6 +139,7 @@ interface SimState {
   cooldownRemaining?: number;
   cooldownUntil?: number;
   httpRequests: number;
+  mutexSequence: number;
   httpResponse?: {
     status: number;
     ok: boolean;
@@ -634,6 +635,20 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
     case "stored_variable": {
       const name = String(evalExpr(expr.name, input, state));
       return expr.scope === "local" ? "" : (getVar(state, expr.scope, name) ?? "");
+    }
+    case "score": {
+      const scores = decodeNativeObject(getVar(state, expr.scope, expr.name) ?? "");
+      return asNumber(scores[String(evalExpr(expr.participant, input, state))] as SimValue);
+    }
+    case "scoreboard": {
+      const scores = decodeNativeObject(getVar(state, expr.scope, expr.name) ?? "");
+      return encodeNative(
+        Object.entries(scores)
+          .map(([id, score]) => ({ id, score: asNumber(score as SimValue) }))
+          .sort((left, right) => right.score - left.score || left.id.localeCompare(right.id))
+          .slice(0, expr.limit)
+          .map((entry, index) => ({ ...entry, rank: index + 1 })),
+      );
     }
     case "option":
       return input.options[expr.name] ?? "";
@@ -1924,6 +1939,7 @@ export function simulateHandler(
     returning: false,
     stopped: false,
     httpRequests: 0,
+    mutexSequence: 0,
   };
   for (const [key, value] of Object.entries(input.variables)) {
     const separator = key.indexOf(":");
@@ -2106,6 +2122,66 @@ export function simulateHandler(
           object[String(evalExpr(stmt.key, input, state))] = evalExpr(stmt.value, input, state);
           setVar(state, stmt.scope, stmt.name, encodeNative(object));
           pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} object updated`);
+          break;
+        }
+        case "transaction": {
+          const locals = new Map(state.locals);
+          const persistentVars = new Map(
+            [...state.persistentVars].map(([scope, values]) => [scope, new Map(values)]),
+          );
+          const writes = new Map(state.writes);
+          const transactionError = runStatements(stmt.actions, node?.then);
+          if (transactionError) {
+            state.locals = locals;
+            state.persistentVars = persistentVars;
+            state.writes = writes;
+            pushTrace(blockId, stmt.type, "error", "Storage writes rolled back");
+            return transactionError;
+          }
+          pushTrace(blockId, stmt.type, "ran", "Storage writes will commit atomically");
+          break;
+        }
+        case "acquire_mutex": {
+          const key = `__mutex_${stmt.name}`;
+          if (getVar(state, stmt.scope, key) !== undefined) {
+            setVar(state, "local", stmt.result_var, null);
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} busy`);
+          } else {
+            state.mutexSequence += 1;
+            const token = `sim-mutex-${state.mutexSequence}`;
+            setVar(state, stmt.scope, key, token);
+            setVar(state, "local", stmt.result_var, token);
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} acquired`);
+          }
+          break;
+        }
+        case "release_mutex": {
+          const key = `__mutex_${stmt.name}`;
+          const token = evalExpr(stmt.token, input, state);
+          if (token !== null && nativeEquals(getVar(state, stmt.scope, key), token)) {
+            deleteVar(state, stmt.scope, key);
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} released`);
+          } else {
+            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} was not released`);
+          }
+          break;
+        }
+        case "set_score": {
+          const scores = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
+          scores[String(evalExpr(stmt.participant, input, state))] = asNumber(
+            evalExpr(stmt.score, input, state),
+          );
+          setVar(state, stmt.scope, stmt.name, encodeNative(scores));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} score set`);
+          break;
+        }
+        case "change_score": {
+          const scores = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
+          const participant = String(evalExpr(stmt.participant, input, state));
+          scores[participant] =
+            asNumber(scores[participant] as SimValue) + asNumber(evalExpr(stmt.by, input, state));
+          setVar(state, stmt.scope, stmt.name, encodeNative(scores));
+          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} score changed`);
           break;
         }
         case "call_subflow": {

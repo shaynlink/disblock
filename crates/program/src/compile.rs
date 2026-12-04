@@ -45,6 +45,8 @@ const MAX_PATTERN_LEN: usize = 200;
 const MAX_NAME_LEN: usize = 32;
 const MAX_DESCRIPTION_LEN: usize = 100;
 pub(crate) const MAX_WAIT_SECONDS: u32 = 300;
+/// A mutex is a short recovery-safe lease, not a long-lived workflow lock.
+pub(crate) const MAX_MUTEX_TTL_SECONDS: i64 = 300;
 pub(crate) const MAX_HTTP_TIMEOUT_SECONDS: u8 = 30;
 pub(crate) const MAX_HTTP_RETRY_ATTEMPTS: u8 = 5;
 pub(crate) const MAX_HTTP_BACKOFF_SECONDS: u8 = 60;
@@ -376,6 +378,16 @@ pub enum StepError {
     AtomicVariableMustBePersistent,
     #[error("a variable TTL needs a persistent variable scope")]
     TtlVariableMustBePersistent,
+    #[error("mutexes and scoreboards need a persistent variable scope")]
+    AdvancedStorageMustBePersistent,
+    #[error("`{0}` is not a valid mutex name: use 1-24 lowercase letters, digits or `_`")]
+    InvalidMutexName(String),
+    #[error("mutex lease duration must be between 1 and {MAX_MUTEX_TTL_SECONDS} seconds")]
+    InvalidMutexTtl,
+    #[error("a scoreboard limit must be between 1 and 100")]
+    InvalidScoreboardLimit,
+    #[error("transactions may contain only storage mutations")]
+    TransactionOnlyStorage,
     #[error("listing variable keys needs a persistent variable scope")]
     VariableKeysMustBePersistent,
     #[error("reading a computed stored value needs a persistent variable scope")]
@@ -1077,6 +1089,30 @@ pub(crate) enum Step {
         key: Calc,
         value: Calc,
     },
+    Transaction(Vec<Step>),
+    AcquireMutex {
+        scope: Scope,
+        name: String,
+        ttl_seconds: Calc,
+        result_var: String,
+    },
+    ReleaseMutex {
+        scope: Scope,
+        name: String,
+        token: Calc,
+    },
+    SetScore {
+        scope: Scope,
+        name: String,
+        participant: Calc,
+        score: Calc,
+    },
+    ChangeScore {
+        scope: Scope,
+        name: String,
+        participant: Calc,
+        by: Calc,
+    },
     ScheduleTask {
         timestamp: Calc,
         event_name: String,
@@ -1286,6 +1322,8 @@ pub(crate) enum Calc {
     VariableDefault(Scope, String, Box<Calc>),
     VariableKeys(Scope, String),
     StoredVariable(Scope, Box<Calc>),
+    Score(Scope, String, Box<Calc>),
+    Scoreboard(Scope, String, u16),
     Option(String),
     Selected,
     ModalField(String),
@@ -3939,6 +3977,72 @@ impl Checker<'_> {
                 key: self.check_expr(key)?,
                 value: self.check_expr(value)?,
             },
+            Statement::Transaction { actions } => {
+                if actions
+                    .iter()
+                    .any(|statement| !is_storage_mutation(statement))
+                {
+                    return Err(self.fail(StepError::TransactionOnlyStorage));
+                }
+                Step::Transaction(self.sub_block(Branch::Then, actions, nesting)?)
+            }
+            Statement::AcquireMutex {
+                scope,
+                name,
+                ttl_seconds,
+                result_var,
+            } => {
+                self.require_persistent_storage(*scope)?;
+                let name = self.check_mutex_name(*scope, name)?;
+                let ttl_seconds = self.check_expr(ttl_seconds)?;
+                if let Calc::Number(seconds) = &ttl_seconds
+                    && !(1..=MAX_MUTEX_TTL_SECONDS).contains(seconds)
+                {
+                    return Err(self.fail(StepError::InvalidMutexTtl));
+                }
+                Step::AcquireMutex {
+                    scope: *scope,
+                    name,
+                    ttl_seconds,
+                    result_var: self.check_var(Scope::Local, result_var)?,
+                }
+            }
+            Statement::ReleaseMutex { scope, name, token } => {
+                self.require_persistent_storage(*scope)?;
+                Step::ReleaseMutex {
+                    scope: *scope,
+                    name: self.check_mutex_name(*scope, name)?,
+                    token: self.check_expr(token)?,
+                }
+            }
+            Statement::SetScore {
+                scope,
+                name,
+                participant,
+                score,
+            } => {
+                self.require_persistent_storage(*scope)?;
+                Step::SetScore {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    participant: self.check_expr(participant)?,
+                    score: self.check_expr(score)?,
+                }
+            }
+            Statement::ChangeScore {
+                scope,
+                name,
+                participant,
+                by,
+            } => {
+                self.require_persistent_storage(*scope)?;
+                Step::ChangeScore {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    participant: self.check_expr(participant)?,
+                    by: self.check_expr(by)?,
+                }
+            }
             Statement::ScheduleTask {
                 timestamp,
                 event_name,
@@ -4414,6 +4518,33 @@ impl Checker<'_> {
             .map_err(|reason| self.fail(reason))
     }
 
+    fn require_persistent_storage(&mut self, scope: Scope) -> Result<(), CompileFailure> {
+        if scope == Scope::Local {
+            return Err(self.fail(StepError::AdvancedStorageMustBePersistent));
+        }
+        if !self.trigger.supports_variable_scope(scope) {
+            return Err(self.fail(StepError::NotAvailable {
+                action: "saved variable",
+                trigger: self.trigger.name(),
+            }));
+        }
+        Ok(())
+    }
+
+    fn check_mutex_name(&mut self, scope: Scope, name: &str) -> Result<String, CompileFailure> {
+        let valid = !name.is_empty()
+            && name.len() <= 24
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+        if !valid {
+            return Err(self.fail(StepError::InvalidMutexName(name.to_owned())));
+        }
+        let stored = format!("__mutex_{name}");
+        self.saved.insert((scope, stored.clone()));
+        Ok(stored)
+    }
+
     fn moderation_target(
         &mut self,
         action: &'static str,
@@ -4593,6 +4724,29 @@ impl Checker<'_> {
                     });
                 }
                 Calc::StoredVariable(*scope, self.boxed(0, name, next)?)
+            }
+            Expr::Score {
+                scope,
+                name,
+                participant,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::AdvancedStorageMustBePersistent);
+                }
+                Calc::Score(
+                    *scope,
+                    self.variable(*scope, name)?,
+                    self.boxed(0, participant, next)?,
+                )
+            }
+            Expr::Scoreboard { scope, name, limit } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::AdvancedStorageMustBePersistent);
+                }
+                if !(1..=100).contains(limit) {
+                    return Err(StepError::InvalidScoreboardLimit);
+                }
+                Calc::Scoreboard(*scope, self.variable(*scope, name)?, *limit)
             }
             Expr::Option { name } => {
                 if !matches!(
@@ -5835,6 +5989,26 @@ impl Checker<'_> {
             }
         }
     }
+}
+
+fn is_storage_mutation(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::SetVariable { .. }
+            | Statement::SetStoredVariable { .. }
+            | Statement::SetVariableTtl { .. }
+            | Statement::ChangeVariable { .. }
+            | Statement::CompareAndSetVariable { .. }
+            | Statement::DeleteVariable { .. }
+            | Statement::AppendVariableList { .. }
+            | Statement::RemoveVariableList { .. }
+            | Statement::SetVariableObjectField { .. }
+            | Statement::Transaction { .. }
+            | Statement::AcquireMutex { .. }
+            | Statement::ReleaseMutex { .. }
+            | Statement::SetScore { .. }
+            | Statement::ChangeScore { .. }
+    )
 }
 
 fn check_name(name: &str) -> Result<(), HandlerError> {

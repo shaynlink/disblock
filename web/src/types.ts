@@ -655,6 +655,17 @@ export type Statement =
   | { type: "append_variable_list"; scope: Scope; name: string; item: Expr; unique: boolean }
   | { type: "remove_variable_list"; scope: Scope; name: string; item: Expr }
   | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
+  | { type: "transaction"; actions: Statement[] }
+  | {
+      type: "acquire_mutex";
+      scope: Scope;
+      name: string;
+      ttl_seconds: Expr;
+      result_var: string;
+    }
+  | { type: "release_mutex"; scope: Scope; name: string; token: Expr }
+  | { type: "set_score"; scope: Scope; name: string; participant: Expr; score: Expr }
+  | { type: "change_score"; scope: Scope; name: string; participant: Expr; by: Expr }
   | {
       type: "schedule_task";
       timestamp: Expr;
@@ -740,6 +751,8 @@ export type Expr =
   | { type: "variable_default"; scope: Scope; name: string; fallback: Expr }
   | { type: "variable_keys"; scope: Scope; prefix: string }
   | { type: "stored_variable"; scope: Scope; name: Expr }
+  | { type: "score"; scope: Scope; name: string; participant: Expr }
+  | { type: "scoreboard"; scope: Scope; name: string; limit: number }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }

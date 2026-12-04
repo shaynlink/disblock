@@ -696,6 +696,25 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [name.node] },
       };
     }
+    case "score_get": {
+      const participant = value(block, "PARTICIPANT");
+      return {
+        expr: {
+          type: "score",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          participant: participant.expr,
+        },
+        node: { blockId: block.id, children: [participant.node] },
+      };
+    }
+    case "scoreboard":
+      return leaf({
+        type: "scoreboard",
+        scope: oneOf(block, "SCOPE", SCOPES),
+        name: text(block, "NAME"),
+        limit: Math.trunc(num(block, "LIMIT")),
+      });
     case "value_option":
       return leaf({ type: "option", name: text(block, "NAME") });
     case "value_selected":
@@ -3167,6 +3186,66 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           value: objectValue.expr,
         },
         node: { blockId: block.id, expr: key.node },
+      };
+    }
+    case "storage_transaction": {
+      const actions = stack(block, "ACTIONS").map(readStatement);
+      return {
+        statement: { type: "transaction", actions: actions.map((entry) => entry.statement) },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "mutex_acquire": {
+      const ttl = value(block, "TTL");
+      return {
+        statement: {
+          type: "acquire_mutex",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          ttl_seconds: ttl.expr,
+          result_var: text(block, "RESULT_VAR").trim(),
+        },
+        node: { blockId: block.id, expr: ttl.node },
+      };
+    }
+    case "mutex_release": {
+      const token = value(block, "TOKEN");
+      return {
+        statement: {
+          type: "release_mutex",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          token: token.expr,
+        },
+        node: { blockId: block.id, expr: token.node },
+      };
+    }
+    case "score_set": {
+      const participant = value(block, "PARTICIPANT");
+      const score = value(block, "SCORE");
+      return {
+        statement: {
+          type: "set_score",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          participant: participant.expr,
+          score: score.expr,
+        },
+        node: { blockId: block.id, expr: participant.node },
+      };
+    }
+    case "score_change": {
+      const participant = value(block, "PARTICIPANT");
+      const by = value(block, "BY");
+      return {
+        statement: {
+          type: "change_score",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          name: text(block, "NAME"),
+          participant: participant.expr,
+          by: by.expr,
+        },
+        node: { blockId: block.id, expr: participant.node },
       };
     }
     case "flow_wait":

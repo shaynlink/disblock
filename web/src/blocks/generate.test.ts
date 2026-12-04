@@ -354,6 +354,68 @@ describe("generateProgram", () => {
       },
     ]);
   });
+
+  it("generates atomic storage, mutex, and sorted score blocks", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "rank", DESCRIPTION: "Rank" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "storage_transaction",
+                  inputs: {
+                    ACTIONS: {
+                      block: {
+                        type: "score_change",
+                        fields: { SCOPE: "guild", NAME: "xp" },
+                        inputs: {
+                          PARTICIPANT: { block: { type: "value_text", fields: { TEXT: "alice" } } },
+                          BY: { block: { type: "value_number", fields: { NUM: 5 } } },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "mutex_acquire",
+                      fields: { SCOPE: "guild", NAME: "counting", RESULT_VAR: "token" },
+                      inputs: { TTL: { block: { type: "value_number", fields: { NUM: 30 } } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "transaction",
+        actions: [
+          {
+            type: "change_score",
+            scope: "guild",
+            name: "xp",
+            participant: { type: "text", value: "alice" },
+            by: { type: "number", value: 5 },
+          },
+        ],
+      },
+      {
+        type: "acquire_mutex",
+        scope: "guild",
+        name: "counting",
+        ttl_seconds: { type: "number", value: 30 },
+        result_var: "token",
+      },
+    ]);
+  });
 });
 
 describe("sanitizeName", () => {

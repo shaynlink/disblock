@@ -250,6 +250,25 @@ export function isValidVariableName(name: string): boolean {
   return name.length > 0 && name.length <= DISCORD_LIMITS.MAX_NAME_LEN && /^[a-z0-9_]+$/.test(name);
 }
 
+function isStorageMutation(statement: Statement): boolean {
+  return [
+    "set_variable",
+    "set_stored_variable",
+    "set_variable_ttl",
+    "change_variable",
+    "compare_and_set_variable",
+    "delete_variable",
+    "append_variable_list",
+    "remove_variable_list",
+    "set_variable_object_field",
+    "transaction",
+    "acquire_mutex",
+    "release_mutex",
+    "set_score",
+    "change_score",
+  ].includes(statement.type);
+}
+
 export function isValidSnowflakeId(value: string): boolean {
   const trimmed = value.trim();
   if (!/^\d{17,20}$/.test(trimmed)) {
@@ -1615,6 +1634,77 @@ function validateExpr(
         blockId,
         callBlockId,
       );
+      return;
+    case "score":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Scores need a persistent variable scope.",
+        );
+      }
+      if (!supportsVariableScope(trigger, expr.scope)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
+        );
+      }
+      if (checkIntrinsic && !isValidVariableName(expr.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "Scoreboard name must be a valid variable name.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.participant,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "scoreboard":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Scoreboards need a persistent variable scope.",
+        );
+      }
+      if (!supportsVariableScope(trigger, expr.scope)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
+        );
+      }
+      if (
+        checkIntrinsic &&
+        (!isValidVariableName(expr.name) || expr.limit < 1 || expr.limit > 100)
+      ) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "A scoreboard needs a valid name and a limit from 1 to 100.",
+        );
+      }
       return;
     case "option":
       if (trigger) {
@@ -4478,6 +4568,160 @@ function validateStatementList(
           state.callBlockId,
         );
         break;
+      case "transaction": {
+        if (stmt.actions.some((action) => !isStorageMutation(action))) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Transactions may contain only storage mutations, never Discord actions or waits.",
+          );
+        }
+        validateStatementList(
+          v,
+          stmt.actions,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        break;
+      }
+      case "acquire_mutex":
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Mutexes need a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          (!/^[a-z0-9_]{1,24}$/.test(stmt.name) || !isValidVariableName(stmt.result_var))
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "A mutex needs a 1–24 character name and a valid local token name.",
+          );
+        }
+        validateExpr(
+          v,
+          stmt.ttl_seconds,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "release_mutex":
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Mutexes need a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic && !/^[a-z0-9_]{1,24}$/.test(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "A mutex name must use 1–24 lowercase letters, digits, or _.",
+          );
+        }
+        validateExpr(
+          v,
+          stmt.token,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "set_score":
+      case "change_score": {
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Scores need a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Scoreboard name must be a valid variable name.",
+          );
+        }
+        validateExpr(
+          v,
+          stmt.participant,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        validateExpr(
+          v,
+          stmt.type === "set_score" ? stmt.score : stmt.by,
+          undefined,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      }
       case "wait":
         if (
           checkIntrinsic &&
