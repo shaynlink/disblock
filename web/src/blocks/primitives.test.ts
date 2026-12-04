@@ -710,6 +710,60 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates IANA timezone formatting", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_date_format_timezone",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "local_time" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_date_format_timezone",
+                        fields: { FORMAT: "date_time" },
+                        inputs: {
+                          TIMESTAMP: {
+                            block: { type: "value_number", fields: { NUM: 1704067200 } },
+                          },
+                          TIMEZONE: {
+                            block: { type: "value_text", fields: { TEXT: "Europe/Paris" } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "local_time",
+        value: {
+          type: "date_format_timezone",
+          timestamp: { type: "number", value: 1704067200 },
+          timezone: { type: "text", value: "Europe/Paris" },
+          format: "date_time",
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates a regex match", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_regex_matches");
     const workspace = workspaceFrom({

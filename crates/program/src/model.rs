@@ -1454,6 +1454,13 @@ pub enum Expr {
         offset_minutes: Box<Expr>,
         format: DateFormat,
     },
+    /// Format a Unix timestamp in an IANA timezone such as `Europe/Paris`.
+    /// The timezone database supplies daylight-saving transitions.
+    DateFormatTimezone {
+        timestamp: Box<Expr>,
+        timezone: Box<Expr>,
+        format: DateFormat,
+    },
     /// Return the UTC start or end timestamp for the day containing `timestamp`.
     DateBoundary {
         timestamp: Box<Expr>,

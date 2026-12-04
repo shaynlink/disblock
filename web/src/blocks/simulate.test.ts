@@ -570,6 +570,55 @@ describe("flow simulator", () => {
     );
   });
 
+  it("simulates IANA timezone formatting across daylight-saving time", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "winter",
+              value: {
+                type: "date_format_timezone",
+                timestamp: { type: "number", value: 1704067200 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                format: "date_time",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "summer",
+              value: {
+                type: "date_format_timezone",
+                timestamp: { type: "number", value: 1719792000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                format: "date_time",
+              },
+            },
+            { type: "reply", content: "{var:winter}/{var:summer}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "2024-01-01 01:00:00 UTC+01:00/2024-07-01 02:00:00 UTC+02:00",
+    );
+  });
+
   it("simulates regular-expression matches", () => {
     const program: Program = {
       handlers: [

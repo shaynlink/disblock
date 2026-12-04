@@ -2793,6 +2793,29 @@ const definitions = [
       "Converts a timestamp to a fixed UTC offset (-840 to 840 minutes). It does not apply daylight-saving rules.",
   },
   {
+    type: "value_date_format_timezone",
+    message0: "format timestamp %1 as %2 in timezone %3",
+    args0: [
+      { type: "input_value", name: "TIMESTAMP" },
+      {
+        type: "field_dropdown",
+        name: "FORMAT",
+        options: [
+          ["ISO-8601", "iso"],
+          ["date", "date"],
+          ["time", "time"],
+          ["date and time", "date_time"],
+        ],
+      },
+      { type: "input_value", name: "TIMEZONE" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Formats a timestamp in an IANA timezone such as Europe/Paris, including daylight-saving transitions.",
+  },
+  {
     type: "value_date_boundary",
     message0: "UTC %2 of day for timestamp %1",
     args0: [
@@ -3900,6 +3923,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           kind: "block",
           type: "value_date_format_offset",
           inputs: { OFFSET: { block: { type: "value_number", fields: { NUM: 60 } } } },
+        },
+        {
+          kind: "block",
+          type: "value_date_format_timezone",
+          inputs: { TIMEZONE: { block: { type: "value_text", fields: { TEXT: "Europe/Paris" } } } },
         },
         { kind: "block", type: "value_date_boundary" },
         {

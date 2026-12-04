@@ -647,6 +647,7 @@ export type Expr =
   | { type: "date_part"; timestamp: Expr; part: DatePart }
   | { type: "date_format"; timestamp: Expr; format: DateFormat }
   | { type: "date_format_offset"; timestamp: Expr; offset_minutes: Expr; format: DateFormat }
+  | { type: "date_format_timezone"; timestamp: Expr; timezone: Expr; format: DateFormat }
   | { type: "date_boundary"; timestamp: Expr; end: boolean }
   | { type: "discord_timestamp_at"; timestamp: Expr; style: TimestampStyle }
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }

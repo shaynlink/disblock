@@ -11,6 +11,7 @@ use thiserror::Error;
 use time::{
     Date, OffsetDateTime, Time, format_description, format_description::well_known::Rfc3339,
 };
+use time_tz::{OffsetDateTimeExt, TimeZone, timezones};
 
 use crate::compile::{
     Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
@@ -613,6 +614,8 @@ pub enum RunError {
     InvalidTimestamp,
     #[error("UTC offset must be between -840 and 840 minutes")]
     InvalidUtcOffset,
+    #[error("`{0}` is not a recognized IANA timezone")]
+    InvalidTimezone(String),
     #[error("invalid ISO-8601 date")]
     InvalidIsoDate,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
@@ -2495,6 +2498,11 @@ impl<R: Random> Runner<'_, R> {
                     *format,
                 )?)
             }
+            Calc::DateFormatTimezone(timestamp, timezone, format) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let timezone = self.eval(timezone)?.to_string();
+                Value::Text(format_timestamp_in_timezone(timestamp, &timezone, *format)?)
+            }
             Calc::DateBoundary(timestamp, end) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Number(date_boundary(timestamp, *end)?)
@@ -3538,6 +3546,18 @@ fn format_timestamp_at_offset(
     format_offset_timestamp(validate_timestamp(timestamp)?.to_offset(offset), format)
 }
 
+fn format_timestamp_in_timezone(
+    timestamp: i64,
+    timezone: &str,
+    format: DateFormat,
+) -> Result<String, RunError> {
+    let timezone = timezone.trim();
+    let tz = timezones::get_by_name(timezone)
+        .filter(|tz| tz.name() == timezone)
+        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    format_offset_timestamp(validate_timestamp(timestamp)?.to_timezone(tz), format)
+}
+
 fn format_offset_timestamp(date: OffsetDateTime, format: DateFormat) -> Result<String, RunError> {
     let month = u8::from(date.month());
     let offset = date.offset();
@@ -4411,6 +4431,52 @@ mod tests {
             &SavedVariables::default(),
         );
         assert_eq!(execution.error, Some(RunError::InvalidUtcOffset));
+    }
+
+    #[test]
+    fn formats_iana_timezones_across_daylight_saving_transitions() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"timezone","description":"Timezone"},"actions":[
+                {"type":"set_variable","scope":"local","name":"winter","value":{"type":"date_format_timezone","timestamp":{"type":"number","value":1704067200},"timezone":{"type":"text","value":"Europe/Paris"},"format":"date_time"}},
+                {"type":"set_variable","scope":"local","name":"summer","value":{"type":"date_format_timezone","timestamp":{"type":"number","value":1719792000},"timezone":{"type":"text","value":"Europe/Paris"},"format":"date_time"}},
+                {"type":"reply","content":"{var:winter}/{var:summer}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "timezone",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "2024-01-01 01:00:00 UTC+01:00/2024-07-01 02:00:00 UTC+02:00"
+                ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_iana_timezones() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"timezone","description":"Timezone"},"actions":[
+                {"type":"set_variable","scope":"local","name":"formatted","value":{"type":"date_format_timezone","timestamp":{"type":"number","value":1704067200},"timezone":{"type":"text","value":"Mars/Olympus"},"format":"time"}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "timezone",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.error,
+            Some(RunError::InvalidTimezone("Mars/Olympus".to_owned()))
+        );
     }
 
     #[test]

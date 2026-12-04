@@ -184,6 +184,51 @@ function asNumber(value: SimValue | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function formatTimestampInTimezone(
+  timestamp: number,
+  timezone: string,
+  format: "iso" | "date" | "time" | "date_time",
+): SimValue {
+  const date = new Date(timestamp * 1000);
+  if (!Number.isFinite(date.getTime()) || !timezone.trim()) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone.trim(),
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "longOffset",
+    }).formatToParts(date);
+    const values = Object.fromEntries(
+      parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]),
+    );
+    const offset = values.timeZoneName === "GMT" ? "Z" : values.timeZoneName?.replace("GMT", "");
+    if (
+      !values.year ||
+      !values.month ||
+      !values.day ||
+      !values.hour ||
+      !values.minute ||
+      !values.second
+    ) {
+      return null;
+    }
+    if (offset !== "Z" && !/^[+-]\d{2}:\d{2}$/.test(offset ?? "")) return null;
+    if (format === "iso") {
+      return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}${offset}`;
+    }
+    if (format === "date") return `${values.year}-${values.month}-${values.day}`;
+    if (format === "time") return `${values.hour}:${values.minute}:${values.second}${offset}`;
+    return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second} ${offset === "Z" ? "UTC" : `UTC${offset}`}`;
+  } catch {
+    return null;
+  }
+}
+
 function isTruthy(value: SimValue | undefined): boolean {
   if (typeof value === "boolean") {
     return value;
@@ -1090,6 +1135,12 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (expr.format === "time") return `${h}:${min}:${sec}${offsetMinutes === 0 ? "Z" : offset}`;
       return `${y}-${m}-${d} ${h}:${min}:${sec} ${offsetMinutes === 0 ? "UTC" : `UTC${offset}`}`;
     }
+    case "date_format_timezone":
+      return formatTimestampInTimezone(
+        Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))),
+        String(evalExpr(expr.timezone, input, state)),
+        expr.format,
+      );
     case "date_boundary": {
       const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
       return Math.floor(

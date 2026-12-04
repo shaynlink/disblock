@@ -46,6 +46,12 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(utcOffsetDialog.getByText(/format timestamp.*UTC offset/i)).toBeVisible();
     await utcOffsetDialog.getByRole("button", { name: "Close" }).click();
 
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const timezoneDialog = page.getByRole("dialog");
+    await timezoneDialog.getByRole("combobox").fill("Europe/Paris");
+    await expect(timezoneDialog.getByText(/format timestamp.*timezone/i)).toBeVisible();
+    await timezoneDialog.getByRole("button", { name: "Close" }).click();
+
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Day" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
