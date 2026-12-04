@@ -1054,6 +1054,7 @@ pub(crate) enum Calc {
     RegexFindAll(Box<Calc>, Box<Calc>),
     RegexReplace(Box<Calc>, Box<Calc>, Box<Calc>),
     RegexNamedGroup(Box<Calc>, Box<Calc>, Box<Calc>),
+    RegexIsValid(Box<Calc>),
     And(Box<Calc>, Box<Calc>),
     Or(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
@@ -3691,6 +3692,7 @@ impl Checker<'_> {
                 self.boxed(1, pattern, next)?,
                 self.boxed(2, group, next)?,
             ),
+            Expr::RegexIsValid { pattern } => Calc::RegexIsValid(self.boxed(0, pattern, next)?),
             Expr::And { left, right } => {
                 Calc::And(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }

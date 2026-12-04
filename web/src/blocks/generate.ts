@@ -751,6 +751,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [textValue.node, pattern.node] },
       };
     }
+    case "logic_regex_is_valid": {
+      const pattern = value(block, "PATTERN");
+      return {
+        expr: { type: "regex_is_valid", pattern: pattern.expr },
+        node: { blockId: block.id, children: [pattern.node] },
+      };
+    }
     case "value_regex_find_first": {
       const textValue = value(block, "TEXT");
       const pattern = value(block, "PATTERN");

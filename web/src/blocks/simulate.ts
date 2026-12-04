@@ -593,6 +593,18 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         return false;
       }
     }
+    case "regex_is_valid": {
+      try {
+        const pattern = String(evalExpr(expr.pattern, input, state)).replace(
+          /\(\?P<([A-Za-z_]\w*)>/g,
+          "(?<$1>",
+        );
+        new RegExp(pattern, "u");
+        return true;
+      } catch {
+        return false;
+      }
+    }
     case "regex_find_first": {
       try {
         return (

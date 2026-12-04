@@ -1944,6 +1944,16 @@ const definitions = [
       "Checks a Rust regular expression. Invalid patterns stop the current run with an explicit error.",
   },
   {
+    type: "logic_regex_is_valid",
+    message0: "is valid regex pattern %1",
+    args0: [{ type: "input_value", name: "PATTERN" }],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip:
+      "Checks whether a pattern is valid for the Rust regex engine without stopping the run.",
+  },
+  {
     type: "value_regex_find_first",
     message0: "first regex %2 match in %1",
     args0: [
@@ -3563,6 +3573,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_list_contains_value" },
         { kind: "block", type: "logic_object_has_key" },
         { kind: "block", type: "logic_regex_matches" },
+        { kind: "block", type: "logic_regex_is_valid" },
         { kind: "block", type: "has_role" },
         { kind: "block", type: "has_permission" },
         { kind: "block", type: "logic_boolean" },

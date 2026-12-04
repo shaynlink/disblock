@@ -1146,6 +1146,10 @@ pub enum Expr {
         pattern: Box<Expr>,
         group: Box<Expr>,
     },
+    /// Whether `pattern` is a valid Rust regular expression.
+    RegexIsValid {
+        pattern: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,

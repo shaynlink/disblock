@@ -555,6 +555,43 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("#42");
   });
 
+  it("simulates validating regular-expression patterns", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "valid",
+              value: { type: "regex_is_valid", pattern: { type: "text", value: "\\d+" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "invalid",
+              value: { type: "regex_is_valid", pattern: { type: "text", value: "(" } },
+            },
+            { type: "reply", content: "{var:valid}/{var:invalid}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
   it("simulates finding all regular-expression matches", () => {
     const program: Program = {
       handlers: [

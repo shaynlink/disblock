@@ -2005,6 +2005,9 @@ impl<R: Random> Runner<'_, R> {
                         .unwrap_or_default(),
                 )
             }
+            Calc::RegexIsValid(pattern) => {
+                Value::Bool(Regex::new(&self.eval(pattern)?.to_string()).is_ok())
+            }
             Calc::And(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() && self.eval(right)?.is_truthy())
             }
@@ -4492,6 +4495,31 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("42"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn validates_regular_expression_patterns() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"valid","value":{"type":"regex_is_valid","pattern":{"type":"text","value":"\\d+"}}},
+                {"type":"set_variable","scope":"local","name":"invalid","value":{"type":"regex_is_valid","pattern":{"type":"text","value":"("}}},
+                {"type":"reply","content":"{var:valid}/{var:invalid}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no"),
                 ephemeral: false,
             }]
         );

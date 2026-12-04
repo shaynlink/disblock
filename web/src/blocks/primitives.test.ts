@@ -525,6 +525,47 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates regex validation", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_regex_is_valid");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "valid" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_regex_is_valid",
+                        inputs: {
+                          PATTERN: { block: { type: "value_text", fields: { TEXT: "\\d+" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "valid",
+        value: { type: "regex_is_valid", pattern: { type: "text", value: "\\d+" } },
+      },
+    ]);
+  });
+
   it("publishes and generates the first regex match", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
       "value_regex_find_first",
