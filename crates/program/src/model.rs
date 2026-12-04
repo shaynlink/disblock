@@ -496,6 +496,16 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Enable or configure the current server's public widget.
+    UpdateGuildWidget {
+        enabled: bool,
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        clear_channel: bool,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a role from the server.
     DeleteRole {
         role_id: String,

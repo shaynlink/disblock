@@ -2554,6 +2554,31 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "update the server"))
         }
+        Effect::UpdateGuildWidget {
+            enabled,
+            channel_id,
+            clear_channel,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            let mut request = http
+                .update_guild_widget_settings(guild_id()?)
+                .enabled(*enabled);
+            if *clear_channel {
+                request = request.channel_id(None);
+            } else if let Some(channel_id) = channel_id {
+                request = request.channel_id(Some(channel_id));
+            }
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server widget"))
+        }
         Effect::DeleteRole { role_id, reason } => {
             let role_id = resolve_role_target(*role_id, created_role)?;
             let mut request = http.delete_role(guild_id()?, role_id);

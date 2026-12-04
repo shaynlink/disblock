@@ -3122,6 +3122,41 @@ function validateStatementList(
           );
         }
         break;
+      case "update_guild_widget":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server widget cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Widget channel ID", blockId, triggerLabel);
+        }
+        if (stmt.clear_channel && stmt.channel_id) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Widget update cannot set and clear the invitation channel together.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_role":
         if (trigger && trigger.type === "schedule") {
           v.push(

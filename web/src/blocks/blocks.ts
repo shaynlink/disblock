@@ -1739,6 +1739,31 @@ const definitions = [
       "Changes the current server name and/or icon. Icon must be a data:image/png|jpeg|webp|gif;base64,... URI. The bot needs Manage Server.",
   },
   {
+    type: "update_guild_widget",
+    message0: "set server widget enabled %1",
+    args0: [{ type: "field_checkbox", name: "ENABLED", checked: true }],
+    message1: "invitation channel %1 %2",
+    args1: [
+      {
+        type: "field_dropdown",
+        name: "CHANNEL_MODE",
+        options: [
+          ["keep current", "keep"],
+          ["set to", "set"],
+          ["clear", "clear"],
+        ],
+      },
+      { type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" },
+    ],
+    message2: "reason %1",
+    args2: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Enables or disables the public server widget and optionally sets or clears its invitation channel. The bot needs Manage Server.",
+  },
+  {
     type: "timeout_member",
     message0: "timeout member %1 for %2 minutes",
     args0: [
@@ -4614,6 +4639,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "update_role" },
         { kind: "block", type: "delete_role" },
         { kind: "block", type: "update_guild" },
+        { kind: "block", type: "update_guild_widget" },
       ],
     },
     {

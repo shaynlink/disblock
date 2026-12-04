@@ -494,6 +494,12 @@ pub enum Effect {
         icon: Option<String>,
         reason: Option<String>,
     },
+    UpdateGuildWidget {
+        enabled: bool,
+        channel_id: Option<ChannelTarget>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
     DeleteRole {
         role_id: RoleTarget,
         reason: Option<String>,
@@ -1497,6 +1503,24 @@ impl<R: Random> Runner<'_, R> {
                 self.emit(Effect::UpdateGuild {
                     name,
                     icon: icon.clone(),
+                    reason,
+                })?;
+            }
+            Step::UpdateGuildWidget {
+                enabled,
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(|id| self.channel_target(id))
+                    .transpose()?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateGuildWidget {
+                    enabled: *enabled,
+                    channel_id,
+                    clear_channel: *clear_channel,
                     reason,
                 })?;
             }
@@ -4909,6 +4933,36 @@ mod tests {
                 name: Some("Community of ada".to_owned()),
                 icon: Some("data:image/png;base64,iVBORw0KGgo=".to_owned()),
                 reason: Some("rebrand".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_an_updated_guild_widget() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_guild_widget","enabled":true,"channel_id":"123456789012345678","reason":"community setup"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateGuildWidget {
+                enabled: true,
+                channel_id: Some(ChannelTarget::Id(123_456_789_012_345_678)),
+                clear_channel: false,
+                reason: Some("community setup".to_owned()),
             }]
         );
     }

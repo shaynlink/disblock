@@ -2385,6 +2385,18 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_guild_widget": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const channel = stmt.clear_channel
+            ? " and cleared the invitation channel"
+            : stmt.channel_id
+              ? ` with invitation channel ${renderSimText(stmt.channel_id, input, state)}`
+              : "";
+          const summary = `${stmt.enabled ? "Enabled" : "Disabled"} server widget${channel}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "update_automod_rule": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const name = renderSimText(stmt.name, input, state);
