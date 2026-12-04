@@ -479,6 +479,12 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const id = String(evalExpr(expr.value, input, state)).trim();
       return /^\d{17,20}$/.test(id) && !/^0+$/.test(id);
     }
+    case "is_email": {
+      const value = String(evalExpr(expr.value, input, state)).trim();
+      return /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(
+        value,
+      );
+    }
     case "random": {
       const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
       const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));

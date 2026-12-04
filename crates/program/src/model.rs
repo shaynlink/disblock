@@ -1138,6 +1138,10 @@ pub enum Expr {
     IsDiscordId {
         value: Box<Expr>,
     },
+    /// Check whether a value has a usable email-address shape.
+    IsEmail {
+        value: Box<Expr>,
+    },
     Between {
         value: Box<Expr>,
         min: Box<Expr>,

@@ -1966,6 +1966,7 @@ impl<R: Random> Runner<'_, R> {
             Calc::IsDiscordId(value) => {
                 Value::Bool(is_raw_snowflake_id(&self.eval(value)?.to_string()))
             }
+            Calc::IsEmail(value) => Value::Bool(is_email(&self.eval(value)?.to_string())),
             Calc::Between {
                 value,
                 min,
@@ -3390,6 +3391,28 @@ fn is_raw_snowflake_id(value: &str) -> bool {
     (17..=20).contains(&value.len())
         && value.bytes().all(|byte| byte.is_ascii_digit())
         && value.bytes().any(|byte| byte != b'0')
+}
+
+fn is_email(value: &str) -> bool {
+    let value = value.trim();
+    let Some((local, domain)) = value.rsplit_once('@') else {
+        return false;
+    };
+    !local.is_empty()
+        && local.len() <= 64
+        && local
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b".!#$%&'*+/=?^_`{|}~-".contains(&byte))
+        && domain.split('.').count() >= 2
+        && domain.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        })
 }
 
 fn truncate_chars(text: &str, max_chars: usize) -> String {

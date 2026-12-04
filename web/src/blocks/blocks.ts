@@ -2395,6 +2395,15 @@ const definitions = [
     tooltip: "True for a raw non-zero Discord snowflake ID (17 to 20 digits), not a mention.",
   },
   {
+    type: "logic_is_email",
+    message0: "%1 is an email address",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Checks a practical email-address shape without sending a verification email.",
+  },
+  {
     type: "value_text_op",
     message0: "%1 of %2",
     args0: [
@@ -3716,6 +3725,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_number_test" },
         { kind: "block", type: "logic_between" },
         { kind: "block", type: "logic_is_discord_id" },
+        { kind: "block", type: "logic_is_email" },
         {
           kind: "block",
           type: "logic_list_contains",
