@@ -89,6 +89,8 @@ pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
 pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
+/// Discord guilds can have at most 250 roles, including `@everyone`.
+const MAX_ROLE_POSITION: u64 = 249;
 const MAX_EMOJI_NAME_LEN: usize = 32;
 const MAX_STICKER_NAME_LEN: usize = 30;
 const MAX_STICKER_FILE_BYTES: usize = 512 * 1024;
@@ -406,6 +408,8 @@ pub enum StepError {
     StickerFileTooLarge,
     #[error("a server update needs a name or icon")]
     EmptyGuildUpdate,
+    #[error("role positions must be from 1 to {MAX_ROLE_POSITION}")]
+    InvalidRolePosition,
     #[error("a widget update cannot set and clear the invitation channel together")]
     WidgetChannelConflict,
     #[error("a rules channel update cannot set and clear a channel together")]
@@ -747,6 +751,11 @@ pub(crate) enum Step {
         color: Option<u32>,
         hoist: bool,
         mentionable: bool,
+        reason: Option<String>,
+    },
+    SetRolePosition {
+        role_id: String,
+        position: u64,
         reason: Option<String>,
     },
     UpdateGuild {
@@ -2875,6 +2884,26 @@ impl Checker<'_> {
                     hoist: *hoist,
                     mentionable: *mentionable,
                     reason,
+                }
+            }
+            Statement::SetRolePosition {
+                role_id,
+                position,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "set role position",
+                )?;
+                if !(1..=MAX_ROLE_POSITION).contains(position) {
+                    return Err(self.fail(StepError::InvalidRolePosition));
+                }
+                Step::SetRolePosition {
+                    role_id: self.id_or_template(role_id)?,
+                    position: *position,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
                 }
             }
             Statement::UpdateGuild { name, icon, reason } => {

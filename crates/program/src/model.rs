@@ -486,6 +486,13 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Move a role to a position in the server role list.
+    SetRolePosition {
+        role_id: String,
+        position: u64,
+        #[serde(default)]
+        reason: String,
+    },
     /// Update the current server's name and icon.
     UpdateGuild {
         #[serde(default)]

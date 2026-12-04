@@ -43,7 +43,7 @@ use twilight_model::gateway::GatewayReaction;
 use twilight_model::gateway::event::Event as GatewayEvent;
 use twilight_model::guild::auto_moderation::AutoModerationEventType;
 use twilight_model::guild::scheduled_event::PrivacyLevel;
-use twilight_model::guild::{Member, Permissions};
+use twilight_model::guild::{Member, Permissions, RolePosition};
 use twilight_model::http::attachment::Attachment;
 use twilight_model::http::interaction::{
     InteractionResponse, InteractionResponseData, InteractionResponseType,
@@ -2541,6 +2541,15 @@ async fn perform(
             )
             .await
         }
+        Effect::SetRolePosition {
+            role_id,
+            position,
+            reason,
+        } => {
+            let role_id = resolve_role_target(*role_id, created_role)?;
+            perform_set_role_position(http, guild_id()?, role_id, *position, reason.as_deref())
+                .await
+        }
         Effect::UpdateGuild { name, icon, reason } => {
             let mut request = http.update_guild(guild_id()?);
             if let Some(name) = name {
@@ -4021,6 +4030,26 @@ async fn perform_update_role(
     req.await
         .map(drop)
         .map_err(|error| describe(&error, "update the role"))
+}
+
+async fn perform_set_role_position(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    role_id: Id<RoleMarker>,
+    position: u64,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let positions = [RolePosition {
+        id: role_id,
+        position,
+    }];
+    let mut req = http.update_role_positions(guild_id, &positions);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "move the role"))
 }
 
 async fn perform_create_automod_rule(

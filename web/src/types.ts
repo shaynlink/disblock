@@ -449,6 +449,7 @@ export type Statement =
       mentionable?: boolean;
       reason?: string;
     }
+  | { type: "set_role_position"; role_id: string; position: number; reason?: string }
   | { type: "update_guild"; name?: string; icon?: string; reason?: string }
   | {
       type: "update_guild_widget";

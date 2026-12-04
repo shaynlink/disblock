@@ -1714,6 +1714,21 @@ const definitions = [
       "Updates a role's name, optional color, member-list display and mentionability. Supports {created.role.id}.",
   },
   {
+    type: "set_role_position",
+    message0: "move role %1 to position %2",
+    args0: [
+      { type: "field_discord_resource", name: "ROLE_ID", text: "", resource: "role" },
+      { type: "field_number", name: "POSITION", value: 1, min: 1, max: 249, precision: 1 },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Moves a role in the server hierarchy. Position 1 is immediately above @everyone; Discord enforces the bot's role hierarchy. Supports {created.role.id}.",
+  },
+  {
     type: "delete_role",
     message0: "delete role %1",
     args0: [{ type: "field_discord_resource", name: "ROLE_ID", text: "", resource: "role" }],
@@ -4795,6 +4810,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "set_member_role" },
         { kind: "block", type: "create_role" },
         { kind: "block", type: "update_role" },
+        { kind: "block", type: "set_role_position" },
         { kind: "block", type: "delete_role" },
         { kind: "block", type: "create_guild_sticker" },
         { kind: "block", type: "update_guild_sticker" },

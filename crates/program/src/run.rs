@@ -503,6 +503,11 @@ pub enum Effect {
         mentionable: bool,
         reason: Option<String>,
     },
+    SetRolePosition {
+        role_id: RoleTarget,
+        position: u64,
+        reason: Option<String>,
+    },
     UpdateGuild {
         name: Option<String>,
         icon: Option<String>,
@@ -1556,6 +1561,17 @@ impl<R: Random> Runner<'_, R> {
                     hoist: *hoist,
                     mentionable: *mentionable,
                     reason,
+                })?;
+            }
+            Step::SetRolePosition {
+                role_id,
+                position,
+                reason,
+            } => {
+                self.emit(Effect::SetRolePosition {
+                    role_id: self.role_target(role_id)?,
+                    position: *position,
+                    reason: self.render_optional(reason.as_deref(), 512),
                 })?;
             }
             Step::UpdateGuild { name, icon, reason } => {
@@ -5103,6 +5119,35 @@ mod tests {
                 hoist: true,
                 mentionable: true,
                 reason: Some("promotion".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_a_role_position_update() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_role_position","role_id":"123456789012345678","position":5,"reason":"priority"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::SetRolePosition {
+                role_id: RoleTarget::Id(123_456_789_012_345_678),
+                position: 5,
+                reason: Some("priority".to_owned()),
             }]
         );
     }

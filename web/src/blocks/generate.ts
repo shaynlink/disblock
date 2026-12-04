@@ -2297,6 +2297,18 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "set_role_position": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "set_role_position",
+          role_id: text(block, "ROLE_ID").trim(),
+          position: Math.trunc(num(block, "POSITION")),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "update_guild": {
       const name = optionalText(block, "NAME");
       const icon = optionalText(block, "ICON");

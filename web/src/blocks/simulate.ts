@@ -2376,6 +2376,13 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "set_role_position": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Moved role ${renderSimText(stmt.role_id, input, state)} to position ${stmt.position}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "update_guild": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const name = stmt.name ? ` to "${renderSimText(stmt.name, input, state)}"` : "";

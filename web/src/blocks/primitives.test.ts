@@ -2423,6 +2423,41 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a role position update", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("set_role_position");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "set_role_position",
+                  fields: {
+                    ROLE_ID: "{created.role.id}",
+                    POSITION: 5,
+                    REASON: "priority role",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_role_position",
+        role_id: "{created.role.id}",
+        position: 5,
+        reason: "priority role",
+      },
+    ]);
+  });
+
   it("publishes and generates a server name and icon update", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild");
     const workspace = workspaceFrom({

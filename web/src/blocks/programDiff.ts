@@ -353,6 +353,13 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "set_nickname":
           grant(1n << 27n, "Manage Nicknames");
           break;
+        case "create_role":
+        case "update_role":
+        case "set_role_position":
+        case "delete_role":
+        case "set_member_role":
+          grant(1n << 28n, "Manage Roles");
+          break;
         case "moderate_voice":
           if (stmt.action === "mute" || stmt.action === "unmute") {
             grant(1n << 22n, "Mute Members");

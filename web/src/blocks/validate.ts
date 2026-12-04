@@ -3085,6 +3085,39 @@ function validateStatementList(
           );
         }
         break;
+      case "set_role_position":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "move role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        if (!Number.isInteger(stmt.position) || stmt.position < 1 || stmt.position > 249) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Role position must be a whole number from 1 to 249.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "update_guild":
         if (trigger && trigger.type === "schedule") {
           v.push(
