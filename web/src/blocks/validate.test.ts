@@ -696,28 +696,39 @@ describe("validateWorkspace", () => {
                   fields: { NAME: "Hook", CHANNEL_ID: "123456789012345678", REASON: "" },
                   next: {
                     block: {
-                      type: "execute_webhook",
+                      type: "update_webhook",
                       fields: {
                         WEBHOOK_ID: "{created.webhook.id}",
-                        USERNAME: "Bot",
-                        AVATAR_URL: "https://example.com/a.png",
-                        CONTENT: "{audit.action}",
+                        NAME: "Hook renamed",
+                        CHANNEL_ID: "234567890123456789",
+                        REASON: "rename",
                       },
                       next: {
                         block: {
-                          type: "update_channel",
+                          type: "execute_webhook",
                           fields: {
-                            CHANNEL_ID: "123456789012345678",
-                            NAME: "",
-                            TOPIC: "Updated",
-                            SLOWMODE_MODE: "keep",
-                            SLOWMODE_SECONDS: 0,
-                            REASON: "",
+                            WEBHOOK_ID: "{created.webhook.id}",
+                            USERNAME: "Bot",
+                            AVATAR_URL: "https://example.com/a.png",
+                            CONTENT: "{audit.action}",
                           },
                           next: {
                             block: {
-                              type: "trigger_typing",
-                              fields: { CHANNEL_ID: "123456789012345678" },
+                              type: "update_channel",
+                              fields: {
+                                CHANNEL_ID: "123456789012345678",
+                                NAME: "",
+                                TOPIC: "Updated",
+                                SLOWMODE_MODE: "keep",
+                                SLOWMODE_SECONDS: 0,
+                                REASON: "",
+                              },
+                              next: {
+                                block: {
+                                  type: "trigger_typing",
+                                  fields: { CHANNEL_ID: "123456789012345678" },
+                                },
+                              },
                             },
                           },
                         },

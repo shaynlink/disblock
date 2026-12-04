@@ -801,6 +801,12 @@ pub(crate) enum Step {
         name: String,
         reason: Option<String>,
     },
+    UpdateWebhook {
+        webhook_id: String,
+        name: String,
+        channel_id: Option<String>,
+        reason: Option<String>,
+    },
     ExecuteWebhook {
         webhook_id: String,
         thread_id: Option<String>,
@@ -3070,6 +3076,28 @@ impl Checker<'_> {
                     .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                     .map_err(|err| self.fail(err))?,
             },
+            Statement::UpdateWebhook {
+                webhook_id,
+                name,
+                channel_id,
+                reason,
+            } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "update webhook")?;
+                Step::UpdateWebhook {
+                    webhook_id: self.id_or_template(webhook_id)?,
+                    name: self
+                        .required_text(name, MAX_WEBHOOK_NAME_LEN, "webhook name")
+                        .map_err(|err| self.fail(err))?,
+                    channel_id: if channel_id.trim().is_empty() {
+                        None
+                    } else {
+                        Some(self.id_or_template(channel_id)?)
+                    },
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
             Statement::ExecuteWebhook {
                 webhook_id,
                 thread_id,

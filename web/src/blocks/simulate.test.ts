@@ -584,6 +584,12 @@ describe("flow simulator", () => {
           actions: [
             { type: "create_webhook", channel_id: "{channel.id}", name: "AuditRelay" },
             {
+              type: "update_webhook",
+              webhook_id: "{created.webhook.id}",
+              name: "Audit Relay",
+              channel_id: "222",
+            },
+            {
               type: "execute_webhook",
               webhook_id: "{created.webhook.id}",
               username: "AuditBot",
@@ -624,6 +630,10 @@ describe("flow simulator", () => {
       {
         type: "create_webhook",
         summary: 'Created webhook "AuditRelay" (123456789012345684).',
+      },
+      {
+        type: "update_webhook",
+        summary: 'Updated webhook 123456789012345684 to "Audit Relay" and moved it to channel 222.',
       },
       {
         type: "trigger_typing",

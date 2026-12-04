@@ -946,6 +946,26 @@ const definitions = [
     tooltip: `Posts a message through a webhook on this server (supports {created.webhook.id} and optional thread ID such as {created.channel.id}). ${PLACEHOLDERS}`,
   },
   {
+    type: "update_webhook",
+    message0: "update webhook %1 name %2 move to channel %3 reason %4",
+    args0: [
+      { type: "field_input", name: "WEBHOOK_ID", text: "{created.webhook.id}" },
+      { type: "field_input", name: "NAME", text: "Relay" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "",
+        resource: "channel",
+      },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip:
+      "Updates a webhook name and optionally moves it to another channel (supports {created.webhook.id}).",
+  },
+  {
     type: "delete_webhook",
     message0: "delete webhook %1 reason %2",
     args0: [
@@ -4561,6 +4581,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "update_scheduled_event" },
         { kind: "block", type: "delete_scheduled_event" },
         { kind: "block", type: "create_webhook" },
+        { kind: "block", type: "update_webhook" },
         { kind: "block", type: "delete_webhook" },
         { kind: "block", type: "create_stage_instance" },
         { kind: "block", type: "update_stage_instance" },

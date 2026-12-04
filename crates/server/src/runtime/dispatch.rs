@@ -2762,6 +2762,26 @@ async fn perform(
             created_state.webhook = Some(created);
             Ok(())
         }
+        Effect::UpdateWebhook {
+            webhook_id,
+            name,
+            channel_id,
+            reason,
+        } => {
+            let channel_id = channel_id
+                .map(|target| resolve_channel_target(target, created_channel))
+                .transpose()?;
+            perform_update_webhook(
+                http,
+                guild_id()?,
+                *webhook_id,
+                created_state.webhook.as_ref(),
+                name,
+                channel_id,
+                reason.as_deref(),
+            )
+            .await
+        }
         Effect::ExecuteWebhook {
             webhook_id,
             thread_id,
@@ -3599,6 +3619,28 @@ async fn perform_delete_webhook(
     req.await
         .map(drop)
         .map_err(|error| describe(&error, "delete the webhook"))
+}
+
+async fn perform_update_webhook(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    target: WebhookTarget,
+    last_created: Option<&(Id<WebhookMarker>, Option<String>)>,
+    name: &str,
+    channel_id: Option<Id<ChannelMarker>>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let (webhook_id, _) = resolve_webhook_credentials(http, guild_id, target, last_created).await?;
+    let mut req = http.update_webhook(webhook_id).name(name);
+    if let Some(channel_id) = channel_id {
+        req = req.channel_id(channel_id);
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the webhook"))
 }
 
 async fn perform_update_channel(

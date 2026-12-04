@@ -3490,6 +3490,40 @@ function validateStatementList(
           );
         }
         break;
+      case "update_webhook":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update webhook cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_WEBHOOK_NAME_LEN,
+          "Webhook name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_webhook":
         if (trigger && trigger.type === "schedule") {
           v.push(

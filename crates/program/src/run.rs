@@ -571,6 +571,12 @@ pub enum Effect {
         name: String,
         reason: Option<String>,
     },
+    UpdateWebhook {
+        webhook_id: WebhookTarget,
+        name: String,
+        channel_id: Option<ChannelTarget>,
+        reason: Option<String>,
+    },
     ExecuteWebhook {
         webhook_id: WebhookTarget,
         thread_id: Option<ChannelTarget>,
@@ -1690,6 +1696,26 @@ impl<R: Random> Runner<'_, R> {
                 self.emit(Effect::CreateWebhook {
                     channel_id,
                     name,
+                    reason,
+                })?;
+            }
+            Step::UpdateWebhook {
+                webhook_id,
+                name,
+                channel_id,
+                reason,
+            } => {
+                let webhook_id = self.webhook_target(webhook_id)?;
+                let name = self.render_required(name, MAX_WEBHOOK_NAME_LEN, "webhook name")?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateWebhook {
+                    webhook_id,
+                    name,
+                    channel_id,
                     reason,
                 })?;
             }
@@ -6988,6 +7014,7 @@ mod tests {
                         "trigger":{"type":"audit_log_entry_create"},
                         "actions":[
                             {"type":"create_webhook","channel_id":"111111111111111111","name":"AuditBot"},
+                            {"type":"update_webhook","webhook_id":"{created.webhook.id}","name":"Audit Relay","channel_id":"222222222222222222","reason":"rename"},
                             {"type":"execute_webhook","webhook_id":"{created.webhook.id}","username":"ModLog","avatar_url":"https://example.com/icon.png","content":"{audit.action} ({audit.target_id}) - {audit.reason} by {user.id}"},
                             {"type":"delete_webhook","webhook_id":"{created.webhook.id}","reason":"done"}
                         ]
@@ -7035,6 +7062,12 @@ mod tests {
                     channel_id: ChannelTarget::Id(111_111_111_111_111_111),
                     name: "AuditBot".to_owned(),
                     reason: None,
+                },
+                Effect::UpdateWebhook {
+                    webhook_id: WebhookTarget::LastCreated,
+                    name: "Audit Relay".to_owned(),
+                    channel_id: Some(ChannelTarget::Id(222_222_222_222_222_222)),
+                    reason: Some("rename".to_owned()),
                 },
                 Effect::ExecuteWebhook {
                     webhook_id: WebhookTarget::LastCreated,

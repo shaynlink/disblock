@@ -2561,6 +2561,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_webhook": {
+      const channelId = optionalText(block, "CHANNEL_ID");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_webhook",
+          webhook_id: text(block, "WEBHOOK_ID").trim(),
+          name: text(block, "NAME"),
+          ...(channelId !== undefined ? { channel_id: channelId.trim() } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "execute_webhook": {
       const thread_id = optionalText(block, "THREAD_ID");
       const username = optionalText(block, "USERNAME");

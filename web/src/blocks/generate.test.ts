@@ -1753,25 +1753,36 @@ describe("editor validation mapping and intents", () => {
                   fields: { NAME: "AuditRelay", CHANNEL_ID: "123456789012345678", REASON: "audit" },
                   next: {
                     block: {
-                      type: "execute_webhook",
+                      type: "update_webhook",
                       fields: {
                         WEBHOOK_ID: "{created.webhook.id}",
-                        USERNAME: "Watcher",
-                        AVATAR_URL: "https://example.com/a.png",
-                        CONTENT: "{audit.action}: {audit.reason}",
-                      },
-                      inputs: {
-                        EMBEDS: {
-                          block: {
-                            type: "embed",
-                            fields: { TITLE: "Entry", DESCRIPTION: "{audit.target_id}" },
-                          },
-                        },
+                        NAME: "Audit Relay",
+                        CHANNEL_ID: "234567890123456789",
+                        REASON: "rename",
                       },
                       next: {
                         block: {
-                          type: "delete_webhook",
-                          fields: { WEBHOOK_ID: "{created.webhook.id}", REASON: "cleanup" },
+                          type: "execute_webhook",
+                          fields: {
+                            WEBHOOK_ID: "{created.webhook.id}",
+                            USERNAME: "Watcher",
+                            AVATAR_URL: "https://example.com/a.png",
+                            CONTENT: "{audit.action}: {audit.reason}",
+                          },
+                          inputs: {
+                            EMBEDS: {
+                              block: {
+                                type: "embed",
+                                fields: { TITLE: "Entry", DESCRIPTION: "{audit.target_id}" },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "delete_webhook",
+                              fields: { WEBHOOK_ID: "{created.webhook.id}", REASON: "cleanup" },
+                            },
+                          },
                         },
                       },
                     },
@@ -1861,6 +1872,13 @@ describe("editor validation mapping and intents", () => {
             channel_id: "123456789012345678",
             name: "AuditRelay",
             reason: "audit",
+          },
+          {
+            type: "update_webhook",
+            webhook_id: "{created.webhook.id}",
+            name: "Audit Relay",
+            channel_id: "234567890123456789",
+            reason: "rename",
           },
           {
             type: "execute_webhook",

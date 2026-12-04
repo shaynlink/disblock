@@ -363,6 +363,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           }
           break;
         case "create_webhook":
+        case "update_webhook":
         case "execute_webhook":
         case "delete_webhook":
           grant(1n << 29n, "Manage Webhooks");

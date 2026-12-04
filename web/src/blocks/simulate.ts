@@ -2425,6 +2425,18 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_webhook": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const webhookId = renderSimText(stmt.webhook_id, input, state);
+          const name = renderSimText(stmt.name, input, state);
+          const channel = stmt.channel_id
+            ? ` and moved it to channel ${renderSimText(stmt.channel_id, input, state)}`
+            : "";
+          const summary = `Updated webhook ${webhookId} to "${name}"${channel}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "execute_webhook": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const rendered = renderSimText(stmt.content, input, state);

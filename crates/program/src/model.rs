@@ -613,6 +613,15 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Update a webhook's name and, optionally, move it to another channel.
+    UpdateWebhook {
+        webhook_id: String,
+        name: String,
+        #[serde(default)]
+        channel_id: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Post a message through a webhook using an optional custom username, avatar URL, or thread ID.
     ExecuteWebhook {
         webhook_id: String,
