@@ -2538,6 +2538,16 @@ async fn perform(
             )
             .await
         }
+        Effect::UpdateGuild { name, reason } => {
+            let mut request = http.update_guild(guild_id()?).name(name);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server"))
+        }
         Effect::DeleteRole { role_id, reason } => {
             let role_id = resolve_role_target(*role_id, created_role)?;
             let mut request = http.delete_role(guild_id()?, role_id);

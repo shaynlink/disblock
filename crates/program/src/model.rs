@@ -486,6 +486,12 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Rename the current server.
+    UpdateGuild {
+        name: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a role from the server.
     DeleteRole {
         role_id: String,

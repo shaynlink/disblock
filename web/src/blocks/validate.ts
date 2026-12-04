@@ -107,6 +107,7 @@ export const DISCORD_LIMITS = {
   MAX_SLOWMODE_SECONDS: 21_600,
   MAX_NICKNAME_LEN: 32,
   MAX_ROLE_NAME_LEN: 100,
+  MAX_GUILD_NAME_LEN: 100,
   MAX_AUTOMOD_RULE_NAME_LEN: 100,
   MAX_AUTOMOD_KEYWORDS: 100,
   MAX_AUTOMOD_KEYWORD_LEN: 60,
@@ -3048,6 +3049,36 @@ function validateStatementList(
             `"${stmt.color}" is not a valid hex color like #5865F2.`,
           );
         }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "rename server cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_GUILD_NAME_LEN,
+          "Server name",
+          blockId,
+          triggerLabel,
+        );
         if (stmt.reason) {
           v.checkOptionalText(
             stmt.reason,

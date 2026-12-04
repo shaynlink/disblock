@@ -2376,6 +2376,14 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_guild": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `Renamed server to "${name}".`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "update_automod_rule": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const name = renderSimText(stmt.name, input, state);

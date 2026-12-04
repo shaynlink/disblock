@@ -88,6 +88,7 @@ pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
 pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
+pub(crate) const MAX_GUILD_NAME_LEN: usize = 100;
 pub(crate) const MAX_AUTOMOD_RULE_NAME_LEN: usize = 100;
 const MAX_AUTOMOD_KEYWORDS: usize = 100;
 const MAX_AUTOMOD_KEYWORD_LEN: usize = 60;
@@ -717,6 +718,10 @@ pub(crate) enum Step {
         color: Option<u32>,
         hoist: bool,
         mentionable: bool,
+        reason: Option<String>,
+    },
+    UpdateGuild {
+        name: String,
         reason: Option<String>,
     },
     DeleteRole {
@@ -2787,6 +2792,17 @@ impl Checker<'_> {
                     hoist: *hoist,
                     mentionable: *mentionable,
                     reason,
+                }
+            }
+            Statement::UpdateGuild { name, reason } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "update server")?;
+                Step::UpdateGuild {
+                    name: self
+                        .required_text(name, MAX_GUILD_NAME_LEN, "server name")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
                 }
             }
             Statement::DeleteRole { role_id, reason } => {

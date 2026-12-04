@@ -2423,6 +2423,32 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a server rename", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_guild",
+                  fields: { NAME: "Community of {user.name}", REASON: "rebrand" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "update_guild", name: "Community of {user.name}", reason: "rebrand" },
+    ]);
+  });
+
   it("publishes and generates AutoMod rule updates", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("update_automod_rule");

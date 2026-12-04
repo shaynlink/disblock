@@ -449,6 +449,7 @@ export type Statement =
       mentionable?: boolean;
       reason?: string;
     }
+  | { type: "update_guild"; name: string; reason?: string }
   | { type: "delete_role"; role_id: string; reason?: string }
   | {
       type: "create_automod_rule";

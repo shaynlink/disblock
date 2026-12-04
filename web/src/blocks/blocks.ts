@@ -1725,6 +1725,17 @@ const definitions = [
     tooltip: "Deletes a server role (supports {created.role.id}).",
   },
   {
+    type: "update_guild",
+    message0: "rename server to %1",
+    args0: [{ type: "field_input", name: "NAME", text: "My Community" }],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip: "Renames the current Discord server. The bot needs Manage Server.",
+  },
+  {
     type: "timeout_member",
     message0: "timeout member %1 for %2 minutes",
     args0: [
@@ -4599,6 +4610,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "create_role" },
         { kind: "block", type: "update_role" },
         { kind: "block", type: "delete_role" },
+        { kind: "block", type: "update_guild" },
       ],
     },
     {

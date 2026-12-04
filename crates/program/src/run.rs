@@ -21,10 +21,10 @@ use crate::compile::{
     MAX_DEBUG_LOG_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
     MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN,
     MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
-    MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN, MAX_HTTP_REQUESTS_PER_RUN,
-    MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN,
-    MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
-    MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
+    MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
+    MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
+    MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
     MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
     MAX_WEBHOOK_NAME_LEN, Step,
@@ -487,6 +487,10 @@ pub enum Effect {
         color: Option<u32>,
         hoist: bool,
         mentionable: bool,
+        reason: Option<String>,
+    },
+    UpdateGuild {
+        name: String,
         reason: Option<String>,
     },
     DeleteRole {
@@ -1485,6 +1489,11 @@ impl<R: Random> Runner<'_, R> {
                     mentionable: *mentionable,
                     reason,
                 })?;
+            }
+            Step::UpdateGuild { name, reason } => {
+                let name = self.render_required(name, MAX_GUILD_NAME_LEN, "server name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateGuild { name, reason })?;
             }
             Step::DeleteRole { role_id, reason } => {
                 let role_id = self.role_target(role_id)?;
@@ -4866,6 +4875,34 @@ mod tests {
                 hoist: true,
                 mentionable: true,
                 reason: Some("promotion".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_an_updated_guild() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_guild","name":"Community of {user.name}","reason":"rebrand"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateGuild {
+                name: "Community of ada".to_owned(),
+                reason: Some("rebrand".to_owned()),
             }]
         );
     }

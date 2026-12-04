@@ -372,6 +372,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           grant(1n << 0n, "Create Invite");
           break;
         case "delete_invite":
+        case "update_guild":
           grant(1n << 5n, "Manage Server");
           break;
         case "create_scheduled_event":
