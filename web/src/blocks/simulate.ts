@@ -440,6 +440,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return input.selected ?? "First option";
     case "modal_field":
       return input.options[`modal.${expr.id}`] ?? "Submitted text";
+    case "member_roles":
+      return encodeNative(input.roleIds);
     case "target":
       switch (expr.field) {
         case "id":

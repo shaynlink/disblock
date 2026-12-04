@@ -1073,6 +1073,8 @@ pub enum Expr {
     ModalField {
         id: String,
     },
+    /// Native list of role IDs held by the member who triggered this run.
+    MemberRoles {},
     /// Information about the right-clicked user or message in a context command.
     Target {
         field: TargetField,

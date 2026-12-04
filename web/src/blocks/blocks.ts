@@ -2167,6 +2167,13 @@ const definitions = [
     tooltip: "The text submitted in a modal input with this ID.",
   },
   {
+    type: "value_member_roles",
+    message0: "current member role IDs",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "A native list of role IDs held by the member who triggered this run.",
+  },
+  {
     type: "value_target",
     message0: "target %1",
     args0: [
@@ -3769,6 +3776,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_option" },
         { kind: "block", type: "value_selected" },
         { kind: "block", type: "value_modal_field" },
+        { kind: "block", type: "value_member_roles" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_discord_mention" },
         { kind: "block", type: "value_message_link" },

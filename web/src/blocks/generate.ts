@@ -635,6 +635,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "selected" });
     case "value_modal_field":
       return leaf({ type: "modal_field", id: text(block, "ID").trim() });
+    case "value_member_roles":
+      return leaf({ type: "member_roles" });
     case "value_target":
       return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
     case "value_discord_mention": {

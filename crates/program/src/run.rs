@@ -1880,6 +1880,12 @@ impl<R: Random> Runner<'_, R> {
             Calc::ModalField(id) => {
                 Value::Text(self.context.modal_field(id).unwrap_or_default().to_owned())
             }
+            Calc::MemberRoles => Value::List(
+                self.roles
+                    .iter()
+                    .map(|role_id| Value::Text(role_id.to_string()))
+                    .collect(),
+            ),
             Calc::Target(field) => {
                 let key = match field {
                     TargetField::Id => "target.id",

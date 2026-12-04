@@ -1034,6 +1034,7 @@ pub(crate) enum Calc {
     Option(String),
     Selected,
     ModalField(String),
+    MemberRoles,
     Target(TargetField),
     Mention(MentionKind, Box<Calc>),
     MessageLink(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3622,6 +3623,7 @@ impl Checker<'_> {
                     .to_owned();
                 Calc::ModalField(id)
             }
+            Expr::MemberRoles {} => Calc::MemberRoles,
             Expr::Target { field } => {
                 if !matches!(
                     self.trigger,

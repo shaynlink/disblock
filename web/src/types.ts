@@ -554,6 +554,7 @@ export type Expr =
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }
+  | { type: "member_roles" }
   | { type: "target"; field: TargetField }
   | { type: "mention"; kind: MentionKind; id: Expr }
   | { type: "message_link"; guild_id: Expr; channel_id: Expr; message_id: Expr }
