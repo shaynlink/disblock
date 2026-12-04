@@ -2108,6 +2108,14 @@ const definitions = [
       "True while Discord reports an active communication timeout for the current member. False when no member context is available.",
   },
   {
+    type: "value_user_account_age",
+    message0: "current user account age (seconds)",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Returns the triggering Discord account age in seconds, derived from its snowflake ID. Returns 0 when no user is available.",
+  },
+  {
     type: "value_text",
     message0: "“ %1 ”",
     args0: [{ type: "field_input", name: "TEXT", text: "" }],
@@ -4020,6 +4028,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_modal_field" },
         { kind: "block", type: "value_member_roles" },
         { kind: "block", type: "value_current_context" },
+        { kind: "block", type: "value_user_account_age" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_discord_mention" },
         { kind: "block", type: "value_message_link" },

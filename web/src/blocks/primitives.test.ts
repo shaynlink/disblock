@@ -2472,6 +2472,39 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes current-user account age as a numeric value", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("value_user_account_age");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "age" },
+                  inputs: { VALUE: { block: { type: "value_user_account_age" } } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "age",
+        value: { type: "user_account_age" },
+      },
+    ]);
+  });
+
   it("publishes a current-user avatar URL context value", () => {
     const workspace = workspaceFrom({
       blocks: {

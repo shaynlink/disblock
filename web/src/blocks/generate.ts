@@ -919,6 +919,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "has_permission", permission: readCommandPermission(block) });
     case "logic_member_is_timed_out":
       return leaf({ type: "member_is_timed_out" });
+    case "value_user_account_age":
+      return leaf({ type: "user_account_age" });
     case "value_text_op": {
       const inner = value(block, "VALUE");
       return {

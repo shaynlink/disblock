@@ -35,7 +35,9 @@ use crate::model::{
     ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle, TextTransformOp,
     TimestampStyle, VoiceModAction,
 };
-use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
+use crate::template::{
+    Context, MAX_MESSAGE_LEN, current_unix_seconds, discord_snowflake_timestamp, render_max,
+};
 use crate::value::Value;
 
 /// Effects one run may perform, so a handler cannot flood a server.
@@ -2219,6 +2221,15 @@ impl<R: Random> Runner<'_, R> {
                 Value::Bool(self.context.member_timeout_until.is_some_and(|until| {
                     until > self.context.now_unix.unwrap_or_else(current_unix_seconds)
                 }))
+            }
+            Calc::UserAccountAge => {
+                let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                Value::Number(
+                    self.context
+                        .user_id
+                        .map(discord_snowflake_timestamp)
+                        .map_or(0, |created| now.saturating_sub(created)),
+                )
             }
             Calc::TextOp(op, value) => {
                 let rendered = self.eval(value)?.to_string();
@@ -7250,6 +7261,30 @@ mod tests {
             expired.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn calculates_the_current_user_account_age_from_its_snowflake() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"age","description":"Age","options":[]},"actions":[{"type":"set_variable","scope":"local","name":"age","value":{"type":"user_account_age"}},{"type":"reply","content":"{var:age}"}]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "age",
+            Context {
+                user_id: Some(4_194_304_000),
+                now_unix: Some(1_420_070_501),
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("100"),
                 ephemeral: false,
             }]
         );

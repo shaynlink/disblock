@@ -1237,6 +1237,8 @@ pub enum Expr {
     },
     /// Whether Discord currently reports the triggering member as communication timed out.
     MemberIsTimedOut {},
+    /// Age of the triggering Discord account in seconds, derived from its snowflake ID.
+    UserAccountAge {},
     /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
     TextOp {
         op: TextTransformOp,

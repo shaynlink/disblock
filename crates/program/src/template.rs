@@ -98,7 +98,9 @@ impl Context<'_> {
             "user.id" => self.user_id.map(|id| id.to_string()),
             "user.avatar" => self.user_avatar.as_deref().map(str::to_owned),
             "user.is_bot" => self.user_is_bot.map(|is_bot| is_bot.to_string()),
-            "user.created_timestamp" => self.user_id.map(discord_snowflake_timestamp),
+            "user.created_timestamp" => self
+                .user_id
+                .map(|id| discord_snowflake_timestamp(id).to_string()),
             "server.id" => self.guild_id.map(|id| id.to_string()),
             "channel" => self.channel_id.map(|id| format!("<#{id}>")),
             "channel.id" => self.channel_id.map(|id| id.to_string()),
@@ -172,8 +174,8 @@ impl Context<'_> {
     }
 }
 
-fn discord_snowflake_timestamp(id: u64) -> String {
-    (DISCORD_EPOCH_UNIX_SECONDS + (id >> 22) / 1_000).to_string()
+pub(crate) fn discord_snowflake_timestamp(id: u64) -> i64 {
+    i64::try_from(DISCORD_EPOCH_UNIX_SECONDS + (id >> 22) / 1_000).unwrap_or(i64::MAX)
 }
 
 /// Replace `{placeholders}` that `lookup` knows, leave the others untouched,
