@@ -30,6 +30,18 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "100000000000000001",
   },
   {
+    token: "{user.is_bot}",
+    category: "User & Role",
+    description: "Whether the triggering Discord account is a bot",
+    example: "false",
+  },
+  {
+    token: "{user.created_timestamp}",
+    category: "User & Role",
+    description: "Discord account creation time as a Unix timestamp, derived from its snowflake ID",
+    example: "1420070400",
+  },
+  {
     token: "{target}",
     category: "User & Role",
     description: "Target user mention (user context / member events)",

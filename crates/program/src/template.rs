@@ -1,5 +1,6 @@
 /// Discord's message content limit, in characters.
 pub const MAX_MESSAGE_LEN: usize = 2000;
+const DISCORD_EPOCH_UNIX_SECONDS: u64 = 1_420_070_400;
 
 pub(crate) fn current_unix_seconds() -> i64 {
     std::time::SystemTime::now()
@@ -13,6 +14,8 @@ pub(crate) fn current_unix_seconds() -> i64 {
 pub struct Context<'a> {
     pub user_id: Option<u64>,
     pub user_name: Option<&'a str>,
+    /// Whether the triggering account is a Discord bot, when Discord supplied a user object.
+    pub user_is_bot: Option<bool>,
     /// Roles of the member, when the event happened in a server.
     pub roles: &'a [u64],
     /// Member guild permissions bitset reported by Discord interactions.
@@ -86,6 +89,8 @@ impl Context<'_> {
             "user" | "user.mention" => self.user_id.map(|id| format!("<@{id}>")),
             "user.name" => self.user_name.map(str::to_owned),
             "user.id" => self.user_id.map(|id| id.to_string()),
+            "user.is_bot" => self.user_is_bot.map(|is_bot| is_bot.to_string()),
+            "user.created_timestamp" => self.user_id.map(discord_snowflake_timestamp),
             "server.id" => self.guild_id.map(|id| id.to_string()),
             "channel" => self.channel_id.map(|id| format!("<#{id}>")),
             "channel.id" => self.channel_id.map(|id| id.to_string()),
@@ -157,6 +162,10 @@ impl Context<'_> {
             .find(|(field, _)| field == id)
             .map(|(_, value)| value.as_str())
     }
+}
+
+fn discord_snowflake_timestamp(id: u64) -> String {
+    (DISCORD_EPOCH_UNIX_SECONDS + (id >> 22) / 1_000).to_string()
 }
 
 /// Replace `{placeholders}` that `lookup` knows, leave the others untouched,
@@ -252,6 +261,18 @@ mod tests {
         assert_eq!(
             render("{event.timestamp}", |key| ctx.builtin(key)),
             "1735689600"
+        );
+    }
+
+    #[test]
+    fn renders_user_bot_state_and_creation_timestamp() {
+        let mut ctx = context(&[]);
+        ctx.user_id = Some(4_194_304_000);
+        ctx.user_is_bot = Some(true);
+        assert_eq!(
+            render("{user.is_bot}|{user.created_timestamp}", |key| ctx
+                .builtin(key)),
+            "true|1420070401"
         );
     }
 

@@ -1695,6 +1695,7 @@ fn context_for<'a>(
     Context {
         user_id: Some(user.id.get()),
         user_name: Some(display_name(user)),
+        user_is_bot: Some(user.bot),
         roles,
         guild_id: guild_id.map(Id::get),
         channel_id: channel_id.map(Id::get),

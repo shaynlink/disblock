@@ -43,6 +43,7 @@ export interface SimulationInput {
   channelId: string;
   channelName: string;
   roleIds: string[];
+  userIsBot?: boolean;
   memberPermissions?: CommandPermission[];
   options: Record<string, string>;
   variables: Record<string, SimValue>;
@@ -1399,6 +1400,10 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return input.userName || "SampleUser";
       case "user.id":
         return input.userId || "123456789012345678";
+      case "user.is_bot":
+        return String(input.userIsBot ?? false);
+      case "user.created_timestamp":
+        return "1420070400";
       case "channel":
         return `#${input.channelName || "general"}`;
       case "channel.id":

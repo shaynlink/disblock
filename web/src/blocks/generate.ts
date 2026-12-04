@@ -641,6 +641,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       const templates: Record<string, string> = {
         user_id: "{user.id}",
         user_mention: "{user}",
+        user_is_bot: "{user.is_bot}",
+        user_created_timestamp: "{user.created_timestamp}",
         channel_id: "{channel.id}",
         channel_name: "{channel.name}",
         server_id: "{server.id}",
@@ -651,6 +653,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       };
       return leaf({ type: "text", value: templates[text(block, "FIELD")] ?? "" });
     }
+    case "logic_current_user_is_bot":
+      return leaf({
+        type: "compare",
+        op: "equal",
+        left: { type: "text", value: "{user.is_bot}" },
+        right: { type: "text", value: "true" },
+      });
     case "value_target":
       return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
     case "value_discord_mention": {

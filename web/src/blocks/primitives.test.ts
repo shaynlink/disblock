@@ -2311,4 +2311,44 @@ describe("primitive utility blocks", () => {
       },
     ]);
   });
+
+  it("publishes current-user bot and account-age context primitives", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("logic_current_user_is_bot");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "logic_if",
+                  inputs: {
+                    CONDITION: { block: { type: "logic_current_user_is_bot" } },
+                    THEN: { block: { type: "flow_stop" } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "if",
+        condition: {
+          type: "compare",
+          op: "equal",
+          left: { type: "text", value: "{user.is_bot}" },
+          right: { type: "text", value: "true" },
+        },
+        then: [{ type: "stop" }],
+        else: [],
+      },
+    ]);
+  });
 });
