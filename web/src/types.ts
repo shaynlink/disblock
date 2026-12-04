@@ -333,6 +333,12 @@ export type Statement =
       reply_to_message_id?: string;
     }
   | {
+      type: "send_temporary_message";
+      channel_id: string;
+      content: string;
+      delete_after_seconds: number;
+    }
+  | {
       type: "update_message";
       content: string;
       embeds?: Embed[];

@@ -2308,6 +2308,43 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a temporary message", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "send_temporary_message",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "send_temporary_message",
+                  fields: {
+                    CHANNEL_ID: "123456789012345678",
+                    CONTENT: "Welcome {user}!",
+                    DELETE_AFTER_SECONDS: 15,
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "send_temporary_message",
+        channel_id: "123456789012345678",
+        content: "Welcome {user}!",
+        delete_after_seconds: 15,
+      },
+    ]);
+  });
+
   it("publishes and generates observability actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("flow_debug_log");

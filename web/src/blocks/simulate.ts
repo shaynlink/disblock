@@ -2215,6 +2215,7 @@ export function simulateHandler(
         }
         case "reply":
         case "send_message":
+        case "send_temporary_message":
         case "update_message":
         case "edit_message": {
           if (!trackEffect()) return "Reached simulated effect cap.";
@@ -2223,7 +2224,9 @@ export function simulateHandler(
               ? "reply"
               : stmt.type === "send_message"
                 ? "message"
-                : "updated message";
+                : stmt.type === "send_temporary_message"
+                  ? "temporary message"
+                  : "updated message";
           const rendered = renderSimText(stmt.content, input, state);
           messages.push({
             handlerIndex,
@@ -2231,8 +2234,12 @@ export function simulateHandler(
             trigger,
             kind,
             content: rendered,
-            embeds: renderEmbeds(stmt.embeds, input, state),
-            components: renderComponents(stmt.components, input, state),
+            embeds: renderEmbeds("embeds" in stmt ? stmt.embeds : undefined, input, state),
+            components: renderComponents(
+              "components" in stmt ? stmt.components : undefined,
+              input,
+              state,
+            ),
             ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
             ...("attachments" in stmt && stmt.attachments
               ? {
@@ -2248,7 +2255,7 @@ export function simulateHandler(
             blockId,
             stmt.type,
             "ran",
-            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
+            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}${stmt.type === "send_temporary_message" ? ` (deletes after ${stmt.delete_after_seconds}s)` : ""}`,
           );
           break;
         }

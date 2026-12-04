@@ -2040,6 +2040,16 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "send_temporary_message":
+      return {
+        statement: {
+          type: "send_temporary_message",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          content: text(block, "CONTENT"),
+          delete_after_seconds: Math.trunc(num(block, "DELETE_AFTER_SECONDS")),
+        },
+        node: { blockId: block.id },
+      };
     case "update_message": {
       const rich = readRichBody(block, false);
       return {

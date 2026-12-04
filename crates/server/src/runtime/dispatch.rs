@@ -2179,6 +2179,16 @@ async fn perform(
             let message = apply_created_placeholders(message, created_state);
             send_channel_message(http, channel_id, &message, *reply_to_message_id).await
         }
+        Effect::SendTemporaryMessage {
+            channel_id,
+            message,
+            delete_after_seconds,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message = apply_created_placeholders(message, created_state);
+            send_temporary_channel_message(&bot.http, channel_id, &message, *delete_after_seconds)
+                .await
+        }
         Effect::UpdateMessage { message } => {
             let message = apply_created_placeholders(message, created_state);
             reply.update(bot, &message).await
@@ -3775,6 +3785,39 @@ async fn send_channel_message(
     req.await
         .map(drop)
         .map_err(|error| describe(&error, "send the message"))
+}
+
+async fn send_temporary_channel_message(
+    http: &std::sync::Arc<twilight_http::Client>,
+    channel_id: Id<ChannelMarker>,
+    message: &MessagePayload,
+    delete_after_seconds: u32,
+) -> Result<(), String> {
+    let (embeds, components) = build_rich(message)?;
+    let mut req = http.create_message(channel_id);
+    if let Some(content) = message.content.as_deref() {
+        req = req.content(content);
+    }
+    if !embeds.is_empty() {
+        req = req.embeds(&embeds);
+    }
+    if !components.is_empty() {
+        req = req.components(&components);
+    }
+    let created = req
+        .await
+        .map_err(|error| describe(&error, "send the temporary message"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not decode the temporary message: {error}"))?;
+    let client = std::sync::Arc::clone(http);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(u64::from(delete_after_seconds))).await;
+        if let Err(error) = client.delete_message(channel_id, created.id).await {
+            tracing::debug!(%error, "failed to delete temporary message");
+        }
+    });
+    Ok(())
 }
 
 async fn perform_timeout(

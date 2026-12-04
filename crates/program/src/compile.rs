@@ -42,6 +42,8 @@ const MAX_PATTERN_LEN: usize = 200;
 const MAX_NAME_LEN: usize = 32;
 const MAX_DESCRIPTION_LEN: usize = 100;
 pub(crate) const MAX_WAIT_SECONDS: u32 = 300;
+/// Temporary messages are deleted by the live runtime, so keep their lifetime bounded.
+pub(crate) const MAX_TEMPORARY_MESSAGE_SECONDS: u32 = 3_600;
 /// Discord limits communication timeouts to 28 days.
 pub(crate) const MAX_TIMEOUT_SECONDS: u32 = 28 * 24 * 60 * 60;
 /// Scheduled triggers run at most once every 30 days.
@@ -362,6 +364,10 @@ pub enum StepError {
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
     InvalidWait,
+    #[error(
+        "temporary messages must be deleted after 1 to {MAX_TEMPORARY_MESSAGE_SECONDS} seconds"
+    )]
+    InvalidTemporaryMessageExpiry,
     #[error("a switch needs 1 to 10 cases")]
     InvalidSwitchCases,
     #[error("timeouts must last 1 to {MAX_TIMEOUT_SECONDS} seconds")]
@@ -574,6 +580,11 @@ pub(crate) enum Step {
         channel_id: String,
         message: CompiledMessage,
         reply_to_message_id: Option<String>,
+    },
+    SendTemporaryMessage {
+        channel_id: String,
+        message: CompiledMessage,
+        delete_after_seconds: u32,
     },
     UpdateMessage {
         message: CompiledMessage,
@@ -2374,6 +2385,22 @@ impl Checker<'_> {
                     .map(|raw| self.id_or_template(raw))
                     .transpose()?,
             },
+            Statement::SendTemporaryMessage {
+                channel_id,
+                content,
+                delete_after_seconds,
+            } => {
+                if *delete_after_seconds == 0
+                    || *delete_after_seconds > MAX_TEMPORARY_MESSAGE_SECONDS
+                {
+                    return Err(self.fail(StepError::InvalidTemporaryMessageExpiry));
+                }
+                Step::SendTemporaryMessage {
+                    channel_id: self.id_or_template(channel_id)?,
+                    message: self.check_message(content, &[], &[], None, &[], true)?,
+                    delete_after_seconds: *delete_after_seconds,
+                }
+            }
             Statement::UpdateMessage {
                 content,
                 embeds,

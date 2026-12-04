@@ -583,6 +583,35 @@ const definitions = [
     tooltip: `Send a rich message with optional text, embeds, buttons, menus, poll, files, or targeted reply ID. ${PLACEHOLDERS}`,
   },
   {
+    type: "send_temporary_message",
+    message0: "send temporary message %1",
+    args0: [
+      {
+        type: "field_multiline_text",
+        name: "CONTENT",
+        text: "This message will disappear.",
+        maxLength: 2000,
+      },
+    ],
+    message1: "in channel %1 delete after %2 seconds",
+    args1: [
+      { type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" },
+      {
+        type: "field_number",
+        name: "DELETE_AFTER_SECONDS",
+        value: 10,
+        min: 1,
+        max: 3600,
+        precision: 1,
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip:
+      "Posts plain text then automatically deletes it after 1 to 3,600 seconds. The bot needs Manage Messages in the destination channel.",
+  },
+  {
     type: "update_message",
     message0: "update clicked message %1",
     args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
@@ -4304,6 +4333,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "reply_rich" },
         { kind: "block", type: "send_message" },
         { kind: "block", type: "send_rich_message" },
+        { kind: "block", type: "send_temporary_message" },
         { kind: "block", type: "update_message" },
         {
           kind: "block",

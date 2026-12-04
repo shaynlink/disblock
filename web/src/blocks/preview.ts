@@ -17,6 +17,7 @@ export interface PreviewMessage {
   kind:
     | "reply"
     | "message"
+    | "temporary message"
     | "updated message"
     | "direct message"
     | "modal"
@@ -143,6 +144,15 @@ function asPreviewMessage(
         components: statement.components,
         ...(statement.poll ? { poll: statement.poll } : {}),
         ...(statement.attachments ? { attachments: statement.attachments } : {}),
+        ephemeral: false,
+        condition,
+      };
+    case "send_temporary_message":
+      return {
+        handlerIndex,
+        trigger,
+        kind: "temporary message",
+        content: statement.content,
         ephemeral: false,
         condition,
       };

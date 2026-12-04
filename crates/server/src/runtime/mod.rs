@@ -90,7 +90,7 @@ pub struct BotContext {
     pub id: Uuid,
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
-    pub http: Client,
+    pub http: Arc<Client>,
     db: PgPool,
     log: ExecutionLog,
 }
@@ -358,7 +358,7 @@ impl Runtime {
             id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
-            http,
+            http: Arc::new(http),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
@@ -479,7 +479,7 @@ impl Runtime {
             id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
-            http: bot_client(&loaded.token),
+            http: Arc::new(bot_client(&loaded.token)),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });

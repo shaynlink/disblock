@@ -267,6 +267,12 @@ pub enum Statement {
         #[serde(default)]
         reply_to_message_id: Option<String>,
     },
+    /// Send a plain message then delete it after the requested delay.
+    SendTemporaryMessage {
+        channel_id: String,
+        content: String,
+        delete_after_seconds: u32,
+    },
     /// Edit the message whose button or select menu was clicked.
     UpdateMessage {
         #[serde(default)]

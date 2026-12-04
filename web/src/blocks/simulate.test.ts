@@ -259,6 +259,39 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("Welcome");
   });
 
+  it("simulates a temporary message deletion delay", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "send_temporary_message",
+              channel_id: "111",
+              content: "Welcome {user}!",
+              delete_after_seconds: 15,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.kind).toBe("temporary message");
+    expect(result.messages[0]?.content).toBe("Welcome @alice!");
+    expect(result.trace[0]?.detail).toContain("deletes after 15s");
+  });
+
   it("renders structured reaction emoji context", () => {
     const program: Program = {
       handlers: [

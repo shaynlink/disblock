@@ -26,7 +26,8 @@ use crate::compile::{
     MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
     MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
     MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
-    MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
+    MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
@@ -345,6 +346,11 @@ pub enum Effect {
         channel_id: ChannelTarget,
         message: MessagePayload,
         reply_to_message_id: Option<u64>,
+    },
+    SendTemporaryMessage {
+        channel_id: ChannelTarget,
+        message: MessagePayload,
+        delete_after_seconds: u32,
     },
     UpdateMessage {
         message: MessagePayload,
@@ -1120,6 +1126,21 @@ impl<R: Random> Runner<'_, R> {
                     channel_id,
                     message,
                     reply_to_message_id,
+                })?;
+            }
+            Step::SendTemporaryMessage {
+                channel_id,
+                message,
+                delete_after_seconds,
+            } => {
+                debug_assert!(*delete_after_seconds > 0);
+                debug_assert!(*delete_after_seconds <= MAX_TEMPORARY_MESSAGE_SECONDS);
+                let channel_id = self.channel_target(channel_id)?;
+                let message = self.message(message, true)?;
+                self.emit(Effect::SendTemporaryMessage {
+                    channel_id,
+                    message,
+                    delete_after_seconds: *delete_after_seconds,
                 })?;
             }
             Step::UpdateMessage { message } => {
@@ -4611,6 +4632,35 @@ mod tests {
         assert_eq!(
             compare(CompareOp::Greater, &text("abc"), &Value::Number(1)),
             Err(RunError::NotANumber("abc".to_owned()))
+        );
+    }
+
+    #[test]
+    fn plans_a_temporary_message() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"send_temporary_message","channel_id":"123456789012345678","content":"Welcome {user}!","delete_after_seconds":15}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::SendTemporaryMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Welcome <@42>!"),
+                delete_after_seconds: 15,
+            }]
         );
     }
 

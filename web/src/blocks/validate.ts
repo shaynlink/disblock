@@ -58,6 +58,7 @@ export const DISCORD_LIMITS = {
   MAX_NAME_LEN: 32,
   MAX_DESCRIPTION_LEN: 100,
   MAX_WAIT_SECONDS: 300,
+  MAX_TEMPORARY_MESSAGE_SECONDS: 3_600,
   MAX_TIMEOUT_SECONDS: 28 * 24 * 60 * 60,
   MAX_SCHEDULE_SECONDS: 30 * 24 * 60 * 60,
   MAX_COOLDOWN_SECONDS: 30 * 24 * 60 * 60,
@@ -2383,6 +2384,33 @@ function validateStatementList(
             blockId,
             triggerLabel,
             "Message needs text, an embed, a poll, or an attachment.",
+          );
+        }
+        break;
+      }
+      case "send_temporary_message": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Temporary message content",
+          blockId,
+          triggerLabel,
+        );
+        if (
+          !Number.isInteger(stmt.delete_after_seconds) ||
+          stmt.delete_after_seconds < 1 ||
+          stmt.delete_after_seconds > DISCORD_LIMITS.MAX_TEMPORARY_MESSAGE_SECONDS
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Temporary message deletion must be between 1 and ${DISCORD_LIMITS.MAX_TEMPORARY_MESSAGE_SECONDS.toLocaleString("en-US")} seconds.`,
           );
         }
         break;
