@@ -3,16 +3,15 @@ import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import { Logo } from "../components/Logo.tsx";
 import { LanguageSelect } from "../components/PublicChrome.tsx";
-import { HELP_COPY } from "../data/docsData.ts";
+import { LEGAL_COPY } from "../data/legalCopy.ts";
+import { SITE_COPY } from "../data/siteCopy.ts";
 import {
-  LANDING_COPY,
-  LEGAL_COPY,
   LOCALE_META,
   type LegalPageKind,
   type Locale,
   SUPPORTED_LOCALES,
   publicRoutePath,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
@@ -24,7 +23,7 @@ export interface LegalPageProps {
 }
 
 export function LegalPage({ locale, kind }: LegalPageProps) {
-  const navCopy = LANDING_COPY[locale];
+  const navCopy = SITE_COPY[locale].landing;
   const legal = LEGAL_COPY[locale];
   const doc = legal[kind];
   const entityLabels =
@@ -52,8 +51,11 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
           hosts: "Technical hosts",
         };
   useEffect(() => {
-    syncDocumentSeo(locale, kind);
-  }, [locale, kind]);
+    syncDocumentSeo(locale, kind, {
+      title: legal[kind].seoTitle,
+      description: legal[kind].seoDescription,
+    });
+  }, [locale, kind, legal]);
 
   const footerLinks = [
     { kind: "legal" as const, label: navCopy.nav.legal },
@@ -182,7 +184,7 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
                 to={publicRoutePath(locale, "help")}
                 className="text-ink-muted transition-colors hover:text-ink"
               >
-                {HELP_COPY[locale].nav.helpCenter}
+                {SITE_COPY[locale].help.nav.helpCenter}
               </Link>
             </li>
             {SUPPORTED_LOCALES.map((code) => (

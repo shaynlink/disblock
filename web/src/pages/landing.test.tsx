@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { DOCS_COPY, DOC_SLUGS, HELP_COPY } from "../data/docsData.ts";
+import { DOCS_COPY } from "../data/docsCopy.ts";
+import { HELP_COPY } from "../data/docsData.ts";
+import { DOC_SLUGS } from "../data/docsMeta.ts";
+import { LANDING_COPY } from "../data/landingData.ts";
+import { LEGAL_COPY } from "../data/legalCopy.ts";
 import {
-  LANDING_COPY,
-  LEGAL_COPY,
   LOCALE_META,
   PUBLIC_PAGE_KINDS,
   SUPPORTED_LOCALES,
@@ -12,8 +14,8 @@ import {
   localeUrl,
   publicRouteFromPath,
   publicRoutePath,
-} from "../data/landingData.ts";
-import { renderLandingHtml, renderPublicPageHtml } from "../prerender.ts";
+} from "../data/publicRoutes.ts";
+import { renderPublicPageHtml } from "../prerender.ts";
 import { buildJsonLd, publicPageSeo } from "../seo/pages.ts";
 
 describe("landing page i18n and SSR", () => {
@@ -44,9 +46,9 @@ describe("landing page i18n and SSR", () => {
     expect(localeFromPath("/fr/docs/triggers")).toBe("fr");
   });
 
-  it("renders the help center and every documentation article for every locale", () => {
+  it("renders the help center and every documentation article for every locale", async () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const helpHtml = renderPublicPageHtml("help", locale).replaceAll("&#x27;", "'");
+      const helpHtml = (await renderPublicPageHtml("help", locale)).replaceAll("&#x27;", "'");
       expect(helpHtml.match(/<h1\b/g)?.length).toBe(1);
       expect(helpHtml).toContain(HELP_COPY[locale].hero.title);
       expect(helpHtml).toContain('role="search"');
@@ -56,7 +58,10 @@ describe("landing page i18n and SSR", () => {
 
       for (const slug of DOC_SLUGS) {
         const article = DOCS_COPY[locale][slug];
-        const html = renderPublicPageHtml(docPageKind(slug), locale).replaceAll("&#x27;", "'");
+        const html = (await renderPublicPageHtml(docPageKind(slug), locale)).replaceAll(
+          "&#x27;",
+          "'",
+        );
         expect(html.match(/<h1\b/g)?.length).toBe(1);
         expect(html).toContain(article.title);
         for (const section of article.sections) {
@@ -67,9 +72,9 @@ describe("landing page i18n and SSR", () => {
     }
   });
 
-  it("renders valid semantic landing and legal HTML for every supported locale", () => {
+  it("renders valid semantic landing and legal HTML for every supported locale", async () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const html = renderLandingHtml(locale);
+      const html = await renderPublicPageHtml("landing", locale);
       const copy = LANDING_COPY[locale];
 
       expect(html.match(/<h1\b/g)?.length).toBe(1);
@@ -86,7 +91,7 @@ describe("landing page i18n and SSR", () => {
       }
 
       for (const kind of ["privacy", "terms", "legal"] as const) {
-        const legalHtml = renderPublicPageHtml(kind, locale);
+        const legalHtml = await renderPublicPageHtml(kind, locale);
         expect(legalHtml.match(/<h1\b/g)?.length).toBe(1);
         expect(legalHtml.replaceAll("&#x27;", "'")).toContain(LEGAL_COPY[locale][kind].title);
       }

@@ -10,7 +10,8 @@ import {
   PublicHero,
   PublicLayout,
 } from "../components/PublicSite.tsx";
-import { LANDING_COPY, type Locale, publicRoutePath } from "../data/landingData.ts";
+import { PLANS_COPY } from "../data/plansCopy.ts";
+import { type Locale, publicRoutePath } from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
@@ -22,11 +23,10 @@ const SECTION_HEADING =
 /** `/pricing`: the plans, every limit side by side, credits and billing questions. */
 export function PricingPage({ locale, signedIn = false }: { locale: Locale; signedIn?: boolean }) {
   const copy = PRICING_COPY[locale];
-  const landing = LANDING_COPY[locale];
 
   useEffect(() => {
-    syncDocumentSeo(locale, "pricing");
-  }, [locale]);
+    syncDocumentSeo(locale, "pricing", copy.seo);
+  }, [locale, copy]);
 
   return (
     <PublicLayout locale={locale} page="pricing" signedIn={signedIn} section="pricing">
@@ -51,7 +51,7 @@ export function PricingPage({ locale, signedIn = false }: { locale: Locale; sign
             {copy.plansHeading}
           </h2>
           <PlanCards
-            plans={landing.pricing.plans}
+            plans={PLANS_COPY[locale].plans}
             headingLevel="h3"
             action={(className, label) => (
               <AuthLink signedIn={signedIn} label={label} className={className} />

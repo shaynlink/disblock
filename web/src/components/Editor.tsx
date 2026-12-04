@@ -94,7 +94,8 @@ import {
   type SelectedBlockDetails,
 } from "./EditorRightPane.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
-import { Button, Dialog, Input, Notice, Segmented, Tag } from "./ui.tsx";
+import { Button, Dialog, Input, Notice, Segmented } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const BlockSearchDialog = lazy(() =>
   import("./BlockSearchDialog.tsx").then((mod) => ({ default: mod.BlockSearchDialog })),

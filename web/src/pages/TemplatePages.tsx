@@ -12,13 +12,13 @@ import {
 import { DocInline } from "../components/DocContent.tsx";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { Breadcrumbs, PublicHero, PublicLayout } from "../components/PublicSite.tsx";
-import { Tag } from "../components/ui.tsx";
+import { Tag } from "../components/Tag.tsx";
 import {
   type Locale,
   type TemplatePageKind,
   publicRoutePath,
   templatePageKind,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { rememberPendingTemplate } from "../lib/pendingTemplate.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
@@ -74,8 +74,11 @@ export function TemplatesPage({
   const categories = [...new Set(TEMPLATE_CATALOG.map((template) => template.category))];
 
   useEffect(() => {
-    syncDocumentSeo(locale, "templates");
-  }, [locale]);
+    syncDocumentSeo(locale, "templates", {
+      title: copy.seo.indexTitle,
+      description: copy.seo.indexDescription,
+    });
+  }, [locale, copy]);
 
   return (
     <PublicLayout locale={locale} page="templates" signedIn={signedIn} section="templates">
@@ -151,8 +154,11 @@ export function TemplatePage({
   );
 
   useEffect(() => {
-    syncDocumentSeo(locale, page);
-  }, [locale, page]);
+    syncDocumentSeo(locale, page, {
+      title: copy.seo.pageTitle(template),
+      description: copy.seo.pageDescription(template),
+    });
+  }, [locale, page, copy, template]);
 
   const startWithTemplate = () => {
     rememberPendingTemplate(template.id);

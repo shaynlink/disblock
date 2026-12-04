@@ -1,21 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import { resolveDocHref } from "../lib/docLinks.ts";
+import { searchDocs, troubleshootingEntry } from "./docsSearch.ts";
+import { DOCS_COPY } from "./docsCopy.ts";
 import {
-  DOCS_COPY,
-  DOC_READING_ORDER,
-  DOC_SECTION_ARTICLES,
-  DOC_SECTION_IDS,
-  DOC_SLUGS,
   type DocBlock,
   HELP_COMMON_ISSUES,
   HELP_COPY,
   HELP_POPULAR,
   INLINE_BLOCK_PATTERN,
   readingMinutes,
-  searchDocs,
-  troubleshootingEntry,
 } from "./docsData.ts";
-import { SUPPORTED_LOCALES } from "./landingData.ts";
+import { DOC_READING_ORDER, DOC_SECTION_ARTICLES, DOC_SECTION_IDS, DOC_SLUGS } from "./docsMeta.ts";
+import { SUPPORTED_LOCALES } from "./publicRoutes.ts";
 
 const LINK_PATTERN = /\[[^\]]+\]\(([^)\s]+)\)/g;
 
@@ -120,20 +116,22 @@ describe("documentation content", () => {
         }
       }
       for (const id of HELP_COMMON_ISSUES) {
-        expect(troubleshootingEntry(locale, id)).not.toBeNull();
+        expect(troubleshootingEntry(DOCS_COPY[locale], id)).not.toBeNull();
       }
       expect(HELP_COPY[locale].quickStart.steps).toHaveLength(4);
     }
   });
 
   it("finds articles by title, by section and across accents", () => {
-    const intents = searchDocs("en", "privileged intents");
+    const intents = searchDocs(DOCS_COPY.en, "privileged intents");
     expect(intents[0]?.slug).toBe("discord-setup");
     expect(intents[0]?.anchor).toBe("privileged-intents");
 
-    expect(searchDocs("en", "{member:")[0]?.slug).toBe("logic-and-variables");
-    expect(searchDocs("fr", "depannage").map((hit) => hit.slug)).toContain("troubleshooting");
-    expect(searchDocs("en", "   ")).toEqual([]);
-    expect(searchDocs("en", "zzzz-no-such-thing")).toEqual([]);
+    expect(searchDocs(DOCS_COPY.en, "{member:")[0]?.slug).toBe("logic-and-variables");
+    expect(searchDocs(DOCS_COPY.fr, "depannage").map((hit) => hit.slug)).toContain(
+      "troubleshooting",
+    );
+    expect(searchDocs(DOCS_COPY.en, "   ")).toEqual([]);
+    expect(searchDocs(DOCS_COPY.en, "zzzz-no-such-thing")).toEqual([]);
   });
 });

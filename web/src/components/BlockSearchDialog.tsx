@@ -9,7 +9,8 @@ import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
 import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import { useBlockSearch } from "../blocks/useBlockSearch.ts";
 import { useI18n } from "../lib/useI18n.ts";
-import { Dialog, Input, Tag } from "./ui.tsx";
+import { Dialog, Input } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 export type BlockSearchMode = "add" | "workspace" | "snippets";
 

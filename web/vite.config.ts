@@ -11,12 +11,20 @@ interface SeoModules {
   publicPageEntries: () => Array<{ page: string; locale: string }>;
   pageFilePath: (locale: string, page: string) => string;
   generatedOgImagePath: (locale: string, page: string) => string | null;
-  pageDocument: (template: string, siteUrl: string, locale: string, page: string) => string;
+  pageDocument: (
+    indexHtml: string,
+    siteUrl: string,
+    locale: string,
+    page: string,
+    assets: {
+      chunksOf: (source: string) => readonly string[];
+      fontUrl: (file: string) => string;
+    },
+  ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
   robotsTxt: (siteUrl: string) => string;
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
-  withAppLoader: (html: string) => string;
   OG_FONT_FILES: readonly string[];
   createOgRenderer: (
     fonts: Uint8Array[],
@@ -27,6 +35,11 @@ function disblockSeoPlugin(): Plugin {
   let isBuild = false;
   let rootDir = process.cwd();
   let outDir = "dist";
+  let base = "/";
+  /** The bundle's chunks by file name: their static imports and the modules they hold. */
+  const chunks = new Map<string, { imports: readonly string[]; moduleIds: readonly string[] }>();
+  /** The file names of the bundle's other files: stylesheets, fonts, images. */
+  const assetFiles: string[] = [];
   const siteUrl = (process.env.VITE_SITE_URL || "https://disblock.org").replace(/\/+$/, "");
 
   return {
@@ -35,6 +48,19 @@ function disblockSeoPlugin(): Plugin {
       isBuild = config.command === "build";
       rootDir = config.root;
       outDir = path.resolve(config.root, config.build.outDir);
+      base = config.base;
+    },
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === "chunk") {
+          chunks.set(output.fileName, {
+            imports: output.imports,
+            moduleIds: output.moduleIds,
+          });
+        } else {
+          assetFiles.push(output.fileName);
+        }
+      }
     },
     transformIndexHtml(html) {
       return html.replaceAll("https://disblock.org", siteUrl);
@@ -60,9 +86,34 @@ function disblockSeoPlugin(): Plugin {
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
         } as SeoModules;
-        const template = seo.withAppLoader(
-          await fs.readFile(path.join(outDir, "index.html"), "utf8"),
-        );
+        const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
+        /** The URLs of the chunk holding `source` and of every chunk it imports statically. */
+        const chunksOf = (source: string): string[] => {
+          const moduleId = path.resolve(rootDir, source);
+          const root = [...chunks].find(([, chunk]) => chunk.moduleIds.includes(moduleId))?.[0];
+          if (!root) {
+            throw new Error(`No chunk was built for ${source}`);
+          }
+          const found = new Set<string>();
+          const pending = [root];
+          for (let fileName = pending.pop(); fileName; fileName = pending.pop()) {
+            if (!found.has(fileName)) {
+              found.add(fileName);
+              pending.push(...(chunks.get(fileName)?.imports ?? []));
+            }
+          }
+          return [...found].map((fileName) => `${base}${fileName}`);
+        };
+        /** The URL of the font `file`, named after it with a hash: `${file}-<hash>.woff2`. */
+        const fontUrl = (file: string): string => {
+          const fileName = assetFiles.find((name) =>
+            new RegExp(`(?:^|/)${file}-[\\w-]+\\.woff2$`).test(name),
+          );
+          if (!fileName) {
+            throw new Error(`No font file was built for ${file}`);
+          }
+          return `${base}${fileName}`;
+        };
         const require = createRequire(path.join(rootDir, "package.json"));
         const renderOgImage = await seo.createOgRenderer(
           await Promise.all(seo.OG_FONT_FILES.map((file) => fs.readFile(require.resolve(file)))),
@@ -76,7 +127,7 @@ function disblockSeoPlugin(): Plugin {
         for (const { page, locale } of seo.publicPageEntries()) {
           await write(
             seo.pageFilePath(locale, page),
-            seo.pageDocument(template, siteUrl, locale, page),
+            await seo.pageDocument(indexHtml, siteUrl, locale, page, { chunksOf, fontUrl }),
           );
           const ogImagePath = seo.generatedOgImagePath(locale, page);
           if (ogImagePath) {
@@ -162,7 +213,8 @@ export default defineConfig({
             },
             {
               name: "sentry",
-              test: /node_modules\/@sentry\//,
+              // Replay stays out: `sentry.ts` loads it on its own once the page is idle.
+              test: /node_modules\/@sentry\/(?!replay)/,
               priority: 25,
             },
             {
