@@ -60,6 +60,11 @@ pub struct Context<'a> {
     pub target_author_id: Option<u64>,
     /// Text content on a message event (e.g. edited message).
     pub message_content: Option<&'a str>,
+    /// Author of the message that caused this event, when Discord supplied a message.
+    pub message_author_id: Option<u64>,
+    pub message_author_name: Option<&'a str>,
+    pub message_author_tag: Option<Cow<'a, str>>,
+    pub message_author_avatar: Option<Cow<'a, str>>,
     /// CDN URLs for attachments on the triggering message.
     pub message_attachment_urls: &'a [String],
     /// Structured embeds on the triggering message, represented as native objects.
@@ -128,6 +133,11 @@ impl Context<'_> {
             "role.name" => self.role_name.map(str::to_owned),
             "message.id" => self.message_id.map(|id| id.to_string()),
             "message.content" => self.message_content.map(str::to_owned),
+            "message.author" => self.message_author_id.map(|id| format!("<@{id}>")),
+            "message.author.id" => self.message_author_id.map(|id| id.to_string()),
+            "message.author.name" => self.message_author_name.map(str::to_owned),
+            "message.author.tag" => self.message_author_tag.as_deref().map(str::to_owned),
+            "message.author.avatar" => self.message_author_avatar.as_deref().map(str::to_owned),
             "message.jump_url" => self.guild_id.zip(self.channel_id).zip(self.message_id).map(
                 |((guild_id, channel_id), message_id)| {
                     format!("https://discord.com/channels/{guild_id}/{channel_id}/{message_id}")
@@ -336,6 +346,23 @@ mod tests {
                 |key| ctx.builtin(key),
             ),
             "GuildForum|Project updates|17|true"
+        );
+    }
+
+    #[test]
+    fn renders_the_source_message_author() {
+        let mut ctx = context(&[]);
+        ctx.message_author_id = Some(77);
+        ctx.message_author_name = Some("ada");
+        ctx.message_author_tag = Some(Cow::Borrowed("ada#0042"));
+        ctx.message_author_avatar =
+            Some(Cow::Borrowed("https://cdn.discordapp.com/avatars/77/a.png"));
+        assert_eq!(
+            render(
+                "{message.author}|{message.author.id}|{message.author.name}|{message.author.tag}|{message.author.avatar}",
+                |key| ctx.builtin(key),
+            ),
+            "<@77>|77|ada|ada#0042|https://cdn.discordapp.com/avatars/77/a.png"
         );
     }
 

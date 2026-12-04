@@ -2398,6 +2398,44 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("generates source message author context values", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "author" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_current_context",
+                        fields: { FIELD: "message_author_tag" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "author",
+        value: { type: "text", value: "{message.author.tag}" },
+      },
+    ]);
+  });
+
   it("publishes current-user bot and account-age context primitives", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("logic_current_user_is_bot");

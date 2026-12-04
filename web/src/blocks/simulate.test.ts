@@ -150,6 +150,42 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("GuildText: 18+ only");
   });
 
+  it("simulates source message author fields", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "reply",
+              content: "{message.author}|{message.author.tag}|{message.author.avatar}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      messageAuthorId: "987654321098765432",
+      messageAuthorName: "Ada",
+      messageAuthorTag: "Ada#0042",
+      messageAuthorAvatar: "https://cdn.discordapp.com/avatars/987654321098765432/hash.png",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "@Ada|Ada#0042|https://cdn.discordapp.com/avatars/987654321098765432/hash.png",
+    );
+  });
+
   it("simulates triggering message attachment URLs", () => {
     const program: Program = {
       handlers: [

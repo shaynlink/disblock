@@ -132,6 +132,36 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "hello world",
   },
   {
+    token: "{message.author}",
+    category: "Channel & Message",
+    description: "Mention of the triggering or source message author",
+    example: "<@123456789012345678>",
+  },
+  {
+    token: "{message.author.id}",
+    category: "Channel & Message",
+    description: "ID of the triggering or source message author",
+    example: "123456789012345678",
+  },
+  {
+    token: "{message.author.name}",
+    category: "Channel & Message",
+    description: "Display name of the triggering or source message author",
+    example: "Ada",
+  },
+  {
+    token: "{message.author.tag}",
+    category: "Channel & Message",
+    description: "Discord tag of the triggering or source message author",
+    example: "Ada#0042",
+  },
+  {
+    token: "{message.author.avatar}",
+    category: "Channel & Message",
+    description: "Avatar CDN URL of the triggering or source message author",
+    example: "https://cdn.discordapp.com/avatars/123456789012345678/hash.png",
+  },
+  {
     token: "{message.jump_url}",
     category: "Channel & Message",
     description:

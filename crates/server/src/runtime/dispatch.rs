@@ -219,6 +219,13 @@ fn apply_interaction_channel_context<'a>(context: &mut Context<'a>, channel: Opt
     context.channel_nsfw = channel.nsfw;
 }
 
+fn apply_message_author_context<'a>(context: &mut Context<'a>, author: &'a User) {
+    context.message_author_id = Some(author.id.get());
+    context.message_author_name = Some(display_name(author));
+    context.message_author_tag = Some(Cow::Owned(user_tag(author)));
+    context.message_author_avatar = Some(Cow::Owned(user_avatar_url(author)));
+}
+
 pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
     match event {
         GatewayEvent::InteractionCreate(interaction) => {
@@ -554,6 +561,7 @@ async fn on_interaction(
         .as_ref()
         .map(|message| message_embed_values(&message.embeds))
         .unwrap_or_default();
+    let message_author = interaction.message.as_ref().map(|message| &message.author);
     let channel_id = interaction.channel.as_ref().map(|c| c.id);
 
     match (interaction.kind, &interaction.data) {
@@ -583,6 +591,9 @@ async fn on_interaction(
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
                     apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+                    if let Some(author) = message_author {
+                        apply_message_author_context(&mut context, author);
+                    }
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -637,6 +648,9 @@ async fn on_interaction(
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
                     apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+                    if let Some(author) = message_author {
+                        apply_message_author_context(&mut context, author);
+                    }
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -682,11 +696,17 @@ async fn on_interaction(
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
                     apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+                    if let Some(author) = message_author {
+                        apply_message_author_context(&mut context, author);
+                    }
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
                     context.target_content = target_content;
                     context.target_author_id = target_author_id;
+                    if let Some(message) = target_msg {
+                        apply_message_author_context(&mut context, &message.author);
+                    }
                     run_interaction(
                         bot,
                         program,
@@ -754,6 +774,9 @@ async fn on_interaction(
             context.message_attachment_urls = &message_attachment_urls;
             context.message_embeds = &message_embeds;
             apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+            if let Some(author) = message_author {
+                apply_message_author_context(&mut context, author);
+            }
             run_interaction(
                 bot,
                 program,
@@ -785,6 +808,9 @@ async fn on_interaction(
             context.message_attachment_urls = &message_attachment_urls;
             context.message_embeds = &message_embeds;
             apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
+            if let Some(author) = message_author {
+                apply_message_author_context(&mut context, author);
+            }
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,
@@ -1158,6 +1184,7 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         None,
     );
     context.message_content = Some(&message.content);
+    apply_message_author_context(&mut context, &message.author);
     context.message_attachment_urls = &message_attachment_urls;
     context.message_embeds = &message_embeds;
     context.member_timeout_until = message
@@ -1219,6 +1246,7 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         None,
     );
     context.message_content = Some(&message.content);
+    apply_message_author_context(&mut context, &message.author);
     context.message_attachment_urls = &message_attachment_urls;
     context.message_embeds = &message_embeds;
     context.member_timeout_until = message

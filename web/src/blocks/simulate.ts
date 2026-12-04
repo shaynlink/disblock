@@ -48,6 +48,10 @@ export interface SimulationInput {
   channelTopic?: string;
   channelParentId?: string;
   channelIsNsfw?: boolean;
+  messageAuthorId?: string;
+  messageAuthorName?: string;
+  messageAuthorTag?: string;
+  messageAuthorAvatar?: string;
   roleIds: string[];
   userIsBot?: boolean;
   memberPermissions?: CommandPermission[];
@@ -1501,6 +1505,16 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return input.channelParentId ?? "";
       case "channel.nsfw":
         return String(input.channelIsNsfw ?? false);
+      case "message.author":
+        return `@${(input.messageAuthorName ?? input.userName) || "MessageAuthor"}`;
+      case "message.author.id":
+        return input.messageAuthorId ?? "987654321098765432";
+      case "message.author.name":
+        return input.messageAuthorName ?? "MessageAuthor";
+      case "message.author.tag":
+        return input.messageAuthorTag ?? input.messageAuthorName ?? "MessageAuthor";
+      case "message.author.avatar":
+        return input.messageAuthorAvatar ?? "https://cdn.discordapp.com/embed/avatars/1.png";
       case "created.channel":
         return state.createdChannelName
           ? `#${state.createdChannelName}`

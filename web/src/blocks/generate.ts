@@ -658,6 +658,11 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         server_id: "{server.id}",
         message_id: "{message.id}",
         message_content: "{message.content}",
+        message_author_mention: "{message.author}",
+        message_author_id: "{message.author.id}",
+        message_author_name: "{message.author.name}",
+        message_author_tag: "{message.author.tag}",
+        message_author_avatar: "{message.author.avatar}",
         message_jump_url: "{message.jump_url}",
         timestamp: "{event.timestamp}",
       };
