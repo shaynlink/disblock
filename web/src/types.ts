@@ -566,6 +566,7 @@ export type Expr =
   | { type: "selected" }
   | { type: "modal_field"; id: string }
   | { type: "member_roles" }
+  | { type: "message_attachment_urls" }
   | { type: "target"; field: TargetField }
   | { type: "mention"; kind: MentionKind; id: Expr }
   | { type: "message_link"; guild_id: Expr; channel_id: Expr; message_id: Expr }

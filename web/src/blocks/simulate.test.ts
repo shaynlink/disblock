@@ -108,6 +108,42 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("aged");
   });
 
+  it("simulates triggering message attachment URLs", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "upload", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "url",
+              value: {
+                type: "list_first",
+                list: { type: "message_attachment_urls" },
+              },
+            },
+            { type: "reply", content: "{var:url}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      messageAttachmentUrls: ["https://cdn.discordapp.com/attachments/example.png"],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("https://cdn.discordapp.com/attachments/example.png");
+  });
+
   it("renders the current user avatar URL", () => {
     const program: Program = {
       handlers: [

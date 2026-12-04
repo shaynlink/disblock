@@ -2200,6 +2200,14 @@ const definitions = [
     tooltip: "A native list of role IDs held by the member who triggered this run.",
   },
   {
+    type: "value_message_attachment_urls",
+    message0: "triggering message attachment URLs",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "A native list of CDN URLs attached to the triggering message. It is empty when the event has no message or attachments.",
+  },
+  {
     type: "value_current_context",
     message0: "current %1",
     args0: [
@@ -4035,6 +4043,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_selected" },
         { kind: "block", type: "value_modal_field" },
         { kind: "block", type: "value_member_roles" },
+        { kind: "block", type: "value_message_attachment_urls" },
         { kind: "block", type: "value_current_context" },
         { kind: "block", type: "value_user_account_age" },
         { kind: "block", type: "value_member_join_age" },

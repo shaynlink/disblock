@@ -2026,6 +2026,14 @@ impl<R: Random> Runner<'_, R> {
                     .map(|role_id| Value::Text(role_id.to_string()))
                     .collect(),
             ),
+            Calc::MessageAttachmentUrls => Value::List(
+                self.context
+                    .message_attachment_urls
+                    .iter()
+                    .cloned()
+                    .map(Value::Text)
+                    .collect(),
+            ),
             Calc::Target(field) => {
                 let key = match field {
                     TargetField::Id => "target.id",
@@ -7317,6 +7325,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("50"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn reads_urls_from_triggering_message_attachments() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"attachment","description":"Attachment","options":[]},"actions":[{"type":"set_variable","scope":"local","name":"url","value":{"type":"list_first","list":{"type":"message_attachment_urls"}}},{"type":"reply","content":"{var:url}"}]}]}"#,
+        );
+        let urls = vec!["https://cdn.discordapp.com/attachments/example.png".to_owned()];
+        let execution = run_slash(
+            &compiled,
+            "attachment",
+            Context {
+                message_attachment_urls: &urls,
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("https://cdn.discordapp.com/attachments/example.png"),
                 ephemeral: false,
             }]
         );

@@ -49,6 +49,7 @@ export interface SimulationInput {
   memberPermissions?: CommandPermission[];
   memberTimeoutUntil?: number;
   memberJoinedAt?: number;
+  messageAttachmentUrls?: string[];
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -602,6 +603,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return input.options[`modal.${expr.id}`] ?? "Submitted text";
     case "member_roles":
       return encodeNative(input.roleIds);
+    case "message_attachment_urls":
+      return encodeNative(input.messageAttachmentUrls ?? []);
     case "target":
       switch (expr.field) {
         case "id":

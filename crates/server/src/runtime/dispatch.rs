@@ -455,6 +455,17 @@ async fn on_interaction(
         .as_ref()
         .and_then(|member| member.joined_at.as_ref())
         .map(|timestamp| timestamp.as_secs());
+    let message_attachment_urls: Vec<_> = interaction
+        .message
+        .as_ref()
+        .map(|message| {
+            message
+                .attachments
+                .iter()
+                .map(|attachment| attachment.url.clone())
+                .collect()
+        })
+        .unwrap_or_default();
     let channel_id = interaction.channel.as_ref().map(|c| c.id);
 
     match (interaction.kind, &interaction.data) {
@@ -481,6 +492,7 @@ async fn on_interaction(
                     context.permissions = permissions;
                     context.member_timeout_until = member_timeout_until;
                     context.member_joined_at = member_joined_at;
+                    context.message_attachment_urls = &message_attachment_urls;
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -532,6 +544,7 @@ async fn on_interaction(
                     context.permissions = permissions;
                     context.member_timeout_until = member_timeout_until;
                     context.member_joined_at = member_joined_at;
+                    context.message_attachment_urls = &message_attachment_urls;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -574,6 +587,7 @@ async fn on_interaction(
                     context.permissions = permissions;
                     context.member_timeout_until = member_timeout_until;
                     context.member_joined_at = member_joined_at;
+                    context.message_attachment_urls = &message_attachment_urls;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
@@ -643,6 +657,7 @@ async fn on_interaction(
             context.permissions = permissions;
             context.member_timeout_until = member_timeout_until;
             context.member_joined_at = member_joined_at;
+            context.message_attachment_urls = &message_attachment_urls;
             run_interaction(
                 bot,
                 program,
@@ -671,6 +686,7 @@ async fn on_interaction(
             context.permissions = permissions;
             context.member_timeout_until = member_timeout_until;
             context.member_joined_at = member_joined_at;
+            context.message_attachment_urls = &message_attachment_urls;
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,
@@ -1028,6 +1044,11 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         .as_ref()
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
+    let message_attachment_urls: Vec<_> = message
+        .attachments
+        .iter()
+        .map(|attachment| attachment.url.clone())
+        .collect();
     let mut context = context_for(
         &message.author,
         &roles,
@@ -1038,6 +1059,7 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         None,
     );
     context.message_content = Some(&message.content);
+    context.message_attachment_urls = &message_attachment_urls;
     context.member_timeout_until = message
         .member
         .as_ref()
@@ -1081,6 +1103,11 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         .as_ref()
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
+    let message_attachment_urls: Vec<_> = message
+        .attachments
+        .iter()
+        .map(|attachment| attachment.url.clone())
+        .collect();
     let mut context = context_for(
         &message.author,
         &roles,
@@ -1091,6 +1118,7 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         None,
     );
     context.message_content = Some(&message.content);
+    context.message_attachment_urls = &message_attachment_urls;
     context.member_timeout_until = message
         .member
         .as_ref()

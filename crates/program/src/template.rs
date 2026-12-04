@@ -52,6 +52,8 @@ pub struct Context<'a> {
     pub target_author_id: Option<u64>,
     /// Text content on a message event (e.g. edited message).
     pub message_content: Option<&'a str>,
+    /// CDN URLs for attachments on the triggering message.
+    pub message_attachment_urls: &'a [String],
     /// Name of a created or deleted channel.
     pub channel_name: Option<&'a str>,
     /// ID of a created or deleted role.
