@@ -16,6 +16,10 @@ import {
 import { Link, useNavigate } from "react-router";
 import { api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
+import {
+  InteractionsEndpoint,
+  InteractionsStatusTag,
+} from "../../components/InteractionsEndpoint.tsx";
 import { programRequiredIntents, programRequiredPermissions } from "../../blocks/programDiff.ts";
 import {
   Avatar,
@@ -71,7 +75,6 @@ export function SettingsPage() {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
-  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [intents, setIntents] = useState<BotIntents | null>(null);
   const [intentsError, setIntentsError] = useState<string | null>(null);
   const [loadingIntents, setLoadingIntents] = useState(true);
@@ -136,18 +139,6 @@ export function SettingsPage() {
       await navigator.clipboard.writeText(bot.application_id);
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 1800);
-    } catch {
-      // Clipboard API unavailable in restricted contexts.
-    }
-  };
-
-  const interactionEndpoint = `${window.location.origin}/interactions/${bot.id}`;
-
-  const copyInteractionEndpoint = async () => {
-    try {
-      await navigator.clipboard.writeText(interactionEndpoint);
-      setCopiedEndpoint(true);
-      setTimeout(() => setCopiedEndpoint(false), 1800);
     } catch {
       // Clipboard API unavailable in restricted contexts.
     }
@@ -260,44 +251,10 @@ export function SettingsPage() {
         <PanelHeader
           title={copy.settings.interactionsTitle}
           description={copy.settings.interactionsDescription}
-          action={
-            bot.interactions_verified_at ? (
-              <Tag tone="accent">
-                <CheckCircle2 />
-                {copy.settings.interactionsVerified}
-              </Tag>
-            ) : (
-              <Tag tone="neutral">
-                <Loader2 className="animate-spin" />
-                {copy.settings.interactionsWaiting}
-              </Tag>
-            )
-          }
+          action={<InteractionsStatusTag bot={bot} />}
         />
-        <PanelBody className="grid gap-4">
-          <div className="grid gap-1.5">
-            <span className="text-xs font-medium text-ink-muted">
-              {copy.settings.interactionsEndpointLabel}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="min-w-0 flex-1 overflow-x-auto rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs text-ink">
-                {interactionEndpoint}
-              </code>
-              <Button type="button" variant="outline" size="sm" onClick={copyInteractionEndpoint}>
-                {copiedEndpoint ? (
-                  <Check className="size-3.5 text-spark-ink" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-                {copiedEndpoint ? copy.settings.copied : copy.settings.copyEndpoint}
-              </Button>
-            </div>
-          </div>
-          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
-            <li>{copy.settings.interactionsStepOne}</li>
-            <li>{copy.settings.interactionsStepTwo}</li>
-            <li>{copy.settings.interactionsStepThree}</li>
-          </ol>
+        <PanelBody>
+          <InteractionsEndpoint bot={bot} />
         </PanelBody>
       </Panel>
 
