@@ -7,13 +7,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use disblock_program::{
-    ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget, CompiledProgram, Context,
-    Effect, EmojiRef, EmojiTarget, EntitySelectKind, Event, EventEmoji, EventKind, Execution,
-    ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget, MessagePayload,
-    PermissionTargetKind, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
-    RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables,
-    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
-    TextInputStyle, Value, VoiceModAction, WebhookTarget,
+    AtTimeSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget,
+    CompiledProgram, Context, Effect, EmojiRef, EmojiTarget, EntitySelectKind, Event, EventEmoji,
+    EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget,
+    MessagePayload, PermissionTargetKind, Random, RenderedAttachment, RenderedButton,
+    RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction,
+    RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind, ScheduledEventTarget,
+    StageEventKind, StickerTarget, TextInputStyle, Value, VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -476,6 +476,28 @@ pub async fn on_schedule(bot: &BotContext, program: &CompiledProgram, spec: Sche
         kind: EventKind::Schedule {
             interval: spec.interval,
             unit: spec.unit,
+        },
+        context: Context::default(),
+    };
+    let target = Target {
+        guild_id: None,
+        user_id: None,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "scheduled task",
+    )
+    .await;
+}
+
+pub async fn on_at_time(bot: &BotContext, program: &CompiledProgram, spec: AtTimeSpec) {
+    let event = Event {
+        kind: EventKind::AtTime {
+            timestamp: spec.timestamp,
         },
         context: Context::default(),
     };

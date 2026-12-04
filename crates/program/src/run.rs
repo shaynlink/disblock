@@ -137,6 +137,9 @@ pub enum EventKind<'a> {
         interval: u32,
         unit: ScheduleUnit,
     },
+    AtTime {
+        timestamp: i64,
+    },
     CustomEvent {
         name: &'a str,
         payload: &'a Value,
@@ -916,6 +919,12 @@ impl CompiledProgram {
                 .schedules
                 .iter()
                 .filter(|entry| entry.spec.interval == interval && entry.spec.unit == unit)
+                .map(|entry| entry.handler)
+                .collect(),
+            EventKind::AtTime { timestamp } => self
+                .at_times
+                .iter()
+                .filter(|entry| entry.spec.timestamp == timestamp)
                 .map(|entry| entry.handler)
                 .collect(),
             EventKind::CustomEvent { name, .. } => {
@@ -6946,6 +6955,35 @@ mod tests {
             vec![Effect::SendMessage {
                 channel_id: ChannelTarget::Id(123_456_789_012_345_678),
                 message: MessagePayload::text("Tick 3"),
+                reply_to_message_id: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn runs_one_shot_timestamp_handlers() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"at_time","timestamp":1800000000},"actions":[{"type":"send_message","channel_id":"123456789012345678","content":"Once"}]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::AtTime {
+                        timestamp: 1_800_000_000,
+                    },
+                    context: Context::default(),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("timestamp trigger matched");
+        assert_eq!(execution.trigger, "at 1800000000");
+        assert_eq!(
+            execution.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Once"),
                 reply_to_message_id: None,
             }]
         );

@@ -19,10 +19,10 @@ mod value;
 
 pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
-    Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation, ContextCommandKind,
-    ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds, HandlerError,
-    ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError,
-    StepRef,
+    AtTimeSpec, Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation,
+    ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds,
+    HandlerError, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec,
+    StepError, StepRef,
 };
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,

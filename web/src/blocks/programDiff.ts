@@ -51,6 +51,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "automod_execution":
       return "server";
     case "schedule":
+    case "at_time":
     case "custom_event":
       return "schedules";
   }
@@ -134,6 +135,8 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return trigger.rule_id ? `automod (${trigger.rule_id})` : "automod";
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
+    case "at_time":
+      return `at ${trigger.timestamp}`;
     case "custom_event":
       return `event: ${trigger.name}`;
   }

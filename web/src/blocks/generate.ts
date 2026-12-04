@@ -545,6 +545,11 @@ function readTriggerWithMap(
         },
         optionBlockIds: [],
       };
+    case "at_time":
+      return {
+        trigger: { type: "at_time", timestamp: Math.trunc(num(block, "TIMESTAMP")) },
+        optionBlockIds: [],
+      };
     case "custom_event":
       return {
         trigger: { type: "custom_event", name: text(block, "NAME").trim() },

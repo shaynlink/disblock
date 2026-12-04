@@ -163,6 +163,7 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "button_click",
   "select_menu_trigger",
   "schedule",
+  "at_time",
   "custom_event",
 ]);
 
@@ -198,6 +199,7 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "webhooks_update",
   "guild_expressions_update",
   "schedule",
+  "at_time",
 ]);
 
 const MAX_U64 = 18_446_744_073_709_551_615n;
@@ -5164,6 +5166,27 @@ function validateTrigger(
       }
       break;
     }
+    case "at_time":
+      state.schedulesCount += 1;
+      if (!Number.isSafeInteger(trigger.timestamp) || trigger.timestamp <= 0) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          "The scheduled Unix timestamp must be a positive whole number.",
+        );
+      }
+      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          `A bot can have at most ${DISCORD_LIMITS.MAX_SCHEDULES} scheduled triggers.`,
+        );
+      }
+      break;
     case "custom_event":
       if (!isValidDiscordName(trigger.name)) {
         v.push(

@@ -569,6 +569,12 @@ pub struct ScheduleSpec {
     pub unit: ScheduleUnit,
 }
 
+/// A one-shot scheduled trigger expressed as a UTC Unix timestamp in seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AtTimeSpec {
+    pub timestamp: i64,
+}
+
 impl ScheduleSpec {
     /// Duration between runs in seconds.
     #[must_use]
@@ -1425,6 +1431,12 @@ pub(crate) struct ScheduleEntry {
     pub(crate) handler: usize,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AtTimeEntry {
+    pub(crate) spec: AtTimeSpec,
+    pub(crate) handler: usize,
+}
+
 /// A program whose every value has been checked against Discord's limits.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CompiledProgram {
@@ -1465,6 +1477,7 @@ pub struct CompiledProgram {
     pub(crate) buttons: HashMap<String, usize>,
     pub(crate) selects: HashMap<String, usize>,
     pub(crate) schedules: Vec<ScheduleEntry>,
+    pub(crate) at_times: Vec<AtTimeEntry>,
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
@@ -1521,6 +1534,18 @@ impl CompiledProgram {
     pub fn schedules(&self) -> Vec<ScheduleSpec> {
         let mut distinct = Vec::new();
         for entry in &self.schedules {
+            if !distinct.contains(&entry.spec) {
+                distinct.push(entry.spec);
+            }
+        }
+        distinct
+    }
+
+    /// Distinct one-shot timestamps needed by the program, in handler order.
+    #[must_use]
+    pub fn at_times(&self) -> Vec<AtTimeSpec> {
+        let mut distinct = Vec::new();
+        for entry in &self.at_times {
             if !distinct.contains(&entry.spec) {
                 distinct.push(entry.spec);
             }
@@ -1600,6 +1625,7 @@ enum TriggerKind {
     ButtonClick,
     SelectMenu,
     Schedule,
+    AtTime,
     CustomEvent,
     SubflowStandalone,
 }
@@ -1640,6 +1666,7 @@ impl TriggerKind {
             Self::ButtonClick => "button click",
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",
+            Self::AtTime => "scheduled task",
             Self::CustomEvent => "custom event",
             Self::SubflowStandalone => "subflow",
         }
@@ -1699,6 +1726,7 @@ impl TriggerKind {
                 | Self::WebhooksUpdate
                 | Self::GuildExpressionsUpdate
                 | Self::Schedule
+                | Self::AtTime
         )
     }
 
@@ -1802,8 +1830,10 @@ impl Program {
         let mut compiled = CompiledProgram::default();
         let mut overflow_schedule = None;
         for (index, handler) in self.handlers.iter().enumerate() {
-            if matches!(handler.trigger, Trigger::Schedule { .. })
-                && compiled.schedules.len() == MAX_SCHEDULES
+            if matches!(
+                handler.trigger,
+                Trigger::Schedule { .. } | Trigger::AtTime { .. }
+            ) && compiled.schedules.len() + compiled.at_times.len() == MAX_SCHEDULES
                 && overflow_schedule.is_none()
             {
                 overflow_schedule = Some(index);
@@ -1835,7 +1865,7 @@ impl Program {
                 location: Box::new(ErrorLocation::handler(MAX_CONTEXT_COMMANDS)),
             });
         }
-        if compiled.schedules.len() > MAX_SCHEDULES {
+        if compiled.schedules.len() + compiled.at_times.len() > MAX_SCHEDULES {
             return Err(CompileFailure {
                 error: CompileError::TooManySchedules,
                 location: Box::new(ErrorLocation::handler(
@@ -2230,6 +2260,18 @@ fn compile_trigger<'a>(
                 handler: index,
             });
             (TriggerKind::Schedule, schedule_label(*interval, *unit), &[])
+        }
+        Trigger::AtTime { timestamp } => {
+            if *timestamp <= 0 {
+                return Err(at_trigger(HandlerError::InvalidSchedule));
+            }
+            compiled.at_times.push(AtTimeEntry {
+                spec: AtTimeSpec {
+                    timestamp: *timestamp,
+                },
+                handler: index,
+            });
+            (TriggerKind::AtTime, format!("at {timestamp}"), &[])
         }
         Trigger::CustomEvent { name } => {
             check_name(name).map_err(at_trigger)?;
@@ -2675,7 +2717,10 @@ impl Checker<'_> {
                 topic,
                 slowmode_seconds,
             } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "create channel")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "create channel",
+                )?;
                 if slowmode_seconds.is_some_and(|seconds| seconds > MAX_SLOWMODE_SECONDS) {
                     return Err(self.fail(StepError::InvalidSlowmode));
                 }
@@ -2897,7 +2942,10 @@ impl Checker<'_> {
                 mentionable,
                 reason,
             } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "create role")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "create role",
+                )?;
                 let name = self
                     .required_text(name, MAX_ROLE_NAME_LEN, "role name")
                     .map_err(|err| self.fail(err))?;
@@ -2926,7 +2974,10 @@ impl Checker<'_> {
                 mentionable,
                 reason,
             } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "update role")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "update role",
+                )?;
                 let name = self
                     .required_text(name, MAX_ROLE_NAME_LEN, "role name")
                     .map_err(|err| self.fail(err))?;
@@ -2954,7 +3005,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "set role position",
                 )?;
                 if !(1..=MAX_ROLE_POSITION).contains(position) {
@@ -2969,7 +3020,10 @@ impl Checker<'_> {
                 }
             }
             Statement::UpdateGuild { name, icon, reason } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "update server")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "update server",
+                )?;
                 let name = self
                     .optional_text(Some(name), MAX_GUILD_NAME_LEN, "server name")
                     .map_err(|err| self.fail(err))?;
@@ -2992,7 +3046,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update server widget",
                 )?;
                 let channel_id = channel_id
@@ -3019,7 +3073,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update server rules channel",
                 )?;
                 let channel_id = channel_id
@@ -3048,7 +3102,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update server public updates channel",
                 )?;
                 let channel_id = channel_id
@@ -3077,7 +3131,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update server system channel",
                 )?;
                 let channel_id = channel_id
@@ -3101,7 +3155,10 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteRole { role_id, reason } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "delete role")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "delete role",
+                )?;
                 Step::DeleteRole {
                     role_id: self.id_or_template(role_id)?,
                     reason: self
@@ -3117,7 +3174,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "create server sticker",
                 )?;
                 Step::CreateGuildSticker {
@@ -3144,7 +3201,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update server sticker",
                 )?;
                 Step::UpdateGuildSticker {
@@ -3169,7 +3226,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "create server emoji",
                 )?;
                 Step::CreateGuildEmoji {
@@ -3184,7 +3241,7 @@ impl Checker<'_> {
             }
             Statement::DeleteGuildEmoji { emoji_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "delete server emoji",
                 )?;
                 Step::DeleteGuildEmoji {
@@ -3200,7 +3257,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update server emoji",
                 )?;
                 Step::UpdateGuildEmoji {
@@ -3215,7 +3272,7 @@ impl Checker<'_> {
             }
             Statement::DeleteGuildSticker { sticker_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "delete server sticker",
                 )?;
                 Step::DeleteGuildSticker {
@@ -3233,7 +3290,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "create AutoMod rule",
                 )?;
                 let name = self
@@ -3272,7 +3329,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update AutoMod rule",
                 )?;
                 Step::UpdateAutoModRule {
@@ -3288,7 +3345,7 @@ impl Checker<'_> {
             }
             Statement::DeleteAutoModRule { rule_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "delete AutoMod rule",
                 )?;
                 Step::DeleteAutoModRule {
@@ -3417,7 +3474,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "create scheduled event",
                 )?;
                 if *starts_in_minutes == 0
@@ -3458,7 +3515,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update scheduled event",
                 )?;
                 Step::UpdateScheduledEvent {
@@ -3480,7 +3537,7 @@ impl Checker<'_> {
             }
             Statement::DeleteScheduledEvent { event_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "delete scheduled event",
                 )?;
                 Step::DeleteScheduledEvent {
@@ -3509,7 +3566,10 @@ impl Checker<'_> {
                 channel_id,
                 reason,
             } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "update webhook")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "update webhook",
+                )?;
                 Step::UpdateWebhook {
                     webhook_id: self.id_or_template(webhook_id)?,
                     name: self
@@ -3547,7 +3607,10 @@ impl Checker<'_> {
                 message: self.check_message(content, embeds, &[], None, &[], true)?,
             },
             Statement::DeleteWebhook { webhook_id, reason } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "delete webhook")?;
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
+                    "delete webhook",
+                )?;
                 Step::DeleteWebhook {
                     webhook_id: self.id_or_template(webhook_id)?,
                     reason: self
@@ -3561,7 +3624,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "create stage instance",
                 )?;
                 Step::CreateStageInstance {
@@ -3580,7 +3643,7 @@ impl Checker<'_> {
                 reason,
             } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "update stage instance",
                 )?;
                 Step::UpdateStageInstance {
@@ -3595,7 +3658,7 @@ impl Checker<'_> {
             }
             Statement::DeleteStageInstance { channel_id, reason } => {
                 self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
+                    !matches!(trigger, TriggerKind::Schedule | TriggerKind::AtTime),
                     "delete stage instance",
                 )?;
                 Step::DeleteStageInstance {
@@ -3690,7 +3753,7 @@ impl Checker<'_> {
                 if *scope == Scope::Local {
                     return Err(self.fail(StepError::SetStoredVariableMustBePersistent));
                 }
-                if matches!(self.trigger, TriggerKind::Schedule) {
+                if matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime) {
                     return Err(self.fail(StepError::NotAvailable {
                         action: "saved variable",
                         trigger: self.trigger.name(),
@@ -4127,7 +4190,7 @@ impl Checker<'_> {
         member_id: &str,
         reason: &str,
     ) -> Result<(String, Option<String>), CompileFailure> {
-        if matches!(self.trigger, TriggerKind::Schedule) {
+        if matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime) {
             return Err(self.fail(StepError::NotAvailable {
                 action,
                 trigger: self.trigger.name(),
@@ -4293,7 +4356,7 @@ impl Checker<'_> {
                 if *scope == Scope::Local {
                     return Err(StepError::StoredVariableMustBePersistent);
                 }
-                if matches!(self.trigger, TriggerKind::Schedule) {
+                if matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime) {
                     return Err(StepError::NotAvailable {
                         action: "saved variable",
                         trigger: self.trigger.name(),
@@ -5456,7 +5519,9 @@ impl Checker<'_> {
     }
 
     fn variable(&mut self, scope: Scope, name: &str) -> Result<String, StepError> {
-        if scope != Scope::Local && matches!(self.trigger, TriggerKind::Schedule) {
+        if scope != Scope::Local
+            && matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime)
+        {
             return Err(StepError::NotAvailable {
                 action: "saved variable",
                 trigger: self.trigger.name(),
@@ -5477,7 +5542,9 @@ impl Checker<'_> {
     }
 
     fn variable_prefix(&mut self, scope: Scope, prefix: &str) -> Result<String, StepError> {
-        if scope != Scope::Local && matches!(self.trigger, TriggerKind::Schedule) {
+        if scope != Scope::Local
+            && matches!(self.trigger, TriggerKind::Schedule | TriggerKind::AtTime)
+        {
             return Err(StepError::NotAvailable {
                 action: "saved variable",
                 trigger: self.trigger.name(),
@@ -6990,6 +7057,38 @@ mod tests {
                 unit: ScheduleUnit::Hours
             }]
         );
+    }
+
+    #[test]
+    fn compiles_one_shot_unix_timestamp_triggers() {
+        let compiled = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::AtTime {
+                    timestamp: 1_800_000_000,
+                },
+                actions: vec![Statement::Stop {}],
+            }],
+            ..Program::default()
+        }
+        .compile()
+        .expect("one-shot trigger compiles");
+        assert_eq!(
+            compiled.at_times(),
+            vec![AtTimeSpec {
+                timestamp: 1_800_000_000,
+            }]
+        );
+
+        let invalid = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::AtTime { timestamp: 0 },
+                actions: vec![Statement::Stop {}],
+            }],
+            ..Program::default()
+        }
+        .compile_diagnosed()
+        .expect_err("zero timestamp is invalid");
+        assert!(matches!(invalid.error, CompileError::Handler { .. }));
     }
 
     #[test]

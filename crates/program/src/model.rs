@@ -139,6 +139,8 @@ pub enum Trigger {
     SelectMenu { id: String },
     /// Runs repeatedly on a fixed interval while the bot is online.
     Schedule { interval: u32, unit: ScheduleUnit },
+    /// Runs once when this Unix timestamp is reached while the bot runtime is online.
+    AtTime { timestamp: i64 },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
 }

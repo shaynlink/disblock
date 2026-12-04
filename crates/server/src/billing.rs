@@ -289,7 +289,7 @@ pub async fn check_program_limits(
     bot_id: Uuid,
     program: &disblock_program::CompiledProgram,
 ) -> Result<(), ApiError> {
-    let scheduled = !program.schedules().is_empty();
+    let scheduled = !program.schedules().is_empty() || !program.at_times().is_empty();
     let variables = program.saved_variable_count();
     if !scheduled && variables <= FREE_SAVED_VARIABLES {
         return Ok(());

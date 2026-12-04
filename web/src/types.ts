@@ -82,6 +82,7 @@ export type Trigger =
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
   | { type: "schedule"; interval: number; unit: ScheduleUnit }
+  | { type: "at_time"; timestamp: number }
   | { type: "custom_event"; name: string };
 
 export type OptionKind =

@@ -11,11 +11,13 @@ mod variables;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use disblock_program::{CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec};
+use disblock_program::{
+    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 use tokio::sync::{Mutex, watch};
 use tokio::task::{JoinHandle, JoinSet};
@@ -346,7 +348,10 @@ impl Runtime {
         // Commands, components, and modal submissions arrive through Discord's
         // outgoing-interaction webhook. Keep the old gateway worker only for
         // programs that actually subscribe to a gateway event.
-        if needs == GatewayNeeds::default() && loaded.program.schedules().is_empty() {
+        if needs == GatewayNeeds::default()
+            && loaded.program.schedules().is_empty()
+            && loaded.program.at_times().is_empty()
+        {
             drop(bots);
             self.set_status(id, "online", None).await;
             return Ok(());
@@ -524,14 +529,20 @@ impl Runtime {
         // A customer can cancel or lose payment while a bot is running. Keep the
         // saved workspace intact, but never load paid scheduled work without a
         // current Pro entitlement.
-        if program
-            .handlers
-            .iter()
-            .any(|handler| matches!(handler.trigger, disblock_program::Trigger::Schedule { .. }))
-            && !crate::billing::has_pro_access(&self.inner.db, id).await?
+        if program.handlers.iter().any(|handler| {
+            matches!(
+                handler.trigger,
+                disblock_program::Trigger::Schedule { .. }
+                    | disblock_program::Trigger::AtTime { .. }
+            )
+        }) && !crate::billing::has_pro_access(&self.inner.db, id).await?
         {
             program.handlers.retain(|handler| {
-                !matches!(handler.trigger, disblock_program::Trigger::Schedule { .. })
+                !matches!(
+                    handler.trigger,
+                    disblock_program::Trigger::Schedule { .. }
+                        | disblock_program::Trigger::AtTime { .. }
+                )
             });
         }
 
@@ -947,7 +958,9 @@ async fn run_scheduler(
     cancel: CancellationToken,
 ) {
     let mut timers: HashMap<ScheduleSpec, CancellationToken> = HashMap::new();
+    let mut at_time_timers: HashMap<AtTimeSpec, CancellationToken> = HashMap::new();
     sync_schedule_timers(&bot, &program, &cancel, &mut timers);
+    sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
 
     loop {
         tokio::select! {
@@ -957,11 +970,15 @@ async fn run_scheduler(
                     break;
                 }
                 sync_schedule_timers(&bot, &program, &cancel, &mut timers);
+                sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
             }
         }
     }
 
     for (_, token) in timers {
+        token.cancel();
+    }
+    for (_, token) in at_time_timers {
         token.cancel();
     }
 }
@@ -1015,6 +1032,62 @@ async fn tick_schedule(
                     dispatch::on_schedule(&bot, &current, spec).await;
                 });
             }
+        }
+    }
+}
+
+fn sync_at_time_timers(
+    bot: &Arc<BotContext>,
+    program: &watch::Receiver<Arc<CompiledProgram>>,
+    parent_cancel: &CancellationToken,
+    timers: &mut HashMap<AtTimeSpec, CancellationToken>,
+) {
+    let wanted = program.borrow().at_times();
+    timers.retain(|spec, token| {
+        if wanted.contains(spec) {
+            true
+        } else {
+            token.cancel();
+            false
+        }
+    });
+    for spec in wanted {
+        timers.entry(spec).or_insert_with(|| {
+            let token = parent_cancel.child_token();
+            tokio::spawn(tick_at_time(
+                bot.clone(),
+                program.clone(),
+                spec,
+                token.clone(),
+            ));
+            token
+        });
+    }
+}
+
+async fn tick_at_time(
+    bot: Arc<BotContext>,
+    program: watch::Receiver<Arc<CompiledProgram>>,
+    spec: AtTimeSpec,
+    cancel: CancellationToken,
+) {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(i64::MAX, |duration| {
+            duration.as_secs().min(i64::MAX as u64) as i64
+        });
+    let Some(seconds) = spec
+        .timestamp
+        .checked_sub(now)
+        .filter(|seconds| *seconds >= 0)
+    else {
+        return;
+    };
+    tokio::select! {
+        () = cancel.cancelled() => {}
+        () = tokio::time::sleep(Duration::from_secs(seconds as u64)) => {
+            let current = program.borrow().clone();
+            dispatch::on_at_time(&bot, &current, spec).await;
         }
     }
 }

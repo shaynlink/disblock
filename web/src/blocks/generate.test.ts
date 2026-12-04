@@ -331,6 +331,29 @@ describe("generateProgram", () => {
       },
     ]);
   });
+
+  it("generates a one-shot Unix timestamp trigger", () => {
+    const program = generateProgram(
+      workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "at_time",
+              fields: { TIMESTAMP: 1_800_000_000 },
+              inputs: { ACTIONS: { block: { type: "flow_stop" } } },
+            },
+          ],
+        },
+      }),
+    );
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "at_time", timestamp: 1_800_000_000 },
+        actions: [{ type: "stop" }],
+      },
+    ]);
+  });
 });
 
 describe("sanitizeName", () => {

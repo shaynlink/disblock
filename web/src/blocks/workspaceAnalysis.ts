@@ -108,6 +108,8 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return `message contains “${field("PATTERN") || "…"}”`;
     case "schedule":
       return `every ${field("INTERVAL") || "1"} ${field("UNIT") || "hours"}`;
+    case "at_time":
+      return `at timestamp ${field("TIMESTAMP") || "…"}`;
     case "custom_event":
       return `custom event “${field("NAME") || "…"}”`;
     default:

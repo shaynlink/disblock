@@ -453,6 +453,18 @@ const definitions = [
       "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
   },
   {
+    type: "at_time",
+    message0: "when Unix timestamp %1 is reached",
+    args0: [
+      { type: "field_number", name: "TIMESTAMP", value: 1_800_000_000, min: 1, precision: 1 },
+    ],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed.",
+  },
+  {
     type: "custom_event",
     message0: "when custom event %1 is emitted",
     args0: [{ type: "field_input", name: "NAME", text: "member_verified" }],
@@ -4395,6 +4407,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "poll_vote_remove" },
         { kind: "block", type: "voice_state_update" },
         { kind: "block", type: "schedule" },
+        { kind: "block", type: "at_time" },
         { kind: "block", type: "custom_event" },
       ],
     },
