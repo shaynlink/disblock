@@ -730,6 +730,16 @@ pub(crate) enum Step {
         alert_channel_id: Option<String>,
         reason: Option<String>,
     },
+    UpdateAutoModRule {
+        rule_id: String,
+        name: String,
+        enabled: bool,
+        reason: Option<String>,
+    },
+    DeleteAutoModRule {
+        rule_id: String,
+        reason: Option<String>,
+    },
     DeleteMessage,
     DeleteMessageById {
         channel_id: String,
@@ -2814,6 +2824,39 @@ impl Checker<'_> {
                     custom_message,
                     alert_channel_id,
                     reason,
+                }
+            }
+            Statement::UpdateAutoModRule {
+                rule_id,
+                name,
+                enabled,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "update AutoMod rule",
+                )?;
+                Step::UpdateAutoModRule {
+                    rule_id: self.id_or_template(rule_id)?,
+                    name: self
+                        .required_text(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")
+                        .map_err(|err| self.fail(err))?,
+                    enabled: *enabled,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteAutoModRule { rule_id, reason } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "delete AutoMod rule",
+                )?;
+                Step::DeleteAutoModRule {
+                    rule_id: self.id_or_template(rule_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
                 }
             }
             Statement::DeleteMessage {} => {

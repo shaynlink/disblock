@@ -500,6 +500,16 @@ pub enum Effect {
         alert_channel_id: Option<ChannelTarget>,
         reason: Option<String>,
     },
+    UpdateAutoModRule {
+        rule_id: u64,
+        name: String,
+        enabled: bool,
+        reason: Option<String>,
+    },
+    DeleteAutoModRule {
+        rule_id: u64,
+        reason: Option<String>,
+    },
     DeleteMessage,
     DeleteMessageById {
         channel_id: ChannelTarget,
@@ -1492,6 +1502,28 @@ impl<R: Random> Runner<'_, R> {
                     alert_channel_id,
                     reason,
                 })?;
+            }
+            Step::UpdateAutoModRule {
+                rule_id,
+                name,
+                enabled,
+                reason,
+            } => {
+                let rule_id = self.snowflake_id(rule_id)?;
+                let name =
+                    self.render_required(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateAutoModRule {
+                    rule_id,
+                    name,
+                    enabled: *enabled,
+                    reason,
+                })?;
+            }
+            Step::DeleteAutoModRule { rule_id, reason } => {
+                let rule_id = self.snowflake_id(rule_id)?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::DeleteAutoModRule { rule_id, reason })?;
             }
             Step::DeleteMessage => self.emit(Effect::DeleteMessage)?,
             Step::DeleteMessageById {
@@ -4784,6 +4816,43 @@ mod tests {
                 mentionable: true,
                 reason: Some("promotion".to_owned()),
             }]
+        );
+    }
+
+    #[test]
+    fn plans_automod_rule_updates_and_deletion() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_automod_rule","rule_id":"123456789012345678","name":"Blocked {user.name}","enabled":false,"reason":"maintenance"},
+                {"type":"delete_automod_rule","rule_id":"222222222222222222","reason":"obsolete"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::UpdateAutoModRule {
+                    rule_id: 123_456_789_012_345_678,
+                    name: "Blocked ada".to_owned(),
+                    enabled: false,
+                    reason: Some("maintenance".to_owned()),
+                },
+                Effect::DeleteAutoModRule {
+                    rule_id: 222_222_222_222_222_222,
+                    reason: Some("obsolete".to_owned()),
+                },
+            ]
         );
     }
 

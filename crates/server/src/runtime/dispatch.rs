@@ -51,8 +51,8 @@ use twilight_model::http::interaction::{
 use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
-    ChannelMarker, GenericMarker, GuildMarker, InteractionMarker, MessageMarker, RoleMarker,
-    ScheduledEventMarker, UserMarker, WebhookMarker,
+    AutoModerationRuleMarker, ChannelMarker, GenericMarker, GuildMarker, InteractionMarker,
+    MessageMarker, RoleMarker, ScheduledEventMarker, UserMarker, WebhookMarker,
 };
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
@@ -2570,6 +2570,34 @@ async fn perform(
             )
             .await
         }
+        Effect::UpdateAutoModRule {
+            rule_id,
+            name,
+            enabled,
+            reason,
+        } => {
+            let rule_id = Id::new_checked(*rule_id).ok_or("invalid AutoMod rule ID")?;
+            perform_update_automod_rule(
+                http,
+                guild_id()?,
+                rule_id,
+                name,
+                *enabled,
+                reason.as_deref(),
+            )
+            .await
+        }
+        Effect::DeleteAutoModRule { rule_id, reason } => {
+            let rule_id = Id::new_checked(*rule_id).ok_or("invalid AutoMod rule ID")?;
+            let mut request = http.delete_auto_moderation_rule(guild_id()?, rule_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the AutoMod rule"))
+        }
         Effect::DeleteMessage => {
             let Reply::Message {
                 channel_id,
@@ -3700,6 +3728,26 @@ async fn perform_create_automod_rule(
         .await
         .map(drop)
         .map_err(|error| describe(&error, "create the AutoMod rule"))
+}
+
+async fn perform_update_automod_rule(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    rule_id: Id<AutoModerationRuleMarker>,
+    name: &str,
+    enabled: bool,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http
+        .update_auto_moderation_rule(guild_id, rule_id)
+        .name(name)
+        .enabled(enabled);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the AutoMod rule"))
 }
 
 async fn perform_create_channel(

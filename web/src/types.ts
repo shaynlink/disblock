@@ -458,6 +458,14 @@ export type Statement =
       alert_channel_id?: string;
       reason?: string;
     }
+  | {
+      type: "update_automod_rule";
+      rule_id: string;
+      name: string;
+      enabled: boolean;
+      reason?: string;
+    }
+  | { type: "delete_automod_rule"; rule_id: string; reason?: string }
   | { type: "delete_message" }
   | {
       type: "delete_message_by_id";

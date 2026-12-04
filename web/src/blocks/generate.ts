@@ -2399,6 +2399,30 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_automod_rule": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_automod_rule",
+          rule_id: text(block, "RULE_ID").trim(),
+          name: text(block, "NAME"),
+          enabled: checked(block, "ENABLED"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "delete_automod_rule": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "delete_automod_rule",
+          rule_id: text(block, "RULE_ID").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_triggering_message":
       return { statement: { type: "delete_message" }, node: { blockId: block.id } };
     case "edit_message": {

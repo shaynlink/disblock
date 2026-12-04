@@ -504,6 +504,22 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Update an AutoMod rule's name and enabled state.
+    #[serde(rename = "update_automod_rule")]
+    UpdateAutoModRule {
+        rule_id: String,
+        name: String,
+        enabled: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete an AutoMod rule from the server.
+    #[serde(rename = "delete_automod_rule")]
+    DeleteAutoModRule {
+        rule_id: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete the message that triggered a message-contains handler.
     DeleteMessage {},
     /// Delete any message by channel ID and message ID.

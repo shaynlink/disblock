@@ -2376,6 +2376,21 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_automod_rule": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `${stmt.enabled ? "Enabled" : "Disabled"} AutoMod rule ${stmt.rule_id}: ${name}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "delete_automod_rule": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Deleted AutoMod rule ${stmt.rule_id}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_invite": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           state.createdInviteCode = "xyz789";

@@ -2423,6 +2423,52 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates AutoMod rule updates", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("update_automod_rule");
+    expect(catalog).toContain("delete_automod_rule");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_automod_rule",
+                  fields: {
+                    RULE_ID: "123456789012345678",
+                    NAME: "Blocked {user.name}",
+                    ENABLED: "FALSE",
+                    REASON: "maintenance",
+                  },
+                  next: {
+                    block: {
+                      type: "delete_automod_rule",
+                      fields: { RULE_ID: "222222222222222222", REASON: "obsolete" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "update_automod_rule",
+        rule_id: "123456789012345678",
+        name: "Blocked {user.name}",
+        enabled: false,
+        reason: "maintenance",
+      },
+      { type: "delete_automod_rule", rule_id: "222222222222222222", reason: "obsolete" },
+    ]);
+  });
+
   it("publishes and generates original interaction response actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("edit_original_interaction_response");

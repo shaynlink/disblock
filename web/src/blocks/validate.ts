@@ -3133,6 +3133,41 @@ function validateStatementList(
         }
         break;
       }
+      case "update_automod_rule":
+      case "delete_automod_rule": {
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type === "update_automod_rule" ? "update" : "delete"} AutoMod rule cannot be used with a schedule trigger.`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.rule_id, "AutoMod rule ID", blockId, triggerLabel);
+        if (stmt.type === "update_automod_rule") {
+          v.checkRequiredText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_AUTOMOD_RULE_NAME_LEN,
+            "AutoMod rule name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      }
       case "delete_message":
         if (trigger && trigger.type !== "message_contains" && trigger.type !== "message_edit") {
           v.push(
