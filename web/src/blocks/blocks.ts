@@ -1726,14 +1726,17 @@ const definitions = [
   },
   {
     type: "update_guild",
-    message0: "rename server to %1",
+    message0: "update server name %1",
     args0: [{ type: "field_input", name: "NAME", text: "My Community" }],
-    message1: "reason %1",
-    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    message1: "icon data URI %1",
+    args1: [{ type: "field_multiline_text", name: "ICON", text: "", maxLength: 10_000_000 }],
+    message2: "reason %1",
+    args2: [{ type: "field_input", name: "REASON", text: "" }],
     previousStatement: "action",
     nextStatement: "action",
     colour: ROLE_COLOUR,
-    tooltip: "Renames the current Discord server. The bot needs Manage Server.",
+    tooltip:
+      "Changes the current server name and/or icon. Icon must be a data:image/png|jpeg|webp|gif;base64,... URI. The bot needs Manage Server.",
   },
   {
     type: "timeout_member",

@@ -2298,11 +2298,14 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "update_guild": {
+      const name = optionalText(block, "NAME");
+      const icon = optionalText(block, "ICON");
       const reason = optionalText(block, "REASON");
       return {
         statement: {
           type: "update_guild",
-          name: text(block, "NAME"),
+          ...(name !== undefined ? { name } : {}),
+          ...(icon !== undefined ? { icon } : {}),
           ...(reason !== undefined ? { reason } : {}),
         },
         node: { blockId: block.id },

@@ -2538,8 +2538,14 @@ async fn perform(
             )
             .await
         }
-        Effect::UpdateGuild { name, reason } => {
-            let mut request = http.update_guild(guild_id()?).name(name);
+        Effect::UpdateGuild { name, icon, reason } => {
+            let mut request = http.update_guild(guild_id()?);
+            if let Some(name) = name {
+                request = request.name(name);
+            }
+            if let Some(icon) = icon {
+                request = request.icon(Some(icon));
+            }
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }

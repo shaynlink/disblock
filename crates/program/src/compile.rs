@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -89,6 +90,7 @@ pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
 pub(crate) const MAX_GUILD_NAME_LEN: usize = 100;
+const MAX_GUILD_ICON_DATA_URI_LEN: usize = 10_000_000;
 pub(crate) const MAX_AUTOMOD_RULE_NAME_LEN: usize = 100;
 const MAX_AUTOMOD_KEYWORDS: usize = 100;
 const MAX_AUTOMOD_KEYWORD_LEN: usize = 60;
@@ -391,6 +393,10 @@ pub enum StepError {
     InvalidColor(String),
     #[error("`{0}` is not a valid http:// or https:// URL")]
     InvalidUrl(String),
+    #[error("server icon must be a non-empty PNG, JPEG, WebP, or GIF data URI encoded in base64")]
+    InvalidGuildIcon,
+    #[error("a server update needs a name or icon")]
+    EmptyGuildUpdate,
     #[error("a message can have at most {MAX_COMPONENT_ROWS} component rows")]
     TooManyComponentRows,
     #[error("a button row must have 1 to {MAX_ROW_BUTTONS} buttons")]
@@ -721,7 +727,8 @@ pub(crate) enum Step {
         reason: Option<String>,
     },
     UpdateGuild {
-        name: String,
+        name: Option<String>,
+        icon: Option<String>,
         reason: Option<String>,
     },
     DeleteRole {
@@ -2794,12 +2801,18 @@ impl Checker<'_> {
                     reason,
                 }
             }
-            Statement::UpdateGuild { name, reason } => {
+            Statement::UpdateGuild { name, icon, reason } => {
                 self.require(!matches!(trigger, TriggerKind::Schedule), "update server")?;
+                let name = self
+                    .optional_text(Some(name), MAX_GUILD_NAME_LEN, "server name")
+                    .map_err(|err| self.fail(err))?;
+                let icon = optional_guild_icon(icon).map_err(|err| self.fail(err))?;
+                if name.is_none() && icon.is_none() {
+                    return Err(self.fail(StepError::EmptyGuildUpdate));
+                }
                 Step::UpdateGuild {
-                    name: self
-                        .required_text(name, MAX_GUILD_NAME_LEN, "server name")
-                        .map_err(|err| self.fail(err))?,
+                    name,
+                    icon,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,
@@ -5487,6 +5500,39 @@ fn optional_url(value: Option<&str>, max_len: usize) -> Result<Option<String>, S
     parse_url(value, max_len).map(Some)
 }
 
+fn optional_guild_icon(value: &str) -> Result<Option<String>, StepError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    if value.chars().count() > MAX_GUILD_ICON_DATA_URI_LEN {
+        return Err(StepError::InvalidGuildIcon);
+    }
+    let Some((media_type, data)) = value.split_once(";base64,") else {
+        return Err(StepError::InvalidGuildIcon);
+    };
+    if ![
+        "data:image/png",
+        "data:image/jpeg",
+        "data:image/jpg",
+        "data:image/webp",
+        "data:image/gif",
+    ]
+    .iter()
+    .any(|prefix| media_type.eq_ignore_ascii_case(prefix))
+    {
+        return Err(StepError::InvalidGuildIcon);
+    }
+    if data.is_empty()
+        || base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .is_err()
+    {
+        return Err(StepError::InvalidGuildIcon);
+    }
+    Ok(Some(value.to_owned()))
+}
+
 fn parse_url(value: &str, max_len: usize) -> Result<String, StepError> {
     let trimmed = value.trim();
     let rest = trimmed
@@ -5844,6 +5890,22 @@ mod tests {
         serde_json::from_str::<Program>(json)
             .expect("valid json")
             .compile()
+    }
+
+    #[test]
+    fn validates_guild_icon_data_uris() {
+        assert_eq!(
+            optional_guild_icon("data:image/png;base64,iVBORw0KGgo="),
+            Ok(Some("data:image/png;base64,iVBORw0KGgo=".to_owned()))
+        );
+        assert_eq!(
+            optional_guild_icon("https://example.com/icon.png"),
+            Err(StepError::InvalidGuildIcon)
+        );
+        assert_eq!(
+            optional_guild_icon("data:image/png;base64,not valid!"),
+            Err(StepError::InvalidGuildIcon)
+        );
     }
 
     #[test]

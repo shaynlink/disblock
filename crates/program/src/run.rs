@@ -490,7 +490,8 @@ pub enum Effect {
         reason: Option<String>,
     },
     UpdateGuild {
-        name: String,
+        name: Option<String>,
+        icon: Option<String>,
         reason: Option<String>,
     },
     DeleteRole {
@@ -1490,10 +1491,14 @@ impl<R: Random> Runner<'_, R> {
                     reason,
                 })?;
             }
-            Step::UpdateGuild { name, reason } => {
-                let name = self.render_required(name, MAX_GUILD_NAME_LEN, "server name")?;
+            Step::UpdateGuild { name, icon, reason } => {
+                let name = self.render_optional(name.as_deref(), MAX_GUILD_NAME_LEN);
                 let reason = self.render_optional(reason.as_deref(), 512);
-                self.emit(Effect::UpdateGuild { name, reason })?;
+                self.emit(Effect::UpdateGuild {
+                    name,
+                    icon: icon.clone(),
+                    reason,
+                })?;
             }
             Step::DeleteRole { role_id, reason } => {
                 let role_id = self.role_target(role_id)?;
@@ -4883,7 +4888,7 @@ mod tests {
     fn plans_an_updated_guild() {
         let compiled = program(
             r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
-                {"type":"update_guild","name":"Community of {user.name}","reason":"rebrand"}
+                {"type":"update_guild","name":"Community of {user.name}","icon":"data:image/png;base64,iVBORw0KGgo=","reason":"rebrand"}
             ]}]}"#,
         );
         let execution = compiled
@@ -4901,7 +4906,8 @@ mod tests {
         assert_eq!(
             execution.effects,
             vec![Effect::UpdateGuild {
-                name: "Community of ada".to_owned(),
+                name: Some("Community of ada".to_owned()),
+                icon: Some("data:image/png;base64,iVBORw0KGgo=".to_owned()),
                 reason: Some("rebrand".to_owned()),
             }]
         );

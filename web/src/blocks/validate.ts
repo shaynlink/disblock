@@ -273,6 +273,19 @@ export function isValidHttpUrl(
   return false;
 }
 
+export function isValidImageDataUri(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 10_000_000) return false;
+  const match = /^data:image\/(?:png|jpe?g|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(trimmed);
+  if (!match) return false;
+  try {
+    atob(match[1]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isValidDiscordEmoji(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) {
@@ -3072,13 +3085,33 @@ function validateStatementList(
         if (!checkIntrinsic) {
           break;
         }
-        v.checkRequiredText(
-          stmt.name,
-          DISCORD_LIMITS.MAX_GUILD_NAME_LEN,
-          "Server name",
-          blockId,
-          triggerLabel,
-        );
+        if (!stmt.name && !stmt.icon) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Server update needs a name or icon.",
+          );
+        }
+        if (stmt.name) {
+          v.checkRequiredText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_GUILD_NAME_LEN,
+            "Server name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.icon && !isValidImageDataUri(stmt.icon)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Server icon must be a PNG, JPEG, WebP, or GIF data URI encoded in base64.",
+          );
+        }
         if (stmt.reason) {
           v.checkOptionalText(
             stmt.reason,

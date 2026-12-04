@@ -2378,8 +2378,9 @@ export function simulateHandler(
         }
         case "update_guild": {
           if (!trackEffect()) return "Reached simulated effect cap.";
-          const name = renderSimText(stmt.name, input, state);
-          const summary = `Renamed server to "${name}".`;
+          const name = stmt.name ? ` to "${renderSimText(stmt.name, input, state)}"` : "";
+          const icon = stmt.icon ? " and updated its icon" : "";
+          const summary = `Updated server${name}${icon}.`;
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;

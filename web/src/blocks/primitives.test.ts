@@ -2423,7 +2423,7 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
-  it("publishes and generates a server rename", () => {
+  it("publishes and generates a server name and icon update", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild");
     const workspace = workspaceFrom({
       blocks: {
@@ -2435,7 +2435,11 @@ describe("primitive utility blocks", () => {
               ACTIONS: {
                 block: {
                   type: "update_guild",
-                  fields: { NAME: "Community of {user.name}", REASON: "rebrand" },
+                  fields: {
+                    NAME: "Community of {user.name}",
+                    ICON: "data:image/png;base64,iVBORw0KGgo=",
+                    REASON: "rebrand",
+                  },
                 },
               },
             },
@@ -2445,7 +2449,12 @@ describe("primitive utility blocks", () => {
     });
 
     expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
-      { type: "update_guild", name: "Community of {user.name}", reason: "rebrand" },
+      {
+        type: "update_guild",
+        name: "Community of {user.name}",
+        icon: "data:image/png;base64,iVBORw0KGgo=",
+        reason: "rebrand",
+      },
     ]);
   });
 

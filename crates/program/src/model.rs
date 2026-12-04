@@ -486,9 +486,13 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
-    /// Rename the current server.
+    /// Update the current server's name and icon.
     UpdateGuild {
+        #[serde(default)]
         name: String,
+        /// A `data:image/...;base64,...` icon. Leave empty to keep the current icon.
+        #[serde(default)]
+        icon: String,
         #[serde(default)]
         reason: String,
     },
