@@ -331,6 +331,49 @@ function encodeNative(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function parseCsv(value: string): string[] {
+  const values: string[] = [];
+  let current = "";
+  let quoted = false;
+  let endedWithRecordBreak = false;
+
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index] ?? "";
+    if (character === '"' && quoted && value[index + 1] === '"') {
+      current += '"';
+      index += 1;
+      endedWithRecordBreak = false;
+    } else if (character === '"' && quoted) {
+      quoted = false;
+      endedWithRecordBreak = false;
+    } else if (character === '"' && current.length === 0) {
+      quoted = true;
+      endedWithRecordBreak = false;
+    } else if (character === "," && !quoted) {
+      values.push(current);
+      current = "";
+      endedWithRecordBreak = false;
+    } else if ((character === "\r" || character === "\n") && !quoted) {
+      if (character === "\r" && value[index + 1] === "\n") index += 1;
+      values.push(current);
+      current = "";
+      endedWithRecordBreak = true;
+    } else {
+      current += character;
+      endedWithRecordBreak = false;
+    }
+  }
+
+  if (!endedWithRecordBreak || current.length > 0 || values.length === 0) values.push(current);
+  return values.slice(0, 100);
+}
+
+function stringifyCsv(values: string[]): string {
+  return values
+    .map((value) => (/[,"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value))
+    .join(",");
+}
+
 function nativeItem(value: unknown): SimValue {
   if (value === null || value === undefined) return "";
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -948,6 +991,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return decodeNativeList(evalExpr(expr.list, input, state))
         .map(nativeText)
         .join(expr.separator || ",");
+    case "csv_parse":
+      return encodeNative(parseCsv(String(evalExpr(expr.value, input, state))));
+    case "csv_stringify":
+      return stringifyCsv(decodeNativeList(evalExpr(expr.list, input, state)).map(nativeText));
     case "list_first":
       return nativeItem(decodeNativeList(evalExpr(expr.list, input, state))[0]);
     case "list_last": {

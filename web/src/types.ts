@@ -618,6 +618,8 @@ export type Expr =
   | { type: "parse_boolean"; value: Expr }
   | { type: "split_text"; text: Expr; separator: string }
   | { type: "join_list"; list: Expr; separator: string }
+  | { type: "csv_parse"; value: Expr }
+  | { type: "csv_stringify"; list: Expr }
   | { type: "list_first"; list: Expr }
   | { type: "list_last"; list: Expr }
   | { type: "list_slice"; list: Expr; start: Expr; length: Expr }

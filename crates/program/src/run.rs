@@ -980,6 +980,75 @@ fn join_list(items: &[String], separator: &str) -> String {
     truncate_chars(&items.join(glue), MAX_MESSAGE_LEN)
 }
 
+fn parse_csv(value: &str) -> Vec<String> {
+    let mut values = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    let mut chars = value.chars().peekable();
+    let mut ended_with_record_break = false;
+
+    while let Some(character) = chars.next() {
+        match character {
+            '"' if quoted && chars.peek() == Some(&'"') => {
+                current.push('"');
+                chars.next();
+                ended_with_record_break = false;
+            }
+            '"' if quoted => {
+                quoted = false;
+                ended_with_record_break = false;
+            }
+            '"' if current.is_empty() => {
+                quoted = true;
+                ended_with_record_break = false;
+            }
+            ',' if !quoted => {
+                values.push(std::mem::take(&mut current));
+                ended_with_record_break = false;
+            }
+            '\r' if !quoted => {
+                if chars.peek() == Some(&'\n') {
+                    chars.next();
+                }
+                values.push(std::mem::take(&mut current));
+                ended_with_record_break = true;
+            }
+            '\n' if !quoted => {
+                values.push(std::mem::take(&mut current));
+                ended_with_record_break = true;
+            }
+            _ => {
+                current.push(character);
+                ended_with_record_break = false;
+            }
+        }
+    }
+
+    if !ended_with_record_break || !current.is_empty() || values.is_empty() {
+        values.push(current);
+    }
+    values.truncate(MAX_LIST_ITEMS);
+    values
+}
+
+fn stringify_csv(values: impl IntoIterator<Item = String>) -> String {
+    values
+        .into_iter()
+        .map(|value| {
+            if value.contains(',')
+                || value.contains('"')
+                || value.contains('\r')
+                || value.contains('\n')
+            {
+                format!("\"{}\"", value.replace('"', "\"\""))
+            } else {
+                value
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 fn item_matches(entry: &str, target: &str, case_sensitive: bool) -> bool {
     if case_sensitive {
         entry == target
@@ -2288,6 +2357,17 @@ impl<R: Random> Runner<'_, R> {
                         .join(separator),
                 )
             }
+            Calc::CsvParse(value) => Value::List(
+                parse_csv(&self.eval(value)?.to_string())
+                    .into_iter()
+                    .map(Value::Text)
+                    .collect(),
+            ),
+            Calc::CsvStringify(list) => Value::Text(stringify_csv(
+                native_list(self.eval(list)?)
+                    .into_iter()
+                    .map(|item| item.to_string()),
+            )),
             Calc::ListFirst(list) => native_list(self.eval(list)?)
                 .into_iter()
                 .next()
@@ -7112,6 +7192,45 @@ mod tests {
         }));
         assert!(execution.writes.iter().any(|write| {
             write.name == "json" && write.value == Some(Value::Text(r#"{"ok":true}"#.to_owned()))
+        }));
+    }
+
+    #[test]
+    fn parses_and_serializes_csv_values() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"csv","description":"CSV","options":[]},
+                  "actions":[
+                    {"type":"set_variable","scope":"member","name":"parsed","value":{"type":"csv_parse","value":{"type":"text","value":"alpha,\"bravo,charlie\",\"delta\"\"echo\"\nfoxtrot"}}},
+                    {"type":"set_variable","scope":"member","name":"serialized","value":{"type":"csv_stringify","list":{"type":"json_parse","value":{"type":"text","value":"[\"alpha\",\"bravo,charlie\",\"delta\\\"echo\",\"line\\nbreak\"]"}}}}
+                  ]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "csv",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "parsed"
+                && write.value
+                    == Some(Value::List(vec![
+                        Value::Text("alpha".to_owned()),
+                        Value::Text("bravo,charlie".to_owned()),
+                        Value::Text("delta\"echo".to_owned()),
+                        Value::Text("foxtrot".to_owned()),
+                    ]))
+        }));
+        assert!(execution.writes.iter().any(|write| {
+            write.name == "serialized"
+                && write.value
+                    == Some(Value::Text(
+                        "alpha,\"bravo,charlie\",\"delta\"\"echo\",\"line\nbreak\"".to_owned(),
+                    ))
         }));
     }
 

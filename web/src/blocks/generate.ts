@@ -1051,6 +1051,20 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [list.node] },
       };
     }
+    case "value_csv_parse": {
+      const source = value(block, "VALUE");
+      return {
+        expr: { type: "csv_parse", value: source.expr },
+        node: { blockId: block.id, children: [source.node] },
+      };
+    }
+    case "value_csv_stringify": {
+      const list = value(block, "LIST");
+      return {
+        expr: { type: "csv_stringify", list: list.expr },
+        node: { blockId: block.id, children: [list.node] },
+      };
+    }
     case "value_list_first":
     case "value_list_last":
     case "value_list_reverse":

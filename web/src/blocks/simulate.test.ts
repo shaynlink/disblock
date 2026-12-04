@@ -3,6 +3,55 @@ import type { Program } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
+  it("parses and serializes quoted CSV fields", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "parsed",
+              value: {
+                type: "csv_parse",
+                value: { type: "text", value: 'alpha,"bravo,charlie","delta""echo"' },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "serialized",
+              value: {
+                type: "csv_stringify",
+                list: {
+                  type: "csv_parse",
+                  value: { type: "text", value: 'alpha,"bravo,charlie","delta""echo"' },
+                },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.variableWrites).toEqual([
+      { scope: "member", name: "parsed", value: '["alpha","bravo,charlie","delta\\"echo"]' },
+      { scope: "member", name: "serialized", value: 'alpha,"bravo,charlie","delta""echo"' },
+    ]);
+  });
+
   it("evaluates conditions, variables, subflows, and created-entity chaining", () => {
     const program: Program = {
       subflows: [

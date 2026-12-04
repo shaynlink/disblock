@@ -1304,6 +1304,14 @@ pub enum Expr {
         #[serde(default = "default_comma")]
         separator: String,
     },
+    /// Parse comma-separated values into a native list, honoring quoted fields.
+    CsvParse {
+        value: Box<Expr>,
+    },
+    /// Serialize a native list as comma-separated values, quoting fields when needed.
+    CsvStringify {
+        list: Box<Expr>,
+    },
     ListFirst {
         list: Box<Expr>,
     },

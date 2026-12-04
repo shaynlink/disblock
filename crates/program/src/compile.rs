@@ -1113,6 +1113,8 @@ pub(crate) enum Calc {
         list: Box<Calc>,
         separator: String,
     },
+    CsvParse(Box<Calc>),
+    CsvStringify(Box<Calc>),
     ListFirst(Box<Calc>),
     ListLast(Box<Calc>),
     ListSlice(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3896,6 +3898,8 @@ impl Checker<'_> {
                     separator: separator.clone(),
                 }
             }
+            Expr::CsvParse { value } => Calc::CsvParse(self.boxed(0, value, next)?),
+            Expr::CsvStringify { list } => Calc::CsvStringify(self.boxed(0, list, next)?),
             Expr::ListFirst { list } => Calc::ListFirst(self.boxed(0, list, next)?),
             Expr::ListLast { list } => Calc::ListLast(self.boxed(0, list, next)?),
             Expr::ListSlice {

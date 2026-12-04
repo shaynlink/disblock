@@ -1217,6 +1217,92 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates CSV conversion primitives", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("value_csv_parse");
+    expect(catalog).toContain("value_csv_stringify");
+
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "parsed" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_csv_parse",
+                        inputs: {
+                          VALUE: {
+                            block: {
+                              type: "value_text",
+                              fields: { TEXT: 'alpha,"bravo,charlie"' },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "member", NAME: "serialized" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "value_csv_stringify",
+                            inputs: {
+                              LIST: {
+                                block: {
+                                  type: "value_csv_parse",
+                                  inputs: {
+                                    VALUE: {
+                                      block: {
+                                        type: "value_text",
+                                        fields: { TEXT: 'alpha,"bravo,charlie"' },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "parsed",
+        value: { type: "csv_parse", value: { type: "text", value: 'alpha,"bravo,charlie"' } },
+      },
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "serialized",
+        value: {
+          type: "csv_stringify",
+          list: { type: "csv_parse", value: { type: "text", value: 'alpha,"bravo,charlie"' } },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates any/all role checks", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("logic_has_any_role");
