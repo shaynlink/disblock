@@ -3030,6 +3030,74 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates follow-ups, message transfer, and attachment reads", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("followup_interaction");
+    expect(catalog).toContain("transfer_message");
+    expect(catalog).toContain("flow_discord_read");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "share", DESCRIPTION: "Share a message" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "followup_interaction",
+                  fields: { CONTENT: "Copied.", EPHEMERAL: "TRUE" },
+                  next: {
+                    block: {
+                      type: "transfer_message",
+                      fields: {
+                        KIND: "forward",
+                        SOURCE_CHANNEL_ID: "123456789012345678",
+                        MESSAGE_ID: "234567890123456789",
+                        DESTINATION_CHANNEL_ID: "345678901234567890",
+                      },
+                      next: {
+                        block: {
+                          type: "flow_discord_read",
+                          fields: {
+                            KIND: "attachment",
+                            IDENTIFIER: "234567890123456789",
+                            AUXILIARY_ID: "123456789012345678",
+                            ATTACHMENT_INDEX: 2,
+                            LIMIT: 25,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "followup_interaction", content: "Copied.", ephemeral: true },
+      {
+        type: "transfer_message",
+        kind: "forward",
+        source_channel_id: "123456789012345678",
+        message_id: "234567890123456789",
+        destination_channel_id: "345678901234567890",
+      },
+      {
+        type: "discord_read",
+        kind: "attachment",
+        identifier: "234567890123456789",
+        auxiliary_id: "123456789012345678",
+        attachment_index: 2,
+        limit: 25,
+      },
+    ]);
+  });
+
   it("publishes and generates observability actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("flow_debug_log");

@@ -48,6 +48,7 @@ const DISCORD_READ_KINDS = [
   ["user by ID", "user"],
   ["role by ID", "role"],
   ["message by ID", "message"],
+  ["attachment from message", "attachment"],
   ["invite by code", "invite"],
   ["emoji by ID", "emoji"],
   ["sticker by ID", "sticker"],
@@ -632,6 +633,18 @@ const definitions = [
       "Acknowledge an interaction immediately before slow work. Put it before subsequent actions; a later reply updates the deferred response.",
   },
   {
+    type: "followup_interaction",
+    message0: "send interaction follow-up %1",
+    args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
+    message1: "only visible to them %1",
+    args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip:
+      "Send an additional message for the current slash command, button, menu, or modal interaction. It never replaces the initial response.",
+  },
+  {
     type: "send_message",
     message0: "send %1",
     args0: [
@@ -694,6 +707,34 @@ const definitions = [
     colour: ACTION_COLOUR,
     tooltip:
       "Posts plain text then automatically deletes it after 1 to 3,600 seconds. The bot needs Manage Messages in the destination channel.",
+  },
+  {
+    type: "transfer_message",
+    message0: "%1 message ID %2 from channel %3 to channel %4",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "KIND",
+        options: [
+          ["quote", "quote"],
+          ["copy", "copy"],
+          ["forward", "forward"],
+        ],
+      },
+      { type: "field_input", name: "MESSAGE_ID", text: "" },
+      { type: "field_discord_resource", name: "SOURCE_CHANNEL_ID", text: "", resource: "channel" },
+      {
+        type: "field_discord_resource",
+        name: "DESTINATION_CHANNEL_ID",
+        text: "",
+        resource: "channel",
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip:
+      "Read another message and reproduce it safely. Quote preserves attribution and a link; copy reproduces text and attachment URLs; forward includes attribution, a link, and attachment URLs.",
   },
   {
     type: "update_message",
@@ -4457,18 +4498,20 @@ const definitions = [
   },
   {
     type: "flow_discord_read",
-    message0: "read Discord %1 identifier/name %2 auxiliary channel/role ID %3 limit %4",
+    message0:
+      "read Discord %1 identifier/name %2 auxiliary channel/role ID %3 attachment index %4 limit %5",
     args0: [
       { type: "field_dropdown", name: "KIND", options: DISCORD_READ_KINDS },
       { type: "field_input", name: "IDENTIFIER", text: "" },
       { type: "field_input", name: "AUXILIARY_ID", text: "" },
+      { type: "field_number", name: "ATTACHMENT_INDEX", value: 0, min: 0, max: 99, precision: 1 },
       { type: "field_number", name: "LIMIT", value: 25, min: 1, max: 100, precision: 1 },
     ],
     previousStatement: "action",
     nextStatement: "action",
     colour: FLOW_COLOUR,
     tooltip:
-      "Reads a Discord REST resource. For messages and permission checks, auxiliary ID is the channel ID; for role hierarchy it is the second role. Use the next action with {discord.read.json.PATH}, {discord.read.count}, or {discord.read.found}.",
+      "Reads a Discord REST resource. For messages, attachments, and permission checks, auxiliary ID is the channel ID; for role hierarchy it is the second role. Attachment index starts at zero. Use the next action with {discord.read.json.PATH}, {discord.read.count}, or {discord.read.found}.",
   },
   {
     type: "flow_webhook_response",
@@ -5115,9 +5158,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "reply" },
         { kind: "block", type: "reply_rich" },
         { kind: "block", type: "defer_interaction" },
+        { kind: "block", type: "followup_interaction" },
         { kind: "block", type: "send_message" },
         { kind: "block", type: "send_rich_message" },
         { kind: "block", type: "send_temporary_message" },
+        { kind: "block", type: "transfer_message" },
         { kind: "block", type: "update_message" },
         { kind: "block", type: "edit_original_interaction_response" },
         { kind: "block", type: "delete_original_interaction_response" },

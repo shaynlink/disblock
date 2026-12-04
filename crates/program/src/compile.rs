@@ -9,11 +9,11 @@ use crate::model::{
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
     DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr,
     ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, HttpPagination,
-    HttpRetryPolicy, MathOp, MentionKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp,
-    OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, SwitchCase,
-    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
-    WebhookSignatureAlgorithm,
+    HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, ModalInputSpec, NumberBinaryOp,
+    NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
+    SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
+    VoiceModAction, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -678,6 +678,10 @@ pub(crate) enum Step {
     DeferInteraction {
         ephemeral: bool,
     },
+    FollowupInteraction {
+        message: CompiledMessage,
+        ephemeral: bool,
+    },
     SendMessage {
         channel_id: String,
         message: CompiledMessage,
@@ -687,6 +691,12 @@ pub(crate) enum Step {
         channel_id: String,
         message: CompiledMessage,
         delete_after_seconds: u32,
+    },
+    TransferMessage {
+        kind: MessageTransferKind,
+        source_channel_id: String,
+        message_id: String,
+        destination_channel_id: String,
     },
     UpdateMessage {
         message: CompiledMessage,
@@ -1170,6 +1180,7 @@ pub(crate) enum Step {
         kind: DiscordReadKind,
         identifier: String,
         auxiliary_id: String,
+        attachment_index: u16,
         limit: u16,
     },
     WebhookResponse {
@@ -2816,6 +2827,28 @@ impl Checker<'_> {
                     ephemeral: *ephemeral,
                 }
             }
+            Statement::FollowupInteraction {
+                content,
+                ephemeral,
+                embeds,
+                components,
+                poll,
+                attachments,
+            } => {
+                self.require(trigger.is_interaction(), "interaction follow-up")?;
+                self.can_show_modal = false;
+                Step::FollowupInteraction {
+                    message: self.check_message(
+                        content,
+                        embeds,
+                        components,
+                        poll.as_ref(),
+                        attachments,
+                        true,
+                    )?,
+                    ephemeral: *ephemeral,
+                }
+            }
             Statement::SendMessage {
                 channel_id,
                 content,
@@ -2857,6 +2890,17 @@ impl Checker<'_> {
                     delete_after_seconds: *delete_after_seconds,
                 }
             }
+            Statement::TransferMessage {
+                kind,
+                source_channel_id,
+                message_id,
+                destination_channel_id,
+            } => Step::TransferMessage {
+                kind: *kind,
+                source_channel_id: self.id_or_template(source_channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+                destination_channel_id: self.id_or_template(destination_channel_id)?,
+            },
             Statement::UpdateMessage {
                 content,
                 embeds,
@@ -4256,6 +4300,7 @@ impl Checker<'_> {
                 kind,
                 identifier,
                 auxiliary_id,
+                attachment_index,
                 limit,
             } => {
                 if !(1..=100).contains(limit) {
@@ -4279,6 +4324,7 @@ impl Checker<'_> {
                         )
                         .map_err(|reason| self.fail(reason))?
                         .unwrap_or_default(),
+                    attachment_index: *attachment_index,
                     limit: *limit,
                 }
             }

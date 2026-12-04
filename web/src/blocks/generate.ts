@@ -28,6 +28,7 @@ import type {
   HttpMethod,
   MathOp,
   MentionKind,
+  MessageTransferKind,
   NumberBinaryOp,
   NumberUnaryOp,
   ModalInputSpec,
@@ -206,6 +207,7 @@ const DISCORD_READ_KINDS: readonly DiscordReadKind[] = [
   "user",
   "role",
   "message",
+  "attachment",
   "invite",
   "emoji",
   "sticker",
@@ -224,6 +226,7 @@ const DISCORD_READ_KINDS: readonly DiscordReadKind[] = [
   "channel_permissions",
   "role_hierarchy",
 ];
+const MESSAGE_TRANSFER_KINDS: readonly MessageTransferKind[] = ["quote", "copy", "forward"];
 const WEBHOOK_SIGNATURE_ALGORITHMS: readonly WebhookSignatureAlgorithm[] = [
   "none",
   "hmac_sha256_hex",
@@ -2168,6 +2171,15 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "defer_interaction", ephemeral: checked(block, "EPHEMERAL") },
         node: { blockId: block.id },
       };
+    case "followup_interaction":
+      return {
+        statement: {
+          type: "followup_interaction",
+          content: text(block, "CONTENT"),
+          ephemeral: checked(block, "EPHEMERAL"),
+        },
+        node: { blockId: block.id },
+      };
     case "send_message":
       return {
         statement: {
@@ -2204,6 +2216,17 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           channel_id: text(block, "CHANNEL_ID").trim(),
           content: text(block, "CONTENT"),
           delete_after_seconds: Math.trunc(num(block, "DELETE_AFTER_SECONDS")),
+        },
+        node: { blockId: block.id },
+      };
+    case "transfer_message":
+      return {
+        statement: {
+          type: "transfer_message",
+          kind: oneOf(block, "KIND", MESSAGE_TRANSFER_KINDS),
+          source_channel_id: text(block, "SOURCE_CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          destination_channel_id: text(block, "DESTINATION_CHANNEL_ID").trim(),
         },
         node: { blockId: block.id },
       };
@@ -3505,6 +3528,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           ...(text(block, "AUXILIARY_ID").trim()
             ? { auxiliary_id: text(block, "AUXILIARY_ID").trim() }
             : {}),
+          attachment_index: Math.trunc(num(block, "ATTACHMENT_INDEX")),
           limit: Math.trunc(num(block, "LIMIT")),
         },
         node: { blockId: block.id },

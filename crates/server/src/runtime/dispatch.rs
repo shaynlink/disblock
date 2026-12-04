@@ -10,11 +10,11 @@ use disblock_program::{
     AtTimeSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget,
     CompiledProgram, Context, DiscordReadKind, Effect, EmojiRef, EmojiTarget, EntitySelectKind,
     Event, EventEmoji, EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod,
-    HttpPagination, HttpRetryPolicy, InviteTarget, MessagePayload, PermissionTargetKind, Random,
-    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedModalInput,
-    RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind,
-    ScheduledEventTarget, StageEventKind, StickerTarget, TaskTarget, TextInputStyle, Value,
-    VariableWrite, VoiceModAction, WebhookTarget,
+    HttpPagination, HttpRetryPolicy, InviteTarget, MessagePayload, MessageTransferKind,
+    PermissionTargetKind, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
+    RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables,
+    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
+    TaskTarget, TextInputStyle, Value, VariableWrite, VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -2352,6 +2352,10 @@ async fn perform(
             let message = apply_created_placeholders(message, created_state);
             reply.send(bot, &message, *ephemeral).await
         }
+        Effect::FollowupInteraction { message, ephemeral } => {
+            let message = apply_created_placeholders(message, created_state);
+            reply.followup(bot, &message, *ephemeral).await
+        }
         Effect::ScheduleTask {
             timestamp,
             event_name,
@@ -2433,6 +2437,26 @@ async fn perform(
             let message = apply_created_placeholders(message, created_state);
             send_temporary_channel_message(&bot.http, channel_id, &message, *delete_after_seconds)
                 .await
+        }
+        Effect::TransferMessage {
+            kind,
+            source_channel_id,
+            message_id,
+            destination_channel_id,
+        } => {
+            let source_channel_id = resolve_channel_target(*source_channel_id, created_channel)?;
+            let destination_channel_id =
+                resolve_channel_target(*destination_channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            transfer_message(
+                http,
+                target.guild_id,
+                *kind,
+                source_channel_id,
+                message_id,
+                destination_channel_id,
+            )
+            .await
         }
         Effect::UpdateMessage { message } => {
             let message = apply_created_placeholders(message, created_state);
@@ -3375,11 +3399,20 @@ async fn perform(
             kind,
             identifier,
             auxiliary_id,
+            attachment_index,
             limit,
         } => {
             created_state.discord_read = Some(
-                perform_discord_read(http, guild_id()?, *kind, identifier, auxiliary_id, *limit)
-                    .await?,
+                perform_discord_read(
+                    http,
+                    guild_id()?,
+                    *kind,
+                    identifier,
+                    auxiliary_id,
+                    *attachment_index,
+                    *limit,
+                )
+                .await?,
             );
             Ok(())
         }
@@ -3554,6 +3587,7 @@ async fn perform_discord_read(
     kind: DiscordReadKind,
     identifier: &str,
     auxiliary_id: &str,
+    attachment_index: u16,
     limit: u16,
 ) -> Result<serde_json::Value, String> {
     macro_rules! read_model {
@@ -3598,6 +3632,20 @@ async fn perform_discord_read(
             ),
             "message"
         )),
+        DiscordReadKind::Attachment => {
+            let message = read_model!(
+                http.message(
+                    discord_id::<ChannelMarker>(auxiliary_id, "channel")?,
+                    discord_id::<MessageMarker>(identifier, "message")?,
+                ),
+                "message"
+            );
+            let attachment = message
+                .attachments
+                .get(usize::from(attachment_index))
+                .ok_or_else(|| format!("message has no attachment at index {attachment_index}"))?;
+            discord_json(attachment)
+        }
         DiscordReadKind::Invite => {
             discord_json(read_model!(http.invite(identifier).with_counts(), "invite"))
         }
@@ -4944,6 +4992,87 @@ async fn send_temporary_channel_message(
     Ok(())
 }
 
+async fn transfer_message(
+    http: &twilight_http::Client,
+    guild_id: Option<Id<GuildMarker>>,
+    kind: MessageTransferKind,
+    source_channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    destination_channel_id: Id<ChannelMarker>,
+) -> Result<(), String> {
+    let source = http
+        .message(source_channel_id, message_id)
+        .await
+        .map_err(|error| describe(&error, "read the source message"))?
+        .model()
+        .await
+        .map_err(|error| format!("could not decode the source message: {error}"))?;
+    let attachment_urls = source
+        .attachments
+        .iter()
+        .map(|attachment| attachment.url.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let source_content = source.content.replace('@', "@\u{200b}");
+    let link_guild = guild_id.map_or_else(|| "@me".to_owned(), |id| id.get().to_string());
+    let source_link = format!(
+        "https://discord.com/channels/{link_guild}/{}/{}",
+        source_channel_id.get(),
+        message_id.get()
+    );
+    let body = match kind {
+        MessageTransferKind::Quote => format!(
+            "> **{}** said:\n{}\n{}",
+            source.author.name,
+            quote_text(&source_content),
+            source_link
+        ),
+        MessageTransferKind::Copy => {
+            join_message_parts(&[source_content.as_str(), &attachment_urls])
+        }
+        MessageTransferKind::Forward => format!(
+            "**Forwarded from {}**\n{}\n{}{}",
+            source.author.name,
+            source_content,
+            source_link,
+            if attachment_urls.is_empty() {
+                String::new()
+            } else {
+                format!("\n{attachment_urls}")
+            }
+        ),
+    };
+    let content = truncate_str_chars(&body, 2_000);
+    send_channel_message(
+        http,
+        destination_channel_id,
+        &MessagePayload::text(content),
+        None,
+    )
+    .await
+}
+
+fn quote_text(content: &str) -> String {
+    if content.is_empty() {
+        "*(no text content)*".to_owned()
+    } else {
+        content
+            .lines()
+            .map(|line| format!("> {line}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+fn join_message_parts(parts: &[&str]) -> String {
+    parts
+        .iter()
+        .copied()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 async fn perform_timeout(
     http: &twilight_http::Client,
     guild_id: Id<GuildMarker>,
@@ -5676,6 +5805,49 @@ impl Reply<'_> {
             }
         };
         result.map_err(|error| describe(&error, "update the message"))
+    }
+
+    async fn followup(
+        &mut self,
+        bot: &BotContext,
+        payload: &MessagePayload,
+        ephemeral: bool,
+    ) -> Result<(), String> {
+        let Self::Interaction(interaction) = self else {
+            return Err("sending a follow-up needs an interaction trigger".to_owned());
+        };
+        if interaction.state == ReplyState::Pending {
+            return Err(
+                "send or defer the initial interaction response before a follow-up".to_owned(),
+            );
+        }
+        let (embeds, components) = build_rich(payload)?;
+        let poll = payload.poll.as_ref().map(build_poll);
+        let attachments = build_attachments(&payload.attachments);
+        let client = bot.http.interaction(bot.application_id);
+        let mut req = client
+            .create_followup(interaction.token)
+            .flags(flags(ephemeral));
+        if let Some(content) = payload.content.as_deref() {
+            req = req.content(content);
+        }
+        if !embeds.is_empty() {
+            req = req.embeds(&embeds);
+        }
+        if !components.is_empty() {
+            req = req.components(&components);
+        }
+        if let Some(poll) = poll {
+            req = req.poll(poll);
+        }
+        if !attachments.is_empty() {
+            req = req.attachments(&attachments);
+        }
+        req.await
+            .map(drop)
+            .map_err(|error| describe(&error, "send the interaction follow-up"))?;
+        interaction.state = ReplyState::Sent;
+        Ok(())
     }
 
     async fn edit_original(

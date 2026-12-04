@@ -2620,6 +2620,61 @@ function validateStatementList(
         }
         break;
       }
+      case "followup_interaction": {
+        if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Interaction follow-up cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Follow-up content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validatePoll(v, stmt.poll, node, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        if (
+          !stmt.content.trim() &&
+          !stmt.embeds?.length &&
+          !stmt.poll &&
+          !stmt.attachments?.length
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Interaction follow-up needs text, an embed, a poll, or an attachment.",
+          );
+        }
+        state.canShowModal = false;
+        break;
+      }
+      case "transfer_message": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.source_channel_id, "Source channel ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(
+          stmt.destination_channel_id,
+          "Destination channel ID",
+          blockId,
+          triggerLabel,
+        );
+        break;
+      }
       case "send_temporary_message": {
         if (!checkIntrinsic) {
           break;
@@ -5080,6 +5135,19 @@ function validateStatementList(
             blockId,
             triggerLabel,
             "A Discord read limit must be an integer between 1 and 100.",
+          );
+        }
+        if (
+          !Number.isInteger(stmt.attachment_index ?? 0) ||
+          (stmt.attachment_index ?? 0) < 0 ||
+          (stmt.attachment_index ?? 0) > 99
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "An attachment index must be an integer between 0 and 99.",
           );
         }
         break;

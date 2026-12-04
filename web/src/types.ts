@@ -349,6 +349,15 @@ export type Statement =
     }
   | { type: "defer_interaction"; ephemeral: boolean }
   | {
+      type: "followup_interaction";
+      content: string;
+      ephemeral: boolean;
+      embeds?: Embed[];
+      components?: ComponentRow[];
+      poll?: PollSpec;
+      attachments?: AttachmentSpec[];
+    }
+  | {
       type: "send_message";
       channel_id: string;
       content: string;
@@ -363,6 +372,13 @@ export type Statement =
       channel_id: string;
       content: string;
       delete_after_seconds: number;
+    }
+  | {
+      type: "transfer_message";
+      kind: MessageTransferKind;
+      source_channel_id: string;
+      message_id: string;
+      destination_channel_id: string;
     }
   | {
       type: "update_message";
@@ -711,6 +727,7 @@ export type Statement =
       kind: DiscordReadKind;
       identifier?: string;
       auxiliary_id?: string;
+      attachment_index?: number;
       limit?: number;
     };
 
@@ -721,6 +738,7 @@ export type DiscordReadKind =
   | "user"
   | "role"
   | "message"
+  | "attachment"
   | "invite"
   | "emoji"
   | "sticker"
@@ -738,6 +756,8 @@ export type DiscordReadKind =
   | "online_member_count"
   | "channel_permissions"
   | "role_hierarchy";
+
+export type MessageTransferKind = "quote" | "copy" | "forward";
 
 export type Expr =
   | { type: "null" }

@@ -2568,6 +2568,7 @@ export function simulateHandler(
           break;
         }
         case "reply":
+        case "followup_interaction":
         case "send_message":
         case "send_temporary_message":
         case "update_message":
@@ -2576,11 +2577,13 @@ export function simulateHandler(
           const kind =
             stmt.type === "reply"
               ? "reply"
-              : stmt.type === "send_message"
-                ? "message"
-                : stmt.type === "send_temporary_message"
-                  ? "temporary message"
-                  : "updated message";
+              : stmt.type === "followup_interaction"
+                ? "interaction follow-up"
+                : stmt.type === "send_message"
+                  ? "message"
+                  : stmt.type === "send_temporary_message"
+                    ? "temporary message"
+                    : "updated message";
           const rendered = renderSimText(stmt.content, input, state);
           messages.push({
             handlerIndex,
@@ -2603,7 +2606,10 @@ export function simulateHandler(
                   })),
                 }
               : {}),
-            ephemeral: stmt.type === "reply" ? stmt.ephemeral : false,
+            ephemeral:
+              stmt.type === "reply" || stmt.type === "followup_interaction"
+                ? stmt.ephemeral
+                : false,
           });
           pushTrace(
             blockId,

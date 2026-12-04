@@ -285,6 +285,21 @@ pub enum Statement {
         #[serde(default)]
         ephemeral: bool,
     },
+    /// Send an additional message through the current interaction webhook.
+    FollowupInteraction {
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        ephemeral: bool,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+        #[serde(default)]
+        components: Vec<ComponentRow>,
+        #[serde(default)]
+        poll: Option<PollSpec>,
+        #[serde(default)]
+        attachments: Vec<AttachmentSpec>,
+    },
     SendMessage {
         channel_id: String,
         #[serde(default)]
@@ -305,6 +320,13 @@ pub enum Statement {
         channel_id: String,
         content: String,
         delete_after_seconds: u32,
+    },
+    /// Fetch a source message then quote, copy, or forward it into a channel.
+    TransferMessage {
+        kind: MessageTransferKind,
+        source_channel_id: String,
+        message_id: String,
+        destination_channel_id: String,
     },
     /// Edit the message whose button or select menu was clicked.
     UpdateMessage {
@@ -1058,6 +1080,9 @@ pub enum Statement {
         /// hierarchy comparisons.
         #[serde(default)]
         auxiliary_id: String,
+        /// Zero-based attachment index, used only with the `attachment` read kind.
+        #[serde(default)]
+        attachment_index: u16,
         /// Maximum number of results for list and search reads (1 through 100).
         #[serde(default = "default_discord_read_limit")]
         limit: u16,
@@ -1112,6 +1137,8 @@ pub enum DiscordReadKind {
     User,
     Role,
     Message,
+    /// One attachment from a message. `attachment_index` selects it, starting at zero.
+    Attachment,
     Invite,
     Emoji,
     Sticker,
@@ -1129,6 +1156,15 @@ pub enum DiscordReadKind {
     OnlineMemberCount,
     ChannelPermissions,
     RoleHierarchy,
+}
+
+/// How a message is reproduced in another channel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MessageTransferKind {
+    Quote,
+    Copy,
+    Forward,
 }
 
 /// Authentication added to an outbound HTTP request without exposing it in a response.

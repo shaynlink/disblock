@@ -16,6 +16,7 @@ export interface PreviewMessage {
   trigger: string;
   kind:
     | "reply"
+    | "interaction follow-up"
     | "message"
     | "temporary message"
     | "updated message"

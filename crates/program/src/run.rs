@@ -378,6 +378,10 @@ pub enum Effect {
     DeferInteraction {
         ephemeral: bool,
     },
+    FollowupInteraction {
+        message: MessagePayload,
+        ephemeral: bool,
+    },
     SendMessage {
         channel_id: ChannelTarget,
         message: MessagePayload,
@@ -387,6 +391,12 @@ pub enum Effect {
         channel_id: ChannelTarget,
         message: MessagePayload,
         delete_after_seconds: u32,
+    },
+    TransferMessage {
+        kind: crate::model::MessageTransferKind,
+        source_channel_id: ChannelTarget,
+        message_id: u64,
+        destination_channel_id: ChannelTarget,
     },
     UpdateMessage {
         message: MessagePayload,
@@ -754,6 +764,7 @@ pub enum Effect {
         kind: DiscordReadKind,
         identifier: String,
         auxiliary_id: String,
+        attachment_index: u16,
         limit: u16,
     },
     WebhookResponse {
@@ -1305,6 +1316,13 @@ impl<R: Random> Runner<'_, R> {
                     ephemeral: *ephemeral,
                 })?;
             }
+            Step::FollowupInteraction { message, ephemeral } => {
+                let message = self.message(message, true)?;
+                self.emit(Effect::FollowupInteraction {
+                    message,
+                    ephemeral: *ephemeral,
+                })?;
+            }
             Step::SendMessage {
                 channel_id,
                 message,
@@ -1335,6 +1353,19 @@ impl<R: Random> Runner<'_, R> {
                     channel_id,
                     message,
                     delete_after_seconds: *delete_after_seconds,
+                })?;
+            }
+            Step::TransferMessage {
+                kind,
+                source_channel_id,
+                message_id,
+                destination_channel_id,
+            } => {
+                self.emit(Effect::TransferMessage {
+                    kind: *kind,
+                    source_channel_id: self.channel_target(source_channel_id)?,
+                    message_id: self.snowflake_id(message_id)?,
+                    destination_channel_id: self.channel_target(destination_channel_id)?,
                 })?;
             }
             Step::UpdateMessage { message } => {
@@ -2625,12 +2656,14 @@ impl<R: Random> Runner<'_, R> {
                 kind,
                 identifier,
                 auxiliary_id,
+                attachment_index,
                 limit,
             } => {
                 self.effects.push(Effect::DiscordRead {
                     kind: *kind,
                     identifier: self.render(identifier).trim().to_owned(),
                     auxiliary_id: self.render(auxiliary_id).trim().to_owned(),
+                    attachment_index: *attachment_index,
                     limit: *limit,
                 });
             }
@@ -8795,13 +8828,60 @@ mod tests {
                     kind: DiscordReadKind::ChannelPermissions,
                     identifier: "987654321098765432".to_owned(),
                     auxiliary_id: "123456789012345678".to_owned(),
+                    attachment_index: 0,
                     limit: 25,
                 },
                 Effect::DiscordRead {
                     kind: DiscordReadKind::FindRole,
                     identifier: "Moderator".to_owned(),
                     auxiliary_id: String::new(),
+                    attachment_index: 0,
                     limit: 5,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn plans_interaction_followups_message_transfers_and_attachment_reads() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"share","description":"Share","options":[]},
+                  "actions":[
+                    {"type":"followup_interaction","content":"Copied.","ephemeral":true},
+                    {"type":"transfer_message","kind":"forward","source_channel_id":"123456789012345678","message_id":"234567890123456789","destination_channel_id":"345678901234567890"},
+                    {"type":"discord_read","kind":"attachment","identifier":"234567890123456789","auxiliary_id":"123456789012345678","attachment_index":2,"limit":25}
+                  ]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "share",
+            Context::default(),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::FollowupInteraction {
+                    message: MessagePayload::text("Copied."),
+                    ephemeral: true,
+                },
+                Effect::TransferMessage {
+                    kind: crate::MessageTransferKind::Forward,
+                    source_channel_id: ChannelTarget::Id(123456789012345678),
+                    message_id: 234567890123456789,
+                    destination_channel_id: ChannelTarget::Id(345678901234567890),
+                },
+                Effect::DiscordRead {
+                    kind: DiscordReadKind::Attachment,
+                    identifier: "234567890123456789".to_owned(),
+                    auxiliary_id: "123456789012345678".to_owned(),
+                    attachment_index: 2,
+                    limit: 25,
                 },
             ]
         );

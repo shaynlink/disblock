@@ -309,6 +309,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
     for (const stmt of stmts) {
       switch (stmt.type) {
         case "reply":
+        case "followup_interaction":
         case "send_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant(1n << 14n, "Embed Links");
@@ -316,6 +317,10 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           if (stmt.attachments && stmt.attachments.length > 0) {
             grant(1n << 15n, "Attach Files");
           }
+          break;
+        case "transfer_message":
+          grant(1n << 10n, "View Channel");
+          grant(1n << 11n, "Send Messages");
           break;
         case "update_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
