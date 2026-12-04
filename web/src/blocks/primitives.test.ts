@@ -2635,6 +2635,39 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates server emoji deletion", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("delete_guild_emoji");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "delete_guild_emoji",
+                  fields: {
+                    EMOJI_ID: "123456789012345678",
+                    REASON: "outdated",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "delete_guild_emoji",
+        emoji_id: "123456789012345678",
+        reason: "outdated",
+      },
+    ]);
+  });
+
   it("publishes and generates AutoMod rule updates", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("update_automod_rule");

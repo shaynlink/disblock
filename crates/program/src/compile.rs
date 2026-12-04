@@ -770,6 +770,10 @@ pub(crate) enum Step {
         role_id: String,
         reason: Option<String>,
     },
+    DeleteGuildEmoji {
+        emoji_id: String,
+        reason: Option<String>,
+    },
     DeleteGuildSticker {
         sticker_id: String,
         reason: Option<String>,
@@ -2976,6 +2980,18 @@ impl Checker<'_> {
                 self.require(!matches!(trigger, TriggerKind::Schedule), "delete role")?;
                 Step::DeleteRole {
                     role_id: self.id_or_template(role_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteGuildEmoji { emoji_id, reason } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "delete server emoji",
+                )?;
+                Step::DeleteGuildEmoji {
+                    emoji_id: self.id_or_template(emoji_id)?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,

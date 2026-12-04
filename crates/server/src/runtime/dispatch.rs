@@ -51,8 +51,9 @@ use twilight_model::http::interaction::{
 use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
 use twilight_model::id::Id;
 use twilight_model::id::marker::{
-    AutoModerationRuleMarker, ChannelMarker, GenericMarker, GuildMarker, InteractionMarker,
-    MessageMarker, RoleMarker, ScheduledEventMarker, StickerMarker, UserMarker, WebhookMarker,
+    AutoModerationRuleMarker, ChannelMarker, EmojiMarker, GenericMarker, GuildMarker,
+    InteractionMarker, MessageMarker, RoleMarker, ScheduledEventMarker, StickerMarker, UserMarker,
+    WebhookMarker,
 };
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
@@ -2655,6 +2656,18 @@ async fn perform(
                 .await
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the role"))
+        }
+        Effect::DeleteGuildEmoji { emoji_id, reason } => {
+            let emoji_id =
+                Id::<EmojiMarker>::new_checked(*emoji_id).ok_or("invalid server emoji ID")?;
+            let mut request = http.delete_emoji(guild_id()?, emoji_id);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "delete the server emoji"))
         }
         Effect::DeleteGuildSticker { sticker_id, reason } => {
             let sticker_id =

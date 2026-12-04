@@ -539,6 +539,12 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Delete a custom emoji from the server.
+    DeleteGuildEmoji {
+        emoji_id: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a sticker from the server.
     DeleteGuildSticker {
         sticker_id: String,
