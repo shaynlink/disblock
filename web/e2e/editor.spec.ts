@@ -40,6 +40,12 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await searchDialog.getByRole("button", { name: "Close" }).click();
     await expect(searchDialog).toBeHidden();
 
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const utcOffsetDialog = page.getByRole("dialog");
+    await utcOffsetDialog.getByRole("combobox").fill("UTC offset");
+    await expect(utcOffsetDialog.getByText(/format timestamp.*UTC offset/i)).toBeVisible();
+    await utcOffsetDialog.getByRole("button", { name: "Close" }).click();
+
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Day" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "day");

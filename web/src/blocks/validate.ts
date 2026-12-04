@@ -1919,6 +1919,28 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "date_format_offset":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.offset_minutes,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "ternary":
       validateExpr(
         v,

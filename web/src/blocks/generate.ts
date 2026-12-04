@@ -1294,6 +1294,19 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [timestamp.node] },
       };
     }
+    case "value_date_format_offset": {
+      const timestamp = value(block, "TIMESTAMP");
+      const offsetMinutes = value(block, "OFFSET");
+      return {
+        expr: {
+          type: "date_format_offset",
+          timestamp: timestamp.expr,
+          offset_minutes: offsetMinutes.expr,
+          format: oneOf(block, "FORMAT", DATE_FORMATS),
+        },
+        node: { blockId: block.id, children: [timestamp.node, offsetMinutes.node] },
+      };
+    }
     case "value_date_boundary": {
       const timestamp = value(block, "TIMESTAMP");
       return {

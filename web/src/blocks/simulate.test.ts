@@ -521,6 +521,55 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("1704067200/1704153599");
   });
 
+  it("simulates formatting at a fixed UTC offset", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "local_time",
+              value: {
+                type: "date_format_offset",
+                timestamp: { type: "number", value: 1704067200 },
+                offset_minutes: { type: "number", value: -300 },
+                format: "date_time",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "utc_time",
+              value: {
+                type: "date_format_offset",
+                timestamp: { type: "number", value: 1704067200 },
+                offset_minutes: { type: "number", value: 0 },
+                format: "date_time",
+              },
+            },
+            { type: "reply", content: "{var:local_time}/{var:utc_time}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "2023-12-31 19:00:00 UTC-05:00/2024-01-01 00:00:00 UTC",
+    );
+  });
+
   it("simulates regular-expression matches", () => {
     const program: Program = {
       handlers: [

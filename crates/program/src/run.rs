@@ -611,6 +611,8 @@ pub enum RunError {
     InvalidRegex,
     #[error("invalid Unix timestamp")]
     InvalidTimestamp,
+    #[error("UTC offset must be between -840 and 840 minutes")]
+    InvalidUtcOffset,
     #[error("invalid ISO-8601 date")]
     InvalidIsoDate,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
@@ -2484,6 +2486,15 @@ impl<R: Random> Runner<'_, R> {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Text(format_timestamp(timestamp, *format)?)
             }
+            Calc::DateFormatOffset(timestamp, offset_minutes, format) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let offset_minutes = number(&self.eval(offset_minutes)?)?;
+                Value::Text(format_timestamp_at_offset(
+                    timestamp,
+                    offset_minutes,
+                    *format,
+                )?)
+            }
             Calc::DateBoundary(timestamp, end) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Number(date_boundary(timestamp, *end)?)
@@ -3509,20 +3520,61 @@ fn date_boundary(timestamp: i64, end: bool) -> Result<i64, RunError> {
 
 fn format_timestamp(timestamp: i64, format: DateFormat) -> Result<String, RunError> {
     let date = validate_timestamp(timestamp)?;
+    format_offset_timestamp(date, format)
+}
+
+fn format_timestamp_at_offset(
+    timestamp: i64,
+    offset_minutes: i64,
+    format: DateFormat,
+) -> Result<String, RunError> {
+    if !(-14 * 60..=14 * 60).contains(&offset_minutes) {
+        return Err(RunError::InvalidUtcOffset);
+    }
+    let offset_seconds =
+        i32::try_from(offset_minutes * 60).map_err(|_| RunError::InvalidUtcOffset)?;
+    let offset = time::UtcOffset::from_whole_seconds(offset_seconds)
+        .map_err(|_| RunError::InvalidUtcOffset)?;
+    format_offset_timestamp(validate_timestamp(timestamp)?.to_offset(offset), format)
+}
+
+fn format_offset_timestamp(date: OffsetDateTime, format: DateFormat) -> Result<String, RunError> {
     let month = u8::from(date.month());
+    let offset = date.offset();
+    let offset_minutes = offset.whole_minutes();
+    let offset_sign = if offset_minutes < 0 { '-' } else { '+' };
+    let offset_minutes = offset_minutes.unsigned_abs();
+    let offset_label = if offset_minutes == 0 {
+        "UTC".to_owned()
+    } else {
+        format!(
+            "UTC{offset_sign}{:02}:{:02}",
+            offset_minutes / 60,
+            offset_minutes % 60
+        )
+    };
+    let time_offset_label = if offset_minutes == 0 {
+        "Z".to_owned()
+    } else {
+        format!(
+            "{offset_sign}{:02}:{:02}",
+            offset_minutes / 60,
+            offset_minutes % 60
+        )
+    };
     Ok(match format {
         DateFormat::Iso => date
             .format(&Rfc3339)
             .map_err(|_| RunError::InvalidTimestamp)?,
         DateFormat::Date => format!("{:04}-{:02}-{:02}", date.year(), month, date.day()),
         DateFormat::Time => format!(
-            "{:02}:{:02}:{:02}Z",
+            "{:02}:{:02}:{:02}{time_offset_label}",
             date.hour(),
             date.minute(),
             date.second()
         ),
         DateFormat::DateTime => format!(
-            "{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC",
+            "{:04}-{:02}-{:02} {:02}:{:02}:{:02} {offset_label}",
             date.year(),
             month,
             date.day(),
@@ -4320,10 +4372,11 @@ mod tests {
                 {"type":"set_variable","scope":"local","name":"parsed","value":{"type":"date_parse_iso","value":{"type":"text","value":"2024-01-01T23:30:00Z"}}},
                 {"type":"set_variable","scope":"local","name":"tomorrow","value":{"type":"date_add","timestamp":{"type":"variable","scope":"local","name":"parsed"},"amount":{"type":"number","value":1},"unit":"days"}},
                 {"type":"set_variable","scope":"local","name":"date","value":{"type":"date_format","timestamp":{"type":"variable","scope":"local","name":"tomorrow"},"format":"date"}},
+                {"type":"set_variable","scope":"local","name":"india_time","value":{"type":"date_format_offset","timestamp":{"type":"variable","scope":"local","name":"parsed"},"offset_minutes":{"type":"number","value":330},"format":"date_time"}},
                 {"type":"set_variable","scope":"local","name":"weekday","value":{"type":"date_part","timestamp":{"type":"variable","scope":"local","name":"tomorrow"},"part":"weekday"}},
                 {"type":"set_variable","scope":"local","name":"difference","value":{"type":"date_difference","from":{"type":"variable","scope":"local","name":"parsed"},"to":{"type":"variable","scope":"local","name":"tomorrow"},"unit":"hours"}},
                 {"type":"set_variable","scope":"local","name":"discord","value":{"type":"discord_timestamp_at","timestamp":{"type":"variable","scope":"local","name":"tomorrow"},"style":"long_date_time"}},
-                {"type":"reply","content":"{var:date}/{var:weekday}/{var:difference}/{var:discord}"}
+                {"type":"reply","content":"{var:date}/{var:india_time}/{var:weekday}/{var:difference}/{var:discord}"}
             ]}]}"#,
         );
         let execution = run_slash(
@@ -4336,10 +4389,28 @@ mod tests {
         assert_eq!(
             execution.effects,
             vec![Effect::Reply {
-                message: MessagePayload::text("2024-01-02/2/24/<t:1704238200:F>"),
+                message: MessagePayload::text(
+                    "2024-01-02/2024-01-02 05:00:00 UTC+05:30/2/24/<t:1704238200:F>"
+                ),
                 ephemeral: false,
             }]
         );
+    }
+
+    #[test]
+    fn rejects_utc_offsets_outside_the_supported_range() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"offset","description":"Offset"},"actions":[
+                {"type":"set_variable","scope":"local","name":"formatted","value":{"type":"date_format_offset","timestamp":{"type":"number","value":1704067200},"offset_minutes":{"type":"number","value":841},"format":"time"}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "offset",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, Some(RunError::InvalidUtcOffset));
     }
 
     #[test]

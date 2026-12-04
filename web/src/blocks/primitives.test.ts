@@ -658,6 +658,58 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates fixed UTC offset formatting", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_date_format_offset",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "local_time" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_date_format_offset",
+                        fields: { FORMAT: "date_time" },
+                        inputs: {
+                          TIMESTAMP: {
+                            block: { type: "value_number", fields: { NUM: 1704067200 } },
+                          },
+                          OFFSET: { block: { type: "value_number", fields: { NUM: 330 } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "local_time",
+        value: {
+          type: "date_format_offset",
+          timestamp: { type: "number", value: 1704067200 },
+          offset_minutes: { type: "number", value: 330 },
+          format: "date_time",
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates a regex match", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_regex_matches");
     const workspace = workspaceFrom({

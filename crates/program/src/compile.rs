@@ -1138,6 +1138,7 @@ pub(crate) enum Calc {
     DateDifference(Box<Calc>, Box<Calc>, DateUnit),
     DatePart(Box<Calc>, DatePart),
     DateFormat(Box<Calc>, DateFormat),
+    DateFormatOffset(Box<Calc>, Box<Calc>, DateFormat),
     DateBoundary(Box<Calc>, bool),
     DiscordTimestampAt(Box<Calc>, TimestampStyle),
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3959,6 +3960,15 @@ impl Checker<'_> {
             Expr::DateFormat { timestamp, format } => {
                 Calc::DateFormat(self.boxed(0, timestamp, next)?, *format)
             }
+            Expr::DateFormatOffset {
+                timestamp,
+                offset_minutes,
+                format,
+            } => Calc::DateFormatOffset(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, offset_minutes, next)?,
+                *format,
+            ),
             Expr::DateBoundary { timestamp, end } => {
                 Calc::DateBoundary(self.boxed(0, timestamp, next)?, *end)
             }

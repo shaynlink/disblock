@@ -1069,6 +1069,27 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (expr.format === "time") return `${h}:${min}:${sec}Z`;
       return `${y}-${m}-${d} ${h}:${min}:${sec} UTC`;
     }
+    case "date_format_offset": {
+      const timestamp = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
+      const offsetMinutes = Math.trunc(asNumber(evalExpr(expr.offset_minutes, input, state)));
+      if (offsetMinutes < -840 || offsetMinutes > 840) return null;
+      const date = new Date((timestamp + offsetMinutes * 60) * 1000);
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const y = date.getUTCFullYear();
+      const m = pad(date.getUTCMonth() + 1);
+      const d = pad(date.getUTCDate());
+      const h = pad(date.getUTCHours());
+      const min = pad(date.getUTCMinutes());
+      const sec = pad(date.getUTCSeconds());
+      const sign = offsetMinutes < 0 ? "-" : "+";
+      const absoluteOffset = Math.abs(offsetMinutes);
+      const offset = `${sign}${pad(Math.floor(absoluteOffset / 60))}:${pad(absoluteOffset % 60)}`;
+      if (expr.format === "iso")
+        return `${y}-${m}-${d}T${h}:${min}:${sec}${offsetMinutes === 0 ? "Z" : offset}`;
+      if (expr.format === "date") return `${y}-${m}-${d}`;
+      if (expr.format === "time") return `${h}:${min}:${sec}${offsetMinutes === 0 ? "Z" : offset}`;
+      return `${y}-${m}-${d} ${h}:${min}:${sec} ${offsetMinutes === 0 ? "UTC" : `UTC${offset}`}`;
+    }
     case "date_boundary": {
       const date = new Date(Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))) * 1000);
       return Math.floor(

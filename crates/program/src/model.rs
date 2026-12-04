@@ -1446,6 +1446,14 @@ pub enum Expr {
         timestamp: Box<Expr>,
         format: DateFormat,
     },
+    /// Format a Unix timestamp after converting it to a fixed UTC offset in minutes.
+    /// This deliberately uses an offset rather than an IANA zone, so the result is
+    /// deterministic and does not silently depend on daylight-saving data.
+    DateFormatOffset {
+        timestamp: Box<Expr>,
+        offset_minutes: Box<Expr>,
+        format: DateFormat,
+    },
     /// Return the UTC start or end timestamp for the day containing `timestamp`.
     DateBoundary {
         timestamp: Box<Expr>,
