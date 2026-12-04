@@ -1057,6 +1057,7 @@ pub(crate) enum Calc {
     ModalField(String),
     MemberRoles,
     MessageAttachmentUrls,
+    MessageEmbeds,
     Target(TargetField),
     Mention(MentionKind, Box<Calc>),
     MessageLink(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3697,6 +3698,7 @@ impl Checker<'_> {
             }
             Expr::MemberRoles {} => Calc::MemberRoles,
             Expr::MessageAttachmentUrls {} => Calc::MessageAttachmentUrls,
+            Expr::MessageEmbeds {} => Calc::MessageEmbeds,
             Expr::Target { field } => {
                 if !matches!(
                     self.trigger,

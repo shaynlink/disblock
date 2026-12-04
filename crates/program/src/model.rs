@@ -1094,6 +1094,8 @@ pub enum Expr {
     MemberRoles {},
     /// Native list of CDN URLs attached to the triggering Discord message.
     MessageAttachmentUrls {},
+    /// Native list of structured embeds attached to the triggering Discord message.
+    MessageEmbeds {},
     /// Information about the right-clicked user or message in a context command.
     Target {
         field: TargetField,

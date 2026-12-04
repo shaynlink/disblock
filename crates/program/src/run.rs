@@ -2034,6 +2034,14 @@ impl<R: Random> Runner<'_, R> {
                     .map(Value::Text)
                     .collect(),
             ),
+            Calc::MessageEmbeds => Value::List(
+                self.context
+                    .message_embeds
+                    .iter()
+                    .cloned()
+                    .map(Value::Object)
+                    .collect(),
+            ),
             Calc::Target(field) => {
                 let key = match field {
                     TargetField::Id => "target.id",
@@ -7349,6 +7357,33 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("https://cdn.discordapp.com/attachments/example.png"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn reads_structured_embeds_from_the_triggering_message() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"embed","description":"Embed","options":[]},"actions":[{"type":"set_variable","scope":"local","name":"title","value":{"type":"object_get","object":{"type":"list_first","list":{"type":"message_embeds"}},"key":{"type":"text","value":"title"}}},{"type":"reply","content":"{var:title}"}]}]}"#,
+        );
+        let embeds = vec![BTreeMap::from([(
+            "title".to_owned(),
+            Value::Text("Welcome".to_owned()),
+        )])];
+        let execution = run_slash(
+            &compiled,
+            "embed",
+            Context {
+                message_embeds: &embeds,
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Welcome"),
                 ephemeral: false,
             }]
         );

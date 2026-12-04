@@ -639,6 +639,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "member_roles" });
     case "value_message_attachment_urls":
       return leaf({ type: "message_attachment_urls" });
+    case "value_message_embeds":
+      return leaf({ type: "message_embeds" });
     case "value_current_context": {
       const templates: Record<string, string> = {
         user_id: "{user.id}",

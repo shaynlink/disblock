@@ -2574,6 +2574,40 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes triggering message embeds as structured objects", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("value_message_embeds");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            fields: { PATTERN: "embed", CASE_SENSITIVE: "FALSE" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "embeds" },
+                  inputs: { VALUE: { block: { type: "value_message_embeds" } } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "embeds",
+        value: { type: "message_embeds" },
+      },
+    ]);
+  });
+
   it("publishes a current-user avatar URL context value", () => {
     const workspace = workspaceFrom({
       blocks: {

@@ -54,6 +54,8 @@ pub struct Context<'a> {
     pub message_content: Option<&'a str>,
     /// CDN URLs for attachments on the triggering message.
     pub message_attachment_urls: &'a [String],
+    /// Structured embeds on the triggering message, represented as native objects.
+    pub message_embeds: &'a [BTreeMap<String, Value>],
     /// Name of a created or deleted channel.
     pub channel_name: Option<&'a str>,
     /// ID of a created or deleted role.
@@ -316,3 +318,6 @@ mod tests {
     }
 }
 use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use crate::value::Value;

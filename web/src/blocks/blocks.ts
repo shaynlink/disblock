@@ -2208,6 +2208,14 @@ const definitions = [
       "A native list of CDN URLs attached to the triggering message. It is empty when the event has no message or attachments.",
   },
   {
+    type: "value_message_embeds",
+    message0: "triggering message embeds",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "A native list of embed objects from the triggering message. Use object fields such as title, description, url, author, footer, image_url, thumbnail_url, fields, color, and timestamp.",
+  },
+  {
     type: "value_current_context",
     message0: "current %1",
     args0: [
@@ -4044,6 +4052,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_modal_field" },
         { kind: "block", type: "value_member_roles" },
         { kind: "block", type: "value_message_attachment_urls" },
+        { kind: "block", type: "value_message_embeds" },
         { kind: "block", type: "value_current_context" },
         { kind: "block", type: "value_user_account_age" },
         { kind: "block", type: "value_member_join_age" },

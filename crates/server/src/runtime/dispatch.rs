@@ -1,6 +1,7 @@
 //! Turns gateway events into program executions and performs their effects.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -11,7 +12,7 @@ use disblock_program::{
     ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget, MessagePayload,
     PermissionTargetKind, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables,
-    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle,
+    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle, Value,
     VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
@@ -134,6 +135,77 @@ fn record_failure(bot: &BotContext, trigger: &str, error: String) {
 
 fn role_ids(roles: &[Id<RoleMarker>]) -> Vec<u64> {
     roles.iter().map(|role| role.get()).collect()
+}
+
+fn message_embed_values(embeds: &[Embed]) -> Vec<BTreeMap<String, Value>> {
+    embeds
+        .iter()
+        .map(|embed| {
+            let mut value = BTreeMap::from([
+                ("type".to_owned(), Value::Text(embed.kind.clone())),
+                (
+                    "fields".to_owned(),
+                    Value::List(
+                        embed
+                            .fields
+                            .iter()
+                            .map(|field| {
+                                Value::Object(BTreeMap::from([
+                                    ("name".to_owned(), Value::Text(field.name.clone())),
+                                    ("value".to_owned(), Value::Text(field.value.clone())),
+                                    ("inline".to_owned(), Value::Bool(field.inline)),
+                                ]))
+                            })
+                            .collect(),
+                    ),
+                ),
+            ]);
+            if let Some(title) = &embed.title {
+                value.insert("title".to_owned(), Value::Text(title.clone()));
+            }
+            if let Some(description) = &embed.description {
+                value.insert("description".to_owned(), Value::Text(description.clone()));
+            }
+            if let Some(url) = &embed.url {
+                value.insert("url".to_owned(), Value::Text(url.clone()));
+            }
+            if let Some(color) = embed.color {
+                value.insert("color".to_owned(), Value::Number(i64::from(color)));
+            }
+            if let Some(timestamp) = &embed.timestamp {
+                value.insert("timestamp".to_owned(), Value::Number(timestamp.as_secs()));
+            }
+            if let Some(author) = &embed.author {
+                let mut author_value =
+                    BTreeMap::from([("name".to_owned(), Value::Text(author.name.clone()))]);
+                if let Some(url) = &author.url {
+                    author_value.insert("url".to_owned(), Value::Text(url.clone()));
+                }
+                if let Some(icon_url) = &author.icon_url {
+                    author_value.insert("icon_url".to_owned(), Value::Text(icon_url.clone()));
+                }
+                value.insert("author".to_owned(), Value::Object(author_value));
+            }
+            if let Some(footer) = &embed.footer {
+                let mut footer_value =
+                    BTreeMap::from([("text".to_owned(), Value::Text(footer.text.clone()))]);
+                if let Some(icon_url) = &footer.icon_url {
+                    footer_value.insert("icon_url".to_owned(), Value::Text(icon_url.clone()));
+                }
+                value.insert("footer".to_owned(), Value::Object(footer_value));
+            }
+            if let Some(image) = &embed.image {
+                value.insert("image_url".to_owned(), Value::Text(image.url.clone()));
+            }
+            if let Some(thumbnail) = &embed.thumbnail {
+                value.insert(
+                    "thumbnail_url".to_owned(),
+                    Value::Text(thumbnail.url.clone()),
+                );
+            }
+            value
+        })
+        .collect()
 }
 
 pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
@@ -466,6 +538,11 @@ async fn on_interaction(
                 .collect()
         })
         .unwrap_or_default();
+    let message_embeds = interaction
+        .message
+        .as_ref()
+        .map(|message| message_embed_values(&message.embeds))
+        .unwrap_or_default();
     let channel_id = interaction.channel.as_ref().map(|c| c.id);
 
     match (interaction.kind, &interaction.data) {
@@ -493,6 +570,7 @@ async fn on_interaction(
                     context.member_timeout_until = member_timeout_until;
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
+                    context.message_embeds = &message_embeds;
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -545,6 +623,7 @@ async fn on_interaction(
                     context.member_timeout_until = member_timeout_until;
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
+                    context.message_embeds = &message_embeds;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -588,6 +667,7 @@ async fn on_interaction(
                     context.member_timeout_until = member_timeout_until;
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
+                    context.message_embeds = &message_embeds;
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
@@ -658,6 +738,7 @@ async fn on_interaction(
             context.member_timeout_until = member_timeout_until;
             context.member_joined_at = member_joined_at;
             context.message_attachment_urls = &message_attachment_urls;
+            context.message_embeds = &message_embeds;
             run_interaction(
                 bot,
                 program,
@@ -687,6 +768,7 @@ async fn on_interaction(
             context.member_timeout_until = member_timeout_until;
             context.member_joined_at = member_joined_at;
             context.message_attachment_urls = &message_attachment_urls;
+            context.message_embeds = &message_embeds;
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,
@@ -1049,6 +1131,7 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
         .iter()
         .map(|attachment| attachment.url.clone())
         .collect();
+    let message_embeds = message_embed_values(&message.embeds);
     let mut context = context_for(
         &message.author,
         &roles,
@@ -1060,6 +1143,7 @@ async fn on_message(bot: &BotContext, program: &CompiledProgram, message: &Messa
     );
     context.message_content = Some(&message.content);
     context.message_attachment_urls = &message_attachment_urls;
+    context.message_embeds = &message_embeds;
     context.member_timeout_until = message
         .member
         .as_ref()
@@ -1108,6 +1192,7 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
         .iter()
         .map(|attachment| attachment.url.clone())
         .collect();
+    let message_embeds = message_embed_values(&message.embeds);
     let mut context = context_for(
         &message.author,
         &roles,
@@ -1119,6 +1204,7 @@ async fn on_message_update(bot: &BotContext, program: &CompiledProgram, message:
     );
     context.message_content = Some(&message.content);
     context.message_attachment_urls = &message_attachment_urls;
+    context.message_embeds = &message_embeds;
     context.member_timeout_until = message
         .member
         .as_ref()

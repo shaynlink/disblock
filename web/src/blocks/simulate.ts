@@ -50,6 +50,7 @@ export interface SimulationInput {
   memberTimeoutUntil?: number;
   memberJoinedAt?: number;
   messageAttachmentUrls?: string[];
+  messageEmbeds?: Array<Record<string, unknown>>;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -605,6 +606,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return encodeNative(input.roleIds);
     case "message_attachment_urls":
       return encodeNative(input.messageAttachmentUrls ?? []);
+    case "message_embeds":
+      return encodeNative(input.messageEmbeds ?? []);
     case "target":
       switch (expr.field) {
         case "id":

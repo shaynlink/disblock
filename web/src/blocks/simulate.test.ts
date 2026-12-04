@@ -144,6 +144,43 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("https://cdn.discordapp.com/attachments/example.png");
   });
 
+  it("simulates structured embeds from the triggering message", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "embed", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "title",
+              value: {
+                type: "object_get",
+                object: { type: "list_first", list: { type: "message_embeds" } },
+                key: { type: "text", value: "title" },
+              },
+            },
+            { type: "reply", content: "{var:title}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      messageEmbeds: [{ title: "Welcome", description: "Read the rules" }],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("Welcome");
+  });
+
   it("renders the current user avatar URL", () => {
     const program: Program = {
       handlers: [
