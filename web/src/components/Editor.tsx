@@ -246,8 +246,11 @@ export function Editor({
   const intentWarningBlocks = useRef<Set<string>>(new Set());
   const validationWarningBlocks = useRef<Set<string>>(new Set());
   const graphWarningBlocks = useRef<Set<string>>(new Set());
-  /** The variable blocks' menu entry is registered once, so it reads the current language here. */
-  const renameMenuLabel = useRef(copy.editor.rename.menuItem);
+  /**
+   * The editor's words in the current language, for callbacks registered once (the variable
+   * blocks' menu entry, validation, saving) that must not change identity with the locale.
+   */
+  const editorCopy = useRef(copy.editor);
   const saveWarningBlock = useRef<string | null>(null);
   const latestIntents = useRef<IntentsState>({ kind: "loading" });
 
@@ -353,7 +356,7 @@ export function Editor({
     }
     validationWarningBlocks.current.clear();
 
-    const found = validateWorkspace(editor);
+    const found = validateWorkspace(editor, editorCopy.current.issues);
     const messagesByBlock = new Map<string, string[]>();
     for (const issue of found) {
       if (!issue.blockId) {
@@ -379,7 +382,7 @@ export function Editor({
       setPreview({
         program: null,
         map: null,
-        error: error instanceof Error ? error.message : "Could not generate preview.",
+        error: error instanceof Error ? error.message : editorCopy.current.status.previewFailed,
       });
     }
   }, []);
@@ -471,7 +474,7 @@ export function Editor({
         setOutlineRename({ scope, name });
         setOutlineOpen(true);
       },
-      renameVariableLabel: () => renameMenuLabel.current,
+      renameVariableLabel: () => editorCopy.current.rename.menuItem,
     });
 
     editor.addChangeListener((event) => {
@@ -774,7 +777,8 @@ export function Editor({
         setSave((current) => (current.kind === "error" ? { kind: "idle" } : current));
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not check intents";
+      const message =
+        error instanceof Error ? error.message : editorCopy.current.status.intentsCheckFailed;
       setSave({ kind: "error", message });
     } finally {
       setCheckingIntents(false);
@@ -859,7 +863,7 @@ export function Editor({
       setSave({ kind: "saved" });
       onSaved(versionedWorkspace, program);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not save";
+      const message = error instanceof Error ? error.message : editorCopy.current.status.saveFailed;
       const upgrade = error instanceof ApiError && error.planRequired;
       if (error instanceof ApiError && error.location) {
         const blockId = resolveErrorBlockId(map, error.location);
@@ -1095,7 +1099,7 @@ export function Editor({
     if (blocker.state !== "blocked") {
       return;
     }
-    if (window.confirm("Your blocks have unsaved changes. Leave without saving?")) {
+    if (window.confirm(editorCopy.current.status.leaveConfirm)) {
       blocker.proceed();
     } else {
       blocker.reset();
@@ -1364,9 +1368,13 @@ export function Editor({
     setOutline(analyzeWorkspace(editor));
   }, [allTopCollapsed]);
 
+  // Validation messages are built in the current language: rebuild them when it changes.
   useEffect(() => {
-    renameMenuLabel.current = copy.editor.rename.menuItem;
-  }, [copy]);
+    editorCopy.current = copy.editor;
+    if (workspace.current) {
+      syncValidationWarnings(workspace.current);
+    }
+  }, [copy, syncValidationWarnings]);
 
   const handleRenameVariable = useCallback(
     (scope: Scope, from: string, to: string): RenameVariableResult => {
@@ -1458,12 +1466,12 @@ export function Editor({
     ) : save.kind === "saved" && !dirty ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
         <Check className="size-3.5" aria-hidden="true" />
-        Saved and live
+        {copy.editor.status.savedLive}
       </span>
     ) : dirty && !busy ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-warning">
         <AlertCircle className="size-3.5" aria-hidden="true" />
-        Unsaved changes
+        {copy.editor.status.unsaved}
       </span>
     ) : null;
 
@@ -1473,7 +1481,7 @@ export function Editor({
         <Notice
           tone="warning"
           className="rounded-none border-b border-line px-4"
-          title={`Missing Discord ${uniqueMissingIntents.length === 1 ? "intent" : "intents"}`}
+          title={copy.editor.missingIntents.title(uniqueMissingIntents.length)}
           action={
             <>
               <a
@@ -1483,37 +1491,42 @@ export function Editor({
                 className={appButtonClass("outline", "sm")}
               >
                 <ExternalLink />
-                Open Discord intents
+                {copy.editor.missingIntents.open}
               </a>
               <Button variant="ghost" size="sm" onClick={recheckIntents} disabled={checkingIntents}>
                 <RefreshCw className={checkingIntents ? "animate-spin" : undefined} />
-                Re-check
+                {copy.editor.missingIntents.recheck}
               </Button>
             </>
           }
         >
-          Enable {uniqueMissingIntents.map((item) => item.label).join(" and ")} under{" "}
-          <span className="font-medium">Bot → Privileged Gateway Intents</span> before saving.
+          {copy.editor.missingIntents.enableBefore(
+            uniqueMissingIntents
+              .map((item) => item.label)
+              .join(` ${copy.editor.missingIntents.and} `),
+          )}
+          <span className="font-medium">Bot → Privileged Gateway Intents</span>
+          {copy.editor.missingIntents.enableAfter}
         </Notice>
       )}
       {pendingDraft && (
         <Notice
           tone="info"
           className="rounded-none border-b border-line px-4"
-          title="Unsaved local draft recovered"
+          title={copy.editor.draft.title}
           action={
             <>
               <Button variant="ghost" size="sm" onClick={handleDiscardDraft}>
-                Discard
+                {copy.editor.draft.discard}
               </Button>
               <Button variant="outline" size="sm" onClick={handleRestoreDraft}>
                 <RotateCcw aria-hidden="true" />
-                Restore draft
+                {copy.editor.draft.restore}
               </Button>
             </>
           }
         >
-          You have edits from an earlier browser session that have not been saved to this bot yet.
+          {copy.editor.draft.body}
         </Notice>
       )}
       <h1 className="sr-only">{copy.editor.blockEditorTitle}</h1>
@@ -1528,8 +1541,8 @@ export function Editor({
             size="sm"
             onClick={handleUndo}
             disabled={!canUndo}
-            aria-label="Undo"
-            title="Undo (⌘Z / Ctrl+Z)"
+            aria-label={copy.editor.undo}
+            title={copy.editor.undoTitle}
             className="w-7 px-0"
           >
             <Undo2 />
@@ -1539,8 +1552,8 @@ export function Editor({
             size="sm"
             onClick={handleRedo}
             disabled={!canRedo}
-            aria-label="Redo"
-            title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
+            aria-label={copy.editor.redo}
+            title={copy.editor.redoTitle}
             className="w-7 px-0"
           >
             <Redo2 />
@@ -1550,7 +1563,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => openBlockSearch("add")}
-            title="Find and insert a block (⌘K / Ctrl+K)"
+            title={copy.editor.findBlockTitle}
           >
             <Search />
             {copy.editor.findBlock}
@@ -1562,7 +1575,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => openBlockSearch("workspace")}
-            title="Jump to a block in this workspace (⌘J / Ctrl+J)"
+            title={copy.editor.jumpTitle}
             aria-label={copy.editor.jump}
             className="w-7 px-0"
           >
@@ -1581,7 +1594,7 @@ export function Editor({
               }
               setOutlineOpen(true);
             }}
-            title="Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)"
+            title={copy.editor.outlineTitle}
             aria-label={copy.editor.outline}
             className={outline.orphans.length > 0 ? "px-1.5" : "w-7 px-0"}
           >
@@ -1604,7 +1617,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setEmbedBuilderOpen(true)}
-            title="Open visual Embed & Rich Message builder"
+            title={copy.editor.embedBuilderTitle}
             aria-label={copy.editor.embedBuilder}
             className="w-7 px-0"
           >
@@ -1614,7 +1627,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setImportExportOpen(true)}
-            title="Import or export .disblock.json workspace"
+            title={copy.editor.importExportTitle}
             aria-label={copy.editor.importExport}
             className="w-7 px-0"
           >
@@ -1624,7 +1637,7 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setDocsOpen(true)}
-            title="Browse block reference, placeholders, and support guide"
+            title={copy.editor.docsTitle}
             aria-label={copy.editor.docs}
             className="w-7 px-0"
           >
@@ -1651,14 +1664,7 @@ export function Editor({
               ) : (
                 <AlertTriangle aria-hidden="true" className="size-3.5" />
               )}
-              <span>
-                {errorCount > 0
-                  ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}`
-                  : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
-                {errorCount > 0 && warningCount > 0
-                  ? ` · ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`
-                  : ""}
-              </span>
+              <span>{copy.editor.issues.count(errorCount, warningCount)}</span>
               <ChevronDown
                 aria-hidden="true"
                 className={cn("size-3.5 transition-transform", issuesOpen && "rotate-180")}
@@ -1673,31 +1679,31 @@ export function Editor({
             size="sm"
             onClick={refreshResources}
             disabled={busy || refreshingResources}
-            title="Reload Discord servers, channels, and roles"
+            title={copy.editor.status.syncTitle}
           >
             <RefreshCw className={refreshingResources ? "animate-spin" : undefined} />
             {resources
-              ? `${resources.guilds.length} server${resources.guilds.length === 1 ? "" : "s"}`
-              : "Sync Discord"}
+              ? copy.editor.status.servers(resources.guilds.length)
+              : copy.editor.status.syncDiscord}
           </Button>
           <Button size="sm" onClick={saveProgram} disabled={busy || !dirty}>
             {busy ? <Loader2 className="animate-spin" /> : <Save />}
             {save.kind === "checking"
-              ? "Checking intents…"
+              ? copy.editor.status.checkingIntents
               : save.kind === "saving"
-                ? "Saving…"
+                ? copy.editor.status.saving
                 : copy.editor.save}
           </Button>
         </div>
       </div>
       <div className="flex justify-center border-b border-line bg-surface-1 px-3 py-2 lg:hidden">
         <Segmented<"blocks" | "inspector">
-          label="Editor panes"
+          label={copy.editor.panes.label}
           value={mobilePane}
           onChange={selectMobilePane}
           options={[
-            { value: "blocks", label: "Blocks" },
-            { value: "inspector", label: "Preview & Test" },
+            { value: "blocks", label: copy.editor.panes.blocks },
+            { value: "inspector", label: copy.editor.panes.inspector },
           ]}
         />
       </div>
@@ -1711,7 +1717,7 @@ export function Editor({
         >
           {issuesOpen && allIssues.length > 0 && (
             <ul
-              aria-label="Editor validation issues"
+              aria-label={copy.editor.issues.listLabel}
               className="max-h-40 divide-y divide-line overflow-y-auto border-b border-line bg-surface-1"
             >
               {allIssues.map((issue) => (
@@ -1739,7 +1745,9 @@ export function Editor({
                       <Tag tone="outline">{issue.triggerLabel}</Tag>
                       <span className="truncate text-ink">{issue.message}</span>
                     </span>
-                    <span className="shrink-0 font-medium text-ink-muted">Focus</span>
+                    <span className="shrink-0 font-medium text-ink-muted">
+                      {copy.editor.issues.focus}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -1752,14 +1760,14 @@ export function Editor({
             />
             <div
               role="toolbar"
-              aria-label="Canvas view"
+              aria-label={copy.editor.canvas.label}
               className="absolute top-3 right-3 z-10 inline-flex items-center gap-0.5 rounded-md border border-line bg-surface-2 p-1 shadow-float"
             >
               <button
                 type="button"
                 onClick={() => handleZoomStep(-1)}
-                aria-label="Zoom out"
-                title="Zoom out"
+                aria-label={copy.editor.canvas.zoomOut}
+                title={copy.editor.canvas.zoomOut}
                 className={appButtonClass("ghost", "icon", "size-7")}
               >
                 <Minus aria-hidden="true" />
@@ -1767,7 +1775,7 @@ export function Editor({
               <button
                 type="button"
                 onClick={handleZoomReset}
-                title="Reset zoom to 100%"
+                title={copy.editor.canvas.resetZoom}
                 className="h-7 min-w-11 cursor-pointer rounded-sm px-1 text-center font-mono text-[11px] font-medium text-ink-muted hover:bg-surface-3 hover:text-ink"
               >
                 {zoomPercent}%
@@ -1775,8 +1783,8 @@ export function Editor({
               <button
                 type="button"
                 onClick={() => handleZoomStep(1)}
-                aria-label="Zoom in"
-                title="Zoom in"
+                aria-label={copy.editor.canvas.zoomIn}
+                title={copy.editor.canvas.zoomIn}
                 className={appButtonClass("ghost", "icon", "size-7")}
               >
                 <Plus aria-hidden="true" />
@@ -1786,8 +1794,8 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={handleZoomToFit}
-                aria-label="Zoom to fit"
-                title="Fit all blocks in view"
+                aria-label={copy.editor.canvas.fit}
+                title={copy.editor.canvas.fitTitle}
                 className="w-7 px-0"
               >
                 <Maximize2 />
@@ -1796,8 +1804,8 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={handleCleanUp}
-                aria-label="Clean up blocks"
-                title="Tidy up workspace layout"
+                aria-label={copy.editor.canvas.cleanUp}
+                title={copy.editor.canvas.cleanUpTitle}
                 className="w-7 px-0"
               >
                 <LayoutGrid />
@@ -1806,9 +1814,13 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={handleToggleCollapseAll}
-                aria-label={allTopCollapsed ? "Expand all handlers" : "Collapse all handlers"}
+                aria-label={
+                  allTopCollapsed ? copy.editor.canvas.expandAll : copy.editor.canvas.collapseAll
+                }
                 title={
-                  allTopCollapsed ? "Expand all top-level blocks" : "Collapse all top-level blocks"
+                  allTopCollapsed
+                    ? copy.editor.canvas.expandAllTitle
+                    : copy.editor.canvas.collapseAllTitle
                 }
                 className="w-7 px-0"
               >
@@ -1819,10 +1831,10 @@ export function Editor({
                 size="sm"
                 onClick={handleToggleGridSnap}
                 aria-pressed={gridSnap}
-                aria-label={gridSnap ? "Disable grid snap" : "Enable grid snap"}
-                title={
-                  gridSnap ? "Snap to grid enabled (click to toggle)" : "Snap to grid disabled"
+                aria-label={
+                  gridSnap ? copy.editor.canvas.disableSnap : copy.editor.canvas.enableSnap
                 }
+                title={gridSnap ? copy.editor.canvas.snapOnTitle : copy.editor.canvas.snapOffTitle}
                 className={cn("w-7 px-0", gridSnap && "bg-surface-3 text-spark-ink")}
               >
                 <Magnet />
@@ -1831,8 +1843,8 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={() => setShortcutsOpen(true)}
-                aria-label="Keyboard shortcuts"
-                title="Keyboard shortcuts (?)"
+                aria-label={copy.editor.canvas.shortcuts}
+                title={copy.editor.canvas.shortcutsTitle}
                 className="w-7 px-0"
               >
                 <Keyboard />
@@ -1843,10 +1855,10 @@ export function Editor({
                   size="sm"
                   onClick={toggleRightPane}
                   className="hidden lg:inline-flex"
-                  title="Show Preview, Simulator & JSON panel"
+                  title={copy.editor.canvas.inspectorTitle}
                 >
                   <PanelRightOpen aria-hidden="true" />
-                  Inspector
+                  {copy.editor.canvas.inspector}
                 </Button>
               )}
             </div>
@@ -1969,13 +1981,13 @@ export function Editor({
       <Dialog
         open={extractSubflowBlockId !== null}
         onClose={() => setExtractSubflowBlockId(null)}
-        title="Extract chain to Subflow"
-        description="Move this block and everything connected below it into a reusable subflow."
+        title={copy.editor.extractSubflow.title}
+        description={copy.editor.extractSubflow.description}
         size="md"
       >
         <form onSubmit={handleConfirmExtractSubflow} className="space-y-4">
           <label className="block space-y-1.5 text-sm">
-            <span className="font-medium">Subflow name</span>
+            <span className="font-medium">{copy.editor.extractSubflow.nameLabel}</span>
             <Input
               autoFocus
               value={extractSubflowName}
@@ -1983,16 +1995,16 @@ export function Editor({
               placeholder="audit_log"
             />
             <span className="block text-xs text-ink-muted">
-              Normalized ID:{" "}
+              {copy.editor.extractSubflow.normalizedId}{" "}
               <code className="font-mono">{sanitizeName(extractSubflowName) || "helper"}</code>
             </span>
           </label>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setExtractSubflowBlockId(null)}>
-              Cancel
+              {copy.editor.extractSubflow.cancel}
             </Button>
             <Button type="submit" size="sm">
-              Extract subflow
+              {copy.editor.extractSubflow.submit}
             </Button>
           </div>
         </form>

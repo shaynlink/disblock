@@ -1,6 +1,7 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
+import { APP_COPY } from "../lib/i18nCopy.ts";
 import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {
@@ -187,6 +188,25 @@ describe("validateWorkspace", () => {
     expect(
       issues.some((i) => i.blockId === "modal_late" && i.message.includes("45-character")),
     ).toBe(true);
+  });
+
+  it("words the unattached block warning in the interface language", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [{ type: "reply", id: "loose", fields: { CONTENT: "hi" } }],
+      },
+    });
+    const french = APP_COPY.fr.editor.issues;
+    const issue = validateWorkspace(workspace, french).find((item) => item.blockId === "loose");
+    expect(issue).toMatchObject({
+      severity: "warning",
+      triggerLabel: french.unattachedTag,
+      message: french.unattachedMessage,
+    });
+    expect(validateWorkspace(workspace).find((item) => item.blockId === "loose")).toMatchObject({
+      triggerLabel: "Unattached block",
+    });
   });
 
   it("flags trigger compatibility, option ordering, missing actions, and unattached blocks", () => {

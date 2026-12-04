@@ -89,20 +89,6 @@ function RenameVariableForm({
   );
 }
 
-const ORPHAN_LABEL: Record<MissingTargetKind, string> = {
-  missing_button_handler: "Unlinked button click ID",
-  missing_select_handler: "Unlinked select menu ID",
-  missing_modal_handler: "Unlinked modal ID",
-  missing_subflow_def: "Missing subflow definition",
-};
-
-const ORPHAN_CREATE_LABEL: Record<MissingTargetKind, string> = {
-  missing_button_handler: "Create button trigger",
-  missing_select_handler: "Create select trigger",
-  missing_modal_handler: "Create modal trigger",
-  missing_subflow_def: "Create subflow",
-};
-
 /**
  * Structured navigator over handlers, reusable subflows, variables, and unlinked IDs.
  * `usage` maps subflow and variable nodes to the trigger blocks that reach them;
@@ -128,7 +114,7 @@ export function WorkspaceOutlineDialog({
   /** Opens on the Variables tab with this variable's rename form, from a block's menu. */
   initialRename?: VariableRef | null;
 }) {
-  const renameCopy = useI18n().copy.editor.rename;
+  const { rename: renameCopy, outlineDialog: text } = useI18n().copy.editor;
   const [tab, setTab] = useState<OutlineTab>(initialRename ? "variables" : "handlers");
   const [renaming, setRenaming] = useState<VariableRef | null>(initialRename);
   const [renamed, setRenamed] = useState<string | null>(null);
@@ -143,8 +129,8 @@ export function WorkspaceOutlineDialog({
     return (
       <p className="text-xs text-muted-foreground">
         {triggers.length === 0
-          ? "Not reached by any trigger"
-          : `Used by ${triggers.map((id) => handlerLabels.get(id) ?? id).join(", ")}`}
+          ? text.notReached
+          : text.usedBy(triggers.map((id) => handlerLabels.get(id) ?? id).join(", "))}
       </p>
     );
   };
@@ -153,12 +139,12 @@ export function WorkspaceOutlineDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Workspace outline"
-      description="Inspect all triggers, reusable subflows, variables, and unlinked button/menu/modal targets."
+      title={text.title}
+      description={text.description}
       size="xl"
     >
       <div className="space-y-4">
-        <div role="tablist" aria-label="Outline sections" className="flex flex-wrap gap-1.5">
+        <div role="tablist" aria-label={text.tabsLabel} className="flex flex-wrap gap-1.5">
           <button
             type="button"
             role="tab"
@@ -171,7 +157,7 @@ export function WorkspaceOutlineDialog({
             }
           >
             <Workflow className="size-3.5" aria-hidden="true" />
-            Handlers & Subflows ({outline.handlers.length + outline.subflows.length})
+            {text.handlersTab(outline.handlers.length + outline.subflows.length)}
           </button>
           <button
             type="button"
@@ -185,7 +171,7 @@ export function WorkspaceOutlineDialog({
             }
           >
             <Database className="size-3.5" aria-hidden="true" />
-            Variables ({outline.variables.length})
+            {text.variablesTab(outline.variables.length)}
           </button>
           <button
             type="button"
@@ -199,7 +185,7 @@ export function WorkspaceOutlineDialog({
             }
           >
             <AlertCircle className="size-3.5" aria-hidden="true" />
-            Unlinked targets ({outline.orphans.length})
+            {text.orphansTab(outline.orphans.length)}
           </button>
         </div>
 
@@ -208,11 +194,11 @@ export function WorkspaceOutlineDialog({
             <>
               <section className="space-y-2">
                 <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Triggers ({outline.handlers.length})
+                  {text.triggers(outline.handlers.length)}
                 </h2>
                 {outline.handlers.length === 0 ? (
                   <p className="rounded-lg border p-4 text-center text-sm text-muted-foreground">
-                    No triggers yet. Drag a block from Triggers or apply a template.
+                    {text.noTriggers}
                   </p>
                 ) : (
                   <ul className="divide-y rounded-lg border">
@@ -226,18 +212,17 @@ export function WorkspaceOutlineDialog({
                             <span className="font-medium text-foreground">{handler.label}</span>
                             {handler.disabled && (
                               <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                Disabled
+                                {text.disabled}
                               </span>
                             )}
                             {handler.collapsed && (
                               <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                Collapsed
+                                {text.collapsed}
                               </span>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {handler.actionCount} top-level step
-                            {handler.actionCount === 1 ? "" : "s"}
+                            {text.topLevelSteps(handler.actionCount)}
                           </p>
                         </div>
                         <Button
@@ -249,7 +234,7 @@ export function WorkspaceOutlineDialog({
                           }}
                         >
                           <LocateFixed className="size-3.5" aria-hidden="true" />
-                          Focus
+                          {text.focus}
                         </Button>
                       </li>
                     ))}
@@ -260,11 +245,11 @@ export function WorkspaceOutlineDialog({
               <section className="space-y-2">
                 <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   <Layers className="size-3.5" aria-hidden="true" />
-                  Subflows ({outline.subflows.length})
+                  {text.subflows(outline.subflows.length)}
                 </h2>
                 {outline.subflows.length === 0 ? (
                   <p className="rounded-lg border p-4 text-center text-xs text-muted-foreground">
-                    No subflows defined yet. Add a subflow block from Flow to reuse actions.
+                    {text.noSubflows}
                   </p>
                 ) : (
                   <ul className="divide-y rounded-lg border">
@@ -278,8 +263,7 @@ export function WorkspaceOutlineDialog({
                             {subflow.name}
                           </span>
                           <p className="text-xs text-muted-foreground">
-                            {subflow.actionCount} step{subflow.actionCount === 1 ? "" : "s"} ·{" "}
-                            {subflow.callerCount} caller{subflow.callerCount === 1 ? "" : "s"}
+                            {text.subflowStats(subflow.actionCount, subflow.callerCount)}
                           </p>
                           {usedBy(subflowNodeId(subflow.name))}
                         </div>
@@ -292,7 +276,7 @@ export function WorkspaceOutlineDialog({
                           }}
                         >
                           <LocateFixed className="size-3.5" aria-hidden="true" />
-                          Focus
+                          {text.focus}
                         </Button>
                       </li>
                     ))}
@@ -309,7 +293,7 @@ export function WorkspaceOutlineDialog({
               </p>
               {outline.variables.length === 0 ? (
                 <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
-                  No local, member, or server variables are used in this workspace yet.
+                  {text.noVariables}
                 </p>
               ) : (
                 <ul className="divide-y rounded-lg border">
@@ -325,8 +309,7 @@ export function WorkspaceOutlineDialog({
                           </code>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {item.writes} write{item.writes === 1 ? "" : "s"} · {item.reads} read
-                          {item.reads === 1 ? "" : "s"}
+                          {text.variableStats(item.writes, item.reads)}
                         </p>
                         {usedBy(variableNodeId(item.scope, item.name))}
                         {renaming?.scope === item.scope && renaming.name === item.name && (
@@ -364,7 +347,7 @@ export function WorkspaceOutlineDialog({
                             }}
                           >
                             <LocateFixed className="size-3.5" aria-hidden="true" />
-                            Focus
+                            {text.focus}
                           </Button>
                         )}
                       </div>
@@ -379,7 +362,7 @@ export function WorkspaceOutlineDialog({
             <section className="space-y-2">
               {outline.orphans.length === 0 ? (
                 <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
-                  Every button, select menu, modal, and subflow call has a matching handler.
+                  {text.noOrphans}
                 </p>
               ) : (
                 <ul className="divide-y rounded-lg border">
@@ -390,7 +373,7 @@ export function WorkspaceOutlineDialog({
                     >
                       <div className="min-w-0 space-y-0.5">
                         <p className="text-xs font-medium text-warning">
-                          {ORPHAN_LABEL[orphan.kind]}
+                          {text.orphanLabel[orphan.kind]}
                         </p>
                         <code className="font-mono text-xs font-semibold text-foreground">
                           {orphan.targetId}
@@ -405,7 +388,7 @@ export function WorkspaceOutlineDialog({
                             onClose();
                           }}
                         >
-                          Source
+                          {text.source}
                         </Button>
                         <Button
                           size="sm"
@@ -415,7 +398,7 @@ export function WorkspaceOutlineDialog({
                           }}
                         >
                           <Plus className="size-3.5" aria-hidden="true" />
-                          {ORPHAN_CREATE_LABEL[orphan.kind]}
+                          {text.orphanCreate[orphan.kind]}
                         </Button>
                       </div>
                     </li>
