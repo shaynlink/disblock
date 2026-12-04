@@ -11,6 +11,7 @@ import type {
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
+import { type Watermark, applyWatermark } from "./watermark.ts";
 
 export const COMMAND_PERMISSION_LABELS: Record<CommandPermission, string> = {
   everyone: "Everyone",
@@ -66,6 +67,8 @@ export interface SimulationInput {
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
+  /** The bot's plan adds "Made with Disblock" to its embeds. */
+  watermark?: Watermark | null;
   httpResponse?: {
     status: number;
     ok?: boolean;
@@ -1813,7 +1816,7 @@ function renderEmbeds(
   if (!embeds || embeds.length === 0) {
     return undefined;
   }
-  return embeds.map((embed) => ({
+  const rendered = embeds.map((embed) => ({
     ...embed,
     ...(embed.title ? { title: renderSimText(embed.title, input, state) } : {}),
     ...(embed.description ? { description: renderSimText(embed.description, input, state) } : {}),
@@ -1829,6 +1832,7 @@ function renderEmbeds(
       value: renderSimText(field.value, input, state),
     })),
   }));
+  return input.watermark ? applyWatermark(rendered, input.watermark.iconUrl) : rendered;
 }
 
 function renderComponents(

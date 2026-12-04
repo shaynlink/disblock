@@ -1,11 +1,15 @@
+mod admin;
 mod auth;
 mod billing;
 mod bots;
 mod config;
+mod credits;
 mod crypto;
 mod error;
+mod guards;
 mod interactions;
 mod monitoring;
+mod plans;
 mod ratelimit;
 mod runtime;
 mod schema;
@@ -30,6 +34,8 @@ use runtime::log::ExecutionLog;
 /// Request bodies carry at most a block workspace.
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const CLEANUP_INTERVAL: Duration = Duration::from_hours(1);
+const BOT_MAINTENANCE_INTERVAL: Duration = Duration::from_hours(1);
+const ADMISSION_INTERVAL: Duration = Duration::from_mins(1);
 const LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
@@ -114,9 +120,11 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
-    let runtime = Runtime::new(db.clone(), cipher.clone(), log);
+    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url);
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
+    tokio::spawn(maintain_bots(runtime.clone()));
+    tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
 
     let state = AppState {
         db,
@@ -130,6 +138,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     };
     tokio::spawn(forget_idle_clients(state.limits.clone()));
     let api = Router::new()
+        .merge(admin::routes())
         .merge(auth::routes())
         .merge(billing::routes())
         .merge(bots::routes())
@@ -194,22 +203,59 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and execution history older than 30 days.
+/// Drop expired sessions and the execution history each bot's plan no
+/// longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
     loop {
         interval.tick().await;
-        let sessions = sqlx::query!("DELETE FROM sessions WHERE expires_at < now()")
+        if let Err(error) = sqlx::query!("DELETE FROM sessions WHERE expires_at < now()")
             .execute(&db)
-            .await;
-        let executions =
-            sqlx::query!("DELETE FROM executions WHERE created_at < now() - interval '30 days'")
-                .execute(&db)
-                .await;
-        for result in [sessions, executions] {
-            if let Err(error) = result {
-                tracing::error!(%error, "cleanup failed");
+            .await
+        {
+            tracing::error!(%error, "session cleanup failed");
+        }
+        if let Err(error) = plans::delete_expired_executions(&db).await {
+            tracing::error!(%error, "execution history cleanup failed");
+        }
+    }
+}
+
+/// Keep running bots within their plan: server counts, and the end of the
+/// gateway grace period for Free bots.
+async fn maintain_bots(runtime: Runtime) {
+    let mut interval = tokio::time::interval(BOT_MAINTENANCE_INTERVAL);
+    loop {
+        interval.tick().await;
+        runtime.refresh_server_counts().await;
+        runtime.end_expired_grace().await;
+    }
+}
+
+/// Every minute: read the cost guards again, then let waiting accounts in by
+/// order of arrival as room frees up under the Free capacity, and start their
+/// bots.
+async fn admit_waiting(db: PgPool, runtime: Runtime) {
+    let mut interval = tokio::time::interval(ADMISSION_INTERVAL);
+    loop {
+        interval.tick().await;
+        // Admins change the cost guards from the admin page: read them again.
+        if let Err(error) = runtime.refresh_settings().await {
+            tracing::error!(%error, "could not read the cost guards");
+        }
+        match guards::admit_waiting(&db, guards::Admission::UpToCap).await {
+            Ok(admitted) => {
+                if !admitted.is_empty() {
+                    tracing::info!(
+                        count = admitted.len(),
+                        "let accounts in from the waiting list"
+                    );
+                }
+                for owner_id in admitted {
+                    runtime.start_bots_of(owner_id).await;
+                }
             }
+            Err(error) => tracing::error!(%error, "waiting list admission failed"),
         }
     }
 }

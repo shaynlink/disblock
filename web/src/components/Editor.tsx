@@ -31,8 +31,8 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
-import { useBlocker, useSearchParams } from "react-router";
-import { ApiError, api } from "../api.ts";
+import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
+import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
@@ -62,6 +62,7 @@ import { getCapabilityForBlockType } from "../blocks/discordCapabilities.ts";
 import { setDiscordPickerResources } from "../blocks/discordPicker.ts";
 import type { BlockSnippet } from "../blocks/snippets.ts";
 import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
+import { isTemplateId } from "../blocks/templateCatalog.ts";
 import type { BotTemplate } from "../blocks/templates.ts";
 import {
   type MissingTargetKind,
@@ -93,7 +94,8 @@ import {
   type SelectedBlockDetails,
 } from "./EditorRightPane.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
-import { Button, Dialog, Input, Notice, Segmented, Tag } from "./ui.tsx";
+import { Button, Dialog, Input, Notice, Segmented } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const BlockSearchDialog = lazy(() =>
   import("./BlockSearchDialog.tsx").then((mod) => ({ default: mod.BlockSearchDialog })),
@@ -125,7 +127,8 @@ type SaveState =
   | { kind: "checking" }
   | { kind: "saving" }
   | { kind: "saved" }
-  | { kind: "error"; message: string };
+  /** `upgrade`: the server refused the save because the bot's plan doesn't allow it. */
+  | { kind: "error"; message: string; upgrade?: boolean };
 
 type IntentsState =
   | { kind: "loading" }
@@ -209,12 +212,21 @@ function getSelectedBlockDetails(editor: Blockly.WorkspaceSvg): SelectedBlockDet
 
 export function Editor({
   bot,
+  plan = null,
+  allowsGateway = true,
   onSaved,
 }: {
   bot: BotDetail;
+  /** The bot's plan, once known: a Free bot gets "Pro" hints on gateway and schedule blocks. */
+  plan?: Plan | null;
+  /** The bot can save gateway triggers: a paid plan, or Free within its grace. */
+  allowsGateway?: boolean;
   onSaved: (workspace: object, program: Program) => void;
 }) {
   const { copy } = useI18n();
+  const navigate = useNavigate();
+  const upgradePath = `/bots/${bot.id}/billing`;
+  const openUpgrade = useCallback(() => void navigate(upgradePath), [navigate, upgradePath]);
   const container = useRef<HTMLDivElement>(null);
   const workspace = useRef<Blockly.WorkspaceSvg | null>(null);
   const savedSnapshot = useRef("");
@@ -238,7 +250,12 @@ export function Editor({
   const [issues, setIssues] = useState<EditorIssue[]>([]);
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.get("templates") === "1");
+  const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.has("templates"));
+  // `?templates=<id>` opens the dialog on that template, as a public template page asks.
+  const [requestedTemplate] = useState(() => {
+    const value = searchParams.get("templates");
+    return value && isTemplateId(value) ? value : undefined;
+  });
   const [hasCustomBlocks, setHasCustomBlocks] = useState(false);
   const [searchMode, setSearchMode] = useState<BlockSearchMode | null>(null);
   const [workspaceBlocks, setWorkspaceBlocks] = useState<WorkspaceBlockSummary[]>([]);
@@ -353,7 +370,7 @@ export function Editor({
   }, []);
 
   const showSaveError = useCallback(
-    (editor: Blockly.WorkspaceSvg, blockId: string | null, message: string) => {
+    (editor: Blockly.WorkspaceSvg, blockId: string | null, message: string, upgrade = false) => {
       clearSaveWarning(editor);
       const block = blockId ? editor.getBlockById(blockId) : null;
       if (block) {
@@ -361,7 +378,7 @@ export function Editor({
         saveWarningBlock.current = block.id;
         focusWarningBlock(editor, block);
       }
-      setSave({ kind: "error", message });
+      setSave({ kind: "error", message, upgrade });
     },
     [clearSaveWarning],
   );
@@ -756,11 +773,12 @@ export function Editor({
       onSaved(versionedWorkspace, program);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not save";
+      const upgrade = error instanceof ApiError && error.planRequired;
       if (error instanceof ApiError && error.location) {
         const blockId = resolveErrorBlockId(map, error.location);
-        showSaveError(editor, blockId, message);
+        showSaveError(editor, blockId, message, upgrade);
       } else {
-        setSave({ kind: "error", message });
+        setSave({ kind: "error", message, upgrade });
       }
     }
   }, [
@@ -1019,7 +1037,7 @@ export function Editor({
 
   const applyTemplate = useCallback(
     (template: BotTemplate, values: Record<string, string>, mode: "append" | "replace") => {
-      void import("../blocks/templates.ts").then(({ insertTemplate }) => {
+      void import("../blocks/templateInsert.ts").then(({ insertTemplate }) => {
         const editor = workspace.current;
         if (!editor) {
           return;
@@ -1328,9 +1346,16 @@ export function Editor({
 
   const saveState =
     save.kind === "error" ? (
-      <span className="truncate text-xs font-medium text-danger" title={save.message}>
-        {save.message}
-      </span>
+      <>
+        <span className="truncate text-xs font-medium text-danger" title={save.message}>
+          {save.message}
+        </span>
+        {save.upgrade && (
+          <Link to={upgradePath} className={appButtonClass("outline", "sm")}>
+            {copy.plans.upgradeBot}
+          </Link>
+        )}
+      </>
     ) : save.kind === "saved" && !dirty ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
         <Check className="size-3.5" aria-hidden="true" />
@@ -1742,6 +1767,8 @@ export function Editor({
           onDuplicateBlock={handleDuplicateBlock}
           onToggleBlockEnabled={handleToggleBlockEnabled}
           onTestBlock={handleTestBlock}
+          plan={plan}
+          onUpgrade={openUpgrade}
           onToggleCollapse={toggleRightPane}
           className={
             rightPaneOpen
@@ -1769,6 +1796,7 @@ export function Editor({
             open={true}
             initialMode={searchMode}
             workspaceBlocks={workspaceBlocks}
+            markPaidBlocks={plan === "free"}
             onClose={() => setSearchMode(null)}
             onInsertBlock={handleInsertCatalogBlock}
             onInsertSnippet={handleInsertSnippet}
@@ -1814,6 +1842,9 @@ export function Editor({
             hasCustomBlocks={hasCustomBlocks}
             intents={intentsState.kind === "ready" ? intentsState.intents : null}
             resources={resources}
+            paidTemplatesAllowed={allowsGateway}
+            onUpgrade={openUpgrade}
+            initialTemplate={requestedTemplate}
           />
         )}
         {embedBuilderOpen && (
@@ -1821,6 +1852,7 @@ export function Editor({
             open={embedBuilderOpen}
             bot={bot}
             resources={resources}
+            plan={plan}
             onClose={() => setEmbedBuilderOpen(false)}
             onInsertStack={handleInsertBuilderStack}
           />

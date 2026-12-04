@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bots SET interactions_verified_at = now()\n         WHERE id = $1 AND interactions_verified_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ad58db2297e14081bad63591f8cc56f2b6adf4247dc3bb4f99f2de7dbf618b4b"
+}

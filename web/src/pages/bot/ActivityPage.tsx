@@ -18,8 +18,8 @@ import {
   Segmented,
   Stat,
   StatGrid,
-  Tag,
 } from "../../components/ui.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { SELECT_CLASS, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { BotUsageStats, ExecutionEntry } from "../../types.ts";

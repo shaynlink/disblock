@@ -1,42 +1,20 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
-import { ApiError, api } from "./api.ts";
-import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
-import { LandingPage } from "./pages/LandingPage.tsx";
+import { ApiError, api, routesToDevMock } from "./api.ts";
+import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/publicRoutes.ts";
 import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
+import { readSessionHint, rendersPublicPageFirst, writeSessionHint } from "./lib/session.ts";
 import type { User } from "./types.ts";
 
 const Shell = lazy(() => import("./components/Shell.tsx").then((mod) => ({ default: mod.Shell })));
-
-const SESSION_HINT_KEY = "disblock_signed_in";
 
 type Session =
   | { state: "loading" }
   | { state: "signed-out" }
   | { state: "signed-in"; user: User }
   | { state: "error"; message: string };
-
-function readSessionHint(): boolean {
-  try {
-    return window.localStorage.getItem(SESSION_HINT_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeSessionHint(signedIn: boolean): void {
-  try {
-    if (signedIn) {
-      window.localStorage.setItem(SESSION_HINT_KEY, "1");
-    } else {
-      window.localStorage.removeItem(SESSION_HINT_KEY);
-    }
-  } catch {
-    // Ignore storage restrictions (private mode / blocked storage).
-  }
-}
 
 export default function App() {
   const location = useLocation();
@@ -47,14 +25,11 @@ export default function App() {
     (publicRoute.page !== "landing" || publicRoute.locale !== DEFAULT_LOCALE);
   const isRootLanding = location.pathname === "/";
 
-  const [session, setSession] = useState<Session>(() => {
-    // Keep public routes immediately paintable (matching prerendered HTML)
-    // unless a returning signed-in session hint is present on "/".
-    if (isPublicOnlyView || (isRootLanding && !readSessionHint())) {
-      return { state: "signed-out" };
-    }
-    return { state: "loading" };
-  });
+  // Public routes first render their prerendered markup, which `main.tsx` hydrates, unless a
+  // returning signed-in session hint is present on "/".
+  const [session, setSession] = useState<Session>(() =>
+    rendersPublicPageFirst(location.pathname) ? { state: "signed-out" } : { state: "loading" },
+  );
 
   useEffect(() => {
     if (!location.hash) {
@@ -63,6 +38,12 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
+    // A visitor who never signed in reads public pages, the landing included, without asking
+    // the API: it would only answer 401. Signing in lands on "/?signed_in=1", which sets the
+    // hint (`adoptSignInReturn`); the mocked API of local development always has a user.
+    if ((isPublicOnlyView || isRootLanding) && !readSessionHint() && !routesToDevMock()) {
+      return;
+    }
     let active = true;
     api
       .me()
@@ -101,20 +82,11 @@ export default function App() {
     setSession({ state: "signed-out" });
   }, []);
 
-  if (publicRoute && publicRoute.page !== "landing") {
+  if (publicRoute && isPublicOnlyView) {
     return (
       <PublicPage
         locale={publicRoute.locale}
         page={publicRoute.page}
-        signedIn={session.state === "signed-in"}
-      />
-    );
-  }
-
-  if (publicRoute?.page === "landing" && publicRoute.locale !== DEFAULT_LOCALE) {
-    return (
-      <LandingPage
-        locale={publicRoute.locale}
         signedIn={session.state === "signed-in"}
         onOpenDashboard={() => void navigate("/")}
       />
@@ -139,7 +111,7 @@ export default function App() {
         </ThemeProvider>
       );
     case "signed-out":
-      return <LandingPage locale={DEFAULT_LOCALE} />;
+      return <PublicPage locale={DEFAULT_LOCALE} page="landing" />;
     case "signed-in":
       return (
         <Suspense

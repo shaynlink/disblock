@@ -148,7 +148,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     const errors = watchPageErrors(page);
 
     await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&templates=1`);
-    await applyTemplateByTitle(page, "Moderation Safety");
+    await applyTemplateByTitle(page, "^Moderation Pro Safety");
     await expect(page.getByText("Valid", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Save" }).click();
@@ -164,6 +164,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
 
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(page.getByRole("heading", { name: "HTTP interactions" })).toBeVisible();
+    await expect(page.getByText("Verified by Discord")).toBeVisible();
     await expect(
       page.getByText(`http://localhost:4173/interactions/${DEMO_BOT_ID}`, { exact: true }),
     ).toBeVisible();

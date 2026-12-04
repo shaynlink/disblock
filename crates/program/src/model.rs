@@ -169,6 +169,61 @@ pub enum WebhookSignatureAlgorithm {
     HmacSha256Timestamp,
 }
 
+/// How a trigger reaches the bot. Interactions arrive through Discord's
+/// outgoing-interaction webhook; gateway events and schedules need a
+/// connection held open by the runtime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Transport {
+    Interaction,
+    Gateway,
+    Schedule,
+}
+
+impl Trigger {
+    #[must_use]
+    pub const fn transport(&self) -> Transport {
+        match self {
+            Self::SlashCommand { .. }
+            | Self::SlashSubcommand { .. }
+            | Self::UserCommand { .. }
+            | Self::MessageCommand { .. }
+            | Self::ModalSubmit { .. }
+            | Self::ButtonClick { .. }
+            | Self::SelectMenu { .. }
+            | Self::CustomEvent { .. }
+            | Self::WebhookReceived { .. } => Transport::Interaction,
+            Self::MemberJoin {}
+            | Self::MemberLeave {}
+            | Self::MemberUpdate {}
+            | Self::MemberBan {}
+            | Self::MemberUnban {}
+            | Self::MessageContains { .. }
+            | Self::MessageEdit {}
+            | Self::MessageDelete {}
+            | Self::ReactionAdd { .. }
+            | Self::ReactionRemove { .. }
+            | Self::ThreadCreate {}
+            | Self::ChannelCreate {}
+            | Self::ChannelDelete {}
+            | Self::RoleCreate {}
+            | Self::RoleDelete {}
+            | Self::InviteCreate {}
+            | Self::InviteDelete {}
+            | Self::GuildScheduledEvent { .. }
+            | Self::AuditLogEntryCreate {}
+            | Self::StageInstanceEvent { .. }
+            | Self::WebhooksUpdate {}
+            | Self::GuildExpressionsUpdate { .. }
+            | Self::AutoModExecution { .. }
+            | Self::PollVoteAdd {}
+            | Self::PollVoteRemove {}
+            | Self::VoiceStateUpdate {} => Transport::Gateway,
+            Self::Schedule { .. } | Self::AtTime { .. } => Transport::Schedule,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ScheduleUnit {

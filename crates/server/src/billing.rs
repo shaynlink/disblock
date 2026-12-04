@@ -1,4 +1,5 @@
-//! Stripe Checkout, Customer Portal, and webhook-reconciled Pro entitlements.
+//! Stripe Checkout, Customer Portal, and webhook-reconciled plan entitlements
+//! and credit top-ups.
 //!
 //! The browser only receives redirect URLs. It never decides whether a bot has
 //! paid access: handlers and the runtime read the subscription state persisted
@@ -13,14 +14,19 @@ use axum::{Json, Router, routing};
 use ring::hmac;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Row};
+use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::config::StripeConfig;
+use crate::config::{PlanPrices, StripeConfig};
+use crate::credits::{self, Wallet};
 use crate::error::ApiError;
+use crate::guards;
+use crate::plans::{
+    BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits, Plan,
+};
 
 const STRIPE_API: &str = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION: &str = "2026-02-25.clover";
@@ -59,8 +65,11 @@ pub async fn delete_customer(state: &AppState, user_id: Uuid) -> Result<(), ApiE
 
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .route("/billing/plans", routing::get(plans))
         .route("/billing/bots/{id}", routing::get(status))
         .route("/billing/checkout", routing::post(checkout))
+        .route("/billing/account", routing::get(account))
+        .route("/billing/credits", routing::post(buy_credits))
         .route("/billing/portal", routing::post(portal))
         // This route intentionally has no session extractor. Stripe signs the
         // exact raw request body before it reaches JSON deserialization.
@@ -70,9 +79,16 @@ pub fn routes() -> Router<AppState> {
 #[derive(Deserialize)]
 struct CheckoutRequest {
     bot_id: Uuid,
+    plan: Plan,
     /// Monthly unless the customer picks yearly billing.
     #[serde(default)]
     interval: BillingInterval,
+}
+
+#[derive(Deserialize)]
+struct CreditsRequest {
+    /// One of `plans::CREDIT_TOP_UPS_CENTS`.
+    amount_cents: i64,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -84,12 +100,47 @@ enum BillingInterval {
 }
 
 impl BillingInterval {
-    fn price_id(self, stripe: &StripeConfig) -> &str {
+    fn price_id(self, prices: &PlanPrices) -> &str {
         match self {
-            Self::Month => &stripe.pro_price_id,
-            Self::Year => &stripe.pro_yearly_price_id,
+            Self::Month => &prices.month,
+            Self::Year => &prices.year,
         }
     }
+
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::Month => "month",
+            Self::Year => "year",
+        }
+    }
+}
+
+/// The Prices of a paid plan; `None` for Free, which is not sold.
+fn plan_prices(stripe: &StripeConfig, plan: Plan) -> Option<&PlanPrices> {
+    match plan {
+        Plan::Free => None,
+        Plan::Pro => Some(&stripe.pro),
+        Plan::Ultra => Some(&stripe.ultra),
+        Plan::Max => Some(&stripe.max),
+    }
+}
+
+/// The paid plan a subscription Price sells.
+fn plan_of_price(stripe: &StripeConfig, price_id: &str) -> Option<Plan> {
+    [Plan::Pro, Plan::Ultra, Plan::Max]
+        .into_iter()
+        .find(|plan| {
+            plan_prices(stripe, *plan)
+                .is_some_and(|prices| prices.month == price_id || prices.year == price_id)
+        })
+}
+
+/// The Price of a credit top-up of `cents`, when that amount is on sale.
+fn credit_price(stripe: &StripeConfig, cents: i64) -> Option<&str> {
+    CREDIT_TOP_UPS_CENTS
+        .iter()
+        .position(|amount| *amount == cents)
+        .map(|index| stripe.credits[index].as_str())
 }
 
 #[derive(Serialize)]
@@ -99,9 +150,35 @@ struct RedirectUrl {
 
 #[derive(Debug, Serialize)]
 struct BillingStatus {
-    plan: String,
+    plan: Plan,
+    limits: Limits,
+    /// The Stripe subscription status, also when it no longer grants a plan.
     status: Option<String>,
     cancel_at_period_end: bool,
+    executions_this_month: i32,
+    extra_executions: i32,
+    approximate_guild_count: Option<i32>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    gateway_grace_until: Option<OffsetDateTime>,
+}
+
+/// A plan as the catalog shows it.
+#[derive(Debug, Serialize)]
+struct PlanOffer {
+    plan: Plan,
+    limits: Limits,
+}
+
+async fn plans() -> Json<Vec<PlanOffer>> {
+    Json(
+        Plan::ALL
+            .into_iter()
+            .map(|plan| PlanOffer {
+                plan,
+                limits: plan.limits(),
+            })
+            .collect(),
+    )
 }
 
 async fn status(
@@ -115,31 +192,52 @@ async fn status(
         .ok_or(ApiError::NotFound)
 }
 
-/// Billing state of one of `owner_id`'s bots; free bots have no subscription row.
+/// Plan, subscription and usage this month of one of `owner_id`'s bots.
 async fn load_status(
     db: &PgPool,
     bot_id: Uuid,
     owner_id: Uuid,
 ) -> Result<Option<BillingStatus>, sqlx::Error> {
-    let row = sqlx::query(
-        "SELECT bs.status, COALESCE(bs.cancel_at_period_end, false) AS cancel_at_period_end
-         FROM bots b LEFT JOIN bot_subscriptions bs ON bs.bot_id = b.id
-         WHERE b.id = $1 AND b.owner_id = $2",
+    let row = sqlx::query!(
+        r#"SELECT b.gateway_grace_until, b.approximate_guild_count,
+                  s.status AS "status?", s.plan AS "plan?",
+                  COALESCE(s.cancel_at_period_end, false) AS "cancel_at_period_end!",
+                  COALESCE(u.executions, 0) AS "executions!",
+                  COALESCE(u.extra_executions, 0) AS "extra_executions!"
+           FROM bots b
+           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
+           LEFT JOIN bot_execution_usage u
+             ON u.bot_id = b.id
+            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
+           WHERE b.id = $1 AND b.owner_id = $2"#,
+        bot_id,
+        owner_id,
     )
-    .bind(bot_id)
-    .bind(owner_id)
     .fetch_optional(db)
     .await?;
-    let Some(row) = row else {
-        return Ok(None);
-    };
-    let subscription_status: Option<String> = row.try_get("status")?;
-    let active = subscription_status.as_deref().is_some_and(is_pro_status);
-    Ok(Some(BillingStatus {
-        plan: if active { "pro" } else { "free" }.to_owned(),
-        status: subscription_status,
-        cancel_at_period_end: row.try_get("cancel_at_period_end")?,
+    Ok(row.map(|row| {
+        let plan = row
+            .plan
+            .as_deref()
+            .filter(|_| row.status.as_deref().is_some_and(grants_plan))
+            .and_then(Plan::from_subscription)
+            .unwrap_or(Plan::Free);
+        BillingStatus {
+            plan,
+            limits: plan.limits(),
+            status: row.status,
+            cancel_at_period_end: row.cancel_at_period_end,
+            executions_this_month: row.executions,
+            extra_executions: row.extra_executions,
+            approximate_guild_count: row.approximate_guild_count,
+            gateway_grace_until: row.gateway_grace_until,
+        }
     }))
+}
+
+/// Subscription statuses that grant the subscribed plan.
+fn grants_plan(status: &str) -> bool {
+    matches!(status, "active" | "trialing")
 }
 
 async fn checkout(
@@ -147,14 +245,25 @@ async fn checkout(
     user: CurrentUser,
     Json(body): Json<CheckoutRequest>,
 ) -> Result<Json<RedirectUrl>, ApiError> {
-    ensure_owned(&state.db, body.bot_id, user.id).await?;
-    if has_pro_access(&state.db, body.bot_id).await? {
-        return Err(ApiError::Conflict(
-            "this bot already has Pro; manage it from the billing portal".to_owned(),
+    let stripe = stripe_config(&state)?;
+    let (Some(prices), Some(plan_value)) = (
+        plan_prices(stripe, body.plan),
+        body.plan.subscription_value(),
+    ) else {
+        return Err(ApiError::BadRequest(
+            "choose Pro, Ultra or Max: Free needs no checkout".to_owned(),
         ));
+    };
+    let bot_plan = BotPlan::load(&state.db, body.bot_id, Some(user.id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if bot_plan.plan != Plan::Free {
+        return Err(ApiError::Conflict(format!(
+            "this bot already has {}; change or cancel it from the billing portal",
+            bot_plan.plan.name()
+        )));
     }
 
-    let stripe = stripe_config(&state)?;
     let customer = load_or_create_customer(&state, stripe, &user).await?;
     let bot_id = body.bot_id.to_string();
     let user_id = user.id.to_string();
@@ -176,20 +285,154 @@ async fn checkout(
             ("client_reference_id", bot_id.clone()),
             (
                 "line_items[0][price]",
-                body.interval.price_id(stripe).to_owned(),
+                body.interval.price_id(prices).to_owned(),
             ),
             ("line_items[0][quantity]", "1".to_owned()),
             ("success_url", success_url),
             ("cancel_url", cancel_url),
             ("metadata[bot_id]", bot_id.clone()),
             ("metadata[user_id]", user_id.clone()),
+            ("metadata[plan]", plan_value.to_owned()),
             ("subscription_data[metadata][bot_id]", bot_id),
             ("subscription_data[metadata][user_id]", user_id),
+            ("subscription_data[metadata][plan]", plan_value.to_owned()),
         ],
-        Some(format!("disblock-checkout-{}-{}", user.id, body.bot_id)),
+        // Stripe replays the first response for a key: the key names
+        // everything the session sells, so choosing another plan or interval
+        // opens a new session.
+        Some(format!(
+            "disblock-checkout-{}-{}-{plan_value}-{}",
+            user.id,
+            body.bot_id,
+            body.interval.as_str()
+        )),
     )
     .await?;
     Ok(Json(RedirectUrl { url: session.url }))
+}
+
+/// Open a Checkout Session for a one-time credit top-up. The wallet is
+/// credited by the signed `checkout.session.completed` webhook, never here.
+async fn buy_credits(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(body): Json<CreditsRequest>,
+) -> Result<Json<RedirectUrl>, ApiError> {
+    let stripe = stripe_config(&state)?;
+    let price = credit_price(stripe, body.amount_cents).ok_or_else(|| {
+        ApiError::BadRequest("credits are sold in top-ups of €5, €10 or €20".to_owned())
+    })?;
+    let customer = load_or_create_customer(&state, stripe, &user).await?;
+    let session: StripeCheckoutSession = stripe_post(
+        &state,
+        stripe,
+        "/checkout/sessions",
+        vec![
+            ("mode", "payment".to_owned()),
+            ("customer", customer),
+            ("client_reference_id", user.id.to_string()),
+            ("line_items[0][price]", price.to_owned()),
+            ("line_items[0][quantity]", "1".to_owned()),
+            (
+                "success_url",
+                format!(
+                    "{}/account/billing?credits=success",
+                    state.config.public_url
+                ),
+            ),
+            (
+                "cancel_url",
+                format!(
+                    "{}/account/billing?credits=cancelled",
+                    state.config.public_url
+                ),
+            ),
+            ("metadata[kind]", CREDITS_KIND.to_owned()),
+            ("metadata[user_id]", user.id.to_string()),
+            ("metadata[amount_cents]", body.amount_cents.to_string()),
+        ],
+        // Every click is a new purchase: no idempotency key.
+        None,
+    )
+    .await?;
+    Ok(Json(RedirectUrl { url: session.url }))
+}
+
+/// `metadata.kind` of a credit top-up Checkout Session.
+const CREDITS_KIND: &str = "credits";
+
+/// The account's wallet, the top-ups on sale and every bot with its plan and
+/// usage this month.
+#[derive(Debug, Serialize)]
+struct AccountBilling {
+    #[serde(flatten)]
+    wallet: Wallet,
+    top_ups_cents: [i64; 3],
+    block_executions: i32,
+    block_cents: i64,
+    bots: Vec<AccountBot>,
+}
+
+#[derive(Debug, Serialize)]
+struct AccountBot {
+    id: Uuid,
+    name: String,
+    plan: Plan,
+    executions_this_month: i32,
+    extra_executions: i32,
+    monthly_executions: i32,
+}
+
+async fn account(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> Result<Json<AccountBilling>, ApiError> {
+    Ok(Json(load_account(&state.db, user.id).await?))
+}
+
+async fn load_account(db: &PgPool, user_id: Uuid) -> Result<AccountBilling, sqlx::Error> {
+    let wallet = credits::wallet(db, user_id).await?;
+    let rows = sqlx::query!(
+        r#"SELECT b.id, b.name, s.plan AS "plan?",
+                  COALESCE(u.executions, 0) AS "executions!",
+                  COALESCE(u.extra_executions, 0) AS "extra_executions!"
+           FROM bots b
+           LEFT JOIN bot_subscriptions s
+             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           LEFT JOIN bot_execution_usage u
+             ON u.bot_id = b.id
+            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
+           WHERE b.owner_id = $1
+           ORDER BY b.created_at"#,
+        user_id,
+    )
+    .fetch_all(db)
+    .await?;
+    let bots = rows
+        .into_iter()
+        .map(|row| {
+            let plan = row
+                .plan
+                .as_deref()
+                .and_then(Plan::from_subscription)
+                .unwrap_or(Plan::Free);
+            AccountBot {
+                id: row.id,
+                name: row.name,
+                plan,
+                executions_this_month: row.executions,
+                extra_executions: row.extra_executions,
+                monthly_executions: plan.limits().monthly_executions,
+            }
+        })
+        .collect();
+    Ok(AccountBilling {
+        wallet,
+        top_ups_cents: CREDIT_TOP_UPS_CENTS,
+        block_executions: CREDIT_BLOCK_EXECUTIONS,
+        block_cents: CREDIT_BLOCK_CENTS,
+        bots,
+    })
 }
 
 async fn portal(
@@ -245,13 +488,10 @@ async fn webhook(
         return Ok(StatusCode::OK);
     }
 
-    let bot_to_refresh = match event.kind.as_str() {
-        "customer.subscription.created"
-        | "customer.subscription.updated"
-        | "customer.subscription.deleted" => upsert_subscription(&mut transaction, &event).await?,
-        "checkout.session.completed" => upsert_checkout_customer(&mut transaction, &event).await?,
-        _ => None,
-    };
+    let Applied {
+        bot_to_refresh,
+        admitted_owner,
+    } = apply_event(&mut transaction, stripe, &event).await?;
     transaction.commit().await?;
 
     // The cache has committed before we change a running program. Failure is
@@ -261,64 +501,45 @@ async fn webhook(
     {
         tracing::warn!(bot = %bot_id, %error, "could not refresh billing limits");
     }
+    // Paying lets the owner in from the waiting list: their Free bots start too.
+    if let Some(owner_id) = admitted_owner {
+        state.runtime.start_bots_of(owner_id).await;
+    }
     Ok(StatusCode::OK)
 }
 
-async fn ensure_owned(db: &PgPool, bot_id: Uuid, user_id: Uuid) -> Result<(), ApiError> {
-    let exists = sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(SELECT 1 FROM bots WHERE id = $1 AND owner_id = $2)",
-    )
-    .bind(bot_id)
-    .bind(user_id)
-    .fetch_one(db)
-    .await?;
-    if exists {
-        Ok(())
-    } else {
-        Err(ApiError::NotFound)
-    }
+/// What a webhook event changed, for the runtime to catch up with.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Applied {
+    /// A bot whose plan may have changed.
+    bot_to_refresh: Option<Uuid>,
+    /// An account let in from the waiting list by paying.
+    admitted_owner: Option<Uuid>,
 }
 
-/// Free bots keep this many member and server variables at most.
-pub const FREE_SAVED_VARIABLES: usize = 5;
-
-/// Refuse programs that need Pro on a bot without an active subscription:
-/// scheduled triggers, or more than [`FREE_SAVED_VARIABLES`] saved variables.
-pub async fn check_program_limits(
-    db: &PgPool,
-    bot_id: Uuid,
-    program: &disblock_program::CompiledProgram,
-) -> Result<(), ApiError> {
-    let scheduled = !program.schedules().is_empty()
-        || !program.at_times().is_empty()
-        || program.uses_dynamic_tasks();
-    let variables = program.saved_variable_count();
-    if !scheduled && variables <= FREE_SAVED_VARIABLES {
-        return Ok(());
+async fn apply_event(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    stripe: &StripeConfig,
+    event: &StripeEvent,
+) -> Result<Applied, ApiError> {
+    match event.kind.as_str() {
+        "customer.subscription.created"
+        | "customer.subscription.updated"
+        | "customer.subscription.deleted" => {
+            let Some(bot_id) = upsert_subscription(transaction, stripe, event).await? else {
+                return Ok(Applied::default());
+            };
+            Ok(Applied {
+                bot_to_refresh: Some(bot_id),
+                admitted_owner: guards::admit_paying_owner(transaction, bot_id).await?,
+            })
+        }
+        "checkout.session.completed" | "checkout.session.async_payment_succeeded" => Ok(Applied {
+            bot_to_refresh: complete_checkout(transaction, event).await?,
+            admitted_owner: None,
+        }),
+        _ => Ok(Applied::default()),
     }
-    if has_pro_access(db, bot_id).await? {
-        return Ok(());
-    }
-    Err(ApiError::BadRequest(if scheduled {
-        "scheduled triggers need Pro: upgrade this bot from its Settings page".to_owned()
-    } else {
-        format!(
-            "the free plan keeps up to {FREE_SAVED_VARIABLES} saved variables and this program uses {variables}: upgrade this bot to Pro"
-        )
-    }))
-}
-
-pub(crate) async fn has_pro_access(db: &PgPool, bot_id: Uuid) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM bot_subscriptions WHERE bot_id = $1 AND status IN ('active', 'trialing'))",
-    )
-    .bind(bot_id)
-    .fetch_one(db)
-    .await
-}
-
-fn is_pro_status(status: &str) -> bool {
-    matches!(status, "active" | "trialing")
 }
 
 fn stripe_config(state: &AppState) -> Result<&StripeConfig, ApiError> {
@@ -456,17 +677,45 @@ struct StripeSubscriptionItems {
 #[derive(Deserialize)]
 struct StripeSubscriptionItem {
     current_period_end: Option<i64>,
+    price: Option<StripePrice>,
+}
+
+#[derive(Deserialize)]
+struct StripePrice {
+    id: String,
 }
 
 #[derive(Deserialize)]
 struct StripeCheckoutCompleted {
+    id: String,
     customer: Option<String>,
+    /// `paid` once the money is collected; delayed methods report it later
+    /// in `checkout.session.async_payment_succeeded`.
+    payment_status: Option<String>,
     #[serde(default)]
     metadata: HashMap<String, String>,
 }
 
+/// The plan a subscription sells: from its Price, which the customer portal
+/// changes on an upgrade or downgrade, else from the metadata set at checkout.
+fn subscription_plan(stripe: &StripeConfig, subscription: &StripeSubscription) -> Option<Plan> {
+    subscription
+        .items
+        .data
+        .iter()
+        .filter_map(|item| item.price.as_ref())
+        .find_map(|price| plan_of_price(stripe, &price.id))
+        .or_else(|| {
+            subscription
+                .metadata
+                .get("plan")
+                .and_then(|plan| Plan::from_subscription(plan))
+        })
+}
+
 async fn upsert_subscription(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    stripe: &StripeConfig,
     event: &StripeEvent,
 ) -> Result<Option<Uuid>, ApiError> {
     let subscription: StripeSubscription = serde_json::from_value(event.data.object.clone())
@@ -494,6 +743,16 @@ async fn upsert_subscription(
         .filter_map(|item| item.current_period_end)
         .filter_map(|seconds| OffsetDateTime::from_unix_timestamp(seconds).ok())
         .max();
+    let plan = subscription_plan(stripe, &subscription).unwrap_or_else(|| {
+        // A Price missing from the configuration: the customer paid, so the
+        // bot keeps the lowest paid plan until the configuration is fixed.
+        tracing::warn!(
+            subscription = %subscription.id,
+            "subscription sells no configured Price; recording it as Pro"
+        );
+        Plan::Pro
+    });
+    let plan_value = plan.subscription_value().unwrap_or("pro");
 
     sqlx::query(
         "INSERT INTO stripe_customers (user_id, stripe_customer_id)
@@ -508,12 +767,13 @@ async fn upsert_subscription(
     sqlx::query(
         "INSERT INTO bot_subscriptions
              (bot_id, stripe_subscription_id, stripe_customer_id, status, current_period_end,
-              cancel_at_period_end, source_event_created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+              cancel_at_period_end, source_event_created_at, plan)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (bot_id) DO UPDATE SET
              stripe_subscription_id = EXCLUDED.stripe_subscription_id,
              stripe_customer_id = EXCLUDED.stripe_customer_id,
              status = EXCLUDED.status,
+             plan = EXCLUDED.plan,
              current_period_end = EXCLUDED.current_period_end,
              cancel_at_period_end = EXCLUDED.cancel_at_period_end,
              source_event_created_at = EXCLUDED.source_event_created_at,
@@ -527,17 +787,24 @@ async fn upsert_subscription(
     .bind(period_end)
     .bind(subscription.cancel_at_period_end)
     .bind(created_at)
+    .bind(plan_value)
     .execute(&mut **transaction)
     .await?;
     Ok(Some(bot_id))
 }
 
-async fn upsert_checkout_customer(
+/// A completed Checkout Session: credit a paid top-up, or remember the
+/// customer of a subscription checkout.
+async fn complete_checkout(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     event: &StripeEvent,
 ) -> Result<Option<Uuid>, ApiError> {
     let checkout: StripeCheckoutCompleted = serde_json::from_value(event.data.object.clone())
         .map_err(|_| ApiError::BadRequest("invalid Stripe checkout webhook".to_owned()))?;
+    if checkout.metadata.get("kind").map(String::as_str) == Some(CREDITS_KIND) {
+        credit_top_up(transaction, &checkout).await?;
+        return Ok(None);
+    }
     let Some(bot_id) = checkout
         .metadata
         .get("bot_id")
@@ -566,6 +833,39 @@ async fn upsert_checkout_customer(
     .execute(&mut **transaction)
     .await?;
     Ok(None)
+}
+
+/// Credit a paid top-up to the wallet of the account that bought it.
+async fn credit_top_up(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    checkout: &StripeCheckoutCompleted,
+) -> Result<(), ApiError> {
+    if checkout.payment_status.as_deref() != Some("paid") {
+        return Ok(());
+    }
+    let user_id = checkout
+        .metadata
+        .get("user_id")
+        .and_then(|id| Uuid::parse_str(id).ok());
+    let cents = checkout
+        .metadata
+        .get("amount_cents")
+        .and_then(|cents| cents.parse::<i64>().ok())
+        .filter(|cents| CREDIT_TOP_UPS_CENTS.contains(cents));
+    let (Some(user_id), Some(cents)) = (user_id, cents) else {
+        tracing::warn!(session = %checkout.id, "credit top-up without a valid account or amount");
+        return Ok(());
+    };
+    let exists = sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM users WHERE id = $1) AS "exists!""#,
+        user_id
+    )
+    .fetch_one(&mut **transaction)
+    .await?;
+    if exists {
+        credits::top_up(transaction, user_id, cents, &checkout.id).await?;
+    }
+    Ok(())
 }
 
 fn verify_webhook_signature(secret: &str, signature: &str, body: &[u8]) -> Result<(), ()> {
@@ -626,117 +926,100 @@ mod tests {
             verify_webhook_signature("whsec_test", &format!("t={timestamp},v1=00"), b"{}").is_err()
         );
     }
-
-    #[test]
-    fn only_active_or_trialing_subscriptions_have_pro_access() {
-        assert!(is_pro_status("active"));
-        assert!(is_pro_status("trialing"));
-        assert!(!is_pro_status("past_due"));
-        assert!(!is_pro_status("canceled"));
-    }
 }
 
 #[cfg(test)]
-mod plan_limit_tests {
+mod pricing_tests {
     use super::*;
+    use crate::config::PlanPrices;
 
-    async fn free_bot(db: &PgPool) -> Uuid {
-        let (owner, bot) = (Uuid::new_v4(), Uuid::new_v4());
-        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, '1', 'owner')")
-            .bind(owner)
-            .execute(db)
-            .await
-            .expect("user");
-        sqlx::query(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, '2', 'bot', '\\x00', '\\x00')",
-        )
-        .bind(bot)
-        .bind(owner)
-        .execute(db)
-        .await
-        .expect("bot");
-        bot
-    }
-
-    /// A program whose trigger changes `variables` distinct server variables,
-    /// or sends a message when there are none.
-    fn compiled(trigger: &str, variables: usize) -> disblock_program::CompiledProgram {
-        let actions: Vec<String> = if variables == 0 {
-            vec![
-                r#"{"type":"send_message","channel_id":"123456789012345678","content":"hi"}"#
-                    .to_owned(),
-            ]
-        } else {
-            (0..variables)
-                .map(|index| {
-                    format!(
-                        r#"{{"type":"change_variable","scope":"server","name":"v{index}","by":{{"type":"number","value":1}}}}"#
-                    )
-                })
-                .collect()
+    pub(super) fn stripe() -> StripeConfig {
+        let prices = |plan: &str| PlanPrices {
+            month: format!("price_{plan}_month"),
+            year: format!("price_{plan}_year"),
         };
-        let json = format!(
-            r#"{{"handlers":[{{"trigger":{trigger},"actions":[{}]}}]}}"#,
-            actions.join(",")
-        );
-        serde_json::from_str::<disblock_program::Program>(&json)
-            .expect("valid json")
-            .compile()
-            .expect("valid program")
-    }
-
-    #[sqlx::test(migrations = "../../migrations")]
-    async fn free_bots_keep_free_limits(db: PgPool) {
-        let bot = free_bot(&db).await;
-        let join = r#"{"type":"member_join"}"#;
-
-        assert!(
-            check_program_limits(&db, bot, &compiled(join, FREE_SAVED_VARIABLES))
-                .await
-                .is_ok()
-        );
-        assert!(matches!(
-            check_program_limits(&db, bot, &compiled(join, FREE_SAVED_VARIABLES + 1)).await,
-            Err(ApiError::BadRequest(_))
-        ));
-        let hourly = r#"{"type":"schedule","interval":1,"unit":"hours"}"#;
-        assert!(matches!(
-            check_program_limits(&db, bot, &compiled(hourly, 0)).await,
-            Err(ApiError::BadRequest(_))
-        ));
-    }
-}
-
-#[cfg(test)]
-mod interval_tests {
-    use super::*;
-
-    #[test]
-    fn picks_the_price_of_the_chosen_interval() {
-        let stripe = StripeConfig {
+        StripeConfig {
             secret_key: "sk".to_owned(),
             webhook_secret: "whsec".to_owned(),
-            pro_price_id: "price_month".to_owned(),
-            pro_yearly_price_id: "price_year".to_owned(),
-        };
+            pro: prices("pro"),
+            ultra: prices("ultra"),
+            max: prices("max"),
+            credits: [
+                "price_credits_5".to_owned(),
+                "price_credits_10".to_owned(),
+                "price_credits_20".to_owned(),
+            ],
+        }
+    }
+
+    #[test]
+    fn picks_the_price_of_the_chosen_plan_and_interval() {
+        let stripe = stripe();
         let parse = |json: &str| serde_json::from_str::<CheckoutRequest>(json).expect("valid");
         let bot = r#""bot_id":"00000000-0000-4000-8000-000000000001""#;
 
-        assert_eq!(
-            parse(&format!("{{{bot}}}")).interval.price_id(&stripe),
-            "price_month"
-        );
-        assert_eq!(
-            parse(&format!(r#"{{{bot},"interval":"year"}}"#))
-                .interval
-                .price_id(&stripe),
-            "price_year"
-        );
+        let monthly = parse(&format!(r#"{{{bot},"plan":"ultra"}}"#));
+        let prices = plan_prices(&stripe, monthly.plan).expect("paid");
+        assert_eq!(monthly.interval.price_id(prices), "price_ultra_month");
+        let yearly = parse(&format!(r#"{{{bot},"plan":"max","interval":"year"}}"#));
+        let prices = plan_prices(&stripe, yearly.plan).expect("paid");
+        assert_eq!(yearly.interval.price_id(prices), "price_max_year");
+
+        assert!(plan_prices(&stripe, Plan::Free).is_none());
         assert!(
-            serde_json::from_str::<CheckoutRequest>(&format!(r#"{{{bot},"interval":"week"}}"#))
+            serde_json::from_str::<CheckoutRequest>(&format!(r#"{{{bot},"plan":"gold"}}"#))
                 .is_err()
         );
+        assert!(
+            serde_json::from_str::<CheckoutRequest>(&format!(
+                r#"{{{bot},"plan":"pro","interval":"week"}}"#
+            ))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn maps_prices_back_to_plans_and_top_ups() {
+        let stripe = stripe();
+        assert_eq!(plan_of_price(&stripe, "price_pro_year"), Some(Plan::Pro));
+        assert_eq!(plan_of_price(&stripe, "price_max_month"), Some(Plan::Max));
+        assert_eq!(plan_of_price(&stripe, "price_credits_5"), None);
+
+        assert_eq!(credit_price(&stripe, 500), Some("price_credits_5"));
+        assert_eq!(credit_price(&stripe, 2_000), Some("price_credits_20"));
+        assert_eq!(credit_price(&stripe, 700), None);
+    }
+
+    #[test]
+    fn reads_the_plan_from_the_price_then_the_metadata() {
+        let stripe = stripe();
+        let subscription = |json: serde_json::Value| -> StripeSubscription {
+            serde_json::from_value(json).expect("subscription")
+        };
+        let base = serde_json::json!({
+            "id": "sub_1", "customer": "cus_1", "status": "active",
+            "metadata": { "plan": "pro" },
+        });
+
+        let mut upgraded = base.clone();
+        upgraded["items"] =
+            serde_json::json!({ "data": [{ "price": { "id": "price_ultra_year" } }] });
+        assert_eq!(
+            subscription_plan(&stripe, &subscription(upgraded)),
+            Some(Plan::Ultra)
+        );
+
+        let mut unknown_price = base.clone();
+        unknown_price["items"] =
+            serde_json::json!({ "data": [{ "price": { "id": "price_other" } }] });
+        assert_eq!(
+            subscription_plan(&stripe, &subscription(unknown_price)),
+            Some(Plan::Pro)
+        );
+
+        let mut bare = base;
+        bare["metadata"] = serde_json::json!({});
+        assert_eq!(subscription_plan(&stripe, &subscription(bare)), None);
     }
 }
 
@@ -763,6 +1046,128 @@ mod status_tests {
         (owner, bot)
     }
 
+    fn event(kind: &str, object: serde_json::Value) -> StripeEvent {
+        serde_json::from_value(serde_json::json!({
+            "id": format!("evt_{}", Uuid::new_v4()),
+            "type": kind,
+            "created": OffsetDateTime::now_utc().unix_timestamp(),
+            "data": { "object": object },
+        }))
+        .expect("event")
+    }
+
+    fn top_up_session(user: Uuid, payment_status: &str) -> serde_json::Value {
+        serde_json::json!({
+            "id": "cs_top_up",
+            "customer": "cus_1",
+            "payment_status": payment_status,
+            "metadata": { "kind": "credits", "user_id": user.to_string(), "amount_cents": "1000" },
+        })
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_paid_top_up_fills_the_wallet_once(db: PgPool) {
+        let (owner, _) = bot(&db).await;
+        let mut transaction = db.begin().await.expect("transaction");
+        // A delayed payment: the session completes before the money arrives.
+        let pending = event(
+            "checkout.session.completed",
+            top_up_session(owner, "unpaid"),
+        );
+        complete_checkout(&mut transaction, &pending)
+            .await
+            .expect("pending");
+        let paid = event(
+            "checkout.session.async_payment_succeeded",
+            top_up_session(owner, "paid"),
+        );
+        complete_checkout(&mut transaction, &paid)
+            .await
+            .expect("paid");
+        complete_checkout(&mut transaction, &paid)
+            .await
+            .expect("redelivered");
+        transaction.commit().await.expect("commit");
+
+        let account = load_account(&db, owner).await.expect("account");
+        assert_eq!(account.wallet.balance_cents, 1_000);
+        assert_eq!(account.wallet.ledger.len(), 1);
+        assert_eq!(account.top_ups_cents, [500, 1_000, 2_000]);
+        assert_eq!(account.bots.len(), 1);
+        assert_eq!(account.bots[0].plan, Plan::Free);
+        assert_eq!(account.bots[0].monthly_executions, 1_000);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_subscription_webhook_records_its_plan(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        let stripe = super::pricing_tests::stripe();
+        let subscription = |price: &str| {
+            serde_json::json!({
+                "id": "sub_1", "customer": "cus_1", "status": "active",
+                "metadata": { "bot_id": bot.to_string(), "plan": "pro" },
+                "items": { "data": [{ "current_period_end": 1_900_000_000, "price": { "id": price } }] },
+            })
+        };
+        for (price, plan) in [
+            ("price_pro_month", Plan::Pro),
+            ("price_max_year", Plan::Max),
+        ] {
+            let mut transaction = db.begin().await.expect("transaction");
+            let refreshed = upsert_subscription(
+                &mut transaction,
+                &stripe,
+                &event("customer.subscription.updated", subscription(price)),
+            )
+            .await
+            .expect("upsert");
+            transaction.commit().await.expect("commit");
+            assert_eq!(refreshed, Some(bot));
+            let status = load_status(&db, bot, owner)
+                .await
+                .expect("query")
+                .expect("owned");
+            assert_eq!(status.plan, plan);
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn paying_lets_the_owner_in_from_the_waiting_list(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        sqlx::query!("UPDATE users SET admitted_at = NULL WHERE id = $1", owner)
+            .execute(&db)
+            .await
+            .expect("waiting");
+        let stripe = super::pricing_tests::stripe();
+        let subscription = serde_json::json!({
+            "id": "sub_1", "customer": "cus_1", "status": "active",
+            "metadata": { "bot_id": bot.to_string(), "plan": "pro" },
+            "items": { "data": [{ "current_period_end": 1_900_000_000, "price": { "id": "price_pro_month" } }] },
+        });
+        let mut transaction = db.begin().await.expect("transaction");
+        let applied = super::apply_event(
+            &mut transaction,
+            &stripe,
+            &event("customer.subscription.created", subscription),
+        )
+        .await
+        .expect("apply");
+        transaction.commit().await.expect("commit");
+        assert_eq!(
+            applied,
+            super::Applied {
+                bot_to_refresh: Some(bot),
+                admitted_owner: Some(owner),
+            }
+        );
+        assert_eq!(
+            crate::guards::waitlist_position(&db, owner)
+                .await
+                .expect("position"),
+            None
+        );
+    }
+
     #[sqlx::test(migrations = "../../migrations")]
     async fn reports_free_and_pro_bots(db: PgPool) {
         let (owner, bot) = bot(&db).await;
@@ -771,7 +1176,8 @@ mod status_tests {
             .await
             .expect("query")
             .expect("owned");
-        assert_eq!(free.plan, "free");
+        assert_eq!(free.plan, Plan::Free);
+        assert_eq!(free.limits, Plan::Free.limits());
         assert_eq!(free.status, None);
         assert!(!free.cancel_at_period_end);
 
@@ -788,8 +1194,22 @@ mod status_tests {
             .await
             .expect("query")
             .expect("owned");
-        assert_eq!(pro.plan, "pro");
+        assert_eq!(pro.plan, Plan::Pro);
         assert!(pro.cancel_at_period_end);
+
+        sqlx::query(
+            "UPDATE bot_subscriptions SET plan = 'ultra', status = 'past_due' WHERE bot_id = $1",
+        )
+        .bind(bot)
+        .execute(&db)
+        .await
+        .expect("past due");
+        let past_due = load_status(&db, bot, owner)
+            .await
+            .expect("query")
+            .expect("owned");
+        assert_eq!(past_due.plan, Plan::Free);
+        assert_eq!(past_due.status.as_deref(), Some("past_due"));
 
         assert!(
             load_status(&db, bot, Uuid::new_v4())

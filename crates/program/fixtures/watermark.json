@@ -1,0 +1,130 @@
+{
+  "about": "Cases for the Free plan's embed footer watermark, shared by crates/program/src/watermark.rs and web/src/blocks/watermark.test.ts so the editor preview matches what the runtime sends. A text is a string, or a list of strings and [string, count] repeats joined together.",
+  "cases": [
+    {
+      "name": "a message without embeds is unchanged",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [],
+      "expected": []
+    },
+    {
+      "name": "an embed without footer gets the mark and the icon",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [{ "title": "Welcome" }],
+      "expected": [
+        {
+          "title": "Welcome",
+          "footer": {
+            "text": "Made with Disblock",
+            "icon_url": "https://disblock.org/disblock-icon.png"
+          }
+        }
+      ]
+    },
+    {
+      "name": "without a configured icon the mark has none",
+      "icon_url": null,
+      "embeds": [{ "title": "Welcome" }],
+      "expected": [{ "title": "Welcome", "footer": { "text": "Made with Disblock" } }]
+    },
+    {
+      "name": "a footer keeps its text and gains the icon",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [{ "description": "Read the rules", "footer": { "text": "Server rules" } }],
+      "expected": [
+        {
+          "description": "Read the rules",
+          "footer": {
+            "text": "Server rules · Made with Disblock",
+            "icon_url": "https://disblock.org/disblock-icon.png"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a footer keeps its own icon",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [
+        { "footer": { "text": "Rules", "icon_url": "https://example.com/server.png" } }
+      ],
+      "expected": [
+        {
+          "footer": {
+            "text": "Rules · Made with Disblock",
+            "icon_url": "https://example.com/server.png"
+          }
+        }
+      ]
+    },
+    {
+      "name": "trailing spaces of a footer are dropped before the mark",
+      "icon_url": null,
+      "embeds": [{ "footer": { "text": "Rules   " } }],
+      "expected": [{ "footer": { "text": "Rules · Made with Disblock" } }]
+    },
+    {
+      "name": "only the last embed of a message gets the mark",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [
+        { "title": "First", "footer": { "text": "One" } },
+        { "title": "Second", "fields": [{ "name": "Level", "value": "3" }] }
+      ],
+      "expected": [
+        { "title": "First", "footer": { "text": "One" } },
+        {
+          "title": "Second",
+          "fields": [{ "name": "Level", "value": "3" }],
+          "footer": {
+            "text": "Made with Disblock",
+            "icon_url": "https://disblock.org/disblock-icon.png"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a footer at Discord's 2,048 characters is cut to fit the mark",
+      "icon_url": null,
+      "embeds": [{ "footer": { "text": [["a", 2048]] } }],
+      "expected": [{ "footer": { "text": [["a", 2027], " · Made with Disblock"] } }]
+    },
+    {
+      "name": "the cut never splits a character",
+      "icon_url": null,
+      "embeds": [{ "footer": { "text": [["🎉", 2048]] } }],
+      "expected": [{ "footer": { "text": [["🎉", 2027], " · Made with Disblock"] } }]
+    },
+    {
+      "name": "a message near 6,000 characters cuts the footer to fit the mark",
+      "icon_url": null,
+      "embeds": [
+        { "description": [["d", 4096]] },
+        { "description": [["d", 1880]], "footer": { "text": [["f", 10]] } }
+      ],
+      "expected": [
+        { "description": [["d", 4096]] },
+        {
+          "description": [["d", 1880]],
+          "footer": { "text": ["fff · Made with Disblock"] }
+        }
+      ]
+    },
+    {
+      "name": "with room for the mark alone the footer text gives way",
+      "icon_url": null,
+      "embeds": [
+        { "description": [["d", 4096]] },
+        { "description": [["d", 1884]], "footer": { "text": "Rules" } }
+      ],
+      "expected": [
+        { "description": [["d", 4096]] },
+        { "description": [["d", 1884]], "footer": { "text": "Made with Disblock" } }
+      ]
+    },
+    {
+      "name": "without room for the mark the message is unchanged",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [{ "description": [["d", 4096]] }, { "description": [["d", 1890]] }],
+      "expected": [{ "description": [["d", 4096]] }, { "description": [["d", 1890]] }]
+    }
+  ]
+}

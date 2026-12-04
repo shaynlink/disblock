@@ -11,12 +11,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
   Sun,
   UserRound,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { avatarUrl } from "../api.ts";
 import { APP_LOCALES, type AppLocale } from "../lib/i18nCopy.ts";
+import { UserContext } from "../lib/session.ts";
 import { type ShellSlots, ShellSlotsContext } from "../lib/shellSlots.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -25,7 +27,8 @@ import type { User } from "../types.ts";
 import { I18nProvider } from "./I18nProvider.tsx";
 import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
-import { Avatar, Segmented, Tag } from "./ui.tsx";
+import { Avatar, Segmented } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const BlockDocsDialog = lazy(() =>
   import("./BlockDocsDialog.tsx").then((mod) => ({ default: mod.BlockDocsDialog })),
@@ -136,6 +139,7 @@ function Sidebar({
   const workspaceItems: NavItem[] = [
     { to: "/", label: copy.nav.bots, icon: <Bot />, end: true },
     { to: "/account", label: copy.nav.account, icon: <UserRound /> },
+    ...(user.is_admin ? [{ to: "/admin", label: copy.nav.admin, icon: <ShieldCheck /> }] : []),
   ];
 
   return (
@@ -300,63 +304,67 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
   }, [copy.nav.yourBotsTitle, isBotRoute]);
 
   return (
-    <ShellSlotsContext.Provider value={slots}>
-      <div
-        className={cn(
-          "grid min-h-dvh grid-cols-1 bg-surface-0 text-ink md:h-dvh",
-          sidebarCollapsed
-            ? "md:grid-cols-[56px_minmax(0,1fr)]"
-            : "md:grid-cols-[248px_minmax(0,1fr)]",
-        )}
-      >
-        <Sidebar
-          user={user}
-          onLogout={onLogout}
-          onOpenDocs={() => setDocsOpen(true)}
-          botSlot={setSidebarBot}
-          collapsed={sidebarCollapsed}
-        />
-        <div className="flex min-h-0 min-w-0 flex-col">
-          <header
-            className={cn(
-              "flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-line bg-surface-1 pr-4 pl-4",
-              isEditor ? "md:pl-2" : "md:pl-8",
-            )}
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              {isEditor && (
-                <button
-                  type="button"
-                  onClick={() => setEditorSidebarExpanded((expanded) => !expanded)}
-                  aria-label={sidebarCollapsed ? copy.nav.expandSidebar : copy.nav.collapseSidebar}
-                  title={sidebarCollapsed ? copy.nav.expandSidebar : copy.nav.collapseSidebar}
-                  aria-expanded={!sidebarCollapsed}
-                  className={appButtonClass("ghost", "icon", "hidden size-8 md:inline-flex")}
-                >
-                  {sidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-                </button>
+    <UserContext.Provider value={user}>
+      <ShellSlotsContext.Provider value={slots}>
+        <div
+          className={cn(
+            "grid min-h-dvh grid-cols-1 bg-surface-0 text-ink md:h-dvh",
+            sidebarCollapsed
+              ? "md:grid-cols-[56px_minmax(0,1fr)]"
+              : "md:grid-cols-[248px_minmax(0,1fr)]",
+          )}
+        >
+          <Sidebar
+            user={user}
+            onLogout={onLogout}
+            onOpenDocs={() => setDocsOpen(true)}
+            botSlot={setSidebarBot}
+            collapsed={sidebarCollapsed}
+          />
+          <div className="flex min-h-0 min-w-0 flex-col">
+            <header
+              className={cn(
+                "flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-line bg-surface-1 pr-4 pl-4",
+                isEditor ? "md:pl-2" : "md:pl-8",
               )}
-              <div ref={setCrumbs} className="min-w-0" />
-            </div>
-            <div ref={setActions} className="flex shrink-0 items-center gap-2" />
-          </header>
-          {isEditor ? (
-            <main className="relative flex min-h-[560px] flex-1 flex-col md:min-h-0">
-              <Outlet />
-            </main>
-          ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <main className="mx-auto flex w-full max-w-[1120px] flex-col px-4 pt-8 pb-16 md:px-8 md:pt-10">
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {isEditor && (
+                  <button
+                    type="button"
+                    onClick={() => setEditorSidebarExpanded((expanded) => !expanded)}
+                    aria-label={
+                      sidebarCollapsed ? copy.nav.expandSidebar : copy.nav.collapseSidebar
+                    }
+                    title={sidebarCollapsed ? copy.nav.expandSidebar : copy.nav.collapseSidebar}
+                    aria-expanded={!sidebarCollapsed}
+                    className={appButtonClass("ghost", "icon", "hidden size-8 md:inline-flex")}
+                  >
+                    {sidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+                  </button>
+                )}
+                <div ref={setCrumbs} className="min-w-0" />
+              </div>
+              <div ref={setActions} className="flex shrink-0 items-center gap-2" />
+            </header>
+            {isEditor ? (
+              <main className="relative flex min-h-[560px] flex-1 flex-col md:min-h-0">
                 <Outlet />
               </main>
-            </div>
-          )}
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <main className="mx-auto flex w-full max-w-[1120px] flex-col px-4 pt-8 pb-16 md:px-8 md:pt-10">
+                  <Outlet />
+                </main>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-      <Suspense fallback={null}>
-        {docsOpen && <BlockDocsDialog open={docsOpen} onClose={() => setDocsOpen(false)} />}
-      </Suspense>
-    </ShellSlotsContext.Provider>
+        <Suspense fallback={null}>
+          {docsOpen && <BlockDocsDialog open={docsOpen} onClose={() => setDocsOpen(false)} />}
+        </Suspense>
+      </ShellSlotsContext.Provider>
+    </UserContext.Provider>
   );
 }
 

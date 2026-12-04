@@ -185,7 +185,7 @@ pub async fn plan_and_save(
     let mut executions = plan(&saved);
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
-    if !quota::reserve_many_tx(&mut transaction, bot_id, count).await? {
+    if !quota::reserve(&mut transaction, bot_id, count).await? {
         return Ok(None);
     }
     let writes: Vec<VariableWrite> = executions

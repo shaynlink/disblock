@@ -1,9 +1,13 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
+import type { Program } from "../types.ts";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
+import { requiresPaidPlan } from "./discordCapabilities.ts";
 import { generateProgramWithMap } from "./generate.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
-import { BOT_TEMPLATES, hasCustomWorkspaceBlocks, insertTemplate } from "./templates.ts";
+import { hasCustomWorkspaceBlocks } from "./catalog.ts";
+import { insertTemplate } from "./templateInsert.ts";
+import { BOT_TEMPLATES, type BotTemplate } from "./templates.ts";
 import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {
@@ -27,15 +31,76 @@ const SAMPLE_IDS: Record<string, string> = {
   webhookId: "123456789012345688",
   stageChannelId: "123456789012345689",
   announceChannelId: "123456789012345690",
+  role1: "123456789012345691",
+  role2: "123456789012345692",
+  role3: "123456789012345693",
+};
+
+/** Saved variables of a Free bot (`plans.rs`). */
+const FREE_SAVED_VARIABLES = 5;
+
+/**
+ * The member and server variables a program keeps, counted as the server's
+ * compiler does: variable blocks, cooldown keys and `{member:…}` /
+ * `{server:…}` placeholders in any text.
+ */
+function savedVariables(program: Program): Set<string> {
+  const saved = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (typeof value === "string") {
+      for (const match of value.matchAll(/\{(member|server):([^{}]+)\}/g)) {
+        saved.add(`${match[1]}:${match[2]}`);
+      }
+    } else if (Array.isArray(value)) {
+      value.forEach(visit);
+    } else if (value && typeof value === "object") {
+      const node = value as Record<string, unknown>;
+      if (node.scope === "member" || node.scope === "server") {
+        const name = node.type === "cooldown" ? node.key : node.name;
+        if (typeof name === "string") {
+          saved.add(`${node.scope}:${name}`);
+        }
+      }
+      Object.values(node).forEach(visit);
+    }
+  };
+  visit(program);
+  return saved;
+}
+
+function templateProgram(template: BotTemplate) {
+  const workspace = new Blockly.Workspace();
+  insertTemplate(workspace, template, SAMPLE_IDS, "replace");
+  return generateProgramWithMap(workspace);
+}
+
+function template(id: BotTemplate["id"]): BotTemplate {
+  const found = BOT_TEMPLATES.find((item) => item.id === id);
+  if (!found) {
+    throw new Error(`no template ${id}`);
+  }
+  return found;
+}
+
+const MEMBER = {
+  userName: "alice",
+  userId: "100",
+  channelId: "111",
+  channelName: "general",
+  options: {},
 };
 
 describe("ready-made bot templates", () => {
   it("provides all starter and Lot 1-5 templates", () => {
     expect(BOT_TEMPLATES.map((template) => template.id)).toEqual([
       "welcome",
+      "verification_gate",
       "levels",
+      "command_levels",
       "reaction_roles",
+      "role_menu",
       "moderation",
+      "moderation_commands",
       "tickets",
       "dynamic_tickets",
       "automod_shield",
@@ -57,6 +122,96 @@ describe("ready-made bot templates", () => {
     expect(program.handlers.length).toBeGreaterThan(0);
     expect(map.handlers).toHaveLength(program.handlers.length);
     expect(validateWorkspace(workspace)).toEqual([]);
+  });
+
+  it.each(BOT_TEMPLATES)("$id is marked with the plans it can be saved on", (template) => {
+    const { program } = templateProgram(template);
+    const paidTriggers = program.handlers
+      .map((handler) => handler.trigger.type)
+      .filter((type) => requiresPaidPlan(type));
+    const fitsFree =
+      paidTriggers.length === 0 && savedVariables(program).size <= FREE_SAVED_VARIABLES;
+    expect({ plan: template.plan, paidTriggers }).toEqual({
+      plan: fitsFree ? "free" : "paid",
+      paidTriggers: fitsFree ? [] : paidTriggers,
+    });
+  });
+
+  it("points paid templates at Free templates listed right after them", () => {
+    const variants = BOT_TEMPLATES.filter((item) => item.freeVariant);
+    expect(variants.map((item) => [item.id, item.freeVariant])).toEqual([
+      ["welcome", "verification_gate"],
+      ["levels", "command_levels"],
+      ["reaction_roles", "role_menu"],
+      ["moderation", "moderation_commands"],
+    ]);
+    for (const paid of variants) {
+      const index = BOT_TEMPLATES.indexOf(paid);
+      expect(paid.plan).toBe("paid");
+      expect(BOT_TEMPLATES[index + 1]?.id).toBe(paid.freeVariant);
+      expect(BOT_TEMPLATES[index + 1]?.plan).toBe("free");
+    }
+  });
+
+  it("counts saved variables like the server", () => {
+    expect([...savedVariables(templateProgram(template("command_levels")).program)].sort()).toEqual(
+      ["member:claim_xp", "member:level", "member:xp"],
+    );
+    expect([...savedVariables(templateProgram(template("verification_gate")).program)]).toEqual([
+      "server:verified_members",
+    ]);
+  });
+
+  it("role menu gives a picked role and removes it on the next pick", () => {
+    const { program, map } = templateProgram(template("role_menu"));
+    const menu = program.handlers.findIndex((handler) => handler.trigger.type === "select_menu");
+    const pick = (roleIds: string[]) =>
+      simulateHandler(
+        program,
+        menu,
+        { ...MEMBER, roleIds, variables: {}, selected: SAMPLE_IDS.role2! },
+        map,
+      );
+
+    const added = pick([]);
+    expect(added.error).toBeNull();
+    expect(added.actions.map((action) => action.type)).toContain("add_role");
+    expect(added.messages.map((message) => message.content)).toEqual([
+      "✅ You now have **Events**.",
+    ]);
+
+    const removed = pick([SAMPLE_IDS.role2!]);
+    expect(removed.actions.map((action) => action.type)).toContain("remove_role");
+    expect(removed.messages.map((message) => message.content)).toEqual(["Removed **Events**."]);
+  });
+
+  it("verification gate gives the member role once and counts verified members", () => {
+    const { program, map } = templateProgram(template("verification_gate"));
+    const button = program.handlers.findIndex((handler) => handler.trigger.type === "button_click");
+    const first = simulateHandler(
+      program,
+      button,
+      { ...MEMBER, roleIds: [], variables: { "server:verified_members": 41 } },
+      map,
+    );
+    expect(first.error).toBeNull();
+    expect(first.actions.map((action) => action.type)).toContain("add_role");
+    expect(first.messages[0]?.content).toBe("🎉 Welcome, @alice! You are verified member #42.");
+
+    const again = simulateHandler(
+      program,
+      button,
+      { ...MEMBER, roleIds: [SAMPLE_IDS.roleId!], variables: {} },
+      map,
+    );
+    expect(again.messages[0]?.content).toBe("You are already verified.");
+  });
+
+  it("levels with commands lets a member claim XP once an hour", () => {
+    const { program, map } = templateProgram(template("command_levels"));
+    const claim = simulateHandler(program, 0, { ...MEMBER, roleIds: [], variables: {} }, map);
+    expect(claim.error).toBeNull();
+    expect(claim.messages[0]?.embeds?.[0]?.title).toMatch(/^\+\d+ XP$/);
   });
 
   it("appends templates below existing blocks without overwriting them", () => {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { getBlockCatalog } from "./catalog.ts";
-import { discordCapabilityRegistry, getCapabilityForBlockType } from "./discordCapabilities.ts";
+import {
+  discordCapabilityRegistry,
+  getCapabilityForBlockType,
+  requiresPaidPlan,
+} from "./discordCapabilities.ts";
 
 describe("Discord capability registry", () => {
   it("declares program v2 and maps every Discord block in the editor", () => {
@@ -35,5 +39,15 @@ describe("Discord capability registry", () => {
         expect(getCapabilityForBlockType(block.type), block.type).toBeDefined();
       }
     }
+  });
+
+  it("marks gateway events and scheduled tasks as paid, never interactions or actions", () => {
+    expect(requiresPaidPlan("member_join")).toBe(true);
+    expect(requiresPaidPlan("message_contains")).toBe(true);
+    expect(requiresPaidPlan("schedule")).toBe(true);
+    expect(requiresPaidPlan("slash_command")).toBe(false);
+    expect(requiresPaidPlan("button_click")).toBe(false);
+    expect(requiresPaidPlan("send_message")).toBe(false);
+    expect(requiresPaidPlan("logic_if")).toBe(false);
   });
 });

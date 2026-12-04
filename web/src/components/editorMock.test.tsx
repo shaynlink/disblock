@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { registerBlocks, starterWorkspace } from "../blocks/blocks.ts";
+import { getCapabilityForBlockType } from "../blocks/discordCapabilities.ts";
 import { validateImportedWorkspaceJson } from "../blocks/workspaceJson.ts";
 import { createDevMockHandler } from "../devMock.ts";
 import { APP_COPY } from "../lib/i18nCopy.ts";
@@ -23,6 +24,7 @@ import { FlowSimulator } from "./FlowSimulator.tsx";
 import { ImportExportDialog } from "./ImportExportDialog.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
+import { TemplateDialog } from "./TemplateDialog.tsx";
 import { WorkspaceOutlineDialog } from "./WorkspaceOutlineDialog.tsx";
 
 const MOCK_BOT: Bot = {
@@ -35,6 +37,8 @@ const MOCK_BOT: Bot = {
   status_detail: null,
   presence: { status: "online", activity_type: "watching", activity_text: "for /hello" },
   created_at: "2026-11-30T00:00:00Z",
+  interactions_verified_at: null,
+  suspension: null,
 };
 
 describe("DiscordPreview and Editor dialog rendering with mocks", () => {
@@ -108,6 +112,91 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(errorHtml).toContain("Missing message text");
   });
 
+  it("tags templates Free or Pro and opens a Free bot on a template it can save", () => {
+    const dialog = (paidTemplatesAllowed: boolean) => (
+      <TemplateDialog
+        open
+        onClose={() => {}}
+        onApply={() => {}}
+        hasCustomBlocks={false}
+        intents={null}
+        resources={null}
+        paidTemplatesAllowed={paidTemplatesAllowed}
+      />
+    );
+
+    const paidHtml = renderToStaticMarkup(dialog(true));
+    expect(paidHtml).toContain("Ready-made templates");
+    expect(paidHtml).toMatch(/<h2[^>]*>Welcome &amp; Goodbye<\/h2>/);
+    expect(paidHtml).toContain(">Free<");
+    expect(paidHtml).toContain(">Pro<");
+    expect(paidHtml).not.toContain("This template needs Pro, Ultra or Max");
+
+    const freeHtml = renderToStaticMarkup(dialog(false));
+    expect(freeHtml).toMatch(/<h2[^>]*>Verification Gate<\/h2>/);
+    const useTemplate = /<button([^>]*)>(?:(?!<\/button>)[\s\S])*Use template/.exec(freeHtml);
+    expect(useTemplate).not.toBeNull();
+    expect(useTemplate?.[1]).not.toContain(' disabled=""');
+
+    const frHtml = renderToStaticMarkup(
+      <I18nContext.Provider value={{ locale: "fr", setLocale: () => {}, copy: APP_COPY.fr }}>
+        {dialog(false)}
+      </I18nContext.Provider>,
+    );
+    expect(frHtml).toContain("Modèles prêts à l&#x27;emploi");
+    expect(frHtml).toContain("Utiliser le modèle");
+  });
+
+  it("previews the watermark of a Free bot with a way to remove it", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "rules", description: "Rules", options: [] },
+          actions: [
+            {
+              type: "reply",
+              content: "",
+              ephemeral: false,
+              embeds: [
+                { title: "Rules", footer: { text: "Be kind" }, fields: [], timestamp: false },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const watermark = { iconUrl: "/disblock-icon.png" };
+
+    const freeHtml = renderToStaticMarkup(
+      <DiscordPreview
+        bot={MOCK_BOT}
+        program={program}
+        error={null}
+        watermark={watermark}
+        onUpgrade={() => {}}
+        embedded
+      />,
+    );
+    expect(freeHtml).toContain("Be kind · Made with Disblock");
+    expect(freeHtml).toContain('src="/disblock-icon.png"');
+    expect(freeHtml).toContain("Free bots add “Made with Disblock” under their last embed.");
+    expect(freeHtml).toContain("Remove it");
+
+    const frHtml = renderToStaticMarkup(
+      <I18nContext.Provider value={{ locale: "fr", setLocale: () => {}, copy: APP_COPY.fr }}>
+        <DiscordPreview bot={MOCK_BOT} program={program} error={null} watermark={watermark} />
+      </I18nContext.Provider>,
+    );
+    expect(frHtml).toContain("Les bots Free ajoutent « Made with Disblock »");
+    expect(frHtml).not.toContain("Le retirer");
+
+    const paidHtml = renderToStaticMarkup(
+      <DiscordPreview bot={MOCK_BOT} program={program} error={null} embedded />,
+    );
+    expect(paidHtml).toContain("Be kind");
+    expect(paidHtml).not.toContain("Made with Disblock");
+  });
+
   it("renders BlockSearchDialog and ShortcutsDialog without DOM crashes", () => {
     const searchHtml = renderToStaticMarkup(
       <BlockSearchDialog
@@ -121,6 +210,21 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(searchHtml).toContain("Block palette");
     expect(searchHtml).toContain("API Webhooks &amp; Events");
+
+    expect(searchHtml).not.toContain("Needs Pro, Ultra or Max");
+
+    const freeSearchHtml = renderToStaticMarkup(
+      <BlockSearchDialog
+        open
+        initialMode="add"
+        workspaceBlocks={[]}
+        markPaidBlocks
+        onClose={() => {}}
+        onInsertBlock={() => {}}
+        onFocusBlock={() => {}}
+      />,
+    );
+    expect(freeSearchHtml).toContain("Needs Pro, Ultra or Max");
 
     const shortcutsHtml = renderToStaticMarkup(<ShortcutsDialog open onClose={() => {}} />);
     expect(shortcutsHtml).toContain("Navigation &amp; palette");
@@ -220,6 +324,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
           disabled: false,
           description: "Runs when a member uses this slash command.",
           canRun: true,
+          capability: getCapabilityForBlockType("slash_command"),
         }}
         onDuplicateBlock={() => {}}
         onToggleBlockEnabled={() => {}}
@@ -229,6 +334,33 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(blockInspectorHtml).toContain("/ping");
     expect(blockInspectorHtml).toContain("Test this trigger");
     expect(blockInspectorHtml).toContain("Duplicate");
+    expect(blockInspectorHtml).toContain("Every plan");
+    expect(blockInspectorHtml).not.toContain("Upgrade this bot");
+
+    const lockedInspectorHtml = renderToStaticMarkup(
+      <EditorRightPane
+        bot={MOCK_BOT}
+        program={sampleProgram}
+        error={null}
+        activeTab="block"
+        plan="free"
+        onUpgrade={() => {}}
+        selectedBlock={{
+          blockId: "trigger-2",
+          type: "member_join",
+          category: "Gateway Events",
+          colour: "#5b80a5",
+          label: "Member joins",
+          isTrigger: true,
+          disabled: false,
+          description: "Runs when a member joins the server.",
+          canRun: true,
+          capability: getCapabilityForBlockType("member_join"),
+        }}
+      />,
+    );
+    expect(lockedInspectorHtml).toContain("Pro, Ultra or Max");
+    expect(lockedInspectorHtml).toContain("Upgrade this bot");
 
     const simHtml = renderToStaticMarkup(
       <FlowSimulator bot={MOCK_BOT} program={sampleProgram} error={null} />,

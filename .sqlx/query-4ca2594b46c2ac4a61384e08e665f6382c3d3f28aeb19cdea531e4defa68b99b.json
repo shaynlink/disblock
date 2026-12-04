@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT application_id, token_nonce, token_ciphertext,\n                      presence_status, presence_activity_type, presence_activity_text,\n                      approximate_guild_count, program AS \"program: Json<Program>\"\n               FROM bots WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "application_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "application_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "token_nonce",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "token_nonce"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "token_ciphertext",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "token_ciphertext"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "presence_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "presence_activity_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_activity_type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "presence_activity_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "presence_activity_text"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "approximate_guild_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "approximate_guild_count"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "program: Json<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "program"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "4ca2594b46c2ac4a61384e08e665f6382c3d3f28aeb19cdea531e4defa68b99b"
+}

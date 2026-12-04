@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
-import { Outlet, useMatch, useNavigate, useParams } from "react-router";
-import { ApiError, api, avatarUrl, inviteUrl } from "../../api.ts";
+import { ExternalLink, Loader2, Play } from "lucide-react";
+import { Link, Outlet, useMatch, useNavigate, useParams } from "react-router";
+import { ApiError, type BillingStatus, api, avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../blocks/programDiff.ts";
 import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
-import { Avatar, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
+import { Avatar, Button, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { Bot, BotDetail, Program } from "../../types.ts";
@@ -22,6 +22,10 @@ export function BotLayout() {
   const [loaded, setLoaded] = useState<BotDetail | null>(null);
   const detail = loaded?.id === id ? loaded : null;
   const [bot, setBot] = useState<Bot | null>(null);
+  const [loadedBilling, setLoadedBilling] = useState<{ id: string; status: BillingStatus } | null>(
+    null,
+  );
+  const billing = loadedBilling?.id === id ? loadedBilling.status : null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +53,18 @@ export function BotLayout() {
       active = false;
     };
   }, [id, navigate]);
+
+  useEffect(() => {
+    let active = true;
+    // Only the plan hints in the pages depend on it: the server enforces every limit.
+    api.billingStatus(id).then(
+      (status) => active && setLoadedBilling({ id, status }),
+      () => active && setLoadedBilling(null),
+    );
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   usePolling(
     async () => {
@@ -79,6 +95,22 @@ export function BotLayout() {
     },
     [id],
   );
+
+  const resume = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.resumeBot(id);
+      const current = (await api.bots()).find((item) => item.id === id);
+      if (current) {
+        setBot(current);
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not resume the bot");
+    } finally {
+      setBusy(false);
+    }
+  }, [id]);
 
   const onProgramSaved = useCallback((workspace: object, program: Program) => {
     setLoaded((current) => current && { ...current, workspace, program });
@@ -112,7 +144,7 @@ export function BotLayout() {
     );
   }
 
-  const outlet: BotOutlet = { bot, detail, setEnabled, onProgramSaved, onBotUpdated };
+  const outlet: BotOutlet = { bot, detail, billing, setEnabled, onProgramSaved, onBotUpdated };
   const avatar = avatarUrl(bot.application_id, bot.avatar);
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,
@@ -122,8 +154,43 @@ export function BotLayout() {
   };
   const pageName = page ? pageLabel[page] : undefined;
   const presence = formatPresenceActivity(bot.presence);
+  const suspension = bot.suspension;
+  // The settings page holds the endpoint itself, so it needs no reminder.
+  const endpointMissing = !bot.interactions_verified_at && page !== "settings";
   const notices = (
     <>
+      {suspension && (
+        <Notice
+          tone="danger"
+          title={copy.suspension.title}
+          className={isEditor ? "rounded-none" : undefined}
+          action={
+            suspension.reason === "rate_limit" && (
+              <Button variant="outline" size="sm" onClick={() => void resume()} disabled={busy}>
+                {busy ? <Loader2 className="animate-spin" /> : <Play />}
+                {copy.suspension.resume}
+              </Button>
+            )
+          }
+        >
+          {suspension.reason === "rate_limit" ? copy.suspension.rateLimit : copy.suspension.admin}
+          {suspension.note && <p className="mt-1">{copy.suspension.note(suspension.note)}</p>}
+        </Notice>
+      )}
+      {endpointMissing && (
+        <Notice
+          tone="warning"
+          title={copy.connectBot.pendingTitle}
+          className={isEditor ? "rounded-none" : undefined}
+          action={
+            <Link to={`/bots/${bot.id}/settings`} className={appButtonClass("outline", "sm")}>
+              {copy.connectBot.pendingAction}
+            </Link>
+          }
+        >
+          {copy.connectBot.pendingBody}
+        </Notice>
+      )}
       {bot.status === "error" && bot.status_detail && (
         <Notice tone="danger" className={isEditor ? "rounded-none" : undefined}>
           {bot.status_detail}
@@ -149,7 +216,7 @@ export function BotLayout() {
           <Switch
             checked={bot.enabled}
             onChange={setEnabled}
-            disabled={busy}
+            disabled={busy || Boolean(suspension)}
             label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
           >
             {copy.nav.running}
@@ -190,7 +257,10 @@ export function BotLayout() {
               {copy.botHeader.addToServer}
             </a>
           </div>
-          {(error || (bot.status === "error" && bot.status_detail)) && (
+          {(suspension ||
+            error ||
+            endpointMissing ||
+            (bot.status === "error" && bot.status_detail)) && (
             <div className="mb-6 grid gap-2">{notices}</div>
           )}
           <Outlet context={outlet} />

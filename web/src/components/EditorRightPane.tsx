@@ -1,14 +1,21 @@
-import { type ReactNode, Suspense, lazy, useState } from "react";
+import { type ReactNode, Suspense, lazy, useMemo, useState } from "react";
 import { Check, CircleDot, Copy, CopyPlus, Eye, PanelRightClose, Play, Power } from "lucide-react";
 import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
-import { capabilityTransportLabel, type DiscordCapability } from "../blocks/discordCapabilities.ts";
+import type { Plan } from "../api.ts";
+import {
+  capabilityTransportLabel,
+  type DiscordCapability,
+  requiresPaidPlan,
+} from "../blocks/discordCapabilities.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
+import { planWatermark } from "../blocks/watermark.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
-import { Button, Notice, Segmented, Tag } from "./ui.tsx";
+import { Button, Notice, Segmented } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const FlowSimulator = lazy(() =>
   import("./FlowSimulator.tsx").then((mod) => ({ default: mod.FlowSimulator })),
@@ -52,6 +59,8 @@ export function EditorRightPane({
   onDuplicateBlock,
   onToggleBlockEnabled,
   onTestBlock,
+  plan = null,
+  onUpgrade,
   className,
 }: {
   bot: BotRecord;
@@ -68,6 +77,9 @@ export function EditorRightPane({
   onDuplicateBlock?: (blockId: string) => void;
   onToggleBlockEnabled?: (blockId: string) => void;
   onTestBlock?: (blockId: string) => void;
+  /** The bot's plan, once known. */
+  plan?: Plan | null;
+  onUpgrade?: () => void;
   className?: string;
 }) {
   const { copy } = useI18n();
@@ -86,6 +98,7 @@ export function EditorRightPane({
     onTabChange?.(tab);
   };
 
+  const watermark = useMemo(() => planWatermark(plan), [plan]);
   const formattedJson = program ? JSON.stringify(program, null, 2) : "";
   const previewCount = program && !error ? getPreviewMessages(program, programMap).length : 0;
   const programSummary = program
@@ -192,6 +205,8 @@ export function EditorRightPane({
               programMap={programMap}
               error={error}
               onFocusBlock={onFocusBlock}
+              watermark={watermark}
+              onUpgrade={onUpgrade}
               embedded
             />
           ) : error ? (
@@ -226,6 +241,7 @@ export function EditorRightPane({
             initialHandlerIndex={simulatorFocus?.handlerIndex ?? 0}
             autoRunOnMount={Boolean(simulatorFocus)}
             onFocusBlock={onFocusBlock}
+            watermark={watermark}
           />
         </Suspense>
       )}
@@ -302,6 +318,13 @@ export function EditorRightPane({
                     </Tag>
                   </div>
                   <dl className="divide-y divide-line text-xs">
+                    <CapabilityRow label={copy.plans.inspectorTitle}>
+                      {requiresPaidPlan(selectedBlock.type) ? (
+                        <Tag tone="accent">{copy.plans.inspectorPaid}</Tag>
+                      ) : (
+                        copy.plans.inspectorEveryPlan
+                      )}
+                    </CapabilityRow>
                     <CapabilityRow label="Resource">
                       {selectedBlock.capability.resource}
                     </CapabilityRow>
@@ -331,6 +354,16 @@ export function EditorRightPane({
                       </CapabilityRow>
                     )}
                   </dl>
+                  {plan === "free" && requiresPaidPlan(selectedBlock.type) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-spark-soft px-3 py-2 text-xs text-ink">
+                      <span>{copy.plans.inspectorLocked}</span>
+                      {onUpgrade && (
+                        <Button variant="outline" size="sm" onClick={onUpgrade}>
+                          {copy.plans.upgradeBot}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   {selectedBlock.capability.privileged && (
                     <p className="border-t border-line bg-warning-soft px-3 py-2 text-xs text-ink">
                       Privileged intent required in the Discord Developer Portal.

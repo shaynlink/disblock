@@ -6,7 +6,9 @@ import {
   type EmbedDraftSpec,
 } from "../blocks/embedBuilder.ts";
 import type { PreviewMessage } from "../blocks/preview.ts";
-import type { Bot as BotRecord, BotResources, ButtonStyle } from "../types.ts";
+import { applyWatermark, planWatermark } from "../blocks/watermark.ts";
+import type { Plan } from "../api.ts";
+import type { Bot as BotRecord, BotResources, ButtonStyle, Embed } from "../types.ts";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
 import type * as Blockly from "blockly";
@@ -38,12 +40,15 @@ export function EmbedBuilderDialog({
   open,
   bot,
   resources,
+  plan = null,
   onClose,
   onInsertStack,
 }: {
   open: boolean;
   bot: BotRecord;
   resources?: BotResources | null;
+  /** The bot's plan, once known: Free previews the watermark. */
+  plan?: Plan | null;
   onClose: () => void;
   onInsertStack: (state: Blockly.serialization.blocks.State) => void;
 }) {
@@ -61,29 +66,31 @@ export function EmbedBuilderDialog({
     return out;
   }, [resources]);
 
-  const previewMessage: PreviewMessage = useMemo(
-    () => ({
+  const watermark = useMemo(() => planWatermark(plan), [plan]);
+  const previewMessage: PreviewMessage = useMemo(() => {
+    const embeds: Embed[] = [
+      {
+        title: spec.title || undefined,
+        description: spec.description || undefined,
+        color: spec.color || "#5865F2",
+        timestamp: spec.timestamp,
+        ...(spec.authorName.trim() ? { author: { name: spec.authorName.trim() } } : {}),
+        ...(spec.footerText.trim() ? { footer: { text: spec.footerText.trim() } } : {}),
+        ...(spec.thumbnailUrl.trim() ? { thumbnail_url: spec.thumbnailUrl.trim() } : {}),
+        ...(spec.imageUrl.trim() ? { image_url: spec.imageUrl.trim() } : {}),
+        fields: spec.fields
+          .filter((f) => f.name.trim() || f.value.trim())
+          .map((f) => ({ name: f.name || "Field", value: f.value || "Value", inline: f.inline })),
+      },
+    ];
+    return {
       handlerIndex: 0,
       trigger:
         spec.actionKind === "reply_rich" ? "/command" : `send in ${spec.channelId || "#channel"}`,
       kind: spec.actionKind === "reply_rich" ? "reply" : "message",
       content: spec.content,
       ephemeral: spec.actionKind === "reply_rich" && spec.ephemeral,
-      embeds: [
-        {
-          title: spec.title || undefined,
-          description: spec.description || undefined,
-          color: spec.color || "#5865F2",
-          timestamp: spec.timestamp,
-          ...(spec.authorName.trim() ? { author: { name: spec.authorName.trim() } } : {}),
-          ...(spec.footerText.trim() ? { footer: { text: spec.footerText.trim() } } : {}),
-          ...(spec.thumbnailUrl.trim() ? { thumbnail_url: spec.thumbnailUrl.trim() } : {}),
-          ...(spec.imageUrl.trim() ? { image_url: spec.imageUrl.trim() } : {}),
-          fields: spec.fields
-            .filter((f) => f.name.trim() || f.value.trim())
-            .map((f) => ({ name: f.name || "Field", value: f.value || "Value", inline: f.inline })),
-        },
-      ],
+      embeds: watermark ? applyWatermark(embeds, watermark.iconUrl) : embeds,
       ...(spec.buttons.length > 0
         ? {
             components: [
@@ -100,9 +107,8 @@ export function EmbedBuilderDialog({
             ],
           }
         : {}),
-    }),
-    [spec],
-  );
+    };
+  }, [spec, watermark]);
 
   const insertTimestamp = () => {
     const token = discordTimestampToken(Math.floor(Date.now() / 1000) + 3600, "R");

@@ -9,6 +9,78 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Public site, SEO and GEO (workstream E): a `/pricing` page with every limit
+  side by side, credits and a billing FAQ; `/templates` and one page per
+  template (what it does, what you set up, its plan and Discord intents) with
+  "Use this template", which opens the editor on that template after
+  sign-in; `/compare/botghost`, with dated and sourced facts. All in English
+  and French, prerendered, with JSON-LD per page type (`Offer` per plan,
+  `FAQPage`, `HowTo`, `ItemList`, `BreadcrumbList`). The build also writes
+  `llms.txt`, `llms-full.txt`, a sitemap with `lastmod`, and an Open Graph
+  image per page. The plan grid lives in `plan-grid.json`, checked against
+  the server's limits by a test.
+- Templates marked Free or Pro (ROADMAP #30), each checked against the Free
+  limits by a test, and four Free versions of the popular paid ones: Role
+  Menu (a select menu instead of reactions), Levels with commands
+  (`/claim-xp` once an hour and `/rank`), Verification Gate (rules with an
+  "I accept" button instead of the join event) and Moderation Commands
+  (without the keyword filter). On a Free bot past its grace, paid templates
+  stay listed but cannot be applied: the dialog offers the Free version and
+  "Upgrade this bot". The template dialog is now in English and French.
+- Connecting a bot now has a required second step: the dialog shows the
+  bot's Interactions Endpoint URL with a link to the application's page in
+  the Discord Developer Portal, and only finishes once Discord has verified
+  the URL. Bots without a verified URL show "Setup required" on their card
+  and a notice on their pages, in English and French.
+- Embed footer watermark (workstream D): Free bots add "Made with Disblock",
+  with the Disblock icon, under the last embed of each message, after the
+  footer's own text and within Discord's limits; plain text is unchanged and
+  Pro, Ultra and Max remove it. The editor's preview, simulator and Embed
+  Builder show it for Free bots, with a link to remove it, and embed footer
+  and author icons now appear in the preview. The pricing, terms (§5) and the
+  "Plans, limits and billing" help article mention it, in English and French.
+- Cost guards, part 2 (ROADMAP #32): a per-minute run limit for every bot (60
+  on Free, 600 on paid plans by default), refused runs logged and answered
+  with a notice; a bot over its limit 5 minutes in a row is suspended and its
+  owner told why, with a "Resume" button once the loop is fixed. Admins see
+  the busiest bots of the last hour and suspend any of them at once with a
+  note for the owner (emergency stop).
+- Cost guards, part 1 (ROADMAP #32): settings stored in the database and
+  changed from a new admin page without a deploy (Free sign-ups open or
+  closed, cap on active Free bots, runs per minute for Free and paid bots,
+  suspension delay), with every change audited. New accounts join a waiting
+  list when sign-ups are closed or the cap is reached; they are let in by
+  order of arrival as room frees up, or by an admin, and paying lets them in
+  at once. Their bots answer interactions with a "paused" notice meanwhile,
+  and the dashboard shows their place in line. Admins are granted with SQL
+  only.
+- Plans per bot (ROADMAP #29, PR #26): Free, Pro, Ultra and Max, with every
+  limit of [the decided grid](docs/v1-blueprint.md#3-decisions-single-source-of-truth)
+  enforced by the server: triggers (interactions only on Free), runs per
+  month, servers, saved variables, execution history, program versions,
+  custom status, and 3 Free bots per account. A refused save points at the
+  block that needs a paid plan and offers "Upgrade this bot"; the palette tags
+  gateway and schedule blocks "Pro" on Free bots.
+- Bots that existed before plans keep their gateway triggers on Free for 30
+  days, with the date on the bot's overview.
+- A bot in more servers than its plan allows answers commands with a notice
+  and ignores events; the server count is refreshed every hour.
+- Stripe tiers and prepaid credits (ROADMAP #31, PR #27): Pro, Ultra and Max,
+  monthly or yearly; tier changes in the customer portal; €5, €10 and €20
+  credit top-ups that buy 1,000 runs for €0.50 once a bot passes its monthly
+  runs, never billed after the fact. A rebuilt Billing page per bot and a new
+  Account → Credits and usage page.
+- HTTP interactions runtime, part 2 (ROADMAP #28): the program's first
+  response goes back in the body of Discord's request, so modals open over
+  HTTP, ephemeral replies stay ephemeral and instant replies skip
+  "thinking…". A program slower than 2.5 seconds gets the defer its first
+  reply needs and continues with edits and follow-ups.
+- Bots connected before HTTP interactions get their interaction public key
+  on startup, without replacing their token.
+- Bot settings show "Verified by Discord" once Discord has checked the
+  Interactions Endpoint URL, or "Waiting for Discord" until then.
+- Tests for the signed interactions endpoint (valid `PING`, tampered body,
+  stale timestamp, disabled bot, missing key).
 - HTTP interactions runtime, part 1 (ROADMAP #28, PR #21):
   `POST /interactions/{bot_id}` verifies Discord's Ed25519 signature and
   timestamp with the bot application's public key, answers `PING`, builds
@@ -32,22 +104,57 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Pricing on the landing page, the terms of sale (§1 and §5), the FAQ and the
+  "Plans, limits and billing" help article describe the four plans and
+  credits, in English and French.
+- The Stripe configuration uses `STRIPE_PRICE_*` variables for the six
+  subscription prices and the three top-ups, replacing `STRIPE_PRO_PRICE_ID`
+  and `STRIPE_PRO_YEARLY_PRICE_ID`.
+- Enabled bots keep their Discord client and compiled program in the
+  runtime: webhook requests no longer decrypt the token and compile the
+  program, and a gateway session opens only for gateway triggers and
+  scheduled tasks.
 - App, landing and legal pages redesigned with the Disblock design system:
   icon-rail sidebar, preview and debug pane in the block editor, Night theme
   (PR #18, PR #22).
 - ROADMAP brought up to date with the pricing and hosting strategy and the V1
   order.
+- Prerendered public pages hydrate their HTML instead of rendering it again,
+  and load the app only after their first paint (at once for a signed-in
+  visitor or an app URL). Lighthouse mobile performance is 99–100 on every
+  public page, up from 86–92; the build renders them with the app's own
+  route tree so hydration matches.
+- Public pages load less and earlier: each page and each language of the
+  documentation is a chunk of its own (160 KB of JavaScript on the landing,
+  down from 211 KB), its chunks and fonts are preloaded, links prefetch the
+  page they lead to, Session Replay loads once the browser is idle, and
+  `/assets/*` is cached as immutable. Lighthouse mobile is 100 in every
+  category on the landing, pricing, a template, an article and the
+  comparison, in English and French, with first contentful paint at 0.9 s,
+  down from 1.5–1.7 s. `docs/operations.md` lists the Cloudflare zone
+  settings to check.
+- Signing in now returns to `/?signed_in=1`, which sets the session hint: the
+  landing asks `/api/me` only when the visitor has signed in, so signed-out
+  visitors no longer get a 401 in the console (Lighthouse best practices 100).
 
 ### Fixed
 
+- Discord could not verify the Interactions Endpoint URL: the web origin now
+  forwards `/interactions/*` to the API like `/api/*` (it answered 405), and
+  these signed webhooks no longer count against a per-client rate limit
+  shared by every bot.
+- Every enabled bot holds a gateway session again, so Discord shows it online
+  with its presence; a program without gateway triggers connects with the
+  base intents only.
+- A refused execution quota or a failed program now answers the interaction
+  with an ephemeral error instead of leaving "thinking…" unresolved.
 - The Docker build copies the Discord capability registry (PR #20).
 - The Blockly flyout keeps a fixed size and the canvas outlines are clean.
 - The editor page heading is restored.
 
 ### Known issues
 
-- HTTP interactions always answer with a deferred response: modals cannot open,
-  ephemeral replies are posted publicly, and a refused quota leaves Discord's
-  "thinking…" message unresolved. Bots connected before PR #21 need their
-  token replaced to store the interaction public key. Both are fixed by part 2
-  of workstream A.
+- Plans and credits are not yet validated against Stripe test mode on staging
+  (workstream B).
+- HTTP interactions are not yet validated against a real Discord application
+  on staging (workstream A, task 5).

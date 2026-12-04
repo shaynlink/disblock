@@ -4551,7 +4551,7 @@ fn is_http_url(value: &str) -> bool {
     !authority.is_empty() && !authority.contains('@') && !authority.starts_with(':')
 }
 
-fn truncate_chars(text: &str, max_chars: usize) -> String {
+pub(crate) fn truncate_chars(text: &str, max_chars: usize) -> String {
     match text.char_indices().nth(max_chars) {
         Some((cut, _)) => text[..cut].to_owned(),
         None => text.to_owned(),

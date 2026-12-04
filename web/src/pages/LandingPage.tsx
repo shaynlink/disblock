@@ -16,18 +16,19 @@ import { LOGIN_URL } from "../api.ts";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
 import { Logo } from "../components/Logo.tsx";
-import { Tag } from "../components/ui.tsx";
-import { HELP_COPY } from "../data/docsData.ts";
+import { FaqList, PlanCards } from "../components/PublicSite.tsx";
+import { SITE_COPY } from "../data/siteCopy.ts";
+import { LANDING_COPY } from "../data/landingData.ts";
 import {
-  LANDING_COPY,
   LOCALE_META,
   type Locale,
   SUPPORTED_LOCALES,
   isLocale,
   publicRoutePath,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
+import { useHydrated } from "../lib/useHydrated.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
 
 export interface LandingPageProps {
@@ -115,11 +116,13 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
   const innerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const [isWide, setIsWide] = useState(false);
-  const cancelled = new URLSearchParams(location.search).get("login") === "cancelled";
+  // The build prerenders the landing without a query string.
+  const hydrated = useHydrated();
+  const cancelled = hydrated && new URLSearchParams(location.search).get("login") === "cancelled";
 
   useEffect(() => {
-    syncDocumentSeo(locale, "landing");
-  }, [locale]);
+    syncDocumentSeo(locale, "landing", copy.seo);
+  }, [locale, copy]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -228,8 +231,11 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     { href: "#faq", label: copy.nav.faq },
   ];
   const resourceLinks = [
-    { to: publicRoutePath(locale, "help"), label: HELP_COPY[locale].nav.helpCenter },
-    { to: publicRoutePath(locale, "docs/getting-started"), label: HELP_COPY[locale].nav.docs },
+    { to: publicRoutePath(locale, "pricing"), label: copy.nav.pricing },
+    { to: publicRoutePath(locale, "templates"), label: copy.nav.templates },
+    { to: publicRoutePath(locale, "compare/botghost"), label: copy.nav.compare },
+    { to: publicRoutePath(locale, "help"), label: SITE_COPY[locale].help.nav.helpCenter },
+    { to: publicRoutePath(locale, "docs/getting-started"), label: SITE_COPY[locale].help.nav.docs },
   ];
   const legalLinks = [
     { to: publicRoutePath(locale, "legal"), label: copy.nav.legal },
@@ -285,11 +291,20 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               ))}
               <li>
                 <Link
+                  to={publicRoutePath(locale, "templates")}
+                  onClick={closePopoverIfOpen}
+                  className={NAV_LINK}
+                >
+                  {copy.nav.templates}
+                </Link>
+              </li>
+              <li>
+                <Link
                   to={publicRoutePath(locale, "help")}
                   onClick={closePopoverIfOpen}
                   className={NAV_LINK}
                 >
-                  {HELP_COPY[locale].nav.helpCenter}
+                  {SITE_COPY[locale].help.nav.helpCenter}
                 </Link>
               </li>
 
@@ -506,67 +521,25 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               align="center"
             />
 
-            <div className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
-              <article className="flex flex-col rounded-xl border border-spark-edge bg-surface-1 p-7 shadow-[0_0_0_1px_var(--spark-edge),var(--elev-float)] sm:p-8">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-xl font-semibold text-ink">
-                    {copy.pricing.freePlan.name}
-                  </h3>
-                  <Tag tone="accent">{copy.pricing.freePlan.badge}</Tag>
-                </div>
-                <p className="mt-5 flex items-baseline gap-2">
-                  <span className="font-display text-5xl font-bold tracking-[-0.03em] text-ink">
-                    {copy.pricing.freePlan.price}
-                  </span>
-                  <span className="text-sm text-ink-muted">{copy.pricing.freePlan.period}</span>
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                  {copy.pricing.freePlan.description}
-                </p>
-                <ul className="mt-7 flex-1 space-y-3 text-sm text-ink">
-                  {copy.pricing.freePlan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {renderPrimaryAuthAction(
-                  appButtonClass("default", "lg", "mt-8 w-full"),
-                  copy.pricing.freePlan.cta,
-                )}
-              </article>
-
-              <article className="flex flex-col rounded-xl border border-line bg-surface-1 p-7 sm:p-8">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-xl font-semibold text-ink">
-                    {copy.pricing.proPlan.name}
-                  </h3>
-                  <Tag tone="outline">{copy.pricing.proPlan.badge}</Tag>
-                </div>
-                <p className="mt-5 flex items-baseline gap-2">
-                  <span className="font-display text-5xl font-bold tracking-[-0.03em] text-ink">
-                    {copy.pricing.proPlan.price}
-                  </span>
-                  <span className="text-sm text-ink-muted">{copy.pricing.proPlan.period}</span>
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                  {copy.pricing.proPlan.description}
-                </p>
-                <ul className="mt-7 flex-1 space-y-3 text-sm text-ink-muted">
-                  {copy.pricing.proPlan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
-                      <Plus className="mt-0.5 size-4 shrink-0 text-ink-faint" aria-hidden="true" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {renderPrimaryAuthAction(
-                  appButtonClass("outline", "lg", "mt-8 w-full"),
-                  copy.pricing.proPlan.cta,
-                )}
-              </article>
+            <div className="mt-14">
+              <PlanCards plans={copy.pricing.plans} action={renderPrimaryAuthAction} />
             </div>
+            <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-xl border border-line bg-surface-1 p-5 text-sm">
+              <Plus className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
+              <p className="leading-relaxed text-ink-muted">
+                <span className="font-semibold text-ink">{copy.pricing.credits.title}.</span>{" "}
+                {copy.pricing.credits.text}
+              </p>
+            </div>
+            <p className="mt-6 text-center">
+              <Link
+                to={publicRoutePath(locale, "pricing")}
+                className={appButtonClass("ghost", "sm")}
+              >
+                {copy.pricing.compareAll}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -577,18 +550,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
         >
           <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
             <SectionHeading eyebrow={copy.faq.eyebrow} title={copy.faq.title} id="faq-heading" />
-            <div className="faq-accordion border-t border-line">
-              {copy.faq.items.map((item) => (
-                <details key={item.question} className="faq-item border-b border-line">
-                  <summary className="faq-summary py-5 text-left text-[15px] leading-6 font-semibold text-ink">
-                    <span>{item.question}</span>
-                  </summary>
-                  <div className="faq-content pb-5 pl-7 text-sm leading-relaxed text-ink-muted">
-                    <p>{item.answer}</p>
-                  </div>
-                </details>
-              ))}
-            </div>
+            <FaqList items={copy.faq.items} />
           </div>
         </section>
 

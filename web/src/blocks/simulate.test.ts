@@ -2462,4 +2462,40 @@ describe("flow simulator", () => {
       body: '{"header_seen":"stripe"}',
     });
   });
+
+  it("renders placeholders in a footer before adding a Free bot's watermark", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "hi", description: "Hi", options: [] },
+          actions: [
+            {
+              type: "reply",
+              content: "",
+              ephemeral: false,
+              embeds: [
+                { title: "Hi", footer: { text: "For {user.name}" }, fields: [], timestamp: false },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const input = {
+      userName: "ada",
+      userId: "1",
+      channelId: "2",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    };
+    expect(simulateHandler(program, 0, input).messages[0]?.embeds?.[0]?.footer).toEqual({
+      text: "For ada",
+    });
+    expect(
+      simulateHandler(program, 0, { ...input, watermark: { iconUrl: null } }).messages[0]
+        ?.embeds?.[0]?.footer,
+    ).toEqual({ text: "For ada · Made with Disblock" });
+  });
 });

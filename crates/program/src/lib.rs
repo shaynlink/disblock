@@ -16,6 +16,7 @@ mod model;
 mod run;
 mod template;
 mod value;
+mod watermark;
 
 pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
@@ -32,8 +33,8 @@ pub use model::{
     HttpPagination, HttpRetryPolicy, MathOp, MessageTransferKind, ModalInputSpec, NumberBinaryOp,
     NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec, Program,
     RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
-    Statement, Subflow, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
-    VoiceModAction, WebhookSignatureAlgorithm,
+    Statement, Subflow, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Transport,
+    Trigger, VoiceModAction, WebhookSignatureAlgorithm,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,
@@ -45,3 +46,4 @@ pub use run::{
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;
+pub use watermark::{WATERMARK_TEXT, apply_watermark};

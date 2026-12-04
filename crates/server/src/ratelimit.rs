@@ -88,7 +88,10 @@ impl RateLimits {
 
 fn bucket(method: &Method, path: &str) -> Bucket {
     let path = path.trim_end_matches('/');
-    if path == "/api/health" || path == "/api/stripe/webhook" {
+    // Discord's interaction webhooks are signed and all come from Discord's
+    // few addresses: one client limit would throttle every bot at once.
+    if path == "/api/health" || path == "/api/stripe/webhook" || path.starts_with("/interactions/")
+    {
         return Bucket::Exempt;
     }
     let sensitive = matches!(
@@ -153,6 +156,13 @@ mod tests {
     fn classifies_routes() {
         assert_eq!(bucket(&Method::GET, "/api/health"), Bucket::Exempt);
         assert_eq!(bucket(&Method::POST, "/api/stripe/webhook"), Bucket::Exempt);
+        assert_eq!(
+            bucket(
+                &Method::POST,
+                "/interactions/00000000-0000-0000-0000-000000000000"
+            ),
+            Bucket::Exempt
+        );
         assert_eq!(bucket(&Method::GET, "/api/auth/login"), Bucket::Sensitive);
         assert_eq!(bucket(&Method::POST, "/api/bots"), Bucket::Sensitive);
         assert_eq!(bucket(&Method::GET, "/api/bots"), Bucket::General);

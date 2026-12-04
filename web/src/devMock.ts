@@ -1,7 +1,18 @@
+import type {
+  AccountBilling,
+  AdminBot,
+  AdminOverview,
+  AdminSettings,
+  BillingStatus,
+  Plan,
+  PlanLimits,
+  PlanOffer,
+} from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
   Bot,
+  BotSuspension,
   BotDetail,
   BotIntents,
   BotPresence,
@@ -17,6 +28,62 @@ import type {
 } from "./types.ts";
 
 const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
+
+/** The server's plan catalog (`crates/server/src/plans.rs`), for local development. */
+const PLAN_LIMITS: Record<Plan, PlanLimits> = {
+  free: {
+    price_month_cents: 0,
+    price_year_cents: 0,
+    monthly_executions: 1_000,
+    max_guilds: 50,
+    saved_variables: 5,
+    history_days: 7,
+    versions: 10,
+    gateway: false,
+    presence: false,
+    watermark: true,
+    priority_support: false,
+  },
+  pro: {
+    price_month_cents: 600,
+    price_year_cents: 6_000,
+    monthly_executions: 25_000,
+    max_guilds: 2_500,
+    saved_variables: null,
+    history_days: 30,
+    versions: 50,
+    gateway: true,
+    presence: true,
+    watermark: false,
+    priority_support: false,
+  },
+  ultra: {
+    price_month_cents: 2_000,
+    price_year_cents: 20_000,
+    monthly_executions: 100_000,
+    max_guilds: null,
+    saved_variables: null,
+    history_days: 90,
+    versions: null,
+    gateway: true,
+    presence: true,
+    watermark: false,
+    priority_support: true,
+  },
+  max: {
+    price_month_cents: 5_000,
+    price_year_cents: 50_000,
+    monthly_executions: 1_000_000,
+    max_guilds: null,
+    saved_variables: null,
+    history_days: 180,
+    versions: null,
+    gateway: true,
+    presence: true,
+    watermark: false,
+    priority_support: true,
+  },
+};
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
 
 const INITIAL_PROGRAM: Program = {
@@ -107,13 +174,48 @@ export interface DevMockHandler {
  * Creates an in-memory mock implementation of the Disblock HTTP API for local
  * UI inspection and tests without requiring a Discord OAuth session.
  */
-export function createDevMockHandler(): DevMockHandler {
+export function createDevMockHandler(
+  plan: Plan = "pro",
+  account: MockAccount = "admin",
+  suspended: BotSuspension["reason"] | null = null,
+  gatewayGrace = true,
+): DevMockHandler {
+  const waitlisted = account === "waitlisted";
   const user: User = {
     id: "00000000-0000-0000-0000-000000000001",
     discord_id: "123456789012345678",
     username: "DevTester",
     avatar: null,
+    is_admin: !waitlisted,
+    admitted: !waitlisted,
+    waitlist_position: waitlisted ? 3 : null,
   };
+  let adminSettings: AdminSettings = {
+    free_signups_open: true,
+    max_active_free_bots: 500,
+    free_executions_per_minute: 60,
+    paid_executions_per_minute: 600,
+    suspend_after_minutes: 5,
+  };
+  let waitingAccounts = 12;
+  let adminBots: AdminBot[] = [
+    {
+      id: "00000000-0000-0000-0000-0000000000b1",
+      name: "Echo Loop",
+      owner: "looper",
+      plan: "free",
+      runs_last_hour: 3_540,
+      suspension: null,
+    },
+    {
+      id: "00000000-0000-0000-0000-0000000000b2",
+      name: "Guild Helper",
+      owner: "helper",
+      plan: "pro",
+      runs_last_hour: 812,
+      suspension: null,
+    },
+  ];
 
   const hoursAgo = (hours: number): string =>
     new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
@@ -132,6 +234,12 @@ export function createDevMockHandler(): DevMockHandler {
       activity_text: "for /hello",
     },
     created_at: hoursAgo(96),
+    interactions_verified_at: hoursAgo(95),
+    suspension: suspended && {
+      reason: suspended,
+      at: hoursAgo(1),
+      note: suspended === "admin" ? "Spam reported in several servers." : null,
+    },
     workspace: structuredClone(starterWorkspace),
     program_version: 2,
     program: structuredClone(INITIAL_PROGRAM),
@@ -253,6 +361,8 @@ export function createDevMockHandler(): DevMockHandler {
     created_at: detail.created_at,
   });
 
+  let connectedAt: number | null = null;
+
   const botSummary = (): Bot => ({
     id: bot.id,
     application_id: bot.application_id,
@@ -263,6 +373,8 @@ export function createDevMockHandler(): DevMockHandler {
     status_detail: bot.status_detail,
     presence: structuredClone(bot.presence),
     created_at: bot.created_at,
+    interactions_verified_at: bot.interactions_verified_at,
+    suspension: bot.suspension && { ...bot.suspension },
   });
 
   return {
@@ -277,13 +389,34 @@ export function createDevMockHandler(): DevMockHandler {
       if (method === "GET" && path === "/bots") {
         return [botSummary()] as T;
       }
+      if (method === "POST" && path === "/bots") {
+        // Connecting reuses the mock bot, waiting for Discord's endpoint check
+        // until the owner has had time to paste the URL.
+        bot = { ...bot, interactions_verified_at: null };
+        connectedAt = Date.now();
+        return botSummary() as T;
+      }
       if (method === "GET" && path === `/bots/${bot.id}`) {
+        if (
+          connectedAt !== null &&
+          !bot.interactions_verified_at &&
+          Date.now() - connectedAt >= MOCK_ENDPOINT_CHECK_MS
+        ) {
+          bot = { ...bot, interactions_verified_at: new Date().toISOString() };
+        }
         return structuredClone(bot) as T;
       }
       if (method === "PATCH" && path === `/bots/${bot.id}`) {
         const payload = body as { enabled?: boolean } | undefined;
         const enabled = Boolean(payload?.enabled);
         bot = { ...bot, enabled, status: enabled ? "online" : "stopped" };
+        return undefined as T;
+      }
+      if (method === "POST" && path === `/bots/${bot.id}/resume`) {
+        if (bot.suspension?.reason !== "rate_limit") {
+          throw new Error("Only a per-minute limit suspension can be resumed by its owner");
+        }
+        bot = { ...bot, suspension: null, status: bot.enabled ? "online" : "stopped" };
         return undefined as T;
       }
       if (method === "PUT" && path === `/bots/${bot.id}/presence`) {
@@ -468,11 +601,123 @@ export function createDevMockHandler(): DevMockHandler {
         const days = Number(new URLSearchParams(query).get("days") ?? "14") || 14;
         return computeUsageStatsFromEntries(executions, days) as T;
       }
+      if (method === "GET" && path === "/billing/plans") {
+        const plans: PlanOffer[] = (Object.keys(PLAN_LIMITS) as Plan[]).map((plan) => ({
+          plan,
+          limits: PLAN_LIMITS[plan],
+        }));
+        return plans as T;
+      }
       if (method === "GET" && path === `/billing/bots/${bot.id}`) {
-        return { plan: "pro", status: "active", cancel_at_period_end: false } as T;
+        const status: BillingStatus = {
+          plan,
+          limits: PLAN_LIMITS[plan],
+          status: plan === "free" ? null : "active",
+          cancel_at_period_end: false,
+          executions_this_month: executions.length,
+          extra_executions: 0,
+          approximate_guild_count: 3,
+          // A Free bot created before plans: still in its gateway grace,
+          // unless `?mockGrace=none` previews one created since.
+          gateway_grace_until:
+            plan === "free" && gatewayGrace
+              ? new Date(Date.now() + 20 * 86_400_000).toISOString()
+              : null,
+        };
+        return status as T;
+      }
+      if (method === "GET" && path === "/billing/account") {
+        const account: AccountBilling = {
+          balance_cents: 450,
+          ledger: [
+            {
+              delta_cents: -50,
+              reason: "executions",
+              bot_id: bot.id,
+              bot_name: bot.name,
+              executions: 1_000,
+              created_at: hoursAgo(5),
+            },
+            {
+              delta_cents: 500,
+              reason: "top_up",
+              bot_id: null,
+              bot_name: null,
+              executions: null,
+              created_at: hoursAgo(30),
+            },
+          ],
+          top_ups_cents: [500, 1_000, 2_000],
+          block_executions: 1_000,
+          block_cents: 50,
+          bots: [
+            {
+              id: bot.id,
+              name: bot.name,
+              plan,
+              executions_this_month: executions.length,
+              extra_executions: 0,
+              monthly_executions: PLAN_LIMITS[plan].monthly_executions,
+            },
+          ],
+        };
+        return account as T;
+      }
+      if (method === "POST" && path === "/billing/checkout") {
+        return { url: `/bots/${bot.id}/billing?billing=success` } as T;
+      }
+      if (method === "POST" && path === "/billing/portal") {
+        return { url: `/bots/${bot.id}/billing` } as T;
+      }
+      if (method === "POST" && path === "/billing/credits") {
+        return { url: "/account/billing?credits=success" } as T;
       }
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
+      }
+      if (method === "GET" && path === "/admin/overview") {
+        const overview: AdminOverview = {
+          settings: adminSettings,
+          active_free_bots: 312,
+          plans: [
+            { plan: "free", bots: 401, enabled: 312 },
+            { plan: "pro", bots: 48, enabled: 45 },
+            { plan: "ultra", bots: 9, enabled: 9 },
+            { plan: "max", bots: 2, enabled: 2 },
+          ],
+          waiting_accounts: waitingAccounts,
+          oldest_waiting_since: waitingAccounts > 0 ? hoursAgo(50) : null,
+          suspended: adminBots.filter((item) => item.suspension),
+          busiest: adminBots,
+        };
+        return overview as T;
+      }
+      if (method === "PUT" && path === "/admin/settings") {
+        adminSettings = body as AdminSettings;
+        return adminSettings as T;
+      }
+      const adminBotAction = /^\/admin\/bots\/([^/]+)\/(suspend|resume)$/.exec(path);
+      if (method === "POST" && adminBotAction) {
+        const [, id, action] = adminBotAction;
+        const { note } = (body ?? {}) as { note?: string };
+        adminBots = adminBots.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                suspension:
+                  action === "suspend"
+                    ? { reason: "admin", at: new Date().toISOString(), note: note || null }
+                    : null,
+              }
+            : item,
+        );
+        return undefined as T;
+      }
+      if (method === "POST" && path === "/admin/waitlist/admit") {
+        const { count } = body as { count: number };
+        const admitted = Math.min(count, waitingAccounts);
+        waitingAccounts -= admitted;
+        return { admitted } as T;
       }
       throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
     },
@@ -480,6 +725,35 @@ export function createDevMockHandler(): DevMockHandler {
 }
 
 let singletonHandler: DevMockHandler | null = null;
+
+/** The mock user: an admin, or (`?mockAccount=waitlisted`) an account on the waiting list. */
+export type MockAccount = "admin" | "waitlisted";
+
+/** `?mockSuspended=rate_limit|admin` previews a suspended bot. */
+function mockSuspended(): BotSuspension["reason"] | null {
+  const param = new URLSearchParams(window.location.search).get("mockSuspended");
+  return param === "rate_limit" || param === "admin" ? param : null;
+}
+
+function mockAccount(): MockAccount {
+  return new URLSearchParams(window.location.search).get("mockAccount") === "waitlisted"
+    ? "waitlisted"
+    : "admin";
+}
+
+/** `?mockGrace=none` previews a Free bot without the gateway grace of bots created before plans. */
+function mockGatewayGrace(): boolean {
+  return new URLSearchParams(window.location.search).get("mockGrace") !== "none";
+}
+
+/** How long the mock takes to "receive" Discord's PING after a bot connects. */
+const MOCK_ENDPOINT_CHECK_MS = 8000;
+
+/** `?mockPlan=free` previews the dashboard of a Free bot; Pro otherwise. */
+function mockPlan(): Plan {
+  const param = new URLSearchParams(window.location.search).get("mockPlan");
+  return param === "free" || param === "ultra" || param === "max" ? param : "pro";
+}
 
 /** Checks and persists explicit `?mock=1` / `?mock=0` opt-in during local development. */
 export function isDevMockEnabled(): boolean {
@@ -532,6 +806,11 @@ export async function tryDevMockRequest<T>(
   if (!isDevMockEnabled()) {
     return { handled: false };
   }
-  singletonHandler ??= createDevMockHandler();
+  singletonHandler ??= createDevMockHandler(
+    mockPlan(),
+    mockAccount(),
+    mockSuspended(),
+    mockGatewayGrace(),
+  );
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

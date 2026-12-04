@@ -18,14 +18,13 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
+use crate::guards::{self, Suspension};
+use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
 use crate::runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
 };
 
-/// Hosting is free during the beta, so accounts are capped.
-const MAX_BOTS_PER_USER: i64 = 5;
 const MAX_EXECUTIONS: i64 = 100;
-const MAX_VERSIONS_PER_BOT: i64 = 50;
 
 const DAY_FORMAT: &[BorrowedFormatItem<'_>] = format_description!("[year]-[month]-[day]");
 
@@ -34,6 +33,7 @@ pub fn routes() -> Router<AppState> {
         .route("/bots", routing::get(list).post(create))
         .route("/bots/{id}", routing::get(get).patch(update).delete(remove))
         .route("/bots/{id}/presence", routing::put(update_presence))
+        .route("/bots/{id}/resume", routing::post(resume))
         .route("/bots/{id}/token", routing::put(replace_token))
         .route("/bots/{id}/intents", routing::get(intents))
         .route("/bots/{id}/capabilities", routing::get(capabilities))
@@ -69,6 +69,11 @@ struct BotSummary {
     presence: BotPresence,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+    /// When Discord first reached the bot's Interactions Endpoint URL.
+    #[serde(with = "time::serde::rfc3339::option")]
+    interactions_verified_at: Option<OffsetDateTime>,
+    /// Set while Disblock keeps the bot from running.
+    suspension: Option<Suspension>,
 }
 
 struct BotSummaryRow {
@@ -83,6 +88,10 @@ struct BotSummaryRow {
     presence_activity_type: String,
     presence_activity_text: String,
     created_at: OffsetDateTime,
+    interactions_verified_at: Option<OffsetDateTime>,
+    suspended_at: Option<OffsetDateTime>,
+    suspension_reason: Option<String>,
+    suspension_note: Option<String>,
 }
 
 impl From<BotSummaryRow> for BotSummary {
@@ -101,6 +110,12 @@ impl From<BotSummaryRow> for BotSummary {
                 activity_text: row.presence_activity_text,
             },
             created_at: row.created_at,
+            interactions_verified_at: row.interactions_verified_at,
+            suspension: Suspension::from_columns(
+                row.suspended_at,
+                row.suspension_reason.as_deref(),
+                row.suspension_note,
+            ),
         }
     }
 }
@@ -121,7 +136,8 @@ async fn list(
     let bots = sqlx::query_as!(
         BotSummaryRow,
         "SELECT id, application_id, name, avatar, enabled, status, status_detail,
-                presence_status, presence_activity_type, presence_activity_text, created_at
+                presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note
          FROM bots WHERE owner_id = $1 ORDER BY created_at",
         user.id,
     )
@@ -138,6 +154,7 @@ async fn get(
     let row = sqlx::query!(
         r#"SELECT id, application_id, name, avatar, enabled, status, status_detail,
                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note,
                   workspace, program AS "program: DbJson<Program>"
            FROM bots WHERE id = $1 AND owner_id = $2"#,
         id,
@@ -162,6 +179,12 @@ async fn get(
                 activity_text: row.presence_activity_text,
             },
             created_at: row.created_at,
+            interactions_verified_at: row.interactions_verified_at,
+            suspension: Suspension::from_columns(
+                row.suspended_at,
+                row.suspension_reason.as_deref(),
+                row.suspension_note,
+            ),
         },
         workspace: row.workspace,
         program_version: PROGRAM_VERSION,
@@ -237,16 +260,15 @@ async fn create(
     user: CurrentUser,
     Json(body): Json<TokenBody>,
 ) -> Result<(StatusCode, Json<BotSummary>), ApiError> {
-    let owned: i64 = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM bots WHERE owner_id = $1"#,
-        user.id
-    )
-    .fetch_one(&state.db)
-    .await?;
-    if owned >= MAX_BOTS_PER_USER {
-        return Err(ApiError::BadRequest(format!(
-            "you can host up to {MAX_BOTS_PER_USER} bots during the beta"
-        )));
+    // New bots start on Free; paid bots do not count against the Free bots.
+    if plans::free_bot_count(&state.db, user.id).await? >= FREE_BOTS_PER_ACCOUNT {
+        return Err(ApiError::PlanRequired {
+            message: format!(
+                "an account hosts up to {FREE_BOTS_PER_ACCOUNT} Free bots: upgrade one of them to add another"
+            ),
+            plan: Plan::Pro,
+            location: None,
+        });
     }
 
     let verified = verify_bot_token(&body.token).await?;
@@ -257,7 +279,8 @@ async fn create(
         "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at",
+                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
         id,
         user.id,
         verified.application_id,
@@ -312,7 +335,8 @@ async fn replace_token(
              interaction_public_key = $7, updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at",
+                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
         id,
         user.id,
         verified.name,
@@ -338,6 +362,10 @@ async fn update_presence(
     Json(body): Json<BotPresence>,
 ) -> Result<Json<BotSummary>, ApiError> {
     let presence = body.validated().map_err(ApiError::BadRequest)?;
+    BotPlan::load(&state.db, id, Some(user.id))
+        .await?
+        .ok_or(ApiError::NotFound)?
+        .check_presence()?;
     let updated = sqlx::query_as!(
         BotSummaryRow,
         "UPDATE bots
@@ -347,7 +375,8 @@ async fn update_presence(
              updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at",
+                   presence_status, presence_activity_type, presence_activity_text, created_at,
+                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
         id,
         user.id,
         presence.status,
@@ -373,7 +402,21 @@ async fn update(
     Path(id): Path<Uuid>,
     Json(body): Json<UpdateBot>,
 ) -> Result<StatusCode, ApiError> {
-    let updated = sqlx::query!(
+    let suspended = sqlx::query_scalar!(
+        r#"SELECT suspended_at IS NOT NULL AS "suspended!" FROM bots
+           WHERE id = $1 AND owner_id = $2"#,
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    if body.enabled && suspended {
+        return Err(ApiError::Conflict(
+            "this bot is suspended: resume it before turning it on".to_owned(),
+        ));
+    }
+    sqlx::query!(
         "UPDATE bots SET enabled = $3, updated_at = now() WHERE id = $1 AND owner_id = $2",
         id,
         user.id,
@@ -381,9 +424,6 @@ async fn update(
     )
     .execute(&state.db)
     .await?;
-    if updated.rows_affected() == 0 {
-        return Err(ApiError::NotFound);
-    }
 
     if body.enabled {
         state.runtime.start(id, true).await.map_err(runtime_error)?;
@@ -391,6 +431,41 @@ async fn update(
         state.runtime.stop(id).await;
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Lift a suspension for running over the per-minute limit, once the owner
+/// has fixed the loop. Only an admin lifts an admin's suspension.
+async fn resume(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    let row = sqlx::query!(
+        "SELECT enabled, suspension_reason FROM bots WHERE id = $1 AND owner_id = $2",
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    owner_may_resume(row.suspension_reason.as_deref())?;
+    guards::resume(&state.db, id).await?;
+    if row.enabled {
+        state.runtime.start(id, true).await.map_err(runtime_error)?;
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// An owner lifts a suspension for running over the per-minute limit, not an
+/// admin's.
+fn owner_may_resume(reason: Option<&str>) -> Result<(), ApiError> {
+    match reason {
+        None => Err(ApiError::Conflict("this bot is not suspended".to_owned())),
+        Some("rate_limit") => Ok(()),
+        Some(_) => Err(ApiError::Conflict(
+            "Disblock suspended this bot: contact support to resume it".to_owned(),
+        )),
+    }
 }
 
 async fn remove(
@@ -590,12 +665,13 @@ fn summarize_program(program: &Program) -> String {
     text.chars().take(120).collect()
 }
 
+/// Check a program before it is saved, and return the bot's plan.
 async fn validate_program_for_bot(
     state: &AppState,
     bot_id: Uuid,
     owner_id: Uuid,
     program: &Program,
-) -> Result<(), ApiError> {
+) -> Result<BotPlan, ApiError> {
     let compiled = program
         .compile_diagnosed()
         .map_err(|failure| ApiError::ProgramError {
@@ -603,18 +679,10 @@ async fn validate_program_for_bot(
             location: failure.location,
         })?;
 
-    let owned = sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        bot_id,
-        owner_id,
-    )
-    .fetch_optional(&state.db)
-    .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
-
-    crate::billing::check_program_limits(&state.db, bot_id, &compiled).await?;
+    let bot_plan = BotPlan::load(&state.db, bot_id, Some(owner_id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    bot_plan.check_program(program, &compiled, OffsetDateTime::now_utc())?;
 
     let needs = compiled.gateway_needs();
     if needs.members || needs.messages {
@@ -625,7 +693,7 @@ async fn validate_program_for_bot(
             .map_err(runtime_error)?;
         check_intents(program, needs, intents)?;
     }
-    Ok(())
+    Ok(bot_plan)
 }
 
 async fn persist_program_version(
@@ -635,7 +703,7 @@ async fn persist_program_version(
     workspace: &serde_json::Value,
     program: &Program,
     summary: &str,
-    max_versions: i64,
+    max_versions: Option<i64>,
 ) -> Result<(bool, BotVersionSummary), ApiError> {
     let mut tx = db.begin().await?;
 
@@ -702,7 +770,7 @@ async fn save_program(
             "this editor requires program version {PROGRAM_VERSION}; reset the workspace before saving"
         )));
     }
-    validate_program_for_bot(&state, id, user.id, &body.program).await?;
+    let bot_plan = validate_program_for_bot(&state, id, user.id, &body.program).await?;
     let summary = summarize_program(&body.program);
     let (enabled, _) = persist_program_version(
         &state.db,
@@ -711,7 +779,7 @@ async fn save_program(
         &body.workspace,
         &body.program,
         &summary,
-        MAX_VERSIONS_PER_BOT,
+        bot_plan.plan.limits().versions,
     )
     .await?;
 
@@ -728,16 +796,9 @@ async fn list_versions(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<BotVersionSummary>>, ApiError> {
-    let owned = sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        id,
-        user.id,
-    )
-    .fetch_optional(&state.db)
-    .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
+    let bot_plan = BotPlan::load(&state.db, id, Some(user.id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
 
     let versions = sqlx::query_as!(
         BotVersionSummary,
@@ -747,7 +808,7 @@ async fn list_versions(
          ORDER BY version DESC
          LIMIT $2",
         id,
-        MAX_VERSIONS_PER_BOT,
+        bot_plan.plan.limits().versions,
     )
     .fetch_all(&state.db)
     .await?;
@@ -806,7 +867,7 @@ async fn restore_version(
     .ok_or(ApiError::NotFound)?;
 
     let program = target.program.0;
-    validate_program_for_bot(&state, id, user.id, &program).await?;
+    let bot_plan = validate_program_for_bot(&state, id, user.id, &program).await?;
 
     let summary = format!("Restored from v{}", target.version);
     let (enabled, version) = persist_program_version(
@@ -816,7 +877,7 @@ async fn restore_version(
         &target.workspace,
         &program,
         &summary,
-        MAX_VERSIONS_PER_BOT,
+        bot_plan.plan.limits().versions,
     )
     .await?;
 
@@ -1274,6 +1335,16 @@ mod tests {
     use twilight_model::oauth::ApplicationFlags;
 
     #[test]
+    fn an_owner_resumes_only_a_rate_limit_suspension() {
+        assert!(owner_may_resume(Some("rate_limit")).is_ok());
+        assert!(matches!(
+            owner_may_resume(Some("admin")),
+            Err(ApiError::Conflict(_))
+        ));
+        assert!(matches!(owner_may_resume(None), Err(ApiError::Conflict(_))));
+    }
+
+    #[test]
     fn reads_privileged_intents_from_application_flags() {
         assert_eq!(
             intents_from_flags(None),
@@ -1381,7 +1452,7 @@ mod tests {
             &serde_json::json!({"v": 1}),
             &p1,
             &summarize_program(&p1),
-            2,
+            Some(2),
         )
         .await
         .expect("v1");
@@ -1394,7 +1465,7 @@ mod tests {
             &serde_json::json!({"v": 2}),
             &p2,
             &summarize_program(&p2),
-            2,
+            Some(2),
         )
         .await
         .expect("v2");
@@ -1408,7 +1479,7 @@ mod tests {
             &serde_json::json!({"v": 3}),
             &p3,
             &summarize_program(&p3),
-            2,
+            Some(2),
         )
         .await
         .expect("v3");
@@ -1422,6 +1493,25 @@ mod tests {
         .await
         .expect("versions");
         assert_eq!(versions, vec![3, 2]);
+
+        // Ultra and Max keep every version.
+        persist_program_version(
+            &db,
+            bot,
+            owner,
+            &serde_json::json!({"v": 4}),
+            &p1,
+            &summarize_program(&p1),
+            None,
+        )
+        .await
+        .expect("v4");
+        let kept: Option<i64> =
+            sqlx::query_scalar!("SELECT count(*) FROM bot_versions WHERE bot_id = $1", bot,)
+                .fetch_one(&db)
+                .await
+                .expect("count");
+        assert_eq!(kept, Some(3));
     }
 
     #[test]

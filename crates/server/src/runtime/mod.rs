@@ -3,6 +3,7 @@
 
 mod commands;
 pub(crate) mod dispatch;
+pub(crate) mod interaction_ack;
 pub mod log;
 mod metrics;
 mod quota;
@@ -11,17 +12,20 @@ mod tasks;
 mod variables;
 
 use std::collections::HashMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use disblock_program::{
-    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, ScheduleSpec,
+    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
+    apply_watermark,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
-use tokio::sync::{Mutex, watch};
+use time::OffsetDateTime;
+use tokio::sync::{Mutex, mpsc, watch};
 use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
 
@@ -45,6 +49,9 @@ use twilight_model::oauth::ApplicationFlags;
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
+use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
+use crate::plans::{BotPlan, Plan};
+use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
@@ -95,8 +102,70 @@ pub struct BotContext {
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
     pub http: Arc<Client>,
+    /// The bot is in more servers than its plan allows: it answers
+    /// interactions with an upgrade notice and ignores gateway events.
+    pub over_server_limit: AtomicBool,
+    /// Disblock holds the bot (its owner is on the waiting list, or it is
+    /// suspended): it answers interactions with a notice and runs nothing.
+    pub held: AtomicBool,
+    /// The bot has a paid plan: it gets the paid per-minute limit.
+    paid: AtomicBool,
+    /// The bot's plan adds "Made with Disblock" to the embeds it sends.
+    watermark: AtomicBool,
+    /// The Disblock icon shown next to the watermark, when Discord can fetch it.
+    watermark_icon: Option<Arc<str>>,
+    rate: RateWindow,
+    guards: Arc<GuardShared>,
     db: PgPool,
     log: ExecutionLog,
+}
+
+impl BotContext {
+    /// Whether one more run may start in `minute`, under the per-minute limit
+    /// of the bot's plan. A bot over it for too many minutes in a row is held
+    /// at once and its suspension requested.
+    pub fn admit_run(&self, minute: i64) -> RateDecision {
+        let settings = *self
+            .guards
+            .settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
+        let decision = self.rate.admit(
+            minute,
+            settings.executions_per_minute(self.paid.load(Ordering::Relaxed)),
+            settings.suspend_after(),
+        );
+        if decision == RateDecision::Suspend && !self.held.swap(true, Ordering::Relaxed) {
+            // The receiver lives as long as the runtime.
+            let _ = self.guards.suspensions.send(self.id);
+        }
+        decision
+    }
+
+    /// Whether the bot's plan adds the watermark to the embeds it sends.
+    pub fn watermarks(&self) -> bool {
+        self.watermark.load(Ordering::Relaxed)
+    }
+
+    /// Add the watermark to a message's embeds when the bot's plan has it.
+    pub fn watermark(&self, embeds: &mut [RenderedEmbed]) {
+        if self.watermarks() {
+            apply_watermark(embeds, self.watermark_icon.as_deref());
+        }
+    }
+
+    /// Count `executions` that started in `minute`.
+    pub fn record_runs(&self, minute: i64, executions: usize) {
+        self.rate
+            .record(minute, u32::try_from(executions).unwrap_or(u32::MAX));
+    }
+}
+
+/// What every bot reads of the cost guards: the settings in force, and where
+/// to ask for a suspension.
+struct GuardShared {
+    settings: RwLock<Settings>,
+    suspensions: mpsc::UnboundedSender<Uuid>,
 }
 
 /// Bot gateway status & activity displayed on Discord.
@@ -217,12 +286,27 @@ impl BotPresence {
     }
 }
 
+/// An enabled bot: what its interactions run with, and its gateway session.
+/// Every enabled bot holds one, so Discord shows it online with its presence;
+/// a program without gateway triggers connects with the base intents only.
 struct RunningBot {
+    context: Arc<BotContext>,
     program: watch::Sender<Arc<CompiledProgram>>,
+    gateway: GatewaySession,
+}
+
+struct GatewaySession {
     presence: watch::Sender<BotPresence>,
     needs: GatewayNeeds,
     cancel: CancellationToken,
     task: JoinHandle<()>,
+}
+
+/// Whether the program uses what only a plan with gateway access runs:
+/// gateway events or scheduled tasks. Commands, components and modal
+/// submissions arrive through Discord's outgoing-interaction webhook.
+fn uses_gateway_features(program: &CompiledProgram) -> bool {
+    program.gateway_needs() != GatewayNeeds::default() || !program.schedules().is_empty()
 }
 
 struct Inner {
@@ -230,6 +314,8 @@ struct Inner {
     cipher: TokenCipher,
     log: ExecutionLog,
     bots: Mutex<HashMap<Uuid, RunningBot>>,
+    guards: Arc<GuardShared>,
+    watermark_icon: Option<Arc<str>>,
 }
 
 #[derive(Clone)]
@@ -282,6 +368,14 @@ pub struct BotMemberResource {
     pub username: String,
 }
 
+/// The Disblock icon of the watermark, served with the web app. Discord only
+/// fetches public HTTPS images, so a local app gets the text without icon.
+fn watermark_icon(public_url: &str) -> Option<Arc<str>> {
+    public_url
+        .starts_with("https://")
+        .then(|| Arc::from(format!("{public_url}/disblock-icon.png")))
+}
+
 #[must_use]
 pub fn intents_from_flags(flags: Option<ApplicationFlags>) -> BotIntents {
     let flags = flags.unwrap_or_else(ApplicationFlags::empty);
@@ -303,22 +397,65 @@ struct Loaded {
     token: String,
     program: CompiledProgram,
     presence: BotPresence,
+    over_server_limit: bool,
+    paid: bool,
+    watermark: bool,
+    /// Why the bot may not run, if it may not (`guards::run_block`).
+    held: Option<RunBlock>,
 }
 
 impl Runtime {
-    pub fn new(db: PgPool, cipher: TokenCipher, log: ExecutionLog) -> Self {
-        Self {
+    /// `public_url` is where the web app, and so the Disblock icon of the
+    /// watermark, is served.
+    pub fn new(db: PgPool, cipher: TokenCipher, log: ExecutionLog, public_url: &str) -> Self {
+        let (suspensions, requested) = mpsc::unbounded_channel();
+        let runtime = Self {
             inner: Arc::new(Inner {
                 db,
                 cipher,
                 log,
                 bots: Mutex::new(HashMap::new()),
+                guards: Arc::new(GuardShared {
+                    settings: RwLock::new(Settings::DEFAULT),
+                    suspensions,
+                }),
+                watermark_icon: watermark_icon(public_url),
             }),
+        };
+        tokio::spawn(runtime.clone().suspend_requested(requested));
+        runtime
+    }
+
+    /// Read the cost guards again, after an admin changed them.
+    pub async fn refresh_settings(&self) -> Result<(), sqlx::Error> {
+        let settings = Settings::load(&self.inner.db).await?;
+        *self
+            .inner
+            .guards
+            .settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = settings;
+        Ok(())
+    }
+
+    /// Suspend the bots that stayed over their per-minute limit, and stop them.
+    async fn suspend_requested(self, mut requested: mpsc::UnboundedReceiver<Uuid>) {
+        while let Some(id) = requested.recv().await {
+            match guards::suspend(&self.inner.db, id, SuspensionReason::RateLimit, None).await {
+                Ok(true) => {
+                    tracing::warn!(bot = %id, "suspended for running over the per-minute limit");
+                    self.stop(id).await;
+                }
+                Ok(false) => {}
+                Err(error) => tracing::error!(bot = %id, %error, "could not suspend the bot"),
+            }
         }
     }
 
     /// Start every enabled bot, after a deploy or a restart.
     pub async fn start_enabled(&self) -> Result<(), RuntimeError> {
+        self.refresh_settings().await?;
+        self.backfill_public_keys().await?;
         let ids = sqlx::query_scalar!("SELECT id FROM bots WHERE enabled ORDER BY created_at")
             .fetch_all(&self.inner.db)
             .await?;
@@ -332,10 +469,81 @@ impl Runtime {
         Ok(())
     }
 
+    /// Store the interaction public key of enabled bots connected before
+    /// Disblock received HTTP interactions, so their endpoint can verify
+    /// Discord's signatures without the owner replacing the token.
+    async fn backfill_public_keys(&self) -> Result<(), RuntimeError> {
+        let ids = sqlx::query_scalar!(
+            "SELECT id FROM bots WHERE enabled AND interaction_public_key = '' ORDER BY created_at"
+        )
+        .fetch_all(&self.inner.db)
+        .await?;
+        for id in ids {
+            match self.fetch_public_key(id).await {
+                Ok(key) => {
+                    sqlx::query!(
+                        "UPDATE bots SET interaction_public_key = $2, updated_at = now()
+                         WHERE id = $1 AND interaction_public_key = ''",
+                        id,
+                        key,
+                    )
+                    .execute(&self.inner.db)
+                    .await?;
+                    tracing::info!(bot = %id, "stored the interaction public key");
+                }
+                Err(error) => {
+                    tracing::warn!(bot = %id, %error, "could not fetch the interaction public key");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn fetch_public_key(&self, id: Uuid) -> Result<String, RuntimeError> {
+        let token = self.load_token(id).await?;
+        let application = bot_client(&token)
+            .current_user_application()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?
+            .model()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        Ok(application.verify_key)
+    }
+
+    /// Start the enabled bots of an account let in from the waiting list.
+    pub async fn start_bots_of(&self, owner_id: Uuid) {
+        let ids = match sqlx::query_scalar!(
+            "SELECT id FROM bots WHERE owner_id = $1 AND enabled ORDER BY created_at",
+            owner_id,
+        )
+        .fetch_all(&self.inner.db)
+        .await
+        {
+            Ok(ids) => ids,
+            Err(error) => {
+                tracing::error!(user = %owner_id, %error, "could not list the bots to start");
+                return;
+            }
+        };
+        for id in ids {
+            if let Err(error) = self.start(id, true).await {
+                tracing::warn!(bot = %id, %error, "bot failed to start");
+                self.set_status(id, "error", Some(&error.to_string())).await;
+            }
+        }
+    }
+
     /// (Re)start a bot. With `register`, its slash commands are pushed to
-    /// Discord first, which is needed when they may have changed.
+    /// Discord first, which is needed when they may have changed. A bot
+    /// Disblock holds (`guards::run_block`) is stopped instead.
     pub async fn start(&self, id: Uuid, register: bool) -> Result<(), RuntimeError> {
         let loaded = self.load(id).await?;
+        if let Some(held) = loaded.held {
+            tracing::info!(bot = %id, ?held, "bot held by the cost guards");
+            self.stop(id).await;
+            return Ok(());
+        }
         let http = bot_client(&loaded.token);
         if register {
             register_commands(&http, loaded.application_id, &loaded.program).await?;
@@ -343,7 +551,7 @@ impl Runtime {
 
         let mut bots = self.inner.bots.lock().await;
         if let Some(previous) = bots.remove(&id) {
-            stop_bot(previous).await;
+            stop_session(previous.gateway).await;
         }
 
         let needs = loaded.program.gateway_needs();
@@ -359,34 +567,46 @@ impl Runtime {
             self.set_status(id, "online", None).await;
             return Ok(());
         }
-        let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
-        let (presence_tx, presence_rx) = watch::channel(loaded.presence);
-        let cancel = CancellationToken::new();
         let context = Arc::new(BotContext {
             id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
             http: Arc::new(http),
+            over_server_limit: AtomicBool::new(loaded.over_server_limit),
+            held: AtomicBool::new(false),
+            paid: AtomicBool::new(loaded.paid),
+            watermark: AtomicBool::new(loaded.watermark),
+            watermark_icon: self.inner.watermark_icon.clone(),
+            rate: RateWindow::default(),
+            guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
             log: self.inner.log.clone(),
         });
+        let needs = loaded.program.gateway_needs();
+        let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
+        let (presence_tx, presence_rx) = watch::channel(loaded.presence);
+        let cancel = CancellationToken::new();
         let task = tokio::spawn(run_bot(
             self.clone(),
-            context,
+            Arc::clone(&context),
             loaded.token,
             needs,
             program_rx,
             presence_rx,
             cancel.clone(),
         ));
+        let session = GatewaySession {
+            presence: presence_tx,
+            needs,
+            cancel,
+            task,
+        };
         bots.insert(
             id,
             RunningBot {
+                context,
                 program: program_tx,
-                presence: presence_tx,
-                needs,
-                cancel,
-                task,
+                gateway: session,
             },
         );
         Ok(())
@@ -394,11 +614,10 @@ impl Runtime {
 
     pub async fn stop(&self, id: Uuid) {
         let running = self.inner.bots.lock().await.remove(&id);
-        if let Some(running) = running {
-            stop_bot(running).await;
-        } else {
-            // HTTP-only bots have no gateway task to transition their status.
-            self.set_status(id, "stopped", None).await;
+        match running {
+            Some(running) => stop_session(running.gateway).await,
+            // A bot that is not running has no gateway task to record it.
+            None => self.set_status(id, "stopped", None).await,
         }
     }
 
@@ -406,7 +625,7 @@ impl Runtime {
     pub async fn update_presence(&self, id: Uuid, presence: BotPresence) {
         let bots = self.inner.bots.lock().await;
         if let Some(running) = bots.get(&id) {
-            running.presence.send_replace(presence);
+            running.gateway.presence.send_replace(presence);
         }
     }
 
@@ -424,9 +643,14 @@ impl Runtime {
         }
 
         let loaded = self.load(id).await?;
+        if loaded.held.is_some() {
+            self.stop(id).await;
+            return Ok(());
+        }
         let bots = self.inner.bots.lock().await;
         let swappable = bots.get(&id).is_some_and(|running| {
-            running.needs == loaded.program.gateway_needs() && !running.task.is_finished()
+            running.gateway.needs == loaded.program.gateway_needs()
+                && !running.gateway.task.is_finished()
         });
         if swappable {
             register_commands(
@@ -436,6 +660,15 @@ impl Runtime {
             )
             .await?;
             if let Some(running) = bots.get(&id) {
+                running
+                    .context
+                    .over_server_limit
+                    .store(loaded.over_server_limit, Ordering::Relaxed);
+                running.context.paid.store(loaded.paid, Ordering::Relaxed);
+                running
+                    .context
+                    .watermark
+                    .store(loaded.watermark, Ordering::Relaxed);
                 running.program.send_replace(Arc::new(loaded.program));
             }
             return Ok(());
@@ -456,45 +689,42 @@ impl Runtime {
     }
 
     pub async fn shutdown(&self) {
-        let running: Vec<RunningBot> = self
+        let sessions: Vec<GatewaySession> = self
             .inner
             .bots
             .lock()
             .await
             .drain()
-            .map(|(_, bot)| bot)
+            .map(|(_, bot)| bot.gateway)
             .collect();
-        tracing::info!(count = running.len(), "stopping bots");
-        for bot in &running {
-            bot.cancel.cancel();
+        tracing::info!(count = sessions.len(), "stopping gateway sessions");
+        for session in &sessions {
+            session.cancel.cancel();
         }
-        for bot in running {
-            if let Err(error) = bot.task.await {
+        for session in sessions {
+            if let Err(error) = session.task.await {
                 tracing::warn!(%error, "bot task panicked");
             }
         }
     }
 
     /// Run a verified interaction delivered by Discord without requiring a
-    /// gateway connection. The route has already sent Discord the defer ACK.
+    /// gateway connection. Its first response comes back through the
+    /// returned receiver, for the HTTP route to send in its body.
     pub async fn dispatch_http_interaction(
         &self,
         id: Uuid,
         interaction: Interaction,
-    ) -> Result<(), RuntimeError> {
-        let loaded = self.load(id).await?;
-        let context = Arc::new(BotContext {
-            id,
-            application_id: loaded.application_id,
-            bot_user_id: OnceLock::new(),
-            http: Arc::new(bot_client(&loaded.token)),
-            db: self.inner.db.clone(),
-            log: self.inner.log.clone(),
-        });
-        tokio::spawn(async move {
-            dispatch::handle_http_interaction(context, Arc::new(loaded.program), interaction).await;
-        });
-        Ok(())
+    ) -> Result<AckReceiver, RuntimeError> {
+        let (context, program) = self.interaction_target(id).await?;
+        let (ack, receiver) = dispatch::http_ack(&interaction);
+        tokio::spawn(dispatch::handle_http_interaction(
+            context,
+            program,
+            interaction,
+            ack,
+        ));
+        Ok(receiver)
     }
 
     /// Build Discord's required immediate autocomplete response.
@@ -503,11 +733,120 @@ impl Runtime {
         id: Uuid,
         interaction: Interaction,
     ) -> Result<Option<InteractionResponse>, RuntimeError> {
+        let (_, program) = self.interaction_target(id).await?;
+        Ok(dispatch::autocomplete_response(&program, &interaction))
+    }
+
+    /// The running bot's client and current program, so a webhook request
+    /// neither decrypts the token nor compiles the program again. A bot that
+    /// failed to start is loaded from the database.
+    async fn interaction_target(
+        &self,
+        id: Uuid,
+    ) -> Result<(Arc<BotContext>, Arc<CompiledProgram>), RuntimeError> {
+        let cached = self.inner.bots.lock().await.get(&id).map(|running| {
+            (
+                Arc::clone(&running.context),
+                Arc::clone(&running.program.borrow()),
+            )
+        });
+        if let Some(target) = cached {
+            return Ok(target);
+        }
         let loaded = self.load(id).await?;
-        Ok(dispatch::http_autocomplete_response(
-            &loaded.program,
-            &interaction,
-        ))
+        let context = Arc::new(BotContext {
+            id,
+            application_id: loaded.application_id,
+            bot_user_id: OnceLock::new(),
+            http: Arc::new(bot_client(&loaded.token)),
+            over_server_limit: AtomicBool::new(loaded.over_server_limit),
+            held: AtomicBool::new(loaded.held.is_some()),
+            paid: AtomicBool::new(loaded.paid),
+            watermark: AtomicBool::new(loaded.watermark),
+            watermark_icon: self.inner.watermark_icon.clone(),
+            rate: RateWindow::default(),
+            guards: Arc::clone(&self.inner.guards),
+            db: self.inner.db.clone(),
+            log: self.inner.log.clone(),
+        });
+        Ok((context, Arc::new(loaded.program)))
+    }
+
+    /// Record each running bot's server count from Discord and flag the bots
+    /// over their plan's count.
+    pub async fn refresh_server_counts(&self) {
+        let contexts: Vec<Arc<BotContext>> = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .values()
+            .map(|running| Arc::clone(&running.context))
+            .collect();
+        for context in contexts {
+            if let Err(error) = self.refresh_server_count(&context).await {
+                tracing::warn!(bot = %context.id, %error, "could not refresh the server count");
+            }
+        }
+    }
+
+    async fn refresh_server_count(&self, context: &BotContext) -> Result<(), RuntimeError> {
+        let application = context
+            .http
+            .current_user_application()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?
+            .model()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        let Some(count) = application.approximate_guild_count else {
+            return Ok(());
+        };
+        let count = i32::try_from(count).unwrap_or(i32::MAX);
+        sqlx::query!(
+            "UPDATE bots SET approximate_guild_count = $2, guild_count_checked_at = now()
+             WHERE id = $1",
+            context.id,
+            count,
+        )
+        .execute(&self.inner.db)
+        .await?;
+        let bot_plan = BotPlan::load(&self.inner.db, context.id, None)
+            .await?
+            .ok_or(RuntimeError::NotFound)?;
+        context
+            .over_server_limit
+            .store(bot_plan.plan.exceeds_guilds(Some(count)), Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// Reload the Free bots whose gateway grace period has ended, so their
+    /// gateway triggers and scheduled tasks pause and their gateway session
+    /// drops back to the base intents.
+    pub async fn end_expired_grace(&self) {
+        let with_gateway_features: Vec<Uuid> = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .iter()
+            .filter(|(_, running)| uses_gateway_features(&running.program.borrow()))
+            .map(|(id, _)| *id)
+            .collect();
+        let now = OffsetDateTime::now_utc();
+        for id in with_gateway_features {
+            let expired = match BotPlan::load(&self.inner.db, id, None).await {
+                Ok(Some(bot_plan)) => !bot_plan.allows_gateway(now),
+                Ok(None) => false,
+                Err(error) => {
+                    tracing::warn!(bot = %id, %error, "could not read the bot's plan");
+                    false
+                }
+            };
+            if expired && let Err(error) = self.refresh_program(id).await {
+                tracing::warn!(bot = %id, %error, "could not pause gateway triggers");
+            }
+        }
     }
 
     /// Load a bot's runtime context and compiled program when it is enabled,
@@ -522,23 +861,14 @@ impl Runtime {
         if enabled != Some(true) {
             return Ok(None);
         }
-        let loaded = self.load(id).await?;
-        let context = Arc::new(BotContext {
-            id,
-            application_id: loaded.application_id,
-            bot_user_id: OnceLock::new(),
-            http: Arc::new(bot_client(&loaded.token)),
-            db: self.inner.db.clone(),
-            log: self.inner.log.clone(),
-        });
-        Ok(Some((context, Arc::new(loaded.program))))
+        Ok(Some(self.interaction_target(id).await?))
     }
 
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
         let row = sqlx::query!(
             r#"SELECT application_id, token_nonce, token_ciphertext,
                       presence_status, presence_activity_type, presence_activity_text,
-                      program AS "program: Json<Program>"
+                      approximate_guild_count, program AS "program: Json<Program>"
                FROM bots WHERE id = $1"#,
             id,
         )
@@ -552,26 +882,15 @@ impl Runtime {
             .ok()
             .and_then(Id::new_checked)
             .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))?;
-        let mut program = row.program.0;
         // A customer can cancel or lose payment while a bot is running. Keep the
-        // saved workspace intact, but never load paid scheduled work without a
-        // current Pro entitlement.
-        if program.handlers.iter().any(|handler| {
-            matches!(
-                handler.trigger,
-                disblock_program::Trigger::Schedule { .. }
-                    | disblock_program::Trigger::AtTime { .. }
-            )
-        }) && !crate::billing::has_pro_access(&self.inner.db, id).await?
-        {
-            program.handlers.retain(|handler| {
-                !matches!(
-                    handler.trigger,
-                    disblock_program::Trigger::Schedule { .. }
-                        | disblock_program::Trigger::AtTime { .. }
-                )
-            });
-        }
+        // saved program intact, but only run the triggers the current plan allows.
+        let bot_plan = BotPlan::load(&self.inner.db, id, None)
+            .await?
+            .ok_or(RuntimeError::NotFound)?;
+        let mut program = row.program.0;
+        bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
+        let limits = bot_plan.plan.limits();
+        let held = guards::run_block(&self.inner.db, id).await?;
 
         Ok(Loaded {
             application_id,
@@ -580,11 +899,19 @@ impl Runtime {
                 .cipher
                 .open(id, &row.token_nonce, &row.token_ciphertext)?,
             program: program.compile()?,
-            presence: BotPresence {
-                status: row.presence_status,
-                activity_type: row.presence_activity_type,
-                activity_text: row.presence_activity_text,
+            presence: if limits.presence {
+                BotPresence {
+                    status: row.presence_status,
+                    activity_type: row.presence_activity_type,
+                    activity_text: row.presence_activity_text,
+                }
+            } else {
+                BotPresence::default()
             },
+            over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
+            paid: bot_plan.plan != Plan::Free,
+            watermark: limits.watermark,
+            held,
         })
     }
 
@@ -843,9 +1170,9 @@ async fn register_commands(
         })
 }
 
-async fn stop_bot(running: RunningBot) {
-    running.cancel.cancel();
-    if let Err(error) = running.task.await {
+async fn stop_session(session: GatewaySession) {
+    session.cancel.cancel();
+    if let Err(error) = session.task.await {
         tracing::warn!(%error, "bot task panicked");
     }
 }
@@ -1220,6 +1547,15 @@ fn close_reason(code: Option<u16>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn serves_the_watermark_icon_only_over_https() {
+        assert_eq!(
+            watermark_icon("https://disblock.org").as_deref(),
+            Some("https://disblock.org/disblock-icon.png")
+        );
+        assert_eq!(watermark_icon("http://localhost:5173"), None);
+    }
 
     #[test]
     fn maps_gateway_needs_to_intents() {

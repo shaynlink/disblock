@@ -6,11 +6,14 @@ use serde_json::json;
 use thiserror::Error;
 
 use crate::crypto::CryptoError;
+use crate::plans::Plan;
 
 #[derive(Debug, Error)]
 pub enum ApiError {
     #[error("you need to sign in")]
     Unauthorized,
+    #[error("you do not have access to this")]
+    Forbidden,
     #[error("not found")]
     NotFound,
     #[error("{0}")]
@@ -22,6 +25,13 @@ pub enum ApiError {
     },
     #[error("{0}")]
     Conflict(String),
+    /// The bot's plan does not allow this; `plan` is the first one that does.
+    #[error("{message}")]
+    PlanRequired {
+        message: String,
+        plan: Plan,
+        location: Option<Box<ErrorLocation>>,
+    },
     #[error("Discord did not answer, try again in a moment")]
     Discord(String),
     #[error("billing is not configured")]
@@ -38,9 +48,11 @@ impl ApiError {
     fn status(&self) -> StatusCode {
         match self {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::BadRequest(_) | Self::ProgramError { .. } => StatusCode::BAD_REQUEST,
             Self::Conflict(_) => StatusCode::CONFLICT,
+            Self::PlanRequired { .. } => StatusCode::PAYMENT_REQUIRED,
             Self::Discord(_) | Self::BillingProvider(_) => StatusCode::BAD_GATEWAY,
             Self::BillingUnavailable => StatusCode::SERVICE_UNAVAILABLE,
             Self::Database(_) | Self::Crypto(_) => StatusCode::INTERNAL_SERVER_ERROR,
@@ -60,6 +72,16 @@ impl IntoResponse for ApiError {
         let body = match &self {
             Self::ProgramError { message, location } => json!({
                 "error": message,
+                "location": location,
+            }),
+            Self::PlanRequired {
+                message,
+                plan,
+                location,
+            } => json!({
+                "error": message,
+                "code": "plan_required",
+                "plan": plan,
                 "location": location,
             }),
             _ => json!({ "error": self.to_string() }),

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT plan FROM bot_subscriptions\n         WHERE bot_id = $1 AND status IN ('active', 'trialing')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "plan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e2b41b5054bc136c8965c133c4ba3ad266f2cabf35abd2cfb4536ac4bdee1f25"
+}

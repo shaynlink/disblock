@@ -6,8 +6,11 @@ import {
   getBlockCategories,
 } from "../blocks/catalog.ts";
 import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
+import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import { useBlockSearch } from "../blocks/useBlockSearch.ts";
-import { Dialog, Input, Tag } from "./ui.tsx";
+import { useI18n } from "../lib/useI18n.ts";
+import { Dialog, Input } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 export type BlockSearchMode = "add" | "workspace" | "snippets";
 
@@ -15,6 +18,7 @@ export function BlockSearchDialog({
   open,
   initialMode,
   workspaceBlocks,
+  markPaidBlocks = false,
   onClose,
   onInsertBlock,
   onInsertSnippet,
@@ -23,6 +27,8 @@ export function BlockSearchDialog({
   open: boolean;
   initialMode: BlockSearchMode;
   workspaceBlocks: WorkspaceBlockSummary[];
+  /** Tag gateway and schedule blocks "Pro", for a bot on Free. */
+  markPaidBlocks?: boolean;
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
   onInsertSnippet?: (snippet: BlockSnippet) => void;
@@ -41,6 +47,7 @@ export function BlockSearchDialog({
           key={initialMode}
           initialMode={initialMode}
           workspaceBlocks={workspaceBlocks}
+          markPaidBlocks={markPaidBlocks}
           onClose={onClose}
           onInsertBlock={onInsertBlock}
           onInsertSnippet={onInsertSnippet}
@@ -54,6 +61,7 @@ export function BlockSearchDialog({
 function BlockSearchBody({
   initialMode,
   workspaceBlocks,
+  markPaidBlocks,
   onClose,
   onInsertBlock,
   onInsertSnippet,
@@ -61,11 +69,13 @@ function BlockSearchBody({
 }: {
   initialMode: BlockSearchMode;
   workspaceBlocks: WorkspaceBlockSummary[];
+  markPaidBlocks: boolean;
   onClose: () => void;
   onInsertBlock: (entry: BlockCatalogEntry) => void;
   onInsertSnippet?: (snippet: BlockSnippet) => void;
   onFocusBlock: (blockId: string) => void;
 }) {
+  const { copy } = useI18n();
   const [mode, setMode] = useState<BlockSearchMode>(initialMode);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -366,6 +376,11 @@ function BlockSearchBody({
                     />
                     <span className="text-sm font-medium">{entry.label}</span>
                     <Tag>{entry.category}</Tag>
+                    {markPaidBlocks && requiresPaidPlan(entry.type) && (
+                      <Tag tone="accent" title={copy.plans.paidBlockHint}>
+                        {copy.plans.paidBadge}
+                      </Tag>
+                    )}
                   </div>
                   {entry.description && (
                     <p className="truncate text-xs text-muted-foreground">{entry.description}</p>

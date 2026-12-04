@@ -1,142 +1,6 @@
-import { DOCS_COPY, DOC_SLUGS, type DocSlug, HELP_COPY } from "./docsData.ts";
-
-export const DEFAULT_LOCALE = "en" as const;
-export const SUPPORTED_LOCALES = ["en", "fr"] as const;
-
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
-export type LegalPageKind = "privacy" | "terms" | "legal";
-export type DocPageKind = `docs/${DocSlug}`;
-export type PublicPageKind = "landing" | LegalPageKind | "help" | DocPageKind;
-
-export function docPageKind(slug: DocSlug): DocPageKind {
-  return `docs/${slug}`;
-}
-
-export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
-  "landing",
-  "privacy",
-  "terms",
-  "legal",
-  "help",
-  ...DOC_SLUGS.map(docPageKind),
-];
-
-export function isPublicPageKind(value: string): value is PublicPageKind {
-  return (PUBLIC_PAGE_KINDS as readonly string[]).includes(value);
-}
-
-export function isLegalPageKind(page: PublicPageKind): page is LegalPageKind {
-  return page === "privacy" || page === "terms" || page === "legal";
-}
-
-/** The article slug of a documentation page, or null for every other page. */
-export function docSlugOf(page: PublicPageKind): DocSlug | null {
-  return page.startsWith("docs/") ? (page.slice("docs/".length) as DocSlug) : null;
-}
-
-export interface LocaleMeta {
-  code: Locale;
-  language: string;
-  region?: string;
-  label: string;
-  shortLabel: string;
-  htmlLang: string;
-  hreflang: string;
-  ogLocale: string;
-  /** Route prefix inside React Router ("" for default locale, "/fr" for French). */
-  routePrefix: string;
-  /** Landing route path inside React Router (without trailing slash except root). */
-  routePath: string;
-  /** Canonical pathname on disk / CDN (trailing slash on locale directories). */
-  canonicalPath: string;
-}
-
-export const LOCALE_META: Record<Locale, LocaleMeta> = {
-  en: {
-    code: "en",
-    language: "en",
-    label: "English",
-    shortLabel: "EN",
-    htmlLang: "en",
-    hreflang: "en",
-    ogLocale: "en_US",
-    routePrefix: "",
-    routePath: "/",
-    canonicalPath: "/",
-  },
-  fr: {
-    code: "fr",
-    language: "fr",
-    region: "FR",
-    label: "Français",
-    shortLabel: "FR",
-    htmlLang: "fr",
-    hreflang: "fr",
-    ogLocale: "fr_FR",
-    routePrefix: "/fr",
-    routePath: "/fr",
-    canonicalPath: "/fr/",
-  },
-};
-
-export function isLocale(value: string): value is Locale {
-  return (SUPPORTED_LOCALES as readonly string[]).includes(value);
-}
-
-export function publicRoutePath(locale: Locale, page: PublicPageKind): string {
-  const prefix = LOCALE_META[locale].routePrefix;
-  if (page === "landing") {
-    return prefix || "/";
-  }
-  return `${prefix}/${page}`;
-}
-
-export function publicCanonicalPath(locale: Locale, page: PublicPageKind): string {
-  const prefix = LOCALE_META[locale].routePrefix;
-  if (page === "landing") {
-    return prefix ? `${prefix}/` : "/";
-  }
-  return `${prefix}/${page}/`;
-}
-
-export function publicRouteFromPath(
-  pathname: string,
-): { page: PublicPageKind; locale: Locale } | null {
-  const segments = pathname.split("/").filter(Boolean);
-  const first = segments[0] ?? "";
-  const locale = isLocale(first) && first !== DEFAULT_LOCALE ? first : DEFAULT_LOCALE;
-  const rest = locale === DEFAULT_LOCALE ? segments : segments.slice(1);
-
-  if (rest.length === 0) {
-    return { page: "landing", locale };
-  }
-  const page = rest.join("/");
-  if (page !== "landing" && isPublicPageKind(page)) {
-    return { page, locale };
-  }
-  return null;
-}
-
-export function localeFromPath(pathname: string): Locale {
-  const parsed = publicRouteFromPath(pathname);
-  if (parsed) {
-    return parsed.locale;
-  }
-  const segment = pathname.split("/").filter(Boolean)[0];
-  if (segment && isLocale(segment) && segment !== DEFAULT_LOCALE) {
-    return segment;
-  }
-  return DEFAULT_LOCALE;
-}
-
-export function localeUrl(
-  siteUrl: string,
-  locale: Locale,
-  page: PublicPageKind = "landing",
-): string {
-  const base = siteUrl.replace(/\/+$/, "");
-  return `${base}${publicCanonicalPath(locale, page)}`;
-}
+import { PLANS_COPY, type PlansCopy } from "./plansCopy.ts";
+import type { Locale } from "./publicRoutes.ts";
+import { SITE_COPY, type SiteCopy } from "./siteCopy.ts";
 
 export interface ShowcaseBlock {
   kind: "trigger" | "option" | "logic" | "variable" | "action" | "role" | "flow";
@@ -165,29 +29,10 @@ export interface CapabilityItem {
   tags: string[];
 }
 
+/** One plan card of the landing page's pricing section. */
 export interface FaqItem {
   question: string;
   answer: string;
-}
-
-export interface LegalDocumentCopy {
-  seoTitle: string;
-  seoDescription: string;
-  title: string;
-  updatedLabel: string;
-  intro: string;
-  sections: Array<{
-    heading: string;
-    paragraphs: string[];
-    bullets?: string[];
-  }>;
-}
-
-export interface LegalCopy {
-  backToHome: string;
-  legal: LegalDocumentCopy;
-  privacy: LegalDocumentCopy;
-  terms: LegalDocumentCopy;
 }
 
 export interface LandingCopy {
@@ -196,24 +41,8 @@ export interface LandingCopy {
     description: string;
     ogImageAlt: string;
   };
-  a11y: {
-    skipToContent: string;
-    primaryNav: string;
-    menuButton: string;
-    languageLabel: string;
-    footerNav: string;
-  };
-  nav: {
-    howItWorks: string;
-    blocks: string;
-    pricing: string;
-    faq: string;
-    privacy: string;
-    terms: string;
-    legal: string;
-    signIn: string;
-    openDashboard: string;
-  };
+  a11y: SiteCopy["landing"]["a11y"];
+  nav: SiteCopy["landing"]["nav"];
   hero: {
     badge: string;
     title: string;
@@ -256,29 +85,7 @@ export interface LandingCopy {
       description: string;
     }>;
   };
-  pricing: {
-    eyebrow: string;
-    title: string;
-    subtitle: string;
-    freePlan: {
-      name: string;
-      badge: string;
-      price: string;
-      period: string;
-      description: string;
-      features: string[];
-      cta: string;
-    };
-    proPlan: {
-      name: string;
-      badge: string;
-      price: string;
-      period: string;
-      description: string;
-      features: string[];
-      cta: string;
-    };
-  };
+  pricing: PlansCopy;
   faq: {
     eyebrow: string;
     title: string;
@@ -289,10 +96,7 @@ export interface LandingCopy {
     subtitle: string;
     cta: string;
   };
-  footer: {
-    tagline: string;
-    copyright: string;
-  };
+  footer: SiteCopy["landing"]["footer"];
 }
 
 export const LANDING_COPY: Record<Locale, LandingCopy> = {
@@ -303,26 +107,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         "Create custom Discord bots without writing code or managing servers. Snap triggers, conditions, roles, and persistent variables in visual blocks — Disblock hosts your bot 24/7.",
       ogImageAlt: "Disblock visual Discord bot builder and 24/7 hosting",
     },
-    a11y: {
-      skipToContent: "Skip to main content",
-      primaryNav: "Primary",
-      menuButton: "Menu",
-      languageLabel: "Language",
-      footerNav: "Footer",
-    },
-    nav: {
-      howItWorks: "How it works",
-      blocks: "Blocks",
-      pricing: "Pricing",
-      faq: "FAQ",
-      privacy: "Privacy",
-      terms: "Terms",
-      legal: "Legal notice",
-      signIn: "Sign in with Discord",
-      openDashboard: "Open dashboard",
-    },
+    a11y: SITE_COPY.en.landing.a11y,
+    nav: SITE_COPY.en.landing.nav,
     hero: {
-      badge: "Free during beta • 24/7 managed hosting",
+      badge: "Free plan, no card needed • 24/7 managed hosting",
       title: "Build Discord bots with blocks. We host them 24/7.",
       subtitle:
         "No code, no VPS, no setup headaches. Connect your Discord bot, snap slash commands, conditions, roles, and persistent member variables together — and go live in seconds.",
@@ -517,43 +305,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
       ],
     },
-    pricing: {
-      eyebrow: "Pricing",
-      title: "Free while we build. Transparent as you grow.",
-      subtitle:
-        "Start hosting your community bots today for free during the beta — no credit card required.",
-      freePlan: {
-        name: "Beta Free",
-        badge: "Available now",
-        price: "€0",
-        period: "/ month during beta",
-        description: "Everything you need to build, host, and iterate on custom Discord bots.",
-        features: [
-          "Up to 5 hosted Discord bots per account",
-          "24/7 managed runtime with hot-swap saves",
-          "Slash commands, member joins & message triggers",
-          "Logic blocks & up to 5 saved member/server variables",
-          "Real-time execution activity log",
-        ],
-        cta: "Start free with Discord",
-      },
-      proPlan: {
-        name: "Pro (per bot)",
-        badge: "Coming soon",
-        price: "€6",
-        period: "/ bot / month, or €50 / year",
-        description:
-          "Built for active communities that need advanced Discord components and scale.",
-        features: [
-          "Higher execution limits & priority reliability",
-          "Rich embeds, buttons & select menus",
-          "Unlimited saved variables & scheduled tasks",
-          "Ready-made community templates",
-          'No "Made with Disblock" watermark',
-        ],
-        cta: "Join free beta first",
-      },
-    },
+    pricing: PLANS_COPY.en,
     faq: {
       eyebrow: "FAQ",
       title: "Frequently asked questions",
@@ -586,7 +338,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "How much does Disblock cost?",
           answer:
-            "Hosting is currently free during the beta for up to 5 bots per account. A per-bot Pro tier is planned later for higher limits, rich embeds/buttons, scheduled tasks, and custom status.",
+            "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
         },
       ],
     },
@@ -596,10 +348,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         "Sign in with Discord, connect your bot token, and ship your first command in minutes.",
       cta: "Sign in with Discord",
     },
-    footer: {
-      tagline: "Visual Discord bot builder & 24/7 managed hosting.",
-      copyright: "Disblock",
-    },
+    footer: SITE_COPY.en.landing.footer,
   },
   fr: {
     seo: {
@@ -608,26 +357,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         "Créez des bots Discord sur mesure sans coder ni gérer de serveur. Assemblez déclencheurs, conditions, rôles et variables persistantes en blocs visuels — Disblock héberge votre bot 24/7.",
       ogImageAlt: "Disblock — éditeur visuel de bots Discord et hébergement 24/7",
     },
-    a11y: {
-      skipToContent: "Aller au contenu principal",
-      primaryNav: "Navigation principale",
-      menuButton: "Menu",
-      languageLabel: "Langue",
-      footerNav: "Pied de page",
-    },
-    nav: {
-      howItWorks: "Comment ça marche",
-      blocks: "Blocs",
-      pricing: "Tarifs",
-      faq: "FAQ",
-      privacy: "Confidentialité",
-      terms: "Conditions",
-      legal: "Mentions légales",
-      signIn: "Connexion avec Discord",
-      openDashboard: "Ouvrir le tableau de bord",
-    },
+    a11y: SITE_COPY.fr.landing.a11y,
+    nav: SITE_COPY.fr.landing.nav,
     hero: {
-      badge: "Gratuit pendant la bêta • Hébergement géré 24/7",
+      badge: "Offre Free sans carte bancaire • Hébergement géré 24/7",
       title: "Créez vos bots Discord en blocs. On les héberge 24/7.",
       subtitle:
         "Sans code, sans VPS et sans configuration serveur. Connectez votre bot Discord, assemblez commandes slash, conditions, rôles et variables persistantes — et publiez en quelques secondes.",
@@ -823,43 +556,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
       ],
     },
-    pricing: {
-      eyebrow: "Tarifs",
-      title: "Gratuit pendant la bêta. Transparent pour la suite.",
-      subtitle:
-        "Lancez et hébergez vos bots communautaires gratuitement dès aujourd'hui — sans carte bancaire.",
-      freePlan: {
-        name: "Bêta Gratuite",
-        badge: "Disponible",
-        price: "0 €",
-        period: "/ mois pendant la bêta",
-        description: "Tout le nécessaire pour créer, héberger et ajuster vos bots Discord.",
-        features: [
-          "Jusqu'à 5 bots Discord hébergés par compte",
-          "Hébergement 24/7 avec mise à jour à chaud",
-          "Commandes slash, arrivées de membres et mots-clés",
-          "Blocs logiques et jusqu'à 5 variables sauvegardées",
-          "Historique d'exécution en temps réel",
-        ],
-        cta: "Démarrer gratuitement avec Discord",
-      },
-      proPlan: {
-        name: "Pro (par bot)",
-        badge: "Bientôt disponible",
-        price: "6 €",
-        period: "/ bot / mois, ou 50 € / an",
-        description:
-          "Pensé pour les communautés actives qui veulent plus de composants et de volume.",
-        features: [
-          "Limites d'exécutions étendues & priorité",
-          "Embeds riches, boutons et menus de sélection",
-          "Variables sauvegardées illimitées & tâches planifiées",
-          "Modèles prêts à l'emploi (tickets, modération…)",
-          "Suppression de la mention « Made with Disblock »",
-        ],
-        cta: "Tester d'abord la bêta gratuite",
-      },
-    },
+    pricing: PLANS_COPY.fr,
     faq: {
       eyebrow: "FAQ",
       title: "Questions fréquentes",
@@ -892,7 +589,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "Combien coûte Disblock ?",
           answer:
-            "L'hébergement est gratuit pendant toute la bêta (jusqu'à 5 bots par compte). Un abonnement Pro par bot est prévu par la suite pour les embeds, boutons, tâches planifiées et plafonds étendus.",
+            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
         },
       ],
     },
@@ -902,384 +599,6 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         "Connectez-vous avec Discord, liez votre token et publiez votre première commande en quelques minutes.",
       cta: "Connexion avec Discord",
     },
-    footer: {
-      tagline: "Éditeur visuel de bots Discord et hébergement géré 24/7.",
-      copyright: "Disblock",
-    },
+    footer: SITE_COPY.fr.landing.footer,
   },
 };
-
-export const LEGAL_COPY: Record<Locale, LegalCopy> = {
-  en: {
-    backToHome: "Back to Disblock",
-    legal: {
-      seoTitle: "Legal Notice — Disblock",
-      seoDescription: "Publisher, hosting, contact, and consumer information for Disblock.",
-      title: "Legal Notice",
-      updatedLabel: "Last updated November 26, 2026",
-      intro:
-        "This page identifies the publisher and technical hosts of Disblock. The highlighted publisher fields are deployment configuration and must be completed before the service is publicly offered.",
-      sections: [
-        {
-          heading: "Service and intellectual property",
-          paragraphs: [
-            "Disblock is a visual Discord bot builder and hosting service. Unless otherwise stated, its software, interface, text, and visual elements are protected and may not be reused without permission.",
-          ],
-        },
-        {
-          heading: "Contact and consumer disputes",
-          paragraphs: [
-            "Contact the publisher using the address shown above for support, privacy requests, or complaints. Where consumer mediation applies, the designated mediator and its contact details are shown above.",
-          ],
-        },
-      ],
-    },
-    privacy: {
-      seoTitle: "Privacy Policy — Disblock",
-      seoDescription:
-        "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
-      title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated November 27, 2026",
-      intro:
-        "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
-      sections: [
-        {
-          heading: "1. Data we collect and store",
-          paragraphs: [
-            "When you use Disblock, we process only the data required to run the service:",
-          ],
-          bullets: [
-            "Discord account identity (identify scope only): your Discord user ID, username, and avatar hash.",
-            "Session authentication: an HTTP-only session cookie (disblock_session) valid for 30 days. Only a SHA-256 hash of the session token is stored in our database.",
-            "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
-            "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
-          ],
-        },
-        {
-          heading: "2. How bot tokens and Discord events are handled",
-          paragraphs: [
-            "Bot tokens are encrypted at rest with AES-256-GCM and are never returned to the browser after submission. Disblock connects to Discord using only the gateway intents required by your saved blocks and ignores events your bot does not handle.",
-          ],
-        },
-        {
-          heading: "3. Retention and deletion",
-          paragraphs: [
-            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
-          ],
-        },
-        {
-          heading: "4. Hosting, processors & international transfers",
-          paragraphs: [
-            "Disblock's web interface is delivered worldwide by Cloudflare. Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
-            "Personal data of users in the European Economic Area, the United Kingdom, and Switzerland is therefore transferred to the United States. These transfers rely on the EU–U.S. Data Privacy Framework where the provider is certified, and otherwise on the European Commission's Standard Contractual Clauses included in each provider's data processing agreement.",
-          ],
-        },
-        {
-          heading: "5. Purposes, legal bases, and your rights",
-          paragraphs: [
-            "We process account and bot data to perform the service you request; limited security and operational logs may also be processed for our legitimate interest in protecting the service. Billing data is processed by Stripe to perform the subscription contract.",
-            "You can download your data or delete your account from Account & data. You may also request access, correction, restriction, objection, or portability through the publisher contact in the Legal Notice. We answer rights requests within the applicable legal timeframe and you may complain to the competent supervisory authority.",
-          ],
-        },
-      ],
-    },
-    terms: {
-      seoTitle: "Terms of Service & Sale — Disblock",
-      seoDescription:
-        "Terms governing your use of Disblock's visual Discord bot builder and 24/7 beta hosting.",
-      title: "Terms of Service and Sale",
-      updatedLabel: "Beta notice — Last updated November 26, 2026",
-      intro:
-        "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
-      sections: [
-        {
-          heading: "1. Service scope and beta status",
-          paragraphs: [
-            "Disblock is currently provided in beta. Hosting is free while we build, subject to per-account beta limits (such as the current limit of up to 5 bots per user). Features, limits, and paid plans may evolve before commercial launch.",
-          ],
-        },
-        {
-          heading: "2. Your responsibilities and Discord compliance",
-          paragraphs: [
-            "You are solely responsible for the bots you connect and the block programs you publish. You must comply with Discord's Terms of Service and Developer Policy, and only connect bot applications you own or are authorized to manage.",
-          ],
-          bullets: [
-            "Do not use Disblock for spam, automated abuse, harassment, or unauthorized data collection.",
-            "Do not attempt to bypass rate limits, security boundaries, or runtime resource protections.",
-          ],
-        },
-        {
-          heading: "3. Slash command management",
-          paragraphs: [
-            "When you connect a bot token and save blocks, Disblock manages that bot's registered slash commands on Discord to match your block workspace. Removing the bot from Disblock clears those Disblock-managed slash commands.",
-          ],
-        },
-        {
-          heading: "4. Availability and termination",
-          paragraphs: [
-            "We aim for continuous 24/7 operation, but beta hosting is provided as-is without a formal SLA. We may suspend bots or accounts that violate these terms or threaten platform stability, and you can disconnect and remove your bots at any time.",
-          ],
-        },
-        {
-          heading: "5. Pro subscriptions, price, and cancellation",
-          paragraphs: [
-            "Pro is sold per bot through Stripe Checkout. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Subscription management and cancellation are available from the Billing page.",
-            "Consumer rights, including withdrawal rights where applicable, are not limited by these terms. Contact the publisher listed in the Legal Notice if you need assistance with an order or a complaint.",
-          ],
-        },
-      ],
-    },
-  },
-  fr: {
-    backToHome: "Retour à Disblock",
-    legal: {
-      seoTitle: "Mentions légales — Disblock",
-      seoDescription: "Éditeur, hébergement, contact et informations consommateur de Disblock.",
-      title: "Mentions légales",
-      updatedLabel: "Dernière mise à jour le 26 novembre 2026",
-      intro:
-        "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock. Les champs d'identité mis en évidence sont configurés au déploiement et doivent être renseignés avant toute mise à disposition publique.",
-      sections: [
-        {
-          heading: "Service et propriété intellectuelle",
-          paragraphs: [
-            "Disblock est un service de création visuelle et d'hébergement de bots Discord. Sauf indication contraire, son logiciel, son interface, ses textes et ses éléments visuels sont protégés et ne peuvent être réutilisés sans autorisation.",
-          ],
-        },
-        {
-          heading: "Contact et médiation de la consommation",
-          paragraphs: [
-            "Utilisez les coordonnées de l'éditeur affichées ci-dessus pour le support, les demandes relatives aux données ou une réclamation. Lorsqu'elle est applicable, l'identité et les coordonnées du médiateur de la consommation sont affichées ci-dessus.",
-          ],
-        },
-      ],
-    },
-    privacy: {
-      seoTitle: "Politique de confidentialité — Disblock",
-      seoDescription:
-        "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
-      title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 27 novembre 2026",
-      intro:
-        "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
-      sections: [
-        {
-          heading: "1. Données collectées et stockées",
-          paragraphs: [
-            "Lors de l'utilisation de Disblock, seules les informations indispensables au fonctionnement du service sont traitées :",
-          ],
-          bullets: [
-            "Identité Discord (scope identify uniquement) : identifiant Discord, nom d'utilisateur et hash d'avatar.",
-            "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base.",
-            "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
-            "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
-          ],
-        },
-        {
-          heading: "2. Protection des tokens et événements Discord",
-          paragraphs: [
-            "Votre token de bot est chiffré au repos en AES-256-GCM et n'est jamais renvoyé au navigateur après saisie. Disblock ne demande à Discord que les intents Gateway nécessaires à vos blocs et ignore les événements inutilisés.",
-          ],
-        },
-        {
-          heading: "3. Durée de conservation et suppression",
-          paragraphs: [
-            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base.",
-          ],
-        },
-        {
-          heading: "4. Hébergement, sous-traitants et transferts internationaux",
-          paragraphs: [
-            "L'interface web est distribuée dans le monde entier par Cloudflare. L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
-            "Les données personnelles des utilisateurs de l'Espace économique européen, du Royaume-Uni et de la Suisse sont donc transférées aux États-Unis. Ces transferts reposent sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) lorsque le prestataire y est certifié, et à défaut sur les clauses contractuelles types de la Commission européenne prévues dans l'accord de traitement des données de chaque prestataire.",
-          ],
-        },
-        {
-          heading: "5. Finalités, bases légales et vos droits",
-          paragraphs: [
-            "Les données de compte et de bot sont traitées pour exécuter le service demandé ; des journaux limités de sécurité et d'exploitation peuvent aussi être traités pour notre intérêt légitime à protéger le service. Les données de facturation sont traitées par Stripe pour l'exécution du contrat d'abonnement.",
-            "Vous pouvez télécharger vos données ou supprimer votre compte dans « Compte et données ». Vous pouvez également demander l'accès, la rectification, la limitation, l'opposition ou la portabilité via le contact indiqué dans les mentions légales. Une réponse est apportée dans les délais légaux applicables ; vous pouvez saisir l'autorité de contrôle compétente.",
-          ],
-        },
-      ],
-    },
-    terms: {
-      seoTitle: "CGU et CGV — Disblock",
-      seoDescription:
-        "Conditions applicables à l'utilisation de l'éditeur visuel de bots Discord Disblock et de l'hébergement bêta 24/7.",
-      title: "CGU et CGV",
-      updatedLabel: "Version bêta — Dernière mise à jour le 26 novembre 2026",
-      intro:
-        "En vous connectant à Disblock et en reliant un bot Discord, vous acceptez les présentes conditions liées au service en bêta.",
-      sections: [
-        {
-          heading: "1. Périmètre du service et phase bêta",
-          paragraphs: [
-            "Disblock est actuellement proposé en version bêta. L'hébergement est gratuit pendant cette phase dans la limite des plafonds bêta (actuellement jusqu'à 5 bots par compte). Les fonctionnalités, limites et offres payantes pourront évoluer avant le lancement commercial.",
-          ],
-        },
-        {
-          heading: "2. Responsabilités et respect des règles Discord",
-          paragraphs: [
-            "Vous restez seul responsable des bots connectés et des programmes que vous configurez. Vous vous engagez à respecter les Conditions d'utilisation et la Politique développeur de Discord, et à ne connecter que des applications dont vous êtes propriétaire ou administrateur autorisé.",
-          ],
-          bullets: [
-            "N'utilisez pas Disblock pour du spam, du harcèlement, des abus automatisés ou une collecte de données non autorisée.",
-            "Ne tentez pas de contourner les limites de débit, les protections de sécurité ou l'isolation du runtime.",
-          ],
-        },
-        {
-          heading: "3. Gestion des commandes slash",
-          paragraphs: [
-            "Dès qu'un token est connecté et sauvegardé, Disblock synchronise les commandes slash du bot sur Discord selon les déclencheurs de votre espace de blocs. Supprimer le bot depuis Disblock efface ces commandes slash sur Discord.",
-          ],
-        },
-        {
-          heading: "4. Disponibilité et résiliation",
-          paragraphs: [
-            "Nous visons une disponibilité 24/7, mais l'hébergement bêta est fourni en l'état sans engagement SLA formel. Nous pouvons suspendre tout bot ou compte en infraction avec ces conditions, et vous pouvez déconnecter et supprimer vos bots à tout moment.",
-          ],
-        },
-        {
-          heading: "5. Abonnements Pro, prix et résiliation",
-          paragraphs: [
-            "L'offre Pro est souscrite par bot via Stripe Checkout. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. La gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation.",
-            "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions. Contactez l'éditeur indiqué dans les mentions légales pour toute aide concernant une commande ou une réclamation.",
-          ],
-        },
-      ],
-    },
-  },
-};
-
-export function buildJsonLd(
-  siteUrl: string,
-  locale: Locale,
-  page: PublicPageKind = "landing",
-): Record<string, unknown> {
-  const url = localeUrl(siteUrl, locale, page);
-  const inLanguage = LOCALE_META[locale].htmlLang;
-
-  if (isLegalPageKind(page)) {
-    const doc = LEGAL_COPY[locale][page];
-    return {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: doc.seoTitle,
-      description: doc.seoDescription,
-      inLanguage,
-      url,
-    };
-  }
-
-  if (page === "help") {
-    const help = HELP_COPY[locale];
-    return {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: help.seo.title,
-      description: help.seo.description,
-      inLanguage,
-      url,
-      hasPart: DOC_SLUGS.map((slug) => ({
-        "@type": "TechArticle",
-        headline: DOCS_COPY[locale][slug].title,
-        url: localeUrl(siteUrl, locale, docPageKind(slug)),
-      })),
-    };
-  }
-
-  const slug = docSlugOf(page);
-  if (slug) {
-    const article = DOCS_COPY[locale][slug];
-    const help = HELP_COPY[locale];
-    return {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "TechArticle",
-          headline: article.title,
-          description: article.seoDescription,
-          inLanguage,
-          url,
-          isPartOf: { "@type": "CollectionPage", url: localeUrl(siteUrl, locale, "help") },
-        },
-        {
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: help.nav.helpCenter,
-              item: localeUrl(siteUrl, locale, "help"),
-            },
-            { "@type": "ListItem", position: 2, name: article.title, item: url },
-          ],
-        },
-      ],
-    };
-  }
-
-  const copy = LANDING_COPY[locale];
-
-  return {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "SoftwareApplication",
-        name: "Disblock",
-        applicationCategory: "DeveloperApplication",
-        operatingSystem: "Web",
-        inLanguage: LOCALE_META[locale].htmlLang,
-        url,
-        description: copy.seo.description,
-        offers: {
-          "@type": "Offer",
-          price: "0",
-          priceCurrency: "EUR",
-          availability: "https://schema.org/InStock",
-        },
-      },
-      {
-        "@type": "FAQPage",
-        inLanguage: LOCALE_META[locale].htmlLang,
-        mainEntity: copy.faq.items.map((item) => ({
-          "@type": "Question",
-          name: item.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: item.answer,
-          },
-        })),
-      },
-    ],
-  };
-}
-
-/** Title and description of any public page, for the document head and social cards. */
-export function publicPageSeo(
-  locale: Locale,
-  page: PublicPageKind,
-): { title: string; description: string; ogImageAlt: string } {
-  const landing = LANDING_COPY[locale].seo;
-  if (page === "landing") {
-    return landing;
-  }
-  if (isLegalPageKind(page)) {
-    const doc = LEGAL_COPY[locale][page];
-    return { title: doc.seoTitle, description: doc.seoDescription, ogImageAlt: landing.ogImageAlt };
-  }
-  if (page === "help") {
-    return { ...HELP_COPY[locale].seo, ogImageAlt: landing.ogImageAlt };
-  }
-  const slug = docSlugOf(page);
-  if (!slug) {
-    throw new Error(`Unknown public page "${page}"`);
-  }
-  const article = DOCS_COPY[locale][slug];
-  return {
-    title: article.seoTitle,
-    description: article.seoDescription,
-    ogImageAlt: landing.ogImageAlt,
-  };
-}

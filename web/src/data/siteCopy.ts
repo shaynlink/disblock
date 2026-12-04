@@ -1,0 +1,165 @@
+/**
+ * The words every public page shows around its content: the header, the footer, the
+ * accessibility labels and the help links. Pages keep their own copy in their own chunk.
+ */
+import type { Locale } from "./publicRoutes.ts";
+
+export interface SiteCopy {
+  landing: {
+    a11y: {
+      skipToContent: string;
+      primaryNav: string;
+      menuButton: string;
+      languageLabel: string;
+      footerNav: string;
+    };
+    nav: {
+      howItWorks: string;
+      blocks: string;
+      pricing: string;
+      templates: string;
+      compare: string;
+      breadcrumb: string;
+      faq: string;
+      privacy: string;
+      terms: string;
+      legal: string;
+      signIn: string;
+      openDashboard: string;
+    };
+    footer: {
+      tagline: string;
+      copyright: string;
+    };
+  };
+  help: {
+    nav: {
+      helpCenter: string;
+      docs: string;
+      backToHome: string;
+      signIn: string;
+      openDashboard: string;
+    };
+    article: {
+      breadcrumb: string;
+      onThisPage: string;
+      browseDocs: string;
+      readingTime: (minutes: number) => string;
+      previous: string;
+      next: string;
+      stillStuck: string;
+      stillStuckText: string;
+      stillStuckCta: string;
+      calloutLabels: Record<"tip" | "note" | "warning", string>;
+      docsNav: string;
+      exampleLabel: string;
+    };
+  };
+}
+
+export const SITE_COPY: Record<Locale, SiteCopy> = {
+  en: {
+    landing: {
+      a11y: {
+        skipToContent: "Skip to main content",
+        primaryNav: "Primary",
+        menuButton: "Menu",
+        languageLabel: "Language",
+        footerNav: "Footer",
+      },
+      nav: {
+        howItWorks: "How it works",
+        blocks: "Blocks",
+        pricing: "Pricing",
+        templates: "Templates",
+        compare: "Disblock vs BotGhost",
+        breadcrumb: "Breadcrumb",
+        faq: "FAQ",
+        privacy: "Privacy",
+        terms: "Terms",
+        legal: "Legal notice",
+        signIn: "Sign in with Discord",
+        openDashboard: "Open dashboard",
+      },
+      footer: {
+        tagline: "Visual Discord bot builder & 24/7 managed hosting.",
+        copyright: "Disblock",
+      },
+    },
+    help: {
+      nav: {
+        helpCenter: "Help center",
+        docs: "Documentation",
+        backToHome: "Back to home",
+        signIn: "Sign in with Discord",
+        openDashboard: "Open dashboard",
+      },
+      article: {
+        breadcrumb: "Breadcrumb",
+        onThisPage: "On this page",
+        browseDocs: "Browse the documentation",
+        readingTime: (minutes) => `${minutes} min read`,
+        previous: "Previous",
+        next: "Next",
+        stillStuck: "Didn't find your answer?",
+        stillStuckText: "Search every guide from the help center, or contact us.",
+        stillStuckCta: "Go to the help center",
+        calloutLabels: { tip: "Tip", note: "Good to know", warning: "Careful" },
+        docsNav: "Documentation",
+        exampleLabel: "Example",
+      },
+    },
+  },
+  fr: {
+    landing: {
+      a11y: {
+        skipToContent: "Aller au contenu principal",
+        primaryNav: "Navigation principale",
+        menuButton: "Menu",
+        languageLabel: "Langue",
+        footerNav: "Pied de page",
+      },
+      nav: {
+        howItWorks: "Comment ça marche",
+        blocks: "Blocs",
+        pricing: "Tarifs",
+        templates: "Modèles",
+        compare: "Disblock vs BotGhost",
+        breadcrumb: "Fil d'Ariane",
+        faq: "FAQ",
+        privacy: "Confidentialité",
+        terms: "Conditions",
+        legal: "Mentions légales",
+        signIn: "Connexion avec Discord",
+        openDashboard: "Ouvrir le tableau de bord",
+      },
+      footer: {
+        tagline: "Éditeur visuel de bots Discord et hébergement géré 24/7.",
+        copyright: "Disblock",
+      },
+    },
+    help: {
+      nav: {
+        helpCenter: "Centre d'aide",
+        docs: "Documentation",
+        backToHome: "Retour à l'accueil",
+        signIn: "Connexion avec Discord",
+        openDashboard: "Ouvrir le tableau de bord",
+      },
+      article: {
+        breadcrumb: "Fil d'Ariane",
+        onThisPage: "Sur cette page",
+        browseDocs: "Parcourir la documentation",
+        readingTime: (minutes) => `${minutes} min de lecture`,
+        previous: "Précédent",
+        next: "Suivant",
+        stillStuck: "Vous n'avez pas trouvé votre réponse ?",
+        stillStuckText: "Cherchez dans tous les guides depuis le centre d'aide, ou contactez-nous.",
+        stillStuckCta: "Aller au centre d'aide",
+        calloutLabels: { tip: "Astuce", note: "Bon à savoir", warning: "Attention" },
+        docsNav: "Documentation",
+        exampleLabel: "Exemple",
+      },
+    },
+  },
+};

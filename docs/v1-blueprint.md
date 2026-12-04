@@ -5,27 +5,30 @@ written for the agents that will build it: each workstream lists its tasks,
 the files it touches, what it depends on, and when it is done. Read
 [ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
 
-## V1 execution status — 2 December 2026
+## V1 execution status — 4 December 2026
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
-| A. HTTP interactions runtime (#28) | in progress, part 1 merged (PR #21) | Part 2: answer inside the HTTP response (modals, ephemeral replies), public-key backfill, route tests, program cache, then staging validation. |
-| B. Plans, limits and billing (#29, #31) | blocked by A | Start after HTTP-only transport is proven. |
-| C. Cost guards (#32) | blocked by B | Start once plans and quota ownership are modelled. |
-| D–H. Watermark, public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
+| A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
+| B. Plans, limits and billing (#29, #31) | merged: limits (PR #26), Stripe tiers and credits (PR #27), public copy (PR #28); in review: Free and Pro templates (#30) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
+| C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30) | Grant the first admin, check the defaults from the admin page on staging. |
+| D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
+| E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
+| F–H. Help, tools, blog | queued | Can run in parallel with E. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
 a guided manual flow in the Developer Portal. Disblock does not call an
-unconfirmed application-mutation API. The exact prices, all-bots plan name and
-beta gateway grace period remain owner decisions before workstream B ships.
+unconfirmed application-mutation API. The plans, prices and the 30-day grace
+period for gateway triggers on existing Free bots were decided by the owner on
+3 December 2026 (section 3).
 
 ## 1. V1 definition
 
 V1 is the version that can be sold and promoted publicly:
 
 1. The pricing in [Pricing and hosting strategy](../ROADMAP.md) is live: Free
-   on HTTP interactions, Pro per bot, Pro all bots, prepaid credits, with the
+   on HTTP interactions, Pro, Ultra and Max per bot, prepaid credits, with the
    server enforcing every limit and the cost guards in place.
 2. Public pages rank and get cited: landing, pricing, docs, blog, developer
    tools, each prerendered with complete SEO and GEO metadata.
@@ -63,34 +66,58 @@ in ROADMAP.md.
 
 Change an amount here first, then in code and copy.
 
-| Item | Free | Pro per bot | Pro all bots |
-| --- | --- | --- | --- |
-| Price | €0 | €7/month, €60/year | €15/month, €120/year |
-| Bots | 3 per account | 1 | up to 10 |
-| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | + gateway events, scheduled tasks | same as Pro |
-| Executions per month | 1,000 per bot | 25,000 | 100,000 shared |
-| Saved variables | 5 per bot | unlimited | unlimited |
-| Execution history kept | 7 days | 90 days | 90 days |
-| Bot presence (status) | no | yes | yes |
-| Embed footer watermark | yes | removable | removable |
-| Version history | last 10 | unlimited | unlimited |
+Every paid plan is sold per bot. `crates/server/src/plans.rs` holds these
+amounts; the web app reads them from `GET /billing/plans`.
+
+| Item | Free | Pro | Ultra | Max |
+| --- | --- | --- | --- | --- |
+| Price | €0 | €6/month, €60/year | €20/month, €200/year | €50/month, €500/year |
+| Bots | 3 Free bots per account | per bot | per bot | per bot |
+| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | + gateway events, scheduled tasks | same as Pro | same as Pro |
+| Executions per month | 1,000 | 25,000 | 100,000 | 1,000,000 (fair use) |
+| Servers | 50 | 2,500 | unlimited | unlimited |
+| Saved variables | 5 | unlimited | unlimited | unlimited |
+| Execution history kept | 7 days | 30 days | 90 days | 180 days |
+| Version history | last 10 | last 50 | unlimited | unlimited |
+| Bot presence (status) | no | yes | yes | yes |
+| Embed footer watermark | yes | removed | removed | removed |
+| Support | community | community | priority | priority |
 
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
-  In V1 they buy extra executions only (1,000 executions = €0.50); storage
-  and media use them after V1.
-- Existing Pro subscribers at €6/€50 keep their price (grandfathered Stripe
-  prices).
+  In V1 they buy extra executions only (1,000 executions = €0.50), spent when
+  a bot passes its monthly executions; storage and media use them after V1.
+- Free bots never sleep: a bot that only handles interactions holds no
+  connection and costs nothing while idle.
+- Servers: Discord cannot stop a bot from being invited, so a bot over its
+  plan's server count answers interactions with an upgrade notice instead of
+  running its program.
+- Existing bots keep their gateway triggers for 30 days on Free after
+  workstream B ships, with a dashboard notice (there is no production yet,
+  so no grandfathered prices).
 - Referral: when a referred account makes its first payment, the referrer
   gets €5 of credits and the referred account 50% off its first month. Cap:
   20 rewarded referrals per account per year.
-- Positioning: about 55–60% of BotGhost (Premium $12.50 per bot, $25 for
-  every bot), a Free plan that never sleeps, a simulator and version history
-  BotGhost lacks.
+- Positioning: Pro at about half of BotGhost (Premium $12.50 per bot), a
+  Free plan that never sleeps, a simulator and version history BotGhost
+  lacks.
 
-Open questions for the owner, to settle before workstream B ships: the exact
-amounts above, the name of the all-bots plan, and whether the beta's "free
-hosting" promise needs a grace period for existing beta bots that use gateway
-triggers (proposal: 60 days, announced by email and in the dashboard).
+Cost guards (workstream C), decided on 3 December 2026. These are defaults:
+admins change them from the admin page, without a deploy.
+
+| Setting | Default |
+| --- | --- |
+| Free sign-ups | open |
+| Active Free bots, all accounts | 500 |
+| Executions per minute, per Free bot | 60 |
+| Executions per minute, per paid bot | 600 |
+| Automatic suspension | after 5 minutes in a row over the per-minute limit |
+
+- Admins are accounts with `users.is_admin`, granted with SQL only
+  ([docs/operations.md](operations.md)), never from the app.
+- New accounts wait on the waiting list when Free sign-ups are closed, the cap
+  is reached, or others are already waiting. They are let in by order of
+  arrival as room frees up, or by an admin. A bot with a paid plan always
+  runs, and paying admits its owner.
 
 ## 4. Workstreams
 
@@ -132,9 +159,10 @@ Progress (PR #21, 2 December 2026):
   public (the defer carries no flag), shows "thinking…" for instant replies,
   and leaves the defer unresolved when the quota is refused.
 
-Remaining for A (part 2, branch `feat/v1-http-interactions-sync`):
+Part 2 (branch `feat/v1-http-interactions-sync`, 3 December 2026): tasks 1
+to 4 below are done in code and tested; task 5 remains.
 
-1. Answer inside the HTTP response: `InteractionReply` in
+1. Done. Answer inside the HTTP response: `InteractionReply` in
    `runtime/dispatch.rs` gets an HTTP mode where the initial response
    (reply, update, modal or the defer chosen by `Reply::prepare`) goes back
    to the route through a `oneshot` channel instead of `create_response`.
@@ -143,20 +171,24 @@ Remaining for A (part 2, branch `feat/v1-http-interactions-sync`):
    follow-ups. A refused quota or a program error before any response
    becomes an ephemeral error reply. Remove `http_deferred_response` and
    `http_reply_state`. Unit tests: ephemeral first reply, modal first, `wait`
-   first.
-2. Backfill `interaction_public_key` for enabled bots with an empty key in
+   first. Built as `runtime/interaction_ack.rs`: the program claims the
+   channel right before its first response, so the route and the program
+   never both answer.
+2. Done. Backfill `interaction_public_key` for enabled bots with an empty key in
    `Runtime::start_enabled`, with `GET /applications/@me` as in
    `bots.rs::verify_bot_token`; log failures and leave the bot unchanged.
-3. Route tests in `interactions.rs` (`sqlx::test` and a generated Ed25519
+3. Done. Route tests in `interactions.rs` (`sqlx::test` and a generated Ed25519
    key): valid `PING` returns `PONG`; tampered body, stale timestamp,
-   disabled bot and empty key return 401.
-4. Keep the compiled program and HTTP client of HTTP-only bots in the
+   disabled bot and empty key return 401. `PING` is recognised from its
+   type alone, so Discord's endpoint check never fails on a field the full
+   interaction model requires.
+4. Done. Keep the compiled program and HTTP client of HTTP-only bots in the
    runtime's bot map, refreshed by `start` and `stop`, so a request no longer
    decrypts the token and reloads the program. Store
    `interactions_verified_at` on the first valid `PING` and show "Verified by
    Discord" or "Waiting for Discord" in bot settings (EN and FR copy, e2e
    assertion).
-5. Staging validation with a real Discord application: the "Done when" below,
+5. To do. Staging validation with a real Discord application: the "Done when" below,
    plus an ephemeral reply and a modal over HTTP. Record the results in the
    pull request.
 
@@ -170,24 +202,25 @@ a gateway trigger switches to the gateway on save.
 Goal: the plans of section 3, enforced by the server, sold through Stripe.
 
 Tasks:
-1. Plan model per account and per bot; migrations; limits from one Rust
-   module (extend `crates/server/src/billing.rs` and `runtime/quota.rs`) with
-   the amounts of section 3.
+1. Plan model per bot (Free, Pro, Ultra, Max); migrations; limits from one
+   Rust module (`crates/server/src/plans.rs`, used by `billing.rs` and
+   `runtime/quota.rs`) with the amounts of section 3.
 2. Save-time checks: refuse gateway triggers, scheduled tasks, presence and
    extra variables on Free bots, with an error on the offending block and an
    "Upgrade this bot" action.
 3. Editor: Pro badge on gateway, schedule and presence blocks in the palette
    and block search; capability row in the block inspector.
-4. Stripe: prices for Pro per bot (monthly, yearly), Pro all bots (monthly,
-   yearly), credit top-ups (one-time payments); grandfathered €6/€50 prices;
-   checkout, customer portal, webhooks updating plans and credit balances.
+4. Stripe: monthly and yearly prices for Pro, Ultra and Max, credit top-ups
+   (one-time payments); checkout, customer portal (tier changes), webhooks
+   updating plans and credit balances.
 5. Credits wallet: balance per account, ledger table, spent when a bot passes
    its monthly executions; when the balance is empty the bot stops at its
    limit as today.
 6. Billing page per bot and a new account billing page: plan, usage this
    month, credits, history, upgrade and top-up buttons.
-7. Beta migration: notify owners of Free bots using gateway triggers, apply
-   the grace period decided in section 3, then pause those triggers.
+7. Beta migration: existing bots keep gateway triggers on Free for 30 days
+   (`bots.gateway_grace_until`), with a dashboard notice; then those triggers
+   pause until the bot is upgraded.
 
 Done when: every limit of section 3 has a server test, a Free bot cannot save
 a gateway trigger, upgrading and downgrading through Stripe test mode updates
@@ -228,6 +261,16 @@ Tasks:
 
 Done when: interpreter tests cover embeds with and without a footer and the
 length limit, and the preview matches.
+
+Decided on 3 December 2026: one mention per message, on the **last embed**
+only, and paid plans remove it automatically (no per-bot option). The
+runtime adds it after the last placeholders are filled in, cuts the
+footer's own text to stay within 2,048 characters for the footer and 6,000
+for the message, and leaves the message unchanged when even the mark does
+not fit. `crates/program/fixtures/watermark.json` holds the cases both the
+runtime (`crates/program/src/watermark.rs`) and the editor
+(`web/src/blocks/watermark.ts`) are tested against. The icon is
+`web/public/disblock-icon.png`, linked on `PUBLIC_URL` when it is HTTPS.
 
 ### E. Public site, SEO and GEO
 

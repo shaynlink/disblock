@@ -216,8 +216,11 @@ fly secrets set \
   ORIGIN_SECRET="$(openssl rand -hex 32)" \
   STRIPE_SECRET_KEY='sk_live_…' \
   STRIPE_WEBHOOK_SECRET='whsec_…' \
-  STRIPE_PRO_PRICE_ID='price_…' \
-  STRIPE_PRO_YEARLY_PRICE_ID='price_…'
+  STRIPE_PRICE_PRO_MONTH='price_…' STRIPE_PRICE_PRO_YEAR='price_…' \
+  STRIPE_PRICE_ULTRA_MONTH='price_…' STRIPE_PRICE_ULTRA_YEAR='price_…' \
+  STRIPE_PRICE_MAX_MONTH='price_…' STRIPE_PRICE_MAX_YEAR='price_…' \
+  STRIPE_PRICE_CREDITS_5='price_…' STRIPE_PRICE_CREDITS_10='price_…' \
+  STRIPE_PRICE_CREDITS_20='price_…'
 fly deploy
 fly scale count 1
 ```
@@ -227,18 +230,32 @@ unreadable.
 
 ### 3. Stripe Billing
 
-Create the Pro product in Stripe with two recurring prices, €6 monthly
-(`STRIPE_PRO_PRICE_ID`) and €50 yearly (`STRIPE_PRO_YEARLY_PRICE_ID`), tax
-included; customers pick the period on the bot's Billing page. Configure a Stripe webhook endpoint at
-`https://your-domain/api/stripe/webhook` and give it the
-`checkout.session.completed`, `customer.subscription.created`,
-`customer.subscription.updated`, and `customer.subscription.deleted` events.
-Store its signing secret as `STRIPE_WEBHOOK_SECRET`.
+The plans and their prices are set in `crates/server/src/plans.rs` (section 3
+of [docs/v1-blueprint.md](docs/v1-blueprint.md)). In Stripe, tax included:
 
-The API creates hosted subscription Checkout sessions and Customer Portal
-sessions; it never exposes Stripe secret keys to the browser. Pro access is
-only granted from signed, idempotently-recorded subscription webhooks. Leaving
-the three Stripe variables unset keeps billing disabled for local development.
+- three products, Pro, Ultra and Max, each with a monthly and a yearly
+  recurring price: €6 and €60 (`STRIPE_PRICE_PRO_MONTH`, `STRIPE_PRICE_PRO_YEAR`),
+  €20 and €200 (`STRIPE_PRICE_ULTRA_…`), €50 and €500 (`STRIPE_PRICE_MAX_…`);
+- one "Disblock credits" product with three one-time prices, €5, €10 and €20
+  (`STRIPE_PRICE_CREDITS_5`, `_10`, `_20`).
+
+In test mode, `scripts/stripe-test-setup.sh` creates all of them (it reuses
+what already exists), lets the Customer Portal switch tiers, and prints the
+nine `STRIPE_PRICE_*` lines for `.env`.
+
+Configure a Stripe webhook endpoint at `https://your-domain/api/stripe/webhook`
+with the `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `customer.subscription.created`,
+`customer.subscription.updated`, and `customer.subscription.deleted` events.
+Store its signing secret as `STRIPE_WEBHOOK_SECRET`. In the Customer Portal
+settings, allow customers to switch plans between the six subscription prices,
+so a paid bot changes tier there (see [docs/operations.md](docs/operations.md)).
+
+The API creates hosted Checkout sessions and Customer Portal sessions; it never
+exposes Stripe secret keys to the browser. Plans and credits are only granted
+from signed, idempotently-recorded webhooks. Leaving every Stripe variable
+unset keeps billing disabled for local development; setting only some of them
+is refused at startup.
 
 ### 4. Cloudflare
 

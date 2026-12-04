@@ -34,6 +34,7 @@ export interface AppCopy {
   nav: {
     bots: string;
     account: string;
+    admin: string;
     overview: string;
     blocks: string;
     activity: string;
@@ -76,6 +77,35 @@ export interface AppCopy {
     connectFirst: string;
     statusLabel: string;
     editBlocks: string;
+    pendingTemplateTitle: (name: string) => string;
+    pendingTemplateText: string;
+    pendingTemplateDismiss: string;
+  };
+  connectBot: {
+    title: string;
+    tokenDescription: string;
+    endpointDescription: string;
+    stepToken: string;
+    stepEndpoint: string;
+    tokenStepOneLead: string;
+    developerPortal: string;
+    tokenStepOneTail: string;
+    tokenStepTwoLead: string;
+    tokenStepTwoMiddle: string;
+    tokenStepTwoTail: string;
+    tokenStepThree: string;
+    tokenLabel: string;
+    cancel: string;
+    connect: string;
+    connecting: string;
+    couldNotAdd: string;
+    waiting: string;
+    verified: string;
+    finish: string;
+    pendingTag: string;
+    pendingTitle: string;
+    pendingBody: string;
+    pendingAction: string;
   };
   accountPage: {
     title: string;
@@ -158,24 +188,68 @@ export interface AppCopy {
     noRunsYet: string;
   };
   billing: {
-    free: string;
-    pro: string;
-    active: string;
     currentPlan: string;
-    proDescription: string;
+    active: string;
     freeDescription: string;
+    paidDescription: string;
     cancelNotice: string;
     pastDue: string;
     billingPeriod: string;
+    monthly: string;
+    yearly: string;
     perMonth: string;
     perYear: string;
     twoMonthsFree: string;
-    cancelAnytime: string;
-    upgradeBot: string;
+    choosePlan: (plan: string) => string;
+    changeInPortal: string;
     manageSub: string;
-    limitsTitle: string;
-    limitsDescription: string;
-    limitsItems: [string, string, string];
+    plansTitle: string;
+    plansDescription: string;
+    usageTitle: string;
+    runsUsed: (used: string, limit: string) => string;
+    extraRuns: (extra: string) => string;
+    serversTitle: string;
+    servers: (count: string, limit: string) => string;
+    serversUnlimited: (count: string) => string;
+    serversUnknown: string;
+    creditsHint: string;
+    openCredits: string;
+    checkoutSuccess: string;
+    checkoutCancelled: string;
+    features: {
+      runs: (count: string) => string;
+      servers: (count: string) => string;
+      unlimitedServers: string;
+      variables: (count: string) => string;
+      unlimitedVariables: string;
+      history: (days: string) => string;
+      versions: (count: string) => string;
+      unlimitedVersions: string;
+      interactionsOnly: string;
+      gateway: string;
+      presence: string;
+      noWatermark: string;
+      prioritySupport: string;
+    };
+  };
+  accountBilling: {
+    title: string;
+    description: string;
+    open: string;
+    balanceTitle: string;
+    balanceDescription: (runs: string, price: string) => string;
+    topUp: (amount: string) => string;
+    ledgerTitle: string;
+    ledgerEmpty: string;
+    ledgerTopUp: string;
+    ledgerExecutions: (runs: string, bot: string) => string;
+    deletedBot: string;
+    botsTitle: string;
+    botsDescription: string;
+    botsEmpty: string;
+    botRuns: (used: string, limit: string) => string;
+    creditsSuccess: string;
+    creditsCancelled: string;
   };
   settings: {
     hostingTitle: string;
@@ -218,6 +292,8 @@ export interface AppCopy {
     interactionsTitle: string;
     interactionsDescription: string;
     interactionsEndpointLabel: string;
+    interactionsVerified: string;
+    interactionsWaiting: string;
     copyEndpoint: string;
     interactionsStepOne: string;
     interactionsStepTwo: string;
@@ -234,6 +310,7 @@ export interface AppCopy {
     webhookDeleteSecret: string;
     webhookGeneratedNotice: string;
     webhookOrphanedBadge: string;
+    openDeveloperPortal: string;
     serversTitle: string;
     serversDescription: string;
     includedPermissions: string;
@@ -275,6 +352,103 @@ export interface AppCopy {
     block: string;
     hideRightPanel: string;
   };
+  plans: {
+    names: Record<"free" | "pro" | "ultra" | "max", string>;
+    paidBadge: string;
+    paidBlockHint: string;
+    inspectorTitle: string;
+    inspectorPaid: string;
+    inspectorEveryPlan: string;
+    inspectorLocked: string;
+    upgradeBot: string;
+    graceNotice: (date: string) => string;
+    serverLimitNotice: (servers: number, limit: number) => string;
+    presenceLocked: string;
+    watermarkNote: string;
+    removeWatermark: string;
+  };
+  templates: {
+    title: string;
+    description: string;
+    listLabel: string;
+    freeBadge: string;
+    needsIntents: (intents: string) => string;
+    intentsDisabled: (intents: string) => string;
+    intentsRequired: (intents: string) => string;
+    paidTitle: string;
+    paidBody: string;
+    useFreeVersion: (name: string) => string;
+    quickSetup: string;
+    quickSetupHint: string;
+    pick: (label: string) => string;
+    chooseChannel: string;
+    chooseRole: string;
+    replaceWarning: string;
+    confirmReplace: string;
+    cancel: string;
+    replaceCurrent: string;
+    addToWorkspace: string;
+    addBelowStarter: string;
+    useTemplate: string;
+  };
+  waitlist: {
+    title: string;
+    body: (position: string) => string;
+  };
+  suspension: {
+    title: string;
+    rateLimit: string;
+    admin: string;
+    note: (note: string) => string;
+    resume: string;
+    tag: string;
+  };
+  admin: {
+    title: string;
+    description: string;
+    settingsTitle: string;
+    settingsDescription: string;
+    signupsOpen: string;
+    signupsOpenHint: string;
+    maxFreeBots: string;
+    maxFreeBotsHint: string;
+    freePerMinute: string;
+    paidPerMinute: string;
+    perMinuteHint: string;
+    suspendAfter: string;
+    suspendAfterHint: string;
+    save: string;
+    saved: string;
+    capacityTitle: string;
+    activeFreeBots: (active: string, cap: string) => string;
+    plansTitle: string;
+    planColumn: string;
+    botsColumn: string;
+    enabledColumn: string;
+    waitlistTitle: string;
+    waiting: (count: string, since: string) => string;
+    noneWaiting: string;
+    admitCount: string;
+    admit: string;
+    admitted: (count: string) => string;
+    suspendedTitle: string;
+    noSuspended: string;
+    busiestTitle: string;
+    busiestDescription: string;
+    noBusiest: string;
+    botColumn: string;
+    ownerColumn: string;
+    runsColumn: string;
+    stateColumn: string;
+    reasons: Record<"rate_limit" | "admin", string>;
+    running: string;
+    noteLabel: string;
+    noteHint: string;
+    suspend: string;
+    resume: string;
+    suspended: (bot: string) => string;
+    resumed: (bot: string) => string;
+  };
 }
 
 export const APP_COPY: Record<AppLocale, AppCopy> = {
@@ -282,6 +456,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
     nav: {
       bots: "Bots",
       account: "Account",
+      admin: "Admin",
       overview: "Overview",
       blocks: "Blocks",
       activity: "Activity",
@@ -324,6 +499,38 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connect your first bot",
       statusLabel: "Status",
       editBlocks: "Edit blocks",
+      pendingTemplateTitle: (name) => `Add the ${name} template`,
+      pendingTemplateText:
+        "Click Edit blocks on the bot that should get it: the template opens in its editor.",
+      pendingTemplateDismiss: "Not now",
+    },
+    connectBot: {
+      title: "Connect a bot",
+      tokenDescription: "Disblock hosts the bot and manages its slash commands from now on.",
+      endpointDescription:
+        "Required: Discord delivers slash commands, buttons, menus, and modals only to this URL.",
+      stepToken: "Bot token",
+      stepEndpoint: "Interactions Endpoint URL",
+      tokenStepOneLead: "Open the",
+      developerPortal: "Discord Developer Portal",
+      tokenStepOneTail: "and create an application, or pick one.",
+      tokenStepTwoLead: "In",
+      tokenStepTwoMiddle: ", click",
+      tokenStepTwoTail: "and copy it.",
+      tokenStepThree: "Paste the token below.",
+      tokenLabel: "Bot token",
+      cancel: "Cancel",
+      connect: "Connect",
+      connecting: "Connecting…",
+      couldNotAdd: "Could not add the bot",
+      waiting: "Waiting for Discord to verify the URL…",
+      verified: "Discord verified the URL. The bot is ready.",
+      finish: "Open the bot",
+      pendingTag: "Setup required",
+      pendingTitle: "Add the Interactions Endpoint URL",
+      pendingBody:
+        "Discord does not deliver this bot's slash commands, buttons, menus, or modals until the URL is set in the Developer Portal.",
+      pendingAction: "Set it up",
     },
     accountPage: {
       title: "Account & data",
@@ -410,31 +617,77 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noRunsYet: "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
     },
     billing: {
-      free: "Free",
-      pro: "Pro",
-      active: "Active",
       currentPlan: "Current plan",
-      proDescription: "This bot can use scheduled tasks and other Pro capabilities.",
+      active: "Active",
       freeDescription:
-        "Upgrade this bot to unlock scheduled tasks. The price and renewal terms are shown securely by Stripe.",
+        "Free answers slash commands, buttons, menus and modals. Upgrade this bot for gateway events, scheduled tasks, a custom status and higher limits.",
+      paidDescription:
+        "This bot runs gateway events, scheduled tasks and its custom status. Change or cancel its plan in the billing portal.",
       cancelNotice:
-        "Pro is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
-      pastDue: "A payment is required before Pro capabilities can be used again.",
+        "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
+      pastDue: "A payment is required: until it goes through, this bot runs on Free.",
       billingPeriod: "Billing period",
+      monthly: "Monthly",
+      yearly: "Yearly",
       perMonth: "per month",
       perYear: "per year",
       twoMonthsFree: "2 months free",
-      cancelAnytime: "Cancel anytime",
-      upgradeBot: "Upgrade this bot",
+      choosePlan: (plan) => `Choose ${plan}`,
+      changeInPortal: "Change in billing portal",
       manageSub: "Manage subscription",
-      limitsTitle: "Server-enforced limits",
-      limitsDescription:
-        "The dashboard is only a control surface. Disblock verifies this bot's subscription on the server before it enables paid functionality.",
-      limitsItems: [
-        "Free accounts can host up to five bots.",
-        "Scheduled tasks are enabled only while this bot has an active or trialing Pro subscription.",
-        "Saved variables, up to 5 on Free and unlimited on Pro.",
-      ],
+      plansTitle: "Plans",
+      plansDescription:
+        "Each bot has its own plan. Prices include tax; Stripe shows the renewal terms before you pay.",
+      usageTitle: "This month",
+      runsUsed: (used, limit) => `${used} of ${limit} runs`,
+      extraRuns: (extra) => `including ${extra} bought with credits`,
+      serversTitle: "Servers",
+      servers: (count, limit) => `${count} of ${limit} servers`,
+      serversUnlimited: (count) => `${count} servers`,
+      serversUnknown: "Server count not checked yet",
+      creditsHint:
+        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
+      openCredits: "Credits and usage",
+      checkoutSuccess:
+        "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
+      checkoutCancelled: "Checkout cancelled: nothing was charged.",
+      features: {
+        runs: (count) => `${count} runs a month`,
+        servers: (count) => `Up to ${count} servers`,
+        unlimitedServers: "Unlimited servers",
+        variables: (count) => `${count} saved variables`,
+        unlimitedVariables: "Unlimited saved variables",
+        history: (days) => `${days} days of execution history`,
+        versions: (count) => `Last ${count} program versions`,
+        unlimitedVersions: "Every program version",
+        interactionsOnly: "Interactions: commands, buttons, menus, modals",
+        gateway: "Gateway events and scheduled tasks",
+        presence: "Custom status and activity",
+        noWatermark: "No “Made with Disblock” footer",
+        prioritySupport: "Priority support",
+      },
+    },
+    accountBilling: {
+      title: "Credits and usage",
+      description:
+        "Prepaid credits shared by all your bots, and each bot's plan and runs this month.",
+      open: "Credits and usage",
+      balanceTitle: "Credits",
+      balanceDescription: (runs, price) =>
+        `Spent only when a bot passes its monthly runs: ${runs} runs for ${price}. Never billed after the fact.`,
+      topUp: (amount) => `Add ${amount}`,
+      ledgerTitle: "History",
+      ledgerEmpty: "No credits bought or spent yet.",
+      ledgerTopUp: "Top-up",
+      ledgerExecutions: (runs, bot) => `${runs} runs for ${bot}`,
+      deletedBot: "a deleted bot",
+      botsTitle: "Bots this month",
+      botsDescription: "Runs used against each bot's plan, credits included.",
+      botsEmpty: "No bots yet.",
+      botRuns: (used, limit) => `${used} / ${limit}`,
+      creditsSuccess:
+        "Payment received. The credits appear as soon as Stripe confirms the payment.",
+      creditsCancelled: "Top-up cancelled: nothing was charged.",
     },
     settings: {
       hostingTitle: "Hosting",
@@ -478,11 +731,12 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       tokenReplaced: "Token replaced and verified with Discord.",
       interactionsTitle: "HTTP interactions",
       interactionsDescription:
-        "Receive slash commands, buttons, menus, and modals without keeping a Gateway connection open.",
+        "Discord sends slash commands, buttons, menus, and modals to this URL. The bot cannot answer them until Discord has verified it.",
       interactionsEndpointLabel: "Interactions Endpoint URL",
+      interactionsVerified: "Verified by Discord",
+      interactionsWaiting: "Waiting for Discord",
       copyEndpoint: "Copy URL",
-      interactionsStepOne:
-        "Open this application's General Information page in the Discord Developer Portal.",
+      interactionsStepOne: "Open this application's General Information page:",
       interactionsStepTwo:
         "Paste this URL into Interactions Endpoint URL and save the application.",
       interactionsStepThree:
@@ -501,6 +755,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       webhookDeleteSecret: "Remove secret",
       webhookGeneratedNotice: "Copy this generated secret now — it will not be shown again.",
       webhookOrphanedBadge: "Not in saved program",
+      openDeveloperPortal: "Discord Developer Portal",
       serversTitle: "Servers",
       serversDescription:
         "Invite the bot with permissions automatically matched to the blocks in your program.",
@@ -545,11 +800,120 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       block: "Block",
       hideRightPanel: "Hide right panel",
     },
+    plans: {
+      names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
+      paidBadge: "Pro",
+      paidBlockHint: "Needs Pro, Ultra or Max: Free bots answer interactions only.",
+      inspectorTitle: "Plan",
+      inspectorPaid: "Pro, Ultra or Max",
+      inspectorEveryPlan: "Every plan",
+      inspectorLocked: "This bot is on Free: it can't save this block until it is upgraded.",
+      upgradeBot: "Upgrade this bot",
+      graceNotice: (date) =>
+        `This bot is on Free, which answers interactions only. Its gateway events keep running until ${date}; upgrade it to keep them after that.`,
+      serverLimitNotice: (servers, limit) =>
+        `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
+      presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
+      watermarkNote: "Free bots add “Made with Disblock” under their last embed.",
+      removeWatermark: "Remove it",
+    },
+    templates: {
+      title: "Ready-made templates",
+      description: "Start with a complete bot setup or append blocks below your existing triggers.",
+      listLabel: "Available templates",
+      freeBadge: "Free",
+      needsIntents: (intents) => `Needs ${intents}`,
+      intentsDisabled: (intents) =>
+        `Disabled on Discord: enable ${intents} in the Discord developer portal before saving.`,
+      intentsRequired: (intents) => `Requires ${intents} in Discord.`,
+      paidTitle: "This template needs Pro, Ultra or Max",
+      paidBody:
+        "It listens to server events, and Free bots answer interactions only: slash commands, buttons and menus.",
+      useFreeVersion: (name) => `Use the Free version: ${name}`,
+      quickSetup: "Quick setup (optional)",
+      quickSetupHint:
+        "Pick from your bot's Discord servers or paste IDs now — you can edit them on the blocks anytime.",
+      pick: (label) => `Pick ${label}`,
+      chooseChannel: "Choose a channel…",
+      chooseRole: "Choose a role…",
+      replaceWarning:
+        "This will replace your current blocks in the editor. Click Confirm replace or Cancel.",
+      confirmReplace: "Confirm replace",
+      cancel: "Cancel",
+      replaceCurrent: "Replace current blocks",
+      addToWorkspace: "Add to workspace",
+      addBelowStarter: "Add below starter",
+      useTemplate: "Use template",
+    },
+    waitlist: {
+      title: "You're on the waiting list",
+      body: (position) =>
+        `Free hosting is full for now. You are number ${position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.`,
+    },
+    suspension: {
+      title: "Disblock suspended this bot",
+      rateLimit:
+        "It ran more times a minute than its plan allows, for several minutes in a row, so it was stopped to protect the service. Fix the loop in its blocks (an event that triggers itself, a schedule that is too frequent), then resume it.",
+      admin:
+        "Disblock stopped it. Contact support on the Disblock Discord server to have it resumed.",
+      note: (note) => `Note from Disblock: ${note}`,
+      resume: "Resume the bot",
+      tag: "Suspended",
+    },
+    admin: {
+      title: "Admin",
+      description:
+        "Cost guards for the Free plan. Changes apply within a minute, without a deploy.",
+      settingsTitle: "Cost guards",
+      settingsDescription: "Every change is recorded with your account.",
+      signupsOpen: "Free sign-ups open",
+      signupsOpenHint: "Closed: new accounts join the waiting list.",
+      maxFreeBots: "Active Free bots",
+      maxFreeBotsHint:
+        "Cap across every account. When it is reached, new accounts join the waiting list.",
+      freePerMinute: "Runs per minute, Free bot",
+      paidPerMinute: "Runs per minute, paid bot",
+      perMinuteHint: "Runs past the limit are refused for the rest of the minute.",
+      suspendAfter: "Suspend after (minutes)",
+      suspendAfterHint: "A bot over its limit this many minutes in a row is suspended.",
+      save: "Save",
+      saved: "Cost guards saved.",
+      capacityTitle: "Free capacity",
+      activeFreeBots: (active, cap) => `${active} of ${cap} active Free bots`,
+      plansTitle: "Bots per plan",
+      planColumn: "Plan",
+      botsColumn: "Bots",
+      enabledColumn: "Enabled",
+      waitlistTitle: "Waiting list",
+      waiting: (count, since) => `${count} accounts waiting, the oldest since ${since}.`,
+      noneWaiting: "Nobody is waiting.",
+      admitCount: "Accounts to let in",
+      admit: "Let in",
+      admitted: (count) => `${count} accounts let in.`,
+      suspendedTitle: "Suspended bots",
+      noSuspended: "No bot is suspended.",
+      busiestTitle: "Busiest bots",
+      busiestDescription: "Runs in the last hour. Suspend a bot to stop it at once.",
+      noBusiest: "No bot ran in the last hour.",
+      botColumn: "Bot",
+      ownerColumn: "Owner",
+      runsColumn: "Runs, last hour",
+      stateColumn: "State",
+      reasons: { rate_limit: "Per-minute limit", admin: "By an admin" },
+      running: "Running",
+      noteLabel: "Note for the owner",
+      noteHint: "Shown on the bot's dashboard when you suspend it.",
+      suspend: "Suspend",
+      resume: "Resume",
+      suspended: (bot) => `${bot} is suspended.`,
+      resumed: (bot) => `${bot} is resumed.`,
+    },
   },
   fr: {
     nav: {
       bots: "Bots",
       account: "Compte",
+      admin: "Administration",
       overview: "Aperçu",
       blocks: "Blocs",
       activity: "Activité",
@@ -592,6 +956,38 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connecter votre premier bot",
       statusLabel: "Statut",
       editBlocks: "Éditer les blocs",
+      pendingTemplateTitle: (name) => `Ajouter le modèle ${name}`,
+      pendingTemplateText:
+        "Cliquez sur Éditer les blocs du bot qui doit le recevoir : le modèle s'ouvre dans son éditeur.",
+      pendingTemplateDismiss: "Plus tard",
+    },
+    connectBot: {
+      title: "Connecter un bot",
+      tokenDescription: "Disblock héberge le bot et gère désormais ses commandes slash.",
+      endpointDescription:
+        "Obligatoire : Discord n’envoie les commandes slash, boutons, menus et modales qu’à cette URL.",
+      stepToken: "Token du bot",
+      stepEndpoint: "Interactions Endpoint URL",
+      tokenStepOneLead: "Ouvrez le",
+      developerPortal: "portail développeur Discord",
+      tokenStepOneTail: "et créez une application, ou choisissez-en une.",
+      tokenStepTwoLead: "Dans",
+      tokenStepTwoMiddle: ", cliquez sur",
+      tokenStepTwoTail: "et copiez-le.",
+      tokenStepThree: "Collez le token ci-dessous.",
+      tokenLabel: "Token du bot",
+      cancel: "Annuler",
+      connect: "Connecter",
+      connecting: "Connexion…",
+      couldNotAdd: "Impossible d’ajouter le bot",
+      waiting: "En attente de la vérification de l’URL par Discord…",
+      verified: "Discord a vérifié l’URL. Le bot est prêt.",
+      finish: "Ouvrir le bot",
+      pendingTag: "Configuration requise",
+      pendingTitle: "Ajoutez l’Interactions Endpoint URL",
+      pendingBody:
+        "Discord n’envoie pas les commandes slash, boutons, menus ni modales de ce bot tant que l’URL n’est pas renseignée dans le portail développeur.",
+      pendingAction: "La configurer",
     },
     accountPage: {
       title: "Compte & données",
@@ -678,31 +1074,77 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noRunsYet: "Aucune exécution pour l'instant. Utilisez un déclencheur sur Discord.",
     },
     billing: {
-      free: "Gratuit",
-      pro: "Pro",
-      active: "Actif",
       currentPlan: "Offre actuelle",
-      proDescription: "Ce bot dispose des tâches planifiées et des fonctionnalités Pro.",
+      active: "Active",
       freeDescription:
-        "Passez en Pro pour débloquer les tâches planifiées. Le tarif exact et les taxes sont affichés par Stripe.",
+        "Free répond aux commandes slash, boutons, menus et modales. Passez ce bot à une offre payante pour les événements gateway, les tâches planifiées, un statut personnalisé et des limites plus hautes.",
+      paidDescription:
+        "Ce bot exécute les événements gateway, les tâches planifiées et son statut personnalisé. Changez ou résiliez son offre depuis le portail de facturation.",
       cancelNotice:
-        "L'abonnement Pro sera résilié en fin de période. Vous pouvez le réactiver depuis le portail client.",
-      pastDue: "Un paiement est requis pour réactiver les fonctionnalités Pro.",
+        "Cette offre sera résiliée à la fin de la période en cours. Vous pouvez la reprendre depuis le portail de facturation.",
+      pastDue: "Un paiement est requis : en attendant, ce bot fonctionne en Free.",
       billingPeriod: "Période de facturation",
+      monthly: "Mensuel",
+      yearly: "Annuel",
       perMonth: "par mois",
       perYear: "par an",
       twoMonthsFree: "2 mois offerts",
-      cancelAnytime: "Sans engagement",
-      upgradeBot: "Passer ce bot en Pro",
+      choosePlan: (plan) => `Choisir ${plan}`,
+      changeInPortal: "Changer depuis le portail",
       manageSub: "Gérer l'abonnement",
-      limitsTitle: "Limites vérifiées côté serveur",
-      limitsDescription:
-        "Disblock vérifie l'abonnement de ce bot directement sur le serveur avant d'exécuter les fonctionnalités payantes.",
-      limitsItems: [
-        "Les comptes gratuits peuvent héberger jusqu'à 5 bots.",
-        "Les tâches planifiées fonctionnent uniquement avec un abonnement Pro actif ou à l'essai.",
-        "Variables persistées : jusqu'à 5 en Gratuit, illimitées en Pro.",
-      ],
+      plansTitle: "Offres",
+      plansDescription:
+        "Chaque bot a sa propre offre. Prix TTC ; Stripe affiche les conditions de renouvellement avant le paiement.",
+      usageTitle: "Ce mois-ci",
+      runsUsed: (used, limit) => `${used} exécutions sur ${limit}`,
+      extraRuns: (extra) => `dont ${extra} achetées avec des crédits`,
+      serversTitle: "Serveurs",
+      servers: (count, limit) => `${count} serveurs sur ${limit}`,
+      serversUnlimited: (count) => `${count} serveurs`,
+      serversUnknown: "Nombre de serveurs pas encore vérifié",
+      creditsHint:
+        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant.",
+      openCredits: "Crédits et consommation",
+      checkoutSuccess:
+        "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes.",
+      checkoutCancelled: "Paiement annulé : rien n'a été débité.",
+      features: {
+        runs: (count) => `${count} exécutions par mois`,
+        servers: (count) => `Jusqu'à ${count} serveurs`,
+        unlimitedServers: "Serveurs illimités",
+        variables: (count) => `${count} variables enregistrées`,
+        unlimitedVariables: "Variables enregistrées illimitées",
+        history: (days) => `${days} jours d'historique d'exécution`,
+        versions: (count) => `${count} dernières versions du programme`,
+        unlimitedVersions: "Toutes les versions du programme",
+        interactionsOnly: "Interactions : commandes, boutons, menus, modales",
+        gateway: "Événements gateway et tâches planifiées",
+        presence: "Statut et activité personnalisés",
+        noWatermark: "Sans pied « Made with Disblock »",
+        prioritySupport: "Support prioritaire",
+      },
+    },
+    accountBilling: {
+      title: "Crédits et consommation",
+      description:
+        "Des crédits prépayés partagés par tous vos bots, et l'offre et les exécutions de chaque bot ce mois-ci.",
+      open: "Crédits et consommation",
+      balanceTitle: "Crédits",
+      balanceDescription: (runs, price) =>
+        `Utilisés seulement quand un bot dépasse ses exécutions mensuelles : ${runs} exécutions pour ${price}. Jamais facturés après coup.`,
+      topUp: (amount) => `Ajouter ${amount}`,
+      ledgerTitle: "Historique",
+      ledgerEmpty: "Aucun crédit acheté ni utilisé pour l'instant.",
+      ledgerTopUp: "Recharge",
+      ledgerExecutions: (runs, bot) => `${runs} exécutions pour ${bot}`,
+      deletedBot: "un bot supprimé",
+      botsTitle: "Bots ce mois-ci",
+      botsDescription: "Exécutions utilisées par rapport à l'offre de chaque bot, crédits compris.",
+      botsEmpty: "Aucun bot pour l'instant.",
+      botRuns: (used, limit) => `${used} / ${limit}`,
+      creditsSuccess:
+        "Paiement reçu. Les crédits apparaissent dès que Stripe confirme le paiement.",
+      creditsCancelled: "Recharge annulée : rien n'a été débité.",
     },
     settings: {
       hostingTitle: "Hébergement",
@@ -748,11 +1190,12 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       tokenReplaced: "Token remplacé et vérifié auprès de Discord.",
       interactionsTitle: "Interactions HTTP",
       interactionsDescription:
-        "Recevez les commandes slash, boutons, menus et modales sans conserver de connexion Gateway ouverte.",
+        "Discord envoie les commandes slash, boutons, menus et modales à cette URL. Le bot ne peut pas y répondre tant que Discord ne l’a pas vérifiée.",
       interactionsEndpointLabel: "URL du point de terminaison Interactions",
+      interactionsVerified: "Vérifiée par Discord",
+      interactionsWaiting: "En attente de Discord",
       copyEndpoint: "Copier l’URL",
-      interactionsStepOne:
-        "Ouvrez la page General Information de cette application dans le portail développeur Discord.",
+      interactionsStepOne: "Ouvrez la page General Information de cette application :",
       interactionsStepTwo:
         "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application.",
       interactionsStepThree:
@@ -772,6 +1215,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       webhookGeneratedNotice:
         "Copiez ce secret généré maintenant — il ne sera plus affiché ensuite.",
       webhookOrphanedBadge: "Absent du programme",
+      openDeveloperPortal: "portail développeur Discord",
       serversTitle: "Serveurs",
       serversDescription:
         "Invitez le bot avec des permissions adaptées automatiquement aux blocs de votre programme.",
@@ -816,6 +1260,117 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Bloc",
       hideRightPanel: "Masquer le panneau",
+    },
+    plans: {
+      names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
+      paidBadge: "Pro",
+      paidBlockHint:
+        "Nécessite Pro, Ultra ou Max : les bots Free répondent uniquement aux interactions.",
+      inspectorTitle: "Offre",
+      inspectorPaid: "Pro, Ultra ou Max",
+      inspectorEveryPlan: "Toutes les offres",
+      inspectorLocked:
+        "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante.",
+      upgradeBot: "Passer ce bot à une offre payante",
+      graceNotice: (date) =>
+        `Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au ${date} ; passez-le à une offre payante pour les garder ensuite.`,
+      serverLimitNotice: (servers, limit) =>
+        `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
+      presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
+      watermarkNote: "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed.",
+      removeWatermark: "Le retirer",
+    },
+    templates: {
+      title: "Modèles prêts à l'emploi",
+      description: "Partez d'un bot complet ou ajoutez des blocs sous vos déclencheurs existants.",
+      listLabel: "Modèles disponibles",
+      freeBadge: "Free",
+      needsIntents: (intents) => `Nécessite ${intents}`,
+      intentsDisabled: (intents) =>
+        `Désactivé sur Discord : activez ${intents} dans le portail développeur Discord avant d'enregistrer.`,
+      intentsRequired: (intents) => `Nécessite ${intents} sur Discord.`,
+      paidTitle: "Ce modèle nécessite Pro, Ultra ou Max",
+      paidBody:
+        "Il écoute les événements du serveur, et les bots Free ne répondent qu'aux interactions : commandes slash, boutons et menus.",
+      useFreeVersion: (name) => `Utiliser la version Free : ${name}`,
+      quickSetup: "Configuration rapide (facultative)",
+      quickSetupHint:
+        "Choisissez parmi les serveurs Discord de votre bot ou collez des identifiants : vous pourrez les modifier sur les blocs à tout moment.",
+      pick: (label) => `Choisir ${label}`,
+      chooseChannel: "Choisir un salon…",
+      chooseRole: "Choisir un rôle…",
+      replaceWarning:
+        "Vos blocs actuels seront remplacés dans l'éditeur. Cliquez sur Confirmer le remplacement ou Annuler.",
+      confirmReplace: "Confirmer le remplacement",
+      cancel: "Annuler",
+      replaceCurrent: "Remplacer les blocs actuels",
+      addToWorkspace: "Ajouter à l'espace de travail",
+      addBelowStarter: "Ajouter sous le bloc de départ",
+      useTemplate: "Utiliser le modèle",
+    },
+    waitlist: {
+      title: "Vous êtes sur la liste d'attente",
+      body: (position) =>
+        `L'hébergement Free est complet pour le moment. Vous êtes en position ${position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.`,
+    },
+    suspension: {
+      title: "Disblock a suspendu ce bot",
+      rateLimit:
+        "Il s'est exécuté plus de fois par minute que son offre ne le permet, plusieurs minutes d'affilée : il a été arrêté pour protéger le service. Corrigez la boucle dans ses blocs (un événement qui se déclenche lui-même, une tâche planifiée trop fréquente), puis relancez-le.",
+      admin:
+        "Disblock l'a arrêté. Contactez le support sur le serveur Discord de Disblock pour le faire relancer.",
+      note: (note) => `Note de Disblock : ${note}`,
+      resume: "Relancer le bot",
+      tag: "Suspendu",
+    },
+    admin: {
+      title: "Administration",
+      description:
+        "Garde-fous de coût de l'offre Free. Les changements s'appliquent en moins d'une minute, sans déploiement.",
+      settingsTitle: "Garde-fous de coût",
+      settingsDescription: "Chaque changement est enregistré avec votre compte.",
+      signupsOpen: "Inscriptions Free ouvertes",
+      signupsOpenHint: "Fermées : les nouveaux comptes rejoignent la liste d'attente.",
+      maxFreeBots: "Bots Free actifs",
+      maxFreeBotsHint:
+        "Plafond pour tous les comptes. Une fois atteint, les nouveaux comptes rejoignent la liste d'attente.",
+      freePerMinute: "Exécutions par minute, bot Free",
+      paidPerMinute: "Exécutions par minute, bot payant",
+      perMinuteHint: "Les exécutions au-delà sont refusées jusqu'à la fin de la minute.",
+      suspendAfter: "Suspendre après (minutes)",
+      suspendAfterHint: "Un bot au-delà de sa limite autant de minutes d'affilée est suspendu.",
+      save: "Enregistrer",
+      saved: "Garde-fous enregistrés.",
+      capacityTitle: "Capacité Free",
+      activeFreeBots: (active, cap) => `${active} bots Free actifs sur ${cap}`,
+      plansTitle: "Bots par offre",
+      planColumn: "Offre",
+      botsColumn: "Bots",
+      enabledColumn: "Activés",
+      waitlistTitle: "Liste d'attente",
+      waiting: (count, since) => `${count} comptes en attente, le plus ancien depuis le ${since}.`,
+      noneWaiting: "Personne n'attend.",
+      admitCount: "Comptes à faire entrer",
+      admit: "Faire entrer",
+      admitted: (count) => `${count} comptes entrés.`,
+      suspendedTitle: "Bots suspendus",
+      noSuspended: "Aucun bot n'est suspendu.",
+      busiestTitle: "Bots les plus actifs",
+      busiestDescription:
+        "Exécutions de la dernière heure. Suspendez un bot pour l'arrêter immédiatement.",
+      noBusiest: "Aucun bot ne s'est exécuté dans la dernière heure.",
+      botColumn: "Bot",
+      ownerColumn: "Propriétaire",
+      runsColumn: "Exécutions, dernière heure",
+      stateColumn: "État",
+      reasons: { rate_limit: "Limite par minute", admin: "Par un admin" },
+      running: "Actif",
+      noteLabel: "Note pour le propriétaire",
+      noteHint: "Affichée sur le tableau de bord du bot quand vous le suspendez.",
+      suspend: "Suspendre",
+      resume: "Relancer",
+      suspended: (bot) => `${bot} est suspendu.`,
+      resumed: (bot) => `${bot} est relancé.`,
     },
   },
 };

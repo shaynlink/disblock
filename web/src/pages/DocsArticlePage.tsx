@@ -1,21 +1,20 @@
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, use, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight, Clock, Hash, LifeBuoy } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { DocBlockView } from "../components/DocContent.tsx";
 import { SoloBlock } from "../components/LandingVisuals.tsx";
 import { PublicSiteFooter, PublicSiteHeader } from "../components/PublicChrome.tsx";
+import { loadDocArticles } from "../data/docsArticles.ts";
+import { type DocArticles, HELP_COPY, readingMinutes } from "../data/docsData.ts";
 import {
-  DOCS_COPY,
   DOC_READING_ORDER,
   DOC_SECTION_ARTICLES,
   DOC_SECTION_COLOURS,
   DOC_SECTION_IDS,
   type DocSlug,
-  HELP_COPY,
   docSectionOf,
-  readingMinutes,
-} from "../data/docsData.ts";
-import { type Locale, docPageKind, publicRoutePath } from "../data/landingData.ts";
+} from "../data/docsMeta.ts";
+import { type Locale, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
@@ -27,7 +26,15 @@ export interface DocsArticlePageProps {
 }
 
 /** Every article, grouped by section, with the current one marked. */
-function DocsNav({ locale, current }: { locale: Locale; current: DocSlug }) {
+function DocsNav({
+  locale,
+  docs,
+  current,
+}: {
+  locale: Locale;
+  docs: DocArticles;
+  current: DocSlug;
+}) {
   const help = HELP_COPY[locale];
   return (
     <div className="space-y-7">
@@ -56,7 +63,7 @@ function DocsNav({ locale, current }: { locale: Locale; current: DocSlug }) {
                         : "border-transparent text-ink-muted hover:border-line-strong hover:text-ink",
                     )}
                   >
-                    {DOCS_COPY[locale][slug].title}
+                    {docs[slug].title}
                   </Link>
                 </li>
               );
@@ -119,8 +126,9 @@ function useActiveSection(ids: readonly string[]): string | null {
 }
 
 export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticlePageProps) {
+  const docs = use(loadDocArticles(locale));
   const help = HELP_COPY[locale];
-  const article = DOCS_COPY[locale][slug];
+  const article = docs[slug];
   const section = docSectionOf(slug);
   const page = docPageKind(slug);
   const location = useLocation();
@@ -132,8 +140,11 @@ export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticleP
   const next = DOC_READING_ORDER[position + 1];
 
   useEffect(() => {
-    syncDocumentSeo(locale, page);
-  }, [locale, page]);
+    syncDocumentSeo(locale, page, {
+      title: article.seoTitle,
+      description: article.seoDescription,
+    });
+  }, [locale, page, article]);
 
   // Client-side navigation does not scroll to a #fragment: do it, and open a targeted answer.
   useEffect(() => {
@@ -161,7 +172,7 @@ export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticleP
             aria-label={help.article.docsNav}
             className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto py-10 pr-2"
           >
-            <DocsNav locale={locale} current={slug} />
+            <DocsNav locale={locale} docs={docs} current={slug} />
           </nav>
         </aside>
 
@@ -171,7 +182,7 @@ export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticleP
               <span>{help.article.browseDocs}</span>
             </summary>
             <nav aria-label={help.article.docsNav} className="border-t border-line px-1 py-4">
-              <DocsNav locale={locale} current={slug} />
+              <DocsNav locale={locale} docs={docs} current={slug} />
             </nav>
           </details>
 
@@ -266,7 +277,7 @@ export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticleP
                     {help.article.previous}
                   </span>
                   <span className="mt-1 block text-sm font-semibold text-ink">
-                    {DOCS_COPY[locale][previous].title}
+                    {docs[previous].title}
                   </span>
                 </Link>
               ) : (
@@ -285,7 +296,7 @@ export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticleP
                     />
                   </span>
                   <span className="mt-1 block text-sm font-semibold text-ink">
-                    {DOCS_COPY[locale][next].title}
+                    {docs[next].title}
                   </span>
                 </Link>
               )}

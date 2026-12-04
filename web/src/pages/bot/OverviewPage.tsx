@@ -1,11 +1,14 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ArrowRight, Blocks, LayoutTemplate, Loader2, Play } from "lucide-react";
 import { Link } from "react-router";
 import { categorizeTrigger, formatTriggerLabel } from "../../blocks/programDiff.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
+import { WaitlistNotice } from "../../components/WaitlistNotice.tsx";
 import { useExecutions } from "../../useExecutions.ts";
-import { Panel, PanelBody, PanelHeader, Stat, StatGrid, Tag } from "../../components/ui.tsx";
+import { Notice, Panel, PanelBody, PanelHeader, Stat, StatGrid } from "../../components/ui.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
+import { gatewayGraceEnd, serverLimitExceeded } from "../../lib/plan.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
 
@@ -20,7 +23,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export function OverviewPage() {
   const { locale, copy } = useI18n();
-  const { bot, detail } = useBot();
+  const { bot, detail, billing } = useBot();
+  const [openedAt] = useState(() => new Date());
   const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
     dateStyle: "medium",
   });
@@ -41,9 +45,28 @@ export function OverviewPage() {
   }
 
   const recentFailures = entries?.filter((entry) => !entry.success).length ?? 0;
+  const usesGateway = counts.messages + counts.members + counts.server > 0;
+  const graceEnd = usesGateway ? gatewayGraceEnd(billing, openedAt) : null;
+  const serverLimit = serverLimitExceeded(billing);
+  const upgrade = (
+    <Link to="billing" className={appButtonClass("outline", "sm")}>
+      {copy.plans.upgradeBot}
+    </Link>
+  );
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
+      <WaitlistNotice className="lg:col-span-3" />
+      {serverLimit && (
+        <Notice tone="danger" action={upgrade} className="lg:col-span-3">
+          {copy.plans.serverLimitNotice(serverLimit.servers, serverLimit.limit)}
+        </Notice>
+      )}
+      {graceEnd && (
+        <Notice tone="warning" action={upgrade} className="lg:col-span-3">
+          {copy.plans.graceNotice(dateFormat.format(graceEnd))}
+        </Notice>
+      )}
       <Panel className="lg:col-span-2">
         <PanelHeader
           title={copy.overview.programTitle}

@@ -1,8 +1,10 @@
 import { type ReactNode, Fragment } from "react";
 import { ExternalLink, Info, Lightbulb, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
-import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
-import type { Locale, ShowcaseBlock } from "../data/landingData.ts";
+import { type DocBlock, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
+import { SITE_COPY } from "../data/siteCopy.ts";
+import type { ShowcaseBlock } from "../data/landingData.ts";
+import type { Locale } from "../data/publicRoutes.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
 import { cn } from "../lib/styles.ts";
 import { BlockFigure, InlineBlock } from "./LandingVisuals.tsx";
@@ -102,7 +104,7 @@ function Keys({ keys }: { keys: string[] }) {
 
 /** One content block of an article. */
 export function DocBlockView({ block, locale }: { block: DocBlock; locale: Locale }) {
-  const labels = HELP_COPY[locale].article;
+  const labels = SITE_COPY[locale].help.article;
 
   switch (block.type) {
     case "p":
