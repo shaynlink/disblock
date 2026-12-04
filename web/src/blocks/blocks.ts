@@ -4717,6 +4717,29 @@ const definitions = [
     tooltip:
       "Cancels a pending dynamic task by UUID. Use created task ID to cancel one scheduled earlier in the same flow.",
   },
+  {
+    type: "editor_comment",
+    message0: "comment %1",
+    args0: [
+      { type: "field_multiline_text", name: "TEXT", text: "Explain this step", maxLength: 500 },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip: "A saved editor note. Comments are never sent to the bot runtime.",
+  },
+  {
+    type: "editor_region",
+    message0: "region %1",
+    args0: [{ type: "field_input", name: "NAME", text: "Preparation" }],
+    message1: "actions %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Groups related editor blocks. Collapse the region from its context menu; it is flattened before your bot runs.",
+  },
 ];
 
 export const blockDefinitions = definitions;
@@ -4922,6 +4945,15 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_current_user_is_bot" },
         { kind: "block", type: "logic_current_channel_is_nsfw" },
         { kind: "block", type: "logic_boolean" },
+      ],
+    },
+    {
+      kind: "category",
+      name: "Organisation",
+      colour: FLOW_COLOUR,
+      contents: [
+        { kind: "block", type: "editor_comment" },
+        { kind: "block", type: "editor_region" },
       ],
     },
     {

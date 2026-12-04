@@ -344,6 +344,26 @@ function stack(block: Blockly.Block, input: string): Blockly.Block[] {
   return blocks;
 }
 
+/**
+ * Editor organisation blocks carry no runtime behaviour. Regions flatten their
+ * contents so a workspace can be annotated and collapsed without changing the
+ * program that is sent to the server.
+ */
+function readStatements(
+  block: Blockly.Block,
+  input: string,
+): Array<{ statement: Statement; node: StatementNode }> {
+  return stack(block, input).flatMap((entry) => {
+    if (entry.type === "editor_comment") {
+      return [];
+    }
+    if (entry.type === "editor_region") {
+      return readStatements(entry, "ACTIONS");
+    }
+    return [readStatement(entry)];
+  });
+}
+
 function readOptionChoice(block: Blockly.Block): CommandOptionChoice {
   if (block.type !== "command_option_choice") {
     throw new GenerateError("Only choice blocks can go in the choices slot.", block.id);
@@ -3003,8 +3023,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     case "logic_if": {
       const cond = value(block, "CONDITION");
-      const thenBranch = stack(block, "THEN").map(readStatement);
-      const elseBranch = stack(block, "ELSE").map(readStatement);
+      const thenBranch = readStatements(block, "THEN");
+      const elseBranch = readStatements(block, "ELSE");
       return {
         statement: {
           type: "if",
@@ -3022,7 +3042,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "logic_if_only": {
       const cond = value(block, "CONDITION");
-      const thenBranch = stack(block, "THEN").map(readStatement);
+      const thenBranch = readStatements(block, "THEN");
       return {
         statement: {
           type: "if",
@@ -3040,10 +3060,10 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "logic_if_elseif": {
       const cond1 = value(block, "COND1");
-      const then1 = stack(block, "THEN1").map(readStatement);
+      const then1 = readStatements(block, "THEN1");
       const cond2 = value(block, "COND2");
-      const then2 = stack(block, "THEN2").map(readStatement);
-      const elseBranch = stack(block, "ELSE").map(readStatement);
+      const then2 = readStatements(block, "THEN2");
+      const elseBranch = readStatements(block, "ELSE");
       const nestedElseIf: Statement = {
         type: "if",
         condition: cond2.expr,
@@ -3075,10 +3095,10 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       const valueExpr = value(block, "VALUE");
       const cases = ["1", "2", "3"].map((index) => {
         const caseValue = value(block, `CASE${index}`);
-        const thenBranch = stack(block, `THEN${index}`).map(readStatement);
+        const thenBranch = readStatements(block, `THEN${index}`);
         return { value: caseValue, thenBranch };
       });
-      const defaultBranch = stack(block, "DEFAULT").map(readStatement);
+      const defaultBranch = readStatements(block, "DEFAULT");
       return {
         statement: {
           type: "switch",
@@ -3212,7 +3232,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "storage_transaction": {
-      const actions = stack(block, "ACTIONS").map(readStatement);
+      const actions = readStatements(block, "ACTIONS");
       return {
         statement: { type: "transaction", actions: actions.map((entry) => entry.statement) },
         node: { blockId: block.id, then: actions.map((entry) => entry.node) },
@@ -3294,7 +3314,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     case "flow_measure_duration": {
-      const actions = stack(block, "ACTIONS").map(readStatement);
+      const actions = readStatements(block, "ACTIONS");
       return {
         statement: {
           type: "measure_duration",
@@ -3312,7 +3332,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "flow_sample": {
-      const actions = stack(block, "ACTIONS").map(readStatement);
+      const actions = readStatements(block, "ACTIONS");
       return {
         statement: {
           type: "sample",
@@ -3347,8 +3367,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     case "flow_try_catch": {
-      const tryBranch = stack(block, "TRY").map(readStatement);
-      const catchBranch = stack(block, "CATCH").map(readStatement);
+      const tryBranch = readStatements(block, "TRY");
+      const catchBranch = readStatements(block, "CATCH");
       return {
         statement: {
           type: "try_catch",
@@ -3399,7 +3419,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     case "flow_repeat": {
       const count = value(block, "COUNT");
       const indexVar = optionalText(block, "INDEX_VAR");
-      const body = stack(block, "DO").map(readStatement);
+      const body = readStatements(block, "DO");
       return {
         statement: {
           type: "repeat",
@@ -3416,7 +3436,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "flow_for_each": {
       const list = value(block, "LIST");
-      const body = stack(block, "DO").map(readStatement);
+      const body = readStatements(block, "DO");
       return {
         statement: {
           type: "for_each",
@@ -3439,7 +3459,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     case "flow_cooldown":
     case "flow_throttle": {
       const seconds = value(block, "SECONDS");
-      const onCooldown = stack(block, "ON_COOLDOWN").map(readStatement);
+      const onCooldown = readStatements(block, "ON_COOLDOWN");
       return {
         statement: {
           type: "cooldown",
@@ -3620,7 +3640,7 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
       continue;
     }
     if (block.type === "subflow_def") {
-      const actions = stack(block, "ACTIONS").map(readStatement);
+      const actions = readStatements(block, "ACTIONS");
       const parameters = subflowParameters(block);
       subflows.push({
         name: text(block, "NAME").trim(),
@@ -3637,7 +3657,7 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
     if (!parsedTrigger) {
       continue;
     }
-    const actions = stack(block, "ACTIONS").map(readStatement);
+    const actions = readStatements(block, "ACTIONS");
     handlers.push({
       trigger: parsedTrigger.trigger,
       actions: actions.map((entry) => entry.statement),

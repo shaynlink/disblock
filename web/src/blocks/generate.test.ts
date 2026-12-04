@@ -36,6 +36,46 @@ describe("generateProgram", () => {
     });
   });
 
+  it("keeps editor comments and regions in the saved workspace but out of the runtime program", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            fields: { NAME: "organize", DESCRIPTION: "Organized" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "editor_comment",
+                  fields: { TEXT: "Runs before the response" },
+                  next: {
+                    block: {
+                      type: "editor_region",
+                      fields: { NAME: "Response" },
+                      inputs: {
+                        ACTIONS: {
+                          block: {
+                            type: "reply",
+                            fields: { CONTENT: "Ready", EPHEMERAL: false },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "reply", content: "Ready", ephemeral: false },
+    ]);
+  });
+
   it("reads options, stacked actions and every trigger, top to bottom", () => {
     const workspace = workspaceFrom({
       blocks: {

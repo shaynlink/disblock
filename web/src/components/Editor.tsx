@@ -14,6 +14,7 @@ import {
   Keyboard,
   LayoutGrid,
   LayoutTemplate,
+  LibraryBig,
   ListTree,
   Loader2,
   LocateFixed,
@@ -60,8 +61,10 @@ import {
 import { registerWorkspaceContextActions } from "../blocks/contextMenu.ts";
 import { getCapabilityForBlockType } from "../blocks/discordCapabilities.ts";
 import { setDiscordPickerResources } from "../blocks/discordPicker.ts";
+import { estimateEditorCost, EDITOR_HTTP_LIMIT_PER_RUN } from "../blocks/editorCost.ts";
 import type { BlockSnippet } from "../blocks/snippets.ts";
 import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
+import { previewStaticValue } from "../blocks/valuePreview.ts";
 import { isTemplateId } from "../blocks/templateCatalog.ts";
 import type { BotTemplate } from "../blocks/templates.ts";
 import {
@@ -117,6 +120,9 @@ const BlockDocsDialog = lazy(() =>
 );
 const TemplateDialog = lazy(() =>
   import("./TemplateDialog.tsx").then((mod) => ({ default: mod.TemplateDialog })),
+);
+const HelperLibraryDialog = lazy(() =>
+  import("./HelperLibraryDialog.tsx").then((mod) => ({ default: mod.HelperLibraryDialog })),
 );
 const WorkspaceOutlineDialog = lazy(() =>
   import("./WorkspaceOutlineDialog.tsx").then((mod) => ({ default: mod.WorkspaceOutlineDialog })),
@@ -202,6 +208,7 @@ function getBlockDetails(
     description: catalogEntry?.description ?? "",
     capability: getCapabilityForBlockType(block.type),
     canRun: summary.isTrigger && block.getParent() === null && block.isEnabled(),
+    valuePreview: previewStaticValue(block),
   };
 }
 
@@ -264,12 +271,19 @@ export function Editor({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
   const [embedBuilderOpen, setEmbedBuilderOpen] = useState(false);
+  const [helperLibraryOpen, setHelperLibraryOpen] = useState(false);
   const [extractSubflowBlockId, setExtractSubflowBlockId] = useState<string | null>(null);
   const [extractSubflowName, setExtractSubflowName] = useState("helper");
   const { theme } = useTheme();
   // Read once at injection; later changes go through `applyCanvasTheme`.
   const injectionTheme = useRef(theme);
   const [gridSnap, setGridSnap] = useState(DEFAULT_EDITOR_PREFS.gridSnap);
+  const [favoriteBlockTypes, setFavoriteBlockTypes] = useState<string[]>(
+    DEFAULT_EDITOR_PREFS.favoriteBlockTypes,
+  );
+  const [blockAliases, setBlockAliases] = useState<Record<string, string>>(
+    DEFAULT_EDITOR_PREFS.blockAliases,
+  );
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [outline, setOutline] = useState<WorkspaceOutline>({
     handlers: [],
@@ -573,6 +587,8 @@ export function Editor({
         const prefs = await readEditorPrefs(db);
         if (active) {
           setGridSnap(prefs.gridSnap);
+          setFavoriteBlockTypes(prefs.favoriteBlockTypes);
+          setBlockAliases(prefs.blockAliases);
           workspace.current?.getGrid()?.setSnapToGrid(prefs.gridSnap);
         }
         await pruneDrafts(db, new Date());
@@ -1306,12 +1322,61 @@ export function Editor({
     workspace.current?.getGrid()?.setSnapToGrid(next);
   }, [gridSnap]);
 
+  const handleToggleFavorite = useCallback((blockType: string) => {
+    setFavoriteBlockTypes((current) => {
+      const next = current.includes(blockType)
+        ? current.filter((entry) => entry !== blockType)
+        : [...current, blockType];
+      void localStore()
+        .then(({ db }) => writeEditorPref(db, "favoriteBlockTypes", next))
+        .catch((error: unknown) => console.warn("LiliaDB: could not save block favorites.", error));
+      return next;
+    });
+  }, []);
+
+  const handleSaveAlias = useCallback((blockType: string, rawAlias: string) => {
+    const alias = rawAlias.trim().slice(0, 60);
+    setBlockAliases((current) => {
+      const next = { ...current };
+      if (alias) next[blockType] = alias;
+      else delete next[blockType];
+      void localStore()
+        .then(({ db }) => writeEditorPref(db, "blockAliases", next))
+        .catch((error: unknown) => console.warn("LiliaDB: could not save block alias.", error));
+      return next;
+    });
+  }, []);
+
   const handleInsertBuilderStack = useCallback((state: Blockly.serialization.blocks.State) => {
     const editor = workspace.current;
     if (!editor) {
       return;
     }
     insertBlockState(editor, state);
+  }, []);
+
+  const handleInsertHelper = useCallback((state: Blockly.serialization.blocks.State) => {
+    const editor = workspace.current;
+    if (!editor) return;
+    const name = String(state.fields?.NAME ?? "helper");
+    const used = new Set(
+      editor
+        .getTopBlocks(false)
+        .filter((block) => block.type === "subflow_def")
+        .map((block) => String(block.getFieldValue("NAME") ?? "")),
+    );
+    let nextName = name;
+    let suffix = 2;
+    while (used.has(nextName)) nextName = `${name}_${suffix++}`;
+    const inserted = insertBlockState(editor, {
+      ...state,
+      fields: { ...state.fields, NAME: nextName },
+    });
+    if (inserted instanceof Blockly.BlockSvg) {
+      inserted.select();
+      editor.centerOnBlock(inserted.id);
+      setSelectedBlock(getBlockDetails(editor, inserted));
+    }
   }, []);
 
   const handleConfirmExtractSubflow = useCallback(
@@ -1343,6 +1408,7 @@ export function Editor({
     [issues],
   );
   const warningCount = issues.length - errorCount;
+  const editorCost = useMemo(() => estimateEditorCost(preview.program), [preview.program]);
 
   const saveState =
     save.kind === "error" ? (
@@ -1476,6 +1542,14 @@ export function Editor({
           <Button
             variant="ghost"
             size="sm"
+            onClick={() => setHelperLibraryOpen(true)}
+            title="Import an editable helper subflow into this bot"
+          >
+            <LibraryBig /> Helpers
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               if (workspace.current) {
                 setOutline(analyzeWorkspace(workspace.current));
@@ -1565,6 +1639,20 @@ export function Editor({
                 className={cn("size-3.5 transition-transform", issuesOpen && "rotate-180")}
               />
             </button>
+          )}
+          {preview.program && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 px-2 text-xs font-medium",
+                editorCost.httpRequests > EDITOR_HTTP_LIMIT_PER_RUN
+                  ? "text-danger"
+                  : "text-ink-muted",
+              )}
+              title="Static estimate: loops and conditional paths may make actual API usage differ."
+            >
+              HTTP {editorCost.httpRequests}/{EDITOR_HTTP_LIMIT_PER_RUN} · Discord API ≈{" "}
+              {editorCost.discordRequests}
+            </span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1769,6 +1857,10 @@ export function Editor({
           onTestBlock={handleTestBlock}
           plan={plan}
           onUpgrade={openUpgrade}
+          isFavorite={Boolean(selectedBlock && favoriteBlockTypes.includes(selectedBlock.type))}
+          alias={selectedBlock ? blockAliases[selectedBlock.type] : undefined}
+          onToggleFavorite={handleToggleFavorite}
+          onSaveAlias={handleSaveAlias}
           onToggleCollapse={toggleRightPane}
           className={
             rightPaneOpen
@@ -1797,6 +1889,8 @@ export function Editor({
             initialMode={searchMode}
             workspaceBlocks={workspaceBlocks}
             markPaidBlocks={plan === "free"}
+            favoriteBlockTypes={favoriteBlockTypes}
+            blockAliases={blockAliases}
             onClose={() => setSearchMode(null)}
             onInsertBlock={handleInsertCatalogBlock}
             onInsertSnippet={handleInsertSnippet}
@@ -1855,6 +1949,13 @@ export function Editor({
             plan={plan}
             onClose={() => setEmbedBuilderOpen(false)}
             onInsertStack={handleInsertBuilderStack}
+          />
+        )}
+        {helperLibraryOpen && (
+          <HelperLibraryDialog
+            open={helperLibraryOpen}
+            onClose={() => setHelperLibraryOpen(false)}
+            onInsert={handleInsertHelper}
           />
         )}
       </Suspense>
