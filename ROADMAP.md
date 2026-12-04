@@ -119,9 +119,9 @@ in one tab, so nothing a running bot needs goes there: that stays in Postgres.
 
 | # | Feature | LiliaDB models | Effort |
 | --- | --- | --- | --- |
-| 20 | Graph checks in validation: a subflow that ends up calling itself, a variable written but never read or read but never written, a subflow no trigger reaches | graph | small |
-| 21 | One Cmd+K search over blocks, snippets, templates, placeholders and troubleshooting tips, typo-tolerant | full-text, vector, hybrid | small |
-| 22 | Rename a variable everywhere it is used | graph | small |
+| 20 | Graph checks in validation: a subflow that ends up calling itself, a variable written but never read or read but never written, a subflow no trigger reaches | graph | done (V1 F2) |
+| 21 | One Cmd+K search over blocks, snippets, templates, placeholders and troubleshooting tips, typo-tolerant | full-text, vector, hybrid | done (V1 F2), with search by meaning in French and English from static word vectors |
+| 22 | Rename a variable everywhere it is used | graph | done (V1 F2) |
 | 23 | Simulator that keeps its member and server variables between runs; the saved test scenarios move from localStorage to LiliaDB and replay after each change (today they run on demand) | key/value, JSON | medium |
 | 24 | Automatic local snapshots of the workspace every few minutes, with a diff, alongside the saved versions of 12 | JSON | medium |
 | 25 | Richer usage stats (16): executions cached and aggregated in the browser per command and per day | JSON, SQL | medium |
@@ -146,7 +146,9 @@ interactions runtime, is merged too. Their staging validation is left (see
 docs/v1-blueprint.md, workstreams A to D). The public site (workstream E:
 pricing, template and comparison pages, `llms.txt`) and the docs and help
 center (workstream F: a block reference generated from the catalog) are in
-review. Next: tools and blog (workstreams G and H).
+review, and so are the editor's LiliaDB features 20 to 22 (workstream F2,
+brought forward by the owner on 4 December 2026). Next: tools and blog
+(workstreams G and H).
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
-20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
-and the other LiliaDB features remain parallel P2 work after the V1 foundation.
+23 (the simulator) and the other LiliaDB features remain parallel P2 work after
+the V1 foundation.

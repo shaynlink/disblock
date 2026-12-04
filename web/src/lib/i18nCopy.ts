@@ -1,3 +1,6 @@
+import type { SearchKind } from "../search/searchDocuments.ts";
+import type { Scope } from "../types.ts";
+
 export type AppLocale = "en" | "fr";
 
 export const APP_LOCALES: readonly AppLocale[] = ["en", "fr"];
@@ -312,6 +315,68 @@ export interface AppCopy {
     json: string;
     block: string;
     hideRightPanel: string;
+    /** Checks over the workspace's dependency graph, listed with the validation issues. */
+    insights: {
+      subflowTag: string;
+      variableTag: string;
+      unreachableSubflow: (name: string) => string;
+      calledOnlyByUnreachable: (name: string) => string;
+      /** A variable of each scope, as the subject of a sentence. */
+      variable: Record<Scope, string>;
+      neverRead: (variable: string, name: string) => string;
+      neverWritten: (variable: string, name: string) => string;
+    };
+    /** Renaming a variable everywhere, from the outline or a variable block's menu. */
+    rename: {
+      action: string;
+      menuItem: string;
+      fieldLabel: (name: string) => string;
+      submit: string;
+      cancel: string;
+      invalid: string;
+      unchanged: string;
+      taken: (name: string) => string;
+      done: (from: string, to: string, blocks: number, placeholders: number) => string;
+    };
+    /** The Cmd+K search: blocks, snippets, templates, placeholders and help articles. */
+    search: {
+      title: string;
+      description: string;
+      shortcut: string;
+      modeAll: string;
+      modeWorkspace: (count: number) => string;
+      modeSnippets: (count: number) => string;
+      results: (count: number) => string;
+      inputLabelAll: string;
+      inputLabelSnippets: string;
+      inputLabelWorkspace: string;
+      placeholderAll: string;
+      placeholderSnippets: string;
+      placeholderWorkspace: string;
+      categoryFilter: string;
+      allCategories: string;
+      listAll: string;
+      listSnippets: string;
+      listWorkspace: string;
+      emptyAll: string;
+      emptySnippets: string;
+      emptyWorkspace: string;
+      groups: Record<SearchKind, string>;
+      insert: string;
+      insertSnippet: string;
+      jump: string;
+      openTemplate: string;
+      copy: string;
+      copied: (token: string) => string;
+      copyFailed: string;
+      openDoc: string;
+      disabled: string;
+      meaning: string;
+      tip: string;
+      navigate: string;
+      select: string;
+      close: string;
+    };
   };
   /** The block reference dialog's help tab and docs links. */
   blockHelp: {
@@ -730,6 +795,81 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Block",
       hideRightPanel: "Hide right panel",
+      insights: {
+        subflowTag: "Subflow",
+        variableTag: "Variable",
+        unreachableSubflow: (name) => `No trigger runs subflow “${name}”.`,
+        calledOnlyByUnreachable: (name) =>
+          `Subflow “${name}” is only called by subflows that no trigger runs.`,
+        variable: {
+          local: "Run variable",
+          member: "Member variable",
+          server: "Server variable",
+        },
+        neverRead: (variable, name) => `${variable} “${name}” is written but never read.`,
+        neverWritten: (variable, name) =>
+          `${variable} “${name}” is read but never written, so it stays empty.`,
+      },
+      rename: {
+        action: "Rename",
+        menuItem: "Rename variable…",
+        fieldLabel: (name) => `New name for ${name}`,
+        submit: "Rename",
+        cancel: "Cancel",
+        invalid: "Use lowercase letters, digits and _, 32 characters at most.",
+        unchanged: "Type a different name.",
+        taken: (name) => `“${name}” already exists in this scope.`,
+        done: (from, to, blocks, placeholders) =>
+          `Renamed “${from}” to “${to}” in ${blocks} ${blocks === 1 ? "block" : "blocks"}` +
+          (placeholders > 0
+            ? `, ${placeholders} ${placeholders === 1 ? "placeholder" : "placeholders"} included.`
+            : "."),
+      },
+      search: {
+        title: "Search",
+        description:
+          "Find a block or snippet to insert, a template, a placeholder or a help article, or jump to a block of this bot.",
+        shortcut: "Search blocks, templates, placeholders and docs (also /)",
+        modeAll: "Everything",
+        modeWorkspace: (count) => `In workspace (${count})`,
+        modeSnippets: (count) => `Snippets (${count})`,
+        results: (count) => `${count} ${count === 1 ? "result" : "results"}`,
+        inputLabelAll: "Search blocks, snippets, templates, placeholders and docs",
+        inputLabelSnippets: "Search snippets",
+        inputLabelWorkspace: "Search blocks in workspace",
+        placeholderAll: "What should the bot do? “when someone joins”, “ban”, “cooldown”…",
+        placeholderSnippets: "Search reusable block snippets (guard, embed, confirm, XP)…",
+        placeholderWorkspace: "Filter triggers or blocks in this bot…",
+        categoryFilter: "Filter blocks by category",
+        allCategories: "All",
+        listAll: "Search results",
+        listSnippets: "Snippets",
+        listWorkspace: "Blocks in workspace",
+        emptyAll: "Nothing matches that search.",
+        emptySnippets: "No snippets match that search.",
+        emptyWorkspace: "No blocks in this workspace match that filter.",
+        groups: {
+          block: "Blocks",
+          snippet: "Snippets",
+          template: "Templates",
+          placeholder: "Placeholders",
+          doc: "Docs",
+        },
+        insert: "Insert",
+        insertSnippet: "Insert snippet",
+        jump: "Jump",
+        openTemplate: "Open template",
+        copy: "Copy",
+        copied: (token) => `${token} copied.`,
+        copyFailed: "Could not copy: select the placeholder and copy it by hand.",
+        openDoc: "Open in a new tab",
+        disabled: "Disabled",
+        meaning: "Searches by meaning too, in English and French.",
+        tip: "Tip: select a block first to auto-connect new actions, options, embeds, or buttons.",
+        navigate: "navigate",
+        select: "select",
+        close: "close",
+      },
     },
     blockHelp: {
       docsLink: (label) => `Documentation of ${label}`,
@@ -1159,6 +1299,83 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Bloc",
       hideRightPanel: "Masquer le panneau",
+      insights: {
+        subflowTag: "Subflow",
+        variableTag: "Variable",
+        unreachableSubflow: (name) => `Aucun déclencheur n'exécute le subflow « ${name} ».`,
+        calledOnlyByUnreachable: (name) =>
+          `Le subflow « ${name} » n'est appelé que par des subflows qu'aucun déclencheur n'exécute.`,
+        variable: {
+          local: "La variable d'exécution",
+          member: "La variable de membre",
+          server: "La variable de serveur",
+        },
+        neverRead: (variable, name) => `${variable} « ${name} » est écrite mais jamais lue.`,
+        neverWritten: (variable, name) =>
+          `${variable} « ${name} » est lue mais jamais écrite : elle reste vide.`,
+      },
+      rename: {
+        action: "Renommer",
+        menuItem: "Renommer la variable…",
+        fieldLabel: (name) => `Nouveau nom de ${name}`,
+        submit: "Renommer",
+        cancel: "Annuler",
+        invalid: "Lettres minuscules, chiffres et _, 32 caractères au plus.",
+        unchanged: "Saisissez un autre nom.",
+        taken: (name) => `« ${name} » existe déjà dans cette portée.`,
+        done: (from, to, blocks, placeholders) =>
+          `« ${from} » renommée en « ${to} » dans ${blocks} ${blocks === 1 ? "bloc" : "blocs"}` +
+          (placeholders > 0
+            ? `, dont ${placeholders} ${placeholders === 1 ? "placeholder" : "placeholders"}.`
+            : "."),
+      },
+      search: {
+        title: "Recherche",
+        description:
+          "Trouvez un bloc ou un snippet à insérer, un modèle, un placeholder ou un article d'aide, ou allez à un bloc de ce bot.",
+        shortcut: "Chercher blocs, modèles, placeholders et docs (aussi /)",
+        modeAll: "Tout",
+        modeWorkspace: (count) => `Dans l'espace (${count})`,
+        modeSnippets: (count) => `Snippets (${count})`,
+        results: (count) => `${count} ${count === 1 ? "résultat" : "résultats"}`,
+        inputLabelAll: "Chercher blocs, snippets, modèles, placeholders et docs",
+        inputLabelSnippets: "Chercher des snippets",
+        inputLabelWorkspace: "Chercher des blocs dans l'espace de travail",
+        placeholderAll:
+          "Que doit faire le bot ? « quand quelqu'un rejoint », « bannir », « cooldown »…",
+        placeholderSnippets:
+          "Chercher des snippets réutilisables (garde, embed, confirmation, XP)…",
+        placeholderWorkspace: "Filtrer les déclencheurs ou blocs de ce bot…",
+        categoryFilter: "Filtrer les blocs par catégorie",
+        allCategories: "Tous",
+        listAll: "Résultats de recherche",
+        listSnippets: "Snippets",
+        listWorkspace: "Blocs de l'espace de travail",
+        emptyAll: "Rien ne correspond à cette recherche.",
+        emptySnippets: "Aucun snippet ne correspond à cette recherche.",
+        emptyWorkspace: "Aucun bloc de cet espace ne correspond à ce filtre.",
+        groups: {
+          block: "Blocs",
+          snippet: "Snippets",
+          template: "Modèles",
+          placeholder: "Placeholders",
+          doc: "Documentation",
+        },
+        insert: "Insérer",
+        insertSnippet: "Insérer le snippet",
+        jump: "Aller",
+        openTemplate: "Ouvrir le modèle",
+        copy: "Copier",
+        copied: (token) => `${token} copié.`,
+        copyFailed: "Copie impossible : sélectionnez le placeholder et copiez-le à la main.",
+        openDoc: "Ouvrir dans un nouvel onglet",
+        disabled: "Désactivé",
+        meaning: "Cherche aussi par le sens, en français et en anglais.",
+        tip: "Astuce : sélectionnez d'abord un bloc pour y brancher les nouvelles actions, options, embeds ou boutons.",
+        navigate: "naviguer",
+        select: "choisir",
+        close: "fermer",
+      },
     },
     blockHelp: {
       docsLink: (label) => `Documentation de ${label}`,

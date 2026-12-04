@@ -1,12 +1,17 @@
 import * as Blockly from "blockly";
 import { isTriggerBlock } from "./catalog.ts";
 import { canExtractToSubflow } from "./subflowRefactor.ts";
+import { variableOfBlock } from "./variableRefactor.ts";
+import type { Scope } from "../types.ts";
 import { findTargetBlockForReference } from "./workspaceAnalysis.ts";
 
 export interface WorkspaceContextActions {
   onTestTrigger: (triggerBlock: Blockly.Block) => void;
   onJumpToTarget: (sourceBlock: Blockly.Block, targetBlock: Blockly.Block) => void;
   onExtractSubflow?: (startBlock: Blockly.Block) => void;
+  onRenameVariable?: (scope: Scope, name: string) => void;
+  /** The rename entry's text, in the interface's language. */
+  renameVariableLabel?: () => string;
 }
 
 const workspaceActions = new WeakMap<Blockly.Workspace, WorkspaceContextActions>();
@@ -108,6 +113,35 @@ export function registerWorkspaceContextActions(
             return;
           }
           workspaceActions.get(block.workspace)?.onExtractSubflow?.(block);
+        },
+      });
+    }
+
+    if (!registry.getItem("disblock_rename_variable")) {
+      registry.register({
+        id: "disblock_rename_variable",
+        scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
+        displayText: (scope) => {
+          const actions = scope.block ? workspaceActions.get(scope.block.workspace) : undefined;
+          return actions?.renameVariableLabel?.() ?? "Rename variable…";
+        },
+        weight: 5,
+        preconditionFn: (scope) => {
+          const block = scope.block;
+          const actions = block ? workspaceActions.get(block.workspace) : undefined;
+          if (!block || !actions?.onRenameVariable || !variableOfBlock(block)) {
+            return "hidden";
+          }
+          return "enabled";
+        },
+        callback: (scope) => {
+          const block = scope.block;
+          const variable = block ? variableOfBlock(block) : null;
+          if (block && variable) {
+            workspaceActions
+              .get(block.workspace)
+              ?.onRenameVariable?.(variable.scope, variable.name);
+          }
         },
       });
     }

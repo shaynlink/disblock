@@ -15,7 +15,8 @@ the files it touches, what it depends on, and when it is done. Read
 | D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
 | E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
 | F. Docs & Help | in review: a block reference generated from the editor's catalog (one page per palette category, an anchor per block, plan, intents and permissions; French descriptions for every block), block search in the help center, the sidebar's Docs & Help opens `/help`, a "Block docs" link in the block inspector, `HowTo` and `FAQPage` on articles, support and status links when configured | Rich Results test on staging; set the support and status URLs with workstream I. |
-| G–H. Tools, blog | queued | Can run in parallel with E and F. |
+| F2. Editor intelligence on LiliaDB (#20–22) | in review: one Cmd+K search over blocks, snippets, templates, placeholders and help articles, by words, by close names (typos) and by meaning in French and English (static word vectors); graph checks for subflows no trigger runs and variables never read or never written; renaming a variable everywhere | Try the search by meaning on staging in both languages and widen the quality fixtures from what people type. |
+| G–H. Tools, blog | queued | Next, after F2. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
@@ -334,6 +335,32 @@ Deviations decided by the owner on 4 December 2026:
   and stays in the editor, so public pages keep their Lighthouse scores.
 - `BlockDocsDialog` stays in the editor for one-click insert, with a docs
   link on each block; the sidebar entry opens `/help`.
+
+### F2. Editor intelligence on LiliaDB
+
+Decided by the owner on 4 December 2026: LiliaDB carries the editor's complex
+features, together with local embeddings, before G. It takes ROADMAP #20, #21
+and #22 out of P2.
+
+1. One search (Cmd+K, `web/src/search/`) over blocks, snippets, templates,
+   placeholders and help article sections, in the interface's language. Three
+   channels in LiliaDB fused by Reciprocal Rank Fusion: BM25 full-text,
+   character trigrams of names (typos), and meaning vectors of the text.
+2. Meaning comes from static word vectors: one 128-dimension vector per word,
+   distilled once with Model2Vec from `BAAI/bge-m3` over about 41,000 French
+   and English words (`scripts/embeddings/distill.py`). A text's vector is the
+   mean of its words'. Not a transformer in the browser: no model runtime, a
+   file of a few MB fetched once, and a query costs microseconds. Not an LLM.
+3. Graph checks: the dependency graph is stored in LiliaDB once the workspace
+   settles, and reachability from the enabled triggers finds subflows no
+   trigger runs; the outline's counts find variables written and never read,
+   or read and never written. Warnings only, never blocking a save.
+4. Renaming a variable rewrites its blocks, loops and `{var|member|server:…}`
+   placeholders in one undo step, from the outline or a variable block's menu.
+
+Done when: the search's quality fixtures pass in both languages
+(`searchIndex.test.ts`), every template passes the graph checks without a
+warning, and the rename is undone in one step (tests).
 
 ### G. Developer tools (public, for referencing)
 

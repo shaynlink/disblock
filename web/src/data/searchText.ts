@@ -21,3 +21,8 @@ export function searchTerms(query: string): string[] {
       return term.length === 5 ? term.slice(0, -1) : term;
     });
 }
+
+/** A text's words as the word vectors know them: lower case, letters and digits only. */
+export function vectorWords(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}

@@ -33,6 +33,10 @@ export interface OutlineVariableEntry {
   name: string;
   reads: number;
   writes: number;
+  /** Reads that only check whether the variable exists (`logic_var_exists`), part of `reads`. */
+  checks: number;
+  /** Writes by a loop naming its index or item (`flow_repeat`, `flow_for_each`), part of `writes`. */
+  loopWrites: number;
   blockIds: string[];
 }
 
@@ -135,21 +139,33 @@ export function findHandlerIndexForTriggerBlock(
   }
 }
 
+/**
+ * Placeholders that read a variable inside text: `{var:x}` for this run's, `{member:x}` and
+ * `{server:x}` for saved ones. A new expression each time, as it is global and stateful.
+ */
+export function variablePlaceholderPattern(): RegExp {
+  return /\{(var|member|server):([^{}]+)\}/g;
+}
+
+/** The scope a placeholder prefix names, and back. */
+export function placeholderScope(prefix: string): Scope {
+  return prefix === "var" ? "local" : prefix === "member" ? "member" : "server";
+}
+
+export function scopePlaceholderPrefix(scope: Scope): "var" | "member" | "server" {
+  return scope === "local" ? "var" : scope;
+}
+
 function extractPlaceholderVars(
   text: string,
   addVar: (scope: Scope, name: string, kind: "read" | "write", blockId: string) => void,
   blockId: string,
 ): void {
-  const regex = /\{(var|member|server):([^{}]+)\}/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(text)) !== null) {
-    const rawScope = match[1];
+  for (const match of text.matchAll(variablePlaceholderPattern())) {
     const name = (match[2] ?? "").trim();
-    if (!name) {
-      continue;
+    if (name) {
+      addVar(placeholderScope(match[1] ?? ""), name, "read", blockId);
     }
-    const scope: Scope = rawScope === "var" ? "local" : rawScope === "member" ? "member" : "server";
-    addVar(scope, name, "read", blockId);
   }
 }
 
@@ -246,7 +262,13 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
   };
 
   const varMap = new Map<string, OutlineVariableEntry>();
-  const addVar = (scope: Scope, name: string, op: "read" | "write", blockId: string) => {
+  const addVar = (
+    scope: Scope,
+    name: string,
+    op: "read" | "write",
+    blockId: string,
+    origin: "block" | "check" | "loop" = "block",
+  ) => {
     const cleanName = name.trim();
     if (!cleanName) {
       return;
@@ -255,13 +277,26 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
     const key = `${scope}:${cleanName}`;
     let entry = varMap.get(key);
     if (!entry) {
-      entry = { scope, name: cleanName, reads: 0, writes: 0, blockIds: [] };
+      entry = {
+        scope,
+        name: cleanName,
+        reads: 0,
+        writes: 0,
+        checks: 0,
+        loopWrites: 0,
+        blockIds: [],
+      };
       varMap.set(key, entry);
     }
     if (op === "read") {
       entry.reads += 1;
     } else {
       entry.writes += 1;
+    }
+    if (origin === "check") {
+      entry.checks += 1;
+    } else if (origin === "loop") {
+      entry.loopWrites += 1;
     }
     if (!entry.blockIds.includes(blockId)) {
       entry.blockIds.push(blockId);
@@ -294,17 +329,18 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
     }
     if (block.type === "variable_get" || block.type === "logic_var_exists") {
       const scope = (block.getFieldValue("SCOPE") as Scope | null) ?? "member";
-      addVar(scope, String(block.getFieldValue("NAME") ?? ""), "read", block.id);
+      const origin = block.type === "logic_var_exists" ? "check" : "block";
+      addVar(scope, String(block.getFieldValue("NAME") ?? ""), "read", block.id, origin);
     } else if (block.type === "variable_set" || block.type === "variable_change") {
       const scope = (block.getFieldValue("SCOPE") as Scope | null) ?? "member";
       addVar(scope, String(block.getFieldValue("NAME") ?? ""), "write", block.id);
     } else if (block.type === "flow_repeat") {
       const indexVar = String(block.getFieldValue("INDEX_VAR") ?? "").trim();
       if (indexVar) {
-        addVar("local", indexVar, "write", block.id);
+        addVar("local", indexVar, "write", block.id, "loop");
       }
     } else if (block.type === "flow_for_each") {
-      addVar("local", String(block.getFieldValue("ITEM_VAR") ?? ""), "write", block.id);
+      addVar("local", String(block.getFieldValue("ITEM_VAR") ?? ""), "write", block.id, "loop");
     } else if (block.type === "component_button") {
       const id = String(block.getFieldValue("ID") ?? "").trim();
       if (id && !buttonHandlerIds.has(id)) {

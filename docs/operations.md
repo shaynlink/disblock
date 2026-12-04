@@ -103,6 +103,24 @@ file (CI fails while it is out of date), write the block's French description
 in `blockReference.fr.ts` (a test checks every block has one), and bump
 `BLOCK_REFERENCE_UPDATED` in `blockCategories.ts`.
 
+The editor's search by meaning reads `web/src/search/wordVectors.bin`, word
+vectors distilled once from `BAAI/bge-m3`. Words it has no vector for are
+still found by full-text and by name, so regenerate it only when the indexed
+text changes a lot (many new docs or blocks), or to change the model:
+
+```bash
+pnpm exec vpx scripts/embeddings/exportCorpus.ts
+```
+
+```bash
+uv run scripts/embeddings/distill.py
+```
+
+Both run from `web/`. The second downloads the model (about 2.3 GB, kept in
+the Hugging Face cache, never committed). Then run `pnpm exec vp test`: the
+quality fixtures in `src/search/searchIndex.test.ts` are the floor the new
+vectors must keep. The browser re-indexes by itself when the file changes.
+
 The help center and the public footer link to the community Discord server
 and the status page when `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL`
 are set at build time (https URLs only; anything else is ignored). Without
