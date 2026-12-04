@@ -2174,6 +2174,28 @@ const definitions = [
     tooltip: "A native list of role IDs held by the member who triggered this run.",
   },
   {
+    type: "value_current_context",
+    message0: "current %1",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "FIELD",
+        options: [
+          ["user ID", "user_id"],
+          ["user mention", "user_mention"],
+          ["channel ID", "channel_id"],
+          ["channel name", "channel_name"],
+          ["server ID", "server_id"],
+          ["message ID", "message_id"],
+          ["event timestamp", "timestamp"],
+        ],
+      },
+    ],
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "A typed shortcut for a value from the current Discord event context.",
+  },
+  {
     type: "value_target",
     message0: "target %1",
     args0: [
@@ -3777,6 +3799,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_selected" },
         { kind: "block", type: "value_modal_field" },
         { kind: "block", type: "value_member_roles" },
+        { kind: "block", type: "value_current_context" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_discord_mention" },
         { kind: "block", type: "value_message_link" },

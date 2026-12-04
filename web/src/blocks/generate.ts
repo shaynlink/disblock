@@ -637,6 +637,18 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "modal_field", id: text(block, "ID").trim() });
     case "value_member_roles":
       return leaf({ type: "member_roles" });
+    case "value_current_context": {
+      const templates: Record<string, string> = {
+        user_id: "{user.id}",
+        user_mention: "{user}",
+        channel_id: "{channel.id}",
+        channel_name: "{channel.name}",
+        server_id: "{server.id}",
+        message_id: "{message.id}",
+        timestamp: "{event.timestamp}",
+      };
+      return leaf({ type: "text", value: templates[text(block, "FIELD")] ?? "" });
+    }
     case "value_target":
       return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
     case "value_discord_mention": {
