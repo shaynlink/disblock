@@ -472,6 +472,8 @@ pub enum StepError {
     InvalidHttpHeader(String),
     #[error("invalid HTTP query parameter: {0}")]
     InvalidHttpQuery(String),
+    #[error("an HTTP request can use either a text body or a JSON body, not both")]
+    ConflictingHttpBodies,
 }
 
 /// A slash command to register on Discord.
@@ -903,8 +905,14 @@ pub(crate) enum Step {
         url: String,
         query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
-        body: Option<String>,
+        body: Option<HttpBody>,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HttpBody {
+    Text(String),
+    Json(Calc),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3231,16 +3239,23 @@ impl Checker<'_> {
                 query,
                 headers,
                 body,
+                json_body,
             } => {
                 let url = validate_http_url_template(url).map_err(|reason| self.fail(reason))?;
                 let query = parse_http_query(query).map_err(|reason| self.fail(reason))?;
                 let parsed_headers =
                     parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
-                let body = body.trim().to_owned();
-                if body.chars().count() > MAX_HTTP_BODY_LEN {
+                let text_body = body.trim().to_owned();
+                if text_body.chars().count() > MAX_HTTP_BODY_LEN {
                     return Err(self.fail(StepError::TextTooLong));
                 }
-                let body = (!body.is_empty()).then_some(body);
+                if !text_body.is_empty() && json_body.is_some() {
+                    return Err(self.fail(StepError::ConflictingHttpBodies));
+                }
+                let body = match json_body {
+                    Some(value) => Some(HttpBody::Json(self.check_expr(value)?)),
+                    None => (!text_body.is_empty()).then_some(HttpBody::Text(text_body)),
+                };
                 Step::HttpRequest {
                     method: *method,
                     url,

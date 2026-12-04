@@ -772,6 +772,9 @@ pub enum Statement {
         headers: String,
         #[serde(default)]
         body: String,
+        /// A native value serialized as JSON at runtime. It cannot be combined with `body`.
+        #[serde(default)]
+        json_body: Option<Expr>,
     },
 }
 

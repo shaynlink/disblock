@@ -1870,6 +1870,44 @@ describe("flow simulator", () => {
     );
   });
 
+  it("simulates a structured HTTP JSON body", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "http_request",
+              method: "post",
+              url: "https://api.example.com/events",
+              json_body: {
+                type: "object_create",
+                key: { type: "text", value: "event" },
+                value: { type: "text", value: "member_join" },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions).toContainEqual({
+      type: "http_request",
+      summary: "POST https://api.example.com/events → 200",
+    });
+  });
+
   it("simulates debug logs without exposing server-scoped values", () => {
     const program: Program = {
       handlers: [

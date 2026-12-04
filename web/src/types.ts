@@ -547,6 +547,7 @@ export type Statement =
       query?: string;
       headers?: string;
       body?: string;
+      json_body?: Expr;
     };
 
 export type Expr =

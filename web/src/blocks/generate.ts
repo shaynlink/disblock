@@ -2904,6 +2904,22 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "flow_http_json_request": {
+      const query = text(block, "QUERY");
+      const headers = text(block, "HEADERS");
+      const json = value(block, "JSON");
+      return {
+        statement: {
+          type: "http_request",
+          method: oneOf(block, "METHOD", HTTP_METHODS),
+          url: text(block, "URL").trim(),
+          ...(query.trim() ? { query } : {}),
+          ...(headers.trim() ? { headers } : {}),
+          json_body: json.expr,
+        },
+        node: { blockId: block.id, expr: json.node },
+      };
+    }
     default:
       throw new GenerateError("This block cannot be used as an action.", block.id);
   }

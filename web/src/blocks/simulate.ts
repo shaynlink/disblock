@@ -2081,6 +2081,13 @@ export function simulateHandler(
             return renderedQuery;
           }
           const requestUrl = appendSimQuery(renderedUrl, renderedQuery);
+          if (stmt.json_body) {
+            const json = JSON.stringify(evalExpr(stmt.json_body, input, state));
+            if (json.length > 4000) {
+              pushTrace(blockId, "http_request", "error", "JSON body exceeds 4000 characters");
+              return "HTTP request body must be at most 4000 characters.";
+            }
+          }
           const mock = input.httpResponse;
           const status = mock?.status ?? 200;
           const ok = mock?.ok ?? (status >= 200 && status < 300);

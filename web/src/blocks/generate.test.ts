@@ -2652,4 +2652,56 @@ describe("editor validation mapping and intents", () => {
       },
     ]);
   });
+
+  it("generates HTTP JSON requests from native values", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_http_json_request",
+                  fields: {
+                    METHOD: "post",
+                    URL: "https://api.example.com/events",
+                    QUERY: "source=discord",
+                    HEADERS: "X-Trace: {user.id}",
+                  },
+                  inputs: {
+                    JSON: {
+                      block: {
+                        type: "value_object_create",
+                        inputs: {
+                          KEY: { block: { type: "value_text", fields: { TEXT: "event" } } },
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "member_join" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "http_request",
+        method: "post",
+        url: "https://api.example.com/events",
+        query: "source=discord",
+        headers: "X-Trace: {user.id}",
+        json_body: {
+          type: "object_create",
+          key: { type: "text", value: "event" },
+          value: { type: "text", value: "member_join" },
+        },
+      },
+    ]);
+  });
 });

@@ -3890,6 +3890,9 @@ function validateStatementList(
         break;
       }
       case "http_request": {
+        if (stmt.json_body) {
+          validateExpr(v, stmt.json_body, node.expr, trigger, triggerLabel, 0, blockId);
+        }
         if (!checkIntrinsic) {
           break;
         }
@@ -3910,6 +3913,15 @@ function validateStatementList(
             blockId,
             triggerLabel,
             `HTTP request body must be at most ${DISCORD_LIMITS.MAX_HTTP_BODY_LEN} characters.`,
+          );
+        }
+        if (stmt.body?.trim() && stmt.json_body) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "An HTTP request can use either a text body or a JSON body, not both.",
           );
         }
         break;

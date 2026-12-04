@@ -3693,6 +3693,25 @@ const definitions = [
       "Calls an external HTTPS API (max 3 per run, 5s timeout). Query values are encoded safely. Read responses afterwards with {http.status}, {http.ok}, {http.body}, {http.json.PATH}, and {http.header.NAME}; authorization and cookie headers are never exposed.",
   },
   {
+    type: "flow_http_json_request",
+    message0: "HTTP JSON %1 %2",
+    args0: [
+      { type: "field_dropdown", name: "METHOD", options: HTTP_METHODS },
+      { type: "field_input", name: "URL", text: "https://api.example.com/data" },
+    ],
+    message1: "JSON body %1",
+    args1: [{ type: "input_value", name: "JSON" }],
+    message2: "query parameters (one name=value per line) %1",
+    args2: [{ type: "field_multiline_text", name: "QUERY", text: "", maxLength: 6000 }],
+    message3: "headers %1",
+    args3: [{ type: "field_multiline_text", name: "HEADERS", text: "", maxLength: 2000 }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Sends a native object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header.",
+  },
+  {
     type: "flow_assert",
     message0: "assert %1 otherwise fail %2",
     args0: [
@@ -4394,6 +4413,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
         },
         { kind: "block", type: "flow_http_request" },
+        { kind: "block", type: "flow_http_json_request" },
         { kind: "block", type: "flow_wait" },
         { kind: "block", type: "flow_debug_log" },
         { kind: "block", type: "flow_trace_branch" },

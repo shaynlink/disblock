@@ -15,18 +15,18 @@ use time_tz::{OffsetDateTimeExt, PrimitiveDateTimeExt, TimeZone, timezones};
 
 use crate::compile::{
     Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
-    CompiledMessage, CompiledModalInput, CompiledPoll, CompiledProgram, MAX_ATTACHMENT_CONTENT_LEN,
-    MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
-    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS, MAX_DEBUG_LOG_LEN,
-    MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN,
-    MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
-    MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN,
-    MAX_HTTP_QUERY_VALUE_LEN, MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN,
-    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN,
-    MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN,
-    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
-    MAX_STAGE_TOPIC_LEN, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WEBHOOK_NAME_LEN, Step,
+    CompiledMessage, CompiledModalInput, CompiledPoll, CompiledProgram, HttpBody,
+    MAX_ATTACHMENT_CONTENT_LEN, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN,
+    MAX_BUTTON_LABEL_LEN, MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS,
+    MAX_DEBUG_LOG_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
+    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN,
+    MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
+    MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN, MAX_HTTP_REQUESTS_PER_RUN,
+    MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN,
+    MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
+    MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
+    MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
@@ -659,6 +659,8 @@ pub enum RunError {
     TooManyHttpRequests,
     #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
     InvalidHttpUrl,
+    #[error("HTTP request body exceeds {MAX_HTTP_BODY_LEN} characters after serialization")]
+    HttpBodyTooLong,
     #[error("scheduled event start must be a Unix timestamp between 1 minute and 30 days from now")]
     InvalidScheduledEventStart,
     #[error("assertion failed: {0}")]
@@ -1934,7 +1936,7 @@ impl<R: Random> Runner<'_, R> {
                 {
                     return Err(RunError::InvalidHttpUrl);
                 }
-                let rendered_headers = headers
+                let mut rendered_headers: Vec<_> = headers
                     .iter()
                     .map(|(name, value)| {
                         (name.clone(), self.render(value).replace(['\r', '\n'], " "))
@@ -1949,10 +1951,28 @@ impl<R: Random> Runner<'_, R> {
                         )
                     })
                     .collect();
-                let rendered_body = body
-                    .as_ref()
-                    .map(|template| truncate_chars(&self.render(template), MAX_HTTP_BODY_LEN))
-                    .filter(|text| !text.is_empty());
+                let rendered_body = match body {
+                    Some(HttpBody::Text(template)) => {
+                        let body = truncate_chars(&self.render(template), MAX_HTTP_BODY_LEN);
+                        (!body.is_empty()).then_some(body)
+                    }
+                    Some(HttpBody::Json(value)) => {
+                        let body = serde_json::to_string(&self.eval(value)?)
+                            .map_err(|_| RunError::InvalidJson)?;
+                        if body.chars().count() > MAX_HTTP_BODY_LEN {
+                            return Err(RunError::HttpBodyTooLong);
+                        }
+                        if !rendered_headers
+                            .iter()
+                            .any(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+                        {
+                            rendered_headers
+                                .push(("Content-Type".to_owned(), "application/json".to_owned()));
+                        }
+                        Some(body)
+                    }
+                    None => None,
+                };
                 self.effects.push(Effect::HttpRequest {
                     method: *method,
                     url: rendered_url,
@@ -7100,6 +7120,47 @@ mod tests {
             .expect("matched");
         assert_eq!(burst.error, Some(RunError::TooManyHttpRequests));
         assert_eq!(burst.effects.len(), 3);
+    }
+
+    #[test]
+    fn serializes_native_http_json_bodies_and_sets_content_type() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                  "trigger":{"type":"slash_command","name":"json","description":"JSON","options":[]},
+                  "actions":[{
+                    "type":"http_request",
+                    "method":"post",
+                    "url":"https://api.example.com/events",
+                    "headers":"X-Trace: {user.name}",
+                    "json_body":{"type":"object_create","key":{"type":"text","value":"event"},"value":{"type":"text","value":"member_join"}}
+                  }]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "json",
+            Context {
+                user_name: Some("Ada"),
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::HttpRequest {
+                method: crate::HttpMethod::Post,
+                url: "https://api.example.com/events".to_owned(),
+                query: Vec::new(),
+                headers: vec![
+                    ("X-Trace".to_owned(), "Ada".to_owned()),
+                    ("Content-Type".to_owned(), "application/json".to_owned()),
+                ],
+                body: Some(r#"{"event":"member_join"}"#.to_owned()),
+            }]
+        );
     }
 
     #[test]
