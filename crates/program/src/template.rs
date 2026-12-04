@@ -14,6 +14,8 @@ pub(crate) fn current_unix_seconds() -> i64 {
 pub struct Context<'a> {
     pub user_id: Option<u64>,
     pub user_name: Option<&'a str>,
+    /// Stable Discord account tag, preserving a legacy discriminator when present.
+    pub user_tag: Option<Cow<'a, str>>,
     /// CDN URL for the triggering user's avatar, including Discord's default avatar fallback.
     pub user_avatar: Option<Cow<'a, str>>,
     /// Whether the triggering account is a Discord bot, when Discord supplied a user object.
@@ -90,6 +92,7 @@ impl Context<'_> {
         match key {
             "user" | "user.mention" => self.user_id.map(|id| format!("<@{id}>")),
             "user.name" => self.user_name.map(str::to_owned),
+            "user.tag" => self.user_tag.as_deref().map(str::to_owned),
             "user.id" => self.user_id.map(|id| id.to_string()),
             "user.avatar" => self.user_avatar.as_deref().map(str::to_owned),
             "user.is_bot" => self.user_is_bot.map(|is_bot| is_bot.to_string()),
@@ -289,6 +292,13 @@ mod tests {
             render("{user.avatar}", |key| ctx.builtin(key)),
             "https://cdn.discordapp.com/embed/avatars/0.png"
         );
+    }
+
+    #[test]
+    fn renders_the_user_tag() {
+        let mut ctx = context(&[]);
+        ctx.user_tag = Some(Cow::Borrowed("ada#0042"));
+        assert_eq!(render("{user.tag}", |key| ctx.builtin(key)), "ada#0042");
     }
 
     #[test]

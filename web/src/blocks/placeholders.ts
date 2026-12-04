@@ -30,6 +30,12 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "100000000000000001",
   },
   {
+    token: "{user.tag}",
+    category: "User & Role",
+    description: "Discord account username, with a legacy #discriminator when Discord provides one",
+    example: "alice#0420",
+  },
+  {
     token: "{user.avatar}",
     category: "User & Role",
     description: "CDN URL for the triggering user's avatar, with Discord's default avatar fallback",

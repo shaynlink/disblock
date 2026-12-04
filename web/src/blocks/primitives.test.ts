@@ -2475,4 +2475,42 @@ describe("primitive utility blocks", () => {
       },
     ]);
   });
+
+  it("publishes a current-user tag context value", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "tag" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_current_context",
+                        fields: { FIELD: "user_tag" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "tag",
+        value: { type: "text", value: "{user.tag}" },
+      },
+    ]);
+  });
 });

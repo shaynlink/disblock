@@ -641,6 +641,7 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       const templates: Record<string, string> = {
         user_id: "{user.id}",
         user_mention: "{user}",
+        user_tag: "{user.tag}",
         user_avatar: "{user.avatar}",
         user_is_bot: "{user.is_bot}",
         user_created_timestamp: "{user.created_timestamp}",

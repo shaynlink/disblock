@@ -8,7 +8,7 @@ describe("flow simulator", () => {
       handlers: [
         {
           trigger: { type: "member_join" },
-          actions: [{ type: "reply", content: "{user.avatar}", ephemeral: false }],
+          actions: [{ type: "reply", content: "{user.tag}|{user.avatar}", ephemeral: false }],
         },
       ],
     };
@@ -16,6 +16,7 @@ describe("flow simulator", () => {
     const result = simulateHandler(program, 0, {
       userName: "alice",
       userId: "420000000000000042",
+      userTag: "alice#0420",
       userAvatar: "https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
       channelId: "111",
       channelName: "support",
@@ -26,7 +27,7 @@ describe("flow simulator", () => {
 
     expect(result.error).toBeNull();
     expect(result.messages[0]?.content).toBe(
-      "https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
+      "alice#0420|https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
     );
   });
 

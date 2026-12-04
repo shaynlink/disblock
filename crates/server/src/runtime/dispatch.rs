@@ -1132,10 +1132,15 @@ async fn on_reaction(
         .member
         .as_ref()
         .map(|member| Cow::Owned(user_avatar_url(&member.user)));
+    let user_tag = reaction
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_tag(&member.user)));
     let (event_emoji, rendered_emoji) = reaction_emoji(&reaction.emoji);
     let context = Context {
         user_id: Some(reaction.user_id.get()),
         user_name,
+        user_tag,
         user_avatar,
         roles: &roles,
         guild_id: Some(guild_id.get()),
@@ -1293,6 +1298,10 @@ async fn on_invite_create(
     let context = Context {
         user_id: invite.inviter.as_ref().map(|u| u.id.get()),
         user_name: invite.inviter.as_ref().map(display_name),
+        user_tag: invite
+            .inviter
+            .as_ref()
+            .map(|user| Cow::Owned(user_tag(user))),
         user_avatar: invite
             .inviter
             .as_ref()
@@ -1361,6 +1370,10 @@ async fn on_scheduled_event(
     let context = Context {
         user_id: user_id.map(Id::get),
         user_name: scheduled_event.creator.as_ref().map(display_name),
+        user_tag: scheduled_event
+            .creator
+            .as_ref()
+            .map(|user| Cow::Owned(user_tag(user))),
         user_avatar: scheduled_event
             .creator
             .as_ref()
@@ -1655,9 +1668,14 @@ async fn on_voice_state_update(
         .member
         .as_ref()
         .map(|member| Cow::Owned(user_avatar_url(&member.user)));
+    let user_tag = voice
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_tag(&member.user)));
     let context = Context {
         user_id: Some(voice.user_id.get()),
         user_name,
+        user_tag,
         user_avatar,
         roles: &roles,
         guild_id: Some(guild_id.get()),
@@ -1701,6 +1719,14 @@ fn display_name(user: &User) -> &str {
     user.global_name.as_deref().unwrap_or(&user.name)
 }
 
+fn user_tag(user: &User) -> String {
+    if user.discriminator == 0 {
+        user.name.clone()
+    } else {
+        format!("{}#{:04}", user.name, user.discriminator)
+    }
+}
+
 fn user_avatar_url(user: &User) -> String {
     match user.avatar {
         Some(avatar) => {
@@ -1729,6 +1755,7 @@ fn context_for<'a>(
     Context {
         user_id: Some(user.id.get()),
         user_name: Some(display_name(user)),
+        user_tag: Some(Cow::Owned(user_tag(user))),
         user_avatar: Some(Cow::Owned(user_avatar_url(user))),
         user_is_bot: Some(user.bot),
         roles,
@@ -4335,6 +4362,16 @@ mod tests {
             user_avatar_url(&user(None)),
             "https://cdn.discordapp.com/embed/avatars/1.png"
         );
+    }
+
+    #[test]
+    fn formats_modern_and_legacy_user_tags() {
+        let modern = user(None);
+        assert_eq!(user_tag(&modern), "ada");
+
+        let mut legacy = user(None);
+        legacy.discriminator = 42;
+        assert_eq!(user_tag(&legacy), "ada#0042");
     }
 
     #[tokio::test]
