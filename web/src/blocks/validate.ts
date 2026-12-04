@@ -108,6 +108,7 @@ export const DISCORD_LIMITS = {
   MAX_NICKNAME_LEN: 32,
   MAX_ROLE_NAME_LEN: 100,
   MAX_EMOJI_NAME_LEN: 32,
+  MAX_STICKER_NAME_LEN: 30,
   MAX_STICKER_FILE_BYTES: 512 * 1024,
   MAX_GUILD_NAME_LEN: 100,
   MAX_AUTOMOD_RULE_NAME_LEN: 100,
@@ -3340,7 +3341,7 @@ function validateStatementList(
         }
         v.checkRequiredText(
           stmt.name,
-          DISCORD_LIMITS.MAX_EMOJI_NAME_LEN,
+          DISCORD_LIMITS.MAX_STICKER_NAME_LEN,
           "Sticker name",
           blockId,
           triggerLabel,
@@ -3356,6 +3357,39 @@ function validateStatementList(
             "Sticker file must be non-empty Base64 data up to 512 KiB.",
           );
         }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_sticker":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server sticker cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.sticker_id, "Server sticker ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_STICKER_NAME_LEN,
+          "Sticker name",
+          blockId,
+          triggerLabel,
+        );
+        v.checkRequiredText(stmt.description, 100, "Sticker description", blockId, triggerLabel);
+        v.checkRequiredText(stmt.tags, 200, "Sticker tags", blockId, triggerLabel);
         if (stmt.reason) {
           v.checkOptionalText(
             stmt.reason,

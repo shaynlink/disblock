@@ -90,6 +90,7 @@ pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
 const MAX_EMOJI_NAME_LEN: usize = 32;
+const MAX_STICKER_NAME_LEN: usize = 30;
 const MAX_STICKER_FILE_BYTES: usize = 512 * 1024;
 pub(crate) const MAX_GUILD_NAME_LEN: usize = 100;
 const MAX_GUILD_ICON_DATA_URI_LEN: usize = 10_000_000;
@@ -783,6 +784,13 @@ pub(crate) enum Step {
         description: String,
         tags: String,
         file: Vec<u8>,
+        reason: Option<String>,
+    },
+    UpdateGuildSticker {
+        sticker_id: String,
+        name: String,
+        description: String,
+        tags: String,
         reason: Option<String>,
     },
     CreateGuildEmoji {
@@ -3023,7 +3031,7 @@ impl Checker<'_> {
                 )?;
                 Step::CreateGuildSticker {
                     name: self
-                        .required_text(name, MAX_EMOJI_NAME_LEN, "sticker name")
+                        .required_text(name, MAX_STICKER_NAME_LEN, "sticker name")
                         .map_err(|err| self.fail(err))?,
                     description: self
                         .required_text(description, 100, "sticker description")
@@ -3032,6 +3040,33 @@ impl Checker<'_> {
                         .required_text(tags, 200, "sticker tags")
                         .map_err(|err| self.fail(err))?,
                     file: decode_sticker_file(file_base64).map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildSticker {
+                sticker_id,
+                name,
+                description,
+                tags,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "update server sticker",
+                )?;
+                Step::UpdateGuildSticker {
+                    sticker_id: self.id_or_template(sticker_id)?,
+                    name: self
+                        .required_text(name, MAX_STICKER_NAME_LEN, "sticker name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .required_text(description, 100, "sticker description")
+                        .map_err(|err| self.fail(err))?,
+                    tags: self
+                        .required_text(tags, 200, "sticker tags")
+                        .map_err(|err| self.fail(err))?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,

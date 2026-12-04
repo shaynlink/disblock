@@ -484,6 +484,14 @@ export type Statement =
       file_base64: string;
       reason?: string;
     }
+  | {
+      type: "update_guild_sticker";
+      sticker_id: string;
+      name: string;
+      description: string;
+      tags: string;
+      reason?: string;
+    }
   | { type: "create_guild_emoji"; name: string; image: string; reason?: string }
   | { type: "delete_guild_emoji"; emoji_id: string; reason?: string }
   | { type: "update_guild_emoji"; emoji_id: string; name: string; reason?: string }

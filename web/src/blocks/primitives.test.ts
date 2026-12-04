@@ -2742,6 +2742,45 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates server sticker updates", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild_sticker");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_guild_sticker",
+                  fields: {
+                    STICKER_ID: "123456789012345678",
+                    NAME: "celebrate",
+                    DESCRIPTION: "A celebration sticker",
+                    TAGS: "celebrate,party",
+                    REASON: "renamed",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "update_guild_sticker",
+        sticker_id: "123456789012345678",
+        name: "celebrate",
+        description: "A celebration sticker",
+        tags: "celebrate,party",
+        reason: "renamed",
+      },
+    ]);
+  });
+
   it("publishes and generates server emoji rename", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild_emoji");
     const workspace = workspaceFrom({

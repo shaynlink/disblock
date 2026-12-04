@@ -526,6 +526,13 @@ pub enum Effect {
         file: Vec<u8>,
         reason: Option<String>,
     },
+    UpdateGuildSticker {
+        sticker_id: u64,
+        name: String,
+        description: String,
+        tags: String,
+        reason: Option<String>,
+    },
     CreateGuildEmoji {
         name: String,
         image: String,
@@ -1624,7 +1631,7 @@ impl<R: Random> Runner<'_, R> {
                 file,
                 reason,
             } => {
-                let name = self.render_required(name, 32, "sticker name")?;
+                let name = self.render_required(name, 30, "sticker name")?;
                 let description = self.render_required(description, 100, "sticker description")?;
                 let tags = self.render_required(tags, 200, "sticker tags")?;
                 let reason = self.render_optional(reason.as_deref(), 512);
@@ -1633,6 +1640,26 @@ impl<R: Random> Runner<'_, R> {
                     description,
                     tags,
                     file: file.clone(),
+                    reason,
+                })?;
+            }
+            Step::UpdateGuildSticker {
+                sticker_id,
+                name,
+                description,
+                tags,
+                reason,
+            } => {
+                let sticker_id = self.snowflake_id(sticker_id)?;
+                let name = self.render_required(name, 30, "sticker name")?;
+                let description = self.render_required(description, 100, "sticker description")?;
+                let tags = self.render_required(tags, 200, "sticker tags")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateGuildSticker {
+                    sticker_id,
+                    name,
+                    description,
+                    tags,
                     reason,
                 })?;
             }
@@ -5310,6 +5337,37 @@ mod tests {
                 tags: "party,celebrate".to_owned(),
                 file: vec![1, 2, 3],
                 reason: Some("celebration".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_updating_a_guild_sticker() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_guild_sticker","sticker_id":"123456789012345678","name":"party_{user.name}","description":"Celebrate {user.name}","tags":"party,celebrate","reason":"renamed"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateGuildSticker {
+                sticker_id: 123_456_789_012_345_678,
+                name: "party_ada".to_owned(),
+                description: "Celebrate ada".to_owned(),
+                tags: "party,celebrate".to_owned(),
+                reason: Some("renamed".to_owned()),
             }]
         );
     }

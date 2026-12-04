@@ -548,6 +548,15 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Update a server sticker's metadata.
+    UpdateGuildSticker {
+        sticker_id: String,
+        name: String,
+        description: String,
+        tags: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Create a custom emoji in the server from an image data URI.
     CreateGuildEmoji {
         name: String,

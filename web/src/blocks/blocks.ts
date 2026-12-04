@@ -1744,6 +1744,26 @@ const definitions = [
       "Creates a server sticker from a Base64 file up to 512 KiB. The bot needs Manage Expressions.",
   },
   {
+    type: "update_guild_sticker",
+    message0: "update server sticker %1 name %2",
+    args0: [
+      { type: "field_input", name: "STICKER_ID", text: "" },
+      { type: "field_input", name: "NAME", text: "celebrate" },
+    ],
+    message1: "description %1 tags %2",
+    args1: [
+      { type: "field_input", name: "DESCRIPTION", text: "A celebration sticker" },
+      { type: "field_input", name: "TAGS", text: "celebrate,party" },
+    ],
+    message2: "reason %1",
+    args2: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Updates a server sticker's name, description and tags. The bot needs Manage Expressions.",
+  },
+  {
     type: "create_guild_emoji",
     message0: "create server emoji named %1",
     args0: [{ type: "field_input", name: "NAME", text: "party" }],
@@ -4774,6 +4794,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "update_role" },
         { kind: "block", type: "delete_role" },
         { kind: "block", type: "create_guild_sticker" },
+        { kind: "block", type: "update_guild_sticker" },
         { kind: "block", type: "create_guild_emoji" },
         { kind: "block", type: "delete_guild_emoji" },
         { kind: "block", type: "update_guild_emoji" },

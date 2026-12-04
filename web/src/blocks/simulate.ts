@@ -2446,6 +2446,13 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_guild_sticker": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Updated server sticker ${renderSimText(stmt.sticker_id, input, state)}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_guild_emoji": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const summary = `Created server emoji ${renderSimText(stmt.name, input, state)}.`;

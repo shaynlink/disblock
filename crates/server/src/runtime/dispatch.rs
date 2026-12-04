@@ -2673,6 +2673,28 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "create the server sticker"))
         }
+        Effect::UpdateGuildSticker {
+            sticker_id,
+            name,
+            description,
+            tags,
+            reason,
+        } => {
+            let sticker_id =
+                Id::<StickerMarker>::new_checked(*sticker_id).ok_or("invalid server sticker ID")?;
+            let mut request = http
+                .update_guild_sticker(guild_id()?, sticker_id)
+                .name(name)
+                .description(description)
+                .tags(tags);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server sticker"))
+        }
         Effect::CreateGuildEmoji {
             name,
             image,
