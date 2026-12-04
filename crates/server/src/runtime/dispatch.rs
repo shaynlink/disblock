@@ -8,12 +8,12 @@ use std::time::{Duration, Instant};
 
 use disblock_program::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget, CompiledProgram, Context,
-    Effect, EmojiRef, EntitySelectKind, Event, EventEmoji, EventKind, Execution,
+    Effect, EmojiRef, EmojiTarget, EntitySelectKind, Event, EventEmoji, EventKind, Execution,
     ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget, MessagePayload,
     PermissionTargetKind, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables,
-    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, TextInputStyle, Value,
-    VoiceModAction, WebhookTarget,
+    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
+    TextInputStyle, Value, VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -2127,6 +2127,8 @@ struct HttpResponseState {
 struct RunCreatedState {
     channel: Option<Id<ChannelMarker>>,
     role: Option<Id<RoleMarker>>,
+    emoji: Option<Id<EmojiMarker>>,
+    sticker: Option<Id<StickerMarker>>,
     invite_code: Option<String>,
     scheduled_event: Option<Id<ScheduledEventMarker>>,
     webhook: Option<(Id<WebhookMarker>, Option<String>)>,
@@ -2668,10 +2670,14 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
+            let sticker = request
                 .await
-                .map(drop)
-                .map_err(|error| describe(&error, "create the server sticker"))
+                .map_err(|error| describe(&error, "create the server sticker"))?
+                .model()
+                .await
+                .map_err(|error| format!("could not read created server sticker: {error}"))?;
+            created_state.sticker = Some(sticker.id);
+            Ok(())
         }
         Effect::UpdateGuildSticker {
             sticker_id,
@@ -2680,8 +2686,7 @@ async fn perform(
             tags,
             reason,
         } => {
-            let sticker_id =
-                Id::<StickerMarker>::new_checked(*sticker_id).ok_or("invalid server sticker ID")?;
+            let sticker_id = resolve_sticker_target(*sticker_id, created_state.sticker)?;
             let mut request = http
                 .update_guild_sticker(guild_id()?, sticker_id)
                 .name(name)
@@ -2704,14 +2709,17 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
+            let emoji = request
                 .await
-                .map(drop)
-                .map_err(|error| describe(&error, "create the server emoji"))
+                .map_err(|error| describe(&error, "create the server emoji"))?
+                .model()
+                .await
+                .map_err(|error| format!("could not read created server emoji: {error}"))?;
+            created_state.emoji = Some(emoji.id);
+            Ok(())
         }
         Effect::DeleteGuildEmoji { emoji_id, reason } => {
-            let emoji_id =
-                Id::<EmojiMarker>::new_checked(*emoji_id).ok_or("invalid server emoji ID")?;
+            let emoji_id = resolve_emoji_target(*emoji_id, created_state.emoji)?;
             let mut request = http.delete_emoji(guild_id()?, emoji_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -2726,8 +2734,7 @@ async fn perform(
             name,
             reason,
         } => {
-            let emoji_id =
-                Id::<EmojiMarker>::new_checked(*emoji_id).ok_or("invalid server emoji ID")?;
+            let emoji_id = resolve_emoji_target(*emoji_id, created_state.emoji)?;
             let mut request = http.update_emoji(guild_id()?, emoji_id).name(name);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -2738,8 +2745,7 @@ async fn perform(
                 .map_err(|error| describe(&error, "update the server emoji"))
         }
         Effect::DeleteGuildSticker { sticker_id, reason } => {
-            let sticker_id =
-                Id::<StickerMarker>::new_checked(*sticker_id).ok_or("invalid server sticker ID")?;
+            let sticker_id = resolve_sticker_target(*sticker_id, created_state.sticker)?;
             let mut request = http.delete_guild_sticker(guild_id()?, sticker_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -3191,6 +3197,33 @@ fn resolve_scheduled_event_target(
     }
 }
 
+fn resolve_emoji_target(
+    target: EmojiTarget,
+    last_created_emoji: Option<Id<EmojiMarker>>,
+) -> Result<Id<EmojiMarker>, String> {
+    match target {
+        EmojiTarget::Id(id) => {
+            Id::new_checked(id).ok_or_else(|| "invalid server emoji ID".to_owned())
+        }
+        EmojiTarget::LastCreated => {
+            last_created_emoji.ok_or_else(|| "no emoji was created earlier in this run".to_owned())
+        }
+    }
+}
+
+fn resolve_sticker_target(
+    target: StickerTarget,
+    last_created_sticker: Option<Id<StickerMarker>>,
+) -> Result<Id<StickerMarker>, String> {
+    match target {
+        StickerTarget::Id(id) => {
+            Id::new_checked(id).ok_or_else(|| "invalid server sticker ID".to_owned())
+        }
+        StickerTarget::LastCreated => last_created_sticker
+            .ok_or_else(|| "no sticker was created earlier in this run".to_owned()),
+    }
+}
+
 fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String {
     let mut out = text.to_owned();
     if let Some(channel_id) = created.channel {
@@ -3204,6 +3237,12 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
         out = out
             .replace("{created.role}", &format!("<@&{id_str}>"))
             .replace("{created.role.id}", &id_str);
+    }
+    if let Some(emoji_id) = created.emoji {
+        out = out.replace("{created.emoji.id}", &emoji_id.get().to_string());
+    }
+    if let Some(sticker_id) = created.sticker {
+        out = out.replace("{created.sticker.id}", &sticker_id.get().to_string());
     }
     if let Some(code) = created.invite_code.as_deref() {
         out = out.replace("{created.invite.code}", code).replace(
@@ -3544,6 +3583,8 @@ fn apply_created_placeholders<'a>(
 ) -> Cow<'a, MessagePayload> {
     if created.channel.is_none()
         && created.role.is_none()
+        && created.emoji.is_none()
+        && created.sticker.is_none()
         && created.invite_code.is_none()
         && created.scheduled_event.is_none()
         && created.webhook.is_none()
@@ -5330,6 +5371,22 @@ mod tests {
         assert_eq!(
             rendered,
             "status=200 ok=true who=Ada score=42 etag=W/\"abc123\" cookie= missing= raw={\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}"
+        );
+    }
+
+    #[test]
+    fn expands_created_expression_placeholders() {
+        let created = RunCreatedState {
+            emoji: Some(Id::new(123_456_789_012_345_678)),
+            sticker: Some(Id::new(222_222_222_222_222_222)),
+            ..RunCreatedState::default()
+        };
+        assert_eq!(
+            replace_created_placeholders(
+                "emoji={created.emoji.id} sticker={created.sticker.id}",
+                &created,
+            ),
+            "emoji=123456789012345678 sticker=222222222222222222"
         );
     }
 }

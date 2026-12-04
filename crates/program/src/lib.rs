@@ -35,11 +35,11 @@ pub use model::{
     TimestampStyle, Trigger, VoiceModAction,
 };
 pub use run::{
-    ChannelTarget, Effect, EmojiRef, Event, EventEmoji, EventKind, Execution, InviteTarget,
-    MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
+    ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,
+    InviteTarget, MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
     RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
-    RunError, SavedVariables, ScheduledEventTarget, VariableWrite, WebhookTarget,
+    RunError, SavedVariables, ScheduledEventTarget, StickerTarget, VariableWrite, WebhookTarget,
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;

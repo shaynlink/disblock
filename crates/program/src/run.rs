@@ -335,6 +335,20 @@ pub enum WebhookTarget {
     LastCreated,
 }
 
+/// Target custom emoji ID resolved statically or referencing `{created.emoji.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmojiTarget {
+    Id(u64),
+    LastCreated,
+}
+
+/// Target sticker ID resolved statically or referencing `{created.sticker.id}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StickerTarget {
+    Id(u64),
+    LastCreated,
+}
+
 /// A side effect for the runtime to perform, with templates already rendered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
@@ -527,7 +541,7 @@ pub enum Effect {
         reason: Option<String>,
     },
     UpdateGuildSticker {
-        sticker_id: u64,
+        sticker_id: StickerTarget,
         name: String,
         description: String,
         tags: String,
@@ -539,16 +553,16 @@ pub enum Effect {
         reason: Option<String>,
     },
     DeleteGuildEmoji {
-        emoji_id: u64,
+        emoji_id: EmojiTarget,
         reason: Option<String>,
     },
     UpdateGuildEmoji {
-        emoji_id: u64,
+        emoji_id: EmojiTarget,
         name: String,
         reason: Option<String>,
     },
     DeleteGuildSticker {
-        sticker_id: u64,
+        sticker_id: StickerTarget,
         reason: Option<String>,
     },
     CreateAutoModRule {
@@ -1650,7 +1664,7 @@ impl<R: Random> Runner<'_, R> {
                 tags,
                 reason,
             } => {
-                let sticker_id = self.snowflake_id(sticker_id)?;
+                let sticker_id = self.sticker_target(sticker_id)?;
                 let name = self.render_required(name, 30, "sticker name")?;
                 let description = self.render_required(description, 100, "sticker description")?;
                 let tags = self.render_required(tags, 200, "sticker tags")?;
@@ -1677,7 +1691,7 @@ impl<R: Random> Runner<'_, R> {
                 })?;
             }
             Step::DeleteGuildEmoji { emoji_id, reason } => {
-                let emoji_id = self.snowflake_id(emoji_id)?;
+                let emoji_id = self.emoji_target(emoji_id)?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteGuildEmoji { emoji_id, reason })?;
             }
@@ -1686,7 +1700,7 @@ impl<R: Random> Runner<'_, R> {
                 name,
                 reason,
             } => {
-                let emoji_id = self.snowflake_id(emoji_id)?;
+                let emoji_id = self.emoji_target(emoji_id)?;
                 let name = self.render_required(name, 32, "emoji name")?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::UpdateGuildEmoji {
@@ -1696,7 +1710,7 @@ impl<R: Random> Runner<'_, R> {
                 })?;
             }
             Step::DeleteGuildSticker { sticker_id, reason } => {
-                let sticker_id = self.snowflake_id(sticker_id)?;
+                let sticker_id = self.sticker_target(sticker_id)?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteGuildSticker { sticker_id, reason })?;
             }
@@ -3429,6 +3443,20 @@ impl<R: Random> Runner<'_, R> {
             return Ok(WebhookTarget::LastCreated);
         }
         self.snowflake_id(template).map(WebhookTarget::Id)
+    }
+
+    fn emoji_target(&self, template: &str) -> Result<EmojiTarget, RunError> {
+        if template.trim() == "{created.emoji.id}" {
+            return Ok(EmojiTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(EmojiTarget::Id)
+    }
+
+    fn sticker_target(&self, template: &str) -> Result<StickerTarget, RunError> {
+        if template.trim() == "{created.sticker.id}" {
+            return Ok(StickerTarget::LastCreated);
+        }
+        self.snowflake_id(template).map(StickerTarget::Id)
     }
 
     fn embeds(&self, compiled: &[CompiledEmbed]) -> Result<(Vec<RenderedEmbed>, usize), RunError> {
@@ -5247,7 +5275,7 @@ mod tests {
         assert_eq!(
             execution.effects,
             vec![Effect::DeleteGuildSticker {
-                sticker_id: 123_456_789_012_345_678,
+                sticker_id: StickerTarget::Id(123_456_789_012_345_678),
                 reason: Some("outdated".to_owned()),
             }]
         );
@@ -5275,7 +5303,7 @@ mod tests {
         assert_eq!(
             execution.effects,
             vec![Effect::DeleteGuildEmoji {
-                emoji_id: 123_456_789_012_345_678,
+                emoji_id: EmojiTarget::Id(123_456_789_012_345_678),
                 reason: Some("outdated".to_owned()),
             }]
         );
@@ -5342,6 +5370,45 @@ mod tests {
     }
 
     #[test]
+    fn chains_created_expression_targets() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"create_guild_emoji","name":"party","image":"data:image/png;base64,iVBORw0KGgo="},
+                {"type":"update_guild_emoji","emoji_id":"{created.emoji.id}","name":"renamed"},
+                {"type":"create_guild_sticker","name":"party","description":"Celebrate","tags":"party","file_base64":"AQID"},
+                {"type":"delete_guild_sticker","sticker_id":"{created.sticker.id}"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert!(matches!(
+            execution.effects.as_slice(),
+            [
+                Effect::CreateGuildEmoji { .. },
+                Effect::UpdateGuildEmoji {
+                    emoji_id: EmojiTarget::LastCreated,
+                    ..
+                },
+                Effect::CreateGuildSticker { .. },
+                Effect::DeleteGuildSticker {
+                    sticker_id: StickerTarget::LastCreated,
+                    ..
+                }
+            ]
+        ));
+    }
+
+    #[test]
     fn plans_updating_a_guild_sticker() {
         let compiled = program(
             r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
@@ -5363,7 +5430,7 @@ mod tests {
         assert_eq!(
             execution.effects,
             vec![Effect::UpdateGuildSticker {
-                sticker_id: 123_456_789_012_345_678,
+                sticker_id: StickerTarget::Id(123_456_789_012_345_678),
                 name: "party_ada".to_owned(),
                 description: "Celebrate ada".to_owned(),
                 tags: "party,celebrate".to_owned(),
@@ -5394,7 +5461,7 @@ mod tests {
         assert_eq!(
             execution.effects,
             vec![Effect::UpdateGuildEmoji {
-                emoji_id: 123_456_789_012_345_678,
+                emoji_id: EmojiTarget::Id(123_456_789_012_345_678),
                 name: "party_ada".to_owned(),
                 reason: Some("renamed".to_owned()),
             }]
