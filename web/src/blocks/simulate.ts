@@ -2368,6 +2368,14 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_role": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `Updated role ${stmt.role_id}: ${name}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_invite": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           state.createdInviteCode = "xyz789";

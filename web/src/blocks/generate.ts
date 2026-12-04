@@ -2281,6 +2281,22 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_role": {
+      const color = optionalText(block, "COLOR");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_role",
+          role_id: text(block, "ROLE_ID").trim(),
+          name: text(block, "NAME"),
+          ...(color !== undefined ? { color } : {}),
+          hoist: checked(block, "HOIST"),
+          mentionable: checked(block, "MENTIONABLE"),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_role": {
       const reason = optionalText(block, "REASON");
       return {

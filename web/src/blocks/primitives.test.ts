@@ -2382,6 +2382,47 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a role update", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_role");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_role",
+                  fields: {
+                    ROLE_ID: "123456789012345678",
+                    NAME: "VIP {user.name}",
+                    COLOR: "#22c55e",
+                    HOIST: "TRUE",
+                    MENTIONABLE: "TRUE",
+                    REASON: "promotion",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "update_role",
+        role_id: "123456789012345678",
+        name: "VIP {user.name}",
+        color: "#22c55e",
+        hoist: true,
+        mentionable: true,
+        reason: "promotion",
+      },
+    ]);
+  });
+
   it("publishes and generates original interaction response actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("edit_original_interaction_response");

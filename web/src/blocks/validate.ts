@@ -3018,6 +3018,46 @@ function validateStatementList(
           );
         }
         break;
+      case "update_role":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_ROLE_NAME_LEN,
+          "Role name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.color && !isValidHexColor(stmt.color)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.color}" is not a valid hex color like #5865F2.`,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_role":
         if (trigger && trigger.type === "schedule") {
           v.push(

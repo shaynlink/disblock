@@ -473,6 +473,19 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Update a role's display settings in the server.
+    UpdateRole {
+        role_id: String,
+        name: String,
+        #[serde(default)]
+        color: Option<String>,
+        #[serde(default)]
+        hoist: bool,
+        #[serde(default)]
+        mentionable: bool,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a role from the server.
     DeleteRole {
         role_id: String,

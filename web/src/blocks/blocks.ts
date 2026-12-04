@@ -1658,6 +1658,24 @@ const definitions = [
       "Creates a server role (optional #RRGGBB color). Use {created.role.id} or {created.role} in later blocks.",
   },
   {
+    type: "update_role",
+    message0: "update role %1 name %2 color %3 display separately %4 mentionable %5",
+    args0: [
+      { type: "field_discord_resource", name: "ROLE_ID", text: "", resource: "role" },
+      { type: "field_input", name: "NAME", text: "Updated Role" },
+      { type: "field_hex_color", name: "COLOR", text: "" },
+      { type: "field_checkbox", name: "HOIST", checked: false },
+      { type: "field_checkbox", name: "MENTIONABLE", checked: false },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Updates a role's name, optional color, member-list display and mentionability. Supports {created.role.id}.",
+  },
+  {
     type: "delete_role",
     message0: "delete role %1",
     args0: [{ type: "field_discord_resource", name: "ROLE_ID", text: "", resource: "role" }],
@@ -4512,6 +4530,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "remove_role" },
         { kind: "block", type: "set_member_role" },
         { kind: "block", type: "create_role" },
+        { kind: "block", type: "update_role" },
         { kind: "block", type: "delete_role" },
       ],
     },

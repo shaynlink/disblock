@@ -481,6 +481,14 @@ pub enum Effect {
         mentionable: bool,
         reason: Option<String>,
     },
+    UpdateRole {
+        role_id: RoleTarget,
+        name: String,
+        color: Option<u32>,
+        hoist: bool,
+        mentionable: bool,
+        reason: Option<String>,
+    },
     DeleteRole {
         role_id: RoleTarget,
         reason: Option<String>,
@@ -1429,6 +1437,26 @@ impl<R: Random> Runner<'_, R> {
                 let name = self.render_required(name, MAX_ROLE_NAME_LEN, "role name")?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::CreateRole {
+                    name,
+                    color: *color,
+                    hoist: *hoist,
+                    mentionable: *mentionable,
+                    reason,
+                })?;
+            }
+            Step::UpdateRole {
+                role_id,
+                name,
+                color,
+                hoist,
+                mentionable,
+                reason,
+            } => {
+                let role_id = self.role_target(role_id)?;
+                let name = self.render_required(name, MAX_ROLE_NAME_LEN, "role name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateRole {
+                    role_id,
                     name,
                     color: *color,
                     hoist: *hoist,
@@ -4723,6 +4751,38 @@ mod tests {
                 message_id: 222_222_222_222_222_222,
                 user_id: 420_000_000_000_000_042,
                 emoji: EmojiRef::Unicode("👍".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_an_updated_role() {
+        let compiled = program(
+            r##"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_role","role_id":"123456789012345678","name":"VIP {user.name}","color":"#22c55e","hoist":true,"mentionable":true,"reason":"promotion"}
+            ]}]}"##,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateRole {
+                role_id: RoleTarget::Id(123_456_789_012_345_678),
+                name: "VIP ada".to_owned(),
+                color: Some(0x22c55e),
+                hoist: true,
+                mentionable: true,
+                reason: Some("promotion".to_owned()),
             }]
         );
     }

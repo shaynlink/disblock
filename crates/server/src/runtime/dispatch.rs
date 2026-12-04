@@ -2517,6 +2517,27 @@ async fn perform(
             created_state.role = Some(role_id);
             Ok(())
         }
+        Effect::UpdateRole {
+            role_id,
+            name,
+            color,
+            hoist,
+            mentionable,
+            reason,
+        } => {
+            let role_id = resolve_role_target(*role_id, created_role)?;
+            perform_update_role(
+                http,
+                guild_id()?,
+                role_id,
+                name,
+                *color,
+                *hoist,
+                *mentionable,
+                reason.as_deref(),
+            )
+            .await
+        }
         Effect::DeleteRole { role_id, reason } => {
             let role_id = resolve_role_target(*role_id, created_role)?;
             let mut request = http.delete_role(guild_id()?, role_id);
@@ -3625,6 +3646,30 @@ async fn perform_create_role(
         .await
         .map_err(|error| format!("could not read created role: {error}"))?;
     Ok(role.id)
+}
+
+async fn perform_update_role(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    role_id: Id<RoleMarker>,
+    name: &str,
+    color: Option<u32>,
+    hoist: bool,
+    mentionable: bool,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http
+        .update_role(guild_id, role_id)
+        .name(Some(name))
+        .color(color)
+        .hoist(hoist)
+        .mentionable(mentionable);
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the role"))
 }
 
 async fn perform_create_automod_rule(

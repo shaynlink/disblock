@@ -711,6 +711,14 @@ pub(crate) enum Step {
         mentionable: bool,
         reason: Option<String>,
     },
+    UpdateRole {
+        role_id: String,
+        name: String,
+        color: Option<u32>,
+        hoist: bool,
+        mentionable: bool,
+        reason: Option<String>,
+    },
     DeleteRole {
         role_id: String,
         reason: Option<String>,
@@ -2722,6 +2730,36 @@ impl Checker<'_> {
                     .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                     .map_err(|err| self.fail(err))?;
                 Step::CreateRole {
+                    name,
+                    color,
+                    hoist: *hoist,
+                    mentionable: *mentionable,
+                    reason,
+                }
+            }
+            Statement::UpdateRole {
+                role_id,
+                name,
+                color,
+                hoist,
+                mentionable,
+                reason,
+            } => {
+                self.require(!matches!(trigger, TriggerKind::Schedule), "update role")?;
+                let name = self
+                    .required_text(name, MAX_ROLE_NAME_LEN, "role name")
+                    .map_err(|err| self.fail(err))?;
+                let color = color
+                    .as_deref()
+                    .map(parse_color)
+                    .transpose()
+                    .map_err(|err| self.fail(err))?
+                    .flatten();
+                let reason = self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?;
+                Step::UpdateRole {
+                    role_id: self.id_or_template(role_id)?,
                     name,
                     color,
                     hoist: *hoist,

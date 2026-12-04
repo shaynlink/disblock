@@ -440,6 +440,15 @@ export type Statement =
       mentionable?: boolean;
       reason?: string;
     }
+  | {
+      type: "update_role";
+      role_id: string;
+      name: string;
+      color?: string;
+      hoist?: boolean;
+      mentionable?: boolean;
+      reason?: string;
+    }
   | { type: "delete_role"; role_id: string; reason?: string }
   | {
       type: "create_automod_rule";
