@@ -3360,6 +3360,46 @@ function validateStatementList(
           );
         }
         break;
+      case "update_scheduled_event":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update scheduled event cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.event_id, "Event ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EVENT_NAME_LEN,
+          "Scheduled event name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.description) {
+          v.checkOptionalText(
+            stmt.description,
+            DISCORD_LIMITS.MAX_EVENT_DESCRIPTION_LEN,
+            "Event description",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_scheduled_event":
         if (trigger && trigger.type === "schedule") {
           v.push(

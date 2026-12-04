@@ -873,6 +873,24 @@ const definitions = [
       "Creates an external scheduled event. Set an exact Unix start (within 30 days) or use the relative offset. Use {created.event.id} later.",
   },
   {
+    type: "update_scheduled_event",
+    message0: "update scheduled event %1 name %2",
+    args0: [
+      { type: "field_input", name: "EVENT_ID", text: "{event.id}" },
+      { type: "field_input", name: "NAME", text: "Community Event" },
+    ],
+    message1: "description (leave empty to keep) %1 reason %2",
+    args1: [
+      { type: "field_input", name: "DESCRIPTION", text: "" },
+      { type: "field_input", name: "REASON", text: "" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: THREAD_COLOUR,
+    tooltip:
+      "Updates a scheduled event's name and optional description. Supports {event.id} and {created.event.id}.",
+  },
+  {
     type: "delete_scheduled_event",
     message0: "delete scheduled event %1 reason %2",
     args0: [
@@ -4540,6 +4558,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "create_invite" },
         { kind: "block", type: "delete_invite" },
         { kind: "block", type: "create_scheduled_event" },
+        { kind: "block", type: "update_scheduled_event" },
         { kind: "block", type: "delete_scheduled_event" },
         { kind: "block", type: "create_webhook" },
         { kind: "block", type: "delete_webhook" },

@@ -2469,6 +2469,45 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a scheduled event update", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "update_scheduled_event",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_scheduled_event",
+                  fields: {
+                    EVENT_ID: "123456789012345678",
+                    NAME: "Town Hall {user.name}",
+                    DESCRIPTION: "Updated schedule",
+                    REASON: "agenda changed",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "update_scheduled_event",
+        event_id: "123456789012345678",
+        name: "Town Hall {user.name}",
+        description: "Updated schedule",
+        reason: "agenda changed",
+      },
+    ]);
+  });
+
   it("publishes and generates original interaction response actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("edit_original_interaction_response");

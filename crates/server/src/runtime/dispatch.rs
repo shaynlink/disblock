@@ -2723,6 +2723,24 @@ async fn perform(
             created_state.scheduled_event = Some(event_id);
             Ok(())
         }
+        Effect::UpdateScheduledEvent {
+            event_id,
+            name,
+            description,
+            reason,
+        } => {
+            let event_id =
+                resolve_scheduled_event_target(*event_id, created_state.scheduled_event)?;
+            perform_update_scheduled_event(
+                http,
+                guild_id()?,
+                event_id,
+                name,
+                description.as_deref(),
+                reason.as_deref(),
+            )
+            .await
+        }
         Effect::DeleteScheduledEvent { event_id, reason } => {
             let event_id =
                 resolve_scheduled_event_target(*event_id, created_state.scheduled_event)?;
@@ -3456,6 +3474,28 @@ async fn perform_create_scheduled_event(
         .await
         .map_err(|error| format!("could not read created scheduled event: {error}"))?;
     Ok(event.id)
+}
+
+async fn perform_update_scheduled_event(
+    http: &twilight_http::Client,
+    guild_id: Id<GuildMarker>,
+    event_id: Id<ScheduledEventMarker>,
+    name: &str,
+    description: Option<&str>,
+    reason: Option<&str>,
+) -> Result<(), String> {
+    let mut req = http
+        .update_guild_scheduled_event(guild_id, event_id)
+        .name(name);
+    if let Some(description) = description {
+        req = req.description(Some(description));
+    }
+    if let Some(reason) = reason {
+        req = req.reason(reason);
+    }
+    req.await
+        .map(drop)
+        .map_err(|error| describe(&error, "update the scheduled event"))
 }
 
 async fn perform_create_webhook(

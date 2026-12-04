@@ -2408,6 +2408,14 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_scheduled_event": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          const summary = `Updated scheduled event ${stmt.event_id}: ${name}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_webhook": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const name = renderSimText(stmt.name, input, state);

@@ -786,6 +786,12 @@ pub(crate) enum Step {
         location: String,
         reason: Option<String>,
     },
+    UpdateScheduledEvent {
+        event_id: String,
+        name: String,
+        description: Option<String>,
+        reason: Option<String>,
+    },
     DeleteScheduledEvent {
         event_id: String,
         reason: Option<String>,
@@ -3006,6 +3012,33 @@ impl Checker<'_> {
                     duration_minutes: *duration_minutes,
                     location: self
                         .required_text(location, MAX_EVENT_LOCATION_LEN, "scheduled event location")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateScheduledEvent {
+                event_id,
+                name,
+                description,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "update scheduled event",
+                )?;
+                Step::UpdateScheduledEvent {
+                    event_id: self.id_or_template(event_id)?,
+                    name: self
+                        .required_text(name, MAX_EVENT_NAME_LEN, "scheduled event name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .optional_text(
+                            Some(description),
+                            MAX_EVENT_DESCRIPTION_LEN,
+                            "scheduled event description",
+                        )
                         .map_err(|err| self.fail(err))?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")

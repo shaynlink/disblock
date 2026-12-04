@@ -514,6 +514,13 @@ export type Statement =
       location: string;
       reason?: string;
     }
+  | {
+      type: "update_scheduled_event";
+      event_id: string;
+      name: string;
+      description?: string;
+      reason?: string;
+    }
   | { type: "delete_scheduled_event"; event_id: string; reason?: string }
   | { type: "create_webhook"; channel_id: string; name: string; reason?: string }
   | {

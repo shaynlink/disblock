@@ -556,6 +556,12 @@ pub enum Effect {
         location: String,
         reason: Option<String>,
     },
+    UpdateScheduledEvent {
+        event_id: ScheduledEventTarget,
+        name: String,
+        description: Option<String>,
+        reason: Option<String>,
+    },
     DeleteScheduledEvent {
         event_id: ScheduledEventTarget,
         reason: Option<String>,
@@ -1646,6 +1652,25 @@ impl<R: Random> Runner<'_, R> {
                     starts_at,
                     duration_minutes: *duration_minutes,
                     location,
+                    reason,
+                })?;
+            }
+            Step::UpdateScheduledEvent {
+                event_id,
+                name,
+                description,
+                reason,
+            } => {
+                let event_id = self.scheduled_event_target(event_id)?;
+                let name =
+                    self.render_required(name, MAX_EVENT_NAME_LEN, "scheduled event name")?;
+                let description =
+                    self.render_optional(description.as_deref(), MAX_EVENT_DESCRIPTION_LEN);
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateScheduledEvent {
+                    event_id,
+                    name,
+                    description,
                     reason,
                 })?;
             }
@@ -4853,6 +4878,36 @@ mod tests {
                     reason: Some("obsolete".to_owned()),
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn plans_an_updated_scheduled_event() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_scheduled_event","event_id":"123456789012345678","name":"Town Hall {user.name}","description":"Updated schedule","reason":"agenda changed"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateScheduledEvent {
+                event_id: ScheduledEventTarget::Id(123_456_789_012_345_678),
+                name: "Town Hall ada".to_owned(),
+                description: Some("Updated schedule".to_owned()),
+                reason: Some("agenda changed".to_owned()),
+            }]
         );
     }
 

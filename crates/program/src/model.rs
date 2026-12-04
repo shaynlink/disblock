@@ -591,6 +591,15 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Update a scheduled event's name and optional description.
+    UpdateScheduledEvent {
+        event_id: String,
+        name: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a scheduled event on the server.
     DeleteScheduledEvent {
         event_id: String,

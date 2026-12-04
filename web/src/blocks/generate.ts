@@ -2524,6 +2524,20 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_scheduled_event": {
+      const description = optionalText(block, "DESCRIPTION");
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_scheduled_event",
+          event_id: text(block, "EVENT_ID").trim(),
+          name: text(block, "NAME"),
+          ...(description !== undefined ? { description } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_scheduled_event": {
       const reason = optionalText(block, "REASON");
       return {
