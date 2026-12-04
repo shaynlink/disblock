@@ -71,6 +71,43 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("aged");
   });
 
+  it("simulates the current-member join age", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "greater",
+                left: { type: "member_join_age" },
+                right: { type: "number", value: 0 },
+              },
+              then: [{ type: "reply", content: "aged", ephemeral: false }],
+              else: [{ type: "reply", content: "new", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      memberJoinedAt: Math.floor(Date.now() / 1000) - 60,
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("aged");
+  });
+
   it("renders the current user avatar URL", () => {
     const program: Program = {
       handlers: [

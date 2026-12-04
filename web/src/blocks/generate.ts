@@ -921,6 +921,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "member_is_timed_out" });
     case "value_user_account_age":
       return leaf({ type: "user_account_age" });
+    case "value_member_join_age":
+      return leaf({ type: "member_join_age" });
     case "value_text_op": {
       const inner = value(block, "VALUE");
       return {

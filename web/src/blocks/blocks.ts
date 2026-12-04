@@ -2116,6 +2116,14 @@ const definitions = [
       "Returns the triggering Discord account age in seconds, derived from its snowflake ID. Returns 0 when no user is available.",
   },
   {
+    type: "value_member_join_age",
+    message0: "current member join age (seconds)",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Returns seconds since the member joined this server. Returns 0 when Discord did not provide member data.",
+  },
+  {
     type: "value_text",
     message0: "“ %1 ”",
     args0: [{ type: "field_input", name: "TEXT", text: "" }],
@@ -4029,6 +4037,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_member_roles" },
         { kind: "block", type: "value_current_context" },
         { kind: "block", type: "value_user_account_age" },
+        { kind: "block", type: "value_member_join_age" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_discord_mention" },
         { kind: "block", type: "value_message_link" },

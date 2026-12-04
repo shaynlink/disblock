@@ -48,6 +48,7 @@ export interface SimulationInput {
   userIsBot?: boolean;
   memberPermissions?: CommandPermission[];
   memberTimeoutUntil?: number;
+  memberJoinedAt?: number;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
   selected?: string;
@@ -886,6 +887,11 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return (input.memberTimeoutUntil ?? 0) > Math.floor(Date.now() / 1000);
     case "user_account_age":
       return simulatedAccountAge(input.userId);
+    case "member_join_age":
+      return Math.max(
+        0,
+        Math.floor(Date.now() / 1000) - (input.memberJoinedAt ?? Date.now() / 1000),
+      );
     case "text_op": {
       const text = String(evalExpr(expr.value, input, state));
       switch (expr.op) {

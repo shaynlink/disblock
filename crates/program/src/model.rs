@@ -1239,6 +1239,8 @@ pub enum Expr {
     MemberIsTimedOut {},
     /// Age of the triggering Discord account in seconds, derived from its snowflake ID.
     UserAccountAge {},
+    /// Age of the triggering member's current guild membership in seconds.
+    MemberJoinAge {},
     /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
     TextOp {
         op: TextTransformOp,

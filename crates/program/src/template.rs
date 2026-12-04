@@ -24,6 +24,8 @@ pub struct Context<'a> {
     pub roles: &'a [u64],
     /// Unix timestamp at which Discord's communication timeout expires for the current member.
     pub member_timeout_until: Option<i64>,
+    /// Unix timestamp at which the current member joined the server.
+    pub member_joined_at: Option<i64>,
     /// Member guild permissions bitset reported by Discord interactions.
     pub permissions: u64,
     pub guild_id: Option<u64>,

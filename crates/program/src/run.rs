@@ -2231,6 +2231,14 @@ impl<R: Random> Runner<'_, R> {
                         .map_or(0, |created| now.saturating_sub(created)),
                 )
             }
+            Calc::MemberJoinAge => {
+                let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                Value::Number(
+                    self.context
+                        .member_joined_at
+                        .map_or(0, |joined_at| now.saturating_sub(joined_at)),
+                )
+            }
             Calc::TextOp(op, value) => {
                 let rendered = self.eval(value)?.to_string();
                 match op {
@@ -7285,6 +7293,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("100"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn calculates_the_current_member_join_age() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"joined","description":"Joined","options":[]},"actions":[{"type":"set_variable","scope":"local","name":"age","value":{"type":"member_join_age"}},{"type":"reply","content":"{var:age}"}]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "joined",
+            Context {
+                member_joined_at: Some(100),
+                now_unix: Some(150),
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("50"),
                 ephemeral: false,
             }]
         );

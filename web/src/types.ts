@@ -607,6 +607,7 @@ export type Expr =
   | { type: "has_permission"; permission: CommandPermission }
   | { type: "member_is_timed_out" }
   | { type: "user_account_age" }
+  | { type: "member_join_age" }
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
   | { type: "text_replace_first"; text: Expr; from: Expr; to: Expr }
