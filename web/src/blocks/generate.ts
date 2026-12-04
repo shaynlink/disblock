@@ -1331,6 +1331,19 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [timestamp.node] },
       };
     }
+    case "value_date_boundary_timezone": {
+      const timestamp = value(block, "TIMESTAMP");
+      const timezone = value(block, "TIMEZONE");
+      return {
+        expr: {
+          type: "date_boundary_timezone",
+          timestamp: timestamp.expr,
+          timezone: timezone.expr,
+          end: text(block, "BOUNDARY") === "end",
+        },
+        node: { blockId: block.id, children: [timestamp.node, timezone.node] },
+      };
+    }
     case "value_discord_timestamp_at": {
       const timestamp = value(block, "TIMESTAMP");
       return {

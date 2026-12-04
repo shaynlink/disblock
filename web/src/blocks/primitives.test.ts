@@ -658,6 +658,60 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a timezone day boundary", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_date_boundary_timezone",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "local_day_end" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_date_boundary_timezone",
+                        fields: { BOUNDARY: "end" },
+                        inputs: {
+                          TIMESTAMP: {
+                            block: { type: "value_number", fields: { NUM: 1711845000 } },
+                          },
+                          TIMEZONE: {
+                            block: { type: "value_text", fields: { TEXT: "Europe/Paris" } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "local_day_end",
+        value: {
+          type: "date_boundary_timezone",
+          timestamp: { type: "number", value: 1711845000 },
+          timezone: { type: "text", value: "Europe/Paris" },
+          end: true,
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates fixed UTC offset formatting", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
       "value_date_format_offset",

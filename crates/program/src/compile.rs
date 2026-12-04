@@ -1141,6 +1141,7 @@ pub(crate) enum Calc {
     DateFormatOffset(Box<Calc>, Box<Calc>, DateFormat),
     DateFormatTimezone(Box<Calc>, Box<Calc>, DateFormat),
     DateBoundary(Box<Calc>, bool),
+    DateBoundaryTimezone(Box<Calc>, Box<Calc>, bool),
     DiscordTimestampAt(Box<Calc>, TimestampStyle),
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
     VarExists(Scope, String),
@@ -3982,6 +3983,15 @@ impl Checker<'_> {
             Expr::DateBoundary { timestamp, end } => {
                 Calc::DateBoundary(self.boxed(0, timestamp, next)?, *end)
             }
+            Expr::DateBoundaryTimezone {
+                timestamp,
+                timezone,
+                end,
+            } => Calc::DateBoundaryTimezone(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, timezone, next)?,
+                *end,
+            ),
             Expr::DiscordTimestampAt { timestamp, style } => {
                 Calc::DiscordTimestampAt(self.boxed(0, timestamp, next)?, *style)
             }

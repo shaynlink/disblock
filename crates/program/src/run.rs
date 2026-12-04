@@ -11,7 +11,7 @@ use thiserror::Error;
 use time::{
     Date, OffsetDateTime, Time, format_description, format_description::well_known::Rfc3339,
 };
-use time_tz::{OffsetDateTimeExt, TimeZone, timezones};
+use time_tz::{OffsetDateTimeExt, PrimitiveDateTimeExt, TimeZone, timezones};
 
 use crate::compile::{
     Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
@@ -2507,6 +2507,11 @@ impl<R: Random> Runner<'_, R> {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Number(date_boundary(timestamp, *end)?)
             }
+            Calc::DateBoundaryTimezone(timestamp, timezone, end) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let timezone = self.eval(timezone)?.to_string();
+                Value::Number(date_boundary_in_timezone(timestamp, &timezone, *end)?)
+            }
             Calc::DiscordTimestampAt(timestamp, style) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 Value::Text(format!("<t:{timestamp}:{}>", timestamp_style_code(*style)))
@@ -3524,6 +3529,27 @@ fn date_boundary(timestamp: i64, end: bool) -> Result<i64, RunError> {
         Time::MIDNIGHT
     };
     Ok(date.with_time(time).assume_utc().unix_timestamp())
+}
+
+fn date_boundary_in_timezone(timestamp: i64, timezone: &str, end: bool) -> Result<i64, RunError> {
+    let timezone = timezone.trim();
+    let tz = timezones::get_by_name(timezone)
+        .filter(|tz| tz.name() == timezone)
+        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    let date = validate_timestamp(timestamp)?.to_timezone(tz).date();
+    let time = if end {
+        Time::from_hms(23, 59, 59).map_err(|_| RunError::InvalidTimestamp)?
+    } else {
+        Time::MIDNIGHT
+    };
+    let local = date.with_time(time);
+    let boundary = if end {
+        local.assume_timezone(tz).take_second()
+    } else {
+        local.assume_timezone(tz).take_first()
+    }
+    .ok_or(RunError::InvalidTimestamp)?;
+    Ok(boundary.unix_timestamp())
 }
 
 fn format_timestamp(timestamp: i64, format: DateFormat) -> Result<String, RunError> {
@@ -4935,6 +4961,31 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("1704067200/1704153599"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn finds_local_day_boundaries_across_daylight_saving_time() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"day","description":"Day"},"actions":[
+                {"type":"set_variable","scope":"local","name":"start","value":{"type":"date_boundary_timezone","timestamp":{"type":"number","value":1711845000},"timezone":{"type":"text","value":"Europe/Paris"},"end":false}},
+                {"type":"set_variable","scope":"local","name":"end","value":{"type":"date_boundary_timezone","timestamp":{"type":"number","value":1711845000},"timezone":{"type":"text","value":"Europe/Paris"},"end":true}},
+                {"type":"reply","content":"{var:start}/{var:end}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "day",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("1711839600/1711922399"),
                 ephemeral: false,
             }]
         );

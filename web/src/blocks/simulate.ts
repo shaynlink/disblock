@@ -184,11 +184,17 @@ function asNumber(value: SimValue | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function formatTimestampInTimezone(
-  timestamp: number,
-  timezone: string,
-  format: "iso" | "date" | "time" | "date_time",
-): SimValue {
+interface TimezoneDateTimeParts {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  second: string;
+  offset: string;
+}
+
+function timezoneDateTimeParts(timestamp: number, timezone: string): TimezoneDateTimeParts | null {
   const date = new Date(timestamp * 1000);
   if (!Number.isFinite(date.getTime()) || !timezone.trim()) return null;
   try {
@@ -218,15 +224,65 @@ function formatTimestampInTimezone(
       return null;
     }
     if (offset !== "Z" && !/^[+-]\d{2}:\d{2}$/.test(offset ?? "")) return null;
-    if (format === "iso") {
-      return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}${offset}`;
-    }
-    if (format === "date") return `${values.year}-${values.month}-${values.day}`;
-    if (format === "time") return `${values.hour}:${values.minute}:${values.second}${offset}`;
-    return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second} ${offset === "Z" ? "UTC" : `UTC${offset}`}`;
+    return {
+      year: values.year,
+      month: values.month,
+      day: values.day,
+      hour: values.hour,
+      minute: values.minute,
+      second: values.second,
+      offset,
+    };
   } catch {
     return null;
   }
+}
+
+function formatTimestampInTimezone(
+  timestamp: number,
+  timezone: string,
+  format: "iso" | "date" | "time" | "date_time",
+): SimValue {
+  const values = timezoneDateTimeParts(timestamp, timezone);
+  if (!values) return null;
+  if (format === "iso") {
+    return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}${values.offset}`;
+  }
+  if (format === "date") return `${values.year}-${values.month}-${values.day}`;
+  if (format === "time") return `${values.hour}:${values.minute}:${values.second}${values.offset}`;
+  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second} ${values.offset === "Z" ? "UTC" : `UTC${values.offset}`}`;
+}
+
+function timezoneDayBoundary(timestamp: number, timezone: string, end: boolean): number | null {
+  const local = timezoneDateTimeParts(timestamp, timezone);
+  if (!local) return null;
+  const target =
+    Date.UTC(
+      Number(local.year),
+      Number(local.month) - 1,
+      Number(local.day),
+      end ? 23 : 0,
+      end ? 59 : 0,
+      end ? 59 : 0,
+    ) / 1000;
+  let candidate = target;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const rendered = timezoneDateTimeParts(candidate, timezone);
+    if (!rendered) return null;
+    const renderedAsUtc =
+      Date.UTC(
+        Number(rendered.year),
+        Number(rendered.month) - 1,
+        Number(rendered.day),
+        Number(rendered.hour),
+        Number(rendered.minute),
+        Number(rendered.second),
+      ) / 1000;
+    const correction = target - renderedAsUtc;
+    if (correction === 0) return candidate;
+    candidate += correction;
+  }
+  return null;
 }
 
 function isTruthy(value: SimValue | undefined): boolean {
@@ -1154,6 +1210,12 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         ) / 1000,
       );
     }
+    case "date_boundary_timezone":
+      return timezoneDayBoundary(
+        Math.trunc(asNumber(evalExpr(expr.timestamp, input, state))),
+        String(evalExpr(expr.timezone, input, state)),
+        expr.end,
+      );
     case "discord_timestamp_at": {
       const unix = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
       const codes: Record<typeof expr.style, string> = {

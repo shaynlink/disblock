@@ -2835,6 +2835,27 @@ const definitions = [
     tooltip: "Returns 00:00:00 or 23:59:59 UTC on the same calendar day.",
   },
   {
+    type: "value_date_boundary_timezone",
+    message0: "%2 of day for timestamp %1 in timezone %3",
+    args0: [
+      { type: "input_value", name: "TIMESTAMP" },
+      {
+        type: "field_dropdown",
+        name: "BOUNDARY",
+        options: [
+          ["start", "start"],
+          ["end", "end"],
+        ],
+      },
+      { type: "input_value", name: "TIMEZONE" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Returns the start or end of the local calendar day in an IANA timezone, including daylight-saving transitions.",
+  },
+  {
     type: "value_discord_timestamp_at",
     message0: "Discord timestamp for %1 (%2)",
     args0: [
@@ -3930,6 +3951,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           inputs: { TIMEZONE: { block: { type: "value_text", fields: { TEXT: "Europe/Paris" } } } },
         },
         { kind: "block", type: "value_date_boundary" },
+        {
+          kind: "block",
+          type: "value_date_boundary_timezone",
+          inputs: { TIMEZONE: { block: { type: "value_text", fields: { TEXT: "Europe/Paris" } } } },
+        },
         {
           kind: "block",
           type: "value_discord_timestamp",

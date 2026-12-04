@@ -1467,6 +1467,14 @@ pub enum Expr {
         #[serde(default)]
         end: bool,
     },
+    /// Return the start or end timestamp for the local day containing `timestamp`.
+    /// `timezone` must be an IANA name such as `Europe/Paris`.
+    DateBoundaryTimezone {
+        timestamp: Box<Expr>,
+        timezone: Box<Expr>,
+        #[serde(default)]
+        end: bool,
+    },
     /// Build a Discord dynamic timestamp tag from a Unix timestamp.
     DiscordTimestampAt {
         timestamp: Box<Expr>,

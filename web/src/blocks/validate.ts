@@ -1963,6 +1963,28 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "date_boundary_timezone":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.timezone,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "ternary":
       validateExpr(
         v,

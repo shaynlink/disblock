@@ -521,6 +521,53 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("1704067200/1704153599");
   });
 
+  it("simulates IANA day boundaries across daylight-saving time", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "start",
+              value: {
+                type: "date_boundary_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                end: false,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "end",
+              value: {
+                type: "date_boundary_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                end: true,
+              },
+            },
+            { type: "reply", content: "{var:start}/{var:end}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1711839600/1711922399");
+  });
+
   it("simulates formatting at a fixed UTC offset", () => {
     const program: Program = {
       handlers: [
