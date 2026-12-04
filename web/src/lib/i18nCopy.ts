@@ -1,5 +1,6 @@
 import type { SearchKind } from "../search/searchDocuments.ts";
 import type { Scope } from "../types.ts";
+import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
 
 export type AppLocale = "en" | "fr";
 
@@ -315,6 +316,166 @@ export interface AppCopy {
     json: string;
     block: string;
     hideRightPanel: string;
+    undo: string;
+    undoTitle: string;
+    redo: string;
+    redoTitle: string;
+    findBlockTitle: string;
+    jumpTitle: string;
+    outlineTitle: string;
+    embedBuilderTitle: string;
+    importExportTitle: string;
+    docsTitle: string;
+    /** The toolbar's issues badge and the list it opens. */
+    issues: {
+      count: (errors: number, warnings: number) => string;
+      listLabel: string;
+      focus: string;
+      unattachedTag: string;
+      unattachedMessage: string;
+      incompleteTag: string;
+    };
+    /** Save state, sync and the errors shown next to the Save button. */
+    status: {
+      savedLive: string;
+      unsaved: string;
+      checkingIntents: string;
+      saving: string;
+      saveFailed: string;
+      intentsCheckFailed: string;
+      previewFailed: string;
+      leaveConfirm: string;
+      servers: (count: number) => string;
+      syncDiscord: string;
+      syncTitle: string;
+    };
+    /** The banner listing privileged intents the triggers need and the bot lacks. */
+    missingIntents: {
+      title: (count: number) => string;
+      open: string;
+      recheck: string;
+      /** Labels joined with this word: "A and B". */
+      and: string;
+      enableBefore: (labels: string) => string;
+      enableAfter: string;
+    };
+    /** A draft autosaved locally and never saved to the bot. */
+    draft: {
+      title: string;
+      body: string;
+      discard: string;
+      restore: string;
+    };
+    panes: {
+      label: string;
+      blocks: string;
+      inspector: string;
+    };
+    /** The floating toolbar over the canvas. */
+    canvas: {
+      label: string;
+      zoomOut: string;
+      zoomIn: string;
+      resetZoom: string;
+      fit: string;
+      fitTitle: string;
+      cleanUp: string;
+      cleanUpTitle: string;
+      expandAll: string;
+      collapseAll: string;
+      expandAllTitle: string;
+      collapseAllTitle: string;
+      enableSnap: string;
+      disableSnap: string;
+      snapOnTitle: string;
+      snapOffTitle: string;
+      shortcuts: string;
+      shortcutsTitle: string;
+      inspector: string;
+      inspectorTitle: string;
+    };
+    /** Moving a chain of blocks into a new subflow. */
+    extractSubflow: {
+      title: string;
+      description: string;
+      nameLabel: string;
+      normalizedId: string;
+      cancel: string;
+      submit: string;
+    };
+    /** The workspace outline dialog. */
+    outlineDialog: {
+      title: string;
+      description: string;
+      tabsLabel: string;
+      handlersTab: (count: number) => string;
+      variablesTab: (count: number) => string;
+      orphansTab: (count: number) => string;
+      triggers: (count: number) => string;
+      noTriggers: string;
+      disabled: string;
+      collapsed: string;
+      topLevelSteps: (count: number) => string;
+      focus: string;
+      subflows: (count: number) => string;
+      noSubflows: string;
+      subflowStats: (steps: number, callers: number) => string;
+      noVariables: string;
+      variableStats: (writes: number, reads: number) => string;
+      notReached: string;
+      usedBy: (triggers: string) => string;
+      noOrphans: string;
+      source: string;
+      orphanLabel: Record<MissingTargetKind, string>;
+      orphanCreate: Record<MissingTargetKind, string>;
+    };
+    /** The right pane: Discord preview, compiled JSON and the selected block. */
+    inspector: {
+      label: string;
+      tabsLabel: string;
+      formatLabel: string;
+      sampleMessages: (count: number) => string;
+      programSummary: (handlers: number, subflows: number) => string;
+      noProgram: string;
+      copied: string;
+      copyJson: string;
+      nothingCompiled: string;
+      nothingCompiledBody: string;
+      loadingSimulator: string;
+      active: string;
+      disabled: string;
+      defaultDescription: string;
+      testTrigger: string;
+      duplicate: string;
+      enable: string;
+      disable: string;
+      capability: string;
+      resource: string;
+      event: string;
+      endpoint: string;
+      intents: string;
+      permissions: string;
+      data: string;
+      limits: string;
+      privileged: string;
+      noBlock: string;
+      noBlockBody: string;
+    };
+    /** The chrome around the Discord message preview. */
+    discordPreview: {
+      label: string;
+      title: string;
+      subtitle: string;
+      messages: (count: number) => string;
+      when: (trigger: string) => string;
+      onlyYou: string;
+      locate: string;
+      locateTitle: string;
+      incomplete: string;
+      empty: string;
+      staticFooter: string;
+      previewOnlyFooter: string;
+    };
     /** Checks over the workspace's dependency graph, listed with the validation issues. */
     insights: {
       subflowTag: string;
@@ -795,6 +956,179 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Block",
       hideRightPanel: "Hide right panel",
+      undo: "Undo",
+      undoTitle: "Undo (⌘Z / Ctrl+Z)",
+      redo: "Redo",
+      redoTitle: "Redo (⌘⇧Z / Ctrl+Shift+Z)",
+      findBlockTitle: "Find and insert a block (⌘K / Ctrl+K)",
+      jumpTitle: "Jump to a block in this workspace (⌘J / Ctrl+J)",
+      outlineTitle:
+        "Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)",
+      embedBuilderTitle: "Open visual Embed & Rich Message builder",
+      importExportTitle: "Import or export .disblock.json workspace",
+      docsTitle: "Browse block reference, placeholders, and support guide",
+      issues: {
+        count: (errors, warnings) => {
+          const warningText = `${warnings} ${warnings === 1 ? "warning" : "warnings"}`;
+          if (errors === 0) {
+            return warningText;
+          }
+          const errorText = `${errors} ${errors === 1 ? "error" : "errors"}`;
+          return warnings > 0 ? `${errorText} · ${warningText}` : errorText;
+        },
+        listLabel: "Editor validation issues",
+        focus: "Focus",
+        unattachedTag: "Unattached block",
+        unattachedMessage: "This block is not attached to a trigger, so it will not run.",
+        incompleteTag: "Incomplete block",
+      },
+      status: {
+        savedLive: "Saved and live",
+        unsaved: "Unsaved changes",
+        checkingIntents: "Checking intents…",
+        saving: "Saving…",
+        saveFailed: "Could not save",
+        intentsCheckFailed: "Could not check intents",
+        previewFailed: "Could not generate preview.",
+        leaveConfirm: "Your blocks have unsaved changes. Leave without saving?",
+        servers: (count) => `${count} server${count === 1 ? "" : "s"}`,
+        syncDiscord: "Sync Discord",
+        syncTitle: "Reload Discord servers, channels, and roles",
+      },
+      missingIntents: {
+        title: (count) => `Missing Discord ${count === 1 ? "intent" : "intents"}`,
+        open: "Open Discord intents",
+        recheck: "Re-check",
+        and: "and",
+        enableBefore: (labels) => `Enable ${labels} under `,
+        enableAfter: " before saving.",
+      },
+      draft: {
+        title: "Unsaved local draft recovered",
+        body: "You have edits from an earlier browser session that have not been saved to this bot yet.",
+        discard: "Discard",
+        restore: "Restore draft",
+      },
+      panes: {
+        label: "Editor panes",
+        blocks: "Blocks",
+        inspector: "Preview & Test",
+      },
+      canvas: {
+        label: "Canvas view",
+        zoomOut: "Zoom out",
+        zoomIn: "Zoom in",
+        resetZoom: "Reset zoom to 100%",
+        fit: "Zoom to fit",
+        fitTitle: "Fit all blocks in view",
+        cleanUp: "Clean up blocks",
+        cleanUpTitle: "Tidy up workspace layout",
+        expandAll: "Expand all handlers",
+        collapseAll: "Collapse all handlers",
+        expandAllTitle: "Expand all top-level blocks",
+        collapseAllTitle: "Collapse all top-level blocks",
+        enableSnap: "Enable grid snap",
+        disableSnap: "Disable grid snap",
+        snapOnTitle: "Snap to grid enabled (click to toggle)",
+        snapOffTitle: "Snap to grid disabled",
+        shortcuts: "Keyboard shortcuts",
+        shortcutsTitle: "Keyboard shortcuts (?)",
+        inspector: "Inspector",
+        inspectorTitle: "Show Preview, Simulator & JSON panel",
+      },
+      extractSubflow: {
+        title: "Extract chain to Subflow",
+        description: "Move this block and everything connected below it into a reusable subflow.",
+        nameLabel: "Subflow name",
+        normalizedId: "Normalized ID:",
+        cancel: "Cancel",
+        submit: "Extract subflow",
+      },
+      outlineDialog: {
+        title: "Workspace outline",
+        description:
+          "Inspect all triggers, reusable subflows, variables, and unlinked button/menu/modal targets.",
+        tabsLabel: "Outline sections",
+        handlersTab: (count) => `Handlers & Subflows (${count})`,
+        variablesTab: (count) => `Variables (${count})`,
+        orphansTab: (count) => `Unlinked targets (${count})`,
+        triggers: (count) => `Triggers (${count})`,
+        noTriggers: "No triggers yet. Drag a block from Triggers or apply a template.",
+        disabled: "Disabled",
+        collapsed: "Collapsed",
+        topLevelSteps: (count) => `${count} top-level step${count === 1 ? "" : "s"}`,
+        focus: "Focus",
+        subflows: (count) => `Subflows (${count})`,
+        noSubflows: "No subflows defined yet. Add a subflow block from Flow to reuse actions.",
+        subflowStats: (steps, callers) =>
+          `${steps} step${steps === 1 ? "" : "s"} · ${callers} caller${callers === 1 ? "" : "s"}`,
+        noVariables: "No local, member, or server variables are used in this workspace yet.",
+        variableStats: (writes, reads) =>
+          `${writes} write${writes === 1 ? "" : "s"} · ${reads} read${reads === 1 ? "" : "s"}`,
+        notReached: "Not reached by any trigger",
+        usedBy: (triggers) => `Used by ${triggers}`,
+        noOrphans: "Every button, select menu, modal, and subflow call has a matching handler.",
+        source: "Source",
+        orphanLabel: {
+          missing_button_handler: "Unlinked button click ID",
+          missing_select_handler: "Unlinked select menu ID",
+          missing_modal_handler: "Unlinked modal ID",
+          missing_subflow_def: "Missing subflow definition",
+        },
+        orphanCreate: {
+          missing_button_handler: "Create button trigger",
+          missing_select_handler: "Create select trigger",
+          missing_modal_handler: "Create modal trigger",
+          missing_subflow_def: "Create subflow",
+        },
+      },
+      inspector: {
+        label: "Preview and debug",
+        tabsLabel: "Inspector tabs",
+        formatLabel: "Preview format",
+        sampleMessages: (count) => `${count} message${count === 1 ? "" : "s"} · sample values`,
+        programSummary: (handlers, subflows) =>
+          `${handlers} handler${handlers === 1 ? "" : "s"}` +
+          (subflows > 0 ? ` · ${subflows} subflow${subflows === 1 ? "" : "s"}` : ""),
+        noProgram: "No compiled program",
+        copied: "Copied",
+        copyJson: "Copy JSON",
+        nothingCompiled: "Nothing compiled yet",
+        nothingCompiledBody: "Complete the incomplete blocks to inspect the compiled program.",
+        loadingSimulator: "Loading simulator…",
+        active: "Active",
+        disabled: "Disabled",
+        defaultDescription: "Use this block to define part of your bot's behavior.",
+        testTrigger: "Test this trigger",
+        duplicate: "Duplicate",
+        enable: "Enable",
+        disable: "Disable",
+        capability: "Discord capability",
+        resource: "Resource",
+        event: "Event",
+        endpoint: "Endpoint",
+        intents: "Intents",
+        permissions: "Permissions",
+        data: "Data",
+        limits: "Limits",
+        privileged: "Privileged intent required in the Discord Developer Portal.",
+        noBlock: "No block selected",
+        noBlockBody: "Select a block on the canvas to inspect it and access quick actions.",
+      },
+      discordPreview: {
+        label: "Discord preview",
+        title: "Live Discord preview",
+        subtitle: "Sample values replace dynamic placeholders.",
+        messages: (count) => `${count} message${count === 1 ? "" : "s"}`,
+        when: (trigger) => `when ${trigger}`,
+        onlyYou: "Only you",
+        locate: "Locate block",
+        locateTitle: "Jump to source block on canvas",
+        incomplete: "Finish the incomplete connected block to refresh the preview.",
+        empty: "Add a reply, message, modal, or direct-message block to see it here.",
+        staticFooter: "Static preview — use Simulate to click buttons, menus and modals.",
+        previewOnlyFooter: "Preview only — buttons, menus, and modals are not interactive.",
+      },
       insights: {
         subflowTag: "Subflow",
         variableTag: "Variable",
@@ -1299,6 +1633,188 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       json: "JSON",
       block: "Bloc",
       hideRightPanel: "Masquer le panneau",
+      undo: "Annuler",
+      undoTitle: "Annuler (⌘Z / Ctrl+Z)",
+      redo: "Rétablir",
+      redoTitle: "Rétablir (⌘⇧Z / Ctrl+Maj+Z)",
+      findBlockTitle: "Chercher et insérer un bloc (⌘K / Ctrl+K)",
+      jumpTitle: "Aller à un bloc de cet espace de travail (⌘J / Ctrl+J)",
+      outlineTitle:
+        "Parcourir déclencheurs, subflows, variables et cibles non reliées (⌘⇧O / Ctrl+Maj+O)",
+      embedBuilderTitle: "Ouvrir l'éditeur visuel d'embeds et de messages enrichis",
+      importExportTitle: "Importer ou exporter l'espace de travail en .disblock.json",
+      docsTitle: "Parcourir la référence des blocs, les placeholders et le guide d'aide",
+      issues: {
+        count: (errors, warnings) => {
+          const warningText = `${warnings} ${warnings <= 1 ? "avertissement" : "avertissements"}`;
+          if (errors === 0) {
+            return warningText;
+          }
+          const errorText = `${errors} ${errors <= 1 ? "erreur" : "erreurs"}`;
+          return warnings > 0 ? `${errorText} · ${warningText}` : errorText;
+        },
+        listLabel: "Problèmes de validation de l'éditeur",
+        focus: "Afficher",
+        unattachedTag: "Bloc détaché",
+        unattachedMessage: "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas.",
+        incompleteTag: "Bloc incomplet",
+      },
+      status: {
+        savedLive: "Enregistré et en ligne",
+        unsaved: "Modifications non enregistrées",
+        checkingIntents: "Vérification des intents…",
+        saving: "Enregistrement…",
+        saveFailed: "Enregistrement impossible",
+        intentsCheckFailed: "Vérification des intents impossible",
+        previewFailed: "Impossible de générer l'aperçu.",
+        leaveConfirm:
+          "Vos blocs ont des modifications non enregistrées. Quitter sans enregistrer ?",
+        servers: (count) => `${count} serveur${count <= 1 ? "" : "s"}`,
+        syncDiscord: "Synchroniser Discord",
+        syncTitle: "Recharger les serveurs, salons et rôles Discord",
+      },
+      missingIntents: {
+        title: (count) => `${count <= 1 ? "Intent Discord manquant" : "Intents Discord manquants"}`,
+        open: "Ouvrir les intents Discord",
+        recheck: "Revérifier",
+        and: "et",
+        enableBefore: (labels) => `Activez ${labels} dans `,
+        enableAfter: " avant d'enregistrer.",
+      },
+      draft: {
+        title: "Brouillon local non enregistré récupéré",
+        body: "Vous avez des modifications d'une session précédente du navigateur qui ne sont pas encore enregistrées sur ce bot.",
+        discard: "Ignorer",
+        restore: "Restaurer le brouillon",
+      },
+      panes: {
+        label: "Volets de l'éditeur",
+        blocks: "Blocs",
+        inspector: "Aperçu et test",
+      },
+      canvas: {
+        label: "Vue du canevas",
+        zoomOut: "Dézoomer",
+        zoomIn: "Zoomer",
+        resetZoom: "Remettre le zoom à 100 %",
+        fit: "Ajuster à l'écran",
+        fitTitle: "Afficher tous les blocs",
+        cleanUp: "Ranger les blocs",
+        cleanUpTitle: "Réorganiser l'espace de travail",
+        expandAll: "Déplier tous les déclencheurs",
+        collapseAll: "Replier tous les déclencheurs",
+        expandAllTitle: "Déplier tous les blocs de premier niveau",
+        collapseAllTitle: "Replier tous les blocs de premier niveau",
+        enableSnap: "Activer l'aimantation à la grille",
+        disableSnap: "Désactiver l'aimantation à la grille",
+        snapOnTitle: "Aimantation à la grille activée (cliquer pour basculer)",
+        snapOffTitle: "Aimantation à la grille désactivée",
+        shortcuts: "Raccourcis clavier",
+        shortcutsTitle: "Raccourcis clavier (?)",
+        inspector: "Inspecteur",
+        inspectorTitle: "Afficher le panneau Aperçu, Simulateur et JSON",
+      },
+      extractSubflow: {
+        title: "Extraire la chaîne en subflow",
+        description:
+          "Déplace ce bloc et tout ce qui est relié en dessous dans un subflow réutilisable.",
+        nameLabel: "Nom du subflow",
+        normalizedId: "ID normalisé :",
+        cancel: "Annuler",
+        submit: "Extraire le subflow",
+      },
+      outlineDialog: {
+        title: "Plan de l'espace de travail",
+        description:
+          "Parcourez les déclencheurs, subflows réutilisables, variables et cibles de bouton, menu ou modal non reliées.",
+        tabsLabel: "Sections du plan",
+        handlersTab: (count) => `Déclencheurs et subflows (${count})`,
+        variablesTab: (count) => `Variables (${count})`,
+        orphansTab: (count) => `Cibles non reliées (${count})`,
+        triggers: (count) => `Déclencheurs (${count})`,
+        noTriggers:
+          "Aucun déclencheur pour l'instant. Glissez un bloc depuis Déclencheurs ou appliquez un modèle.",
+        disabled: "Désactivé",
+        collapsed: "Replié",
+        topLevelSteps: (count) => `${count} ${count <= 1 ? "étape" : "étapes"} de premier niveau`,
+        focus: "Afficher",
+        subflows: (count) => `Subflows (${count})`,
+        noSubflows:
+          "Aucun subflow pour l'instant. Ajoutez un bloc subflow depuis Flux pour réutiliser des actions.",
+        subflowStats: (steps, callers) =>
+          `${steps} ${steps <= 1 ? "étape" : "étapes"} · ${callers} ${callers <= 1 ? "appel" : "appels"}`,
+        noVariables:
+          "Aucune variable d'exécution, de membre ou de serveur n'est utilisée dans cet espace pour l'instant.",
+        variableStats: (writes, reads) =>
+          `${writes} ${writes <= 1 ? "écriture" : "écritures"} · ${reads} ${reads <= 1 ? "lecture" : "lectures"}`,
+        notReached: "Atteint par aucun déclencheur",
+        usedBy: (triggers) => `Utilisé par ${triggers}`,
+        noOrphans:
+          "Chaque bouton, menu déroulant, modal et appel de subflow a un déclencheur correspondant.",
+        source: "Source",
+        orphanLabel: {
+          missing_button_handler: "ID de bouton non relié",
+          missing_select_handler: "ID de menu déroulant non relié",
+          missing_modal_handler: "ID de modal non relié",
+          missing_subflow_def: "Définition de subflow manquante",
+        },
+        orphanCreate: {
+          missing_button_handler: "Créer le déclencheur de bouton",
+          missing_select_handler: "Créer le déclencheur de menu",
+          missing_modal_handler: "Créer le déclencheur de modal",
+          missing_subflow_def: "Créer le subflow",
+        },
+      },
+      inspector: {
+        label: "Aperçu et débogage",
+        tabsLabel: "Onglets de l'inspecteur",
+        formatLabel: "Format de l'aperçu",
+        sampleMessages: (count) => `${count} message${count <= 1 ? "" : "s"} · valeurs d'exemple`,
+        programSummary: (handlers, subflows) =>
+          `${handlers} ${handlers <= 1 ? "déclencheur" : "déclencheurs"}` +
+          (subflows > 0 ? ` · ${subflows} subflow${subflows <= 1 ? "" : "s"}` : ""),
+        noProgram: "Aucun programme compilé",
+        copied: "Copié",
+        copyJson: "Copier le JSON",
+        nothingCompiled: "Rien de compilé pour l'instant",
+        nothingCompiledBody: "Complétez les blocs incomplets pour inspecter le programme compilé.",
+        loadingSimulator: "Chargement du simulateur…",
+        active: "Actif",
+        disabled: "Désactivé",
+        defaultDescription: "Ce bloc définit une partie du comportement de votre bot.",
+        testTrigger: "Tester ce déclencheur",
+        duplicate: "Dupliquer",
+        enable: "Activer",
+        disable: "Désactiver",
+        capability: "Capacité Discord",
+        resource: "Ressource",
+        event: "Événement",
+        endpoint: "Endpoint",
+        intents: "Intents",
+        permissions: "Permissions",
+        data: "Données",
+        limits: "Limites",
+        privileged: "Intent privilégié à activer dans le portail Discord Developer.",
+        noBlock: "Aucun bloc sélectionné",
+        noBlockBody:
+          "Sélectionnez un bloc sur le canevas pour l'inspecter et accéder aux actions rapides.",
+      },
+      discordPreview: {
+        label: "Aperçu Discord",
+        title: "Aperçu Discord en direct",
+        subtitle: "Des valeurs d'exemple remplacent les placeholders dynamiques.",
+        messages: (count) => `${count} message${count <= 1 ? "" : "s"}`,
+        when: (trigger) => `quand ${trigger}`,
+        onlyYou: "Vous seul",
+        locate: "Voir le bloc",
+        locateTitle: "Aller au bloc source sur le canevas",
+        incomplete: "Terminez le bloc relié incomplet pour actualiser l'aperçu.",
+        empty:
+          "Ajoutez un bloc de réponse, de message, de modal ou de message privé pour le voir ici.",
+        staticFooter:
+          "Aperçu statique : utilisez Simuler pour cliquer sur les boutons, menus et modals.",
+        previewOnlyFooter: "Aperçu seul : les boutons, menus et modals ne sont pas interactifs.",
+      },
       insights: {
         subflowTag: "Subflow",
         variableTag: "Variable",
