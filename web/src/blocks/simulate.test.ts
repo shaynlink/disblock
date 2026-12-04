@@ -590,6 +590,42 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe('["42","99"]');
   });
 
+  it("simulates replacing all regular-expression matches", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "masked",
+              value: {
+                type: "regex_replace",
+                text: { type: "text", value: "Ticket 42, then 99" },
+                pattern: { type: "text", value: "\\d+" },
+                replacement: { type: "text", value: "#" },
+              },
+            },
+            { type: "reply", content: "{var:masked}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("Ticket #, then #");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

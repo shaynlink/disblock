@@ -623,6 +623,56 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates regex replacement", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("value_regex_replace");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "masked" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_regex_replace",
+                        inputs: {
+                          TEXT: {
+                            block: { type: "value_text", fields: { TEXT: "Ticket 42, then 99" } },
+                          },
+                          PATTERN: { block: { type: "value_text", fields: { TEXT: "\\d+" } } },
+                          REPLACEMENT: { block: { type: "value_text", fields: { TEXT: "#" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "masked",
+        value: {
+          type: "regex_replace",
+          text: { type: "text", value: "Ticket 42, then 99" },
+          pattern: { type: "text", value: "\\d+" },
+          replacement: { type: "text", value: "#" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

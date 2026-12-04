@@ -618,6 +618,18 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         return encodeNative([]);
       }
     }
+    case "regex_replace": {
+      try {
+        return String(evalExpr(expr.text, input, state))
+          .replace(
+            new RegExp(String(evalExpr(expr.pattern, input, state)), "gu"),
+            String(evalExpr(expr.replacement, input, state)),
+          )
+          .slice(0, 2000);
+      } catch {
+        return String(evalExpr(expr.text, input, state)).slice(0, 2000);
+      }
+    }
     case "and":
       return (
         isTruthy(evalExpr(expr.left, input, state)) && isTruthy(evalExpr(expr.right, input, state))

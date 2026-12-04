@@ -1134,6 +1134,12 @@ pub enum Expr {
         text: Box<Expr>,
         pattern: Box<Expr>,
     },
+    /// Replace every regular-expression match in `text`.
+    RegexReplace {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+        replacement: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,

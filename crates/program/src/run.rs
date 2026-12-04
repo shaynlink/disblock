@@ -1982,6 +1982,16 @@ impl<R: Random> Runner<'_, R> {
                         .collect(),
                 )
             }
+            Calc::RegexReplace(text, pattern, replacement) => {
+                let text = self.eval(text)?.to_string();
+                let pattern = self.eval(pattern)?.to_string();
+                let replacement = self.eval(replacement)?.to_string();
+                let regex = Regex::new(&pattern).map_err(|_| RunError::InvalidRegex)?;
+                Value::Text(truncate_chars(
+                    &regex.replace_all(&text, replacement.as_str()),
+                    MAX_MESSAGE_LEN,
+                ))
+            }
             Calc::And(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() && self.eval(right)?.is_truthy())
             }
@@ -4421,6 +4431,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text(r#"["42","99"]"#),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn replaces_all_regular_expression_matches() {
+        let compiled = program(
+            r##"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"masked","value":{"type":"regex_replace","text":{"type":"text","value":"Ticket 42, then 99"},"pattern":{"type":"text","value":"\\d+"},"replacement":{"type":"text","value":"#"}}},
+                {"type":"reply","content":"{var:masked}"}
+            ]}]}"##,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("Ticket #, then #"),
                 ephemeral: false,
             }]
         );
