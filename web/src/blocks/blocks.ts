@@ -18,7 +18,7 @@ const VARIABLE_COLOUR = "#8b45c7";
 const FLOW_COLOUR = "#5c6570";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.tag}, {user.id}, {user.avatar}, {user.is_bot}, {user.created_timestamp}, {channel}, {channel.name}, {channel.type}, {channel.topic}, {channel.parent_id}, {channel.nsfw}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.emoji.id}, {created.sticker.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {discord.read.json.PATH}, {discord.read.count}, {discord.read.found}, {webhook.name}, {webhook.method}, {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, {message.id}, {message.author}, {message.author.id}, {message.author.name}, {message.author.tag}, {message.author.avatar}, {message.jump_url}, {reaction.emoji}, {reaction.emoji.name}, {reaction.emoji.id}, {server.id}, {event.id}, {event.name}, {event.description}, {event.timestamp}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
+  "Placeholders: {user}, {user.name}, {user.tag}, {user.id}, {user.avatar}, {user.is_bot}, {user.created_timestamp}, {channel}, {channel.name}, {channel.type}, {channel.topic}, {channel.parent_id}, {channel.nsfw}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.emoji.id}, {created.sticker.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {created.task.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {discord.read.json.PATH}, {discord.read.count}, {discord.read.found}, {webhook.name}, {webhook.method}, {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, {message.id}, {message.author}, {message.author.id}, {message.author.name}, {message.author.tag}, {message.author.avatar}, {message.jump_url}, {reaction.emoji}, {reaction.emoji.name}, {reaction.emoji.id}, {server.id}, {event.id}, {event.name}, {event.description}, {event.timestamp}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -2766,6 +2766,13 @@ const definitions = [
       "Reads a JSON path such as profile.rank or items[0] from the current custom event payload. Returns null when absent.",
   },
   {
+    type: "value_created_task_id",
+    message0: "created task ID",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "The UUID of the latest dynamic task scheduled in this flow.",
+  },
+  {
     type: "value_webhook_payload",
     message0: "webhook payload at %1",
     args0: [{ type: "input_value", name: "PATH" }],
@@ -4129,6 +4136,16 @@ const definitions = [
     tooltip: "Up to 300 seconds, and 10 minutes for a whole run.",
   },
   {
+    type: "flow_wait_until",
+    message0: "wait until Unix timestamp %1",
+    args0: [{ type: "input_value", name: "TIMESTAMP" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Waits until an exact timestamp (up to 300 seconds ahead). Use a dynamic task for durable long waits.",
+  },
+  {
     type: "flow_debug_log",
     message0: "debug log %1",
     args0: [{ type: "field_input", name: "MESSAGE", text: "Reached this step" }],
@@ -4476,6 +4493,40 @@ const definitions = [
     tooltip:
       "Runs every matching custom-event handler synchronously. The payload can be an object, list, or primitive.",
   },
+  {
+    type: "flow_schedule_task",
+    message0: "schedule custom event %1 at Unix timestamp %2 with payload %3",
+    args0: [
+      { type: "field_input", name: "NAME", text: "send_reminder" },
+      { type: "input_value", name: "TIMESTAMP" },
+      { type: "input_value", name: "PAYLOAD" },
+    ],
+    message1: "store task ID in %1 variable %2",
+    args1: [
+      {
+        type: "field_dropdown",
+        name: "RESULT_SCOPE",
+        options: SCOPES.filter(([, value]) => value !== "local"),
+      },
+      { type: "field_input", name: "RESULT_NAME", text: "reminder_task" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Stores a durable one-shot task and saves its UUID in the selected persistent variable. The named custom-event handler receives the payload after restarts too.",
+  },
+  {
+    type: "flow_cancel_task",
+    message0: "cancel task %1",
+    args0: [{ type: "input_value", name: "TASK_ID" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Cancels a pending dynamic task by UUID. Use created task ID to cancel one scheduled earlier in the same flow.",
+  },
 ];
 
 export const blockDefinitions = definitions;
@@ -4705,6 +4756,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_member_join_age" },
         { kind: "block", type: "value_target" },
         { kind: "block", type: "value_custom_event_payload" },
+        { kind: "block", type: "value_created_task_id" },
         {
           kind: "block",
           type: "value_webhook_payload",
@@ -5150,6 +5202,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "flow_webhook_response" },
         { kind: "block", type: "flow_webhook_json_response" },
         { kind: "block", type: "flow_wait" },
+        { kind: "block", type: "flow_wait_until" },
         { kind: "block", type: "flow_debug_log" },
         { kind: "block", type: "flow_trace_branch" },
         {
@@ -5171,6 +5224,8 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "subflow_def" },
         { kind: "block", type: "subflow_call" },
         { kind: "block", type: "emit_custom_event" },
+        { kind: "block", type: "flow_schedule_task" },
+        { kind: "block", type: "flow_cancel_task" },
       ],
     },
   ],

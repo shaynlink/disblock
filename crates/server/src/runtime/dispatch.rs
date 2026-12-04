@@ -13,8 +13,8 @@ use disblock_program::{
     HttpPagination, HttpRetryPolicy, InviteTarget, MessagePayload, PermissionTargetKind, Random,
     RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedModalInput,
     RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind,
-    ScheduledEventTarget, StageEventKind, StickerTarget, TextInputStyle, Value, VoiceModAction,
-    WebhookTarget,
+    ScheduledEventTarget, StageEventKind, StickerTarget, TaskTarget, TextInputStyle, Value,
+    VariableWrite, VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -68,6 +68,7 @@ use twilight_util::builder::interaction_response::{
 
 use super::BotContext;
 use super::log::Record;
+use super::tasks;
 use super::variables;
 
 /// Randomness for the `random` block.
@@ -510,6 +511,35 @@ pub async fn on_at_time(bot: &BotContext, program: &CompiledProgram, spec: AtTim
         target,
         || Reply::Unavailable,
         "scheduled task",
+    )
+    .await;
+}
+
+/// Execute a persistent dynamic task as a named custom event.
+pub async fn on_dynamic_task(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    name: String,
+    payload: Value,
+) {
+    let event = Event {
+        kind: EventKind::CustomEvent {
+            name: &name,
+            payload: &payload,
+        },
+        context: Context::default(),
+    };
+    let target = Target {
+        guild_id: None,
+        user_id: None,
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        target,
+        || Reply::Unavailable,
+        "dynamic task",
     )
     .await;
 }
@@ -2283,6 +2313,7 @@ struct RunCreatedState {
     invite_code: Option<String>,
     scheduled_event: Option<Id<ScheduledEventMarker>>,
     webhook: Option<(Id<WebhookMarker>, Option<String>)>,
+    task: Option<uuid::Uuid>,
     http_response: Option<HttpResponseState>,
     discord_read: Option<serde_json::Value>,
     webhook_tx: Option<tokio::sync::oneshot::Sender<WebhookHttpResponse>>,
@@ -2321,8 +2352,59 @@ async fn perform(
             let message = apply_created_placeholders(message, created_state);
             reply.send(bot, &message, *ephemeral).await
         }
+        Effect::ScheduleTask {
+            timestamp,
+            event_name,
+            payload,
+            result_scope,
+            result_name,
+        } => {
+            let task_id = tasks::schedule(&bot.db, bot.id, *timestamp, event_name, payload.clone())
+                .await
+                .map_err(|error| format!("could not schedule task: {error}"))?;
+            let write = VariableWrite {
+                scope: *result_scope,
+                name: result_name.clone(),
+                value: Some(Value::Text(task_id.to_string())),
+                expires_at: None,
+            };
+            if let Err(error) = variables::save(
+                &bot.db,
+                bot.id,
+                target.guild_id.map(Id::get),
+                target.user_id.map(Id::get),
+                &[write],
+            )
+            .await
+            {
+                let _ = tasks::cancel(&bot.db, bot.id, task_id).await;
+                return Err(format!("could not save task ID: {error}"));
+            }
+            created_state.task = Some(task_id);
+            Ok(())
+        }
+        Effect::CancelTask { task_id } => {
+            let task_id = match task_id {
+                TaskTarget::Id(id) => {
+                    uuid::Uuid::parse_str(id).map_err(|_| "task ID must be a UUID".to_owned())?
+                }
+                TaskTarget::LastCreated => created_state
+                    .task
+                    .ok_or_else(|| "no dynamic task was created earlier in this run".to_owned())?,
+            };
+            tasks::cancel(&bot.db, bot.id, task_id)
+                .await
+                .map_err(|error| format!("could not cancel task: {error}"))
+        }
         Effect::Wait { seconds } => {
             tokio::time::sleep(Duration::from_secs(u64::from(*seconds))).await;
+            Ok(())
+        }
+        Effect::WaitUntil { timestamp } => {
+            let now = OffsetDateTime::now_utc().unix_timestamp();
+            if let Some(seconds) = timestamp.checked_sub(now).filter(|seconds| *seconds > 0) {
+                tokio::time::sleep(Duration::from_secs(seconds as u64)).await;
+            }
             Ok(())
         }
         Effect::DebugLog { message } => {
@@ -3683,6 +3765,9 @@ fn replace_created_placeholders(text: &str, created: &RunCreatedState) -> String
     }
     if let Some((webhook_id, _)) = created.webhook {
         out = out.replace("{created.webhook.id}", &webhook_id.get().to_string());
+    }
+    if let Some(task_id) = created.task {
+        out = out.replace("{created.task.id}", &task_id.to_string());
     }
     if let Some(http) = created.http_response.as_ref() {
         out = expand_http_placeholders(&out, http);

@@ -381,6 +381,7 @@ export function previewText(value: string): string {
     .replaceAll("{created.invite.url}", "https://discord.gg/xyz789")
     .replaceAll("{created.event.id}", "123456789012345683")
     .replaceAll("{created.webhook.id}", "123456789012345684")
+    .replaceAll("{created.task.id}", "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86")
     .replaceAll("{audit.action}", "MemberBanAdd")
     .replaceAll("{audit.target_id}", "987654321012345678")
     .replaceAll("{audit.reason}", "Violation of server rules")

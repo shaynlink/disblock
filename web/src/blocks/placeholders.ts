@@ -242,6 +242,12 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "666666666666666666",
   },
   {
+    token: "{created.task.id}",
+    category: "Created Resources",
+    description: "UUID of a dynamic task scheduled earlier in this flow",
+    example: "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86",
+  },
+  {
     token: "{http.status}",
     category: "Created Resources",
     description: "HTTP status code returned by the latest HTTP request step",

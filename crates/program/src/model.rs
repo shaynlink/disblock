@@ -918,8 +918,26 @@ pub enum Statement {
         key: Expr,
         value: Expr,
     },
+    /// Queue a durable custom event for an exact Unix timestamp.
+    /// The created task ID is available as the `created_task_id` expression.
+    ScheduleTask {
+        timestamp: Expr,
+        event_name: String,
+        payload: Expr,
+        result_scope: Scope,
+        result_name: String,
+    },
+    /// Cancel a queued dynamic task by its ID.
+    CancelTask {
+        task_id: Expr,
+    },
     Wait {
         seconds: u32,
+    },
+    /// Wait in this execution until an exact Unix timestamp. Long-lived work
+    /// should use `ScheduleTask` so it survives a runtime restart.
+    WaitUntil {
+        timestamp: Expr,
     },
     /// Run a reusable subflow defined in `Program::subflows`.
     CallSubflow {
@@ -1428,6 +1446,8 @@ pub enum Expr {
     CustomEventPayload {
         path: Box<Expr>,
     },
+    /// The UUID of the most recently scheduled dynamic task in this run.
+    CreatedTaskId {},
     /// Read a JSON path from the incoming webhook request payload (or raw body when path is empty).
     WebhookPayload {
         path: Box<Expr>,

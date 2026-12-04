@@ -6,6 +6,7 @@ pub(crate) mod dispatch;
 pub mod log;
 mod quota;
 mod sessions;
+mod tasks;
 mod variables;
 
 use std::collections::HashMap;
@@ -351,6 +352,7 @@ impl Runtime {
         if needs == GatewayNeeds::default()
             && loaded.program.schedules().is_empty()
             && loaded.program.at_times().is_empty()
+            && !loaded.program.uses_dynamic_tasks()
         {
             drop(bots);
             self.set_status(id, "online", None).await;
@@ -983,6 +985,8 @@ async fn run_scheduler(
 ) {
     let mut timers: HashMap<ScheduleSpec, CancellationToken> = HashMap::new();
     let mut at_time_timers: HashMap<AtTimeSpec, CancellationToken> = HashMap::new();
+    let mut due_tasks = tokio::time::interval(Duration::from_secs(1));
+    due_tasks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     sync_schedule_timers(&bot, &program, &cancel, &mut timers);
     sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
 
@@ -995,6 +999,21 @@ async fn run_scheduler(
                 }
                 sync_schedule_timers(&bot, &program, &cancel, &mut timers);
                 sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
+            }
+            _ = due_tasks.tick(), if program.borrow().uses_dynamic_tasks() => {
+                match tasks::claim_due(&bot.db, bot.id, 25).await {
+                    Ok(tasks) => {
+                        let current = program.borrow().clone();
+                        for task in tasks {
+                            let bot = bot.clone();
+                            let program = current.clone();
+                            tokio::spawn(async move {
+                                dispatch::on_dynamic_task(&bot, &program, task.event_name, task.payload.0).await;
+                            });
+                        }
+                    }
+                    Err(error) => tracing::error!(bot = %bot.id, %error, "failed to claim dynamic tasks"),
+                }
             }
         }
     }

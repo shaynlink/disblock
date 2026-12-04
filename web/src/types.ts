@@ -655,7 +655,17 @@ export type Statement =
   | { type: "append_variable_list"; scope: Scope; name: string; item: Expr; unique: boolean }
   | { type: "remove_variable_list"; scope: Scope; name: string; item: Expr }
   | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
+  | {
+      type: "schedule_task";
+      timestamp: Expr;
+      event_name: string;
+      payload: Expr;
+      result_scope: Scope;
+      result_name: string;
+    }
+  | { type: "cancel_task"; task_id: Expr }
   | { type: "wait"; seconds: number }
+  | { type: "wait_until"; timestamp: Expr }
   | { type: "call_subflow"; name: string; arguments?: Expr[] }
   | { type: "emit_custom_event"; name: string; payload: Expr }
   | { type: "return"; value?: Expr }
@@ -738,6 +748,7 @@ export type Expr =
   | { type: "message_embeds" }
   | { type: "target"; field: TargetField }
   | { type: "custom_event_payload"; path: Expr }
+  | { type: "created_task_id" }
   | { type: "webhook_payload"; path: Expr }
   | { type: "webhook_header"; name: Expr }
   | { type: "mention"; kind: MentionKind; id: Expr }

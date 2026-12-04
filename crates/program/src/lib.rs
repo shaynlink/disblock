@@ -40,7 +40,8 @@ pub use run::{
     InviteTarget, MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
     RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
-    RunError, SavedVariables, ScheduledEventTarget, StickerTarget, VariableWrite, WebhookTarget,
+    RunError, SavedVariables, ScheduledEventTarget, StickerTarget, TaskTarget, VariableWrite,
+    WebhookTarget,
 };
 pub use template::{Context, MAX_MESSAGE_LEN};
 pub use value::Value;

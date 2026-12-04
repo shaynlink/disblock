@@ -128,6 +128,7 @@ interface SimState {
   createdInviteCode?: string;
   createdEventId?: string;
   createdWebhookId?: string;
+  createdTaskId?: string;
   subflowDepth: number;
   customEventDepth: number;
   customEventPayload?: unknown;
@@ -670,6 +671,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
       return encodeNative(value);
     }
+    case "created_task_id":
+      return state.createdTaskId ?? "{created.task.id}";
     case "webhook_payload": {
       const path = String(evalExpr(expr.path, input, state)).trim();
       const json = parseSimWebhookJson(input);
@@ -2185,6 +2188,23 @@ export function simulateHandler(
           state.customEventPayload = previousPayload;
           break;
         }
+        case "schedule_task": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          state.createdTaskId = "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86";
+          const timestamp = String(evalExpr(stmt.timestamp, input, state));
+          const summary = `Scheduled custom event "${stmt.event_name}" at ${timestamp} (${state.createdTaskId}).`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "cancel_task": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const taskId = String(evalExpr(stmt.task_id, input, state));
+          const summary = `Cancelled task ${taskId}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "return":
           state.returnValue = stmt.value ? evalExpr(stmt.value, input, state) : undefined;
           state.returning = true;
@@ -2442,6 +2462,13 @@ export function simulateHandler(
           actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
           pushTrace(blockId, "wait", "ran", `Waited ${stmt.seconds}s`);
           break;
+        case "wait_until": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const timestamp = String(evalExpr(stmt.timestamp, input, state));
+          actions.push({ type: "wait_until", summary: `Waited until ${timestamp}.` });
+          pushTrace(blockId, "wait_until", "ran", `Waited until ${timestamp}`);
+          break;
+        }
         case "debug_log": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const message = renderSimText(

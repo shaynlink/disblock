@@ -360,6 +360,14 @@ pub enum StickerTarget {
     LastCreated,
 }
 
+/// A durable-task ID supplied directly or referencing the task just created in
+/// this execution.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TaskTarget {
+    Id(String),
+    LastCreated,
+}
+
 /// A side effect for the runtime to perform, with templates already rendered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
@@ -716,8 +724,21 @@ pub enum Effect {
     TraceBranch {
         label: String,
     },
+    ScheduleTask {
+        timestamp: i64,
+        event_name: String,
+        payload: Value,
+        result_scope: Scope,
+        result_name: String,
+    },
+    CancelTask {
+        task_id: TaskTarget,
+    },
     Wait {
         seconds: u32,
+    },
+    WaitUntil {
+        timestamp: i64,
     },
     HttpRequest {
         method: HttpMethod,
@@ -790,6 +811,8 @@ pub enum RunError {
     TooManyEffects,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
     TooMuchWaiting,
+    #[error("wait until must be within {MAX_WAIT_SECONDS} seconds")]
+    WaitUntilTooFar,
     #[error("a message ended up empty after replacing placeholders")]
     EmptyMessage,
     #[error("an embed ended up empty after replacing placeholders")]
@@ -2225,12 +2248,55 @@ impl<R: Random> Runner<'_, R> {
                 object.insert(key, value);
                 self.set(*scope, name, Value::Object(object));
             }
+            Step::ScheduleTask {
+                timestamp,
+                event_name,
+                payload,
+                result_scope,
+                result_name,
+            } => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                if timestamp <= now {
+                    return Err(RunError::InvalidTimestamp);
+                }
+                let payload = self.eval(payload)?;
+                self.emit(Effect::ScheduleTask {
+                    timestamp,
+                    event_name: event_name.clone(),
+                    payload,
+                    result_scope: *result_scope,
+                    result_name: result_name.clone(),
+                })?;
+            }
+            Step::CancelTask { task_id } => {
+                let task_id = self.eval(task_id)?.to_string();
+                let task_id = self.task_target(&task_id)?;
+                self.emit(Effect::CancelTask { task_id })?;
+            }
             Step::Wait(seconds) => {
                 self.waited += seconds;
                 if self.waited > MAX_TOTAL_WAIT_SECONDS {
                     return Err(RunError::TooMuchWaiting);
                 }
                 self.emit(Effect::Wait { seconds: *seconds })?;
+            }
+            Step::WaitUntil(timestamp) => {
+                let timestamp = timestamp_value(&self.eval(timestamp)?)?;
+                let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+                let seconds = timestamp.saturating_sub(now);
+                let seconds = u32::try_from(seconds).map_err(|_| RunError::WaitUntilTooFar)?;
+                if seconds > MAX_WAIT_SECONDS {
+                    return Err(RunError::WaitUntilTooFar);
+                }
+                self.waited = self
+                    .waited
+                    .checked_add(seconds)
+                    .ok_or(RunError::TooMuchWaiting)?;
+                if self.waited > MAX_TOTAL_WAIT_SECONDS {
+                    return Err(RunError::TooMuchWaiting);
+                }
+                self.emit(Effect::WaitUntil { timestamp })?;
             }
             Step::Subflow {
                 parameters,
@@ -2593,6 +2659,7 @@ impl<R: Random> Runner<'_, R> {
                     .as_ref()
                     .map_or(Value::Null(()), |payload| json_path(payload, &path))
             }
+            Calc::CreatedTaskId => Value::Text("{created.task.id}".to_owned()),
             Calc::WebhookPayload(path) => {
                 let path = self.eval(path)?.to_string();
                 let trimmed = path.trim();
@@ -3639,6 +3706,17 @@ impl<R: Random> Runner<'_, R> {
             return Ok(StickerTarget::LastCreated);
         }
         self.snowflake_id(template).map(StickerTarget::Id)
+    }
+
+    fn task_target(&self, value: &str) -> Result<TaskTarget, RunError> {
+        if value.trim() == "{created.task.id}" {
+            return Ok(TaskTarget::LastCreated);
+        }
+        let value = value.trim();
+        if value.is_empty() || value.chars().count() > 64 {
+            return Err(RunError::InvalidTargetId);
+        }
+        Ok(TaskTarget::Id(value.to_owned()))
     }
 
     fn embeds(&self, compiled: &[CompiledEmbed]) -> Result<(Vec<RenderedEmbed>, usize), RunError> {
@@ -7099,6 +7177,54 @@ mod tests {
                 message: MessagePayload::text("Once"),
                 reply_to_message_id: None,
             }]
+        );
+    }
+
+    #[test]
+    fn plans_durable_dynamic_tasks_and_wait_until() {
+        let compiled = program(
+            r#"{"handlers":[
+                {"trigger":{"type":"slash_command","name":"remind","description":"Remind"},"actions":[
+                    {"type":"schedule_task","timestamp":{"type":"number","value":1700000020},"event_name":"reminder_due","payload":{"type":"object_create","key":{"type":"text","value":"channel"},"value":{"type":"text","value":"123"}},"result_scope":"bot","result_name":"reminder_task"},
+                    {"type":"cancel_task","task_id":{"type":"created_task_id"}},
+                    {"type":"wait_until","timestamp":{"type":"number","value":1700000005}}
+                ]},
+                {"trigger":{"type":"custom_event","name":"reminder_due"},"actions":[
+                    {"type":"debug_log","message":"due"}
+                ]}
+            ]}"#,
+        );
+        assert!(compiled.uses_dynamic_tasks());
+        let execution = run_slash(
+            &compiled,
+            "remind",
+            Context {
+                now_unix: Some(1_700_000_000),
+                ..Context::default()
+            },
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![
+                Effect::ScheduleTask {
+                    timestamp: 1_700_000_020,
+                    event_name: "reminder_due".to_owned(),
+                    payload: Value::Object(BTreeMap::from([(
+                        "channel".to_owned(),
+                        Value::Text("123".to_owned()),
+                    )])),
+                    result_scope: Scope::Bot,
+                    result_name: "reminder_task".to_owned(),
+                },
+                Effect::CancelTask {
+                    task_id: TaskTarget::LastCreated,
+                },
+                Effect::WaitUntil {
+                    timestamp: 1_700_000_005,
+                },
+            ]
         );
     }
 

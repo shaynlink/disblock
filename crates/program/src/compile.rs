@@ -382,6 +382,8 @@ pub enum StepError {
     StoredVariableMustBePersistent,
     #[error("writing a computed stored value needs a persistent variable scope")]
     SetStoredVariableMustBePersistent,
+    #[error("a dynamic task ID must be stored in a persistent variable scope")]
+    TaskIdMustBePersistent,
     #[error(
         "`{0}` is not a valid variable key prefix: use up to 32 lowercase letters, digits or `_`"
     )]
@@ -1075,7 +1077,18 @@ pub(crate) enum Step {
         key: Calc,
         value: Calc,
     },
+    ScheduleTask {
+        timestamp: Calc,
+        event_name: String,
+        payload: Calc,
+        result_scope: Scope,
+        result_name: String,
+    },
+    CancelTask {
+        task_id: Calc,
+    },
     Wait(u32),
+    WaitUntil(Calc),
     Subflow {
         parameters: Vec<String>,
         arguments: Vec<Calc>,
@@ -1281,6 +1294,7 @@ pub(crate) enum Calc {
     MessageEmbeds,
     Target(TargetField),
     CustomEventPayload(Box<Calc>),
+    CreatedTaskId,
     WebhookPayload(Box<Calc>),
     WebhookHeader(Box<Calc>),
     Mention(MentionKind, Box<Calc>),
@@ -1535,6 +1549,8 @@ pub struct CompiledProgram {
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
     pub(crate) webhooks: HashMap<String, usize>,
     pub(crate) webhook_specs: Vec<WebhookSpec>,
+    /// Whether this program can enqueue a durable dynamic task.
+    pub(crate) dynamic_tasks: bool,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
 }
@@ -1607,6 +1623,12 @@ impl CompiledProgram {
             }
         }
         distinct
+    }
+
+    /// Whether the runtime must keep its durable-task scheduler alive.
+    #[must_use]
+    pub const fn uses_dynamic_tasks(&self) -> bool {
+        self.dynamic_tasks
     }
 
     /// Incoming HTTP webhook endpoints exposed by this program, in handler order.
@@ -2017,9 +2039,40 @@ fn compile_handler(
         component_loc: None,
     };
     let steps = checker.block(&handler.actions, 0)?;
+    compiled.dynamic_tasks |= steps_use_dynamic_tasks(&steps);
     compiled.saved.extend(checker.saved);
     compiled.handlers.push(CompiledHandler { label, steps });
     Ok(())
+}
+
+fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
+    steps.iter().any(|step| match step {
+        Step::ScheduleTask { .. } => true,
+        Step::If {
+            then_steps,
+            else_steps,
+            ..
+        } => steps_use_dynamic_tasks(then_steps) || steps_use_dynamic_tasks(else_steps),
+        Step::TryCatch {
+            try_steps,
+            catch_steps,
+            ..
+        } => steps_use_dynamic_tasks(try_steps) || steps_use_dynamic_tasks(catch_steps),
+        Step::Switch {
+            cases,
+            default_steps,
+            ..
+        } => {
+            steps_use_dynamic_tasks(default_steps)
+                || cases
+                    .iter()
+                    .any(|(_, branch)| steps_use_dynamic_tasks(branch))
+        }
+        Step::Repeat { body, .. } | Step::ForEach { body, .. } => steps_use_dynamic_tasks(body),
+        Step::Subflow { steps, .. } => steps_use_dynamic_tasks(steps),
+        Step::Cooldown { on_cooldown, .. } => steps_use_dynamic_tasks(on_cooldown),
+        _ => false,
+    })
 }
 
 fn compile_trigger<'a>(
@@ -3886,12 +3939,49 @@ impl Checker<'_> {
                 key: self.check_expr(key)?,
                 value: self.check_expr(value)?,
             },
+            Statement::ScheduleTask {
+                timestamp,
+                event_name,
+                payload,
+                result_scope,
+                result_name,
+            } => {
+                if *result_scope == Scope::Local {
+                    return Err(self.fail(StepError::TaskIdMustBePersistent));
+                }
+                if !self.trigger.supports_variable_scope(*result_scope) {
+                    return Err(self.fail(StepError::NotAvailable {
+                        action: "dynamic task ID",
+                        trigger: self.trigger.name(),
+                    }));
+                }
+                if check_name(event_name).is_err() {
+                    return Err(self.fail(StepError::InvalidCustomEventName(event_name.clone())));
+                }
+                if !self.custom_event_names.contains(event_name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
+                }
+                Step::ScheduleTask {
+                    timestamp: self.check_expr(timestamp)?,
+                    event_name: event_name.clone(),
+                    payload: self.check_expr(payload)?,
+                    result_scope: *result_scope,
+                    result_name: self.check_var(*result_scope, result_name)?,
+                }
+            }
+            Statement::CancelTask { task_id } => Step::CancelTask {
+                task_id: self.check_expr(task_id)?,
+            },
             Statement::Wait { seconds } => {
                 if *seconds == 0 || *seconds > MAX_WAIT_SECONDS {
                     return Err(self.fail(StepError::InvalidWait));
                 }
                 self.can_show_modal = false;
                 Step::Wait(*seconds)
+            }
+            Statement::WaitUntil { timestamp } => {
+                self.can_show_modal = false;
+                Step::WaitUntil(self.check_expr(timestamp)?)
             }
             Statement::CallSubflow { name, arguments } => {
                 self.call_subflow(name, arguments, nesting)?
@@ -4579,6 +4669,7 @@ impl Checker<'_> {
                 }
                 Calc::CustomEventPayload(self.boxed(0, path, next)?)
             }
+            Expr::CreatedTaskId {} => Calc::CreatedTaskId,
             Expr::WebhookPayload { path } => {
                 if !matches!(
                     self.trigger,

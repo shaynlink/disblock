@@ -761,6 +761,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [path.node] },
       };
     }
+    case "value_created_task_id":
+      return leaf({ type: "created_task_id" });
     case "value_webhook_payload": {
       const path = optionalValue(block, "PATH");
       const expr = path ? path.expr : ({ type: "text", value: "" } as const);
@@ -2093,6 +2095,28 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: payload.node },
       };
     }
+    case "flow_schedule_task": {
+      const timestamp = value(block, "TIMESTAMP");
+      const payload = value(block, "PAYLOAD");
+      return {
+        statement: {
+          type: "schedule_task",
+          timestamp: timestamp.expr,
+          event_name: text(block, "NAME").trim(),
+          payload: payload.expr,
+          result_scope: oneOf(block, "RESULT_SCOPE", SCOPES),
+          result_name: text(block, "RESULT_NAME").trim(),
+        },
+        node: { blockId: block.id, expr: timestamp.node },
+      };
+    }
+    case "flow_cancel_task": {
+      const taskId = value(block, "TASK_ID");
+      return {
+        statement: { type: "cancel_task", task_id: taskId.expr },
+        node: { blockId: block.id, expr: taskId.node },
+      };
+    }
     case "reply":
       return {
         statement: {
@@ -3150,6 +3174,13 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "wait", seconds: Math.trunc(num(block, "SECONDS")) },
         node: { blockId: block.id },
       };
+    case "flow_wait_until": {
+      const timestamp = value(block, "TIMESTAMP");
+      return {
+        statement: { type: "wait_until", timestamp: timestamp.expr },
+        node: { blockId: block.id, expr: timestamp.node },
+      };
+    }
     case "flow_debug_log":
       return {
         statement: { type: "debug_log", message: text(block, "MESSAGE") },
