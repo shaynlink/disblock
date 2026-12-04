@@ -1129,6 +1129,11 @@ pub enum Expr {
         text: Box<Expr>,
         pattern: Box<Expr>,
     },
+    /// Return every full regular-expression match as a native list.
+    RegexFindAll {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,

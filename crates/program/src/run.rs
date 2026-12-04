@@ -1971,6 +1971,17 @@ impl<R: Random> Runner<'_, R> {
                         .unwrap_or_default(),
                 )
             }
+            Calc::RegexFindAll(text, pattern) => {
+                let text = self.eval(text)?.to_string();
+                let pattern = self.eval(pattern)?.to_string();
+                Value::List(
+                    Regex::new(&pattern)
+                        .map_err(|_| RunError::InvalidRegex)?
+                        .find_iter(&text)
+                        .map(|matched| Value::Text(matched.as_str().to_owned()))
+                        .collect(),
+                )
+            }
             Calc::And(left, right) => {
                 Value::Bool(self.eval(left)?.is_truthy() && self.eval(right)?.is_truthy())
             }
@@ -4386,6 +4397,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("#42/"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn finds_all_regular_expression_matches() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"regex","description":"Regex"},"actions":[
+                {"type":"set_variable","scope":"local","name":"matches","value":{"type":"regex_find_all","text":{"type":"text","value":"Ticket 42, then 99"},"pattern":{"type":"text","value":"\\d+"}}},
+                {"type":"reply","content":"{var:matches}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "regex",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(r#"["42","99"]"#),
                 ephemeral: false,
             }]
         );

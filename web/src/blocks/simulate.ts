@@ -604,6 +604,20 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         return "";
       }
     }
+    case "regex_find_all": {
+      try {
+        return encodeNative(
+          Array.from(
+            String(evalExpr(expr.text, input, state)).matchAll(
+              new RegExp(String(evalExpr(expr.pattern, input, state)), "gu"),
+            ),
+            (matched) => matched[0],
+          ),
+        );
+      } catch {
+        return encodeNative([]);
+      }
+    }
     case "and":
       return (
         isTruthy(evalExpr(expr.left, input, state)) && isTruthy(evalExpr(expr.right, input, state))

@@ -1956,6 +1956,18 @@ const definitions = [
     tooltip: "Returns the first full match, or empty text when none is found.",
   },
   {
+    type: "value_regex_find_all",
+    message0: "all regex %2 matches in %1",
+    args0: [
+      { type: "input_value", name: "TEXT" },
+      { type: "input_value", name: "PATTERN" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Returns a list containing every full match, or an empty list when none is found.",
+  },
+  {
     type: "logic_operation",
     message0: "%1 %2 %3",
     args0: [
@@ -3577,6 +3589,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_text_pad" },
         { kind: "block", type: "value_text_repeat" },
         { kind: "block", type: "value_regex_find_first" },
+        { kind: "block", type: "value_regex_find_all" },
         { kind: "block", type: "value_parse_number" },
         { kind: "block", type: "value_format_number" },
         { kind: "block", type: "value_parse_boolean" },
