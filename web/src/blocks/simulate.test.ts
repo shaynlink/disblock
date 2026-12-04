@@ -859,6 +859,44 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe('["first"]');
   });
 
+  it("simulates removing all matching native list values", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "list_remove_value",
+                list: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["first","second","first"]' },
+                },
+                item: { type: "text", value: "first" },
+              },
+            },
+            { type: "reply", content: "{var:items}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe('["second"]');
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

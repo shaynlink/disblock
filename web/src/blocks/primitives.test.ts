@@ -1010,6 +1010,69 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates native list value removal", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_list_remove_value",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "items" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_list_remove_value",
+                        inputs: {
+                          LIST: {
+                            block: {
+                              type: "value_json_parse",
+                              inputs: {
+                                VALUE: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: '["first","second","first"]' },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                          ITEM: { block: { type: "value_text", fields: { TEXT: "first" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "items",
+        value: {
+          type: "list_remove_value",
+          list: {
+            type: "json_parse",
+            value: { type: "text", value: '["first","second","first"]' },
+          },
+          item: { type: "text", value: "first" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

@@ -2272,6 +2272,12 @@ impl<R: Random> Runner<'_, R> {
                 items.push(self.eval(item)?);
                 Value::List(items)
             }
+            Calc::ListRemoveValue(list, item) => {
+                let item = self.eval(item)?;
+                let mut items = native_list(self.eval(list)?);
+                items.retain(|entry| entry != &item);
+                Value::List(items)
+            }
             Calc::ListRemoveAt(list, index) => {
                 let mut items = native_list(self.eval(list)?);
                 let index = native_index(number(&self.eval(index)?)?);
@@ -3693,6 +3699,30 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text(r#"["first"]"#),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn removes_all_matching_native_list_values() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"list","description":"List"},"actions":[
+                {"type":"set_variable","scope":"local","name":"items","value":{"type":"list_remove_value","list":{"type":"json_parse","value":{"type":"text","value":"[\"first\",\"second\",\"first\"]"}},"item":{"type":"text","value":"first"}}},
+                {"type":"reply","content":"{var:items}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "list",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(r#"["second"]"#),
                 ephemeral: false,
             }]
         );

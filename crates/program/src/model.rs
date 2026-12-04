@@ -1302,6 +1302,11 @@ pub enum Expr {
         list: Box<Expr>,
         item: Box<Expr>,
     },
+    /// Remove every exact matching item from a native list.
+    ListRemoveValue {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
     ListRemoveAt {
         list: Box<Expr>,
         index: Box<Expr>,
