@@ -292,6 +292,42 @@ describe("flow simulator", () => {
     expect(result.trace[1]?.outcome).toBe("ran");
   });
 
+  it("simulates escaping Discord mentions without deleting them", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "safe",
+              value: {
+                type: "text_op",
+                op: "escape_mentions",
+                value: { type: "text", value: "@everyone <@123456789012345678>" },
+              },
+            },
+            { type: "reply", content: "{var:safe}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("@\u200beveryone <@\u200b123456789012345678>");
+  });
+
   it("simulates a version four UUID", () => {
     const program: Program = {
       handlers: [

@@ -2096,6 +2096,7 @@ impl<R: Random> Runner<'_, R> {
                         Value::Text(format!("{:x}", Sha256::digest(rendered)))
                     }
                     TextTransformOp::EscapeMarkdown => Value::Text(escape_markdown(&rendered)),
+                    TextTransformOp::EscapeMentions => Value::Text(escape_mentions(&rendered)),
                     TextTransformOp::StripMentions => Value::Text(strip_mentions(&rendered)),
                     TextTransformOp::StripMarkdown => Value::Text(strip_markdown(&rendered)),
                 }
@@ -3311,6 +3312,10 @@ fn strip_mentions(value: &str) -> String {
         .replace("<@", "<@\u{200B}")
         .replace("<@&", "<@&\u{200B}")
         .replace("<#", "<#\u{200B}")
+}
+
+fn escape_mentions(value: &str) -> String {
+    value.replace('@', "@\u{200b}")
 }
 
 fn strip_markdown(value: &str) -> String {
@@ -4553,6 +4558,32 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("SGVsbG8g8J+Riw==/Hello 👋"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn escapes_discord_mentions_without_removing_them() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"safe","description":"Safe"},"actions":[
+                {"type":"set_variable","scope":"local","name":"safe","value":{"type":"text_op","op":"escape_mentions","value":{"type":"text","value":"@everyone and <@123456789012345678>"}}},
+                {"type":"reply","content":"{var:safe}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "safe",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "@\u{200b}everyone and <@\u{200b}123456789012345678>"
+                ),
                 ephemeral: false,
             }]
         );

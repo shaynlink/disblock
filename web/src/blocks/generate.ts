@@ -231,6 +231,7 @@ const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
   "base64_decode",
   "sha256",
   "escape_markdown",
+  "escape_mentions",
   "strip_mentions",
   "strip_markdown",
 ];

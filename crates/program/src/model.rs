@@ -949,6 +949,7 @@ pub enum TextTransformOp {
     Base64Decode,
     Sha256,
     EscapeMarkdown,
+    EscapeMentions,
     StripMentions,
     StripMarkdown,
 }

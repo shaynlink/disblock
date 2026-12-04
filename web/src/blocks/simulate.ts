@@ -746,6 +746,8 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           return sha256(text);
         case "escape_markdown":
           return text.replace(/[\\*_~`|>[\]]/g, "\\$&");
+        case "escape_mentions":
+          return text.replaceAll("@", "@\u200b");
         case "strip_mentions":
           return text
             .replaceAll("@everyone", "everyone")

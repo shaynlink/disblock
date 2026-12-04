@@ -259,6 +259,51 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("generates an escape mentions text transform", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "safe" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_text_op",
+                        fields: { OP: "escape_mentions" },
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "@everyone" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "safe",
+        value: {
+          type: "text_op",
+          op: "escape_mentions",
+          value: { type: "text", value: "@everyone" },
+        },
+      },
+    ]);
+  });
+
   it("generates SHA-256 text transforms", () => {
     const workspace = workspaceFrom({
       blocks: {

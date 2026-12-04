@@ -2415,6 +2415,7 @@ const definitions = [
           ["Base64 decode", "base64_decode"],
           ["SHA-256 hash", "sha256"],
           ["escape Markdown", "escape_markdown"],
+          ["escape mentions", "escape_mentions"],
           ["strip mentions", "strip_mentions"],
           ["strip Markdown", "strip_markdown"],
         ],
