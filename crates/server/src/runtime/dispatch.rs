@@ -1128,10 +1128,15 @@ async fn on_reaction(
         .member
         .as_ref()
         .map(|member| display_name(&member.user));
+    let user_avatar = reaction
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_avatar_url(&member.user)));
     let (event_emoji, rendered_emoji) = reaction_emoji(&reaction.emoji);
     let context = Context {
         user_id: Some(reaction.user_id.get()),
         user_name,
+        user_avatar,
         roles: &roles,
         guild_id: Some(guild_id.get()),
         channel_id: Some(reaction.channel_id.get()),
@@ -1288,6 +1293,10 @@ async fn on_invite_create(
     let context = Context {
         user_id: invite.inviter.as_ref().map(|u| u.id.get()),
         user_name: invite.inviter.as_ref().map(display_name),
+        user_avatar: invite
+            .inviter
+            .as_ref()
+            .map(|user| Cow::Owned(user_avatar_url(user))),
         guild_id: Some(invite.guild_id.get()),
         channel_id: Some(invite.channel_id.get()),
         invite_code: Some(&invite.code),
@@ -1352,6 +1361,10 @@ async fn on_scheduled_event(
     let context = Context {
         user_id: user_id.map(Id::get),
         user_name: scheduled_event.creator.as_ref().map(display_name),
+        user_avatar: scheduled_event
+            .creator
+            .as_ref()
+            .map(|user| Cow::Owned(user_avatar_url(user))),
         guild_id: Some(scheduled_event.guild_id.get()),
         channel_id: scheduled_event.channel_id.map(Id::get),
         scheduled_event_id: Some(scheduled_event.id.get()),
@@ -1638,9 +1651,14 @@ async fn on_voice_state_update(
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
     let user_name = voice.member.as_ref().map(|m| display_name(&m.user));
+    let user_avatar = voice
+        .member
+        .as_ref()
+        .map(|member| Cow::Owned(user_avatar_url(&member.user)));
     let context = Context {
         user_id: Some(voice.user_id.get()),
         user_name,
+        user_avatar,
         roles: &roles,
         guild_id: Some(guild_id.get()),
         channel_id: voice.channel_id.map(Id::get),
@@ -1683,6 +1701,22 @@ fn display_name(user: &User) -> &str {
     user.global_name.as_deref().unwrap_or(&user.name)
 }
 
+fn user_avatar_url(user: &User) -> String {
+    match user.avatar {
+        Some(avatar) => {
+            let extension = if avatar.is_animated() { "gif" } else { "png" };
+            format!(
+                "https://cdn.discordapp.com/avatars/{}/{}.{}?size=1024",
+                user.id, avatar, extension
+            )
+        }
+        None => format!(
+            "https://cdn.discordapp.com/embed/avatars/{}.png",
+            (user.id.get() >> 22) % 6
+        ),
+    }
+}
+
 fn context_for<'a>(
     user: &'a User,
     roles: &'a [u64],
@@ -1695,6 +1729,7 @@ fn context_for<'a>(
     Context {
         user_id: Some(user.id.get()),
         user_name: Some(display_name(user)),
+        user_avatar: Some(Cow::Owned(user_avatar_url(user))),
         user_is_bot: Some(user.bot),
         roles,
         guild_id: guild_id.map(Id::get),
@@ -4263,6 +4298,44 @@ mod tests {
     use twilight_model::application::interaction::modal::{
         ModalInteractionActionRow, ModalInteractionLabel, ModalInteractionTextInput,
     };
+    use twilight_model::util::ImageHash;
+
+    fn user(avatar: Option<ImageHash>) -> User {
+        User {
+            accent_color: None,
+            avatar,
+            avatar_decoration: None,
+            avatar_decoration_data: None,
+            banner: None,
+            bot: false,
+            discriminator: 0,
+            email: None,
+            flags: None,
+            global_name: None,
+            id: Id::new(4_194_304),
+            locale: None,
+            mfa_enabled: None,
+            name: "ada".to_owned(),
+            premium_type: None,
+            primary_guild: None,
+            public_flags: None,
+            system: None,
+            verified: None,
+        }
+    }
+
+    #[test]
+    fn builds_custom_and_default_user_avatar_urls() {
+        let avatar = ImageHash::parse(b"0123456789abcdef0123456789abcdef").expect("valid hash");
+        assert_eq!(
+            user_avatar_url(&user(Some(avatar))),
+            "https://cdn.discordapp.com/avatars/4194304/0123456789abcdef0123456789abcdef.png?size=1024"
+        );
+        assert_eq!(
+            user_avatar_url(&user(None)),
+            "https://cdn.discordapp.com/embed/avatars/1.png"
+        );
+    }
 
     #[tokio::test]
     async fn builds_valid_discord_embeds_and_components() {

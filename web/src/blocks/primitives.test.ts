@@ -2437,4 +2437,42 @@ describe("primitive utility blocks", () => {
       },
     ]);
   });
+
+  it("publishes a current-user avatar URL context value", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "avatar" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_current_context",
+                        fields: { FIELD: "user_avatar" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "avatar",
+        value: { type: "text", value: "{user.avatar}" },
+      },
+    ]);
+  });
 });

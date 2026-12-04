@@ -40,6 +40,7 @@ export type SimValue = string | number | boolean | null;
 export interface SimulationInput {
   userName: string;
   userId: string;
+  userAvatar?: string;
   channelId: string;
   channelName: string;
   roleIds: string[];
@@ -1447,6 +1448,8 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return input.userName || "SampleUser";
       case "user.id":
         return input.userId || "123456789012345678";
+      case "user.avatar":
+        return input.userAvatar || "https://cdn.discordapp.com/embed/avatars/0.png";
       case "user.is_bot":
         return String(input.userIsBot ?? false);
       case "user.created_timestamp":

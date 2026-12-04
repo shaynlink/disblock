@@ -30,6 +30,12 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "100000000000000001",
   },
   {
+    token: "{user.avatar}",
+    category: "User & Role",
+    description: "CDN URL for the triggering user's avatar, with Discord's default avatar fallback",
+    example: "https://cdn.discordapp.com/avatars/100000000000000001/hash.png?size=1024",
+  },
+  {
     token: "{user.is_bot}",
     category: "User & Role",
     description: "Whether the triggering Discord account is a bot",

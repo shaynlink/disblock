@@ -3,6 +3,33 @@ import type { Program } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
+  it("renders the current user avatar URL", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [{ type: "reply", content: "{user.avatar}", ephemeral: false }],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      userAvatar: "https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
+    );
+  });
+
   it("parses and serializes quoted CSV fields", () => {
     const program: Program = {
       handlers: [

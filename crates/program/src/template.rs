@@ -10,10 +10,12 @@ pub(crate) fn current_unix_seconds() -> i64 {
 }
 
 /// What a handler knows about the event that triggered it.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Context<'a> {
     pub user_id: Option<u64>,
     pub user_name: Option<&'a str>,
+    /// CDN URL for the triggering user's avatar, including Discord's default avatar fallback.
+    pub user_avatar: Option<Cow<'a, str>>,
     /// Whether the triggering account is a Discord bot, when Discord supplied a user object.
     pub user_is_bot: Option<bool>,
     /// Roles of the member, when the event happened in a server.
@@ -89,6 +91,7 @@ impl Context<'_> {
             "user" | "user.mention" => self.user_id.map(|id| format!("<@{id}>")),
             "user.name" => self.user_name.map(str::to_owned),
             "user.id" => self.user_id.map(|id| id.to_string()),
+            "user.avatar" => self.user_avatar.as_deref().map(str::to_owned),
             "user.is_bot" => self.user_is_bot.map(|is_bot| is_bot.to_string()),
             "user.created_timestamp" => self.user_id.map(discord_snowflake_timestamp),
             "server.id" => self.guild_id.map(|id| id.to_string()),
@@ -277,8 +280,21 @@ mod tests {
     }
 
     #[test]
+    fn renders_the_user_avatar_url() {
+        let mut ctx = context(&[]);
+        ctx.user_avatar = Some(Cow::Borrowed(
+            "https://cdn.discordapp.com/embed/avatars/0.png",
+        ));
+        assert_eq!(
+            render("{user.avatar}", |key| ctx.builtin(key)),
+            "https://cdn.discordapp.com/embed/avatars/0.png"
+        );
+    }
+
+    #[test]
     fn truncates_to_the_message_limit() {
         let long = "é".repeat(MAX_MESSAGE_LEN + 10);
         assert_eq!(render(&long, |_| None).chars().count(), MAX_MESSAGE_LEN);
     }
 }
+use std::borrow::Cow;

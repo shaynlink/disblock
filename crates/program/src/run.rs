@@ -135,7 +135,7 @@ pub enum EventKind<'a> {
     },
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Event<'a> {
     pub kind: EventKind<'a>,
     pub context: Context<'a>,
@@ -5815,7 +5815,7 @@ mod tests {
                     emoji: EventEmoji::Unicode("👍"),
                     message_id: 999,
                 },
-                context: reaction_ctx,
+                context: reaction_ctx.clone(),
             },
             &saved,
             &mut Highest,
@@ -5829,7 +5829,7 @@ mod tests {
                         emoji: EventEmoji::Unicode("👍"),
                         message_id: 123_456_789_012_345_679,
                     },
-                    context: reaction_ctx,
+                    context: reaction_ctx.clone(),
                 },
                 &saved,
                 &mut Highest,
@@ -6208,7 +6208,7 @@ mod tests {
             .handle(
                 &Event {
                     kind: EventKind::ChannelCreate,
-                    context: channel_ctx,
+                    context: channel_ctx.clone(),
                 },
                 &SavedVariables::default(),
                 &mut Highest,
