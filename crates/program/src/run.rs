@@ -523,6 +523,11 @@ pub enum Effect {
         emoji_id: u64,
         reason: Option<String>,
     },
+    UpdateGuildEmoji {
+        emoji_id: u64,
+        name: String,
+        reason: Option<String>,
+    },
     DeleteGuildSticker {
         sticker_id: u64,
         reason: Option<String>,
@@ -1604,6 +1609,20 @@ impl<R: Random> Runner<'_, R> {
                 let emoji_id = self.snowflake_id(emoji_id)?;
                 let reason = self.render_optional(reason.as_deref(), 512);
                 self.emit(Effect::DeleteGuildEmoji { emoji_id, reason })?;
+            }
+            Step::UpdateGuildEmoji {
+                emoji_id,
+                name,
+                reason,
+            } => {
+                let emoji_id = self.snowflake_id(emoji_id)?;
+                let name = self.render_required(name, 32, "emoji name")?;
+                let reason = self.render_optional(reason.as_deref(), 512);
+                self.emit(Effect::UpdateGuildEmoji {
+                    emoji_id,
+                    name,
+                    reason,
+                })?;
             }
             Step::DeleteGuildSticker { sticker_id, reason } => {
                 let sticker_id = self.snowflake_id(sticker_id)?;
@@ -5187,6 +5206,35 @@ mod tests {
             vec![Effect::DeleteGuildEmoji {
                 emoji_id: 123_456_789_012_345_678,
                 reason: Some("outdated".to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_updating_a_guild_emoji() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"update_guild_emoji","emoji_id":"123456789012345678","name":"party_{user.name}","reason":"renamed"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::UpdateGuildEmoji {
+                emoji_id: 123_456_789_012_345_678,
+                name: "party_ada".to_owned(),
+                reason: Some("renamed".to_owned()),
             }]
         );
     }

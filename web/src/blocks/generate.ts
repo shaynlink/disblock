@@ -2386,6 +2386,18 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "update_guild_emoji": {
+      const reason = optionalText(block, "REASON");
+      return {
+        statement: {
+          type: "update_guild_emoji",
+          emoji_id: text(block, "EMOJI_ID").trim(),
+          name: text(block, "NAME").trim(),
+          ...(reason !== undefined ? { reason } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_guild_sticker": {
       const reason = optionalText(block, "REASON");
       return {

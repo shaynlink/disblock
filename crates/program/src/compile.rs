@@ -89,6 +89,7 @@ pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
 pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
+const MAX_EMOJI_NAME_LEN: usize = 32;
 pub(crate) const MAX_GUILD_NAME_LEN: usize = 100;
 const MAX_GUILD_ICON_DATA_URI_LEN: usize = 10_000_000;
 pub(crate) const MAX_AUTOMOD_RULE_NAME_LEN: usize = 100;
@@ -772,6 +773,11 @@ pub(crate) enum Step {
     },
     DeleteGuildEmoji {
         emoji_id: String,
+        reason: Option<String>,
+    },
+    UpdateGuildEmoji {
+        emoji_id: String,
+        name: String,
         reason: Option<String>,
     },
     DeleteGuildSticker {
@@ -2992,6 +2998,25 @@ impl Checker<'_> {
                 )?;
                 Step::DeleteGuildEmoji {
                     emoji_id: self.id_or_template(emoji_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildEmoji {
+                emoji_id,
+                name,
+                reason,
+            } => {
+                self.require(
+                    !matches!(trigger, TriggerKind::Schedule),
+                    "update server emoji",
+                )?;
+                Step::UpdateGuildEmoji {
+                    emoji_id: self.id_or_template(emoji_id)?,
+                    name: self
+                        .required_text(name, MAX_EMOJI_NAME_LEN, "emoji name")
+                        .map_err(|err| self.fail(err))?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,

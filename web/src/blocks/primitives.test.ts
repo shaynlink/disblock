@@ -2668,6 +2668,41 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates server emoji rename", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("update_guild_emoji");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_guild_emoji",
+                  fields: {
+                    EMOJI_ID: "123456789012345678",
+                    NAME: "party",
+                    REASON: "renamed",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "update_guild_emoji",
+        emoji_id: "123456789012345678",
+        name: "party",
+        reason: "renamed",
+      },
+    ]);
+  });
+
   it("publishes and generates AutoMod rule updates", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("update_automod_rule");

@@ -380,6 +380,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           grant(1n << 5n, "Manage Server");
           break;
         case "delete_guild_emoji":
+        case "update_guild_emoji":
         case "delete_guild_sticker":
           grant(1n << 30n, "Manage Expressions");
           break;

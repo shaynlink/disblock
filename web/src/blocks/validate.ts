@@ -107,6 +107,7 @@ export const DISCORD_LIMITS = {
   MAX_SLOWMODE_SECONDS: 21_600,
   MAX_NICKNAME_LEN: 32,
   MAX_ROLE_NAME_LEN: 100,
+  MAX_EMOJI_NAME_LEN: 32,
   MAX_GUILD_NAME_LEN: 100,
   MAX_AUTOMOD_RULE_NAME_LEN: 100,
   MAX_AUTOMOD_KEYWORDS: 100,
@@ -3327,6 +3328,37 @@ function validateStatementList(
           break;
         }
         v.checkIdOrTemplate(stmt.emoji_id, "Server emoji ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_emoji":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server emoji cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.emoji_id, "Server emoji ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EMOJI_NAME_LEN,
+          "Emoji name",
+          blockId,
+          triggerLabel,
+        );
         if (stmt.reason) {
           v.checkOptionalText(
             stmt.reason,

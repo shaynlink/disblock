@@ -1736,6 +1736,20 @@ const definitions = [
     tooltip: "Deletes a custom server emoji by ID. The bot needs Manage Expressions.",
   },
   {
+    type: "update_guild_emoji",
+    message0: "rename server emoji %1 to %2",
+    args0: [
+      { type: "field_input", name: "EMOJI_ID", text: "" },
+      { type: "field_input", name: "NAME", text: "party" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip: "Renames a custom server emoji. The bot needs Manage Expressions.",
+  },
+  {
     type: "delete_guild_sticker",
     message0: "delete server sticker %1",
     args0: [{ type: "field_input", name: "STICKER_ID", text: "" }],
@@ -4727,6 +4741,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "update_role" },
         { kind: "block", type: "delete_role" },
         { kind: "block", type: "delete_guild_emoji" },
+        { kind: "block", type: "update_guild_emoji" },
         { kind: "block", type: "delete_guild_sticker" },
         { kind: "block", type: "update_guild" },
         { kind: "block", type: "update_guild_widget" },

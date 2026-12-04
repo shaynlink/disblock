@@ -2669,6 +2669,22 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| describe(&error, "delete the server emoji"))
         }
+        Effect::UpdateGuildEmoji {
+            emoji_id,
+            name,
+            reason,
+        } => {
+            let emoji_id =
+                Id::<EmojiMarker>::new_checked(*emoji_id).ok_or("invalid server emoji ID")?;
+            let mut request = http.update_emoji(guild_id()?, emoji_id).name(name);
+            if let Some(reason) = reason {
+                request = request.reason(reason);
+            }
+            request
+                .await
+                .map(drop)
+                .map_err(|error| describe(&error, "update the server emoji"))
+        }
         Effect::DeleteGuildSticker { sticker_id, reason } => {
             let sticker_id =
                 Id::<StickerMarker>::new_checked(*sticker_id).ok_or("invalid server sticker ID")?;
