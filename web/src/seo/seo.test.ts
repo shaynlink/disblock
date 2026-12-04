@@ -219,6 +219,7 @@ describe("document head", () => {
     expect(html).toContain('<html lang="fr"');
     expect(html).toContain(`<title>${seo.title}</title>`);
     expect(html).toContain("<h1");
+    expect(html).toContain('<div id="root" data-prerendered="/fr/pricing/">');
     expect(html).not.toContain("SEO_HEAD_START");
   });
 });

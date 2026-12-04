@@ -114,6 +114,11 @@ tagged release yet: everything below ships with the V1 described in
   (PR #18, PR #22).
 - ROADMAP brought up to date with the pricing and hosting strategy and the V1
   order.
+- Prerendered public pages hydrate their HTML instead of rendering it again,
+  and load the app only after their first paint (at once for a signed-in
+  visitor or an app URL). Lighthouse mobile performance is 99–100 on every
+  public page, up from 86–92; the build renders them with the app's own
+  route tree so hydration matches.
 
 ### Fixed
 
@@ -125,8 +130,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Known issues
 
-- Public pages score 86–89 for Lighthouse mobile performance, under the 95
-  target: they load the whole app bundle (workstream E).
+- The landing asks `/api/me` of every visitor: signed-out ones get a 401 in
+  the console, and its Lighthouse best practices score is 96 (workstream E).
 - Plans and credits are not yet validated against Stripe test mode on staging
   (workstream B).
 - HTTP interactions are not yet validated against a real Discord application

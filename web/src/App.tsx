@@ -6,37 +6,16 @@ import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
+import { readSessionHint, rendersPublicPageFirst, writeSessionHint } from "./lib/session.ts";
 import type { User } from "./types.ts";
 
 const Shell = lazy(() => import("./components/Shell.tsx").then((mod) => ({ default: mod.Shell })));
-
-const SESSION_HINT_KEY = "disblock_signed_in";
 
 type Session =
   | { state: "loading" }
   | { state: "signed-out" }
   | { state: "signed-in"; user: User }
   | { state: "error"; message: string };
-
-function readSessionHint(): boolean {
-  try {
-    return window.localStorage.getItem(SESSION_HINT_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeSessionHint(signedIn: boolean): void {
-  try {
-    if (signedIn) {
-      window.localStorage.setItem(SESSION_HINT_KEY, "1");
-    } else {
-      window.localStorage.removeItem(SESSION_HINT_KEY);
-    }
-  } catch {
-    // Ignore storage restrictions (private mode / blocked storage).
-  }
-}
 
 export default function App() {
   const location = useLocation();
@@ -47,14 +26,11 @@ export default function App() {
     (publicRoute.page !== "landing" || publicRoute.locale !== DEFAULT_LOCALE);
   const isRootLanding = location.pathname === "/";
 
-  const [session, setSession] = useState<Session>(() => {
-    // Keep public routes immediately paintable (matching prerendered HTML)
-    // unless a returning signed-in session hint is present on "/".
-    if (isPublicOnlyView || (isRootLanding && !readSessionHint())) {
-      return { state: "signed-out" };
-    }
-    return { state: "loading" };
-  });
+  // Public routes first render their prerendered markup, which `main.tsx` hydrates, unless a
+  // returning signed-in session hint is present on "/".
+  const [session, setSession] = useState<Session>(() =>
+    rendersPublicPageFirst(location.pathname) ? { state: "signed-out" } : { state: "loading" },
+  );
 
   useEffect(() => {
     if (!location.hash) {

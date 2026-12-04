@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { type Plugin, createServer, defineConfig, lazyPlugins } from "vite-plus";
 
-/** `src/seo/build.ts`, `llms.ts` and `ogImage.ts`, loaded through Vite's SSR loader. */
+/** `src/seo/build.ts`, `llms.ts`, `ogImage.ts` and `appLoader.ts`, loaded through Vite's SSR loader. */
 interface SeoModules {
   publicPageEntries: () => Array<{ page: string; locale: string }>;
   pageFilePath: (locale: string, page: string) => string;
@@ -16,6 +16,7 @@ interface SeoModules {
   robotsTxt: (siteUrl: string) => string;
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
+  withAppLoader: (html: string) => string;
   OG_FONT_FILES: readonly string[];
   createOgRenderer: (
     fonts: Uint8Array[],
@@ -43,8 +44,6 @@ function disblockSeoPlugin(): Plugin {
         return;
       }
 
-      const template = await fs.readFile(path.join(outDir, "index.html"), "utf8");
-
       const server = await createServer({
         root: rootDir,
         configFile: false,
@@ -59,7 +58,11 @@ function disblockSeoPlugin(): Plugin {
           ...(await server.ssrLoadModule("/src/seo/build.ts")),
           ...(await server.ssrLoadModule("/src/seo/llms.ts")),
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
+          ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
         } as SeoModules;
+        const template = seo.withAppLoader(
+          await fs.readFile(path.join(outDir, "index.html"), "utf8"),
+        );
         const require = createRequire(path.join(rootDir, "package.json"));
         const renderOgImage = await seo.createOgRenderer(
           await Promise.all(seo.OG_FONT_FILES.map((file) => fs.readFile(require.resolve(file)))),

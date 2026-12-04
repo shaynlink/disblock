@@ -13,7 +13,7 @@ the files it touches, what it depends on, and when it is done. Read
 | B. Plans, limits and billing (#29, #31) | merged: limits (PR #26), Stripe tiers and credits (PR #27), public copy (PR #28); in review: Free and Pro templates (#30) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
 | C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30) | Grant the first admin, check the defaults from the admin page on staging. |
 | D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
-| E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod` | Lighthouse mobile performance is 86–89 (accessibility, best practices and SEO 100): split the public pages out of the app bundle to reach 95. Rich Results test on staging. |
+| E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, for Lighthouse mobile performance 99–100 | Rich Results test on staging. Landing best practices is 96: it asks `/api/me` of every visitor, and signed-out ones get a 401 in the console. |
 | F–H. Help, tools, blog | queued | Can run in parallel with E. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 

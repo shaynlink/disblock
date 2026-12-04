@@ -114,7 +114,10 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     .join("\n");
 }
 
-/** The built `index.html` turned into a page's document, its markup prerendered. */
+/**
+ * The built `index.html` turned into a page's document, its markup prerendered. `#root`
+ * names the path it was rendered for: `main.tsx` hydrates it only on that URL.
+ */
 export function pageDocument(
   template: string,
   siteUrl: string,
@@ -133,7 +136,10 @@ export function pageDocument(
       /[ \t]*<!--SEO_HEAD_START-->[\s\S]*?<!--SEO_HEAD_END-->/,
       seoHead(siteUrl, locale, page),
     )
-    .replace('<div id="root"></div>', `<div id="root">${renderPublicPageHtml(page, locale)}</div>`);
+    .replace(
+      '<div id="root"></div>',
+      `<div id="root" data-prerendered="${escapeHtml(publicCanonicalPath(locale, page))}">${renderPublicPageHtml(page, locale)}</div>`,
+    );
 }
 
 export function sitemapXml(siteUrl: string): string {

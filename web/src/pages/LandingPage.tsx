@@ -28,6 +28,7 @@ import {
 } from "../data/landingData.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
+import { useHydrated } from "../lib/useHydrated.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
 
 export interface LandingPageProps {
@@ -115,7 +116,9 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
   const innerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const [isWide, setIsWide] = useState(false);
-  const cancelled = new URLSearchParams(location.search).get("login") === "cancelled";
+  // The build prerenders the landing without a query string.
+  const hydrated = useHydrated();
+  const cancelled = hydrated && new URLSearchParams(location.search).get("login") === "cancelled";
 
   useEffect(() => {
     syncDocumentSeo(locale, "landing");
