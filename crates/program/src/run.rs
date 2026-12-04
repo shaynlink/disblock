@@ -17,13 +17,13 @@ use crate::compile::{
     Calc, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledHandler,
     CompiledMessage, CompiledModalInput, CompiledPoll, CompiledProgram, MAX_ATTACHMENT_CONTENT_LEN,
     MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
-    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS, MAX_EMBED_AUTHOR_NAME_LEN,
-    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
-    MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN,
-    MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_REQUESTS_PER_RUN,
-    MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_TITLE_LEN,
-    MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
-    MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS, MAX_DEBUG_LOG_LEN,
+    MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN,
+    MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
+    MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN, MAX_HTTP_BODY_LEN,
+    MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
+    MAX_MODAL_TITLE_LEN, MAX_MODAL_VALUE_LEN, MAX_NICKNAME_LEN, MAX_POLL_ANSWER_LEN,
+    MAX_POLL_QUESTION_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN,
     MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN, MAX_STAGE_TOPIC_LEN,
     MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, Step,
 };
@@ -569,6 +569,9 @@ pub enum Effect {
     },
     React {
         emoji: EmojiRef,
+    },
+    DebugLog {
+        message: String,
     },
     Wait {
         seconds: u32,
@@ -1566,6 +1569,12 @@ impl<R: Random> Runner<'_, R> {
             Step::React(emoji) => self.emit(Effect::React {
                 emoji: emoji.clone(),
             })?,
+            Step::DebugLog { message } => {
+                let message = redact_server_templates(message);
+                self.emit(Effect::DebugLog {
+                    message: self.render_required(&message, MAX_DEBUG_LOG_LEN, "debug message")?,
+                })?;
+            }
             Step::If {
                 condition,
                 then_steps,
@@ -3522,6 +3531,24 @@ fn truncate_chars(text: &str, max_chars: usize) -> String {
     }
 }
 
+/// Avoid leaking legacy server-scoped secrets through a diagnostic log.
+fn redact_server_templates(template: &str) -> String {
+    let mut redacted = String::with_capacity(template.len());
+    let mut remaining = template;
+    while let Some(start) = remaining.find("{server:") {
+        redacted.push_str(&remaining[..start]);
+        let placeholder = &remaining[start..];
+        let Some(end) = placeholder.find('}') else {
+            redacted.push_str(placeholder);
+            return redacted;
+        };
+        redacted.push_str("[server value redacted]");
+        remaining = &placeholder[end + 1..];
+    }
+    redacted.push_str(remaining);
+    redacted
+}
+
 const fn timestamp_style_code(style: TimestampStyle) -> char {
     match style {
         TimestampStyle::Relative => 'R',
@@ -3834,6 +3861,27 @@ mod tests {
         );
         assert_eq!(execution.trigger, "/greet");
         assert_eq!(execution.error, None);
+    }
+
+    #[test]
+    fn emits_a_redacted_debug_log() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"debug","description":"Debug"},"actions":[{"type":"debug_log","message":"member={member:xp}, secret={server:token}"}]}]}"#,
+        );
+        let saved = SavedVariables {
+            member: HashMap::from([("xp".to_owned(), Value::Number(7))]),
+            server: HashMap::from([("token".to_owned(), Value::Text("never-log-this".to_owned()))]),
+            ..SavedVariables::default()
+        };
+
+        let execution = run_slash(&compiled, "debug", context(&[], &[]), &saved);
+
+        assert_eq!(
+            execution.effects,
+            vec![Effect::DebugLog {
+                message: "member=7, secret=[server value redacted]".to_owned(),
+            }]
+        );
     }
 
     #[test]

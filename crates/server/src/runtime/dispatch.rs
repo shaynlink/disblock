@@ -1845,6 +1845,10 @@ async fn perform(
             tokio::time::sleep(Duration::from_secs(u64::from(*seconds))).await;
             Ok(())
         }
+        Effect::DebugLog { message } => {
+            tracing::debug!(bot = %bot.id, message, "flow debug log");
+            Ok(())
+        }
         Effect::SendMessage {
             channel_id,
             message,

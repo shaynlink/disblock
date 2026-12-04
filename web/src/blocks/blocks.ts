@@ -3542,6 +3542,16 @@ const definitions = [
     tooltip: "Up to 300 seconds, and 10 minutes for a whole run.",
   },
   {
+    type: "flow_debug_log",
+    message0: "debug log %1",
+    args0: [{ type: "field_input", name: "MESSAGE", text: "Reached this step" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Writes a message to the bot runtime log without posting it to Discord. Server variables are redacted.",
+  },
+  {
     type: "flow_repeat",
     message0: "repeat %1 times (index local %2)",
     args0: [
@@ -4333,6 +4343,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_wait" },
+        { kind: "block", type: "flow_debug_log" },
         {
           kind: "block",
           type: "flow_assert",

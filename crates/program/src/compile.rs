@@ -107,6 +107,7 @@ pub(crate) const MAX_LIST_ITEMS: usize = 100;
 const MAX_HTTP_HEADERS: usize = 10;
 pub(crate) const MAX_HTTP_BODY_LEN: usize = 4_000;
 pub(crate) const MAX_HTTP_REQUESTS_PER_RUN: usize = 3;
+pub(crate) const MAX_DEBUG_LOG_LEN: usize = 1_000;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -789,6 +790,9 @@ pub(crate) enum Step {
         content: String,
     },
     React(EmojiRef),
+    DebugLog {
+        message: String,
+    },
     If {
         condition: Calc,
         then_steps: Vec<Step>,
@@ -2983,6 +2987,11 @@ impl Checker<'_> {
                 self.require(trigger.has_message(), "react")?;
                 Step::React(parse_emoji(emoji).map_err(|reason| self.fail(reason))?)
             }
+            Statement::DebugLog { message } => Step::DebugLog {
+                message: self
+                    .required_text(message, MAX_DEBUG_LOG_LEN, "debug message")
+                    .map_err(|reason| self.fail(reason))?,
+            },
             Statement::If {
                 condition,
                 then_branch,

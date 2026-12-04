@@ -2221,4 +2221,30 @@ describe("primitive utility blocks", () => {
       },
     ]);
   });
+
+  it("publishes and generates a debug log action", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("flow_debug_log");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_debug_log",
+                  fields: { MESSAGE: "Joined: {user.name}" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "debug_log", message: "Joined: {user.name}" },
+    ]);
+  });
 });

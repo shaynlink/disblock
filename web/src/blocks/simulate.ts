@@ -2009,6 +2009,17 @@ export function simulateHandler(
           actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
           pushTrace(blockId, "wait", "ran", `Waited ${stmt.seconds}s`);
           break;
+        case "debug_log": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const message = renderSimText(
+            stmt.message.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            input,
+            state,
+          );
+          actions.push({ type: "debug_log", summary: `Debug: ${message}` });
+          pushTrace(blockId, "debug_log", "ran", message);
+          break;
+        }
         case "reply":
         case "send_message":
         case "update_message":

@@ -1816,4 +1816,30 @@ describe("flow simulator", () => {
     });
     expect(result.messages[0]?.content).toBe("status=201 ok=true city=Paris score=99");
   });
+
+  it("simulates debug logs without exposing server-scoped values", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "debug", description: "Debug", options: [] },
+          actions: [{ type: "debug_log", message: "member={member:xp} token={server:token}" }],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: { "member:xp": 7, "server:token": "never-log-this" },
+    });
+
+    expect(result.actions).toContainEqual({
+      type: "debug_log",
+      summary: "Debug: member=7 token=[server value redacted]",
+    });
+  });
 });

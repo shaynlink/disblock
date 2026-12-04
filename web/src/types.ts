@@ -503,6 +503,7 @@ export type Statement =
   | { type: "trigger_typing"; channel_id: string }
   | { type: "direct_message"; member_id: string; content: string }
   | { type: "react"; emoji: string }
+  | { type: "debug_log"; message: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
   | { type: "assert"; condition: Expr; message: Expr }
   | { type: "throw"; message: Expr }

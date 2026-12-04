@@ -2727,6 +2727,11 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "wait", seconds: Math.trunc(num(block, "SECONDS")) },
         node: { blockId: block.id },
       };
+    case "flow_debug_log":
+      return {
+        statement: { type: "debug_log", message: text(block, "MESSAGE") },
+        node: { blockId: block.id },
+      };
     case "flow_assert": {
       const condition = value(block, "CONDITION");
       const message = optionalValue(block, "MESSAGE");

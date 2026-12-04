@@ -618,6 +618,10 @@ pub enum Statement {
     React {
         emoji: String,
     },
+    /// Write a diagnostic message to the bot runtime log without sending anything to Discord.
+    DebugLog {
+        message: String,
+    },
     If {
         condition: Expr,
         #[serde(rename = "then")]
