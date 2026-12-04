@@ -46,6 +46,7 @@ const MAX_EFFECTS: usize = 50;
 /// Total waiting in one run. Discord accepts answers to a slash command for
 /// 15 minutes.
 const MAX_TOTAL_WAIT_SECONDS: u32 = 2 * MAX_WAIT_SECONDS;
+const MAX_CUSTOM_EVENT_DEPTH: u8 = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EmojiRef {
@@ -135,6 +136,10 @@ pub enum EventKind<'a> {
     Schedule {
         interval: u32,
         unit: ScheduleUnit,
+    },
+    CustomEvent {
+        name: &'a str,
+        payload: &'a Value,
     },
 }
 
@@ -731,6 +736,8 @@ pub struct VariableWrite {
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum RunError {
+    #[error("custom events can be nested at most {MAX_CUSTOM_EVENT_DEPTH} times")]
+    CustomEventDepth,
     #[error("`{0}` is not a number")]
     NotANumber(String),
     #[error("division by zero")]
@@ -911,11 +918,28 @@ impl CompiledProgram {
                 .filter(|entry| entry.spec.interval == interval && entry.spec.unit == unit)
                 .map(|entry| entry.handler)
                 .collect(),
+            EventKind::CustomEvent { name, .. } => {
+                self.custom_events.get(name).cloned().unwrap_or_default()
+            }
+        };
+
+        let custom_event_payload = match event.kind {
+            EventKind::CustomEvent { payload, .. } => Some(payload.clone()),
+            _ => None,
         };
 
         matched
             .into_iter()
-            .map(|index| plan(&self.handlers[index], &event.context, saved, random))
+            .map(|index| {
+                plan(
+                    self,
+                    &self.handlers[index],
+                    &event.context,
+                    saved,
+                    random,
+                    custom_event_payload.clone(),
+                )
+            })
             .collect()
     }
 }
@@ -945,15 +969,21 @@ fn emoji_matches(expected: Option<&EmojiRef>, actual: EventEmoji<'_>) -> bool {
 }
 
 fn plan(
+    program: &CompiledProgram,
     handler: &CompiledHandler,
     context: &Context<'_>,
     saved: &SavedVariables,
     random: &mut impl Random,
+    custom_event_payload: Option<Value>,
 ) -> Execution {
     let mut runner = Runner {
         context,
         saved,
         random,
+        handlers: &program.handlers,
+        custom_events: &program.custom_events,
+        custom_event_payload,
+        custom_event_depth: 0,
         locals: HashMap::new(),
         changed: BTreeMap::new(),
         roles: context.roles.to_vec(),
@@ -1191,6 +1221,10 @@ struct Runner<'a, R> {
     context: &'a Context<'a>,
     saved: &'a SavedVariables,
     random: &'a mut R,
+    handlers: &'a [CompiledHandler],
+    custom_events: &'a HashMap<String, Vec<usize>>,
+    custom_event_payload: Option<Value>,
+    custom_event_depth: u8,
     locals: HashMap<String, Value>,
     /// Member and server variable mutations planned by this run.
     changed: BTreeMap<(Scope, String), ChangedVariable>,
@@ -2250,6 +2284,34 @@ impl<R: Random> Runner<'_, R> {
                     Flow::Break | Flow::NextIteration => unreachable!("validated loop control"),
                 }
             }
+            Step::EmitCustomEvent { name, payload } => {
+                if self.custom_event_depth >= MAX_CUSTOM_EVENT_DEPTH {
+                    return Err(RunError::CustomEventDepth);
+                }
+                let payload = self.eval(payload)?;
+                let handlers = self.custom_events.get(name).cloned().unwrap_or_default();
+                let previous_payload = self.custom_event_payload.replace(payload);
+                self.custom_event_depth += 1;
+                let result = (|| {
+                    for handler in handlers {
+                        let steps = self
+                            .handlers
+                            .get(handler)
+                            .expect("validated custom event handler")
+                            .steps
+                            .clone();
+                        if matches!(self.block(&steps)?, Flow::Stop) {
+                            return Ok(Flow::Stop);
+                        }
+                    }
+                    Ok(Flow::Continue)
+                })();
+                self.custom_event_depth -= 1;
+                self.custom_event_payload = previous_payload;
+                if matches!(result?, Flow::Stop) {
+                    return Ok(Flow::Stop);
+                }
+            }
             Step::Return(value) => {
                 return Ok(Flow::Return(
                     value.as_ref().map(|value| self.eval(value)).transpose()?,
@@ -2464,6 +2526,12 @@ impl<R: Random> Runner<'_, R> {
                     TargetField::AuthorMention => "target.author",
                 };
                 Value::Text(self.context.builtin(key).unwrap_or_default())
+            }
+            Calc::CustomEventPayload(path) => {
+                let path = self.eval(path)?.to_string();
+                self.custom_event_payload
+                    .as_ref()
+                    .map_or(Value::Null(()), |payload| json_path(payload, &path))
             }
             Calc::Mention(kind, id) => {
                 let id = self.eval(id)?.to_string();
@@ -8436,6 +8504,35 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("exactly one"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn emits_custom_events_synchronously_with_native_payloads() {
+        let compiled = program(
+            r#"{"handlers":[
+                {"trigger":{"type":"custom_event","name":"member_verified"},"actions":[
+                    {"type":"set_variable","scope":"local","name":"rank","value":{"type":"custom_event_payload","path":{"type":"text","value":"profile.rank"}}}
+                ]},
+                {"trigger":{"type":"slash_command","name":"verify","description":"Verify","options":[]},"actions":[
+                    {"type":"emit_custom_event","name":"member_verified","payload":{"type":"json_parse","value":{"type":"text","value":"{\"profile\":{\"rank\":7}}"}}},
+                    {"type":"reply","content":"rank={var:rank}"}
+                ]}
+            ]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "verify",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("rank=7"),
                 ephemeral: false,
             }]
         );

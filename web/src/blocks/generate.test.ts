@@ -253,6 +253,84 @@ describe("generateProgram", () => {
       },
     ]);
   });
+
+  it("generates custom event triggers, payloads, and emit actions", () => {
+    const program = generateProgram(
+      workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "custom_event",
+              x: 0,
+              y: 0,
+              fields: { NAME: "member_verified" },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "variable_set",
+                    fields: { SCOPE: "local", NAME: "rank" },
+                    inputs: {
+                      VALUE: {
+                        block: {
+                          type: "value_custom_event_payload",
+                          inputs: {
+                            PATH: {
+                              block: { type: "value_text", fields: { TEXT: "profile.rank" } },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            {
+              type: "slash_command",
+              x: 0,
+              y: 180,
+              fields: { NAME: "verify", DESCRIPTION: "Verify a member" },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "emit_custom_event",
+                    fields: { NAME: "member_verified" },
+                    inputs: { PAYLOAD: { block: { type: "value_empty_object" } } },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(program.handlers).toEqual([
+      {
+        trigger: { type: "custom_event", name: "member_verified" },
+        actions: [
+          {
+            type: "set_variable",
+            scope: "local",
+            name: "rank",
+            value: { type: "custom_event_payload", path: { type: "text", value: "profile.rank" } },
+          },
+        ],
+      },
+      {
+        trigger: {
+          type: "slash_command",
+          name: "verify",
+          description: "Verify a member",
+          options: [],
+        },
+        actions: [
+          { type: "emit_custom_event", name: "member_verified", payload: { type: "empty_object" } },
+        ],
+      },
+    ]);
+  });
 });
 
 describe("sanitizeName", () => {

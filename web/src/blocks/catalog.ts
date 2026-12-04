@@ -228,6 +228,8 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
       return `Message contains "${field("PATTERN")}"`;
     case "schedule":
       return `Every ${field("INTERVAL") || "1"} ${field("UNIT") || "minutes"}`;
+    case "custom_event":
+      return `Custom event: ${field("NAME") || "event"}`;
     case "subflow_def":
       return `Subflow: ${field("NAME") || "helper"}`;
     case "subflow_call":

@@ -545,6 +545,11 @@ function readTriggerWithMap(
         },
         optionBlockIds: [],
       };
+    case "custom_event":
+      return {
+        trigger: { type: "custom_event", name: text(block, "NAME").trim() },
+        optionBlockIds: [],
+      };
     default:
       return null;
   }
@@ -687,6 +692,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       });
     case "value_target":
       return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
+    case "value_custom_event_payload": {
+      const path = value(block, "PATH");
+      return {
+        expr: { type: "custom_event_payload", path: path.expr },
+        node: { blockId: block.id, children: [path.node] },
+      };
+    }
     case "value_discord_mention": {
       const id = value(block, "ID");
       return {
@@ -1992,6 +2004,17 @@ function readModalInput(block: Blockly.Block): ModalInputSpec {
 
 function readStatement(block: Blockly.Block): { statement: Statement; node: StatementNode } {
   switch (block.type) {
+    case "emit_custom_event": {
+      const payload = value(block, "PAYLOAD");
+      return {
+        statement: {
+          type: "emit_custom_event",
+          name: text(block, "NAME").trim(),
+          payload: payload.expr,
+        },
+        node: { blockId: block.id, expr: payload.node },
+      };
+    }
     case "reply":
       return {
         statement: {

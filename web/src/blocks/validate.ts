@@ -163,6 +163,7 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "button_click",
   "select_menu_trigger",
   "schedule",
+  "custom_event",
 ]);
 
 const INTERACTION_TRIGGERS = new Set<Trigger["type"]>([
@@ -1657,6 +1658,27 @@ function validateExpr(
         );
       }
       return;
+    case "custom_event_payload":
+      if (trigger && trigger.type !== "custom_event") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Custom event payload values can only be read inside a custom event trigger.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.path,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "has_role":
       if (trigger && (NO_MEMBER_TRIGGERS.has(trigger.type) || trigger.type === "reaction_remove")) {
         v.push(
@@ -2300,6 +2322,7 @@ interface HandlerWalkState {
   loopDepth: number;
   canShowModal: boolean;
   subflowStack: string[];
+  customEventNames: Set<string>;
   callBlockId?: string;
 }
 
@@ -2331,6 +2354,35 @@ function validateStatementList(
     }
 
     switch (stmt.type) {
+      case "emit_custom_event":
+        if (checkIntrinsic && !isValidDiscordName(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Custom event name "${stmt.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+          );
+        } else if (checkIntrinsic && !state.customEventNames.has(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `No custom event named "${stmt.name}" is defined.`,
+          );
+        }
+        validateExpr(
+          v,
+          stmt.payload,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
       case "reply": {
         if (
           trigger &&
@@ -5112,6 +5164,17 @@ function validateTrigger(
       }
       break;
     }
+    case "custom_event":
+      if (!isValidDiscordName(trigger.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Custom event name "${trigger.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      }
+      break;
     default:
       break;
   }
@@ -5152,6 +5215,11 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
   }
 
   const subflows = program.subflows ?? [];
+  const customEventNames = new Set(
+    program.handlers.flatMap((handler) =>
+      handler.trigger.type === "custom_event" ? [handler.trigger.name] : [],
+    ),
+  );
   const subflowNodes = map.subflows ?? [];
   if (subflows.length > DISCORD_LIMITS.MAX_SUBFLOWS && subflowNodes[DISCORD_LIMITS.MAX_SUBFLOWS]) {
     v.push(
@@ -5219,6 +5287,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
         loopDepth: 0,
         canShowModal: true,
         subflowStack: subflow.name ? [subflow.name] : [],
+        customEventNames,
       },
       subflowsByName,
     );
@@ -5269,6 +5338,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
         canShowModal:
           INTERACTION_TRIGGERS.has(handler.trigger.type) && handler.trigger.type !== "modal_submit",
         subflowStack: [],
+        customEventNames,
       },
       subflowsByName,
     );

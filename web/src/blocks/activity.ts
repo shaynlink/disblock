@@ -175,6 +175,8 @@ function serverTriggerLabel(trigger: Trigger): string {
       return `select menu ${trigger.id}`;
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
+    case "custom_event":
+      return `custom event ${trigger.name}`;
   }
 }
 

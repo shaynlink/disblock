@@ -453,6 +453,17 @@ const definitions = [
       "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
   },
   {
+    type: "custom_event",
+    message0: "when custom event %1 is emitted",
+    args0: [{ type: "field_input", name: "NAME", text: "member_verified" }],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Runs synchronously when another handler emits this custom event. Read the supplied value with custom event payload.",
+  },
+  {
     type: "command_option",
     message0: "option %1 %2 required %3",
     args0: [
@@ -2682,6 +2693,16 @@ const definitions = [
     tooltip: "Information about the right-clicked user or message in a context menu command.",
   },
   {
+    type: "value_custom_event_payload",
+    message0: "custom event payload at %1",
+    args0: [{ type: "input_value", name: "PATH" }],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Reads a JSON path such as profile.rank or items[0] from the current custom event payload. Returns null when absent.",
+  },
+  {
     type: "value_discord_mention",
     message0: "mention %1 from ID %2",
     args0: [
@@ -4242,6 +4263,20 @@ const definitions = [
     extensions: [NAME_EXTENSION],
     tooltip: "Run a helper with up to three typed arguments. Arguments are isolated local values.",
   },
+  {
+    type: "emit_custom_event",
+    message0: "emit custom event %1 with payload %2",
+    args0: [
+      { type: "field_input", name: "NAME", text: "member_verified" },
+      { type: "input_value", name: "PAYLOAD" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Runs every matching custom-event handler synchronously. The payload can be an object, list, or primitive.",
+  },
 ];
 
 export const blockDefinitions = definitions;
@@ -4360,6 +4395,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "poll_vote_remove" },
         { kind: "block", type: "voice_state_update" },
         { kind: "block", type: "schedule" },
+        { kind: "block", type: "custom_event" },
       ],
     },
     {
@@ -4467,6 +4503,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_user_account_age" },
         { kind: "block", type: "value_member_join_age" },
         { kind: "block", type: "value_target" },
+        { kind: "block", type: "value_custom_event_payload" },
         { kind: "block", type: "value_discord_mention" },
         { kind: "block", type: "value_message_link" },
         {
@@ -4914,6 +4951,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "flow_stop" },
         { kind: "block", type: "subflow_def" },
         { kind: "block", type: "subflow_call" },
+        { kind: "block", type: "emit_custom_event" },
       ],
     },
   ],

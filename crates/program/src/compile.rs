@@ -486,6 +486,10 @@ pub enum StepError {
     InvalidEventTiming,
     #[error("no subflow named `{0}` is defined")]
     UnknownSubflow(String),
+    #[error("no custom event named `{0}` is defined")]
+    UnknownCustomEvent(String),
+    #[error("`{0}` is not a valid custom event name")]
+    InvalidCustomEventName(String),
     #[error("subflow `{name}` expects {expected} argument(s), got {actual}")]
     SubflowArgumentCount {
         name: String,
@@ -1034,6 +1038,10 @@ pub(crate) enum Step {
         arguments: Vec<Calc>,
         steps: Vec<Step>,
     },
+    EmitCustomEvent {
+        name: String,
+        payload: Calc,
+    },
     Return(Option<Calc>),
     Stop,
     Repeat {
@@ -1214,6 +1222,7 @@ pub(crate) enum Calc {
     MessageAttachmentUrls,
     MessageEmbeds,
     Target(TargetField),
+    CustomEventPayload(Box<Calc>),
     Mention(MentionKind, Box<Calc>),
     MessageLink(Box<Calc>, Box<Calc>, Box<Calc>),
     Random(Box<Calc>, Box<Calc>),
@@ -1456,6 +1465,7 @@ pub struct CompiledProgram {
     pub(crate) buttons: HashMap<String, usize>,
     pub(crate) selects: HashMap<String, usize>,
     pub(crate) schedules: Vec<ScheduleEntry>,
+    pub(crate) custom_events: HashMap<String, Vec<usize>>,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
 }
@@ -1590,6 +1600,7 @@ enum TriggerKind {
     ButtonClick,
     SelectMenu,
     Schedule,
+    CustomEvent,
     SubflowStandalone,
 }
 
@@ -1629,6 +1640,7 @@ impl TriggerKind {
             Self::ButtonClick => "button click",
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",
+            Self::CustomEvent => "custom event",
             Self::SubflowStandalone => "subflow",
         }
     }
@@ -1757,6 +1769,15 @@ impl Program {
             }
         }
 
+        let custom_event_names: HashSet<&str> = self
+            .handlers
+            .iter()
+            .filter_map(|handler| match &handler.trigger {
+                Trigger::CustomEvent { name } => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+
         for (index, subflow) in self.subflows.iter().enumerate() {
             let mut checker = Checker {
                 handler: 0,
@@ -1768,6 +1789,7 @@ impl Program {
                 steps: 0,
                 loop_depth: 0,
                 can_show_modal: true,
+                custom_event_names: &custom_event_names,
                 saved: BTreeSet::new(),
                 step_refs: Vec::new(),
                 expr_path: Vec::new(),
@@ -1786,7 +1808,13 @@ impl Program {
             {
                 overflow_schedule = Some(index);
             }
-            compile_handler(&mut compiled, index, handler, &subflows)?;
+            compile_handler(
+                &mut compiled,
+                index,
+                handler,
+                &subflows,
+                &custom_event_names,
+            )?;
         }
 
         if compiled.commands.len() > MAX_COMMANDS {
@@ -1841,6 +1869,7 @@ fn compile_handler(
     index: usize,
     handler: &Handler,
     subflows: &HashMap<&str, (usize, &Subflow)>,
+    custom_event_names: &HashSet<&str>,
 ) -> Result<(), CompileFailure> {
     let (kind, label, options) = compile_trigger(compiled, index, &handler.trigger)?;
     if handler.actions.is_empty() {
@@ -1856,6 +1885,7 @@ fn compile_handler(
         steps: 0,
         loop_depth: 0,
         can_show_modal: kind.can_open_modal(),
+        custom_event_names,
         saved: BTreeSet::new(),
         step_refs: Vec::new(),
         expr_path: Vec::new(),
@@ -2201,6 +2231,19 @@ fn compile_trigger<'a>(
             });
             (TriggerKind::Schedule, schedule_label(*interval, *unit), &[])
         }
+        Trigger::CustomEvent { name } => {
+            check_name(name).map_err(at_trigger)?;
+            compiled
+                .custom_events
+                .entry(name.clone())
+                .or_default()
+                .push(index);
+            (
+                TriggerKind::CustomEvent,
+                format!("custom event \"{name}\""),
+                &[],
+            )
+        }
     })
 }
 
@@ -2371,6 +2414,7 @@ struct Checker<'a> {
     steps: usize,
     loop_depth: usize,
     can_show_modal: bool,
+    custom_event_names: &'a HashSet<&'a str>,
     saved: BTreeSet<(Scope, String)>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,
@@ -3746,6 +3790,18 @@ impl Checker<'_> {
             Statement::CallSubflow { name, arguments } => {
                 self.call_subflow(name, arguments, nesting)?
             }
+            Statement::EmitCustomEvent { name, payload } => {
+                if check_name(name).is_err() {
+                    return Err(self.fail(StepError::InvalidCustomEventName(name.clone())));
+                }
+                if !self.custom_event_names.contains(name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(name.clone())));
+                }
+                Step::EmitCustomEvent {
+                    name: name.clone(),
+                    payload: self.check_expr(payload)?,
+                }
+            }
             Statement::Return { value } => {
                 if self.subflow_stack.is_empty() {
                     return Err(self.fail(StepError::ReturnOutsideSubflow));
@@ -4307,6 +4363,18 @@ impl Checker<'_> {
                     });
                 }
                 Calc::Target(*field)
+            }
+            Expr::CustomEventPayload { path } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::CustomEvent | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "custom event payload",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::CustomEventPayload(self.boxed(0, path, next)?)
             }
             Expr::Mention { kind, id } => Calc::Mention(*kind, self.boxed(0, id, next)?),
             Expr::MessageLink {

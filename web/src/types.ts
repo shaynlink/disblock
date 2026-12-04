@@ -81,7 +81,8 @@ export type Trigger =
   | { type: "voice_state_update" }
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
-  | { type: "schedule"; interval: number; unit: ScheduleUnit };
+  | { type: "schedule"; interval: number; unit: ScheduleUnit }
+  | { type: "custom_event"; name: string };
 
 export type OptionKind =
   | "string"
@@ -632,6 +633,7 @@ export type Statement =
   | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
   | { type: "wait"; seconds: number }
   | { type: "call_subflow"; name: string; arguments?: Expr[] }
+  | { type: "emit_custom_event"; name: string; payload: Expr }
   | { type: "return"; value?: Expr }
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
@@ -668,6 +670,7 @@ export type Expr =
   | { type: "message_attachment_urls" }
   | { type: "message_embeds" }
   | { type: "target"; field: TargetField }
+  | { type: "custom_event_payload"; path: Expr }
   | { type: "mention"; kind: MentionKind; id: Expr }
   | { type: "message_link"; guild_id: Expr; channel_id: Expr; message_id: Expr }
   | { type: "random"; min: Expr; max: Expr }

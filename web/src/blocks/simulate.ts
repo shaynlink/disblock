@@ -34,6 +34,7 @@ export function hasSimulatedPermission(
 
 const MAX_SIMULATED_EFFECTS = 50;
 const MAX_SUBFLOW_DEPTH = 8;
+const MAX_CUSTOM_EVENT_DEPTH = 8;
 
 export type SimValue = string | number | boolean | null;
 
@@ -115,6 +116,8 @@ interface SimState {
   createdEventId?: string;
   createdWebhookId?: string;
   subflowDepth: number;
+  customEventDepth: number;
+  customEventPayload?: unknown;
   returning: boolean;
   returnValue?: SimValue;
   stopped: boolean;
@@ -634,6 +637,15 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         case "author_mention":
           return "@TargetUser";
       }
+    case "custom_event_payload": {
+      const path = String(evalExpr(expr.path, input, state));
+      const value = readNativeJsonPath(state.customEventPayload, path);
+      if (value === undefined || value === null) return null;
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        return value;
+      }
+      return encodeNative(value);
+    }
     case "mention": {
       const raw = String(evalExpr(expr.id, input, state)).trim();
       const id = raw.replace(/^<(@!|@&|@|#)/, "").replace(/>$/, "");
@@ -1782,6 +1794,17 @@ export function simulateHandler(
   const subflowNodesByName = new Map(
     (program.subflows ?? []).map((item, idx) => [item.name, map?.subflows?.[idx]?.actions]),
   );
+  const customEventHandlers = new Map<
+    string,
+    Array<{ actions: Statement[]; nodes?: StatementNode[] }>
+  >();
+  for (let index = 0; index < program.handlers.length; index += 1) {
+    const item = program.handlers[index]!;
+    if (item.trigger.type !== "custom_event") continue;
+    const handlers = customEventHandlers.get(item.trigger.name) ?? [];
+    handlers.push({ actions: item.actions, nodes: map?.handlers?.[index]?.actions });
+    customEventHandlers.set(item.trigger.name, handlers);
+  }
   const state: SimState = {
     roles: new Set(input.roleIds),
     permissions: new Set(input.memberPermissions ?? []),
@@ -1797,6 +1820,7 @@ export function simulateHandler(
     ]),
     writes: new Map(),
     subflowDepth: 0,
+    customEventDepth: 0,
     returning: false,
     stopped: false,
     httpRequests: 0,
@@ -2030,6 +2054,38 @@ export function simulateHandler(
             state.returning = false;
             state.returnValue = undefined;
           }
+          break;
+        }
+        case "emit_custom_event": {
+          if (state.customEventDepth >= MAX_CUSTOM_EVENT_DEPTH) {
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              `Custom event recursion limit (${MAX_CUSTOM_EVENT_DEPTH})`,
+            );
+            return `Custom event recursion exceeded ${MAX_CUSTOM_EVENT_DEPTH} levels.`;
+          }
+          const handlers = customEventHandlers.get(stmt.name);
+          if (!handlers?.length) {
+            pushTrace(blockId, stmt.type, "error", `Unknown custom event "${stmt.name}"`);
+            return `No custom event named "${stmt.name}" is defined.`;
+          }
+          const previousPayload = state.customEventPayload;
+          state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
+          state.customEventDepth += 1;
+          pushTrace(blockId, stmt.type, "subflow", `Emit custom event "${stmt.name}"`);
+          for (const customHandler of handlers) {
+            const err = runStatements(customHandler.actions, customHandler.nodes);
+            if (err) {
+              state.customEventDepth -= 1;
+              state.customEventPayload = previousPayload;
+              return err;
+            }
+            if (state.stopped) break;
+          }
+          state.customEventDepth -= 1;
+          state.customEventPayload = previousPayload;
           break;
         }
         case "return":

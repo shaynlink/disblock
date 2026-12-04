@@ -139,6 +139,8 @@ pub enum Trigger {
     SelectMenu { id: String },
     /// Runs repeatedly on a fixed interval while the bot is online.
     Schedule { interval: u32, unit: ScheduleUnit },
+    /// Runs synchronously when another handler emits this named in-process event.
+    CustomEvent { name: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -899,6 +901,11 @@ pub enum Statement {
         #[serde(default)]
         arguments: Vec<Expr>,
     },
+    /// Run every handler subscribed to a named in-process event with a native payload.
+    EmitCustomEvent {
+        name: String,
+        payload: Expr,
+    },
     /// Exit the current reusable subflow and optionally expose a value to its caller.
     Return {
         #[serde(default)]
@@ -1273,6 +1280,10 @@ pub enum Expr {
     /// Information about the right-clicked user or message in a context command.
     Target {
         field: TargetField,
+    },
+    /// Read a JSON path from the payload of the currently running custom event.
+    CustomEventPayload {
+        path: Box<Expr>,
     },
     /// Format a user, channel, or role mention from a Discord snowflake ID.
     Mention {

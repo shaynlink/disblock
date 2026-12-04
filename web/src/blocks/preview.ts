@@ -111,6 +111,8 @@ export function triggerLabel(trigger: Trigger): string {
       return `menu “${trigger.id || "…"}”`;
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
+    case "custom_event":
+      return `custom event “${trigger.name || "…"}”`;
   }
 }
 
