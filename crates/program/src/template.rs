@@ -30,6 +30,14 @@ pub struct Context<'a> {
     pub permissions: u64,
     pub guild_id: Option<u64>,
     pub channel_id: Option<u64>,
+    /// Discord channel kind (for example `GuildText` or `GuildForum`) when supplied by the event.
+    pub channel_kind: Option<&'a str>,
+    /// Channel topic when Discord supplied the full channel object.
+    pub channel_topic: Option<&'a str>,
+    /// Parent category or thread channel ID when supplied by Discord.
+    pub channel_parent_id: Option<u64>,
+    /// Whether Discord marks the channel as NSFW, when supplied by the event.
+    pub channel_nsfw: Option<bool>,
     /// Message ID when the event happened on a message (message, component, reaction).
     pub message_id: Option<u64>,
     /// Slash command options as `(name, rendered value)`.
@@ -111,6 +119,10 @@ impl Context<'_> {
             "channel" => self.channel_id.map(|id| format!("<#{id}>")),
             "channel.id" => self.channel_id.map(|id| id.to_string()),
             "channel.name" => self.channel_name.map(str::to_owned),
+            "channel.type" => self.channel_kind.map(str::to_owned),
+            "channel.topic" => self.channel_topic.map(str::to_owned),
+            "channel.parent_id" => self.channel_parent_id.map(|id| id.to_string()),
+            "channel.nsfw" => self.channel_nsfw.map(|nsfw| nsfw.to_string()),
             "role" => self.role_id.map(|id| format!("<@&{id}>")),
             "role.id" => self.role_id.map(|id| id.to_string()),
             "role.name" => self.role_name.map(str::to_owned),
@@ -309,6 +321,22 @@ mod tests {
         let mut ctx = context(&[]);
         ctx.user_tag = Some(Cow::Borrowed("ada#0042"));
         assert_eq!(render("{user.tag}", |key| ctx.builtin(key)), "ada#0042");
+    }
+
+    #[test]
+    fn renders_current_channel_metadata() {
+        let mut ctx = context(&[]);
+        ctx.channel_kind = Some("GuildForum");
+        ctx.channel_topic = Some("Project updates");
+        ctx.channel_parent_id = Some(17);
+        ctx.channel_nsfw = Some(true);
+        assert_eq!(
+            render(
+                "{channel.type}|{channel.topic}|{channel.parent_id}|{channel.nsfw}",
+                |key| ctx.builtin(key),
+            ),
+            "GuildForum|Project updates|17|true"
+        );
     }
 
     #[test]

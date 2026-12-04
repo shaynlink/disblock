@@ -38,7 +38,7 @@ use twilight_model::channel::message::{
 };
 use twilight_model::channel::stage_instance::PrivacyLevel as StagePrivacyLevel;
 use twilight_model::channel::thread::AutoArchiveDuration;
-use twilight_model::channel::{ChannelType, Message};
+use twilight_model::channel::{Channel, ChannelType, Message};
 use twilight_model::gateway::GatewayReaction;
 use twilight_model::gateway::event::Event as GatewayEvent;
 use twilight_model::guild::auto_moderation::AutoModerationEventType;
@@ -206,6 +206,17 @@ fn message_embed_values(embeds: &[Embed]) -> Vec<BTreeMap<String, Value>> {
             value
         })
         .collect()
+}
+
+fn apply_interaction_channel_context<'a>(context: &mut Context<'a>, channel: Option<&'a Channel>) {
+    let Some(channel) = channel else {
+        return;
+    };
+    context.channel_name = channel.name.as_deref();
+    context.channel_kind = Some(channel.kind.name());
+    context.channel_topic = channel.topic.as_deref();
+    context.channel_parent_id = channel.parent_id.map(Id::get);
+    context.channel_nsfw = channel.nsfw;
 }
 
 pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
@@ -571,6 +582,7 @@ async fn on_interaction(
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
+                    apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
                     let kind = match subcommand {
                         Some(sub) => EventKind::SlashSubcommand {
                             command: &data.name,
@@ -624,6 +636,7 @@ async fn on_interaction(
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
+                    apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name.as_deref();
@@ -668,6 +681,7 @@ async fn on_interaction(
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
+                    apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
                     context.target_id = target_id;
                     context.target_mention = target_mention.as_deref();
                     context.target_name = target_name;
@@ -739,6 +753,7 @@ async fn on_interaction(
             context.member_joined_at = member_joined_at;
             context.message_attachment_urls = &message_attachment_urls;
             context.message_embeds = &message_embeds;
+            apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
             run_interaction(
                 bot,
                 program,
@@ -769,6 +784,7 @@ async fn on_interaction(
             context.member_joined_at = member_joined_at;
             context.message_attachment_urls = &message_attachment_urls;
             context.message_embeds = &message_embeds;
+            apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
             context.modal_fields = &modal_fields;
             run_interaction(
                 bot,
@@ -1412,6 +1428,10 @@ async fn on_channel_event(
         guild_id: Some(guild_id.get()),
         channel_id: Some(channel.id.get()),
         channel_name: channel.name.as_deref(),
+        channel_kind: Some(channel.kind.name()),
+        channel_topic: channel.topic.as_deref(),
+        channel_parent_id: channel.parent_id.map(Id::get),
+        channel_nsfw: channel.nsfw,
         ..Context::default()
     };
     let target = Target {

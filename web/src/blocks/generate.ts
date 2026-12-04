@@ -651,6 +651,10 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         user_created_timestamp: "{user.created_timestamp}",
         channel_id: "{channel.id}",
         channel_name: "{channel.name}",
+        channel_type: "{channel.type}",
+        channel_topic: "{channel.topic}",
+        channel_parent_id: "{channel.parent_id}",
+        channel_nsfw: "{channel.nsfw}",
         server_id: "{server.id}",
         message_id: "{message.id}",
         message_content: "{message.content}",
@@ -664,6 +668,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         type: "compare",
         op: "equal",
         left: { type: "text", value: "{user.is_bot}" },
+        right: { type: "text", value: "true" },
+      });
+    case "logic_current_channel_is_nsfw":
+      return leaf({
+        type: "compare",
+        op: "equal",
+        left: { type: "text", value: "{channel.nsfw}" },
         right: { type: "text", value: "true" },
       });
     case "value_target":

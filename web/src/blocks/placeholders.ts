@@ -96,6 +96,30 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "general",
   },
   {
+    token: "{channel.type}",
+    category: "Channel & Message",
+    description: "Discord type of the current channel when supplied by the event",
+    example: "GuildText",
+  },
+  {
+    token: "{channel.topic}",
+    category: "Channel & Message",
+    description: "Topic of the current channel when Discord supplied its full channel object",
+    example: "Read the rules",
+  },
+  {
+    token: "{channel.parent_id}",
+    category: "Channel & Message",
+    description: "Parent category or thread channel ID when supplied by Discord",
+    example: "123456789012345678",
+  },
+  {
+    token: "{channel.nsfw}",
+    category: "Channel & Message",
+    description: "Whether Discord marked the current channel as NSFW when supplied by the event",
+    example: "false",
+  },
+  {
     token: "{message.id}",
     category: "Channel & Message",
     description: "ID of the triggering message",

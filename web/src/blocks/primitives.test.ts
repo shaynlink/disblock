@@ -2401,6 +2401,7 @@ describe("primitive utility blocks", () => {
   it("publishes current-user bot and account-age context primitives", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("logic_current_user_is_bot");
+    expect(catalog).toContain("logic_current_channel_is_nsfw");
     expect(catalog).toContain("logic_member_is_timed_out");
     const workspace = workspaceFrom({
       blocks: {
@@ -2431,6 +2432,64 @@ describe("primitive utility blocks", () => {
           type: "compare",
           op: "equal",
           left: { type: "text", value: "{user.is_bot}" },
+          right: { type: "text", value: "true" },
+        },
+        then: [{ type: "stop" }],
+        else: [],
+      },
+    ]);
+  });
+
+  it("publishes current-channel metadata context primitives", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "topic" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_current_context",
+                        fields: { FIELD: "channel_topic" },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "logic_if",
+                      inputs: {
+                        CONDITION: { block: { type: "logic_current_channel_is_nsfw" } },
+                        THEN: { block: { type: "flow_stop" } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "local",
+        name: "topic",
+        value: { type: "text", value: "{channel.topic}" },
+      },
+      {
+        type: "if",
+        condition: {
+          type: "compare",
+          op: "equal",
+          left: { type: "text", value: "{channel.nsfw}" },
           right: { type: "text", value: "true" },
         },
         then: [{ type: "stop" }],

@@ -44,6 +44,10 @@ export interface SimulationInput {
   userAvatar?: string;
   channelId: string;
   channelName: string;
+  channelType?: string;
+  channelTopic?: string;
+  channelParentId?: string;
+  channelIsNsfw?: boolean;
   roleIds: string[];
   userIsBot?: boolean;
   memberPermissions?: CommandPermission[];
@@ -1489,6 +1493,14 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return input.channelId || "123456789012345679";
       case "channel.name":
         return input.channelName || "general";
+      case "channel.type":
+        return input.channelType ?? "GuildText";
+      case "channel.topic":
+        return input.channelTopic ?? "";
+      case "channel.parent_id":
+        return input.channelParentId ?? "";
+      case "channel.nsfw":
+        return String(input.channelIsNsfw ?? false);
       case "created.channel":
         return state.createdChannelName
           ? `#${state.createdChannelName}`

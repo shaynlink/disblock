@@ -108,6 +108,48 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("aged");
   });
 
+  it("simulates current channel metadata and NSFW state", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "equal",
+                left: { type: "text", value: "{channel.nsfw}" },
+                right: { type: "text", value: "true" },
+              },
+              then: [
+                { type: "reply", content: "{channel.type}: {channel.topic}", ephemeral: false },
+              ],
+              else: [{ type: "reply", content: "safe", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "adult-chat",
+      channelType: "GuildText",
+      channelTopic: "18+ only",
+      channelParentId: "222",
+      channelIsNsfw: true,
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("GuildText: 18+ only");
+  });
+
   it("simulates triggering message attachment URLs", () => {
     const program: Program = {
       handlers: [
