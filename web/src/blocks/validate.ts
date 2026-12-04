@@ -4756,6 +4756,72 @@ function validateStatementList(
             "An HTTP request can use either a text body or a JSON body, not both.",
           );
         }
+        if (
+          stmt.timeout_seconds !== undefined &&
+          (!Number.isInteger(stmt.timeout_seconds) ||
+            stmt.timeout_seconds < 1 ||
+            stmt.timeout_seconds > 30)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "HTTP timeout must be an integer between 1 and 30 seconds.",
+          );
+        }
+        if (stmt.retry) {
+          if (
+            !Number.isInteger(stmt.retry.attempts) ||
+            stmt.retry.attempts < 1 ||
+            stmt.retry.attempts > 5
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP retry attempts must be an integer between 1 and 5.",
+            );
+          }
+          if (
+            !Number.isInteger(stmt.retry.backoff_seconds) ||
+            stmt.retry.backoff_seconds < 1 ||
+            stmt.retry.backoff_seconds > 60
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP retry backoff must be an integer between 1 and 60 seconds.",
+            );
+          }
+        }
+        if (stmt.pagination) {
+          if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(stmt.pagination.page_parameter)) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP pagination needs a valid query parameter name.",
+            );
+          }
+          if (
+            !Number.isInteger(stmt.pagination.max_pages) ||
+            stmt.pagination.max_pages < 1 ||
+            stmt.pagination.max_pages > 10
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP pagination must fetch between 1 and 10 pages.",
+            );
+          }
+        }
         break;
       }
       case "discord_read": {

@@ -7,12 +7,13 @@ use thiserror::Error;
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
-    GuildChannelKind, Handler, HttpAuth, HttpMethod, MathOp, MentionKind, ModalInputSpec,
-    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program,
-    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
-    Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle,
-    Trigger, VoiceModAction, WebhookSignatureAlgorithm,
+    DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr,
+    ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, HttpPagination,
+    HttpRetryPolicy, MathOp, MentionKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp,
+    OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, SwitchCase,
+    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -44,6 +45,10 @@ const MAX_PATTERN_LEN: usize = 200;
 const MAX_NAME_LEN: usize = 32;
 const MAX_DESCRIPTION_LEN: usize = 100;
 pub(crate) const MAX_WAIT_SECONDS: u32 = 300;
+pub(crate) const MAX_HTTP_TIMEOUT_SECONDS: u8 = 30;
+pub(crate) const MAX_HTTP_RETRY_ATTEMPTS: u8 = 5;
+pub(crate) const MAX_HTTP_BACKOFF_SECONDS: u8 = 60;
+pub(crate) const MAX_HTTP_PAGES: u8 = 10;
 /// Temporary messages are deleted by the live runtime, so keep their lifetime bounded.
 pub(crate) const MAX_TEMPORARY_MESSAGE_SECONDS: u32 = 3_600;
 /// Discord limits communication timeouts to 28 days.
@@ -387,6 +392,16 @@ pub enum StepError {
     InvalidWait,
     #[error("Discord reads must request between 1 and 100 results (got {0})")]
     InvalidDiscordReadLimit(u16),
+    #[error("HTTP timeout must be between 1 and {MAX_HTTP_TIMEOUT_SECONDS} seconds")]
+    InvalidHttpTimeout,
+    #[error("HTTP retry attempts must be between 1 and {MAX_HTTP_RETRY_ATTEMPTS}")]
+    InvalidHttpRetryAttempts,
+    #[error("HTTP retry backoff must be between 1 and {MAX_HTTP_BACKOFF_SECONDS} seconds")]
+    InvalidHttpRetryBackoff,
+    #[error("HTTP pagination page parameter is invalid")]
+    InvalidHttpPageParameter,
+    #[error("HTTP pagination must fetch between 1 and {MAX_HTTP_PAGES} pages")]
+    InvalidHttpPageCount,
     #[error(
         "temporary messages must be deleted after 1 to {MAX_TEMPORARY_MESSAGE_SECONDS} seconds"
     )]
@@ -1097,6 +1112,9 @@ pub(crate) enum Step {
         query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
         auth: Option<HttpAuth>,
+        retry: Option<HttpRetryPolicy>,
+        timeout_seconds: Option<u8>,
+        pagination: Option<HttpPagination>,
         body: Option<HttpBody>,
     },
     DiscordRead {
@@ -1784,10 +1802,7 @@ impl TriggerKind {
     }
 
     const fn has_guild(self) -> bool {
-        !matches!(
-            self,
-            Self::Schedule | Self::AtTime | Self::WebhookReceived
-        )
+        !matches!(self, Self::Schedule | Self::AtTime | Self::WebhookReceived)
     }
 
     const fn supports_variable_scope(self, scope: Scope) -> bool {
@@ -2372,9 +2387,11 @@ fn compile_trigger<'a>(
             timestamp_header,
         } => {
             check_name(name).map_err(at_trigger)?;
-            let signature_header =
-                validate_webhook_header(*signature_algorithm != WebhookSignatureAlgorithm::None, signature_header)
-                    .map_err(|raw| at_trigger(HandlerError::InvalidWebhookSignatureHeader(raw)))?;
+            let signature_header = validate_webhook_header(
+                *signature_algorithm != WebhookSignatureAlgorithm::None,
+                signature_header,
+            )
+            .map_err(|raw| at_trigger(HandlerError::InvalidWebhookSignatureHeader(raw)))?;
             let timestamp_header =
                 validate_webhook_timestamp_header(*signature_algorithm, timestamp_header)
                     .map_err(|raw| at_trigger(HandlerError::InvalidWebhookTimestampHeader(raw)))?;
@@ -2824,10 +2841,7 @@ impl Checker<'_> {
                 topic,
                 slowmode_seconds,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create channel",
-                )?;
+                self.require(trigger.has_guild(), "create channel")?;
                 if slowmode_seconds.is_some_and(|seconds| seconds > MAX_SLOWMODE_SECONDS) {
                     return Err(self.fail(StepError::InvalidSlowmode));
                 }
@@ -3049,10 +3063,7 @@ impl Checker<'_> {
                 mentionable,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create role",
-                )?;
+                self.require(trigger.has_guild(), "create role")?;
                 let name = self
                     .required_text(name, MAX_ROLE_NAME_LEN, "role name")
                     .map_err(|err| self.fail(err))?;
@@ -3081,10 +3092,7 @@ impl Checker<'_> {
                 mentionable,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update role",
-                )?;
+                self.require(trigger.has_guild(), "update role")?;
                 let name = self
                     .required_text(name, MAX_ROLE_NAME_LEN, "role name")
                     .map_err(|err| self.fail(err))?;
@@ -3111,10 +3119,7 @@ impl Checker<'_> {
                 position,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "set role position",
-                )?;
+                self.require(trigger.has_guild(), "set role position")?;
                 if !(1..=MAX_ROLE_POSITION).contains(position) {
                     return Err(self.fail(StepError::InvalidRolePosition));
                 }
@@ -3127,10 +3132,7 @@ impl Checker<'_> {
                 }
             }
             Statement::UpdateGuild { name, icon, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server",
-                )?;
+                self.require(trigger.has_guild(), "update server")?;
                 let name = self
                     .optional_text(Some(name), MAX_GUILD_NAME_LEN, "server name")
                     .map_err(|err| self.fail(err))?;
@@ -3152,10 +3154,7 @@ impl Checker<'_> {
                 clear_channel,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server widget",
-                )?;
+                self.require(trigger.has_guild(), "update server widget")?;
                 let channel_id = channel_id
                     .as_deref()
                     .map(str::trim)
@@ -3179,10 +3178,7 @@ impl Checker<'_> {
                 clear_channel,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server rules channel",
-                )?;
+                self.require(trigger.has_guild(), "update server rules channel")?;
                 let channel_id = channel_id
                     .as_deref()
                     .map(str::trim)
@@ -3208,10 +3204,7 @@ impl Checker<'_> {
                 clear_channel,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server public updates channel",
-                )?;
+                self.require(trigger.has_guild(), "update server public updates channel")?;
                 let channel_id = channel_id
                     .as_deref()
                     .map(str::trim)
@@ -3237,10 +3230,7 @@ impl Checker<'_> {
                 clear_channel,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server system channel",
-                )?;
+                self.require(trigger.has_guild(), "update server system channel")?;
                 let channel_id = channel_id
                     .as_deref()
                     .map(str::trim)
@@ -3262,10 +3252,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteRole { role_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete role",
-                )?;
+                self.require(trigger.has_guild(), "delete role")?;
                 Step::DeleteRole {
                     role_id: self.id_or_template(role_id)?,
                     reason: self
@@ -3280,10 +3267,7 @@ impl Checker<'_> {
                 file_base64,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create server sticker",
-                )?;
+                self.require(trigger.has_guild(), "create server sticker")?;
                 Step::CreateGuildSticker {
                     name: self
                         .required_text(name, MAX_STICKER_NAME_LEN, "sticker name")
@@ -3307,10 +3291,7 @@ impl Checker<'_> {
                 tags,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server sticker",
-                )?;
+                self.require(trigger.has_guild(), "update server sticker")?;
                 Step::UpdateGuildSticker {
                     sticker_id: self.id_or_template(sticker_id)?,
                     name: self
@@ -3332,10 +3313,7 @@ impl Checker<'_> {
                 image,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create server emoji",
-                )?;
+                self.require(trigger.has_guild(), "create server emoji")?;
                 Step::CreateGuildEmoji {
                     name: self
                         .required_text(name, MAX_EMOJI_NAME_LEN, "emoji name")
@@ -3347,10 +3325,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteGuildEmoji { emoji_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete server emoji",
-                )?;
+                self.require(trigger.has_guild(), "delete server emoji")?;
                 Step::DeleteGuildEmoji {
                     emoji_id: self.id_or_template(emoji_id)?,
                     reason: self
@@ -3363,10 +3338,7 @@ impl Checker<'_> {
                 name,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update server emoji",
-                )?;
+                self.require(trigger.has_guild(), "update server emoji")?;
                 Step::UpdateGuildEmoji {
                     emoji_id: self.id_or_template(emoji_id)?,
                     name: self
@@ -3378,10 +3350,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteGuildSticker { sticker_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete server sticker",
-                )?;
+                self.require(trigger.has_guild(), "delete server sticker")?;
                 Step::DeleteGuildSticker {
                     sticker_id: self.id_or_template(sticker_id)?,
                     reason: self
@@ -3396,10 +3365,7 @@ impl Checker<'_> {
                 alert_channel_id,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create AutoMod rule",
-                )?;
+                self.require(trigger.has_guild(), "create AutoMod rule")?;
                 let name = self
                     .required_text(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")
                     .map_err(|err| self.fail(err))?;
@@ -3435,10 +3401,7 @@ impl Checker<'_> {
                 enabled,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update AutoMod rule",
-                )?;
+                self.require(trigger.has_guild(), "update AutoMod rule")?;
                 Step::UpdateAutoModRule {
                     rule_id: self.id_or_template(rule_id)?,
                     name: self
@@ -3451,10 +3414,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteAutoModRule { rule_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete AutoMod rule",
-                )?;
+                self.require(trigger.has_guild(), "delete AutoMod rule")?;
                 Step::DeleteAutoModRule {
                     rule_id: self.id_or_template(rule_id)?,
                     reason: self
@@ -3580,10 +3540,7 @@ impl Checker<'_> {
                 location,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create scheduled event",
-                )?;
+                self.require(trigger.has_guild(), "create scheduled event")?;
                 if *starts_in_minutes == 0
                     || *starts_in_minutes > MAX_EVENT_OFFSET_MINUTES
                     || *duration_minutes == 0
@@ -3621,10 +3578,7 @@ impl Checker<'_> {
                 description,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update scheduled event",
-                )?;
+                self.require(trigger.has_guild(), "update scheduled event")?;
                 Step::UpdateScheduledEvent {
                     event_id: self.id_or_template(event_id)?,
                     name: self
@@ -3643,10 +3597,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteScheduledEvent { event_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete scheduled event",
-                )?;
+                self.require(trigger.has_guild(), "delete scheduled event")?;
                 Step::DeleteScheduledEvent {
                     event_id: self.id_or_template(event_id)?,
                     reason: self
@@ -3673,10 +3624,7 @@ impl Checker<'_> {
                 channel_id,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update webhook",
-                )?;
+                self.require(trigger.has_guild(), "update webhook")?;
                 Step::UpdateWebhook {
                     webhook_id: self.id_or_template(webhook_id)?,
                     name: self
@@ -3714,10 +3662,7 @@ impl Checker<'_> {
                 message: self.check_message(content, embeds, &[], None, &[], true)?,
             },
             Statement::DeleteWebhook { webhook_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete webhook",
-                )?;
+                self.require(trigger.has_guild(), "delete webhook")?;
                 Step::DeleteWebhook {
                     webhook_id: self.id_or_template(webhook_id)?,
                     reason: self
@@ -3730,10 +3675,7 @@ impl Checker<'_> {
                 topic,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "create stage instance",
-                )?;
+                self.require(trigger.has_guild(), "create stage instance")?;
                 Step::CreateStageInstance {
                     channel_id: self.id_or_template(channel_id)?,
                     topic: self
@@ -3749,10 +3691,7 @@ impl Checker<'_> {
                 topic,
                 reason,
             } => {
-                self.require(
-                    trigger.has_guild(),
-                    "update stage instance",
-                )?;
+                self.require(trigger.has_guild(), "update stage instance")?;
                 Step::UpdateStageInstance {
                     channel_id: self.id_or_template(channel_id)?,
                     topic: self
@@ -3764,10 +3703,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteStageInstance { channel_id, reason } => {
-                self.require(
-                    trigger.has_guild(),
-                    "delete stage instance",
-                )?;
+                self.require(trigger.has_guild(), "delete stage instance")?;
                 Step::DeleteStageInstance {
                     channel_id: self.id_or_template(channel_id)?,
                     reason: self
@@ -4065,6 +4001,9 @@ impl Checker<'_> {
                 query,
                 headers,
                 auth,
+                retry,
+                timeout_seconds,
+                pagination,
                 body,
                 json_body,
             } => {
@@ -4083,23 +4022,69 @@ impl Checker<'_> {
                     Some(value) => Some(HttpBody::Json(self.check_expr(value)?)),
                     None => (!text_body.is_empty()).then_some(HttpBody::Text(text_body)),
                 };
+                if timeout_seconds
+                    .is_some_and(|seconds| !(1..=MAX_HTTP_TIMEOUT_SECONDS).contains(&seconds))
+                {
+                    return Err(self.fail(StepError::InvalidHttpTimeout));
+                }
+                if let Some(retry) = retry {
+                    if !(1..=MAX_HTTP_RETRY_ATTEMPTS).contains(&retry.attempts) {
+                        return Err(self.fail(StepError::InvalidHttpRetryAttempts));
+                    }
+                    if !(1..=MAX_HTTP_BACKOFF_SECONDS).contains(&retry.backoff_seconds) {
+                        return Err(self.fail(StepError::InvalidHttpRetryBackoff));
+                    }
+                }
+                if let Some(pagination) = pagination {
+                    if pagination.page_parameter.is_empty()
+                        || pagination.page_parameter.len() > 64
+                        || !pagination.page_parameter.chars().all(is_http_token_char)
+                    {
+                        return Err(self.fail(StepError::InvalidHttpPageParameter));
+                    }
+                    if !(1..=MAX_HTTP_PAGES).contains(&pagination.max_pages) {
+                        return Err(self.fail(StepError::InvalidHttpPageCount));
+                    }
+                }
                 Step::HttpRequest {
                     method: *method,
                     url,
                     query,
                     headers: parsed_headers,
                     auth: auth.clone(),
+                    retry: retry.clone(),
+                    timeout_seconds: *timeout_seconds,
+                    pagination: pagination.clone(),
                     body,
                 }
             }
-            Statement::DiscordRead { kind, identifier, auxiliary_id, limit } => {
+            Statement::DiscordRead {
+                kind,
+                identifier,
+                auxiliary_id,
+                limit,
+            } => {
                 if !(1..=100).contains(limit) {
                     return Err(self.fail(StepError::InvalidDiscordReadLimit(*limit)));
                 }
                 Step::DiscordRead {
                     kind: *kind,
-                    identifier: self.optional_text(Some(identifier), MAX_ID_TEMPLATE_LEN, "Discord read identifier").map_err(|reason| self.fail(reason))?.unwrap_or_default(),
-                    auxiliary_id: self.optional_text(Some(auxiliary_id), MAX_ID_TEMPLATE_LEN, "Discord read auxiliary ID").map_err(|reason| self.fail(reason))?.unwrap_or_default(),
+                    identifier: self
+                        .optional_text(
+                            Some(identifier),
+                            MAX_ID_TEMPLATE_LEN,
+                            "Discord read identifier",
+                        )
+                        .map_err(|reason| self.fail(reason))?
+                        .unwrap_or_default(),
+                    auxiliary_id: self
+                        .optional_text(
+                            Some(auxiliary_id),
+                            MAX_ID_TEMPLATE_LEN,
+                            "Discord read auxiliary ID",
+                        )
+                        .map_err(|reason| self.fail(reason))?
+                        .unwrap_or_default(),
                     limit: *limit,
                 }
             }

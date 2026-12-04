@@ -141,6 +141,13 @@ export type Scope =
   | "server";
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 export type HttpAuth = { type: "bearer"; token: string } | { type: "basic"; credentials: string };
+export type HttpRetryPolicy = { attempts: number; backoff_seconds: number };
+export type HttpPagination = {
+  page_parameter: string;
+  start_page?: number;
+  max_pages: number;
+  stop_on_empty?: boolean;
+};
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";
 
@@ -665,6 +672,9 @@ export type Statement =
       query?: string;
       headers?: string;
       auth?: HttpAuth;
+      retry?: HttpRetryPolicy;
+      timeout_seconds?: number;
+      pagination?: HttpPagination;
       body?: string;
       json_body?: Expr;
     }

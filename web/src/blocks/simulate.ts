@@ -2303,6 +2303,37 @@ export function simulateHandler(
             pushTrace(blockId, "http_request", "error", renderedQuery);
             return renderedQuery;
           }
+          if (
+            stmt.timeout_seconds !== undefined &&
+            (!Number.isInteger(stmt.timeout_seconds) ||
+              stmt.timeout_seconds < 1 ||
+              stmt.timeout_seconds > 30)
+          ) {
+            pushTrace(blockId, "http_request", "error", "HTTP timeout must be 1..30 seconds");
+            return "HTTP timeout must be an integer between 1 and 30 seconds.";
+          }
+          if (
+            stmt.retry &&
+            (!Number.isInteger(stmt.retry.attempts) ||
+              stmt.retry.attempts < 1 ||
+              stmt.retry.attempts > 5 ||
+              !Number.isInteger(stmt.retry.backoff_seconds) ||
+              stmt.retry.backoff_seconds < 1 ||
+              stmt.retry.backoff_seconds > 60)
+          ) {
+            pushTrace(blockId, "http_request", "error", "Invalid retry policy");
+            return "HTTP retry attempts must be 1..5 and backoff must be 1..60 seconds.";
+          }
+          if (
+            stmt.pagination &&
+            (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(stmt.pagination.page_parameter) ||
+              !Number.isInteger(stmt.pagination.max_pages) ||
+              stmt.pagination.max_pages < 1 ||
+              stmt.pagination.max_pages > 10)
+          ) {
+            pushTrace(blockId, "http_request", "error", "Invalid pagination settings");
+            return "HTTP pagination needs a query parameter and 1 to 10 pages.";
+          }
           const requestUrl = appendSimQuery(renderedUrl, renderedQuery);
           if (stmt.json_body) {
             const json = JSON.stringify(evalExpr(stmt.json_body, input, state));
@@ -2331,9 +2362,18 @@ export function simulateHandler(
           }
           state.httpResponse = { status, ok, body, json: parsedJson, headers: mock?.headers ?? {} };
           if (!trackEffect()) return "Reached simulated effect cap.";
+          const reliability = [
+            stmt.timeout_seconds ? `${stmt.timeout_seconds}s timeout` : "",
+            stmt.retry && stmt.retry.attempts > 1 ? `${stmt.retry.attempts} attempts` : "",
+            stmt.pagination && stmt.pagination.max_pages > 1
+              ? `${stmt.pagination.max_pages} pages`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
           actions.push({
             type: "http_request",
-            summary: `${stmt.method.toUpperCase()} ${requestUrl} → ${status}`,
+            summary: `${stmt.method.toUpperCase()} ${requestUrl} → ${status}${reliability ? ` (${reliability})` : ""}`,
           });
           pushTrace(
             blockId,

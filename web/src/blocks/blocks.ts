@@ -4210,6 +4210,23 @@ const definitions = [
       "Rate-limits runs using {scope} cooldown state (persists for member/server). Use {cooldown.remaining} and {cooldown.until} inside the active branch.",
   },
   {
+    type: "flow_throttle",
+    message0: "throttle %1 %2 for %3 s",
+    args0: [
+      { type: "field_dropdown", name: "SCOPE", options: SCOPES },
+      { type: "field_input", name: "NAME", text: "api" },
+      { type: "input_value", name: "SECONDS" },
+    ],
+    message1: "if throttled do %1",
+    args1: [{ type: "input_statement", name: "ON_COOLDOWN", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Explicit throttle alias for cooldown. It stores the next allowed time in the selected persistent scope; the active branch runs while throttled.",
+  },
+  {
     type: "flow_http_request",
     message0: "HTTP %1 %2",
     args0: [
@@ -4256,11 +4273,24 @@ const definitions = [
       },
       { type: "field_input", name: "AUTH_VALUE", text: "" },
     ],
+    message5: "timeout %1 seconds; retry %2 times with %3 second backoff",
+    args5: [
+      { type: "field_number", name: "TIMEOUT", value: 5, min: 1, max: 30, precision: 1 },
+      { type: "field_number", name: "RETRY_ATTEMPTS", value: 1, min: 1, max: 5, precision: 1 },
+      { type: "field_number", name: "RETRY_BACKOFF", value: 1, min: 1, max: 60, precision: 1 },
+    ],
+    message6: "paginate by parameter %1, first page %2, max pages %3, stop on empty %4",
+    args6: [
+      { type: "field_input", name: "PAGE_PARAMETER", text: "" },
+      { type: "field_number", name: "PAGE_START", value: 1, precision: 1 },
+      { type: "field_number", name: "PAGE_MAX", value: 1, min: 1, max: 10, precision: 1 },
+      { type: "field_checkbox", name: "PAGE_STOP_EMPTY", checked: true },
+    ],
     previousStatement: "action",
     nextStatement: "action",
     colour: FLOW_COLOUR,
     tooltip:
-      "Calls an external HTTPS API (max 3 per run, 5s timeout). Query values are encoded safely. Read responses afterwards with {http.status}, {http.ok}, {http.body}, {http.json.PATH}, and {http.header.NAME}; authorization and cookie headers are never exposed.",
+      "Calls an external HTTPS API (max 3 actions per run). Retries only transient transport, 429, and 5xx failures. Enter a page parameter to collect numbered JSON pages as {http.json.0}, {http.json.1}, etc.; authorization and cookie headers are never exposed.",
   },
   {
     type: "flow_http_json_request",
@@ -4288,11 +4318,24 @@ const definitions = [
       },
       { type: "field_input", name: "AUTH_VALUE", text: "" },
     ],
+    message5: "timeout %1 seconds; retry %2 times with %3 second backoff",
+    args5: [
+      { type: "field_number", name: "TIMEOUT", value: 5, min: 1, max: 30, precision: 1 },
+      { type: "field_number", name: "RETRY_ATTEMPTS", value: 1, min: 1, max: 5, precision: 1 },
+      { type: "field_number", name: "RETRY_BACKOFF", value: 1, min: 1, max: 60, precision: 1 },
+    ],
+    message6: "paginate by parameter %1, first page %2, max pages %3, stop on empty %4",
+    args6: [
+      { type: "field_input", name: "PAGE_PARAMETER", text: "" },
+      { type: "field_number", name: "PAGE_START", value: 1, precision: 1 },
+      { type: "field_number", name: "PAGE_MAX", value: 1, min: 1, max: 10, precision: 1 },
+      { type: "field_checkbox", name: "PAGE_STOP_EMPTY", checked: true },
+    ],
     previousStatement: "action",
     nextStatement: "action",
     colour: FLOW_COLOUR,
     tooltip:
-      "Sends a native object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header.",
+      "Sends a native object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header. Retry, timeout, and pagination use the same bounded settings as the HTTP block.",
   },
   {
     type: "flow_discord_read",
@@ -5094,6 +5137,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         {
           kind: "block",
           type: "flow_cooldown",
+          inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
+        },
+        {
+          kind: "block",
+          type: "flow_throttle",
           inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
         },
         { kind: "block", type: "flow_http_request" },

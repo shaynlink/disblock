@@ -2760,6 +2760,7 @@ describe("editor validation mapping and intents", () => {
             url: "https://api.example.com/v1/weather",
             query: "city=Paris\nunits=metric",
             headers: "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
+            timeout_seconds: 5,
             body: '{"city":"Paris"}',
           },
           {
@@ -2815,6 +2816,7 @@ describe("editor validation mapping and intents", () => {
         url: "https://api.example.com/events",
         query: "source=discord",
         headers: "X-Trace: {user.id}",
+        timeout_seconds: 5,
         json_body: {
           type: "object_create",
           key: { type: "text", value: "event" },

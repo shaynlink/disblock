@@ -296,6 +296,13 @@ function num(block: Blockly.Block, field: string): number {
   return Number(block.getFieldValue(field) ?? 0);
 }
 
+function optionalInteger(block: Blockly.Block, field: string): number | undefined {
+  const raw = block.getFieldValue(field);
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.trunc(value) : undefined;
+}
+
 function checked(block: Blockly.Block, field: string): boolean {
   return block.getFieldValue(field) === "TRUE";
 }
@@ -3262,7 +3269,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       return { statement: { type: "break" }, node: { blockId: block.id } };
     case "flow_continue":
       return { statement: { type: "continue" }, node: { blockId: block.id } };
-    case "flow_cooldown": {
+    case "flow_cooldown":
+    case "flow_throttle": {
       const seconds = value(block, "SECONDS");
       const onCooldown = stack(block, "ON_COOLDOWN").map(readStatement);
       return {
@@ -3286,6 +3294,9 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       const body = text(block, "BODY");
       const auth = text(block, "AUTH");
       const authValue = text(block, "AUTH_VALUE");
+      const pageParameter = text(block, "PAGE_PARAMETER").trim();
+      const retryAttempts = optionalInteger(block, "RETRY_ATTEMPTS") ?? 1;
+      const timeoutSeconds = optionalInteger(block, "TIMEOUT");
       return {
         statement: {
           type: "http_request",
@@ -3301,6 +3312,25 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
                     : { type: "basic" as const, credentials: authValue },
               }
             : {}),
+          ...(retryAttempts > 1
+            ? {
+                retry: {
+                  attempts: retryAttempts,
+                  backoff_seconds: optionalInteger(block, "RETRY_BACKOFF") ?? 1,
+                },
+              }
+            : {}),
+          ...(timeoutSeconds !== undefined ? { timeout_seconds: timeoutSeconds } : {}),
+          ...(pageParameter
+            ? {
+                pagination: {
+                  page_parameter: pageParameter,
+                  start_page: optionalInteger(block, "PAGE_START") ?? 1,
+                  max_pages: optionalInteger(block, "PAGE_MAX") ?? 1,
+                  stop_on_empty: checked(block, "PAGE_STOP_EMPTY"),
+                },
+              }
+            : {}),
           ...(body.trim() ? { body } : {}),
         },
         node: { blockId: block.id },
@@ -3312,6 +3342,9 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       const json = value(block, "JSON");
       const auth = text(block, "AUTH");
       const authValue = text(block, "AUTH_VALUE");
+      const pageParameter = text(block, "PAGE_PARAMETER").trim();
+      const retryAttempts = optionalInteger(block, "RETRY_ATTEMPTS") ?? 1;
+      const timeoutSeconds = optionalInteger(block, "TIMEOUT");
       return {
         statement: {
           type: "http_request",
@@ -3325,6 +3358,25 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
                   auth === "bearer"
                     ? { type: "bearer" as const, token: authValue }
                     : { type: "basic" as const, credentials: authValue },
+              }
+            : {}),
+          ...(retryAttempts > 1
+            ? {
+                retry: {
+                  attempts: retryAttempts,
+                  backoff_seconds: optionalInteger(block, "RETRY_BACKOFF") ?? 1,
+                },
+              }
+            : {}),
+          ...(timeoutSeconds !== undefined ? { timeout_seconds: timeoutSeconds } : {}),
+          ...(pageParameter
+            ? {
+                pagination: {
+                  page_parameter: pageParameter,
+                  start_page: optionalInteger(block, "PAGE_START") ?? 1,
+                  max_pages: optionalInteger(block, "PAGE_MAX") ?? 1,
+                  stop_on_empty: checked(block, "PAGE_STOP_EMPTY"),
+                },
               }
             : {}),
           json_body: json.expr,

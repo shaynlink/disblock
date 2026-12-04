@@ -31,10 +31,10 @@ use crate::compile::{
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
-    DiscordReadKind, EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, MathOp,
-    MentionKind, NumberBinaryOp, NumberUnaryOp, PermissionTargetKind, RoleChangeAction,
-    ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, VoiceModAction,
+    DiscordReadKind, EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod,
+    HttpPagination, HttpRetryPolicy, MathOp, MentionKind, NumberBinaryOp, NumberUnaryOp,
+    PermissionTargetKind, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
+    StageEventKind, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
 };
 use crate::template::{
     Context, MAX_MESSAGE_LEN, current_unix_seconds, discord_snowflake_timestamp, render_max,
@@ -724,6 +724,9 @@ pub enum Effect {
         url: String,
         query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
+        retry: Option<HttpRetryPolicy>,
+        timeout_seconds: Option<u8>,
+        pagination: Option<HttpPagination>,
         body: Option<String>,
     },
     DiscordRead {
@@ -2379,6 +2382,9 @@ impl<R: Random> Runner<'_, R> {
                 query,
                 headers,
                 auth,
+                retry,
+                timeout_seconds,
+                pagination,
                 body,
             } => {
                 if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
@@ -2447,10 +2453,18 @@ impl<R: Random> Runner<'_, R> {
                     url: rendered_url,
                     query: rendered_query,
                     headers: rendered_headers,
+                    retry: *retry,
+                    timeout_seconds: *timeout_seconds,
+                    pagination: pagination.clone(),
                     body: rendered_body,
                 });
             }
-            Step::DiscordRead { kind, identifier, auxiliary_id, limit } => {
+            Step::DiscordRead {
+                kind,
+                identifier,
+                auxiliary_id,
+                limit,
+            } => {
                 self.effects.push(Effect::DiscordRead {
                     kind: *kind,
                     identifier: self.render(identifier).trim().to_owned(),
@@ -2487,8 +2501,10 @@ impl<R: Random> Runner<'_, R> {
                                 .iter()
                                 .any(|(name, _)| name.eq_ignore_ascii_case("content-type"))
                             {
-                                rendered_headers
-                                    .push(("Content-Type".to_owned(), "application/json".to_owned()));
+                                rendered_headers.push((
+                                    "Content-Type".to_owned(),
+                                    "application/json".to_owned(),
+                                ));
                             }
                             Some(body)
                         }
@@ -8380,6 +8396,9 @@ mod tests {
                         ("X-User".to_owned(), "Alice".to_owned()),
                         ("Authorization".to_owned(), "Bearer secret-token".to_owned()),
                     ],
+                    retry: None,
+                    timeout_seconds: None,
+                    pagination: None,
                     body: Some("{\"who\":\"Alice\"}".to_owned()),
                 },
                 Effect::Reply {
@@ -8461,7 +8480,57 @@ mod tests {
                     ("X-Trace".to_owned(), "Ada".to_owned()),
                     ("Content-Type".to_owned(), "application/json".to_owned()),
                 ],
+                retry: None,
+                timeout_seconds: None,
+                pagination: None,
                 body: Some(r#"{"event":"member_join"}"#.to_owned()),
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_bounded_http_retry_timeout_and_pagination() {
+        let compiled = program(
+            r#"{
+                "handlers":[{
+                    "trigger":{"type":"slash_command","name":"pages","description":"Pages","options":[]},
+                    "actions":[{
+                        "type":"http_request",
+                        "method":"get",
+                        "url":"https://api.example.com/items",
+                        "timeout_seconds":12,
+                        "retry":{"attempts":3,"backoff_seconds":2},
+                        "pagination":{"page_parameter":"page","start_page":0,"max_pages":4,"stop_on_empty":true}
+                    }]
+                }]
+            }"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "pages",
+            Context::default(),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::HttpRequest {
+                method: crate::HttpMethod::Get,
+                url: "https://api.example.com/items".to_owned(),
+                query: Vec::new(),
+                headers: Vec::new(),
+                retry: Some(crate::HttpRetryPolicy {
+                    attempts: 3,
+                    backoff_seconds: 2,
+                }),
+                timeout_seconds: Some(12),
+                pagination: Some(crate::HttpPagination {
+                    page_parameter: "page".to_owned(),
+                    start_page: 0,
+                    max_pages: 4,
+                    stop_on_empty: true,
+                }),
+                body: None,
             }]
         );
     }

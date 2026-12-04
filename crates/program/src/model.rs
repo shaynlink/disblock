@@ -980,6 +980,15 @@ pub enum Statement {
         /// Optional structured authentication, rendered at execution time.
         #[serde(default)]
         auth: Option<HttpAuth>,
+        /// Retry transient transport and 429/5xx responses before exposing the result.
+        #[serde(default)]
+        retry: Option<HttpRetryPolicy>,
+        /// Per-request network deadline in seconds. The runtime's default applies when omitted.
+        #[serde(default)]
+        timeout_seconds: Option<u8>,
+        /// Fetch sequential numbered API pages and expose their JSON bodies as one list.
+        #[serde(default)]
+        pagination: Option<HttpPagination>,
         #[serde(default)]
         body: String,
         /// A native value serialized as JSON at runtime. It cannot be combined with `body`.
@@ -1077,6 +1086,36 @@ pub enum DiscordReadKind {
 pub enum HttpAuth {
     Bearer { token: String },
     Basic { credentials: String },
+}
+
+/// Bounded retry policy for one outbound HTTP action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HttpRetryPolicy {
+    /// Total attempts, including the first request.
+    pub attempts: u8,
+    /// Initial retry pause. Each retry doubles it, up to the configured cap.
+    pub backoff_seconds: u8,
+}
+
+/// Numbered-page request settings for an outbound HTTP action.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HttpPagination {
+    /// Query parameter whose value is the current page number.
+    pub page_parameter: String,
+    /// First page number to request.
+    #[serde(default = "default_http_page_start")]
+    pub start_page: i64,
+    /// Upper bound on pages fetched by this action.
+    pub max_pages: u8,
+    /// Stop early when a JSON list response is empty.
+    #[serde(default)]
+    pub stop_on_empty: bool,
+}
+
+const fn default_http_page_start() -> i64 {
+    1
 }
 
 fn default_comma() -> String {

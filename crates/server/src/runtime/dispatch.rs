@@ -8,12 +8,13 @@ use std::time::{Duration, Instant};
 
 use disblock_program::{
     AtTimeSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget,
-    CompiledProgram, Context, Effect, EmojiRef, EmojiTarget, EntitySelectKind, Event, EventEmoji,
-    DiscordReadKind, EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod, InviteTarget,
-    MessagePayload, PermissionTargetKind, Random, RenderedAttachment, RenderedButton,
-    RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll, RoleChangeAction,
-    RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind, ScheduledEventTarget,
-    StageEventKind, StickerTarget, TextInputStyle, Value, VoiceModAction, WebhookTarget,
+    CompiledProgram, Context, DiscordReadKind, Effect, EmojiRef, EmojiTarget, EntitySelectKind,
+    Event, EventEmoji, EventKind, Execution, ExpressionEventKind, GuildChannelKind, HttpMethod,
+    HttpPagination, HttpRetryPolicy, InviteTarget, MessagePayload, PermissionTargetKind, Random,
+    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedModalInput,
+    RenderedPoll, RoleChangeAction, RoleTarget, SavedVariables, ScheduleSpec, ScheduledEventKind,
+    ScheduledEventTarget, StageEventKind, StickerTarget, TextInputStyle, Value, VoiceModAction,
+    WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -3269,16 +3270,34 @@ async fn perform(
             url,
             query,
             headers,
+            retry,
+            timeout_seconds,
+            pagination,
             body,
         } => {
-            let response =
-                perform_http_request(*method, url, query, headers, body.as_deref()).await?;
+            let response = perform_http_request_with_policy(
+                *method,
+                url,
+                query,
+                headers,
+                body.as_deref(),
+                *retry,
+                *timeout_seconds,
+                pagination.as_ref(),
+            )
+            .await?;
             created_state.http_response = Some(response);
             Ok(())
         }
-        Effect::DiscordRead { kind, identifier, auxiliary_id, limit } => {
+        Effect::DiscordRead {
+            kind,
+            identifier,
+            auxiliary_id,
+            limit,
+        } => {
             created_state.discord_read = Some(
-                perform_discord_read(http, guild_id()?, *kind, identifier, auxiliary_id, *limit).await?,
+                perform_discord_read(http, guild_id()?, *kind, identifier, auxiliary_id, *limit)
+                    .await?,
             );
             Ok(())
         }
@@ -3436,7 +3455,8 @@ fn discord_id<T>(value: &str, label: &str) -> Result<Id<T>, String> {
 }
 
 fn discord_json<T: serde::Serialize>(value: T) -> Result<serde_json::Value, String> {
-    serde_json::to_value(value).map_err(|error| format!("could not serialize Discord response: {error}"))
+    serde_json::to_value(value)
+        .map_err(|error| format!("could not serialize Discord response: {error}"))
 }
 
 fn limit_discord_list(mut value: serde_json::Value, limit: u16) -> serde_json::Value {
@@ -3496,20 +3516,29 @@ async fn perform_discord_read(
             ),
             "message"
         )),
-        DiscordReadKind::Invite => discord_json(read_model!(http.invite(identifier).with_counts(), "invite")),
+        DiscordReadKind::Invite => {
+            discord_json(read_model!(http.invite(identifier).with_counts(), "invite"))
+        }
         DiscordReadKind::Emoji => discord_json(read_model!(
             http.emoji(guild_id, discord_id::<EmojiMarker>(identifier, "emoji")?),
             "emoji"
         )),
         DiscordReadKind::Sticker => discord_json(read_model!(
-            http.guild_sticker(guild_id, discord_id::<StickerMarker>(identifier, "sticker")?),
+            http.guild_sticker(
+                guild_id,
+                discord_id::<StickerMarker>(identifier, "sticker")?
+            ),
             "sticker"
         )),
         DiscordReadKind::Channels => Ok(list_model!(http.guild_channels(guild_id), "channels")),
-        DiscordReadKind::Members => Ok(list_model!(http.guild_members(guild_id).limit(limit), "members")),
+        DiscordReadKind::Members => Ok(list_model!(
+            http.guild_members(guild_id).limit(limit),
+            "members"
+        )),
         DiscordReadKind::Roles => Ok(list_model!(http.roles(guild_id), "roles")),
         DiscordReadKind::Messages => Ok(list_model!(
-            http.channel_messages(discord_id::<ChannelMarker>(auxiliary_id, "channel")?).limit(limit),
+            http.channel_messages(discord_id::<ChannelMarker>(auxiliary_id, "channel")?)
+                .limit(limit),
             "messages"
         )),
         DiscordReadKind::Invites => Ok(list_model!(http.guild_invites(guild_id), "invites")),
@@ -3517,21 +3546,38 @@ async fn perform_discord_read(
         DiscordReadKind::Stickers => Ok(list_model!(http.guild_stickers(guild_id), "stickers")),
         DiscordReadKind::FindChannel => {
             let channels = read_model!(http.guild_channels(guild_id), "channels");
-            let found = channels.into_iter().find(|channel| channel.name.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(identifier)));
+            let found = channels.into_iter().find(|channel| {
+                channel
+                    .name
+                    .as_deref()
+                    .is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+            });
             Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
         }
         DiscordReadKind::FindMember => {
-            let members = read_model!(http.search_guild_members(guild_id, identifier).limit(limit), "members");
+            let members = read_model!(
+                http.search_guild_members(guild_id, identifier).limit(limit),
+                "members"
+            );
             let found = members.into_iter().find(|member| {
-                member.nick.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+                member
+                    .nick
+                    .as_deref()
+                    .is_some_and(|name| name.eq_ignore_ascii_case(identifier))
                     || member.user.name.eq_ignore_ascii_case(identifier)
-                    || member.user.global_name.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(identifier))
+                    || member
+                        .user
+                        .global_name
+                        .as_deref()
+                        .is_some_and(|name| name.eq_ignore_ascii_case(identifier))
             });
             Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
         }
         DiscordReadKind::FindRole => {
             let roles = read_model!(http.roles(guild_id), "roles");
-            let found = roles.into_iter().find(|role| role.name.eq_ignore_ascii_case(identifier));
+            let found = roles
+                .into_iter()
+                .find(|role| role.name.eq_ignore_ascii_case(identifier));
             Ok(serde_json::json!({ "found": found.is_some(), "value": found }))
         }
         DiscordReadKind::MemberCount | DiscordReadKind::OnlineMemberCount => {
@@ -3547,18 +3593,26 @@ async fn perform_discord_read(
             let user_id = discord_id::<UserMarker>(identifier, "member")?;
             let channel_id = discord_id::<ChannelMarker>(auxiliary_id, "channel")?;
             let (member, channel, roles) = tokio::try_join!(
-                async { Ok::<_, String>(read_model!(http.guild_member(guild_id, user_id), "member")) },
+                async {
+                    Ok::<_, String>(read_model!(http.guild_member(guild_id, user_id), "member"))
+                },
                 async { Ok::<_, String>(read_model!(http.channel(channel_id), "channel")) },
                 async { Ok::<_, String>(read_model!(http.roles(guild_id), "roles")) },
             )?;
             let member_roles: HashSet<u64> = member.roles.iter().map(|role| role.get()).collect();
-            let mut permissions = roles.iter().filter(|role| role.id.get() == guild_id.get() || member_roles.contains(&role.id.get())).fold(Permissions::empty(), |all, role| all | role.permissions);
+            let mut permissions = roles
+                .iter()
+                .filter(|role| {
+                    role.id.get() == guild_id.get() || member_roles.contains(&role.id.get())
+                })
+                .fold(Permissions::empty(), |all, role| all | role.permissions);
             if !permissions.contains(Permissions::ADMINISTRATOR) {
                 if let Some(overwrites) = channel.permission_overwrites.as_deref() {
-                    let apply = |permissions: &mut Permissions, allow: Permissions, deny: Permissions| {
-                        *permissions &= !deny;
-                        *permissions |= allow;
-                    };
+                    let apply =
+                        |permissions: &mut Permissions, allow: Permissions, deny: Permissions| {
+                            *permissions &= !deny;
+                            *permissions |= allow;
+                        };
                     for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && overwrite.id.get() == guild_id.get()) {
                         apply(&mut permissions, overwrite.allow, overwrite.deny);
                     }
@@ -3569,21 +3623,31 @@ async fn perform_discord_read(
                     }
                 }
             }
-            Ok(serde_json::json!({ "permissions": permissions.bits().to_string(), "administrator": permissions.contains(Permissions::ADMINISTRATOR) }))
+            Ok(
+                serde_json::json!({ "permissions": permissions.bits().to_string(), "administrator": permissions.contains(Permissions::ADMINISTRATOR) }),
+            )
         }
         DiscordReadKind::RoleHierarchy => {
             let left = discord_id::<RoleMarker>(identifier, "role")?;
             let right = discord_id::<RoleMarker>(auxiliary_id, "role")?;
             let roles = read_model!(http.roles(guild_id), "roles");
-            let left_position = roles.iter().find(|role| role.id == left).map(|role| role.position);
-            let right_position = roles.iter().find(|role| role.id == right).map(|role| role.position);
+            let left_position = roles
+                .iter()
+                .find(|role| role.id == left)
+                .map(|role| role.position);
+            let right_position = roles
+                .iter()
+                .find(|role| role.id == right)
+                .map(|role| role.position);
             let comparison = match (left_position, right_position) {
                 (Some(left), Some(right)) if left > right => "higher",
                 (Some(left), Some(right)) if left < right => "lower",
                 (Some(_), Some(_)) => "equal",
                 _ => "not_found",
             };
-            Ok(serde_json::json!({ "comparison": comparison, "higher": comparison == "higher", "left_position": left_position, "right_position": right_position }))
+            Ok(
+                serde_json::json!({ "comparison": comparison, "higher": comparison == "higher", "left_position": left_position, "right_position": right_position }),
+            )
         }
     }
 }
@@ -3667,7 +3731,10 @@ fn lookup_json_path(value: &serde_json::Value, path: &str) -> Option<String> {
 }
 
 fn expand_discord_read_placeholders(text: &str, value: &serde_json::Value) -> String {
-    let mut out = text.replace("{discord.read.json}", &truncate_str_chars(&value.to_string(), MAX_HTTP_PLACEHOLDER_LEN));
+    let mut out = text.replace(
+        "{discord.read.json}",
+        &truncate_str_chars(&value.to_string(), MAX_HTTP_PLACEHOLDER_LEN),
+    );
     const PREFIX: &str = "{discord.read.json.";
     let mut result = String::with_capacity(out.len());
     let mut cursor = 0;
@@ -3696,7 +3763,14 @@ fn expand_discord_read_placeholders(text: &str, value: &serde_json::Value) -> St
         out = out.replace("{discord.read.count}", &count.to_string());
     }
     if let Some(found) = value.get("found") {
-        out = out.replace("{discord.read.found}", found.as_bool().unwrap_or(false).then_some("true").unwrap_or("false"));
+        out = out.replace(
+            "{discord.read.found}",
+            found
+                .as_bool()
+                .unwrap_or(false)
+                .then_some("true")
+                .unwrap_or("false"),
+        );
     }
     out
 }
@@ -3842,12 +3916,107 @@ fn is_public_ip(ip: IpAddr) -> bool {
     }
 }
 
-async fn perform_http_request(
+async fn perform_http_request_with_policy(
     method: HttpMethod,
     raw_url: &str,
     query: &[(String, String)],
     headers: &[(String, String)],
     body: Option<&str>,
+    retry: Option<HttpRetryPolicy>,
+    timeout_seconds: Option<u8>,
+    pagination: Option<&HttpPagination>,
+) -> Result<HttpResponseState, String> {
+    let page_count = pagination.map_or(1, |settings| settings.max_pages);
+    let mut pages = Vec::with_capacity(usize::from(page_count));
+    for offset in 0..page_count {
+        let mut page_query = query.to_vec();
+        if let Some(settings) = pagination {
+            page_query.retain(|(name, _)| name != &settings.page_parameter);
+            page_query.push((
+                settings.page_parameter.clone(),
+                settings
+                    .start_page
+                    .saturating_add(i64::from(offset))
+                    .to_string(),
+            ));
+        }
+        let response = perform_http_request_with_retry(
+            method,
+            raw_url,
+            &page_query,
+            headers,
+            body,
+            retry,
+            timeout_seconds,
+        )
+        .await?;
+        let empty_page = matches!(response.json, Some(serde_json::Value::Array(ref values)) if values.is_empty());
+        pages.push(response);
+        if pagination.is_some_and(|settings| settings.stop_on_empty && empty_page) {
+            break;
+        }
+    }
+
+    let mut last = pages
+        .pop()
+        .expect("HTTP pagination always fetches one page");
+    if pagination.is_some() {
+        let json = pages
+            .iter()
+            .chain(std::iter::once(&last))
+            .map(|response| response.json.clone())
+            .collect::<Option<Vec<_>>>()
+            .map(serde_json::Value::Array);
+        if let Some(json) = json {
+            last.body = truncate_str_chars(&json.to_string(), MAX_HTTP_RESPONSE_BYTES);
+            last.json = Some(json);
+        }
+    }
+    Ok(last)
+}
+
+async fn perform_http_request_with_retry(
+    method: HttpMethod,
+    raw_url: &str,
+    query: &[(String, String)],
+    headers: &[(String, String)],
+    body: Option<&str>,
+    retry: Option<HttpRetryPolicy>,
+    timeout_seconds: Option<u8>,
+) -> Result<HttpResponseState, String> {
+    let attempts = retry.map_or(1, |policy| policy.attempts);
+    let backoff = retry.map_or(0, |policy| u64::from(policy.backoff_seconds));
+    for attempt in 0..attempts {
+        match perform_http_request_once(method, raw_url, query, headers, body, timeout_seconds)
+            .await
+        {
+            Ok(response)
+                if attempt + 1 >= attempts
+                    || !(response.status == 429 || response.status >= 500) =>
+            {
+                return Ok(response);
+            }
+            Ok(_) | Err(_) if attempt + 1 < attempts => {
+                let multiplier = 1_u64 << u32::from(attempt).min(5);
+                tokio::time::sleep(Duration::from_secs(
+                    backoff.saturating_mul(multiplier).min(60),
+                ))
+                .await;
+            }
+            Err(error) => return Err(error),
+            Ok(response) => return Ok(response),
+        }
+    }
+    unreachable!("validated HTTP retry has at least one attempt")
+}
+
+async fn perform_http_request_once(
+    method: HttpMethod,
+    raw_url: &str,
+    query: &[(String, String)],
+    headers: &[(String, String)],
+    body: Option<&str>,
+    timeout_seconds: Option<u8>,
 ) -> Result<HttpResponseState, String> {
     let mut parsed = reqwest::Url::parse(raw_url)
         .map_err(|_| "HTTP request URL could not be parsed".to_owned())?;
@@ -3896,7 +4065,9 @@ async fn perform_http_request(
 
     let mut client_builder = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(HTTP_REQUEST_TIMEOUT)
+        .timeout(timeout_seconds.map_or(HTTP_REQUEST_TIMEOUT, |seconds| {
+            Duration::from_secs(u64::from(seconds))
+        }))
         .user_agent("disblock-bot/1.0");
     if let Some(domain) = domain_to_pin.as_deref() {
         client_builder = client_builder.resolve_to_addrs(domain, &resolved_addrs);
