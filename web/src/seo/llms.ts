@@ -1,0 +1,215 @@
+/**
+ * `llms.txt` and `llms-full.txt` (https://llmstxt.org): what Disblock is, its
+ * plans and its documentation, in Markdown, for AI assistants that cite it.
+ * Built from the same data as the pages, so they never drift.
+ */
+import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
+import { COMPARE_COPY } from "../data/compareData.ts";
+import {
+  DOCS_COPY,
+  DOC_SECTION_ARTICLES,
+  DOC_SECTION_IDS,
+  type DocBlock,
+  HELP_COPY,
+  INLINE_BLOCK_PATTERN,
+  isDocSlug,
+} from "../data/docsData.ts";
+import {
+  LANDING_COPY,
+  type Locale,
+  type PublicPageKind,
+  docPageKind,
+  localeUrl,
+  templatePageKind,
+} from "../data/landingData.ts";
+import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
+import { PRICING_COPY } from "../data/pricingData.ts";
+import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
+import { resolveDocHref } from "../lib/docLinks.ts";
+
+const LOCALE: Locale = "en";
+
+function pageUrl(siteUrl: string, page: PublicPageKind): string {
+  return localeUrl(siteUrl, LOCALE, page);
+}
+
+/** Article text with its inline syntax turned into plain Markdown and absolute links. */
+function inline(siteUrl: string, articleUrl: string, text: string): string {
+  return text
+    .replace(INLINE_BLOCK_PATTERN, (_, _kind: string, label: string) => `\`${label}\``)
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, target: string) => {
+      const link = resolveDocHref(LOCALE, target);
+      if (link.kind === "external") {
+        return `[${label}](${link.href})`;
+      }
+      if (link.kind === "anchor") {
+        return `[${label}](${articleUrl}${link.href})`;
+      }
+      const [base = "", anchor] = target.split("#");
+      const page = isDocSlug(base) ? docPageKind(base) : (base as PublicPageKind);
+      return `[${label}](${pageUrl(siteUrl, page)}${anchor ? `#${anchor}` : ""})`;
+    });
+}
+
+function tableMarkdown(head: string[], rows: string[][]): string {
+  const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
+  return [line(head), line(head.map(() => "---")), ...rows.map(line)].join("\n");
+}
+
+function blockMarkdown(siteUrl: string, articleUrl: string, block: DocBlock): string {
+  const text = (value: string) => inline(siteUrl, articleUrl, value);
+  switch (block.type) {
+    case "p":
+      return text(block.text);
+    case "list":
+      return block.items
+        .map((item, index) => `${block.ordered ? `${index + 1}.` : "-"} ${text(item)}`)
+        .join("\n");
+    case "steps":
+      return block.items
+        .map((item, index) => `${index + 1}. **${item.title}** ${text(item.text)}`)
+        .join("\n");
+    case "callout":
+      return `> **${block.title}** ${text(block.text)}`;
+    case "table":
+      return tableMarkdown(
+        block.head.map(text),
+        block.rows.map((row) => row.map(text)),
+      );
+    case "blocks":
+      return `_${text(block.caption)}_`;
+    case "keys":
+      return block.items
+        .map((item) => `- ${item.keys.join(" + ")}: ${text(item.label)}`)
+        .join("\n");
+    case "qa":
+      return block.items
+        .map((item) => `**${text(item.question)}**\n\n${item.answer.map(text).join("\n\n")}`)
+        .join("\n\n");
+  }
+}
+
+/** The plan grid as a Markdown table, from the pricing page's own rows. */
+function plansTable(): string {
+  const copy = PRICING_COPY[LOCALE].table;
+  return tableMarkdown(
+    ["", ...PLAN_GRID.plans.map(({ plan }) => PLAN_NAMES[plan])],
+    copy.rows.map((row) => [
+      row.label,
+      ...PLAN_GRID.plans.map(({ plan, limits }) => row.value(limits, plan)),
+    ]),
+  );
+}
+
+function intro(): string[] {
+  const landing = LANDING_COPY[LOCALE];
+  return [
+    `# Disblock`,
+    ``,
+    `> ${landing.seo.description}`,
+    ``,
+    `Disblock is a visual Discord bot builder: you assemble triggers, conditions and actions as blocks in the browser, test them in a simulator, and Disblock hosts the bot 24/7. Free bots answer slash commands, buttons, select menus and modals over Discord's HTTP interactions, so they never sleep; Pro, Ultra and Max are sold per bot and add gateway events (members joining, messages, reactions…), scheduled tasks and higher limits. Prices are in euros, tax included.`,
+  ];
+}
+
+export function llmsTxt(siteUrl: string): string {
+  const docs = DOCS_COPY[LOCALE];
+  const templates = TEMPLATE_PAGES_COPY[LOCALE];
+  const compare = COMPARE_COPY[LOCALE];
+  const pricing = PRICING_COPY[LOCALE];
+  const plans = PLAN_GRID.plans.map(
+    ({ plan, limits }) =>
+      `- ${PLAN_NAMES[plan]}: €${limits.price_month_cents / 100} per bot per month, ${limits.monthly_executions.toLocaleString("en-GB")} runs per month${limits.gateway ? ", gateway events and scheduled tasks" : ", interactions only"}`,
+  );
+
+  return [
+    ...intro(),
+    ``,
+    `Plans:`,
+    ``,
+    ...plans,
+    ``,
+    `## Docs`,
+    ``,
+    `- [${HELP_COPY[LOCALE].seo.title}](${pageUrl(siteUrl, "help")}): ${HELP_COPY[LOCALE].seo.description}`,
+    ...DOC_SECTION_IDS.flatMap((section) =>
+      DOC_SECTION_ARTICLES[section].map(
+        (slug) =>
+          `- [${docs[slug].title}](${pageUrl(siteUrl, docPageKind(slug))}): ${docs[slug].summary}`,
+      ),
+    ),
+    ``,
+    `## Pricing`,
+    ``,
+    `- [${pricing.seo.title}](${pageUrl(siteUrl, "pricing")}): ${pricing.seo.description}`,
+    `- [${compare.seo.title}](${pageUrl(siteUrl, "compare/botghost")}): ${compare.seo.description}`,
+    ``,
+    `## Templates`,
+    ``,
+    `- [${templates.seo.indexTitle}](${pageUrl(siteUrl, "templates")}): ${templates.seo.indexDescription}`,
+    ...TEMPLATE_CATALOG.map(
+      (template) =>
+        `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Pro"}. ${template.summary.replaceAll("`", "")}`,
+    ),
+    ``,
+    `## Optional`,
+    ``,
+    `- [Full text of the documentation](${siteUrl.replace(/\/+$/, "")}/llms-full.txt)`,
+    `- [Disblock in French](${localeUrl(siteUrl, "fr")})`,
+    `- [Terms of service](${pageUrl(siteUrl, "terms")})`,
+    `- [Privacy policy](${pageUrl(siteUrl, "privacy")})`,
+    ``,
+  ].join("\n");
+}
+
+export function llmsFullTxt(siteUrl: string): string {
+  const docs = DOCS_COPY[LOCALE];
+  const pricing = PRICING_COPY[LOCALE];
+  const articles = DOC_SECTION_IDS.flatMap((section) => DOC_SECTION_ARTICLES[section]).map(
+    (slug) => {
+      const article = docs[slug];
+      const url = pageUrl(siteUrl, docPageKind(slug));
+      return [
+        `## ${article.title}`,
+        ``,
+        `Source: ${url}`,
+        ``,
+        `> ${article.summary}`,
+        ``,
+        ...article.sections.flatMap((section) => [
+          `### ${section.heading}`,
+          ``,
+          ...section.blocks.flatMap((block) => [blockMarkdown(siteUrl, url, block), ``]),
+        ]),
+      ].join("\n");
+    },
+  );
+
+  return [
+    ...intro(),
+    ``,
+    `## Plans`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "pricing")}`,
+    ``,
+    plansTable(),
+    ``,
+    pricing.table.footnote,
+    ``,
+    `${pricing.credits.heading}: ${pricing.credits.text}`,
+    ``,
+    ...articles,
+    `## Templates`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "templates")}`,
+    ``,
+    ...TEMPLATE_CATALOG.flatMap((template) => [
+      `### ${template.name} (${template.plan === "free" ? "Free" : "Pro"})`,
+      ``,
+      template.summary,
+      ``,
+      ...template.highlights.map((highlight) => `- ${highlight}`),
+      ``,
+    ]),
+  ].join("\n");
+}

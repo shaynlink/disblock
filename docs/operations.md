@@ -80,6 +80,21 @@ Billing"); staging uses test-mode prices with the same amounts.
      `customer.subscription.deleted` the bot is back on Free;
   5. the ledger query above returns no row.
 
+## Public site build
+
+`vp build` prerenders every public page (landing, pricing, templates,
+comparison, docs, legal; English and French) from `dist/index.html`, then
+writes `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt` and one Open
+Graph image per page under `dist/og/`. The images are rendered by
+`@takumi-rs/core` (a native module, installed with the dev dependencies) with
+the bundled woff2 fonts; the build needs no network. Absolute URLs use
+`VITE_SITE_URL`, which defaults to `https://disblock.org`: set it for a
+staging build so canonical links and the sitemap point at staging.
+
+When a public fact changes, update its date so the sitemap `lastmod` follows:
+`PRICING_UPDATED`, `TEMPLATES_UPDATED`, `COMPARE_CHECKED_ON` (after checking
+BotGhost's pricing page again), `DOC_UPDATED` and `LEGAL_UPDATED`.
+
 ## Cost guards
 
 The Free plan's capacity is set from the admin page (`/admin`), without a

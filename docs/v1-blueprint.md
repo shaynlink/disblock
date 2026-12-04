@@ -5,7 +5,7 @@ written for the agents that will build it: each workstream lists its tasks,
 the files it touches, what it depends on, and when it is done. Read
 [ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
 
-## V1 execution status — 3 December 2026
+## V1 execution status — 4 December 2026
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
@@ -13,7 +13,8 @@ the files it touches, what it depends on, and when it is done. Read
 | B. Plans, limits and billing (#29, #31) | merged: limits (PR #26), Stripe tiers and credits (PR #27), public copy (PR #28); in review: Free and Pro templates (#30) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
 | C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30) | Grant the first admin, check the defaults from the admin page on staging. |
 | D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
-| E–H. Public site, help, tools, blog | queued | Can run in parallel after the runtime foundation is stable. |
+| E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod` | Lighthouse mobile performance is 86–89 (accessibility, best practices and SEO 100): split the public pages out of the app bundle to reach 95. Rich Results test on staging. |
+| F–H. Help, tools, blog | queued | Can run in parallel with E. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through

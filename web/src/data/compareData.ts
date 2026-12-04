@@ -1,0 +1,264 @@
+import { formatCount, formatEuros } from "../lib/plan.ts";
+import type { Locale } from "./landingData.ts";
+import { PLAN_GRID, gridLimits } from "./planGrid.ts";
+
+/**
+ * The Disblock vs BotGhost comparison. BotGhost's facts come from its own
+ * public pages, listed in `COMPARE_SOURCES`, as read on `COMPARE_CHECKED_ON`:
+ * check them again before changing that date. Disblock's come from the plan
+ * grid, so they follow its prices and limits.
+ */
+export const COMPARE_CHECKED_ON = "2026-12-04";
+
+export const COMPARE_SOURCES = [
+  { label: "BotGhost — Pricing: Free and Premium Plans", url: "https://botghost.com/pricing" },
+] as const;
+
+export interface CompareRow {
+  topic: string;
+  disblock: string;
+  botghost: string;
+}
+
+export interface CompareCopy {
+  seo: { title: string; description: string };
+  breadcrumb: string;
+  hero: { eyebrow: string; title: string; subtitle: string };
+  checked: string;
+  table: { caption: string; disblock: string; botghost: string };
+  rows: CompareRow[];
+  strengths: {
+    heading: string;
+    disblock: { title: string; items: string[] };
+    botghost: { title: string; items: string[] };
+  };
+  sources: { heading: string; note: string };
+  cta: { title: string; subtitle: string; button: string; pricing: string };
+}
+
+const free = gridLimits("free");
+const pro = gridLimits("pro");
+const freeBots = PLAN_GRID.free_bots_per_account;
+
+/** "4 December 2026" or "4 décembre 2026". */
+function longDate(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+export const COMPARE_COPY: Record<Locale, CompareCopy> = {
+  en: {
+    seo: {
+      title: "Disblock vs BotGhost — Discord bot builders compared",
+      description:
+        "Disblock and BotGhost side by side: free plan limits, whether free bots switch off, price per bot, plans for every bot and version history, with sources.",
+    },
+    breadcrumb: "Disblock vs BotGhost",
+    hero: {
+      eyebrow: "Compare",
+      title: "Disblock vs BotGhost",
+      subtitle:
+        "Both let you build a Discord bot from blocks and host it for you. Here is how their plans differ, fact by fact, with BotGhost's figures taken from its own pricing page.",
+    },
+    checked: `BotGhost facts last checked on ${longDate(COMPARE_CHECKED_ON, "en")}. Prices change: follow the sources below for the current ones.`,
+    table: {
+      caption: "Disblock and BotGhost plans compared",
+      disblock: "Disblock",
+      botghost: "BotGhost",
+    },
+    rows: [
+      {
+        topic: "Bots on the free plan",
+        disblock: `${freeBots} Free bots per account`,
+        botghost: "One bot; a free account has one bot online at a time",
+      },
+      {
+        topic: "Servers per free bot",
+        disblock: formatCount(free.max_guilds ?? 0, "en"),
+        botghost: "5",
+      },
+      {
+        topic: "What a free bot runs",
+        disblock:
+          "Slash commands, buttons, menus and modals, with no Disblock limit on how many; event triggers need a paid plan",
+        botghost:
+          "3 custom commands and 3 custom events live at once, plus BotGhost's ready-made modules",
+      },
+      {
+        topic: "Monthly limits on the free plan",
+        disblock: `${formatCount(free.monthly_executions, "en")} runs per bot`,
+        botghost: "500 buttons and menu options, 500 data saves",
+      },
+      {
+        topic: "A free bot nobody uses",
+        disblock: "Stays online: it answers over HTTP interactions and holds no connection",
+        botghost: "Switched off after 2 days with no activity",
+      },
+      {
+        topic: "Branding on the free plan",
+        disblock: "“Made with Disblock” under the last embed of a message",
+        botghost: "“Made with BotGhost.com” as the bot's status",
+      },
+      {
+        topic: "Paid plan for one bot",
+        disblock: `Pro: ${formatEuros(pro.price_month_cents, "en")} a month, or ${formatEuros(pro.price_year_cents, "en")} a year`,
+        botghost: "Premium: $12.50 a month, or $75 a year",
+      },
+      {
+        topic: "Plan for every bot you own",
+        disblock: "None: each bot has its own plan",
+        botghost: "Premium, every bot: $25 a month, or $150 a year",
+      },
+      {
+        topic: "Version history",
+        disblock: `On every plan: the last ${free.versions ?? 0} versions on Free, up to all of them on Ultra and Max`,
+        botghost: "30 days, with the Priority Hosting add-on ($15 a month)",
+      },
+      {
+        topic: "Currency",
+        disblock: "Euros, tax included",
+        botghost: "US dollars",
+      },
+    ],
+    strengths: {
+      heading: "Which one fits",
+      disblock: {
+        title: "Disblock is a better fit if you want",
+        items: [
+          "Free bots that never switch off, in more servers",
+          "No limit on how many commands and buttons a Free bot has",
+          "A lower price for one paid bot",
+          "Version history and a simulator to test flows before they go live",
+        ],
+      },
+      botghost: {
+        title: "BotGhost is a better fit if you want",
+        items: [
+          "Event triggers on the free plan (3 at once)",
+          "One plan covering every bot you own",
+          "Ready-made modules such as tickets or economy, and music on Premium",
+        ],
+      },
+    },
+    sources: {
+      heading: "Sources",
+      note: "BotGhost is a trademark of its owner. Disblock is not affiliated with BotGhost.",
+    },
+    cta: {
+      title: "Try Disblock for free",
+      subtitle: "No card needed. Your first bot can answer commands in a few minutes.",
+      button: "Start free with Discord",
+      pricing: "See Disblock pricing",
+    },
+  },
+  fr: {
+    seo: {
+      title: "Disblock vs BotGhost — Comparatif des créateurs de bots Discord",
+      description:
+        "Disblock et BotGhost côte à côte : limites de l'offre gratuite, mise en veille des bots gratuits, prix par bot, offre pour tous les bots et historique des versions, avec les sources.",
+    },
+    breadcrumb: "Disblock vs BotGhost",
+    hero: {
+      eyebrow: "Comparatif",
+      title: "Disblock vs BotGhost",
+      subtitle:
+        "Les deux permettent de créer un bot Discord avec des blocs et l'hébergent pour vous. Voici en quoi leurs offres diffèrent, point par point, avec les chiffres de BotGhost tirés de sa propre page de tarifs.",
+    },
+    checked: `Informations sur BotGhost vérifiées le ${longDate(COMPARE_CHECKED_ON, "fr")}. Les prix évoluent : suivez les sources ci-dessous pour les prix actuels.`,
+    table: {
+      caption: "Les offres de Disblock et BotGhost comparées",
+      disblock: "Disblock",
+      botghost: "BotGhost",
+    },
+    rows: [
+      {
+        topic: "Bots avec l'offre gratuite",
+        disblock: `${freeBots} bots Free par compte`,
+        botghost: "Un bot ; un compte gratuit a un seul bot en ligne à la fois",
+      },
+      {
+        topic: "Serveurs par bot gratuit",
+        disblock: formatCount(free.max_guilds ?? 0, "fr"),
+        botghost: "5",
+      },
+      {
+        topic: "Ce qu'un bot gratuit exécute",
+        disblock:
+          "Commandes slash, boutons, menus et modales, sans limite de nombre côté Disblock ; les déclencheurs d'événements demandent une offre payante",
+        botghost:
+          "3 commandes et 3 événements personnalisés actifs à la fois, plus les modules prêts à l'emploi de BotGhost",
+      },
+      {
+        topic: "Limites mensuelles de l'offre gratuite",
+        disblock: `${formatCount(free.monthly_executions, "fr")} exécutions par bot`,
+        botghost: "500 boutons et options de menu, 500 enregistrements de données",
+      },
+      {
+        topic: "Un bot gratuit que personne n'utilise",
+        disblock:
+          "Reste en ligne : il répond via les interactions HTTP et ne garde aucune connexion ouverte",
+        botghost: "Éteint après 2 jours sans activité",
+      },
+      {
+        topic: "Mention de la marque en gratuit",
+        disblock: "« Made with Disblock » sous le dernier embed d'un message",
+        botghost: "« Made with BotGhost.com » comme statut du bot",
+      },
+      {
+        topic: "Offre payante pour un bot",
+        disblock: `Pro : ${formatEuros(pro.price_month_cents, "fr")} par mois, ou ${formatEuros(pro.price_year_cents, "fr")} par an`,
+        botghost: "Premium : 12,50 $ par mois, ou 75 $ par an",
+      },
+      {
+        topic: "Offre pour tous vos bots",
+        disblock: "Aucune : chaque bot a sa propre offre",
+        botghost: "Premium, tous les bots : 25 $ par mois, ou 150 $ par an",
+      },
+      {
+        topic: "Historique des versions",
+        disblock: `Sur toutes les offres : les ${free.versions ?? 0} dernières versions en Free, jusqu'à toutes en Ultra et Max`,
+        botghost: "30 jours, avec l'option Priority Hosting (15 $ par mois)",
+      },
+      {
+        topic: "Devise",
+        disblock: "Euros, TTC",
+        botghost: "Dollars américains",
+      },
+    ],
+    strengths: {
+      heading: "Lequel choisir",
+      disblock: {
+        title: "Disblock vous conviendra mieux si vous voulez",
+        items: [
+          "Des bots gratuits qui ne s'éteignent jamais, sur plus de serveurs",
+          "Aucune limite de nombre de commandes et de boutons pour un bot Free",
+          "Un prix plus bas pour un bot payant",
+          "Un historique des versions et un simulateur pour tester avant la mise en ligne",
+        ],
+      },
+      botghost: {
+        title: "BotGhost vous conviendra mieux si vous voulez",
+        items: [
+          "Des déclencheurs d'événements avec l'offre gratuite (3 à la fois)",
+          "Une seule offre pour tous vos bots",
+          "Des modules prêts à l'emploi comme les tickets ou l'économie, et la musique en Premium",
+        ],
+      },
+    },
+    sources: {
+      heading: "Sources",
+      note: "BotGhost est une marque de son propriétaire. Disblock n'est pas affilié à BotGhost.",
+    },
+    cta: {
+      title: "Essayez Disblock gratuitement",
+      subtitle:
+        "Sans carte bancaire. Votre premier bot peut répondre aux commandes en quelques minutes.",
+      button: "Commencer gratuitement avec Discord",
+      pricing: "Voir les tarifs de Disblock",
+    },
+  },
+};

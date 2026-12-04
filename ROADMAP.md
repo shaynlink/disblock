@@ -143,8 +143,9 @@ Current V1 workstream: B's last item, Free and Pro templates (30), is in
 review. The limits (29), the Stripe tiers and credits wallet (31), the cost
 guards (32) and the embed footer watermark are merged; 28, the HTTP
 interactions runtime, is merged too. Their staging validation is left (see
-docs/v1-blueprint.md, workstreams A to D). Next: the public site, help,
-tools and blog (workstreams E to H).
+docs/v1-blueprint.md, workstreams A to D). The public site (workstream E:
+pricing, template and comparison pages, `llms.txt`) is in review. Next: help,
+tools and blog (workstreams F to H).
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
 and the other LiliaDB features remain parallel P2 work after the V1 foundation.

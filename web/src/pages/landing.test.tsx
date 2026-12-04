@@ -6,15 +6,15 @@ import {
   LOCALE_META,
   PUBLIC_PAGE_KINDS,
   SUPPORTED_LOCALES,
-  buildJsonLd,
   docPageKind,
+  isLegalPageKind,
   localeFromPath,
   localeUrl,
-  publicPageSeo,
   publicRouteFromPath,
   publicRoutePath,
 } from "../data/landingData.ts";
 import { renderLandingHtml, renderPublicPageHtml } from "../prerender.ts";
+import { buildJsonLd, publicPageSeo } from "../seo/pages.ts";
 
 describe("landing page i18n and SSR", () => {
   it("resolves locales and public routes from URL paths cleanly", () => {
@@ -121,7 +121,7 @@ describe("landing page i18n and SSR", () => {
           expect(article?.["@type"]).toBe("TechArticle");
           expect(article?.url).toBe(localeUrl("https://disblock.org", locale, page));
           expect(breadcrumb?.["@type"]).toBe("BreadcrumbList");
-        } else {
+        } else if (isLegalPageKind(page)) {
           expect(pageLd["@type"]).toBe("WebPage");
           expect(pageLd.url).toBe(localeUrl("https://disblock.org", locale, page));
         }

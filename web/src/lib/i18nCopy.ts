@@ -77,6 +77,9 @@ export interface AppCopy {
     connectFirst: string;
     statusLabel: string;
     editBlocks: string;
+    pendingTemplateTitle: (name: string) => string;
+    pendingTemplateText: string;
+    pendingTemplateDismiss: string;
   };
   accountPage: {
     title: string;
@@ -457,6 +460,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connect your first bot",
       statusLabel: "Status",
       editBlocks: "Edit blocks",
+      pendingTemplateTitle: (name) => `Add the ${name} template`,
+      pendingTemplateText:
+        "Click Edit blocks on the bot that should get it: the template opens in its editor.",
+      pendingTemplateDismiss: "Not now",
     },
     accountPage: {
       title: "Account & data",
@@ -868,6 +875,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connecter votre premier bot",
       statusLabel: "Statut",
       editBlocks: "Éditer les blocs",
+      pendingTemplateTitle: (name) => `Ajouter le modèle ${name}`,
+      pendingTemplateText:
+        "Cliquez sur Éditer les blocs du bot qui doit le recevoir : le modèle s'ouvre dans son éditeur.",
+      pendingTemplateDismiss: "Plus tard",
     },
     accountPage: {
       title: "Compte & données",

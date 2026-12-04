@@ -1,4 +1,5 @@
-import { DOCS_COPY, DOC_SLUGS, type DocSlug, HELP_COPY } from "./docsData.ts";
+import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
+import { DOC_SLUGS, type DocSlug } from "./docsData.ts";
 
 export const DEFAULT_LOCALE = "en" as const;
 export const SUPPORTED_LOCALES = ["en", "fr"] as const;
@@ -6,14 +7,31 @@ export const SUPPORTED_LOCALES = ["en", "fr"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export type LegalPageKind = "privacy" | "terms" | "legal";
 export type DocPageKind = `docs/${DocSlug}`;
-export type PublicPageKind = "landing" | LegalPageKind | "help" | DocPageKind;
+export type TemplatePageKind = `templates/${string}`;
+export type PublicPageKind =
+  | "landing"
+  | LegalPageKind
+  | "help"
+  | DocPageKind
+  | "pricing"
+  | "templates"
+  | TemplatePageKind
+  | "compare/botghost";
 
 export function docPageKind(slug: DocSlug): DocPageKind {
   return `docs/${slug}`;
 }
 
+export function templatePageKind(slug: string): TemplatePageKind {
+  return `templates/${slug}`;
+}
+
 export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "landing",
+  "pricing",
+  "templates",
+  ...TEMPLATE_CATALOG.map((template) => templatePageKind(templateSlug(template.id))),
+  "compare/botghost",
   "privacy",
   "terms",
   "legal",
@@ -27,6 +45,11 @@ export function isPublicPageKind(value: string): value is PublicPageKind {
 
 export function isLegalPageKind(page: PublicPageKind): page is LegalPageKind {
   return page === "privacy" || page === "terms" || page === "legal";
+}
+
+/** The template slug of a template page, or null for every other page (the index included). */
+export function templateSlugOf(page: PublicPageKind): string | null {
+  return page.startsWith("templates/") ? page.slice("templates/".length) : null;
 }
 
 /** The article slug of a documentation page, or null for every other page. */
@@ -220,6 +243,9 @@ export interface LandingCopy {
     howItWorks: string;
     blocks: string;
     pricing: string;
+    templates: string;
+    compare: string;
+    breadcrumb: string;
     faq: string;
     privacy: string;
     terms: string;
@@ -276,6 +302,8 @@ export interface LandingCopy {
     /** Free, Pro, Ultra and Max, in that order (section 3 of docs/v1-blueprint.md). */
     plans: LandingPlan[];
     credits: { title: string; text: string };
+    /** Link to the pricing page's full comparison. */
+    compareAll: string;
   };
   faq: {
     eyebrow: string;
@@ -312,6 +340,9 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       howItWorks: "How it works",
       blocks: "Blocks",
       pricing: "Pricing",
+      templates: "Templates",
+      compare: "Disblock vs BotGhost",
+      breadcrumb: "Breadcrumb",
       faq: "FAQ",
       privacy: "Privacy",
       terms: "Terms",
@@ -585,6 +616,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         title: "Prepaid credits",
         text: "Top up €5, €10 or €20 for your account. When a bot passes its monthly runs, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
       },
+      compareAll: "Compare every limit",
     },
     faq: {
       eyebrow: "FAQ",
@@ -651,6 +683,9 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       howItWorks: "Comment ça marche",
       blocks: "Blocs",
       pricing: "Tarifs",
+      templates: "Modèles",
+      compare: "Disblock vs BotGhost",
+      breadcrumb: "Fil d'Ariane",
       faq: "FAQ",
       privacy: "Confidentialité",
       terms: "Conditions",
@@ -927,6 +962,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         title: "Crédits prépayés",
         text: "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant.",
       },
+      compareAll: "Comparer toutes les limites",
     },
     faq: {
       eyebrow: "FAQ",
@@ -975,6 +1011,13 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       copyright: "Disblock",
     },
   },
+};
+
+/** When each legal document last changed, as its "last updated" line says. */
+export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
+  legal: "2026-11-26",
+  privacy: "2026-11-27",
+  terms: "2026-12-03",
 };
 
 export const LEGAL_COPY: Record<Locale, LegalCopy> = {
@@ -1223,137 +1266,3 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
     },
   },
 };
-
-export function buildJsonLd(
-  siteUrl: string,
-  locale: Locale,
-  page: PublicPageKind = "landing",
-): Record<string, unknown> {
-  const url = localeUrl(siteUrl, locale, page);
-  const inLanguage = LOCALE_META[locale].htmlLang;
-
-  if (isLegalPageKind(page)) {
-    const doc = LEGAL_COPY[locale][page];
-    return {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: doc.seoTitle,
-      description: doc.seoDescription,
-      inLanguage,
-      url,
-    };
-  }
-
-  if (page === "help") {
-    const help = HELP_COPY[locale];
-    return {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: help.seo.title,
-      description: help.seo.description,
-      inLanguage,
-      url,
-      hasPart: DOC_SLUGS.map((slug) => ({
-        "@type": "TechArticle",
-        headline: DOCS_COPY[locale][slug].title,
-        url: localeUrl(siteUrl, locale, docPageKind(slug)),
-      })),
-    };
-  }
-
-  const slug = docSlugOf(page);
-  if (slug) {
-    const article = DOCS_COPY[locale][slug];
-    const help = HELP_COPY[locale];
-    return {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "TechArticle",
-          headline: article.title,
-          description: article.seoDescription,
-          inLanguage,
-          url,
-          isPartOf: { "@type": "CollectionPage", url: localeUrl(siteUrl, locale, "help") },
-        },
-        {
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: help.nav.helpCenter,
-              item: localeUrl(siteUrl, locale, "help"),
-            },
-            { "@type": "ListItem", position: 2, name: article.title, item: url },
-          ],
-        },
-      ],
-    };
-  }
-
-  const copy = LANDING_COPY[locale];
-
-  return {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "SoftwareApplication",
-        name: "Disblock",
-        applicationCategory: "DeveloperApplication",
-        operatingSystem: "Web",
-        inLanguage: LOCALE_META[locale].htmlLang,
-        url,
-        description: copy.seo.description,
-        offers: {
-          "@type": "AggregateOffer",
-          lowPrice: "0",
-          highPrice: "50",
-          priceCurrency: "EUR",
-          offerCount: copy.pricing.plans.length,
-          availability: "https://schema.org/InStock",
-        },
-      },
-      {
-        "@type": "FAQPage",
-        inLanguage: LOCALE_META[locale].htmlLang,
-        mainEntity: copy.faq.items.map((item) => ({
-          "@type": "Question",
-          name: item.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: item.answer,
-          },
-        })),
-      },
-    ],
-  };
-}
-
-/** Title and description of any public page, for the document head and social cards. */
-export function publicPageSeo(
-  locale: Locale,
-  page: PublicPageKind,
-): { title: string; description: string; ogImageAlt: string } {
-  const landing = LANDING_COPY[locale].seo;
-  if (page === "landing") {
-    return landing;
-  }
-  if (isLegalPageKind(page)) {
-    const doc = LEGAL_COPY[locale][page];
-    return { title: doc.seoTitle, description: doc.seoDescription, ogImageAlt: landing.ogImageAlt };
-  }
-  if (page === "help") {
-    return { ...HELP_COPY[locale].seo, ogImageAlt: landing.ogImageAlt };
-  }
-  const slug = docSlugOf(page);
-  if (!slug) {
-    throw new Error(`Unknown public page "${page}"`);
-  }
-  const article = DOCS_COPY[locale][slug];
-  return {
-    title: article.seoTitle,
-    description: article.seoDescription,
-    ogImageAlt: landing.ogImageAlt,
-  };
-}

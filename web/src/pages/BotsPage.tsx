@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Loader2, Pencil, Plus, Settings } from "lucide-react";
 import { Link } from "react-router";
 import { api, avatarUrl } from "../api.ts";
+import { type TemplateId, templateInfo } from "../blocks/templateCatalog.ts";
 import { AddBotDialog } from "../components/AddBotDialog.tsx";
 import { WaitlistNotice } from "../components/WaitlistNotice.tsx";
 import { TopBar } from "../components/AppChrome.tsx";
 import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch, Tag } from "../components/ui.tsx";
+import { clearPendingTemplate, pendingTemplate } from "../lib/pendingTemplate.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot } from "../types.ts";
@@ -16,6 +18,11 @@ export function BotsPage() {
   const [bots, setBots] = useState<Bot[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [template, setTemplate] = useState(pendingTemplate);
+  const dismissTemplate = () => {
+    clearPendingTemplate();
+    setTemplate(null);
+  };
 
   usePolling(async () => setBots(await api.bots()), 5000);
 
@@ -54,6 +61,19 @@ export function BotsPage() {
       />
 
       <WaitlistNotice className="mb-6" />
+      {template && (
+        <Notice
+          className="mb-6"
+          title={copy.botsPage.pendingTemplateTitle(templateInfo(template).name)}
+          action={
+            <Button variant="ghost" size="sm" onClick={dismissTemplate}>
+              {copy.botsPage.pendingTemplateDismiss}
+            </Button>
+          }
+        >
+          {copy.botsPage.pendingTemplateText}
+        </Notice>
+      )}
       {error && (
         <Notice tone="danger" className="mb-6">
           {error}
@@ -85,7 +105,12 @@ export function BotsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {bots.map((bot) => (
-            <BotCard key={bot.id} bot={bot} onToggle={(enabled) => setEnabled(bot, enabled)} />
+            <BotCard
+              key={bot.id}
+              bot={bot}
+              template={template}
+              onToggle={(enabled) => setEnabled(bot, enabled)}
+            />
           ))}
           <button
             type="button"
@@ -103,7 +128,16 @@ export function BotsPage() {
   );
 }
 
-function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => void }) {
+function BotCard({
+  bot,
+  template,
+  onToggle,
+}: {
+  bot: Bot;
+  /** A template chosen on the public site, opened in the editor of the bot picked for it. */
+  template: TemplateId | null;
+  onToggle: (enabled: boolean) => void;
+}) {
   const { copy } = useI18n();
   return (
     <article className="flex flex-col rounded-lg border border-line bg-surface-1 transition-colors hover:border-line-strong">
@@ -142,7 +176,11 @@ function BotCard({ bot, onToggle }: { bot: Bot; onToggle: (enabled: boolean) => 
         >
           {copy.nav.running}
         </Switch>
-        <Link to={`/bots/${bot.id}/blocks`} className={appButtonClass("outline", "sm")}>
+        <Link
+          to={`/bots/${bot.id}/blocks${template ? `?templates=${template}` : ""}`}
+          onClick={template ? clearPendingTemplate : undefined}
+          className={appButtonClass(template ? "default" : "outline", "sm")}
+        >
           <Pencil />
           {copy.botsPage.editBlocks}
         </Link>

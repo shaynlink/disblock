@@ -64,7 +64,9 @@ export function LanguageSelect({
 const HEADER_LINK =
   "rounded-md px-3 py-2 text-[13px] leading-[18px] font-medium transition-colors hover:bg-surface-2 hover:text-ink";
 
-/** Header of the help center and the documentation. */
+export type PublicSection = "pricing" | "templates" | "help" | "docs";
+
+/** Header of the public pages other than the landing. */
 export function PublicSiteHeader({
   locale,
   page,
@@ -74,18 +76,16 @@ export function PublicSiteHeader({
   locale: Locale;
   page: PublicPageKind;
   signedIn: boolean;
-  /** Which of the two areas the page belongs to, for the current-page marker. */
-  section: "help" | "docs";
+  /** Which area the page belongs to, for the current-page marker; none for the comparison. */
+  section?: PublicSection;
 }) {
   const help = HELP_COPY[locale];
   const landing = LANDING_COPY[locale];
-  const links = [
-    { id: "help" as const, to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
-    {
-      id: "docs" as const,
-      to: publicRoutePath(locale, "docs/getting-started"),
-      label: help.nav.docs,
-    },
+  const links: Array<{ id: PublicSection; to: string; label: string }> = [
+    { id: "pricing", to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
+    { id: "templates", to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
+    { id: "help", to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
+    { id: "docs", to: publicRoutePath(locale, "docs/getting-started"), label: help.nav.docs },
   ];
 
   return (
@@ -98,8 +98,8 @@ export function PublicSiteHeader({
           <Link to={publicRoutePath(locale, "landing")} className="shrink-0 rounded-md">
             <Logo />
           </Link>
-          <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong sm:block" />
-          <nav aria-label={landing.a11y.primaryNav} className="hidden items-center sm:flex">
+          <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong md:block" />
+          <nav aria-label={landing.a11y.primaryNav} className="hidden items-center md:flex">
             {links.map((link) => (
               <Link
                 key={link.id}
@@ -130,7 +130,7 @@ export function PublicSiteHeader({
       </div>
       <nav
         aria-label={landing.a11y.primaryNav}
-        className="flex gap-1 border-t border-line px-2 py-1.5 sm:hidden"
+        className="flex gap-1 overflow-x-auto border-t border-line px-2 py-1.5 md:hidden"
       >
         {links.map((link) => (
           <Link
@@ -139,7 +139,7 @@ export function PublicSiteHeader({
             aria-current={section === link.id ? "page" : undefined}
             className={cn(
               HEADER_LINK,
-              "flex-1 text-center",
+              "shrink-0 whitespace-nowrap",
               section === link.id ? "bg-surface-2 text-ink" : "text-ink-muted",
             )}
           >
@@ -151,12 +151,15 @@ export function PublicSiteHeader({
   );
 }
 
-/** Footer of the help center and the documentation. */
+/** Footer of the public pages other than the landing. */
 export function PublicSiteFooter({ locale, page }: { locale: Locale; page: PublicPageKind }) {
   const help = HELP_COPY[locale];
   const landing = LANDING_COPY[locale];
   const links = [
     { to: publicRoutePath(locale, "landing"), label: help.nav.backToHome },
+    { to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
+    { to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
+    { to: publicRoutePath(locale, "compare/botghost"), label: landing.nav.compare },
     { to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
     { to: publicRoutePath(locale, "docs/getting-started"), label: help.nav.docs },
     { to: publicRoutePath(locale, "legal"), label: landing.nav.legal },

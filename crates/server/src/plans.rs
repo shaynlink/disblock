@@ -374,6 +374,29 @@ mod tests {
         }
     }
 
+    /// The plans as the public pricing page shows them (`web/src/data/planGrid.ts`).
+    const PLAN_GRID: &str =
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../plan-grid.json"));
+
+    #[test]
+    fn the_public_plan_grid_matches_the_limits() {
+        let grid: serde_json::Value = serde_json::from_str(PLAN_GRID).expect("valid plan grid");
+        let plans = Plan::ALL
+            .iter()
+            .map(|plan| serde_json::json!({ "plan": plan, "limits": plan.limits() }))
+            .collect::<Vec<_>>();
+        assert_eq!(grid["plans"], serde_json::Value::Array(plans));
+        assert_eq!(grid["free_bots_per_account"], FREE_BOTS_PER_ACCOUNT);
+        assert_eq!(
+            grid["credits"],
+            serde_json::json!({
+                "block_executions": CREDIT_BLOCK_EXECUTIONS,
+                "block_cents": CREDIT_BLOCK_CENTS,
+                "top_ups_cents": CREDIT_TOP_UPS_CENTS,
+            })
+        );
+    }
+
     #[test]
     fn plans_match_the_decided_grid() {
         let free = Plan::Free.limits();

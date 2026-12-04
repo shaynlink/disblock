@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+import { watchPageErrors } from "./helpers.ts";
+
+test.describe("Public site", () => {
+  test("the pricing page lists every plan and the full limits table", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/pricing");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    for (const plan of ["Free", "Pro", "Ultra", "Max"]) {
+      await expect(page.getByRole("columnheader", { name: plan, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("rowheader", { name: "Runs per month" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Pricing", exact: true }).first()).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    errors.assertClean();
+  });
+
+  test("a template page shows its setup, plan and intents", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/templates/role-menu");
+    await expect(page.getByRole("heading", { level: 1, name: "Role Menu" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Templates");
+    await expect(page.getByRole("heading", { name: "What you set up" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use this template" })).toBeVisible();
+
+    await page.goto("/fr/templates/role-menu");
+    await expect(page.getByRole("heading", { level: 1, name: "Role Menu" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Utiliser ce modèle" })).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("the BotGhost comparison is dated and sourced", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/compare/botghost");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("table")).toContainText("BotGhost");
+    await expect(page.getByText(/BotGhost facts last checked on/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /BotGhost — Pricing/ })).toHaveAttribute(
+      "href",
+      "https://botghost.com/pricing",
+    );
+
+    errors.assertClean();
+  });
+
+  test("Use this template, once signed in, opens the editor on that template", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("disblock_signed_in", "1");
+      window.sessionStorage.setItem("disblock_dev_mock", "1");
+    });
+
+    await page.goto("/templates/role-menu");
+    // The header switches to the dashboard link once the session is confirmed.
+    await expect(page.getByRole("link", { name: "Open dashboard" })).toBeVisible();
+    await page.getByRole("button", { name: "Use this template" }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Add the Role Menu template")).toBeVisible();
+    await page.getByRole("link", { name: "Edit blocks" }).first().click();
+
+    await expect(page).toHaveURL(/\/blocks\?templates=role_menu$/);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { level: 2, name: "Role Menu" })).toBeVisible();
+
+    errors.assertClean();
+  });
+});

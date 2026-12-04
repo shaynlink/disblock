@@ -1,0 +1,70 @@
+{
+  "free_bots_per_account": 3,
+  "credits": { "block_executions": 1000, "block_cents": 50, "top_ups_cents": [500, 1000, 2000] },
+  "plans": [
+    {
+      "plan": "free",
+      "limits": {
+        "price_month_cents": 0,
+        "price_year_cents": 0,
+        "monthly_executions": 1000,
+        "max_guilds": 50,
+        "saved_variables": 5,
+        "history_days": 7,
+        "versions": 10,
+        "gateway": false,
+        "presence": false,
+        "watermark": true,
+        "priority_support": false
+      }
+    },
+    {
+      "plan": "pro",
+      "limits": {
+        "price_month_cents": 600,
+        "price_year_cents": 6000,
+        "monthly_executions": 25000,
+        "max_guilds": 2500,
+        "saved_variables": null,
+        "history_days": 30,
+        "versions": 50,
+        "gateway": true,
+        "presence": true,
+        "watermark": false,
+        "priority_support": false
+      }
+    },
+    {
+      "plan": "ultra",
+      "limits": {
+        "price_month_cents": 2000,
+        "price_year_cents": 20000,
+        "monthly_executions": 100000,
+        "max_guilds": null,
+        "saved_variables": null,
+        "history_days": 90,
+        "versions": null,
+        "gateway": true,
+        "presence": true,
+        "watermark": false,
+        "priority_support": true
+      }
+    },
+    {
+      "plan": "max",
+      "limits": {
+        "price_month_cents": 5000,
+        "price_year_cents": 50000,
+        "monthly_executions": 1000000,
+        "max_guilds": null,
+        "saved_variables": null,
+        "history_days": 180,
+        "versions": null,
+        "gateway": true,
+        "presence": true,
+        "watermark": false,
+        "priority_support": true
+      }
+    }
+  ]
+}
