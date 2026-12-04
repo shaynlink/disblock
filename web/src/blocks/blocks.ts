@@ -2187,6 +2187,7 @@ const definitions = [
           ["channel name", "channel_name"],
           ["server ID", "server_id"],
           ["message ID", "message_id"],
+          ["message content", "message_content"],
           ["event timestamp", "timestamp"],
         ],
       },
