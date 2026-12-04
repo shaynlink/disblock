@@ -3,7 +3,12 @@
  * shell import it, so page copy lives in `landingData.ts` and the page chunks.
  */
 import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
-import { DOC_SLUGS, type DocSlug } from "./docsMeta.ts";
+import {
+  BLOCK_CATEGORY_SLUG_LIST,
+  type BlockCategorySlug,
+  isBlockCategorySlug,
+} from "./blockCategories.ts";
+import { DOC_SLUGS, type DocSlug, isDocSlug } from "./docsMeta.ts";
 
 export const DEFAULT_LOCALE = "en" as const;
 export const SUPPORTED_LOCALES = ["en", "fr"] as const;
@@ -11,12 +16,15 @@ export const SUPPORTED_LOCALES = ["en", "fr"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export type LegalPageKind = "privacy" | "terms" | "legal";
 export type DocPageKind = `docs/${DocSlug}`;
+/** The block reference: its index, and one page per palette category. */
+export type BlockReferencePageKind = "docs/blocks" | `docs/blocks/${BlockCategorySlug}`;
 export type TemplatePageKind = `templates/${string}`;
 export type PublicPageKind =
   | "landing"
   | LegalPageKind
   | "help"
   | DocPageKind
+  | BlockReferencePageKind
   | "pricing"
   | "templates"
   | TemplatePageKind
@@ -24,6 +32,10 @@ export type PublicPageKind =
 
 export function docPageKind(slug: DocSlug): DocPageKind {
   return `docs/${slug}`;
+}
+
+export function blockCategoryPageKind(slug: BlockCategorySlug): BlockReferencePageKind {
+  return `docs/blocks/${slug}`;
 }
 
 export function templatePageKind(slug: string): TemplatePageKind {
@@ -41,6 +53,8 @@ export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "legal",
   "help",
   ...DOC_SLUGS.map(docPageKind),
+  "docs/blocks",
+  ...BLOCK_CATEGORY_SLUG_LIST.map(blockCategoryPageKind),
 ];
 
 export function isPublicPageKind(value: string): value is PublicPageKind {
@@ -58,7 +72,29 @@ export function templateSlugOf(page: PublicPageKind): string | null {
 
 /** The article slug of a documentation page, or null for every other page. */
 export function docSlugOf(page: PublicPageKind): DocSlug | null {
-  return page.startsWith("docs/") ? (page.slice("docs/".length) as DocSlug) : null;
+  if (!page.startsWith("docs/")) {
+    return null;
+  }
+  const slug = page.slice("docs/".length);
+  return isDocSlug(slug) ? slug : null;
+}
+
+export function isBlockReferencePageKind(page: PublicPageKind): page is BlockReferencePageKind {
+  return page === "docs/blocks" || page.startsWith("docs/blocks/");
+}
+
+/** The category of a block reference page, or null for its index and every other page. */
+export function blockCategoryOf(page: PublicPageKind): BlockCategorySlug | null {
+  if (!page.startsWith("docs/blocks/")) {
+    return null;
+  }
+  const slug = page.slice("docs/blocks/".length);
+  return isBlockCategorySlug(slug) ? slug : null;
+}
+
+/** Where a block is documented: its category page, at the block's own anchor. */
+export function blockDocsPath(locale: Locale, category: BlockCategorySlug, type: string): string {
+  return `${publicRoutePath(locale, blockCategoryPageKind(category))}#${type}`;
 }
 
 export interface LocaleMeta {

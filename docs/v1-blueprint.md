@@ -14,7 +14,8 @@ the files it touches, what it depends on, and when it is done. Read
 | C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30) | Grant the first admin, check the defaults from the admin page on staging. |
 | D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
 | E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
-| F–H. Help, tools, blog | queued | Can run in parallel with E. |
+| F. Docs & Help | in review: a block reference generated from the editor's catalog (one page per palette category, an anchor per block, plan, intents and permissions; French descriptions for every block), block search in the help center, the sidebar's Docs & Help opens `/help`, a "Block docs" link in the block inspector, `HowTo` and `FAQPage` on articles, support and status links when configured | Rich Results test on staging; set the support and status URLs with workstream I. |
+| G–H. Tools, blog | queued | Can run in parallel with E and F. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
@@ -322,6 +323,17 @@ Tasks:
 Done when: every block in the catalog has a generated docs entry (test), the
 help page replaces `BlockDocsDialog` as the sidebar entry, and docs pages are
 in the sitemap.
+
+Deviations decided by the owner on 4 December 2026:
+- The articles stay typed TypeScript (`web/src/data/docsArticles.{en,fr}.ts`)
+  rather than Markdown. They are already prerendered and split per language,
+  so the goal of task 1 (no runtime Markdown parser) holds, and the types
+  check every step, question and callout.
+- The help center searches blocks with a small search over the generated
+  `blockReference.json` instead of `blockSearchIndex`: LiliaDB is WebAssembly
+  and stays in the editor, so public pages keep their Lighthouse scores.
+- `BlockDocsDialog` stays in the editor for one-click insert, with a docs
+  link on each block; the sidebar entry opens `/help`.
 
 ### G. Developer tools (public, for referencing)
 

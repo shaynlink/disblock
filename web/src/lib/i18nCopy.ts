@@ -313,6 +313,16 @@ export interface AppCopy {
     block: string;
     hideRightPanel: string;
   };
+  /** The block reference dialog's help tab and docs links. */
+  blockHelp: {
+    docsLink: (label: string) => string;
+    referenceTitle: string;
+    referenceText: string;
+    troubleshootingTitle: string;
+    troubleshootingText: string;
+    helpCenterTitle: string;
+    helpCenterText: string;
+  };
   plans: {
     names: Record<"free" | "pro" | "ultra" | "max", string>;
     paidBadge: string;
@@ -322,6 +332,8 @@ export interface AppCopy {
     inspectorEveryPlan: string;
     inspectorLocked: string;
     upgradeBot: string;
+    /** The inspector's link to the selected block's page in the block reference. */
+    blockDocs: string;
     graceNotice: (date: string) => string;
     serverLimitNotice: (servers: number, limit: number) => string;
     presenceLocked: string;
@@ -719,6 +731,16 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       block: "Block",
       hideRightPanel: "Hide right panel",
     },
+    blockHelp: {
+      docsLink: (label) => `Documentation of ${label}`,
+      referenceTitle: "Block reference",
+      referenceText: "Every block by category: what it does, its plan and its Discord intents.",
+      troubleshootingTitle: "Troubleshooting",
+      troubleshootingText:
+        "Commands that don't show up, triggers that never fire, missing permissions, rejected tokens.",
+      helpCenterTitle: "Help center",
+      helpCenterText: "Search every guide: setup, triggers, variables, plans and limits.",
+    },
     plans: {
       names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
       paidBadge: "Pro",
@@ -728,6 +750,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       inspectorEveryPlan: "Every plan",
       inspectorLocked: "This bot is on Free: it can't save this block until it is upgraded.",
       upgradeBot: "Upgrade this bot",
+      blockDocs: "Block docs",
       graceNotice: (date) =>
         `This bot is on Free, which answers interactions only. Its gateway events keep running until ${date}; upgrade it to keep them after that.`,
       serverLimitNotice: (servers, limit) =>
@@ -1137,6 +1160,18 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       block: "Bloc",
       hideRightPanel: "Masquer le panneau",
     },
+    blockHelp: {
+      docsLink: (label) => `Documentation de ${label}`,
+      referenceTitle: "Référence des blocs",
+      referenceText:
+        "Tous les blocs par catégorie : ce qu'ils font, leur offre et leurs intents Discord.",
+      troubleshootingTitle: "Dépannage",
+      troubleshootingText:
+        "Commandes qui n'apparaissent pas, déclencheurs qui ne se lancent jamais, permissions manquantes, tokens refusés.",
+      helpCenterTitle: "Centre d'aide",
+      helpCenterText:
+        "Cherchez dans tous les guides : configuration, déclencheurs, variables, offres et limites.",
+    },
     plans: {
       names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
       paidBadge: "Pro",
@@ -1148,6 +1183,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       inspectorLocked:
         "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante.",
       upgradeBot: "Passer ce bot à une offre payante",
+      blockDocs: "Doc du bloc",
       graceNotice: (date) =>
         `Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au ${date} ; passez-le à une offre payante pour les garder ensuite.`,
       serverLimitNotice: (servers, limit) =>

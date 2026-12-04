@@ -93,7 +93,20 @@ staging build so canonical links and the sitemap point at staging.
 
 When a public fact changes, update its date so the sitemap `lastmod` follows:
 `PRICING_UPDATED`, `TEMPLATES_UPDATED`, `COMPARE_CHECKED_ON` (after checking
-BotGhost's pricing page again), `DOC_UPDATED` and `LEGAL_UPDATED`.
+BotGhost's pricing page again), `DOC_UPDATED`, `BLOCK_REFERENCE_UPDATED` and
+`LEGAL_UPDATED`.
+
+The block reference (`/docs/blocks/…`) is generated from the editor's catalog
+through `web/src/data/blockReference.json`. After adding a block or changing
+a block's tooltip, run `pnpm exec vp test -u` in `web/` to regenerate the
+file (CI fails while it is out of date), write the block's French description
+in `blockReference.fr.ts` (a test checks every block has one), and bump
+`BLOCK_REFERENCE_UPDATED` in `blockCategories.ts`.
+
+The help center and the public footer link to the community Discord server
+and the status page when `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL`
+are set at build time (https URLs only; anything else is ignored). Without
+them the help center points readers at the contact e-mail instead.
 
 ## Public site delivery
 

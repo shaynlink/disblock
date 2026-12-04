@@ -9,6 +9,18 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Docs & Help (workstream F): a public block reference at `/docs/blocks`,
+  generated from the editor's catalog so it covers all 149 blocks. One page
+  per palette category, in English and French, with each block drawn as in
+  the editor at its own anchor, what it does, whether it needs Pro, and the
+  Discord intents and bot permissions it uses. The help center's search finds
+  blocks too, also by their French descriptions and by inflected words. The
+  sidebar's "Docs & Help" now opens the help center, the block inspector has
+  a "Block docs" link to the selected block, and the editor's block dialog
+  links each block and its support tab to the docs. Step-by-step articles
+  carry `HowTo` and question articles `FAQPage` structured data. The help
+  center and footer link to the community Discord and status page once
+  `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL` are set.
 - Public site, SEO and GEO (workstream E): a `/pricing` page with every limit
   side by side, credits and a billing FAQ; `/templates` and one page per
   template (what it does, what you set up, its plan and Discord intents) with

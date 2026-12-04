@@ -1881,6 +1881,7 @@ const definitions = [
     inputsInline: true,
     output: null,
     colour: LOGIC_COLOUR,
+    tooltip: "And is true when both conditions are; or when at least one of them is.",
   },
   {
     type: "logic_not",
@@ -1888,6 +1889,7 @@ const definitions = [
     args0: [{ type: "input_value", name: "VALUE" }],
     output: null,
     colour: LOGIC_COLOUR,
+    tooltip: "True when the condition is false, and false when it is true.",
   },
   {
     type: "logic_boolean",
@@ -1904,6 +1906,7 @@ const definitions = [
     ],
     output: null,
     colour: LOGIC_COLOUR,
+    tooltip: "A condition that is always true, or always false.",
   },
   {
     type: "has_role",
@@ -1942,6 +1945,7 @@ const definitions = [
     args0: [{ type: "field_number", name: "NUM", value: 0, precision: 1 }],
     output: null,
     colour: VALUE_COLOUR,
+    tooltip: "A whole number.",
   },
   {
     type: "value_option",

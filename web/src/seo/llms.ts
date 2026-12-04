@@ -4,6 +4,10 @@
  * Built from the same data as the pages, so they never drift.
  */
 import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
+import { BLOCK_CATEGORY_SLUG_LIST } from "../data/blockCategories.ts";
+import { BLOCK_REFERENCE, blockReferenceSeo, blocksOfCategory } from "../data/blockReference.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
+import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
@@ -12,6 +16,7 @@ import { LANDING_COPY } from "../data/landingData.ts";
 import {
   type Locale,
   type PublicPageKind,
+  blockCategoryPageKind,
   docPageKind,
   localeUrl,
   templatePageKind,
@@ -133,6 +138,14 @@ export function llmsTxt(siteUrl: string): string {
       ),
     ),
     ``,
+    `## Block reference`,
+    ``,
+    `- [${blockReferenceSeo(LOCALE, null).title}](${pageUrl(siteUrl, "docs/blocks")}): ${blockReferenceSeo(LOCALE, null).description}`,
+    ...BLOCK_CATEGORY_SLUG_LIST.map(
+      (slug) =>
+        `- [${BLOCK_REFERENCE_COPY[LOCALE].categories[slug].name}](${pageUrl(siteUrl, blockCategoryPageKind(slug))}): ${BLOCK_REFERENCE_COPY[LOCALE].categories[slug].intro}`,
+    ),
+    ``,
     `## Pricing`,
     ``,
     `- [${pricing.seo.title}](${pageUrl(siteUrl, "pricing")}): ${pricing.seo.description}`,
@@ -203,6 +216,21 @@ export function llmsFullTxt(siteUrl: string): string {
       template.summary,
       ``,
       ...template.highlights.map((highlight) => `- ${highlight}`),
+      ``,
+    ]),
+    `## Block reference`,
+    ``,
+    `Every block of the editor (${BLOCK_REFERENCE.length}), by palette category. "Pro" blocks need Pro, Ultra or Max; the others work on every plan.`,
+    ``,
+    ...BLOCK_CATEGORY_SLUG_LIST.flatMap((slug) => [
+      `### ${BLOCK_REFERENCE_COPY[LOCALE].categories[slug].name}`,
+      ``,
+      `Source: ${pageUrl(siteUrl, blockCategoryPageKind(slug))}`,
+      ``,
+      ...blocksOfCategory(slug).map(
+        (block) =>
+          `- \`${block.type}\` (${block.label})${requiresPaidPlan(block.type) ? ", Pro" : ""}: ${block.description}`,
+      ),
       ``,
     ]),
   ].join("\n");

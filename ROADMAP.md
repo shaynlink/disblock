@@ -96,7 +96,7 @@ in the program format.
 | 15 | Replace the token of an existing bot | done |
 | 16 | Usage stats: runs per command and per day, error rate | done |
 | 17 | Marketing landing page with pricing and FAQ | done |
-| 18 | Support: community Discord server, status page, block documentation | block documentation done; community server and status page queued for V1 launch workstream I |
+| 18 | Support: community Discord server, status page, block documentation | block documentation done: a public page per block category, generated from the catalog so it covers every block (workstream F); the help center links the community server and status page once their URLs are set; both queued for V1 launch workstream I |
 | 19 | French and English interface | done |
 
 ## P2 — after launch
@@ -144,8 +144,9 @@ review. The limits (29), the Stripe tiers and credits wallet (31), the cost
 guards (32) and the embed footer watermark are merged; 28, the HTTP
 interactions runtime, is merged too. Their staging validation is left (see
 docs/v1-blueprint.md, workstreams A to D). The public site (workstream E:
-pricing, template and comparison pages, `llms.txt`) is in review. Next: help,
-tools and blog (workstreams F to H).
+pricing, template and comparison pages, `llms.txt`) and the docs and help
+center (workstream F: a block reference generated from the catalog) are in
+review. Next: tools and blog (workstreams G and H).
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
 and the other LiliaDB features remain parallel P2 work after the V1 foundation.

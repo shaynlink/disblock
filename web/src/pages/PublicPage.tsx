@@ -3,6 +3,7 @@ import { templateBySlug } from "../blocks/templateCatalog.ts";
 import {
   type Locale,
   type PublicPageKind,
+  blockCategoryOf,
   docSlugOf,
   isLegalPageKind,
   templateSlugOf,
@@ -29,6 +30,12 @@ const LegalPage = lazy(() =>
 );
 const HelpCenterPage = lazy(() =>
   PUBLIC_PAGE_MODULES.help().then((mod) => ({ default: mod.HelpCenterPage })),
+);
+const BlockReferenceIndexPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.blocks().then((mod) => ({ default: mod.BlockReferenceIndexPage })),
+);
+const BlockCategoryPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.blocks().then((mod) => ({ default: mod.BlockCategoryPage })),
 );
 const DocsArticlePage = lazy(() =>
   PUBLIC_PAGE_MODULES.docs().then((mod) => ({ default: mod.DocsArticlePage })),
@@ -88,6 +95,16 @@ function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: 
         template={template}
         signedIn={signedIn}
       />
+    );
+  }
+  if (page === "docs/blocks") {
+    return <BlockReferenceIndexPage locale={locale} signedIn={signedIn} />;
+  }
+  const category = blockCategoryOf(page);
+  if (category) {
+    // One instance per category, so its scroll tracking starts fresh.
+    return (
+      <BlockCategoryPage key={category} locale={locale} category={category} signedIn={signedIn} />
     );
   }
   const slug = docSlugOf(page);
