@@ -1424,6 +1424,15 @@ pub enum Expr {
     DateParseIso {
         value: Box<Expr>,
     },
+    /// Create a UTC Unix timestamp from explicit calendar components.
+    DateFromParts {
+        year: Box<Expr>,
+        month: Box<Expr>,
+        day: Box<Expr>,
+        hour: Box<Expr>,
+        minute: Box<Expr>,
+        second: Box<Expr>,
+    },
     /// Add a number of seconds, minutes, hours, or days to a Unix timestamp.
     DateAdd {
         timestamp: Box<Expr>,

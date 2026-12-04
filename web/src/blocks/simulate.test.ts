@@ -568,6 +568,45 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("1711839600/1711922399");
   });
 
+  it("simulates UTC timestamps created from calendar parts", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "timestamp",
+              value: {
+                type: "date_from_parts",
+                year: { type: "number", value: 2024 },
+                month: { type: "number", value: 2 },
+                day: { type: "number", value: 29 },
+                hour: { type: "number", value: 12 },
+                minute: { type: "number", value: 34 },
+                second: { type: "number", value: 56 },
+              },
+            },
+            { type: "reply", content: "{var:timestamp}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1709210096");
+  });
+
   it("simulates formatting at a fixed UTC offset", () => {
     const program: Program = {
       handlers: [

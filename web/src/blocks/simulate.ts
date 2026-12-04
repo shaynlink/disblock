@@ -1127,6 +1127,29 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       const millis = Date.parse(text.length === 10 ? `${text}T00:00:00Z` : text);
       return Number.isNaN(millis) ? 0 : Math.floor(millis / 1000);
     }
+    case "date_from_parts": {
+      const year = asNumber(evalExpr(expr.year, input, state));
+      const month = asNumber(evalExpr(expr.month, input, state));
+      const day = asNumber(evalExpr(expr.day, input, state));
+      const hour = asNumber(evalExpr(expr.hour, input, state));
+      const minute = asNumber(evalExpr(expr.minute, input, state));
+      const second = asNumber(evalExpr(expr.second, input, state));
+      if (![year, month, day, hour, minute, second].every(Number.isInteger)) return null;
+      const millis = Date.UTC(year, month - 1, day, hour, minute, second);
+      const date = new Date(millis);
+      if (
+        Number.isNaN(millis) ||
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day ||
+        date.getUTCHours() !== hour ||
+        date.getUTCMinutes() !== minute ||
+        date.getUTCSeconds() !== second
+      ) {
+        return null;
+      }
+      return Math.floor(millis / 1000);
+    }
     case "date_add": {
       const timestamp = Math.trunc(asNumber(evalExpr(expr.timestamp, input, state)));
       const amount = Math.trunc(asNumber(evalExpr(expr.amount, input, state)));

@@ -1905,6 +1905,27 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "date_from_parts":
+      for (const [index, child] of [
+        expr.year,
+        expr.month,
+        expr.day,
+        expr.hour,
+        expr.minute,
+        expr.second,
+      ].entries()) {
+        validateExpr(
+          v,
+          child,
+          node?.children[index],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
     case "date_part":
     case "date_format":
     case "discord_timestamp_at":

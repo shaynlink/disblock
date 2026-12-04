@@ -1246,6 +1246,29 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [inner.node] },
       };
     }
+    case "value_date_from_parts": {
+      const year = value(block, "YEAR");
+      const month = value(block, "MONTH");
+      const day = value(block, "DAY");
+      const hour = value(block, "HOUR");
+      const minute = value(block, "MINUTE");
+      const second = value(block, "SECOND");
+      return {
+        expr: {
+          type: "date_from_parts",
+          year: year.expr,
+          month: month.expr,
+          day: day.expr,
+          hour: hour.expr,
+          minute: minute.expr,
+          second: second.expr,
+        },
+        node: {
+          blockId: block.id,
+          children: [year.node, month.node, day.node, hour.node, minute.node, second.node],
+        },
+      };
+    }
     case "value_date_add": {
       const timestamp = value(block, "TIMESTAMP");
       const amount = value(block, "AMOUNT");

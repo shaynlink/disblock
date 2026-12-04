@@ -2682,6 +2682,23 @@ const definitions = [
     tooltip: "Parses an ISO-8601 timestamp or a YYYY-MM-DD date in UTC into Unix seconds.",
   },
   {
+    type: "value_date_from_parts",
+    message0: "UTC timestamp from %1 - %2 - %3 at %4 : %5 : %6",
+    args0: [
+      { type: "input_value", name: "YEAR" },
+      { type: "input_value", name: "MONTH" },
+      { type: "input_value", name: "DAY" },
+      { type: "input_value", name: "HOUR" },
+      { type: "input_value", name: "MINUTE" },
+      { type: "input_value", name: "SECOND" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip:
+      "Creates a UTC Unix timestamp from validated year, month, day, hour, minute, and second components.",
+  },
+  {
     type: "value_date_add",
     message0: "add %2 %3 to timestamp %1",
     args0: [
@@ -3961,6 +3978,15 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_length_of" },
         { kind: "block", type: "value_date_now" },
         { kind: "block", type: "value_date_parse_iso" },
+        {
+          kind: "block",
+          type: "value_date_from_parts",
+          inputs: {
+            YEAR: { block: { type: "value_number", fields: { NUM: 2024 } } },
+            MONTH: { block: { type: "value_number", fields: { NUM: 1 } } },
+            DAY: { block: { type: "value_number", fields: { NUM: 1 } } },
+          },
+        },
         { kind: "block", type: "value_date_add" },
         { kind: "block", type: "value_date_difference" },
         { kind: "block", type: "value_date_part" },

@@ -9,7 +9,7 @@ use rust_decimal::prelude::ToPrimitive;
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 use time::{
-    Date, OffsetDateTime, Time, format_description, format_description::well_known::Rfc3339,
+    Date, Month, OffsetDateTime, Time, format_description, format_description::well_known::Rfc3339,
 };
 use time_tz::{OffsetDateTimeExt, PrimitiveDateTimeExt, TimeZone, timezones};
 
@@ -618,6 +618,8 @@ pub enum RunError {
     InvalidTimezone(String),
     #[error("invalid ISO-8601 date")]
     InvalidIsoDate,
+    #[error("invalid UTC date components")]
+    InvalidDateParts,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
@@ -2466,6 +2468,16 @@ impl<R: Random> Runner<'_, R> {
             Calc::DateParseIso(value) => {
                 Value::Number(parse_iso_timestamp(&self.eval(value)?.to_string())?)
             }
+            Calc::DateFromParts(year, month, day, hour, minute, second) => {
+                Value::Number(timestamp_from_parts(
+                    number(&self.eval(year)?)?,
+                    number(&self.eval(month)?)?,
+                    number(&self.eval(day)?)?,
+                    number(&self.eval(hour)?)?,
+                    number(&self.eval(minute)?)?,
+                    number(&self.eval(second)?)?,
+                )?)
+            }
             Calc::DateAdd(timestamp, amount, unit) => {
                 let timestamp = timestamp_value(&self.eval(timestamp)?)?;
                 let amount = number(&self.eval(amount)?)?;
@@ -3514,6 +3526,29 @@ fn parse_iso_timestamp(value: &str) -> Result<i64, RunError> {
         .map_err(|_| RunError::InvalidIsoDate)
 }
 
+fn timestamp_from_parts(
+    year: i64,
+    month: i64,
+    day: i64,
+    hour: i64,
+    minute: i64,
+    second: i64,
+) -> Result<i64, RunError> {
+    let year = i32::try_from(year).map_err(|_| RunError::InvalidDateParts)?;
+    let month = u8::try_from(month)
+        .ok()
+        .and_then(|month| Month::try_from(month).ok())
+        .ok_or(RunError::InvalidDateParts)?;
+    let day = u8::try_from(day).map_err(|_| RunError::InvalidDateParts)?;
+    let hour = u8::try_from(hour).map_err(|_| RunError::InvalidDateParts)?;
+    let minute = u8::try_from(minute).map_err(|_| RunError::InvalidDateParts)?;
+    let second = u8::try_from(second).map_err(|_| RunError::InvalidDateParts)?;
+    Date::from_calendar_date(year, month, day)
+        .and_then(|date| Time::from_hms(hour, minute, second).map(|time| date.with_time(time)))
+        .map(|date_time| date_time.assume_utc().unix_timestamp())
+        .map_err(|_| RunError::InvalidDateParts)
+}
+
 fn date_part(timestamp: i64, part: DatePart) -> Result<i64, RunError> {
     date_part_from_datetime(validate_timestamp(timestamp)?, part)
 }
@@ -4457,6 +4492,46 @@ mod tests {
                 ephemeral: false,
             }]
         );
+    }
+
+    #[test]
+    fn creates_utc_timestamps_from_calendar_parts() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"parts","description":"Parts"},"actions":[
+                {"type":"set_variable","scope":"local","name":"timestamp","value":{"type":"date_from_parts","year":{"type":"number","value":2024},"month":{"type":"number","value":2},"day":{"type":"number","value":29},"hour":{"type":"number","value":12},"minute":{"type":"number","value":34},"second":{"type":"number","value":56}}},
+                {"type":"reply","content":"{var:timestamp}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "parts",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("1709210096"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_utc_date_parts() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"parts","description":"Parts"},"actions":[
+                {"type":"set_variable","scope":"local","name":"timestamp","value":{"type":"date_from_parts","year":{"type":"number","value":2024},"month":{"type":"number","value":2},"day":{"type":"number","value":30},"hour":{"type":"number","value":0},"minute":{"type":"number","value":0},"second":{"type":"number","value":0}}}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "parts",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, Some(RunError::InvalidDateParts));
     }
 
     #[test]

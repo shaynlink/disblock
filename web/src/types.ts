@@ -642,6 +642,15 @@ export type Expr =
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
   | { type: "date_now" }
   | { type: "date_parse_iso"; value: Expr }
+  | {
+      type: "date_from_parts";
+      year: Expr;
+      month: Expr;
+      day: Expr;
+      hour: Expr;
+      minute: Expr;
+      second: Expr;
+    }
   | { type: "date_add"; timestamp: Expr; amount: Expr; unit: DateUnit }
   | { type: "date_difference"; from: Expr; to: Expr; unit: DateUnit }
   | { type: "date_part"; timestamp: Expr; part: DatePart }

@@ -712,6 +712,62 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a UTC timestamp from calendar parts", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_date_from_parts",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "timestamp" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_date_from_parts",
+                        inputs: {
+                          YEAR: { block: { type: "value_number", fields: { NUM: 2024 } } },
+                          MONTH: { block: { type: "value_number", fields: { NUM: 2 } } },
+                          DAY: { block: { type: "value_number", fields: { NUM: 29 } } },
+                          HOUR: { block: { type: "value_number", fields: { NUM: 12 } } },
+                          MINUTE: { block: { type: "value_number", fields: { NUM: 34 } } },
+                          SECOND: { block: { type: "value_number", fields: { NUM: 56 } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "timestamp",
+        value: {
+          type: "date_from_parts",
+          year: { type: "number", value: 2024 },
+          month: { type: "number", value: 2 },
+          day: { type: "number", value: 29 },
+          hour: { type: "number", value: 12 },
+          minute: { type: "number", value: 34 },
+          second: { type: "number", value: 56 },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates fixed UTC offset formatting", () => {
     expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
       "value_date_format_offset",
