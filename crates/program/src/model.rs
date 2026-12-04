@@ -1165,6 +1165,14 @@ pub enum Expr {
     HasRole {
         role_id: String,
     },
+    /// Whether the member who triggered the handler has at least one listed role.
+    HasAnyRole {
+        roles: Box<Expr>,
+    },
+    /// Whether the member who triggered the handler has every listed role.
+    HasAllRoles {
+        roles: Box<Expr>,
+    },
     /// Whether the invoking member holds a guild permission (available on Discord interactions).
     HasPermission {
         permission: CommandPermission,

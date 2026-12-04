@@ -670,6 +670,14 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       return !isTruthy(evalExpr(expr.value, input, state));
     case "has_role":
       return state.roles.has(expr.role_id.trim());
+    case "has_any_role":
+      return decodeNativeList(evalExpr(expr.roles, input, state)).some((role) =>
+        state.roles.has(String(role)),
+      );
+    case "has_all_roles": {
+      const roles = decodeNativeList(evalExpr(expr.roles, input, state)).map(String);
+      return roles.length > 0 && roles.every((role) => state.roles.has(role));
+    }
     case "has_permission":
       return hasSimulatedPermission(expr.permission, state.permissions);
     case "text_op": {

@@ -1618,6 +1618,28 @@ function validateExpr(
         );
       }
       return;
+    case "has_any_role":
+    case "has_all_roles":
+      validateExpr(
+        v,
+        expr.roles,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      if (trigger && (NO_MEMBER_TRIGGERS.has(trigger.type) || trigger.type === "reaction_remove")) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Role check cannot be used with "${triggerLabel}".`,
+        );
+      }
+      return;
     case "has_permission":
       if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
         v.push(

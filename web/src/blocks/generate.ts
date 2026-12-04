@@ -823,6 +823,20 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
     }
     case "has_role":
       return leaf({ type: "has_role", role_id: text(block, "ROLE_ID").trim() });
+    case "logic_has_any_role": {
+      const roles = value(block, "ROLES");
+      return {
+        expr: { type: "has_any_role", roles: roles.expr },
+        node: { blockId: block.id, children: [roles.node] },
+      };
+    }
+    case "logic_has_all_roles": {
+      const roles = value(block, "ROLES");
+      return {
+        expr: { type: "has_all_roles", roles: roles.expr },
+        node: { blockId: block.id, children: [roles.node] },
+      };
+    }
     case "has_permission":
       return leaf({ type: "has_permission", permission: readCommandPermission(block) });
     case "value_text_op": {

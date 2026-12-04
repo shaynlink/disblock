@@ -2056,6 +2056,24 @@ const definitions = [
     tooltip: "Whether the member who triggered this has the role.",
   },
   {
+    type: "logic_has_any_role",
+    message0: "member has any role in %1",
+    args0: [{ type: "input_value", name: "ROLES" }],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Checks whether the member has at least one role ID from a native list.",
+  },
+  {
+    type: "logic_has_all_roles",
+    message0: "member has all roles in %1",
+    args0: [{ type: "input_value", name: "ROLES" }],
+    inputsInline: true,
+    output: null,
+    colour: LOGIC_COLOUR,
+    tooltip: "Checks whether the member has every role ID from a non-empty native list.",
+  },
+  {
     type: "has_permission",
     message0: "member has permission %1",
     args0: [
@@ -3575,6 +3593,8 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "logic_regex_matches" },
         { kind: "block", type: "logic_regex_is_valid" },
         { kind: "block", type: "has_role" },
+        { kind: "block", type: "logic_has_any_role" },
+        { kind: "block", type: "logic_has_all_roles" },
         { kind: "block", type: "has_permission" },
         { kind: "block", type: "logic_boolean" },
       ],

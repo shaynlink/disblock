@@ -699,6 +699,57 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("42");
   });
 
+  it("simulates checking any and all member roles", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "any",
+              value: {
+                type: "has_any_role",
+                roles: {
+                  type: "split_text",
+                  text: { type: "text", value: "111,333" },
+                  separator: ",",
+                },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "all",
+              value: {
+                type: "has_all_roles",
+                roles: {
+                  type: "split_text",
+                  text: { type: "text", value: "111,222" },
+                  separator: ",",
+                },
+              },
+            },
+            { type: "reply", content: "{var:any}/{var:all}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: ["111", "222"],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/true");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [

@@ -2016,6 +2016,21 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::Not(value) => Value::Bool(!self.eval(value)?.is_truthy()),
             Calc::HasRole(role_id) => Value::Bool(self.roles.contains(role_id)),
+            Calc::HasAnyRole(roles) => Value::Bool(
+                native_list(self.eval(roles)?)
+                    .into_iter()
+                    .filter_map(|role| role.to_string().parse::<u64>().ok())
+                    .any(|role_id| self.roles.contains(&role_id)),
+            ),
+            Calc::HasAllRoles(roles) => {
+                let roles: Vec<_> = native_list(self.eval(roles)?)
+                    .into_iter()
+                    .filter_map(|role| role.to_string().parse::<u64>().ok())
+                    .collect();
+                Value::Bool(
+                    !roles.is_empty() && roles.iter().all(|role_id| self.roles.contains(role_id)),
+                )
+            }
             Calc::HasPermission(permission) => {
                 Value::Bool(permission.is_satisfied_by(self.context.permissions))
             }
@@ -3570,6 +3585,32 @@ mod tests {
             })
             .collect();
         assert_eq!(replies, ["Verified!", "after"]);
+    }
+
+    #[test]
+    fn checks_any_and_all_member_roles() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"roles","description":"Roles"},"actions":[
+                {"type":"set_variable","scope":"local","name":"any","value":{"type":"has_any_role","roles":{"type":"split_text","text":{"type":"text","value":"111111111111111111,333333333333333333"},"separator":","}}},
+                {"type":"set_variable","scope":"local","name":"all","value":{"type":"has_all_roles","roles":{"type":"split_text","text":{"type":"text","value":"111111111111111111,222222222222222222"},"separator":","}}},
+                {"type":"set_variable","scope":"local","name":"missing","value":{"type":"has_all_roles","roles":{"type":"split_text","text":{"type":"text","value":"111111111111111111,333333333333333333"},"separator":","}}},
+                {"type":"reply","content":"{var:any}/{var:all}/{var:missing}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "roles",
+            context(&[], &[111_111_111_111_111_111, 222_222_222_222_222_222]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/yes/no"),
+                ephemeral: false,
+            }]
+        );
     }
 
     #[test]

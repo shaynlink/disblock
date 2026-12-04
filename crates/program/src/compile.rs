@@ -1059,6 +1059,8 @@ pub(crate) enum Calc {
     Or(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
     HasRole(u64),
+    HasAnyRole(Box<Calc>),
+    HasAllRoles(Box<Calc>),
     HasPermission(CommandPermission),
     TextOp(TextTransformOp, Box<Calc>),
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
@@ -3709,6 +3711,26 @@ impl Checker<'_> {
                     });
                 }
                 Calc::HasRole(parse_id(role_id)?)
+            }
+            Expr::HasAnyRole { roles } => {
+                if !self.trigger.has_member() || matches!(self.trigger, TriggerKind::ReactionRemove)
+                {
+                    return Err(StepError::NotAvailable {
+                        action: "role check",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::HasAnyRole(self.boxed(0, roles, next)?)
+            }
+            Expr::HasAllRoles { roles } => {
+                if !self.trigger.has_member() || matches!(self.trigger, TriggerKind::ReactionRemove)
+                {
+                    return Err(StepError::NotAvailable {
+                        action: "role check",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::HasAllRoles(self.boxed(0, roles, next)?)
             }
             Expr::HasPermission { permission } => {
                 if !self.trigger.supports_interaction_permissions() {

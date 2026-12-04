@@ -580,6 +580,8 @@ export type Expr =
   | { type: "or"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }
   | { type: "has_role"; role_id: string }
+  | { type: "has_any_role"; roles: Expr }
+  | { type: "has_all_roles"; roles: Expr }
   | { type: "has_permission"; permission: CommandPermission }
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }

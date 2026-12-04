@@ -766,6 +766,111 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates any/all role checks", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("logic_has_any_role");
+    expect(catalog).toContain("logic_has_all_roles");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "any" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_has_any_role",
+                        inputs: {
+                          ROLES: {
+                            block: {
+                              type: "value_list_split",
+                              fields: { SEPARATOR: "," },
+                              inputs: {
+                                TEXT: {
+                                  block: {
+                                    type: "value_text",
+                                    fields: { TEXT: "111111111111111111,222222222222222222" },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "member", NAME: "all" },
+                      inputs: {
+                        VALUE: {
+                          block: {
+                            type: "logic_has_all_roles",
+                            inputs: {
+                              ROLES: {
+                                block: {
+                                  type: "value_list_split",
+                                  fields: { SEPARATOR: "," },
+                                  inputs: {
+                                    TEXT: {
+                                      block: {
+                                        type: "value_text",
+                                        fields: { TEXT: "111111111111111111,222222222222222222" },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "any",
+        value: {
+          type: "has_any_role",
+          roles: {
+            type: "split_text",
+            text: { type: "text", value: "111111111111111111,222222222222222222" },
+            separator: ",",
+          },
+        },
+      },
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "all",
+        value: {
+          type: "has_all_roles",
+          roles: {
+            type: "split_text",
+            text: { type: "text", value: "111111111111111111,222222222222222222" },
+            separator: ",",
+          },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {
