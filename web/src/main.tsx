@@ -4,9 +4,12 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { readSessionHint, rendersPublicPageFirst } from "./lib/session.ts";
+import { adoptSignInReturn, readSessionHint, rendersPublicPageFirst } from "./lib/session.ts";
 import { appRoutes, preloadBotsPage } from "./routes.tsx";
 import "./index.css";
+
+// Before the router reads the URL: it then starts on a clean "/".
+adoptSignInReturn();
 
 const router = Sentry.wrapCreateBrowserRouterV7(createBrowserRouter)(appRoutes);
 

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
-import { ApiError, api } from "./api.ts";
+import { ApiError, api, routesToDevMock } from "./api.ts";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicPage } from "./pages/PublicPage.tsx";
@@ -39,9 +39,10 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
-    // A visitor who never signed in reads public pages without asking the API:
-    // it would only answer 401. Signing in lands on "/", which always asks.
-    if (isPublicOnlyView && !readSessionHint()) {
+    // A visitor who never signed in reads public pages, the landing included, without asking
+    // the API: it would only answer 401. Signing in lands on "/?signed_in=1", which sets the
+    // hint (`adoptSignInReturn`); the mocked API of local development always has a user.
+    if ((isPublicOnlyView || isRootLanding) && !readSessionHint() && !routesToDevMock()) {
       return;
     }
     let active = true;

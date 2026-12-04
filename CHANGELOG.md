@@ -119,6 +119,9 @@ tagged release yet: everything below ships with the V1 described in
   visitor or an app URL). Lighthouse mobile performance is 99–100 on every
   public page, up from 86–92; the build renders them with the app's own
   route tree so hydration matches.
+- Signing in now returns to `/?signed_in=1`, which sets the session hint: the
+  landing asks `/api/me` only when the visitor has signed in, so signed-out
+  visitors no longer get a 401 in the console (Lighthouse best practices 100).
 
 ### Fixed
 
@@ -130,8 +133,6 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Known issues
 
-- The landing asks `/api/me` of every visitor: signed-out ones get a 401 in
-  the console, and its Lighthouse best practices score is 96 (workstream E).
 - Plans and credits are not yet validated against Stripe test mode on staging
   (workstream B).
 - HTTP interactions are not yet validated against a real Discord application

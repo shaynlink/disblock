@@ -295,7 +295,9 @@ async fn callback(
         .same_site(SameSite::Lax)
         .max_age(Duration::days(SESSION_DAYS));
 
-    Ok((jar.add(cookie), Redirect::to("/")).into_response())
+    // The marker tells the web app a session now exists: its landing asks for
+    // the user only then, instead of sending every visitor's `/api/me` to a 401.
+    Ok((jar.add(cookie), Redirect::to("/?signed_in=1")).into_response())
 }
 
 async fn fetch_discord_user(state: &AppState, code: &str) -> Result<DiscordUser, ApiError> {

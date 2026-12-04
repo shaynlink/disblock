@@ -35,6 +35,23 @@ export function writeSessionHint(signedIn: boolean): void {
   }
 }
 
+/** The query parameter the sign-in callback adds to "/" (`crates/server/src/auth.rs`). */
+export const SIGNED_IN_PARAM = "signed_in";
+
+/**
+ * Turns the sign-in callback's `/?signed_in=1` into the session hint and drops the parameter,
+ * so a reload or a shared link does not count as a sign-in.
+ */
+export function adoptSignInReturn(): void {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(SIGNED_IN_PARAM)) {
+    return;
+  }
+  writeSessionHint(true);
+  url.searchParams.delete(SIGNED_IN_PARAM);
+  window.history.replaceState(window.history.state, "", url);
+}
+
 /**
  * Whether the app's first render on `pathname` is the public page itself, the markup the
  * build prerendered for it. Only the English landing differs: a visitor with a session hint
