@@ -738,6 +738,12 @@ pub(crate) enum Step {
         message_id: String,
         emoji: Option<EmojiRef>,
     },
+    RemoveUserReaction {
+        channel_id: String,
+        message_id: String,
+        user_id: String,
+        emoji: EmojiRef,
+    },
     EndPoll {
         channel_id: String,
         message_id: String,
@@ -2826,6 +2832,17 @@ impl Checker<'_> {
                     emoji,
                 }
             }
+            Statement::RemoveUserReaction {
+                channel_id,
+                message_id,
+                user_id,
+                emoji,
+            } => Step::RemoveUserReaction {
+                channel_id: self.id_or_template(channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+                user_id: self.id_or_template(user_id)?,
+                emoji: parse_emoji(emoji).map_err(|reason| self.fail(reason))?,
+            },
             Statement::EndPoll {
                 channel_id,
                 message_id,

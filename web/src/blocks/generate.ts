@@ -2419,6 +2419,17 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id },
       };
     }
+    case "remove_user_reaction":
+      return {
+        statement: {
+          type: "remove_user_reaction",
+          channel_id: text(block, "CHANNEL_ID").trim(),
+          message_id: text(block, "MESSAGE_ID").trim(),
+          user_id: text(block, "USER_ID").trim(),
+          emoji: text(block, "EMOJI").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "end_poll":
       return {
         statement: {

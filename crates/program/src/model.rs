@@ -513,6 +513,13 @@ pub enum Statement {
         #[serde(default)]
         emoji: Option<String>,
     },
+    /// Remove one user's reaction for an emoji from a message.
+    RemoveUserReaction {
+        channel_id: String,
+        message_id: String,
+        user_id: String,
+        emoji: String,
+    },
     /// Immediately end an active poll on a message.
     EndPoll {
         channel_id: String,

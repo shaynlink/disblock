@@ -508,6 +508,12 @@ pub enum Effect {
         message_id: u64,
         emoji: Option<EmojiRef>,
     },
+    RemoveUserReaction {
+        channel_id: ChannelTarget,
+        message_id: u64,
+        user_id: u64,
+        emoji: EmojiRef,
+    },
     EndPoll {
         channel_id: ChannelTarget,
         message_id: u64,
@@ -1502,6 +1508,22 @@ impl<R: Random> Runner<'_, R> {
                 self.emit(Effect::ClearReactions {
                     channel_id,
                     message_id,
+                    emoji: emoji.clone(),
+                })?;
+            }
+            Step::RemoveUserReaction {
+                channel_id,
+                message_id,
+                user_id,
+                emoji,
+            } => {
+                let channel_id = self.channel_target(channel_id)?;
+                let message_id = self.snowflake_id(message_id)?;
+                let user_id = self.snowflake_id(user_id)?;
+                self.emit(Effect::RemoveUserReaction {
+                    channel_id,
+                    message_id,
+                    user_id,
                     emoji: emoji.clone(),
                 })?;
             }
@@ -4675,6 +4697,36 @@ mod tests {
                 channel_id: ChannelTarget::Id(123_456_789_012_345_678),
                 message: MessagePayload::text("Welcome <@42>!"),
                 delete_after_seconds: 15,
+            }]
+        );
+    }
+
+    #[test]
+    fn plans_removing_a_user_reaction() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"remove_user_reaction","channel_id":"123456789012345678","message_id":"222222222222222222","user_id":"420000000000000042","emoji":"👍"}
+            ]}]}"#,
+        );
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::MemberJoin,
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("member join matched");
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::RemoveUserReaction {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message_id: 222_222_222_222_222_222,
+                user_id: 420_000_000_000_000_042,
+                emoji: EmojiRef::Unicode("👍".to_owned()),
             }]
         );
     }

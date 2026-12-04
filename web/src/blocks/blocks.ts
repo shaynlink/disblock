@@ -756,6 +756,26 @@ const definitions = [
     tooltip: "Clears all reactions from a message, or only one emoji if specified.",
   },
   {
+    type: "remove_user_reaction",
+    message0: "remove user %1 reaction %2 from message %3 in channel %4",
+    args0: [
+      { type: "field_discord_resource", name: "USER_ID", text: "{user.id}", resource: "user" },
+      { type: "field_input", name: "EMOJI", text: "👍" },
+      { type: "field_input", name: "MESSAGE_ID", text: "{message.id}" },
+      {
+        type: "field_discord_resource",
+        name: "CHANNEL_ID",
+        text: "{channel.id}",
+        resource: "channel",
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip:
+      "Removes one user's reaction for an emoji. The bot needs Manage Messages in the channel.",
+  },
+  {
     type: "end_poll",
     message0: "end poll on message %1 in channel %2",
     args0: [
@@ -4377,6 +4397,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "message_attachment" },
         { kind: "block", type: "react" },
         { kind: "block", type: "clear_reactions" },
+        { kind: "block", type: "remove_user_reaction" },
         { kind: "block", type: "edit_message" },
         { kind: "block", type: "delete_message_by_id" },
         { kind: "block", type: "end_poll" },

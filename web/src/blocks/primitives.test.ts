@@ -2345,6 +2345,43 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a user reaction removal", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("remove_user_reaction");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "reaction_add",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "remove_user_reaction",
+                  fields: {
+                    CHANNEL_ID: "{channel.id}",
+                    MESSAGE_ID: "{message.id}",
+                    USER_ID: "{user.id}",
+                    EMOJI: "👍",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "remove_user_reaction",
+        channel_id: "{channel.id}",
+        message_id: "{message.id}",
+        user_id: "{user.id}",
+        emoji: "👍",
+      },
+    ]);
+  });
+
   it("publishes and generates original interaction response actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect(catalog).toContain("edit_original_interaction_response");

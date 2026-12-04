@@ -3125,6 +3125,23 @@ function validateStatementList(
           );
         }
         break;
+      case "remove_user_reaction":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.user_id, "User ID", blockId, triggerLabel);
+        if (!isValidDiscordEmoji(stmt.emoji)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.emoji}" is not a valid unicode emoji or custom name:id emoji.`,
+          );
+        }
+        break;
       case "end_poll":
         if (checkIntrinsic) {
           v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);

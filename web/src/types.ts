@@ -465,6 +465,13 @@ export type Statement =
       message_id: string;
       emoji?: string;
     }
+  | {
+      type: "remove_user_reaction";
+      channel_id: string;
+      message_id: string;
+      user_id: string;
+      emoji: string;
+    }
   | { type: "end_poll"; channel_id: string; message_id: string }
   | {
       type: "create_invite";

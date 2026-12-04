@@ -2270,6 +2270,21 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", detail);
           break;
         }
+        case "remove_user_reaction": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const user = renderSimText(stmt.user_id, input, state);
+          actions.push({
+            type: stmt.type,
+            summary: `Removed ${stmt.emoji} reaction from ${user || "user"}`,
+          });
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            `Removed ${stmt.emoji} reaction from ${user || "user"}`,
+          );
+          break;
+        }
         case "direct_message": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const rendered = renderSimText(stmt.content, input, state);

@@ -330,6 +330,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "unpin_message":
         case "publish_message":
         case "clear_reactions":
+        case "remove_user_reaction":
           grant(1n << 13n, "Manage Messages");
           break;
         case "create_channel":

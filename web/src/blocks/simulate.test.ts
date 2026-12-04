@@ -292,6 +292,38 @@ describe("flow simulator", () => {
     expect(result.trace[0]?.detail).toContain("deletes after 15s");
   });
 
+  it("simulates removing a user's reaction", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "reaction_add" },
+          actions: [
+            {
+              type: "remove_user_reaction",
+              channel_id: "{channel.id}",
+              message_id: "{message.id}",
+              user_id: "{user.id}",
+              emoji: "👍",
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions[0]?.summary).toBe("Removed 👍 reaction from 420000000000000042");
+  });
+
   it("simulates original interaction response actions", () => {
     const program: Program = {
       handlers: [

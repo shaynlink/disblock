@@ -2596,6 +2596,17 @@ async fn perform(
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
             perform_clear_reactions(http, channel_id, message_id, emoji.as_ref()).await
         }
+        Effect::RemoveUserReaction {
+            channel_id,
+            message_id,
+            user_id,
+            emoji,
+        } => {
+            let channel_id = resolve_channel_target(*channel_id, created_channel)?;
+            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let user_id = Id::new_checked(*user_id).ok_or("invalid user ID")?;
+            perform_remove_user_reaction(http, channel_id, message_id, user_id, emoji).await
+        }
         Effect::EndPoll {
             channel_id,
             message_id,
@@ -3321,6 +3332,20 @@ async fn perform_clear_reactions(
             .map(drop)
             .map_err(|error| describe(&error, "clear reactions")),
     }
+}
+
+async fn perform_remove_user_reaction(
+    http: &twilight_http::Client,
+    channel_id: Id<ChannelMarker>,
+    message_id: Id<MessageMarker>,
+    user_id: Id<UserMarker>,
+    emoji: &EmojiRef,
+) -> Result<(), String> {
+    let reaction = request_reaction_type(emoji)?;
+    http.delete_reaction(channel_id, message_id, &reaction, user_id)
+        .await
+        .map(drop)
+        .map_err(|error| describe(&error, "remove the user's reaction"))
 }
 
 async fn perform_create_invite(
