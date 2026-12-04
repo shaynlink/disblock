@@ -970,6 +970,15 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
             .replaceAll("<#", "<#\u200B");
         case "strip_markdown":
           return text.replace(/[\\*_~`|>[\]]/g, "");
+        case "sanitize_text":
+          return Array.from(text)
+            .filter(
+              (character) => character === "\n" || character === "\t" || !/\p{Cc}/u.test(character),
+            )
+            .join("")
+            .trim();
+        case "truncate_discord_message":
+          return Array.from(text).slice(0, 2000).join("");
       }
     }
     case "text_replace": {

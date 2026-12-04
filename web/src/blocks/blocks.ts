@@ -2963,6 +2963,8 @@ const definitions = [
           ["escape mentions", "escape_mentions"],
           ["strip mentions", "strip_mentions"],
           ["strip Markdown", "strip_markdown"],
+          ["sanitize text", "sanitize_text"],
+          ["truncate to Discord message limit", "truncate_discord_message"],
         ],
       },
       { type: "input_value", name: "VALUE" },
@@ -2970,7 +2972,8 @@ const definitions = [
     inputsInline: true,
     output: null,
     colour: VALUE_COLOUR,
-    tooltip: "Measures text length (characters) or converts case / trims spaces.",
+    tooltip:
+      "Measures text length, formats text, removes unsafe control characters, or clamps text to Discord's 2,000-character message limit.",
   },
   {
     type: "value_text_replace",

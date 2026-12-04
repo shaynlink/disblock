@@ -160,7 +160,9 @@ export type TextTransformOp =
   | "escape_markdown"
   | "escape_mentions"
   | "strip_mentions"
-  | "strip_markdown";
+  | "strip_markdown"
+  | "sanitize_text"
+  | "truncate_discord_message";
 
 export type TimestampStyle =
   | "relative"

@@ -2777,6 +2777,10 @@ impl<R: Random> Runner<'_, R> {
                     TextTransformOp::EscapeMentions => Value::Text(escape_mentions(&rendered)),
                     TextTransformOp::StripMentions => Value::Text(strip_mentions(&rendered)),
                     TextTransformOp::StripMarkdown => Value::Text(strip_markdown(&rendered)),
+                    TextTransformOp::SanitizeText => Value::Text(sanitize_text(&rendered)),
+                    TextTransformOp::TruncateDiscordMessage => {
+                        Value::Text(truncate_chars(&rendered, MAX_MESSAGE_LEN))
+                    }
                 }
             }
             Calc::TextReplace(text, from, to) => {
@@ -4086,6 +4090,15 @@ fn strip_markdown(value: &str) -> String {
         .chars()
         .filter(|ch| !matches!(ch, '*' | '_' | '~' | '`' | '|' | '>' | '[' | ']'))
         .collect()
+}
+
+fn sanitize_text(value: &str) -> String {
+    value
+        .chars()
+        .filter(|ch| !ch.is_control() || matches!(ch, '\n' | '\t'))
+        .collect::<String>()
+        .trim()
+        .to_owned()
 }
 
 /// Equality compares numbers when both sides read as numbers, text otherwise.
@@ -6361,6 +6374,32 @@ mod tests {
                 message: MessagePayload::text(
                     "@\u{200b}everyone and <@\u{200b}123456789012345678>"
                 ),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn sanitizes_controls_and_clamps_text_to_discord_message_limit() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"clean","description":"Clean"},"actions":[
+                {"type":"set_variable","scope":"local","name":"clean","value":{"type":"text_op","op":"sanitize_text","value":{"type":"text","value":"  hello\u0000\nworld\u0007  "}}},
+                {"type":"set_variable","scope":"local","name":"short","value":{"type":"text_op","op":"truncate_discord_message","value":{"type":"text_repeat","text":{"type":"text","value":"x"},"count":{"type":"number","value":2001}}}},
+                {"type":"set_variable","scope":"local","name":"length","value":{"type":"value_length","value":{"type":"variable","scope":"local","name":"short"}}},
+                {"type":"reply","content":"{var:clean}/{var:length}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "clean",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("hello\nworld/2000"),
                 ephemeral: false,
             }]
         );

@@ -234,6 +234,8 @@ const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
   "escape_mentions",
   "strip_mentions",
   "strip_markdown",
+  "sanitize_text",
+  "truncate_discord_message",
 ];
 const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
   "relative",
