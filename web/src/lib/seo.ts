@@ -1,10 +1,5 @@
-import {
-  LOCALE_META,
-  type Locale,
-  type PublicPageKind,
-  localeUrl,
-  publicPageSeo,
-} from "../data/landingData.ts";
+import { LOCALE_META, type Locale, type PublicPageKind, localeUrl } from "../data/landingData.ts";
+import { publicPageSeo } from "../seo/pages.ts";
 
 /** Synchronizes document language, title, description, and canonical link on SPA route changes. */
 export function syncDocumentSeo(locale: Locale, page: PublicPageKind): void {

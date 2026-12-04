@@ -16,7 +16,7 @@ import { LOGIN_URL } from "../api.ts";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
 import { Logo } from "../components/Logo.tsx";
-import { Tag } from "../components/ui.tsx";
+import { FaqList, PlanCards } from "../components/PublicSite.tsx";
 import { HELP_COPY } from "../data/docsData.ts";
 import {
   LANDING_COPY,
@@ -228,6 +228,9 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     { href: "#faq", label: copy.nav.faq },
   ];
   const resourceLinks = [
+    { to: publicRoutePath(locale, "pricing"), label: copy.nav.pricing },
+    { to: publicRoutePath(locale, "templates"), label: copy.nav.templates },
+    { to: publicRoutePath(locale, "compare/botghost"), label: copy.nav.compare },
     { to: publicRoutePath(locale, "help"), label: HELP_COPY[locale].nav.helpCenter },
     { to: publicRoutePath(locale, "docs/getting-started"), label: HELP_COPY[locale].nav.docs },
   ];
@@ -283,6 +286,15 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                   </a>
                 </li>
               ))}
+              <li>
+                <Link
+                  to={publicRoutePath(locale, "templates")}
+                  onClick={closePopoverIfOpen}
+                  className={NAV_LINK}
+                >
+                  {copy.nav.templates}
+                </Link>
+              </li>
               <li>
                 <Link
                   to={publicRoutePath(locale, "help")}
@@ -506,45 +518,8 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               align="center"
             />
 
-            <div className="mt-14 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-              {copy.pricing.plans.map((plan) => (
-                <article
-                  key={plan.name}
-                  className={cn(
-                    "flex flex-col rounded-xl border bg-surface-1 p-6",
-                    plan.featured
-                      ? "border-spark-edge shadow-[0_0_0_1px_var(--spark-edge),var(--elev-float)]"
-                      : "border-line",
-                  )}
-                >
-                  <div className="flex min-h-6 items-center justify-between gap-2">
-                    <h3 className="font-display text-xl font-semibold text-ink">{plan.name}</h3>
-                    {plan.badge && (
-                      <Tag tone={plan.featured ? "accent" : "outline"}>{plan.badge}</Tag>
-                    )}
-                  </div>
-                  <p className="mt-5 font-display text-4xl font-bold tracking-[-0.03em] text-ink">
-                    {plan.price}
-                  </p>
-                  <p className="mt-1 text-sm text-ink-muted">{plan.period}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.description}</p>
-                  <ul className="mt-6 flex-1 space-y-3 text-sm text-ink">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2.5">
-                        <Check
-                          className="mt-0.5 size-4 shrink-0 text-spark-ink"
-                          aria-hidden="true"
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {renderPrimaryAuthAction(
-                    appButtonClass(plan.featured ? "default" : "outline", "lg", "mt-8 w-full"),
-                    plan.cta,
-                  )}
-                </article>
-              ))}
+            <div className="mt-14">
+              <PlanCards plans={copy.pricing.plans} action={renderPrimaryAuthAction} />
             </div>
             <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-xl border border-line bg-surface-1 p-5 text-sm">
               <Plus className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
@@ -553,6 +528,15 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                 {copy.pricing.credits.text}
               </p>
             </div>
+            <p className="mt-6 text-center">
+              <Link
+                to={publicRoutePath(locale, "pricing")}
+                className={appButtonClass("ghost", "sm")}
+              >
+                {copy.pricing.compareAll}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -563,18 +547,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
         >
           <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
             <SectionHeading eyebrow={copy.faq.eyebrow} title={copy.faq.title} id="faq-heading" />
-            <div className="faq-accordion border-t border-line">
-              {copy.faq.items.map((item) => (
-                <details key={item.question} className="faq-item border-b border-line">
-                  <summary className="faq-summary py-5 text-left text-[15px] leading-6 font-semibold text-ink">
-                    <span>{item.question}</span>
-                  </summary>
-                  <div className="faq-content pb-5 pl-7 text-sm leading-relaxed text-ink-muted">
-                    <p>{item.answer}</p>
-                  </div>
-                </details>
-              ))}
-            </div>
+            <FaqList items={copy.faq.items} />
           </div>
         </section>
 

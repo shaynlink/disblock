@@ -9,6 +9,16 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Public site, SEO and GEO (workstream E): a `/pricing` page with every limit
+  side by side, credits and a billing FAQ; `/templates` and one page per
+  template (what it does, what you set up, its plan and Discord intents) with
+  "Use this template", which opens the editor on that template after
+  sign-in; `/compare/botghost`, with dated and sourced facts. All in English
+  and French, prerendered, with JSON-LD per page type (`Offer` per plan,
+  `FAQPage`, `HowTo`, `ItemList`, `BreadcrumbList`). The build also writes
+  `llms.txt`, `llms-full.txt`, a sitemap with `lastmod`, and an Open Graph
+  image per page. The plan grid lives in `plan-grid.json`, checked against
+  the server's limits by a test.
 - Templates marked Free or Pro (ROADMAP #30), each checked against the Free
   limits by a test, and four Free versions of the popular paid ones: Role
   Menu (a select menu instead of reactions), Levels with commands
@@ -127,6 +137,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Known issues
 
+- Public pages score 86–89 for Lighthouse mobile performance, under the 95
+  target: they load the whole app bundle (workstream E).
 - Plans and credits are not yet validated against Stripe test mode on staging
   (workstream B).
 - HTTP interactions are not yet validated against a real Discord application

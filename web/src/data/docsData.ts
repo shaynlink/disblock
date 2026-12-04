@@ -28,6 +28,20 @@ export const DOC_SLUGS = [
 ] as const;
 export type DocSlug = (typeof DOC_SLUGS)[number];
 
+/** When each article last changed: update its date with its text (sitemap `lastmod`). */
+export const DOC_UPDATED: Record<DocSlug, string> = {
+  "getting-started": "2026-12-03",
+  "block-editor": "2026-12-03",
+  triggers: "2026-12-03",
+  "logic-and-variables": "2026-12-03",
+  "messages-and-placeholders": "2026-12-03",
+  "testing-and-activity": "2026-12-03",
+  "discord-setup": "2026-12-03",
+  "plans-and-billing": "2026-12-03",
+  "security-and-data": "2026-12-03",
+  troubleshooting: "2026-12-03",
+};
+
 /** Which section each article belongs to, in reading order. */
 export const DOC_SECTION_ARTICLES: Record<DocSectionId, readonly DocSlug[]> = {
   start: ["getting-started", "block-editor"],

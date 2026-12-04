@@ -5,12 +5,9 @@ import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import { requiresPaidPlan } from "./discordCapabilities.ts";
 import { generateProgramWithMap } from "./generate.ts";
 import { simulateHandler } from "./simulate.ts";
-import {
-  BOT_TEMPLATES,
-  type BotTemplate,
-  hasCustomWorkspaceBlocks,
-  insertTemplate,
-} from "./templates.ts";
+import { hasCustomWorkspaceBlocks } from "./catalog.ts";
+import { insertTemplate } from "./templateInsert.ts";
+import { BOT_TEMPLATES, type BotTemplate } from "./templates.ts";
 import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {

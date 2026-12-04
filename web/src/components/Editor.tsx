@@ -62,6 +62,7 @@ import { getCapabilityForBlockType } from "../blocks/discordCapabilities.ts";
 import { setDiscordPickerResources } from "../blocks/discordPicker.ts";
 import type { BlockSnippet } from "../blocks/snippets.ts";
 import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
+import { isTemplateId } from "../blocks/templateCatalog.ts";
 import type { BotTemplate } from "../blocks/templates.ts";
 import {
   type MissingTargetKind,
@@ -248,7 +249,12 @@ export function Editor({
   const [issues, setIssues] = useState<EditorIssue[]>([]);
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.get("templates") === "1");
+  const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.has("templates"));
+  // `?templates=<id>` opens the dialog on that template, as a public template page asks.
+  const [requestedTemplate] = useState(() => {
+    const value = searchParams.get("templates");
+    return value && isTemplateId(value) ? value : undefined;
+  });
   const [hasCustomBlocks, setHasCustomBlocks] = useState(false);
   const [searchMode, setSearchMode] = useState<BlockSearchMode | null>(null);
   const [workspaceBlocks, setWorkspaceBlocks] = useState<WorkspaceBlockSummary[]>([]);
@@ -1030,7 +1036,7 @@ export function Editor({
 
   const applyTemplate = useCallback(
     (template: BotTemplate, values: Record<string, string>, mode: "append" | "replace") => {
-      void import("../blocks/templates.ts").then(({ insertTemplate }) => {
+      void import("../blocks/templateInsert.ts").then(({ insertTemplate }) => {
         const editor = workspace.current;
         if (!editor) {
           return;
@@ -1837,6 +1843,7 @@ export function Editor({
             resources={resources}
             paidTemplatesAllowed={allowsGateway}
             onUpgrade={openUpgrade}
+            initialTemplate={requestedTemplate}
           />
         )}
         {embedBuilderOpen && (

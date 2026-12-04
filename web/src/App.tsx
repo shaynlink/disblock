@@ -63,6 +63,11 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
+    // A visitor who never signed in reads public pages without asking the API:
+    // it would only answer 401. Signing in lands on "/", which always asks.
+    if (isPublicOnlyView && !readSessionHint()) {
+      return;
+    }
     let active = true;
     api
       .me()

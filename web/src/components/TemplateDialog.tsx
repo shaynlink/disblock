@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { AlertTriangle, Check, Layers, Lock, Plus, Replace, Sparkles } from "lucide-react";
-import { BOT_TEMPLATES, type BotTemplate, type TemplateId } from "../blocks/templates.ts";
+import type { TemplateId } from "../blocks/templateCatalog.ts";
+import { BOT_TEMPLATES, type BotTemplate } from "../blocks/templates.ts";
 import type { BotIntents, BotResources } from "../types.ts";
 import { SELECT_CLASS } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -33,6 +34,7 @@ export function TemplateDialog({
   resources,
   paidTemplatesAllowed = true,
   onUpgrade,
+  initialTemplate,
 }: {
   open: boolean;
   onClose: () => void;
@@ -47,12 +49,14 @@ export function TemplateDialog({
   /** The bot can save paid templates: a paid plan, or Free within its gateway grace. */
   paidTemplatesAllowed?: boolean;
   onUpgrade?: () => void;
+  /** The template to show first; otherwise the first one the bot can save. */
+  initialTemplate?: TemplateId;
 }) {
   const { copy } = useI18n();
   const text = copy.templates;
   const locked = (template: BotTemplate) => template.plan === "paid" && !paidTemplatesAllowed;
   const [selectedId, setSelectedId] = useState<TemplateId>(
-    () => BOT_TEMPLATES.find((template) => !locked(template))?.id ?? "welcome",
+    () => initialTemplate ?? BOT_TEMPLATES.find((template) => !locked(template))?.id ?? "welcome",
   );
   const [valuesByTemplate, setValuesByTemplate] = useState<
     Record<TemplateId, Record<string, string>>
