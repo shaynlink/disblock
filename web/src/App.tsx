@@ -2,8 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError, api, routesToDevMock } from "./api.ts";
-import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/landingData.ts";
-import { LandingPage } from "./pages/LandingPage.tsx";
+import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/publicRoutes.ts";
 import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
 import { readSessionHint, rendersPublicPageFirst, writeSessionHint } from "./lib/session.ts";
@@ -83,20 +82,11 @@ export default function App() {
     setSession({ state: "signed-out" });
   }, []);
 
-  if (publicRoute && publicRoute.page !== "landing") {
+  if (publicRoute && isPublicOnlyView) {
     return (
       <PublicPage
         locale={publicRoute.locale}
         page={publicRoute.page}
-        signedIn={session.state === "signed-in"}
-      />
-    );
-  }
-
-  if (publicRoute?.page === "landing" && publicRoute.locale !== DEFAULT_LOCALE) {
-    return (
-      <LandingPage
-        locale={publicRoute.locale}
         signedIn={session.state === "signed-in"}
         onOpenDashboard={() => void navigate("/")}
       />
@@ -121,7 +111,7 @@ export default function App() {
         </ThemeProvider>
       );
     case "signed-out":
-      return <LandingPage locale={DEFAULT_LOCALE} />;
+      return <PublicPage locale={DEFAULT_LOCALE} page="landing" />;
     case "signed-in":
       return (
         <Suspense

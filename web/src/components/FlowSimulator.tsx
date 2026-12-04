@@ -45,7 +45,8 @@ import type {
 } from "../types.ts";
 import { type InteractivePreviewActions, MessagePreview } from "./DiscordPreview.tsx";
 import { SELECT_CLASS, cn } from "../lib/styles.ts";
-import { Button, Notice, Tag } from "./ui.tsx";
+import { Button, Notice } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 type DockTab = "trace" | "effects" | "variables" | "tests";
 

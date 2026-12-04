@@ -4,7 +4,9 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import { prefetchOnIntent } from "./lib/prefetchOnIntent.ts";
 import { adoptSignInReturn, readSessionHint, rendersPublicPageFirst } from "./lib/session.ts";
+import { prefetchPublicPage } from "./pages/publicPageModules.ts";
 import { appRoutes, preloadBotsPage } from "./routes.tsx";
 import "./index.css";
 
@@ -45,3 +47,6 @@ if (prerendered) {
 } else {
   createRoot(root, rootOptions).render(app);
 }
+
+// A public page's code loads when a link to it is about to be followed, not on the click.
+prefetchOnIntent(prefetchPublicPage);

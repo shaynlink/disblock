@@ -1,5 +1,6 @@
 import type { Plan, PlanLimits } from "../api.ts";
-import type { FaqItem, Locale } from "./landingData.ts";
+import type { FaqItem } from "./landingData.ts";
+import type { Locale } from "./publicRoutes.ts";
 import { formatCount, formatEuros } from "../lib/plan.ts";
 import { PLAN_GRID } from "./planGrid.ts";
 

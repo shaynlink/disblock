@@ -5,7 +5,8 @@ import { diffPrograms } from "../blocks/programDiff.ts";
 import { getPreviewMessages, previewText } from "../blocks/preview.ts";
 import type { BotVersionDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
 import { DiscordText } from "./DiscordText.tsx";
-import { Button, Dialog, Tag } from "./ui.tsx";
+import { Button, Dialog } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",

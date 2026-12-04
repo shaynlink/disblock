@@ -1,5 +1,5 @@
 import type { TemplateInfo } from "../blocks/templateCatalog.ts";
-import type { Locale } from "./landingData.ts";
+import type { Locale } from "./publicRoutes.ts";
 
 /**
  * The page chrome of `/templates` and `/templates/<slug>`. Template names and

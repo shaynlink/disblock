@@ -9,7 +9,7 @@ import {
   PublicLayout,
 } from "../components/PublicSite.tsx";
 import { COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
-import { type Locale, publicRoutePath } from "../data/landingData.ts";
+import { type Locale, publicRoutePath } from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass } from "../lib/styles.ts";
 
@@ -21,8 +21,8 @@ export function ComparePage({ locale, signedIn = false }: { locale: Locale; sign
   const copy = COMPARE_COPY[locale];
 
   useEffect(() => {
-    syncDocumentSeo(locale, "compare/botghost");
-  }, [locale]);
+    syncDocumentSeo(locale, "compare/botghost", copy.seo);
+  }, [locale, copy]);
 
   return (
     <PublicLayout locale={locale} page="compare/botghost" signedIn={signedIn}>

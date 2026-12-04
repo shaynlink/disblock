@@ -2,16 +2,15 @@ import { useId } from "react";
 import { ArrowRight, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { LOGIN_URL } from "../api.ts";
-import { HELP_COPY } from "../data/docsData.ts";
 import {
-  LANDING_COPY,
   LOCALE_META,
   type Locale,
   type PublicPageKind,
   SUPPORTED_LOCALES,
   isLocale,
   publicRoutePath,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
+import { SITE_COPY } from "../data/siteCopy.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
@@ -39,7 +38,7 @@ export function LanguageSelect({
   return (
     <div className={cn("relative flex items-center", className)}>
       <label htmlFor={selectId} className="visually-hidden">
-        {LANDING_COPY[locale].a11y.languageLabel}
+        {SITE_COPY[locale].landing.a11y.languageLabel}
       </label>
       <Globe
         className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
@@ -79,8 +78,8 @@ export function PublicSiteHeader({
   /** Which area the page belongs to, for the current-page marker; none for the comparison. */
   section?: PublicSection;
 }) {
-  const help = HELP_COPY[locale];
-  const landing = LANDING_COPY[locale];
+  const help = SITE_COPY[locale].help;
+  const landing = SITE_COPY[locale].landing;
   const links: Array<{ id: PublicSection; to: string; label: string }> = [
     { id: "pricing", to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
     { id: "templates", to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
@@ -153,8 +152,8 @@ export function PublicSiteHeader({
 
 /** Footer of the public pages other than the landing. */
 export function PublicSiteFooter({ locale, page }: { locale: Locale; page: PublicPageKind }) {
-  const help = HELP_COPY[locale];
-  const landing = LANDING_COPY[locale];
+  const help = SITE_COPY[locale].help;
+  const landing = SITE_COPY[locale].landing;
   const links = [
     { to: publicRoutePath(locale, "landing"), label: help.nav.backToHome },
     { to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { DEFAULT_LOCALE, publicRouteFromPath } from "../data/landingData.ts";
+import { DEFAULT_LOCALE, publicRouteFromPath } from "../data/publicRoutes.ts";
 import type { User } from "../types.ts";
 
 /** The signed-in user, provided by the app shell. */

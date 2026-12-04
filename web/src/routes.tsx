@@ -7,7 +7,7 @@ import {
   PUBLIC_PAGE_KINDS,
   SUPPORTED_LOCALES,
   publicRoutePath,
-} from "./data/landingData.ts";
+} from "./data/publicRoutes.ts";
 
 const loadBotsPage = () =>
   import("./pages/BotsPage.tsx").then((mod) => ({ default: mod.BotsPage }));

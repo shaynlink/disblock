@@ -14,7 +14,8 @@ import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
 import { planWatermark } from "../blocks/watermark.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
-import { Button, Notice, Segmented, Tag } from "./ui.tsx";
+import { Button, Notice, Segmented } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const FlowSimulator = lazy(() =>
   import("./FlowSimulator.tsx").then((mod) => ({ default: mod.FlowSimulator })),

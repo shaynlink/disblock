@@ -5,11 +5,12 @@ import {
   templateSlug,
 } from "../blocks/templateCatalog.ts";
 import { COMPARE_CHECKED_ON, COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
-import { DOCS_COPY, DOC_SLUGS, DOC_UPDATED, HELP_COPY } from "../data/docsData.ts";
+import { DOCS_COPY } from "../data/docsCopy.ts";
+import { HELP_COPY } from "../data/docsData.ts";
+import { DOC_SLUGS, DOC_UPDATED } from "../data/docsMeta.ts";
+import { LANDING_COPY } from "../data/landingData.ts";
+import { LEGAL_COPY, LEGAL_UPDATED } from "../data/legalCopy.ts";
 import {
-  LANDING_COPY,
-  LEGAL_COPY,
-  LEGAL_UPDATED,
   LOCALE_META,
   type Locale,
   PUBLIC_PAGE_KINDS,
@@ -20,7 +21,7 @@ import {
   localeUrl,
   templatePageKind,
   templateSlugOf,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY, PRICING_UPDATED } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY, TEMPLATES_UPDATED } from "../data/templatePagesData.ts";

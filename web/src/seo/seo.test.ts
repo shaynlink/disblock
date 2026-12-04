@@ -6,9 +6,10 @@ import {
   templateSlug,
 } from "../blocks/templateCatalog.ts";
 import { BOT_TEMPLATES } from "../blocks/templates.ts";
-import { DOCS_COPY, DOC_SLUGS } from "../data/docsData.ts";
+import { DOCS_COPY } from "../data/docsCopy.ts";
+import { DOC_SLUGS } from "../data/docsMeta.ts";
+import { LANDING_COPY } from "../data/landingData.ts";
 import {
-  LANDING_COPY,
   LOCALE_META,
   PUBLIC_PAGE_KINDS,
   SUPPORTED_LOCALES,
@@ -16,7 +17,7 @@ import {
   localeUrl,
   publicRouteFromPath,
   templatePageKind,
-} from "../data/landingData.ts";
+} from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import {
   clearPendingTemplate,
@@ -74,7 +75,7 @@ describe("public routes", () => {
     expect(publicRouteFromPath("/compare")).toBeNull();
   });
 
-  it("gives every template one page with a unique slug", () => {
+  it("gives every template one page with a unique slug", async () => {
     expect(TEMPLATE_CATALOG.map((template) => template.id)).toEqual(
       BOT_TEMPLATES.map((template) => template.id),
     );
@@ -92,8 +93,8 @@ describe("public routes", () => {
 describe("public pages", () => {
   it.each(
     PUBLIC_PAGE_KINDS.flatMap((page) => SUPPORTED_LOCALES.map((locale) => [page, locale] as const)),
-  )("%s (%s) has one h1, landmarks and links that resolve", (page, locale) => {
-    const html = renderPublicPageHtml(page, locale);
+  )("%s (%s) has one h1, landmarks and links that resolve", async (page, locale) => {
+    const html = await renderPublicPageHtml(page, locale);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toMatch(/<header\b/);
     expect(html).toMatch(/<main\b/);
@@ -105,8 +106,8 @@ describe("public pages", () => {
     }
   });
 
-  it("shows the template chrome in French and the template text in English", () => {
-    const html = renderPublicPageHtml(templatePageKind("role-menu"), "fr").replaceAll(
+  it("shows the template chrome in French and the template text in English", async () => {
+    const html = (await renderPublicPageHtml(templatePageKind("role-menu"), "fr")).replaceAll(
       "&#x27;",
       "'",
     );
@@ -116,15 +117,15 @@ describe("public pages", () => {
     expect(html).toContain('href="/fr/templates/reaction-roles"');
   });
 
-  it("links a Pro template to its Free version", () => {
-    const html = renderPublicPageHtml(templatePageKind("reaction-roles"), "en");
+  it("links a Pro template to its Free version", async () => {
+    const html = await renderPublicPageHtml(templatePageKind("reaction-roles"), "en");
     expect(html).toContain("On a Free bot, use its Free version: Role Menu");
     expect(html).toContain('href="/templates/role-menu"');
   });
 
-  it("lists every plan's prices in the pricing table", () => {
+  it("lists every plan's prices in the pricing table", async () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const html = renderPublicPageHtml("pricing", locale);
+      const html = await renderPublicPageHtml("pricing", locale);
       expect(html).toContain("<table");
       for (const { plan, limits } of PLAN_GRID.plans) {
         expect(html).toContain(`>${PLAN_NAMES[plan]}</th>`);
@@ -133,8 +134,8 @@ describe("public pages", () => {
     }
   });
 
-  it("dates the comparison and links its sources", () => {
-    const html = renderPublicPageHtml("compare/botghost", "en");
+  it("dates the comparison and links its sources", async () => {
+    const html = await renderPublicPageHtml("compare/botghost", "en");
     expect(html).toContain("BotGhost facts last checked on 4 December 2026");
     expect(html).toContain('href="https://botghost.com/pricing"');
   });
@@ -159,6 +160,25 @@ describe("plan cards", () => {
     }
   });
 });
+
+/** A built `index.html`, as `pageDocument` receives it. */
+const INDEX_HTML = `<html lang="en" data-theme="night"><head><title>x</title><meta name="description" content="x" />
+    <script type="module" crossorigin src="/assets/index-abc.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-def.css">
+    <!--SEO_HEAD_START--><!--SEO_HEAD_END--></head><body><div id="root"></div></body></html>`;
+
+/** One chunk per source file and one file per font, named after them. */
+const assets = {
+  chunksOf: (source: string) => [`/assets/${source}.js`],
+  fontUrl: (file: string) => `/assets/${file}.woff2`,
+};
+
+/** The fonts a document preloads, by file name. */
+function preloadedFonts(html: string): string[] {
+  return [
+    ...html.matchAll(/<link rel="preload" as="font"[^>]*href="\/assets\/([^"]+)\.woff2">/g),
+  ].map((match) => match[1] ?? "");
+}
 
 describe("document head", () => {
   it.each(NEW_PAGES.flatMap((page) => SUPPORTED_LOCALES.map((locale) => [page, locale] as const)))(
@@ -211,16 +231,42 @@ describe("document head", () => {
     );
   });
 
-  it("fills in the title, description and language of the built page", () => {
-    const template = `<html lang="en" data-theme="night"><head><title>x</title><meta name="description" content="x" />
-    <!--SEO_HEAD_START--><!--SEO_HEAD_END--></head><body><div id="root"></div></body></html>`;
-    const html = pageDocument(template, SITE, "fr", "pricing");
+  it("fills in the title, description and language of the built page", async () => {
+    const html = await pageDocument(INDEX_HTML, SITE, "fr", "pricing", assets);
     const seo = publicPageSeo("fr", "pricing");
     expect(html).toContain('<html lang="fr"');
     expect(html).toContain(`<title>${seo.title}</title>`);
     expect(html).toContain("<h1");
     expect(html).toContain('<div id="root" data-prerendered="/fr/pricing/">');
     expect(html).not.toContain("SEO_HEAD_START");
+  });
+
+  it("preloads the chunks the page renders from", async () => {
+    const pricing = await pageDocument(INDEX_HTML, SITE, "fr", "pricing", assets);
+    expect(pricing).toContain('"pagePreloads":["/assets/src/pages/PricingPage.tsx.js"]');
+    expect(pricing).toContain('"appForSignedIn":false');
+
+    const article = await pageDocument(INDEX_HTML, SITE, "fr", "docs/triggers", assets);
+    expect(article).toContain(
+      '"pagePreloads":["/assets/src/pages/DocsArticlePage.tsx.js","/assets/src/data/docsArticles.fr.ts.js"]',
+    );
+
+    const landing = await pageDocument(INDEX_HTML, SITE, "en", "landing", assets);
+    expect(landing).toContain('"appForSignedIn":true');
+  });
+
+  it("preloads the fonts the page draws with, ahead of the stylesheet", async () => {
+    const pricing = await pageDocument(INDEX_HTML, SITE, "en", "pricing", assets);
+    expect(preloadedFonts(pricing)).toEqual([
+      "instrument-sans-latin-wght-normal",
+      "bricolage-grotesque-latin-wght-normal",
+    ]);
+    expect(pricing.indexOf('rel="preload" as="font"')).toBeLessThan(
+      pricing.indexOf('rel="stylesheet"'),
+    );
+
+    const article = await pageDocument(INDEX_HTML, SITE, "en", "docs/getting-started", assets);
+    expect(preloadedFonts(article)).toContain("jetbrains-mono-latin-wght-normal");
   });
 });
 

@@ -3,7 +3,8 @@ import { Check, ChevronDown, Clock, Copy, Play } from "lucide-react";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { cn } from "../lib/styles.ts";
 import type { ExecutionEntry, Program } from "../types.ts";
-import { Button, Tag } from "./ui.tsx";
+import { Button } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "medium" });
 

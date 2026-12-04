@@ -5,7 +5,8 @@ import { BOT_TEMPLATES, type BotTemplate } from "../blocks/templates.ts";
 import type { BotIntents, BotResources } from "../types.ts";
 import { SELECT_CLASS } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
-import { Button, Dialog, Input, Tag } from "./ui.tsx";
+import { Button, Dialog, Input } from "./ui.tsx";
+import { Tag } from "./Tag.tsx";
 
 /** Discord's own names for the privileged intents, as its developer portal shows them. */
 const INTENT_LABELS: Record<"members" | "message_content", string> = {
