@@ -1085,6 +1085,42 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe("true/false");
   });
 
+  it("simulates validating HTTP URL shapes", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "valid",
+              value: { type: "is_url", value: { type: "text", value: "https://example.com" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "invalid",
+              value: { type: "is_url", value: { type: "text", value: "https://user@example.com" } },
+            },
+            { type: "reply", content: "{var:valid}/{var:invalid}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
   it("simulates concatenating native lists", () => {
     const program: Program = {
       handlers: [

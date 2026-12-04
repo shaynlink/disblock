@@ -28,6 +28,7 @@ describe("primitive utility blocks", () => {
       "logic_between",
       "logic_is_discord_id",
       "logic_is_email",
+      "logic_is_url",
       "value_text_substring",
       "value_text_truncate",
       "value_parse_number",
@@ -123,6 +124,48 @@ describe("primitive utility blocks", () => {
         scope: "member",
         name: "valid",
         value: { type: "is_email", value: { type: "text", value: "ada@example.com" } },
+      },
+    ]);
+  });
+
+  it("publishes and generates a URL validator", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain("logic_is_url");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "valid" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "logic_is_url",
+                        inputs: {
+                          VALUE: {
+                            block: { type: "value_text", fields: { TEXT: "https://example.com" } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "valid",
+        value: { type: "is_url", value: { type: "text", value: "https://example.com" } },
       },
     ]);
   });

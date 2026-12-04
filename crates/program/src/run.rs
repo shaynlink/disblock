@@ -5013,6 +5013,32 @@ mod tests {
     }
 
     #[test]
+    fn validates_http_url_shapes() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"url","description":"URL"},"actions":[
+                {"type":"set_variable","scope":"local","name":"valid","value":{"type":"is_url","value":{"type":"text","value":"https://example.com/path?q=1"}}},
+                {"type":"set_variable","scope":"local","name":"protocol","value":{"type":"is_url","value":{"type":"text","value":"ftp://example.com"}}},
+                {"type":"set_variable","scope":"local","name":"credentials","value":{"type":"is_url","value":{"type":"text","value":"https://user@example.com"}}},
+                {"type":"reply","content":"{var:valid}/{var:protocol}/{var:credentials}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "url",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("yes/no/no"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
     fn rejects_an_invalid_computed_variable_name() {
         let compiled = program(
             r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ticket","description":"Ticket"},"actions":[
