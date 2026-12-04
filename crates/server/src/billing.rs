@@ -56,10 +56,7 @@ pub async fn delete_customer(state: &AppState, user_id: Uuid) -> Result<(), ApiE
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(ApiError::BillingProvider(format!(
-            "Stripe returned HTTP {} while deleting a customer",
-            response.status()
-        )))
+        Err(stripe_failure(response, "deleting a customer").await)
     }
 }
 
@@ -615,15 +612,54 @@ async fn stripe_post<T: DeserializeOwned>(
         .await
         .map_err(|error| ApiError::BillingProvider(error.to_string()))?;
     if !response.status().is_success() {
-        return Err(ApiError::BillingProvider(format!(
-            "Stripe returned HTTP {}",
-            response.status()
-        )));
+        return Err(stripe_failure(response, &format!("POST {path}")).await);
     }
     response
         .json()
         .await
         .map_err(|error| ApiError::BillingProvider(format!("invalid Stripe response: {error}")))
+}
+
+/// Stripe's own reason for refusing a request, for the server logs only: a
+/// bare status hides a misconfigured Price or a mismatched idempotency key.
+async fn stripe_failure(response: reqwest::Response, action: &str) -> ApiError {
+    let status = response.status();
+    let reason = response
+        .json::<StripeErrorBody>()
+        .await
+        .map_or_else(|_| "no error details".to_owned(), |body| body.error.to_string());
+    ApiError::BillingProvider(format!("Stripe returned HTTP {status} on {action}: {reason}"))
+}
+
+#[derive(Deserialize)]
+struct StripeErrorBody {
+    error: StripeError,
+}
+
+/// The `error` object of a Stripe API error response.
+#[derive(Deserialize)]
+struct StripeError {
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    code: Option<String>,
+    param: Option<String>,
+    message: Option<String>,
+}
+
+impl std::fmt::Display for StripeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.kind.as_deref().unwrap_or("unknown_error"))?;
+        if let Some(code) = &self.code {
+            write!(f, "/{code}")?;
+        }
+        if let Some(param) = &self.param {
+            write!(f, " (param {param})")?;
+        }
+        if let Some(message) = &self.message {
+            write!(f, ": {message}")?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize)]

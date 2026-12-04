@@ -198,8 +198,15 @@ fn stripe_from(
     };
     let values: Vec<String> = values
         .into_iter()
+        .map(|value| value.map(|value| value.trim().to_owned()))
         .collect::<Option<_>>()
         .ok_or_else(incomplete)?;
+    for (name, value) in STRIPE_VARIABLES.into_iter().zip(&values) {
+        let (prefixes, reason) = stripe_prefixes(name);
+        if !prefixes.iter().any(|prefix| value.starts_with(prefix)) {
+            return Err(ConfigError::Invalid { name, reason });
+        }
+    }
     let [
         secret_key,
         webhook_secret,
@@ -232,6 +239,25 @@ fn stripe_from(
     }))
 }
 
+/// The ID prefixes a Stripe variable accepts. Stripe itself would only refuse
+/// a Product ID or publishable key at checkout, with an opaque HTTP 400.
+fn stripe_prefixes(name: &str) -> (&'static [&'static str], &'static str) {
+    match name {
+        "STRIPE_SECRET_KEY" => (
+            &["sk_", "rk_"],
+            "must be a secret or restricted key (sk_... or rk_...)",
+        ),
+        "STRIPE_WEBHOOK_SECRET" => (
+            &["whsec_"],
+            "must be a webhook signing secret (whsec_...)",
+        ),
+        _ => (
+            &["price_"],
+            "must be a Price ID (price_...), not a Product ID",
+        ),
+    }
+}
+
 fn required(name: &'static str) -> Result<String, ConfigError> {
     match env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(value),
@@ -241,24 +267,49 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{STRIPE_VARIABLES, stripe_from};
+    use super::{STRIPE_VARIABLES, stripe_from, stripe_prefixes};
+
+    /// A well-formed value for each Stripe variable.
+    fn valid(name: &str) -> Option<String> {
+        Some(format!("{}{}", stripe_prefixes(name).0[0], name.to_lowercase()))
+    }
 
     #[test]
     fn reads_every_stripe_price_or_none() {
         assert!(stripe_from(|_| None).expect("unset").is_none());
 
-        let stripe = stripe_from(|name| Some(name.to_lowercase()))
-            .expect("complete")
-            .expect("configured");
-        assert_eq!(stripe.secret_key, "stripe_secret_key");
-        assert_eq!(stripe.ultra.year, "stripe_price_ultra_year");
-        assert_eq!(stripe.credits[2], "stripe_price_credits_20");
+        let stripe = stripe_from(valid).expect("complete").expect("configured");
+        assert_eq!(stripe.secret_key, "sk_stripe_secret_key");
+        assert_eq!(stripe.ultra.year, "price_stripe_price_ultra_year");
+        assert_eq!(stripe.credits[2], "price_stripe_price_credits_20");
 
         for missing in STRIPE_VARIABLES {
             assert!(
-                stripe_from(|name| (name != missing).then(|| name.to_owned())).is_err(),
+                stripe_from(|name| if name == missing { None } else { valid(name) }).is_err(),
                 "{missing} is required with the others"
             );
+        }
+    }
+
+    #[test]
+    fn trims_stripe_values() {
+        let stripe = stripe_from(|name| valid(name).map(|value| format!(" {value}\n")))
+            .expect("complete")
+            .expect("configured");
+        assert_eq!(stripe.pro.year, "price_stripe_price_pro_year");
+    }
+
+    #[test]
+    fn rejects_a_product_id_in_place_of_a_price() {
+        for name in STRIPE_VARIABLES {
+            let result = stripe_from(|other| {
+                if other == name {
+                    Some("prod_ABC".to_owned())
+                } else {
+                    valid(other)
+                }
+            });
+            assert!(result.is_err(), "{name} accepted a Product ID");
         }
     }
 }
