@@ -252,6 +252,11 @@ pub enum Statement {
         #[serde(default)]
         attachments: Vec<AttachmentSpec>,
     },
+    /// Explicitly acknowledge an interaction before long-running work.
+    DeferInteraction {
+        #[serde(default)]
+        ephemeral: bool,
+    },
     SendMessage {
         channel_id: String,
         #[serde(default)]

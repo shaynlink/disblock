@@ -548,6 +548,16 @@ const definitions = [
     tooltip: `Answer with optional text, embeds, buttons, select menus, poll, and files. ${PLACEHOLDERS}`,
   },
   {
+    type: "defer_interaction",
+    message0: "defer interaction (only visible to them %1)",
+    args0: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ACTION_COLOUR,
+    tooltip:
+      "Acknowledge an interaction immediately before slow work. Put it before subsequent actions; a later reply updates the deferred response.",
+  },
+  {
     type: "send_message",
     message0: "send %1",
     args0: [
@@ -4668,6 +4678,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
       contents: [
         { kind: "block", type: "reply" },
         { kind: "block", type: "reply_rich" },
+        { kind: "block", type: "defer_interaction" },
         { kind: "block", type: "send_message" },
         { kind: "block", type: "send_rich_message" },
         { kind: "block", type: "send_temporary_message" },

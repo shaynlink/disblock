@@ -2011,6 +2011,11 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "defer_interaction":
+      return {
+        statement: { type: "defer_interaction", ephemeral: checked(block, "EPHEMERAL") },
+        node: { blockId: block.id },
+      };
     case "send_message":
       return {
         statement: {

@@ -2157,6 +2157,13 @@ async fn perform(
     let created_role = created_state.role;
 
     match effect {
+        Effect::DeferInteraction { .. } => {
+            if matches!(reply, Reply::Interaction(_)) {
+                Ok(())
+            } else {
+                Err("deferring needs an interaction trigger".to_owned())
+            }
+        }
         Effect::Reply { message, ephemeral } => {
             let message = apply_created_placeholders(message, created_state);
             reply.send(bot, &message, *ephemeral).await
@@ -4750,11 +4757,15 @@ impl Reply<'_> {
         {
             return;
         }
+        let explicit_defer = effects.iter().find_map(|effect| match effect {
+            Effect::DeferInteraction { ephemeral } => Some(*ephemeral),
+            _ => None,
+        });
         let first_response = effects
             .iter()
             .find(|effect| matches!(effect, Effect::Reply { .. } | Effect::UpdateMessage { .. }));
-        let (response, next_state, original_is_source) = match first_response {
-            Some(Effect::UpdateMessage { .. }) => (
+        let (response, next_state, original_is_source) = match (explicit_defer, first_response) {
+            (Some(false), _) if interaction.is_component => (
                 InteractionResponse {
                     kind: InteractionResponseType::DeferredUpdateMessage,
                     data: None,
@@ -4762,7 +4773,26 @@ impl Reply<'_> {
                 ReplyState::DeferredUpdate,
                 true,
             ),
-            Some(Effect::Reply { ephemeral, .. }) => (
+            (Some(ephemeral), _) => (
+                InteractionResponse {
+                    kind: InteractionResponseType::DeferredChannelMessageWithSource,
+                    data: Some(InteractionResponseData {
+                        flags: Some(flags(ephemeral)),
+                        ..InteractionResponseData::default()
+                    }),
+                },
+                ReplyState::DeferredMessage,
+                false,
+            ),
+            (None, Some(Effect::UpdateMessage { .. })) => (
+                InteractionResponse {
+                    kind: InteractionResponseType::DeferredUpdateMessage,
+                    data: None,
+                },
+                ReplyState::DeferredUpdate,
+                true,
+            ),
+            (None, Some(Effect::Reply { ephemeral, .. })) => (
                 InteractionResponse {
                     kind: InteractionResponseType::DeferredChannelMessageWithSource,
                     data: Some(InteractionResponseData {
@@ -4773,7 +4803,7 @@ impl Reply<'_> {
                 ReplyState::DeferredMessage,
                 false,
             ),
-            _ if interaction.is_component => (
+            (None, _) if interaction.is_component => (
                 InteractionResponse {
                     kind: InteractionResponseType::DeferredUpdateMessage,
                     data: None,
@@ -4781,7 +4811,7 @@ impl Reply<'_> {
                 ReplyState::DeferredUpdate,
                 true,
             ),
-            _ => (
+            (None, _) => (
                 InteractionResponse {
                     kind: InteractionResponseType::DeferredChannelMessageWithSource,
                     data: Some(InteractionResponseData {

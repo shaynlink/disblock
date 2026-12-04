@@ -2938,6 +2938,7 @@ describe("primitive utility blocks", () => {
 
   it("publishes and generates original interaction response actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("defer_interaction");
     expect(catalog).toContain("edit_original_interaction_response");
     expect(catalog).toContain("delete_original_interaction_response");
     const workspace = workspaceFrom({
@@ -2950,14 +2951,20 @@ describe("primitive utility blocks", () => {
             inputs: {
               ACTIONS: {
                 block: {
-                  type: "edit_original_interaction_response",
-                  fields: { CONTENT: "Ready {user.name}" },
-                  inputs: {
-                    EMBEDS: {
-                      block: { type: "embed", fields: { TITLE: "Status", DESCRIPTION: "" } },
+                  type: "defer_interaction",
+                  fields: { EPHEMERAL: "TRUE" },
+                  next: {
+                    block: {
+                      type: "edit_original_interaction_response",
+                      fields: { CONTENT: "Ready {user.name}" },
+                      inputs: {
+                        EMBEDS: {
+                          block: { type: "embed", fields: { TITLE: "Status", DESCRIPTION: "" } },
+                        },
+                      },
+                      next: { block: { type: "delete_original_interaction_response" } },
                     },
                   },
-                  next: { block: { type: "delete_original_interaction_response" } },
                 },
               },
             },
@@ -2967,6 +2974,7 @@ describe("primitive utility blocks", () => {
     });
 
     expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "defer_interaction", ephemeral: true },
       {
         type: "edit_original_interaction_response",
         content: "Ready {user.name}",

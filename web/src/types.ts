@@ -322,6 +322,7 @@ export type Statement =
       poll?: PollSpec;
       attachments?: AttachmentSpec[];
     }
+  | { type: "defer_interaction"; ephemeral: boolean }
   | {
       type: "send_message";
       channel_id: string;

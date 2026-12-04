@@ -2270,6 +2270,15 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", detail);
           break;
         }
+        case "defer_interaction": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const detail = stmt.ephemeral
+            ? "Deferred interaction with an ephemeral response."
+            : "Deferred interaction.";
+          actions.push({ type: stmt.type, summary: detail });
+          pushTrace(blockId, stmt.type, "ran", detail);
+          break;
+        }
         case "remove_user_reaction": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const user = renderSimText(stmt.user_id, input, state);

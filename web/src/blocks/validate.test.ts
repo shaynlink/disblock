@@ -189,6 +189,35 @@ describe("validateWorkspace", () => {
     ).toBe(true);
   });
 
+  it("requires an interaction defer before any initial response", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: { CONTENT: "First", EPHEMERAL: false },
+                  next: { block: { type: "defer_interaction", id: "late_defer" } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(
+      issues.some(
+        (issue) => issue.blockId === "late_defer" && issue.message.includes("before replying"),
+      ),
+    ).toBe(true);
+  });
+
   it("flags trigger compatibility, option ordering, missing actions, and unattached blocks", () => {
     const workspace = workspaceFrom({
       blocks: {

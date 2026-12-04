@@ -2517,6 +2517,26 @@ function validateStatementList(
         }
         break;
       }
+      case "defer_interaction":
+        if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Defer interaction can only be used with an interaction trigger.",
+          );
+        } else if (!state.canShowModal) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Defer interaction must happen before replying, updating, opening a modal, or waiting.",
+          );
+        }
+        state.canShowModal = false;
+        break;
       case "show_modal": {
         if (
           trigger &&

@@ -352,6 +352,10 @@ pub enum StepError {
     },
     #[error("opening a modal must happen before replying, updating, or waiting")]
     ModalNotFirstResponse,
+    #[error(
+        "deferring an interaction must happen before replying, updating, opening a modal, or waiting"
+    )]
+    DeferNotFirstResponse,
     #[error("`{0}` is not a valid variable name: use 1-32 lowercase letters, digits or `_`")]
     InvalidVariableName(String),
     #[error("atomic compare-and-set needs a persistent variable scope")]
@@ -608,6 +612,9 @@ pub struct GatewayNeeds {
 pub(crate) enum Step {
     Reply {
         message: CompiledMessage,
+        ephemeral: bool,
+    },
+    DeferInteraction {
         ephemeral: bool,
     },
     SendMessage {
@@ -2496,6 +2503,16 @@ impl Checker<'_> {
                     poll.as_ref(),
                     attachments,
                 )?
+            }
+            Statement::DeferInteraction { ephemeral } => {
+                self.require(trigger.is_interaction(), "defer interaction")?;
+                if !self.can_show_modal {
+                    return Err(self.fail(StepError::DeferNotFirstResponse));
+                }
+                self.can_show_modal = false;
+                Step::DeferInteraction {
+                    ephemeral: *ephemeral,
+                }
             }
             Statement::SendMessage {
                 channel_id,
@@ -7203,6 +7220,27 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::ModalNotFirstResponse,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let defer_after_reply = Program {
+            handlers: vec![slash(
+                "bad-defer",
+                vec![
+                    reply("first"),
+                    Statement::DeferInteraction { ephemeral: false },
+                ],
+            )],
+            ..Program::default()
+        };
+        assert!(matches!(
+            defer_after_reply.compile(),
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::DeferNotFirstResponse,
                     ..
                 },
                 ..

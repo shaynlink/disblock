@@ -356,6 +356,9 @@ pub enum Effect {
         message: MessagePayload,
         ephemeral: bool,
     },
+    DeferInteraction {
+        ephemeral: bool,
+    },
     SendMessage {
         channel_id: ChannelTarget,
         message: MessagePayload,
@@ -1225,6 +1228,11 @@ impl<R: Random> Runner<'_, R> {
                 let message = self.message(message, true)?;
                 self.emit(Effect::Reply {
                     message,
+                    ephemeral: *ephemeral,
+                })?;
+            }
+            Step::DeferInteraction { ephemeral } => {
+                self.emit(Effect::DeferInteraction {
                     ephemeral: *ephemeral,
                 })?;
             }
@@ -5626,6 +5634,30 @@ mod tests {
                 Effect::DeleteOriginalInteractionResponse,
             ]
         );
+    }
+
+    #[test]
+    fn plans_an_explicit_interaction_defer() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"slow","description":"Slow"},"actions":[
+                {"type":"defer_interaction","ephemeral":true},
+                {"type":"reply","content":"Done"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "slow",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert!(matches!(
+            execution.effects.as_slice(),
+            [
+                Effect::DeferInteraction { ephemeral: true },
+                Effect::Reply { .. }
+            ]
+        ));
     }
 
     #[test]
