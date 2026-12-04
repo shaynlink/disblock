@@ -53,10 +53,10 @@ which bots need the gateway.
 | # | Feature | Status |
 | --- | --- | --- |
 | 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21), part 2 merged (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status); staging validation left |
-| 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | in review: every limit of the grid enforced by the server, with the editor hints |
-| 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | to do |
-| 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | in review; Stripe test-mode validation left |
-| 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | in review: settings and waiting list (PR #29), per-minute limit and emergency stop |
+| 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | done: every limit of the grid enforced by the server, with the editor hints (PR #26) |
+| 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | in review: every template tagged and checked against the Free limits; Role Menu, Levels with commands, Verification Gate and Moderation Commands; paid templates locked on Free bots after their grace |
+| 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | done (PR #27); Stripe test-mode validation left |
+| 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | done: settings and waiting list (PR #29), per-minute limit and emergency stop (PR #30) |
 | 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
 
 Hosting: to decide later. Options noted so far: a cheaper VPS for the gateway
@@ -139,12 +139,12 @@ Before shipping them:
 
 ## Order
 
-Current V1 workstream: B, plans and billing: the limits (29) and the Stripe
-tiers and credits wallet (31) are in review with the public pricing copy;
-cost guards (32) are in review. 28, the HTTP
-interactions runtime, is merged; its staging validation is left (see
-docs/v1-blueprint.md, workstreams A and B). 28 is the gateway-free transport
-the Free plan runs on; cost guards (32) follow the plans.
+Current V1 workstream: B's last item, Free and Pro templates (30), is in
+review. The limits (29), the Stripe tiers and credits wallet (31), the cost
+guards (32) and the embed footer watermark are merged; 28, the HTTP
+interactions runtime, is merged too. Their staging validation is left (see
+docs/v1-blueprint.md, workstreams A to D). Next: the public site, help,
+tools and blog (workstreams E to H).
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 20 (it reuses the existing graph and catches real bugs), 23 (the simulator),
 and the other LiliaDB features remain parallel P2 work after the V1 foundation.

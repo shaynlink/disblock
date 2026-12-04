@@ -112,7 +112,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     const errors = watchPageErrors(page);
 
     await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&templates=1`);
-    await applyTemplateByTitle(page, "Moderation Safety");
+    await applyTemplateByTitle(page, "^Moderation Pro Safety");
     await expect(page.getByText("Valid", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Save" }).click();

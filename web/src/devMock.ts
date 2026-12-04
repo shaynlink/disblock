@@ -176,6 +176,7 @@ export function createDevMockHandler(
   plan: Plan = "pro",
   account: MockAccount = "admin",
   suspended: BotSuspension["reason"] | null = null,
+  gatewayGrace = true,
 ): DevMockHandler {
   const waitlisted = account === "waitlisted";
   const user: User = {
@@ -561,9 +562,12 @@ export function createDevMockHandler(
           executions_this_month: executions.length,
           extra_executions: 0,
           approximate_guild_count: 3,
-          // A Free bot created before plans: still in its gateway grace.
+          // A Free bot created before plans: still in its gateway grace,
+          // unless `?mockGrace=none` previews one created since.
           gateway_grace_until:
-            plan === "free" ? new Date(Date.now() + 20 * 86_400_000).toISOString() : null,
+            plan === "free" && gatewayGrace
+              ? new Date(Date.now() + 20 * 86_400_000).toISOString()
+              : null,
         };
         return status as T;
       }
@@ -682,6 +686,11 @@ function mockAccount(): MockAccount {
     : "admin";
 }
 
+/** `?mockGrace=none` previews a Free bot without the gateway grace of bots created before plans. */
+function mockGatewayGrace(): boolean {
+  return new URLSearchParams(window.location.search).get("mockGrace") !== "none";
+}
+
 /** How long the mock takes to "receive" Discord's PING after a bot connects. */
 const MOCK_ENDPOINT_CHECK_MS = 8000;
 
@@ -742,6 +751,11 @@ export async function tryDevMockRequest<T>(
   if (!isDevMockEnabled()) {
     return { handled: false };
   }
-  singletonHandler ??= createDevMockHandler(mockPlan(), mockAccount(), mockSuspended());
+  singletonHandler ??= createDevMockHandler(
+    mockPlan(),
+    mockAccount(),
+    mockSuspended(),
+    mockGatewayGrace(),
+  );
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

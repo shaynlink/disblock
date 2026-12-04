@@ -352,6 +352,30 @@ export interface AppCopy {
     watermarkNote: string;
     removeWatermark: string;
   };
+  templates: {
+    title: string;
+    description: string;
+    listLabel: string;
+    freeBadge: string;
+    needsIntents: (intents: string) => string;
+    intentsDisabled: (intents: string) => string;
+    intentsRequired: (intents: string) => string;
+    paidTitle: string;
+    paidBody: string;
+    useFreeVersion: (name: string) => string;
+    quickSetup: string;
+    quickSetupHint: string;
+    pick: (label: string) => string;
+    chooseChannel: string;
+    chooseRole: string;
+    replaceWarning: string;
+    confirmReplace: string;
+    cancel: string;
+    replaceCurrent: string;
+    addToWorkspace: string;
+    addBelowStarter: string;
+    useTemplate: string;
+  };
   waitlist: {
     title: string;
     body: (position: string) => string;
@@ -759,6 +783,34 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
       watermarkNote: "Free bots add “Made with Disblock” under their last embed.",
       removeWatermark: "Remove it",
+    },
+    templates: {
+      title: "Ready-made templates",
+      description: "Start with a complete bot setup or append blocks below your existing triggers.",
+      listLabel: "Available templates",
+      freeBadge: "Free",
+      needsIntents: (intents) => `Needs ${intents}`,
+      intentsDisabled: (intents) =>
+        `Disabled on Discord: enable ${intents} in the Discord developer portal before saving.`,
+      intentsRequired: (intents) => `Requires ${intents} in Discord.`,
+      paidTitle: "This template needs Pro, Ultra or Max",
+      paidBody:
+        "It listens to server events, and Free bots answer interactions only: slash commands, buttons and menus.",
+      useFreeVersion: (name) => `Use the Free version: ${name}`,
+      quickSetup: "Quick setup (optional)",
+      quickSetupHint:
+        "Pick from your bot's Discord servers or paste IDs now — you can edit them on the blocks anytime.",
+      pick: (label) => `Pick ${label}`,
+      chooseChannel: "Choose a channel…",
+      chooseRole: "Choose a role…",
+      replaceWarning:
+        "This will replace your current blocks in the editor. Click Confirm replace or Cancel.",
+      confirmReplace: "Confirm replace",
+      cancel: "Cancel",
+      replaceCurrent: "Replace current blocks",
+      addToWorkspace: "Add to workspace",
+      addBelowStarter: "Add below starter",
+      useTemplate: "Use template",
     },
     waitlist: {
       title: "You're on the waiting list",
@@ -1175,6 +1227,34 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
       watermarkNote: "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed.",
       removeWatermark: "Le retirer",
+    },
+    templates: {
+      title: "Modèles prêts à l'emploi",
+      description: "Partez d'un bot complet ou ajoutez des blocs sous vos déclencheurs existants.",
+      listLabel: "Modèles disponibles",
+      freeBadge: "Free",
+      needsIntents: (intents) => `Nécessite ${intents}`,
+      intentsDisabled: (intents) =>
+        `Désactivé sur Discord : activez ${intents} dans le portail développeur Discord avant d'enregistrer.`,
+      intentsRequired: (intents) => `Nécessite ${intents} sur Discord.`,
+      paidTitle: "Ce modèle nécessite Pro, Ultra ou Max",
+      paidBody:
+        "Il écoute les événements du serveur, et les bots Free ne répondent qu'aux interactions : commandes slash, boutons et menus.",
+      useFreeVersion: (name) => `Utiliser la version Free : ${name}`,
+      quickSetup: "Configuration rapide (facultative)",
+      quickSetupHint:
+        "Choisissez parmi les serveurs Discord de votre bot ou collez des identifiants : vous pourrez les modifier sur les blocs à tout moment.",
+      pick: (label) => `Choisir ${label}`,
+      chooseChannel: "Choisir un salon…",
+      chooseRole: "Choisir un rôle…",
+      replaceWarning:
+        "Vos blocs actuels seront remplacés dans l'éditeur. Cliquez sur Confirmer le remplacement ou Annuler.",
+      confirmReplace: "Confirmer le remplacement",
+      cancel: "Annuler",
+      replaceCurrent: "Remplacer les blocs actuels",
+      addToWorkspace: "Ajouter à l'espace de travail",
+      addBelowStarter: "Ajouter sous le bloc de départ",
+      useTemplate: "Utiliser le modèle",
     },
     waitlist: {
       title: "Vous êtes sur la liste d'attente",

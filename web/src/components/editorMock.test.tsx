@@ -24,6 +24,7 @@ import { FlowSimulator } from "./FlowSimulator.tsx";
 import { ImportExportDialog } from "./ImportExportDialog.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
+import { TemplateDialog } from "./TemplateDialog.tsx";
 import { WorkspaceOutlineDialog } from "./WorkspaceOutlineDialog.tsx";
 
 const MOCK_BOT: Bot = {
@@ -109,6 +110,41 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(errorHtml).toContain("Finish the incomplete connected block");
     expect(errorHtml).toContain("Missing message text");
+  });
+
+  it("tags templates Free or Pro and opens a Free bot on a template it can save", () => {
+    const dialog = (paidTemplatesAllowed: boolean) => (
+      <TemplateDialog
+        open
+        onClose={() => {}}
+        onApply={() => {}}
+        hasCustomBlocks={false}
+        intents={null}
+        resources={null}
+        paidTemplatesAllowed={paidTemplatesAllowed}
+      />
+    );
+
+    const paidHtml = renderToStaticMarkup(dialog(true));
+    expect(paidHtml).toContain("Ready-made templates");
+    expect(paidHtml).toMatch(/<h2[^>]*>Welcome &amp; Goodbye<\/h2>/);
+    expect(paidHtml).toContain(">Free<");
+    expect(paidHtml).toContain(">Pro<");
+    expect(paidHtml).not.toContain("This template needs Pro, Ultra or Max");
+
+    const freeHtml = renderToStaticMarkup(dialog(false));
+    expect(freeHtml).toMatch(/<h2[^>]*>Verification Gate<\/h2>/);
+    const useTemplate = /<button([^>]*)>(?:(?!<\/button>)[\s\S])*Use template/.exec(freeHtml);
+    expect(useTemplate).not.toBeNull();
+    expect(useTemplate?.[1]).not.toContain(' disabled=""');
+
+    const frHtml = renderToStaticMarkup(
+      <I18nContext.Provider value={{ locale: "fr", setLocale: () => {}, copy: APP_COPY.fr }}>
+        {dialog(false)}
+      </I18nContext.Provider>,
+    );
+    expect(frHtml).toContain("Modèles prêts à l&#x27;emploi");
+    expect(frHtml).toContain("Utiliser le modèle");
   });
 
   it("previews the watermark of a Free bot with a way to remove it", () => {

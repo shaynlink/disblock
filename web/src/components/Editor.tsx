@@ -211,11 +211,14 @@ function getSelectedBlockDetails(editor: Blockly.WorkspaceSvg): SelectedBlockDet
 export function Editor({
   bot,
   plan = null,
+  allowsGateway = true,
   onSaved,
 }: {
   bot: BotDetail;
   /** The bot's plan, once known: a Free bot gets "Pro" hints on gateway and schedule blocks. */
   plan?: Plan | null;
+  /** The bot can save gateway triggers: a paid plan, or Free within its grace. */
+  allowsGateway?: boolean;
   onSaved: (workspace: object, program: Program) => void;
 }) {
   const { copy } = useI18n();
@@ -1832,6 +1835,8 @@ export function Editor({
             hasCustomBlocks={hasCustomBlocks}
             intents={intentsState.kind === "ready" ? intentsState.intents : null}
             resources={resources}
+            paidTemplatesAllowed={allowsGateway}
+            onUpgrade={openUpgrade}
           />
         )}
         {embedBuilderOpen && (

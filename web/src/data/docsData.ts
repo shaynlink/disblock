@@ -563,6 +563,26 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
               type: "p",
               text: "**Templates** loads a complete, working bot you can adapt: Welcome & Goodbye, Levels & XP, Reaction Roles, Moderation, Support Tickets, Dynamic Tickets, AutoMod & Voice Shield, Events & Invite Hub, and more. Change the texts, channels and roles, then save.",
             },
+            {
+              type: "p",
+              text: "Each template is tagged **Free** or **Pro**. Free templates answer commands, buttons and menus only, so any bot can save them. Pro templates use gateway events, which need [Pro, Ultra or Max](plans-and-billing#plans); on a Free bot their buttons are disabled and the dialog offers the Free version instead:",
+            },
+            {
+              type: "table",
+              head: ["Pro template", "Free version"],
+              rows: [
+                [
+                  "Welcome & Goodbye",
+                  "Verification Gate: rules with an “I accept” button that gives the member role",
+                ],
+                ["Levels & XP", "Levels with commands: `/claim-xp` once an hour and `/rank`"],
+                ["Reaction Roles", "Role Menu: a select menu that gives or removes a role"],
+                [
+                  "Moderation",
+                  "Moderation Commands: `/warn`, `/mute` and `/kick`, without the keyword filter",
+                ],
+              ],
+            },
           ],
         },
         {
@@ -1553,6 +1573,26 @@ export const DOCS_COPY: Record<Locale, Record<DocSlug, DocArticle>> = {
             {
               type: "p",
               text: "**Modèles** charge un bot complet et fonctionnel à adapter : Welcome & Goodbye, Levels & XP, Reaction Roles, Moderation, Support Tickets, Dynamic Tickets, AutoMod & Voice Shield, Events & Invite Hub, et d'autres. Modifiez textes, salons et rôles, puis enregistrez.",
+            },
+            {
+              type: "p",
+              text: "Chaque modèle porte l'étiquette **Free** ou **Pro**. Les modèles Free ne répondent qu'aux commandes, boutons et menus : tout bot peut les enregistrer. Les modèles Pro utilisent des événements gateway, qui nécessitent [Pro, Ultra ou Max](plans-and-billing#plans) ; sur un bot Free, leurs boutons sont désactivés et la fenêtre propose la version Free :",
+            },
+            {
+              type: "table",
+              head: ["Modèle Pro", "Version Free"],
+              rows: [
+                [
+                  "Welcome & Goodbye",
+                  "Verification Gate : les règles avec un bouton « J'accepte » qui donne le rôle membre",
+                ],
+                ["Levels & XP", "Levels with commands : `/claim-xp` une fois par heure et `/rank`"],
+                ["Reaction Roles", "Role Menu : un menu de sélection qui donne ou retire un rôle"],
+                [
+                  "Moderation",
+                  "Moderation Commands : `/warn`, `/mute` et `/kick`, sans le filtre de mots",
+                ],
+              ],
             },
           ],
         },
