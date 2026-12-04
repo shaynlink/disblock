@@ -35,13 +35,7 @@ const WEBHOOK_TOLERANCE_SECONDS: i64 = 300;
 /// Close the Stripe customer before account deletion so a paid subscription
 /// cannot outlive the service account it belongs to.
 pub async fn delete_customer(state: &AppState, user_id: Uuid) -> Result<(), ApiError> {
-    let customer = sqlx::query_scalar::<_, String>(
-        "SELECT stripe_customer_id FROM stripe_customers WHERE user_id = $1",
-    )
-    .bind(user_id)
-    .fetch_optional(&state.db)
-    .await?;
-    let Some(customer) = customer else {
+    let Some(customer) = stored_customer(&state.db, user_id).await? else {
         return Ok(());
     };
     let stripe = stripe_config(state)?;
@@ -54,12 +48,15 @@ pub async fn delete_customer(state: &AppState, user_id: Uuid) -> Result<(), ApiE
         .await
         .map_err(|error| ApiError::BillingProvider(error.to_string()))?;
     if response.status().is_success() {
+        return Ok(());
+    }
+    let failure = StripeFailure::read(response, "DELETE /customers").await;
+    // Deleted from the dashboard, or opened with another account's key: there
+    // is no subscription left to outlive the account.
+    if failure.is_missing("id") || failure.is_missing("customer") {
         Ok(())
     } else {
-        Err(ApiError::BillingProvider(format!(
-            "Stripe returned HTTP {} while deleting a customer",
-            response.status()
-        )))
+        Err(failure.into())
     }
 }
 
@@ -264,7 +261,6 @@ async fn checkout(
         )));
     }
 
-    let customer = load_or_create_customer(&state, stripe, &user).await?;
     let bot_id = body.bot_id.to_string();
     let user_id = user.id.to_string();
     let success_url = format!(
@@ -275,37 +271,41 @@ async fn checkout(
         "{}/bots/{}/billing?billing=cancelled",
         state.config.public_url, bot_id
     );
-    let session: StripeCheckoutSession = stripe_post(
+    let session: StripeCheckoutSession = post_for_customer(
         &state,
         stripe,
+        &user,
         "/checkout/sessions",
-        vec![
-            ("mode", "subscription".to_owned()),
-            ("customer", customer),
-            ("client_reference_id", bot_id.clone()),
-            (
-                "line_items[0][price]",
-                body.interval.price_id(prices).to_owned(),
-            ),
-            ("line_items[0][quantity]", "1".to_owned()),
-            ("success_url", success_url),
-            ("cancel_url", cancel_url),
-            ("metadata[bot_id]", bot_id.clone()),
-            ("metadata[user_id]", user_id.clone()),
-            ("metadata[plan]", plan_value.to_owned()),
-            ("subscription_data[metadata][bot_id]", bot_id),
-            ("subscription_data[metadata][user_id]", user_id),
-            ("subscription_data[metadata][plan]", plan_value.to_owned()),
-        ],
+        |customer| {
+            vec![
+                ("mode", "subscription".to_owned()),
+                ("customer", customer.to_owned()),
+                ("client_reference_id", bot_id.clone()),
+                (
+                    "line_items[0][price]",
+                    body.interval.price_id(prices).to_owned(),
+                ),
+                ("line_items[0][quantity]", "1".to_owned()),
+                ("success_url", success_url.clone()),
+                ("cancel_url", cancel_url.clone()),
+                ("metadata[bot_id]", bot_id.clone()),
+                ("metadata[user_id]", user_id.clone()),
+                ("metadata[plan]", plan_value.to_owned()),
+                ("subscription_data[metadata][bot_id]", bot_id.clone()),
+                ("subscription_data[metadata][user_id]", user_id.clone()),
+                ("subscription_data[metadata][plan]", plan_value.to_owned()),
+            ]
+        },
         // Stripe replays the first response for a key: the key names
-        // everything the session sells, so choosing another plan or interval
-        // opens a new session.
-        Some(format!(
-            "disblock-checkout-{}-{}-{plan_value}-{}",
-            user.id,
-            body.bot_id,
-            body.interval.as_str()
-        )),
+        // everything the session sells, and the customer it bills, so choosing
+        // another plan or interval opens a new session.
+        |customer| {
+            Some(format!(
+                "disblock-checkout-{customer}-{}-{plan_value}-{}",
+                body.bot_id,
+                body.interval.as_str()
+            ))
+        },
     )
     .await?;
     Ok(Json(RedirectUrl { url: session.url }))
@@ -322,37 +322,39 @@ async fn buy_credits(
     let price = credit_price(stripe, body.amount_cents).ok_or_else(|| {
         ApiError::BadRequest("credits are sold in top-ups of €5, €10 or €20".to_owned())
     })?;
-    let customer = load_or_create_customer(&state, stripe, &user).await?;
-    let session: StripeCheckoutSession = stripe_post(
+    let session: StripeCheckoutSession = post_for_customer(
         &state,
         stripe,
+        &user,
         "/checkout/sessions",
-        vec![
-            ("mode", "payment".to_owned()),
-            ("customer", customer),
-            ("client_reference_id", user.id.to_string()),
-            ("line_items[0][price]", price.to_owned()),
-            ("line_items[0][quantity]", "1".to_owned()),
-            (
-                "success_url",
-                format!(
-                    "{}/account/billing?credits=success",
-                    state.config.public_url
+        |customer| {
+            vec![
+                ("mode", "payment".to_owned()),
+                ("customer", customer.to_owned()),
+                ("client_reference_id", user.id.to_string()),
+                ("line_items[0][price]", price.to_owned()),
+                ("line_items[0][quantity]", "1".to_owned()),
+                (
+                    "success_url",
+                    format!(
+                        "{}/account/billing?credits=success",
+                        state.config.public_url
+                    ),
                 ),
-            ),
-            (
-                "cancel_url",
-                format!(
-                    "{}/account/billing?credits=cancelled",
-                    state.config.public_url
+                (
+                    "cancel_url",
+                    format!(
+                        "{}/account/billing?credits=cancelled",
+                        state.config.public_url
+                    ),
                 ),
-            ),
-            ("metadata[kind]", CREDITS_KIND.to_owned()),
-            ("metadata[user_id]", user.id.to_string()),
-            ("metadata[amount_cents]", body.amount_cents.to_string()),
-        ],
+                ("metadata[kind]", CREDITS_KIND.to_owned()),
+                ("metadata[user_id]", user.id.to_string()),
+                ("metadata[amount_cents]", body.amount_cents.to_string()),
+            ]
+        },
         // Every click is a new purchase: no idempotency key.
-        None,
+        |_| None,
     )
     .await?;
     Ok(Json(RedirectUrl { url: session.url }))
@@ -440,13 +442,9 @@ async fn portal(
     user: CurrentUser,
 ) -> Result<Json<RedirectUrl>, ApiError> {
     let stripe = stripe_config(&state)?;
-    let customer = sqlx::query_scalar::<_, String>(
-        "SELECT stripe_customer_id FROM stripe_customers WHERE user_id = $1",
-    )
-    .bind(user.id)
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or_else(|| ApiError::BadRequest("there is no subscription to manage yet".to_owned()))?;
+    let customer = stored_customer(&state.db, user.id)
+        .await?
+        .ok_or_else(|| ApiError::BadRequest("there is no subscription to manage yet".to_owned()))?;
     let session: StripePortalSession = stripe_post(
         &state,
         stripe,
@@ -550,23 +548,78 @@ fn stripe_config(state: &AppState) -> Result<&StripeConfig, ApiError> {
         .ok_or(ApiError::BillingUnavailable)
 }
 
-async fn load_or_create_customer(
+/// Make a Stripe request on behalf of the user's Customer, built by `form`
+/// and keyed by `idempotency_key` for that Customer's ID.
+///
+/// When Stripe no longer knows the stored Customer (deleted from the
+/// dashboard, or created with another account's secret key), a new one
+/// replaces it and the request runs once more.
+async fn post_for_customer<T: DeserializeOwned>(
     state: &AppState,
     stripe: &StripeConfig,
     user: &CurrentUser,
-) -> Result<String, ApiError> {
-    if let Some(customer) = sqlx::query_scalar::<_, String>(
+    path: &str,
+    form: impl Fn(&str) -> Vec<(&'static str, String)>,
+    idempotency_key: impl Fn(&str) -> Option<String>,
+) -> Result<T, ApiError> {
+    let customer = match stored_customer(&state.db, user.id).await? {
+        Some(customer) => customer,
+        None => create_customer(state, stripe, user, None).await?,
+    };
+    match stripe_post(
+        state,
+        stripe,
+        path,
+        form(&customer),
+        idempotency_key(&customer),
+    )
+    .await
+    {
+        Err(failure) if failure.is_missing("customer") => {
+            tracing::warn!(
+                user = %user.id,
+                %customer,
+                "Stripe does not know the stored customer: replacing it"
+            );
+            let customer = create_customer(state, stripe, user, Some(&customer)).await?;
+            Ok(stripe_post(
+                state,
+                stripe,
+                path,
+                form(&customer),
+                idempotency_key(&customer),
+            )
+            .await?)
+        }
+        result => Ok(result?),
+    }
+}
+
+async fn stored_customer(db: &PgPool, user_id: Uuid) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar::<_, String>(
         "SELECT stripe_customer_id FROM stripe_customers WHERE user_id = $1",
     )
-    .bind(user.id)
-    .fetch_optional(&state.db)
-    .await?
-    {
-        return Ok(customer);
-    }
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+}
 
+/// Create the user's Stripe Customer and store it, in place of `replacing`
+/// when Stripe no longer knows that one.
+async fn create_customer(
+    state: &AppState,
+    stripe: &StripeConfig,
+    user: &CurrentUser,
+    replacing: Option<&str>,
+) -> Result<String, ApiError> {
     // A deterministic idempotency key prevents parallel browser requests from
-    // creating two Stripe Customers for the same Disblock account.
+    // creating two Stripe Customers for the same Disblock account. A
+    // replacement gets its own key: Stripe would otherwise replay the
+    // Customer it no longer knows.
+    let idempotency_key = match replacing {
+        Some(lost) => format!("disblock-customer-{}-replacing-{lost}", user.id),
+        None => format!("disblock-customer-{}", user.id),
+    };
     let customer: StripeCustomer = stripe_post(
         state,
         stripe,
@@ -578,7 +631,7 @@ async fn load_or_create_customer(
                 format!("Disblock account {}", user.discord_id),
             ),
         ],
-        Some(format!("disblock-customer-{}", user.id)),
+        Some(idempotency_key),
     )
     .await?;
     sqlx::query(
@@ -600,7 +653,7 @@ async fn stripe_post<T: DeserializeOwned>(
     path: &str,
     form: Vec<(&str, String)>,
     idempotency_key: Option<String>,
-) -> Result<T, ApiError> {
+) -> Result<T, StripeFailure> {
     let mut request = state
         .http
         .post(format!("{STRIPE_API}{path}"))
@@ -613,17 +666,93 @@ async fn stripe_post<T: DeserializeOwned>(
     let response = request
         .send()
         .await
-        .map_err(|error| ApiError::BillingProvider(error.to_string()))?;
+        .map_err(|error| StripeFailure::unanswered(error.to_string()))?;
     if !response.status().is_success() {
-        return Err(ApiError::BillingProvider(format!(
-            "Stripe returned HTTP {}",
-            response.status()
-        )));
+        return Err(StripeFailure::read(response, &format!("POST {path}")).await);
     }
     response
         .json()
         .await
-        .map_err(|error| ApiError::BillingProvider(format!("invalid Stripe response: {error}")))
+        .map_err(|error| StripeFailure::unanswered(format!("invalid Stripe response: {error}")))
+}
+
+/// A Stripe request that failed, with Stripe's own reason when it gave one.
+struct StripeFailure {
+    /// For the server logs only: a bare status hides a misconfigured Price or
+    /// a mismatched idempotency key.
+    summary: String,
+    error: Option<StripeError>,
+}
+
+impl StripeFailure {
+    fn unanswered(summary: String) -> Self {
+        Self {
+            summary,
+            error: None,
+        }
+    }
+
+    async fn read(response: reqwest::Response, action: &str) -> Self {
+        let status = response.status();
+        let error = response
+            .json::<StripeErrorBody>()
+            .await
+            .ok()
+            .map(|body| body.error);
+        let reason = error
+            .as_ref()
+            .map_or_else(|| "no error details".to_owned(), ToString::to_string);
+        Self {
+            summary: format!("Stripe returned HTTP {status} on {action}: {reason}"),
+            error,
+        }
+    }
+
+    /// Whether Stripe refused the request because the object named by
+    /// `param` does not exist in this account.
+    fn is_missing(&self, param: &str) -> bool {
+        self.error.as_ref().is_some_and(|error| {
+            error.code.as_deref() == Some("resource_missing")
+                && error.param.as_deref() == Some(param)
+        })
+    }
+}
+
+impl From<StripeFailure> for ApiError {
+    fn from(failure: StripeFailure) -> Self {
+        Self::BillingProvider(failure.summary)
+    }
+}
+
+#[derive(Deserialize)]
+struct StripeErrorBody {
+    error: StripeError,
+}
+
+/// The `error` object of a Stripe API error response.
+#[derive(Deserialize)]
+struct StripeError {
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    code: Option<String>,
+    param: Option<String>,
+    message: Option<String>,
+}
+
+impl std::fmt::Display for StripeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.kind.as_deref().unwrap_or("unknown_error"))?;
+        if let Some(code) = &self.code {
+            write!(f, "/{code}")?;
+        }
+        if let Some(param) = &self.param {
+            write!(f, " (param {param})")?;
+        }
+        if let Some(message) = &self.message {
+            write!(f, ": {message}")?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize)]
@@ -904,6 +1033,40 @@ fn verify_webhook_signature(secret: &str, signature: &str, body: &[u8]) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn refusal(body: &str) -> StripeFailure {
+        let error = serde_json::from_str::<StripeErrorBody>(body)
+            .expect("Stripe error")
+            .error;
+        StripeFailure {
+            summary: error.to_string(),
+            error: Some(error),
+        }
+    }
+
+    #[test]
+    fn recognises_a_customer_stripe_does_not_know() {
+        let failure = refusal(
+            r#"{"error":{"type":"invalid_request_error","code":"resource_missing",
+                "param":"customer","message":"No such customer: 'cus_123'"}}"#,
+        );
+        assert!(failure.is_missing("customer"));
+        assert!(!failure.is_missing("line_items[0][price]"));
+        assert_eq!(
+            failure.summary,
+            "invalid_request_error/resource_missing (param customer): No such customer: 'cus_123'"
+        );
+    }
+
+    #[test]
+    fn a_missing_price_is_not_a_missing_customer() {
+        let failure = refusal(
+            r#"{"error":{"type":"invalid_request_error","code":"resource_missing",
+                "param":"line_items[0][price]","message":"No such price: 'price_123'"}}"#,
+        );
+        assert!(!failure.is_missing("customer"));
+        assert!(!StripeFailure::unanswered("timeout".to_owned()).is_missing("customer"));
+    }
 
     #[test]
     fn accepts_a_valid_stripe_signature() {
