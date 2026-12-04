@@ -173,6 +173,7 @@ export type DatePart = "day" | "month" | "year" | "hour" | "minute" | "weekday";
 export type DateFormat = "iso" | "date" | "time" | "date_time";
 
 export type TargetField = "id" | "mention" | "name" | "content" | "author_id" | "author_mention";
+export type MentionKind = "user" | "channel" | "role";
 
 export interface EmbedAuthor {
   name: string;
@@ -553,6 +554,7 @@ export type Expr =
   | { type: "selected" }
   | { type: "modal_field"; id: string }
   | { type: "target"; field: TargetField }
+  | { type: "mention"; kind: MentionKind; id: Expr }
   | { type: "random"; min: Expr; max: Expr }
   | { type: "generate_uuid" }
   | { type: "math"; op: MathOp; left: Expr; right: Expr }

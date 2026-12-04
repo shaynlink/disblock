@@ -1451,6 +1451,18 @@ function validateExpr(
     case "empty_list":
     case "empty_object":
       return;
+    case "mention":
+      validateExpr(
+        v,
+        expr.id,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "text":
       if (checkIntrinsic && charLen(expr.value) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
         v.push(

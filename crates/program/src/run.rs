@@ -28,9 +28,10 @@ use crate::compile::{
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DateFormat, DatePart, DateUnit,
-    EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, NumberBinaryOp,
-    NumberUnaryOp, PermissionTargetKind, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
-    StageEventKind, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
+    EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpMethod, MathOp, MentionKind,
+    NumberBinaryOp, NumberUnaryOp, PermissionTargetKind, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle, TextTransformOp,
+    TimestampStyle, VoiceModAction,
 };
 use crate::template::{Context, MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use crate::value::Value;
@@ -1890,6 +1891,18 @@ impl<R: Random> Runner<'_, R> {
                 };
                 Value::Text(self.context.builtin(key).unwrap_or_default())
             }
+            Calc::Mention(kind, id) => {
+                let id = self.eval(id)?.to_string();
+                Value::Text(
+                    parse_snowflake_or_mention(&id)
+                        .map(|id| match kind {
+                            MentionKind::User => format!("<@{id}>"),
+                            MentionKind::Channel => format!("<#{id}>"),
+                            MentionKind::Role => format!("<@&{id}>"),
+                        })
+                        .unwrap_or_default(),
+                )
+            }
             Calc::Random(min, max) => {
                 let (a, b) = (number(&self.eval(min)?)?, number(&self.eval(max)?)?);
                 Value::Number(self.random.between(a.min(b), a.max(b)))
@@ -3723,6 +3736,34 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text(r#"["second"]"#),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn formats_discord_mentions_from_ids() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"mention","description":"Mention"},"actions":[
+                {"type":"set_variable","scope":"local","name":"user","value":{"type":"mention","kind":"user","id":{"type":"text","value":"111111111111111111"}}},
+                {"type":"set_variable","scope":"local","name":"channel","value":{"type":"mention","kind":"channel","id":{"type":"text","value":"222222222222222222"}}},
+                {"type":"set_variable","scope":"local","name":"role","value":{"type":"mention","kind":"role","id":{"type":"text","value":"333333333333333333"}}},
+                {"type":"reply","content":"{var:user}/{var:channel}/{var:role}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "mention",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(
+                    "<@111111111111111111>/<#222222222222222222>/<@&333333333333333333>",
+                ),
                 ephemeral: false,
             }]
         );

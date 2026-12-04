@@ -26,6 +26,7 @@ import type {
   Handler,
   HttpMethod,
   MathOp,
+  MentionKind,
   NumberBinaryOp,
   NumberUnaryOp,
   ModalInputSpec,
@@ -184,6 +185,7 @@ const TARGET_FIELDS: readonly TargetField[] = [
   "author_id",
   "author_mention",
 ];
+const MENTION_KINDS: readonly MentionKind[] = ["user", "channel", "role"];
 const SCOPES: readonly Scope[] = [
   "local",
   "bot",
@@ -634,6 +636,13 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "modal_field", id: text(block, "ID").trim() });
     case "value_target":
       return leaf({ type: "target", field: oneOf(block, "FIELD", TARGET_FIELDS) });
+    case "value_discord_mention": {
+      const id = value(block, "ID");
+      return {
+        expr: { type: "mention", kind: oneOf(block, "KIND", MENTION_KINDS), id: id.expr },
+        node: { blockId: block.id, children: [id.node] },
+      };
+    }
     case "value_random": {
       const min = value(block, "MIN");
       const max = value(block, "MAX");

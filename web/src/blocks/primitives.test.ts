@@ -1073,6 +1073,59 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates a Discord mention from an ID", () => {
+    expect(new Set(getBlockCatalog().map((entry) => entry.type))).toContain(
+      "value_discord_mention",
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "staff" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        type: "value_discord_mention",
+                        fields: { KIND: "role" },
+                        inputs: {
+                          ID: {
+                            block: {
+                              type: "value_text",
+                              fields: { TEXT: "333333333333333333" },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "staff",
+        value: {
+          type: "mention",
+          kind: "role",
+          id: { type: "text", value: "333333333333333333" },
+        },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

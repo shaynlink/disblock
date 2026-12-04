@@ -7,10 +7,11 @@ use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
     DateUnit, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind,
-    GuildChannelKind, Handler, HttpMethod, MathOp, ModalInputSpec, NumberBinaryOp, NumberUnaryOp,
-    OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, SwitchCase,
-    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    GuildChannelKind, Handler, HttpMethod, MathOp, MentionKind, ModalInputSpec, NumberBinaryOp,
+    NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
+    SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
+    VoiceModAction,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -1034,6 +1035,7 @@ pub(crate) enum Calc {
     Selected,
     ModalField(String),
     Target(TargetField),
+    Mention(MentionKind, Box<Calc>),
     Random(Box<Calc>, Box<Calc>),
     GenerateUuid,
     Math(MathOp, Box<Calc>, Box<Calc>),
@@ -3627,6 +3629,7 @@ impl Checker<'_> {
                 }
                 Calc::Target(*field)
             }
+            Expr::Mention { kind, id } => Calc::Mention(*kind, self.boxed(0, id, next)?),
             Expr::Random { min, max } => {
                 Calc::Random(self.boxed(0, min, next)?, self.boxed(1, max, next)?)
             }

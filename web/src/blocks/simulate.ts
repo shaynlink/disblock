@@ -455,6 +455,19 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         case "author_mention":
           return "@TargetUser";
       }
+    case "mention": {
+      const raw = String(evalExpr(expr.id, input, state)).trim();
+      const id = raw.replace(/^<(@!|@&|@|#)/, "").replace(/>$/, "");
+      if (!/^\d{17,20}$/.test(id) || /^0+$/.test(id)) return "";
+      switch (expr.kind) {
+        case "channel":
+          return `<#${id}>`;
+        case "role":
+          return `<@&${id}>`;
+        case "user":
+          return `<@${id}>`;
+      }
+    }
     case "random": {
       const min = Math.ceil(asNumber(evalExpr(expr.min, input, state)));
       const max = Math.floor(asNumber(evalExpr(expr.max, input, state)));

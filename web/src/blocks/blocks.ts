@@ -2188,6 +2188,26 @@ const definitions = [
     tooltip: "Information about the right-clicked user or message in a context menu command.",
   },
   {
+    type: "value_discord_mention",
+    message0: "mention %1 from ID %2",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "KIND",
+        options: [
+          ["user", "user"],
+          ["channel", "channel"],
+          ["role", "role"],
+        ],
+      },
+      { type: "input_value", name: "ID" },
+    ],
+    inputsInline: true,
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "Formats a valid Discord ID as a user, channel, or role mention.",
+  },
+  {
     type: "value_random",
     message0: "random from %1 to %2",
     args0: [
@@ -3669,6 +3689,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "value_selected" },
         { kind: "block", type: "value_modal_field" },
         { kind: "block", type: "value_target" },
+        { kind: "block", type: "value_discord_mention" },
         {
           kind: "block",
           type: "value_random",

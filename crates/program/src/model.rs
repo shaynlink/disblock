@@ -1008,6 +1008,15 @@ pub enum TargetField {
     AuthorMention,
 }
 
+/// Discord entity kind used to format a mention from an ID.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MentionKind {
+    User,
+    Channel,
+    Role,
+}
+
 /// A value computed when the handler runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -1066,6 +1075,11 @@ pub enum Expr {
     /// Information about the right-clicked user or message in a context command.
     Target {
         field: TargetField,
+    },
+    /// Format a user, channel, or role mention from a Discord snowflake ID.
+    Mention {
+        kind: MentionKind,
+        id: Box<Expr>,
     },
     /// A whole number between `min` and `max`, both included.
     Random {

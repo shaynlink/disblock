@@ -897,6 +897,41 @@ describe("flow simulator", () => {
     expect(result.messages[0]?.content).toBe('["second"]');
   });
 
+  it("simulates formatting a Discord mention from an ID", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "staff",
+              value: {
+                type: "mention",
+                kind: "role",
+                id: { type: "text", value: "333333333333333333" },
+              },
+            },
+            { type: "reply", content: "{var:staff}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("<@&333333333333333333>");
+  });
+
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
     const program: Program = {
       handlers: [
