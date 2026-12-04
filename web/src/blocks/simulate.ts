@@ -2397,6 +2397,15 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "update_guild_rules_channel": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const channel = stmt.clear_channel
+            ? "Cleared server rules channel."
+            : `Set server rules channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+          actions.push({ type: stmt.type, summary: channel });
+          pushTrace(blockId, stmt.type, "ran", channel);
+          break;
+        }
         case "update_automod_rule": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const name = renderSimText(stmt.name, input, state);

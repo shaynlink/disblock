@@ -3157,6 +3157,50 @@ function validateStatementList(
           );
         }
         break;
+      case "update_guild_rules_channel":
+        if (trigger && trigger.type === "schedule") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server rules channel cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!stmt.clear_channel && !stmt.channel_id) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Rules channel update needs a channel or an explicit clear request.",
+          );
+        }
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Rules channel ID", blockId, triggerLabel);
+        }
+        if (stmt.clear_channel && stmt.channel_id) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Rules channel update cannot set and clear a channel together.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_role":
         if (trigger && trigger.type === "schedule") {
           v.push(

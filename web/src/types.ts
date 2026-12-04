@@ -457,6 +457,12 @@ export type Statement =
       clear_channel?: boolean;
       reason?: string;
     }
+  | {
+      type: "update_guild_rules_channel";
+      channel_id?: string;
+      clear_channel?: boolean;
+      reason?: string;
+    }
   | { type: "delete_role"; role_id: string; reason?: string }
   | {
       type: "create_automod_rule";

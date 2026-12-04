@@ -506,6 +506,15 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Set or clear the current server's rules channel.
+    UpdateGuildRulesChannel {
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        clear_channel: bool,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a role from the server.
     DeleteRole {
         role_id: String,

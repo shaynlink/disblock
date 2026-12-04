@@ -1764,6 +1764,28 @@ const definitions = [
       "Enables or disables the public server widget and optionally sets or clears its invitation channel. The bot needs Manage Server.",
   },
   {
+    type: "update_guild_rules_channel",
+    message0: "set server rules channel %1 %2",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "CHANNEL_MODE",
+        options: [
+          ["to", "set"],
+          ["clear", "clear"],
+        ],
+      },
+      { type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" },
+    ],
+    message1: "reason %1",
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: ROLE_COLOUR,
+    tooltip:
+      "Sets or clears the Community server rules channel. Discord enforces the Community server requirement; the bot needs Manage Server.",
+  },
+  {
     type: "timeout_member",
     message0: "timeout member %1 for %2 minutes",
     args0: [
@@ -4640,6 +4662,7 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "delete_role" },
         { kind: "block", type: "update_guild" },
         { kind: "block", type: "update_guild_widget" },
+        { kind: "block", type: "update_guild_rules_channel" },
       ],
     },
     {
