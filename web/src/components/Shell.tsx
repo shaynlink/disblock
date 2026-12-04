@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Blocks,
   BookOpen,
@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { avatarUrl } from "../api.ts";
+import { publicRoutePath } from "../data/publicRoutes.ts";
 import { APP_LOCALES, type AppLocale } from "../lib/i18nCopy.ts";
 import { UserContext } from "../lib/session.ts";
 import { type ShellSlots, ShellSlotsContext } from "../lib/shellSlots.ts";
@@ -29,10 +30,6 @@ import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
 import { Avatar, Segmented } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
-
-const BlockDocsDialog = lazy(() =>
-  import("./BlockDocsDialog.tsx").then((mod) => ({ default: mod.BlockDocsDialog })),
-);
 
 interface NavItem {
   to: string;
@@ -102,13 +99,11 @@ function NavItemLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
 function Sidebar({
   user,
   onLogout,
-  onOpenDocs,
   botSlot,
   collapsed,
 }: {
   user: User;
   onLogout: () => void;
-  onOpenDocs: () => void;
   botSlot: (node: HTMLElement | null) => void;
   /** Icon rail from the md breakpoint up; the mobile top bar is unchanged. */
   collapsed: boolean;
@@ -200,15 +195,14 @@ function Sidebar({
             <NavItemLink key={item.to} item={item} collapsed={collapsed} />
           ))}
           <li>
-            <button
-              type="button"
-              onClick={onOpenDocs}
+            <Link
+              to={publicRoutePath(locale, "help")}
               title={collapsed ? copy.nav.docsAndHelp : undefined}
               className={cn(NAV_ITEM, collapsed && NAV_ITEM_RAIL)}
             >
               <BookOpen />
               <span className={cn(collapsed && "md:sr-only")}>{copy.nav.docsAndHelp}</span>
-            </button>
+            </Link>
           </li>
         </NavSection>
       </nav>
@@ -286,7 +280,6 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
   const { copy } = useI18n();
   const isBotRoute = Boolean(useMatch("/bots/:id/*"));
   const isEditor = Boolean(useMatch("/bots/:id/blocks"));
-  const [docsOpen, setDocsOpen] = useState(false);
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [sidebarBot, setSidebarBot] = useState<HTMLElement | null>(null);
@@ -317,7 +310,6 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
           <Sidebar
             user={user}
             onLogout={onLogout}
-            onOpenDocs={() => setDocsOpen(true)}
             botSlot={setSidebarBot}
             collapsed={sidebarCollapsed}
           />
@@ -360,9 +352,6 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
             )}
           </div>
         </div>
-        <Suspense fallback={null}>
-          {docsOpen && <BlockDocsDialog open={docsOpen} onClose={() => setDocsOpen(false)} />}
-        </Suspense>
       </ShellSlotsContext.Provider>
     </UserContext.Provider>
   );

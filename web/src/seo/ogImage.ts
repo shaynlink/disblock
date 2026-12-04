@@ -3,6 +3,8 @@
  * Takumi's Rust renderer from a small HTML layout in the Night theme.
  */
 import { Renderer } from "@takumi-rs/core";
+import { blockReferenceSeo } from "../data/blockReference.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { HELP_COPY } from "../data/docsData.ts";
@@ -10,7 +12,9 @@ import { LEGAL_COPY } from "../data/legalCopy.ts";
 import {
   type Locale,
   type PublicPageKind,
+  blockCategoryOf,
   docSlugOf,
+  isBlockReferencePageKind,
   isLegalPageKind,
   templateSlugOf,
 } from "../data/publicRoutes.ts";
@@ -84,6 +88,17 @@ export function ogCard(locale: Locale, page: PublicPageKind): OgCard {
       kicker: `${templates.page.eyebrow(template.category)} · ${template.plan === "free" ? templates.free : templates.pro}`,
       title: template.name,
       subtitle: stripInline(template.summary),
+    };
+  }
+  if (isBlockReferencePageKind(page)) {
+    const blocks = BLOCK_REFERENCE_COPY[locale];
+    const category = blockCategoryOf(page);
+    return {
+      kicker: blocks.title,
+      title: category ? blocks.categories[category].name : blocks.hero.title,
+      subtitle: category
+        ? blocks.categories[category].intro
+        : blockReferenceSeo(locale, null).description,
     };
   }
   const slug = docSlugOf(page);

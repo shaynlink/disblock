@@ -1,8 +1,11 @@
+import { BLOCK_DESCRIPTION_SOURCES, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
 import { DOC_ARTICLE_SOURCES, loadDocArticles } from "../data/docsArticles.ts";
 import {
   type Locale,
   type PublicPageKind,
+  blockCategoryOf,
   docSlugOf,
+  isBlockReferencePageKind,
   isLegalPageKind,
   publicRouteFromPath,
   templateSlugOf,
@@ -21,6 +24,7 @@ export const PUBLIC_PAGE_MODULES = {
   legal: () => import("./LegalPage.tsx"),
   help: () => import("./HelpCenterPage.tsx"),
   docs: () => import("./DocsArticlePage.tsx"),
+  blocks: () => import("./BlockReferencePage.tsx"),
 };
 
 type PublicPageModule = keyof typeof PUBLIC_PAGE_MODULES;
@@ -34,6 +38,7 @@ const PUBLIC_PAGE_MODULE_SOURCES: Record<PublicPageModule, string> = {
   legal: "src/pages/LegalPage.tsx",
   help: "src/pages/HelpCenterPage.tsx",
   docs: "src/pages/DocsArticlePage.tsx",
+  blocks: "src/pages/BlockReferencePage.tsx",
 };
 
 function publicPageModule(page: PublicPageKind): PublicPageModule {
@@ -49,12 +54,20 @@ function publicPageModule(page: PublicPageKind): PublicPageModule {
   if (page === "compare/botghost") {
     return "compare";
   }
+  if (isBlockReferencePageKind(page)) {
+    return "blocks";
+  }
   return "docs";
 }
 
-/** The help center and the articles read the documentation of their language. */
+/** The help center, the articles and the block reference read the documentation's articles. */
 function readsDocArticles(page: PublicPageKind): boolean {
-  return page === "help" || docSlugOf(page) !== null;
+  return page === "help" || docSlugOf(page) !== null || isBlockReferencePageKind(page);
+}
+
+/** A block category page shows the blocks' descriptions in its language. */
+function readsBlockDescriptions(page: PublicPageKind): boolean {
+  return blockCategoryOf(page) !== null;
 }
 
 /** The source files a page renders from, as the bundle names chunks' modules. */
@@ -62,6 +75,10 @@ export function publicPageSources(locale: Locale, page: PublicPageKind): string[
   const sources = [PUBLIC_PAGE_MODULE_SOURCES[publicPageModule(page)]];
   if (readsDocArticles(page)) {
     sources.push(DOC_ARTICLE_SOURCES[locale]);
+  }
+  const descriptions = BLOCK_DESCRIPTION_SOURCES[locale];
+  if (descriptions && readsBlockDescriptions(page)) {
+    sources.push(descriptions);
   }
   return sources;
 }
@@ -71,6 +88,7 @@ export async function loadPublicPage(locale: Locale, page: PublicPageKind): Prom
   await Promise.all([
     PUBLIC_PAGE_MODULES[publicPageModule(page)](),
     readsDocArticles(page) ? loadDocArticles(locale) : null,
+    readsBlockDescriptions(page) ? loadBlockDescriptions(locale) : null,
   ]);
 }
 

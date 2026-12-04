@@ -1,5 +1,15 @@
 import { type ReactNode, Suspense, lazy, useMemo, useState } from "react";
-import { Check, CircleDot, Copy, CopyPlus, Eye, PanelRightClose, Play, Power } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  CircleDot,
+  Copy,
+  CopyPlus,
+  Eye,
+  PanelRightClose,
+  Play,
+  Power,
+} from "lucide-react";
 import type { WorkspaceBlockSummary } from "../blocks/catalog.ts";
 import type { Plan } from "../api.ts";
 import {
@@ -8,7 +18,9 @@ import {
   requiresPaidPlan,
 } from "../blocks/discordCapabilities.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
-import { cn } from "../lib/styles.ts";
+import { blockCategorySlug } from "../data/blockCategories.ts";
+import { blockDocsPath } from "../data/publicRoutes.ts";
+import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
@@ -82,7 +94,8 @@ export function EditorRightPane({
   onUpgrade?: () => void;
   className?: string;
 }) {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
+  const docsCategory = selectedBlock ? blockCategorySlug(selectedBlock.category) : null;
   const [internalTab, setInternalTab] = useState<RightPaneTab>("preview");
   const [copiedJson, setCopiedJson] = useState(false);
 
@@ -303,6 +316,18 @@ export function EditorRightPane({
                     <Power />
                     {selectedBlock.disabled ? "Enable" : "Disable"}
                   </Button>
+                )}
+                {docsCategory && (
+                  // A new tab, so the editor and its unsaved changes stay open.
+                  <a
+                    href={blockDocsPath(locale, docsCategory, selectedBlock.type)}
+                    target="_blank"
+                    rel="noopener"
+                    className={appButtonClass("outline", "sm")}
+                  >
+                    <BookOpen />
+                    {copy.plans.blockDocs}
+                  </a>
                 )}
               </div>
 
