@@ -1787,7 +1787,7 @@ describe("flow simulator", () => {
             {
               type: "reply",
               content:
-                "status={http.status} ok={http.ok} city={http.json.location.name} score={http.json.items.0.score}",
+                "status={http.status} ok={http.ok} city={http.json.location.name} score={http.json.items.0.score} etag={http.header.ETag} cookie={http.header.Set-Cookie}",
               ephemeral: false,
             },
           ],
@@ -1806,6 +1806,7 @@ describe("flow simulator", () => {
       httpResponse: {
         status: 201,
         body: '{"location":{"name":"Paris"},"items":[{"score":99}]}',
+        headers: { ETag: "weather-v1", "Set-Cookie": "secret-session" },
       },
     });
 
@@ -1814,7 +1815,9 @@ describe("flow simulator", () => {
       type: "http_request",
       summary: "GET https://api.example.com/weather?user=ada → 201",
     });
-    expect(result.messages[0]?.content).toBe("status=201 ok=true city=Paris score=99");
+    expect(result.messages[0]?.content).toBe(
+      "status=201 ok=true city=Paris score=99 etag=weather-v1 cookie=",
+    );
   });
 
   it("simulates debug logs without exposing server-scoped values", () => {

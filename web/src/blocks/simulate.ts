@@ -52,6 +52,7 @@ export interface SimulationInput {
     ok?: boolean;
     body?: string;
     json?: unknown;
+    headers?: Record<string, string>;
   };
 }
 
@@ -108,6 +109,7 @@ interface SimState {
     ok: boolean;
     body: string;
     json?: unknown;
+    headers: Record<string, string>;
   };
 }
 
@@ -1491,6 +1493,14 @@ export function renderSimText(template: string, input: SimulationInput, state: S
           const resolved = lookupSimJsonPath(state.httpResponse.json, path);
           return resolved === null ? "" : resolved.slice(0, 1900);
         }
+        if (key.startsWith("http.header.") && state.httpResponse) {
+          const name = key.slice("http.header.".length);
+          if (!/^[A-Za-z0-9-]+$/.test(name) || isSensitiveHttpHeader(name)) return "";
+          const header = Object.entries(state.httpResponse.headers ?? {}).find(
+            ([storedName]) => storedName.toLowerCase() === name.toLowerCase(),
+          )?.[1];
+          return header?.slice(0, 1900) ?? "";
+        }
         if (key.startsWith("var:")) {
           return String(getVar(state, "local", key.slice(4)) ?? "");
         }
@@ -1503,6 +1513,12 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return full;
     }
   });
+}
+
+function isSensitiveHttpHeader(name: string): boolean {
+  return ["authorization", "proxy-authorization", "cookie", "set-cookie"].includes(
+    name.toLowerCase(),
+  );
 }
 
 function renderEmbeds(
@@ -1990,7 +2006,7 @@ export function simulateHandler(
             parsedJson = { status: 200, ok: true, message: "Hello from mock API" };
             body = JSON.stringify(parsedJson);
           }
-          state.httpResponse = { status, ok, body, json: parsedJson };
+          state.httpResponse = { status, ok, body, json: parsedJson, headers: mock?.headers ?? {} };
           if (!trackEffect()) return "Reached simulated effect cap.";
           actions.push({
             type: "http_request",

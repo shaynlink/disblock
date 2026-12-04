@@ -18,7 +18,7 @@ const VARIABLE_COLOUR = "#8b45c7";
 const FLOW_COLOUR = "#5c6570";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
+  "Placeholders: {user}, {user.name}, {user.id}, {channel}, {channel.name}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {message.id}, {server.id}, {event.id}, {event.name}, {event.description}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -3651,7 +3651,7 @@ const definitions = [
     nextStatement: "action",
     colour: FLOW_COLOUR,
     tooltip:
-      "Calls an external HTTPS API (max 3 per run, 5s timeout). Read responses afterwards with {http.status}, {http.ok}, {http.body}, and {http.json.PATH}.",
+      "Calls an external HTTPS API (max 3 per run, 5s timeout). Read responses afterwards with {http.status}, {http.ok}, {http.body}, {http.json.PATH}, and {http.header.NAME}; authorization and cookie headers are never exposed.",
   },
   {
     type: "flow_assert",

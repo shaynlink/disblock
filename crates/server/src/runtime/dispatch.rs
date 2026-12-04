@@ -1733,6 +1733,8 @@ struct Target {
 }
 
 const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
+const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
+const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
 
 async fn run(bot: &BotContext, execution: Execution, target: Target, mut reply: Reply<'_>) {
     let started = Instant::now();
@@ -1803,6 +1805,7 @@ struct HttpResponseState {
     ok: bool,
     body: String,
     json: Option<serde_json::Value>,
+    headers: Vec<(String, String)>,
 }
 
 #[derive(Clone, Default)]
@@ -2668,7 +2671,57 @@ fn expand_http_placeholders(text: &str, http: &HttpResponseState) -> String {
         result.push_str(&out[cursor..]);
     }
     out = result;
-    out
+    expand_http_header_placeholders(&out, http)
+}
+
+fn expand_http_header_placeholders(text: &str, http: &HttpResponseState) -> String {
+    const PREFIX: &str = "{http.header.";
+    let mut result = String::with_capacity(text.len());
+    let mut cursor = 0;
+    while let Some(rel_start) = text[cursor..].find(PREFIX) {
+        let start = cursor + rel_start;
+        result.push_str(&text[cursor..start]);
+        let name_start = start + PREFIX.len();
+        let Some(rel_end) = text[name_start..].find('}') else {
+            result.push_str(&text[start..]);
+            cursor = text.len();
+            break;
+        };
+        let end = name_start + rel_end;
+        let name = &text[name_start..end];
+        if !is_valid_http_header_name(name) {
+            result.push_str(&text[start..=end]);
+        } else {
+            let value = http
+                .headers
+                .iter()
+                .find_map(|(stored_name, value)| {
+                    stored_name.eq_ignore_ascii_case(name).then_some(value)
+                })
+                .map(|value| truncate_str_chars(value, MAX_HTTP_PLACEHOLDER_LEN))
+                .unwrap_or_default();
+            result.push_str(&value);
+        }
+        cursor = end + 1;
+    }
+    if cursor < text.len() {
+        result.push_str(&text[cursor..]);
+    }
+    result
+}
+
+fn is_valid_http_header_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+}
+
+fn is_sensitive_http_header(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "authorization" | "proxy-authorization" | "cookie" | "set-cookie"
+    )
 }
 
 fn is_public_ip(ip: IpAddr) -> bool {
@@ -2802,6 +2855,20 @@ async fn perform_http_request(
         .map_err(|e| format!("HTTP request failed: {e}"))?;
     let status = response.status().as_u16();
     let ok = response.status().is_success();
+    let headers = response
+        .headers()
+        .iter()
+        .filter(|(name, _)| !is_sensitive_http_header(name.as_str()))
+        .filter_map(|(name, value)| {
+            value.to_str().ok().map(|value| {
+                (
+                    name.as_str().to_owned(),
+                    truncate_str_chars(value, MAX_HTTP_RESPONSE_HEADER_LEN),
+                )
+            })
+        })
+        .take(MAX_HTTP_RESPONSE_HEADERS)
+        .collect();
     let mut bytes = Vec::new();
     while let Some(chunk) = response
         .chunk()
@@ -2825,6 +2892,7 @@ async fn perform_http_request(
         ok,
         body: body_str,
         json,
+        headers,
     })
 }
 
@@ -4364,6 +4432,9 @@ mod tests {
 
     #[test]
     fn expands_http_placeholders_and_json_paths() {
+        assert!(is_sensitive_http_header("Set-Cookie"));
+        assert!(is_sensitive_http_header("authorization"));
+        assert!(!is_sensitive_http_header("ETag"));
         let created = RunCreatedState {
             http_response: Some(HttpResponseState {
                 status: 200,
@@ -4375,17 +4446,18 @@ mod tests {
                     "enabled": true,
                     "empty": null
                 })),
+                headers: vec![("etag".to_owned(), "W/\"abc123\"".to_owned())],
             }),
             ..RunCreatedState::default()
         };
 
         let rendered = replace_created_placeholders(
-            "status={http.status} ok={http.ok} who={http.json.user.name} score={http.json.items.0.score} missing={http.json.missing} raw={http.body}",
+            "status={http.status} ok={http.ok} who={http.json.user.name} score={http.json.items.0.score} etag={http.header.ETag} cookie={http.header.Set-Cookie} missing={http.json.missing} raw={http.body}",
             &created,
         );
         assert_eq!(
             rendered,
-            "status=200 ok=true who=Ada score=42 missing= raw={\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}"
+            "status=200 ok=true who=Ada score=42 etag=W/\"abc123\" cookie= missing= raw={\"user\":{\"name\":\"Ada\"},\"items\":[{\"score\":42}]}"
         );
     }
 }

@@ -181,6 +181,13 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "{http.json.current.temp_c}",
   },
   {
+    token: "{http.header.NAME}",
+    category: "Created Resources",
+    description:
+      "Reads a non-sensitive HTTP response header by name (for example {http.header.ETag}); authorization and cookie headers are never exposed",
+    example: "{http.header.ETag}",
+  },
+  {
     token: "{audit.action}",
     category: "Channel & Message",
     description: "Audit log action type (e.g. MemberBanAdd, ChannelUpdate)",
