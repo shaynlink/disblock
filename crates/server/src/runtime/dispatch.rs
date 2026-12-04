@@ -601,6 +601,10 @@ pub enum WebhookExecutionOutcome {
     Response(WebhookHttpResponse),
     CompletedDefault,
     AcceptedAsync,
+    /// Disblock holds the bot (waiting list or suspension): nothing runs.
+    Held,
+    /// The bot is over its per-minute run limit.
+    RateLimited(String),
     QuotaExceeded,
     Failed(String),
 }
@@ -629,11 +633,14 @@ pub async fn handle_incoming_webhook(
         },
     };
     let label = format!("webhook \"{}\"", request.name);
+    if bot.held.load(Ordering::Relaxed) {
+        return WebhookExecutionOutcome::Held;
+    }
     let minute = match admit_run(&bot) {
         Ok(minute) => minute,
         Err(error) => {
             record_failure(&bot, &label, error.clone());
-            return WebhookExecutionOutcome::Failed(error);
+            return WebhookExecutionOutcome::RateLimited(error);
         }
     };
     let executions = match plan(&bot, &program, &event, minute).await {
@@ -2877,10 +2884,12 @@ async fn perform(
                 http,
                 guild_id()?,
                 role_id,
-                name,
-                *color,
-                *hoist,
-                *mentionable,
+                RoleUpdate {
+                    name,
+                    color: *color,
+                    hoist: *hoist,
+                    mentionable: *mentionable,
+                },
                 reason.as_deref(),
             )
             .await
@@ -3460,11 +3469,13 @@ async fn perform(
             body,
         } => {
             let response = perform_http_request_with_policy(
-                *method,
-                url,
-                query,
-                headers,
-                body.as_deref(),
+                OutgoingHttpRequest {
+                    method: *method,
+                    url,
+                    query,
+                    headers,
+                    body: body.as_deref(),
+                },
                 *retry,
                 *timeout_seconds,
                 pagination.as_ref(),
@@ -3814,22 +3825,22 @@ async fn perform_discord_read(
                     role.id.get() == guild_id.get() || member_roles.contains(&role.id.get())
                 })
                 .fold(Permissions::empty(), |all, role| all | role.permissions);
-            if !permissions.contains(Permissions::ADMINISTRATOR) {
-                if let Some(overwrites) = channel.permission_overwrites.as_deref() {
-                    let apply =
-                        |permissions: &mut Permissions, allow: Permissions, deny: Permissions| {
-                            *permissions &= !deny;
-                            *permissions |= allow;
-                        };
-                    for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && overwrite.id.get() == guild_id.get()) {
+            if !permissions.contains(Permissions::ADMINISTRATOR)
+                && let Some(overwrites) = channel.permission_overwrites.as_deref()
+            {
+                let apply =
+                    |permissions: &mut Permissions, allow: Permissions, deny: Permissions| {
+                        *permissions &= !deny;
+                        *permissions |= allow;
+                    };
+                for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && overwrite.id.get() == guild_id.get()) {
                         apply(&mut permissions, overwrite.allow, overwrite.deny);
                     }
-                    let (allow, deny) = overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && member_roles.contains(&overwrite.id.get())).fold((Permissions::empty(), Permissions::empty()), |(allow, deny), overwrite| (allow | overwrite.allow, deny | overwrite.deny));
-                    apply(&mut permissions, allow, deny);
-                    for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Member) && overwrite.id.get() == user_id.get()) {
+                let (allow, deny) = overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Role) && member_roles.contains(&overwrite.id.get())).fold((Permissions::empty(), Permissions::empty()), |(allow, deny), overwrite| (allow | overwrite.allow, deny | overwrite.deny));
+                apply(&mut permissions, allow, deny);
+                for overwrite in overwrites.iter().filter(|overwrite| matches!(overwrite.kind, twilight_model::channel::permission_overwrite::PermissionOverwriteType::Member) && overwrite.id.get() == user_id.get()) {
                         apply(&mut permissions, overwrite.allow, overwrite.deny);
                     }
-                }
             }
             Ok(
                 serde_json::json!({ "permissions": permissions.bits().to_string(), "administrator": permissions.contains(Permissions::ADMINISTRATOR) }),
@@ -3976,11 +3987,11 @@ fn expand_discord_read_placeholders(text: &str, value: &serde_json::Value) -> St
     if let Some(found) = value.get("found") {
         out = out.replace(
             "{discord.read.found}",
-            found
-                .as_bool()
-                .unwrap_or(false)
-                .then_some("true")
-                .unwrap_or("false"),
+            if found.as_bool().unwrap_or(false) {
+                "true"
+            } else {
+                "false"
+            },
         );
     }
     out
@@ -4127,16 +4138,29 @@ fn is_public_ip(ip: IpAddr) -> bool {
     }
 }
 
-async fn perform_http_request_with_policy(
+/// What an HTTP request block sends, before its retry, timeout and
+/// pagination policy.
+struct OutgoingHttpRequest<'a> {
     method: HttpMethod,
-    raw_url: &str,
-    query: &[(String, String)],
-    headers: &[(String, String)],
-    body: Option<&str>,
+    url: &'a str,
+    query: &'a [(String, String)],
+    headers: &'a [(String, String)],
+    body: Option<&'a str>,
+}
+
+async fn perform_http_request_with_policy(
+    request: OutgoingHttpRequest<'_>,
     retry: Option<HttpRetryPolicy>,
     timeout_seconds: Option<u8>,
     pagination: Option<&HttpPagination>,
 ) -> Result<HttpResponseState, String> {
+    let OutgoingHttpRequest {
+        method,
+        url: raw_url,
+        query,
+        headers,
+        body,
+    } = request;
     let page_count = pagination.map_or(1, |settings| settings.max_pages);
     let mut pages = Vec::with_capacity(usize::from(page_count));
     for offset in 0..page_count {
@@ -4798,22 +4822,27 @@ async fn perform_create_role(
     Ok(role.id)
 }
 
+/// The settings an "update role" block gives a role.
+struct RoleUpdate<'a> {
+    name: &'a str,
+    color: Option<u32>,
+    hoist: bool,
+    mentionable: bool,
+}
+
 async fn perform_update_role(
     http: &twilight_http::Client,
     guild_id: Id<GuildMarker>,
     role_id: Id<RoleMarker>,
-    name: &str,
-    color: Option<u32>,
-    hoist: bool,
-    mentionable: bool,
+    update: RoleUpdate<'_>,
     reason: Option<&str>,
 ) -> Result<(), String> {
     let mut req = http
         .update_role(guild_id, role_id)
-        .name(Some(name))
-        .color(color)
-        .hoist(hoist)
-        .mentionable(mentionable);
+        .name(Some(update.name))
+        .color(update.color)
+        .hoist(update.hoist)
+        .mentionable(update.mentionable);
     if let Some(reason) = reason {
         req = req.reason(reason);
     }

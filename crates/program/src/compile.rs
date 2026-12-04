@@ -4334,7 +4334,7 @@ impl Checker<'_> {
                     query,
                     headers: parsed_headers,
                     auth: auth.clone(),
-                    retry: retry.clone(),
+                    retry: *retry,
                     timeout_seconds: *timeout_seconds,
                     pagination: pagination.clone(),
                     body,
