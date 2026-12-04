@@ -581,6 +581,10 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "text", value: text(block, "TEXT") });
     case "value_null":
       return leaf({ type: "null" });
+    case "value_empty_list":
+      return leaf({ type: "empty_list" });
+    case "value_empty_object":
+      return leaf({ type: "empty_object" });
     case "value_number":
       return leaf({ type: "number", value: Math.trunc(num(block, "NUM")) });
     case "value_decimal":

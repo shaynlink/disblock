@@ -1849,6 +1849,8 @@ impl<R: Random> Runner<'_, R> {
     fn eval(&mut self, calc: &Calc) -> Result<Value, RunError> {
         Ok(match calc {
             Calc::Null => Value::Null(()),
+            Calc::EmptyList => Value::List(Vec::new()),
+            Calc::EmptyObject => Value::Object(BTreeMap::new()),
             Calc::Text(template) => Value::Text(self.render(template)),
             Calc::Number(value) => Value::Number(*value),
             Calc::Decimal(value) => Value::Decimal(
@@ -3637,6 +3639,31 @@ mod tests {
             execution.effects,
             vec![Effect::Reply {
                 message: MessagePayload::text("no/yes"),
+                ephemeral: false,
+            }]
+        );
+    }
+
+    #[test]
+    fn creates_empty_native_collections() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"collections","description":"Collections"},"actions":[
+                {"type":"set_variable","scope":"local","name":"list","value":{"type":"empty_list"}},
+                {"type":"set_variable","scope":"local","name":"object","value":{"type":"empty_object"}},
+                {"type":"reply","content":"{var:list}/{var:object}"}
+            ]}]}"#,
+        );
+        let execution = run_slash(
+            &compiled,
+            "collections",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("[]/{}"),
                 ephemeral: false,
             }]
         );

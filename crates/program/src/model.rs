@@ -1014,6 +1014,10 @@ pub enum TargetField {
 pub enum Expr {
     /// An explicit missing value.
     Null {},
+    /// An empty native list.
+    EmptyList {},
+    /// An empty native object.
+    EmptyObject {},
     /// A template, rendered like message contents.
     Text {
         value: String,

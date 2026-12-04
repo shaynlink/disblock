@@ -2113,6 +2113,20 @@ const definitions = [
     tooltip: "An explicit missing value.",
   },
   {
+    type: "value_empty_list",
+    message0: "empty list",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "An empty native list.",
+  },
+  {
+    type: "value_empty_object",
+    message0: "empty object",
+    output: null,
+    colour: VALUE_COLOUR,
+    tooltip: "An empty native object.",
+  },
+  {
     type: "value_number",
     message0: "%1",
     args0: [{ type: "field_number", name: "NUM", value: 0, precision: 1 }],
@@ -3623,6 +3637,8 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
       contents: [
         { kind: "block", type: "value_text" },
         { kind: "block", type: "value_null" },
+        { kind: "block", type: "value_empty_list" },
+        { kind: "block", type: "value_empty_object" },
         { kind: "block", type: "value_number" },
         { kind: "block", type: "value_decimal", fields: { VALUE: "12.50" } },
         { kind: "block", type: "value_option" },

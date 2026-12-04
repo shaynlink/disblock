@@ -920,6 +920,48 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates empty native collections", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect(catalog).toContain("value_empty_list");
+    expect(catalog).toContain("value_empty_object");
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "member_join",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "member", NAME: "list" },
+                  inputs: { VALUE: { block: { type: "value_empty_list" } } },
+                  next: {
+                    block: {
+                      type: "variable_set",
+                      fields: { SCOPE: "member", NAME: "object" },
+                      inputs: { VALUE: { block: { type: "value_empty_object" } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      { type: "set_variable", scope: "member", name: "list", value: { type: "empty_list" } },
+      {
+        type: "set_variable",
+        scope: "member",
+        name: "object",
+        value: { type: "empty_object" },
+      },
+    ]);
+  });
+
   it("publishes and generates native object values, entries, and merge", () => {
     const workspace = workspaceFrom({
       blocks: {

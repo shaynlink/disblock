@@ -539,6 +539,8 @@ export type Statement =
 
 export type Expr =
   | { type: "null" }
+  | { type: "empty_list" }
+  | { type: "empty_object" }
   | { type: "text"; value: string }
   | { type: "number"; value: number }
   | { type: "decimal"; value: string }

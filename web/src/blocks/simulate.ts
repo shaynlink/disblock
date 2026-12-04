@@ -405,6 +405,10 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
   switch (expr.type) {
     case "null":
       return null;
+    case "empty_list":
+      return encodeNative([]);
+    case "empty_object":
+      return encodeNative({});
     case "text":
       return renderSimText(expr.value, input, state);
     case "number":

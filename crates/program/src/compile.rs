@@ -1020,6 +1020,8 @@ pub(crate) struct CompiledSelectOption {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Calc {
     Null,
+    EmptyList,
+    EmptyObject,
     Text(String),
     Number(i64),
     Decimal(String),
@@ -3518,6 +3520,8 @@ impl Checker<'_> {
 
         Ok(match expr {
             Expr::Null {} => Calc::Null,
+            Expr::EmptyList {} => Calc::EmptyList,
+            Expr::EmptyObject {} => Calc::EmptyObject,
             Expr::Text { value } => {
                 if value.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);

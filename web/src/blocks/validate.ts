@@ -1448,6 +1448,8 @@ function validateExpr(
 
   switch (expr.type) {
     case "null":
+    case "empty_list":
+    case "empty_object":
       return;
     case "text":
       if (checkIntrinsic && charLen(expr.value) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
