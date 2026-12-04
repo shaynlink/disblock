@@ -300,6 +300,19 @@ export function inviteUrl(applicationId: string, permissions = BOT_PERMISSIONS):
 }
 
 /** Discord avatar of a user or bot, or the default one. */
+/**
+ * Where Discord sends the bot's slash commands, components and modals. The
+ * web origin forwards /interactions to the API, like /api.
+ */
+export function interactionEndpointUrl(botId: string): string {
+  return `${window.location.origin}/interactions/${botId}`;
+}
+
+/** The application's General Information page, where the endpoint URL is set. */
+export function developerPortalUrl(applicationId: string): string {
+  return `https://discord.com/developers/applications/${applicationId}/information`;
+}
+
 export function avatarUrl(userId: string, hash: string | null): string {
   if (!hash) {
     return "https://cdn.discordapp.com/embed/avatars/0.png";
