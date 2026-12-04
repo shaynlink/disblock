@@ -789,15 +789,17 @@ const definitions = [
         precision: 1,
       },
     ],
-    message1: "description %1 reason %2",
+    message1: "exact Unix start (optional) %1 description %2 reason %3",
     args1: [
+      { type: "field_input", name: "STARTS_AT", text: "" },
       { type: "field_input", name: "DESCRIPTION", text: "" },
       { type: "field_input", name: "REASON", text: "" },
     ],
     previousStatement: "action",
     nextStatement: "action",
     colour: THREAD_COLOUR,
-    tooltip: "Creates an external scheduled event. Use {created.event.id} in later blocks.",
+    tooltip:
+      "Creates an external scheduled event. Set an exact Unix start (within 30 days) or use the relative offset. Use {created.event.id} later.",
   },
   {
     type: "delete_scheduled_event",

@@ -514,6 +514,7 @@ pub enum Effect {
         name: String,
         description: Option<String>,
         starts_in_minutes: u32,
+        starts_at: Option<i64>,
         duration_minutes: u32,
         location: String,
         reason: Option<String>,
@@ -648,6 +649,8 @@ pub enum RunError {
     TooManyHttpRequests,
     #[error("HTTP request URL must use https:// without spaces after replacing placeholders")]
     InvalidHttpUrl,
+    #[error("scheduled event start must be a Unix timestamp between 1 minute and 30 days from now")]
+    InvalidScheduledEventStart,
     #[error("assertion failed: {0}")]
     AssertionFailed(String),
     #[error("thrown error: {0}")]
@@ -1420,6 +1423,7 @@ impl<R: Random> Runner<'_, R> {
                 name,
                 description,
                 starts_in_minutes,
+                starts_at,
                 duration_minutes,
                 location,
                 reason,
@@ -1434,10 +1438,15 @@ impl<R: Random> Runner<'_, R> {
                     "scheduled event location",
                 )?;
                 let reason = self.render_optional(reason.as_deref(), 512);
+                let starts_at = starts_at
+                    .as_deref()
+                    .map(|template| self.scheduled_event_start(template))
+                    .transpose()?;
                 self.emit(Effect::CreateScheduledEvent {
                     name,
                     description,
                     starts_in_minutes: *starts_in_minutes,
+                    starts_at,
                     duration_minutes: *duration_minutes,
                     location,
                     reason,
@@ -2840,6 +2849,20 @@ impl<R: Random> Runner<'_, R> {
             return Ok(ScheduledEventTarget::LastCreated);
         }
         self.snowflake_id(template).map(ScheduledEventTarget::Id)
+    }
+
+    fn scheduled_event_start(&self, template: &str) -> Result<i64, RunError> {
+        let start = self
+            .render(template)
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| RunError::InvalidScheduledEventStart)?;
+        validate_timestamp(start).map_err(|_| RunError::InvalidScheduledEventStart)?;
+        let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
+        if !(now.saturating_add(60)..=now.saturating_add(30 * 24 * 60 * 60)).contains(&start) {
+            return Err(RunError::InvalidScheduledEventStart);
+        }
+        Ok(start)
     }
 
     fn webhook_target(&self, template: &str) -> Result<WebhookTarget, RunError> {
@@ -6269,6 +6292,7 @@ mod tests {
                     name: "Town Hall".to_owned(),
                     description: Some("Live Q&A".to_owned()),
                     starts_in_minutes: 30,
+                    starts_at: None,
                     duration_minutes: 60,
                     location: "Stage".to_owned(),
                     reason: None,
@@ -6278,6 +6302,31 @@ mod tests {
                     reason: None,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn plans_scheduled_events_at_an_exact_future_timestamp() {
+        let compiled = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"event","description":"Event"},"actions":[
+                {"type":"create_scheduled_event","name":"Town Hall","starts_in_minutes":60,"starts_at":"1710000180","duration_minutes":30,"location":"Stage"}
+            ]}]}"#,
+        );
+        let mut ctx = context(&[], &[]);
+        ctx.now_unix = Some(1_710_000_000);
+        let execution = run_slash(&compiled, "event", ctx, &SavedVariables::default());
+        assert_eq!(execution.error, None);
+        assert_eq!(
+            execution.effects,
+            vec![Effect::CreateScheduledEvent {
+                name: "Town Hall".to_owned(),
+                description: None,
+                starts_in_minutes: 60,
+                starts_at: Some(1_710_000_180),
+                duration_minutes: 30,
+                location: "Stage".to_owned(),
+                reason: None,
+            }]
         );
     }
 

@@ -472,6 +472,7 @@ export type Statement =
       name: string;
       description?: string;
       starts_in_minutes: number;
+      starts_at?: string;
       duration_minutes: number;
       location: string;
       reason?: string;

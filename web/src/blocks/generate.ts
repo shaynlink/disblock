@@ -2347,6 +2347,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "create_scheduled_event": {
       const description = optionalText(block, "DESCRIPTION");
+      const startsAt = optionalText(block, "STARTS_AT");
       const reason = optionalText(block, "REASON");
       return {
         statement: {
@@ -2354,6 +2355,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           name: text(block, "NAME"),
           ...(description !== undefined ? { description } : {}),
           starts_in_minutes: Math.trunc(num(block, "STARTS_IN_MINUTES")),
+          ...(startsAt !== undefined ? { starts_at: startsAt } : {}),
           duration_minutes: Math.trunc(num(block, "DURATION_MINUTES")),
           location: text(block, "LOCATION"),
           ...(reason !== undefined ? { reason } : {}),

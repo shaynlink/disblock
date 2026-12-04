@@ -735,6 +735,7 @@ pub(crate) enum Step {
         name: String,
         description: Option<String>,
         starts_in_minutes: u32,
+        starts_at: Option<String>,
         duration_minutes: u32,
         location: String,
         reason: Option<String>,
@@ -2784,6 +2785,7 @@ impl Checker<'_> {
                 name,
                 description,
                 starts_in_minutes,
+                starts_at,
                 duration_minutes,
                 location,
                 reason,
@@ -2811,6 +2813,9 @@ impl Checker<'_> {
                         )
                         .map_err(|err| self.fail(err))?,
                     starts_in_minutes: *starts_in_minutes,
+                    starts_at: self
+                        .optional_text(Some(starts_at), 32, "scheduled event start timestamp")
+                        .map_err(|err| self.fail(err))?,
                     duration_minutes: *duration_minutes,
                     location: self
                         .required_text(location, MAX_EVENT_LOCATION_LEN, "scheduled event location")

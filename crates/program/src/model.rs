@@ -530,6 +530,9 @@ pub enum Statement {
         #[serde(default)]
         description: String,
         starts_in_minutes: u32,
+        /// Optional Unix timestamp for an exact event start. When absent, the relative offset is used.
+        #[serde(default)]
+        starts_at: String,
         duration_minutes: u32,
         location: String,
         #[serde(default)]

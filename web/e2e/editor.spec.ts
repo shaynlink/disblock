@@ -70,6 +70,12 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(datePartsDialog.getByText(/UTC timestamp from/i)).toBeVisible();
     await datePartsDialog.getByRole("button", { name: "Close" }).click();
 
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const scheduledEventDialog = page.getByRole("dialog");
+    await scheduledEventDialog.getByRole("combobox").fill("exact Unix start");
+    await expect(scheduledEventDialog.getByText(/create scheduled event/i)).toBeVisible();
+    await scheduledEventDialog.getByRole("button", { name: "Close" }).click();
+
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Day" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "day");

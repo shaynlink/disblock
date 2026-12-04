@@ -2303,6 +2303,7 @@ async fn perform(
             name,
             description,
             starts_in_minutes,
+            starts_at,
             duration_minutes,
             location,
             reason,
@@ -2313,6 +2314,7 @@ async fn perform(
                 name,
                 description.as_deref(),
                 *starts_in_minutes,
+                *starts_at,
                 *duration_minutes,
                 location,
                 reason.as_deref(),
@@ -2934,12 +2936,13 @@ async fn perform_create_scheduled_event(
     name: &str,
     description: Option<&str>,
     starts_in_minutes: u32,
+    starts_at: Option<i64>,
     duration_minutes: u32,
     location: &str,
     reason: Option<&str>,
 ) -> Result<Id<ScheduledEventMarker>, String> {
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    let start_epoch = now + i64::from(starts_in_minutes) * 60;
+    let start_epoch = starts_at.unwrap_or(now + i64::from(starts_in_minutes) * 60);
     let end_epoch = start_epoch + i64::from(duration_minutes) * 60;
     let start_ts = Timestamp::from_secs(start_epoch).map_err(|_| "invalid event start time")?;
     let end_ts = Timestamp::from_secs(end_epoch).map_err(|_| "invalid event end time")?;
