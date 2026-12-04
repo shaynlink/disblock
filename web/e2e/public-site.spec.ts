@@ -50,14 +50,12 @@ test.describe("Public site", () => {
     errors.assertClean();
   });
 
-  test("Use this template, once signed in, opens the editor on that template", async ({
-    page,
-  }) => {
+  test("Use this template, once signed in, opens the editor on that template", async ({ page }) => {
     const errors = watchPageErrors(page);
-    await page.addInitScript(() => {
-      window.localStorage.setItem("disblock_signed_in", "1");
-      window.sessionStorage.setItem("disblock_dev_mock", "1");
-    });
+    // A returning visitor in dev mock mode: the session hint makes public pages ask /api/me.
+    await page.addInitScript(
+      'localStorage.setItem("disblock_signed_in", "1"); sessionStorage.setItem("disblock_dev_mock", "1");',
+    );
 
     await page.goto("/templates/role-menu");
     // The header switches to the dashboard link once the session is confirmed.
