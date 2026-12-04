@@ -3,8 +3,8 @@ import { Check, CheckCircle2, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { developerPortalUrl, interactionEndpointUrl } from "../api.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot } from "../types.ts";
-import { Button } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
+import { Button } from "./ui.tsx";
 
 /** Whether Discord has reached the bot's Interactions Endpoint URL yet. */
 export function InteractionsStatusTag({ bot }: { bot: Pick<Bot, "interactions_verified_at"> }) {
