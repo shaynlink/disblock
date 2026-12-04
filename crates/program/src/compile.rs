@@ -1,27 +1,33 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
-    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, EmbedFieldSpec, EmbedSpec,
-    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpMethod, MathOp,
-    ModalInputSpec, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
+    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
+    DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr,
+    ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, HttpPagination,
+    HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, ModalInputSpec, NumberBinaryOp,
+    NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
     ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
-    TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger, VoiceModAction,
+    SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
+    VoiceModAction, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
 
 const MAX_HANDLERS: usize = 200;
 const MAX_SUBFLOWS: usize = 50;
+const MAX_SUBFLOW_PARAMETERS: usize = 3;
 const MAX_SUBFLOW_DEPTH: usize = 8;
 /// Discord allows 100 global chat input commands per application.
 const MAX_COMMANDS: usize = 100;
 /// Discord allows 5 global user and 5 global message context commands each.
 const MAX_CONTEXT_COMMANDS: usize = 5;
 const MAX_SCHEDULES: usize = 20;
+const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
 const MAX_CHOICES: usize = 25;
 const MAX_OPTION_STRING_LENGTH: u16 = 6_000;
@@ -39,6 +45,14 @@ const MAX_PATTERN_LEN: usize = 200;
 const MAX_NAME_LEN: usize = 32;
 const MAX_DESCRIPTION_LEN: usize = 100;
 pub(crate) const MAX_WAIT_SECONDS: u32 = 300;
+/// A mutex is a short recovery-safe lease, not a long-lived workflow lock.
+pub(crate) const MAX_MUTEX_TTL_SECONDS: i64 = 300;
+pub(crate) const MAX_HTTP_TIMEOUT_SECONDS: u8 = 30;
+pub(crate) const MAX_HTTP_RETRY_ATTEMPTS: u8 = 5;
+pub(crate) const MAX_HTTP_BACKOFF_SECONDS: u8 = 60;
+pub(crate) const MAX_HTTP_PAGES: u8 = 10;
+/// Temporary messages are deleted by the live runtime, so keep their lifetime bounded.
+pub(crate) const MAX_TEMPORARY_MESSAGE_SECONDS: u32 = 3_600;
 /// Discord limits communication timeouts to 28 days.
 pub(crate) const MAX_TIMEOUT_SECONDS: u32 = 28 * 24 * 60 * 60;
 /// Scheduled triggers run at most once every 30 days.
@@ -83,6 +97,13 @@ pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
 pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
+/// Discord guilds can have at most 250 roles, including `@everyone`.
+const MAX_ROLE_POSITION: u64 = 249;
+const MAX_EMOJI_NAME_LEN: usize = 32;
+const MAX_STICKER_NAME_LEN: usize = 30;
+const MAX_STICKER_FILE_BYTES: usize = 512 * 1024;
+pub(crate) const MAX_GUILD_NAME_LEN: usize = 100;
+const MAX_GUILD_ICON_DATA_URI_LEN: usize = 10_000_000;
 pub(crate) const MAX_AUTOMOD_RULE_NAME_LEN: usize = 100;
 const MAX_AUTOMOD_KEYWORDS: usize = 100;
 const MAX_AUTOMOD_KEYWORD_LEN: usize = 60;
@@ -99,10 +120,14 @@ pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 pub(crate) const MAX_REPEAT_COUNT: usize = 25;
 pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
+pub(crate) const MAX_VARIABLE_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
 const MAX_HTTP_HEADERS: usize = 10;
+const MAX_HTTP_QUERY_PARAMETERS: usize = 20;
+pub(crate) const MAX_HTTP_QUERY_VALUE_LEN: usize = 256;
 pub(crate) const MAX_HTTP_BODY_LEN: usize = 4_000;
 pub(crate) const MAX_HTTP_REQUESTS_PER_RUN: usize = 3;
+pub(crate) const MAX_DEBUG_LOG_LEN: usize = 1_000;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CompileError {
@@ -114,6 +139,8 @@ pub enum CompileError {
     TooManyContextCommands(&'static str),
     #[error("a bot can have at most {MAX_SCHEDULES} scheduled triggers")]
     TooManySchedules,
+    #[error("a bot can have at most {MAX_WEBHOOKS} incoming webhooks")]
+    TooManyWebhooks,
     #[error("a bot can have at most {MAX_SUBFLOWS} subflows")]
     TooManySubflows,
     #[error("trigger #{}: {reason}", .handler + 1)]
@@ -294,6 +321,12 @@ pub enum HandlerError {
     InvalidRuleId(String),
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
+    #[error("incoming webhook `{0}` is defined twice")]
+    DuplicateWebhook(String),
+    #[error("webhook signature header `{0}` is not a valid HTTP header name")]
+    InvalidWebhookSignatureHeader(String),
+    #[error("webhook timestamp header `{0}` is not a valid HTTP header name")]
+    InvalidWebhookTimestampHeader(String),
     #[error("a trigger needs at least one action")]
     NoActions,
     #[error("a trigger can have at most {MAX_STEPS} steps")]
@@ -302,6 +335,10 @@ pub enum HandlerError {
     DuplicateSubflow(String),
     #[error("subflow `{0}` needs at least one action")]
     EmptySubflow(String),
+    #[error(
+        "subflow `{0}` has invalid or duplicate parameters (use up to {MAX_SUBFLOW_PARAMETERS} lowercase names)"
+    )]
+    InvalidSubflowParameters(String),
     #[error("`if` blocks can be nested at most {MAX_NESTING} times")]
     TooDeep,
     #[error("{path}: {reason}")]
@@ -320,6 +357,8 @@ pub enum StepError {
     TextTooLong,
     #[error("`{0}` is not a valid Discord ID")]
     InvalidId(String),
+    #[error("`{0}` is not a valid exact decimal")]
+    InvalidDecimal(String),
     #[error("`{0}` is not a unicode emoji or a custom emoji written `name:id`")]
     InvalidEmoji(String),
     #[error("`{action}` cannot be used with a `{trigger}` trigger")]
@@ -329,12 +368,62 @@ pub enum StepError {
     },
     #[error("opening a modal must happen before replying, updating, or waiting")]
     ModalNotFirstResponse,
+    #[error(
+        "deferring an interaction must happen before replying, updating, opening a modal, or waiting"
+    )]
+    DeferNotFirstResponse,
     #[error("`{0}` is not a valid variable name: use 1-32 lowercase letters, digits or `_`")]
     InvalidVariableName(String),
+    #[error("atomic compare-and-set needs a persistent variable scope")]
+    AtomicVariableMustBePersistent,
+    #[error("a variable TTL needs a persistent variable scope")]
+    TtlVariableMustBePersistent,
+    #[error("mutexes and scoreboards need a persistent variable scope")]
+    AdvancedStorageMustBePersistent,
+    #[error("`{0}` is not a valid mutex name: use 1-24 lowercase letters, digits or `_`")]
+    InvalidMutexName(String),
+    #[error("mutex lease duration must be between 1 and {MAX_MUTEX_TTL_SECONDS} seconds")]
+    InvalidMutexTtl,
+    #[error("sampling rate must be between 1 and 100 percent")]
+    InvalidSamplingRate,
+    #[error("a scoreboard limit must be between 1 and 100")]
+    InvalidScoreboardLimit,
+    #[error("transactions may contain only storage mutations")]
+    TransactionOnlyStorage,
+    #[error("listing variable keys needs a persistent variable scope")]
+    VariableKeysMustBePersistent,
+    #[error("reading a computed stored value needs a persistent variable scope")]
+    StoredVariableMustBePersistent,
+    #[error("writing a computed stored value needs a persistent variable scope")]
+    SetStoredVariableMustBePersistent,
+    #[error("a dynamic task ID must be stored in a persistent variable scope")]
+    TaskIdMustBePersistent,
+    #[error(
+        "`{0}` is not a valid variable key prefix: use up to 32 lowercase letters, digits or `_`"
+    )]
+    InvalidVariablePrefix(String),
     #[error("this command has no option named `{0}`")]
     UnknownOption(String),
     #[error("waits must last 1 to {MAX_WAIT_SECONDS} seconds")]
     InvalidWait,
+    #[error("Discord reads must request between 1 and 100 results (got {0})")]
+    InvalidDiscordReadLimit(u16),
+    #[error("HTTP timeout must be between 1 and {MAX_HTTP_TIMEOUT_SECONDS} seconds")]
+    InvalidHttpTimeout,
+    #[error("HTTP retry attempts must be between 1 and {MAX_HTTP_RETRY_ATTEMPTS}")]
+    InvalidHttpRetryAttempts,
+    #[error("HTTP retry backoff must be between 1 and {MAX_HTTP_BACKOFF_SECONDS} seconds")]
+    InvalidHttpRetryBackoff,
+    #[error("HTTP pagination page parameter is invalid")]
+    InvalidHttpPageParameter,
+    #[error("HTTP pagination must fetch between 1 and {MAX_HTTP_PAGES} pages")]
+    InvalidHttpPageCount,
+    #[error(
+        "temporary messages must be deleted after 1 to {MAX_TEMPORARY_MESSAGE_SECONDS} seconds"
+    )]
+    InvalidTemporaryMessageExpiry,
+    #[error("a switch needs 1 to 10 cases")]
+    InvalidSwitchCases,
     #[error("timeouts must last 1 to {MAX_TIMEOUT_SECONDS} seconds")]
     InvalidTimeout,
     #[error("values can be nested at most {MAX_EXPR_DEPTH} times")]
@@ -355,6 +444,32 @@ pub enum StepError {
     InvalidColor(String),
     #[error("`{0}` is not a valid http:// or https:// URL")]
     InvalidUrl(String),
+    #[error("server icon must be a non-empty PNG, JPEG, WebP, or GIF data URI encoded in base64")]
+    InvalidGuildIcon,
+    #[error("emoji image must be a non-empty PNG, JPEG, WebP, or GIF data URI encoded in base64")]
+    InvalidEmojiImage,
+    #[error("sticker file must be non-empty Base64 data")]
+    InvalidStickerFile,
+    #[error("sticker file can be at most 512 KiB")]
+    StickerFileTooLarge,
+    #[error("a server update needs a name or icon")]
+    EmptyGuildUpdate,
+    #[error("role positions must be from 1 to {MAX_ROLE_POSITION}")]
+    InvalidRolePosition,
+    #[error("a widget update cannot set and clear the invitation channel together")]
+    WidgetChannelConflict,
+    #[error("a rules channel update cannot set and clear a channel together")]
+    RulesChannelConflict,
+    #[error("a rules channel update needs a channel or an explicit clear request")]
+    EmptyRulesChannelUpdate,
+    #[error("a public updates channel update cannot set and clear a channel together")]
+    PublicUpdatesChannelConflict,
+    #[error("a public updates channel update needs a channel or an explicit clear request")]
+    EmptyPublicUpdatesChannelUpdate,
+    #[error("a system channel update cannot set and clear a channel together")]
+    SystemChannelConflict,
+    #[error("a system channel update needs a channel or an explicit clear request")]
+    EmptySystemChannelUpdate,
     #[error("a message can have at most {MAX_COMPONENT_ROWS} component rows")]
     TooManyComponentRows,
     #[error("a button row must have 1 to {MAX_ROW_BUTTONS} buttons")]
@@ -413,6 +528,16 @@ pub enum StepError {
     InvalidEventTiming,
     #[error("no subflow named `{0}` is defined")]
     UnknownSubflow(String),
+    #[error("no custom event named `{0}` is defined")]
+    UnknownCustomEvent(String),
+    #[error("`{0}` is not a valid custom event name")]
+    InvalidCustomEventName(String),
+    #[error("subflow `{name}` expects {expected} argument(s), got {actual}")]
+    SubflowArgumentCount {
+        name: String,
+        expected: usize,
+        actual: usize,
+    },
     #[error("subflow `{0}` cannot call itself recursively")]
     SubflowCycle(String),
     #[error("subflows can be nested at most {MAX_SUBFLOW_DEPTH} levels deep")]
@@ -423,14 +548,24 @@ pub enum StepError {
     BreakOutsideLoop,
     #[error("next iteration can only be used inside a repeat or for-each loop")]
     ContinueOutsideLoop,
+    #[error("return can only be used inside a reusable subflow")]
+    ReturnOutsideSubflow,
     #[error("list separator must be 1 to 16 characters")]
     InvalidSeparator,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
     InvalidCooldown(i64),
+    #[error("variable TTL must be between 1 and {MAX_VARIABLE_TTL_SECONDS} seconds")]
+    InvalidVariableTtl(i64),
     #[error("HTTP request URL {0}")]
     InvalidHttpUrl(&'static str),
     #[error("invalid HTTP header: {0}")]
     InvalidHttpHeader(String),
+    #[error("invalid HTTP query parameter: {0}")]
+    InvalidHttpQuery(String),
+    #[error("an HTTP request can use either a text body or a JSON body, not both")]
+    ConflictingHttpBodies,
+    #[error("HTTP response status `{0}` must be between 200 and 599")]
+    InvalidWebhookStatus(u16),
 }
 
 /// A slash command to register on Discord.
@@ -476,6 +611,21 @@ pub struct ContextCommandSpec {
 pub struct ScheduleSpec {
     pub interval: u32,
     pub unit: ScheduleUnit,
+}
+
+/// A one-shot scheduled trigger expressed as a UTC Unix timestamp in seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AtTimeSpec {
+    pub timestamp: i64,
+}
+
+/// An incoming HTTP webhook endpoint exposed for a bot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebhookSpec {
+    pub name: String,
+    pub signature_algorithm: WebhookSignatureAlgorithm,
+    pub signature_header: String,
+    pub timestamp_header: String,
 }
 
 impl ScheduleSpec {
@@ -527,14 +677,36 @@ pub(crate) enum Step {
         message: CompiledMessage,
         ephemeral: bool,
     },
+    DeferInteraction {
+        ephemeral: bool,
+    },
+    FollowupInteraction {
+        message: CompiledMessage,
+        ephemeral: bool,
+    },
     SendMessage {
         channel_id: String,
         message: CompiledMessage,
         reply_to_message_id: Option<String>,
     },
+    SendTemporaryMessage {
+        channel_id: String,
+        message: CompiledMessage,
+        delete_after_seconds: u32,
+    },
+    TransferMessage {
+        kind: MessageTransferKind,
+        source_channel_id: String,
+        message_id: String,
+        destination_channel_id: String,
+    },
     UpdateMessage {
         message: CompiledMessage,
     },
+    EditOriginalInteractionResponse {
+        message: CompiledMessage,
+    },
+    DeleteOriginalInteractionResponse,
     ShowModal {
         id: String,
         title: String,
@@ -653,8 +825,79 @@ pub(crate) enum Step {
         mentionable: bool,
         reason: Option<String>,
     },
+    UpdateRole {
+        role_id: String,
+        name: String,
+        color: Option<u32>,
+        hoist: bool,
+        mentionable: bool,
+        reason: Option<String>,
+    },
+    SetRolePosition {
+        role_id: String,
+        position: u64,
+        reason: Option<String>,
+    },
+    UpdateGuild {
+        name: Option<String>,
+        icon: Option<String>,
+        reason: Option<String>,
+    },
+    UpdateGuildWidget {
+        enabled: bool,
+        channel_id: Option<String>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
+    UpdateGuildRulesChannel {
+        channel_id: Option<String>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
+    UpdateGuildPublicUpdatesChannel {
+        channel_id: Option<String>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
+    UpdateGuildSystemChannel {
+        channel_id: Option<String>,
+        clear_channel: bool,
+        reason: Option<String>,
+    },
     DeleteRole {
         role_id: String,
+        reason: Option<String>,
+    },
+    CreateGuildSticker {
+        name: String,
+        description: String,
+        tags: String,
+        file: Vec<u8>,
+        reason: Option<String>,
+    },
+    UpdateGuildSticker {
+        sticker_id: String,
+        name: String,
+        description: String,
+        tags: String,
+        reason: Option<String>,
+    },
+    CreateGuildEmoji {
+        name: String,
+        image: String,
+        reason: Option<String>,
+    },
+    DeleteGuildEmoji {
+        emoji_id: String,
+        reason: Option<String>,
+    },
+    UpdateGuildEmoji {
+        emoji_id: String,
+        name: String,
+        reason: Option<String>,
+    },
+    DeleteGuildSticker {
+        sticker_id: String,
         reason: Option<String>,
     },
     CreateAutoModRule {
@@ -662,6 +905,16 @@ pub(crate) enum Step {
         keywords: Vec<String>,
         custom_message: Option<String>,
         alert_channel_id: Option<String>,
+        reason: Option<String>,
+    },
+    UpdateAutoModRule {
+        rule_id: String,
+        name: String,
+        enabled: bool,
+        reason: Option<String>,
+    },
+    DeleteAutoModRule {
+        rule_id: String,
         reason: Option<String>,
     },
     DeleteMessage,
@@ -679,6 +932,12 @@ pub(crate) enum Step {
         channel_id: String,
         message_id: String,
         emoji: Option<EmojiRef>,
+    },
+    RemoveUserReaction {
+        channel_id: String,
+        message_id: String,
+        user_id: String,
+        emoji: EmojiRef,
     },
     EndPoll {
         channel_id: String,
@@ -699,8 +958,15 @@ pub(crate) enum Step {
         name: String,
         description: Option<String>,
         starts_in_minutes: u32,
+        starts_at: Option<String>,
         duration_minutes: u32,
         location: String,
+        reason: Option<String>,
+    },
+    UpdateScheduledEvent {
+        event_id: String,
+        name: String,
+        description: Option<String>,
         reason: Option<String>,
     },
     DeleteScheduledEvent {
@@ -710,6 +976,12 @@ pub(crate) enum Step {
     CreateWebhook {
         channel_id: String,
         name: String,
+        reason: Option<String>,
+    },
+    UpdateWebhook {
+        webhook_id: String,
+        name: String,
+        channel_id: Option<String>,
         reason: Option<String>,
     },
     ExecuteWebhook {
@@ -752,23 +1024,144 @@ pub(crate) enum Step {
         content: String,
     },
     React(EmojiRef),
+    DebugLog {
+        message: String,
+    },
+    TraceBranch {
+        label: String,
+    },
+    MeasureDuration {
+        label: String,
+        steps: Vec<Step>,
+    },
+    IncrementMetric {
+        name: String,
+        by: Calc,
+    },
+    Sample {
+        rate_percent: u8,
+        steps: Vec<Step>,
+    },
+    NotifyOwner {
+        message: String,
+    },
     If {
         condition: Calc,
         then_steps: Vec<Step>,
         else_steps: Vec<Step>,
+    },
+    Assert {
+        condition: Calc,
+        message: Calc,
+    },
+    Throw {
+        message: Calc,
+    },
+    TryCatch {
+        try_steps: Vec<Step>,
+        catch_steps: Vec<Step>,
+        error_var: String,
+    },
+    Switch {
+        value: Calc,
+        cases: Vec<(Calc, Vec<Step>)>,
+        default_steps: Vec<Step>,
     },
     Set {
         scope: Scope,
         name: String,
         value: Calc,
     },
+    SetStored {
+        scope: Scope,
+        name: Calc,
+        value: Calc,
+    },
+    SetWithTtl {
+        scope: Scope,
+        name: String,
+        value: Calc,
+        ttl_seconds: Calc,
+    },
     Change {
         scope: Scope,
         name: String,
         by: Calc,
     },
+    CompareAndSet {
+        scope: Scope,
+        name: String,
+        expected: Calc,
+        value: Calc,
+        result_var: String,
+    },
+    Delete {
+        scope: Scope,
+        name: String,
+    },
+    AppendList {
+        scope: Scope,
+        name: String,
+        item: Calc,
+        unique: bool,
+    },
+    RemoveList {
+        scope: Scope,
+        name: String,
+        item: Calc,
+    },
+    SetObjectField {
+        scope: Scope,
+        name: String,
+        key: Calc,
+        value: Calc,
+    },
+    Transaction(Vec<Step>),
+    AcquireMutex {
+        scope: Scope,
+        name: String,
+        ttl_seconds: Calc,
+        result_var: String,
+    },
+    ReleaseMutex {
+        scope: Scope,
+        name: String,
+        token: Calc,
+    },
+    SetScore {
+        scope: Scope,
+        name: String,
+        participant: Calc,
+        score: Calc,
+    },
+    ChangeScore {
+        scope: Scope,
+        name: String,
+        participant: Calc,
+        by: Calc,
+    },
+    ScheduleTask {
+        timestamp: Calc,
+        event_name: String,
+        payload: Calc,
+        result_scope: Scope,
+        result_name: String,
+    },
+    CancelTask {
+        task_id: Calc,
+    },
     Wait(u32),
-    Subflow(Vec<Step>),
+    WaitUntil(Calc),
+    Subflow {
+        parameters: Vec<String>,
+        arguments: Vec<Calc>,
+        steps: Vec<Step>,
+    },
+    EmitCustomEvent {
+        name: String,
+        payload: Calc,
+    },
+    Return(Option<Calc>),
     Stop,
     Repeat {
         count: Calc,
@@ -792,9 +1185,32 @@ pub(crate) enum Step {
     HttpRequest {
         method: HttpMethod,
         url: String,
+        query: Vec<(String, String)>,
         headers: Vec<(String, String)>,
-        body: Option<String>,
+        auth: Option<HttpAuth>,
+        retry: Option<HttpRetryPolicy>,
+        timeout_seconds: Option<u8>,
+        pagination: Option<HttpPagination>,
+        body: Option<HttpBody>,
     },
+    DiscordRead {
+        kind: DiscordReadKind,
+        identifier: String,
+        auxiliary_id: String,
+        attachment_index: u16,
+        limit: u16,
+    },
+    WebhookResponse {
+        status: u16,
+        headers: Vec<(String, String)>,
+        body: Option<HttpBody>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HttpBody {
+    Text(String),
+    Json(Calc),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -923,29 +1339,168 @@ pub(crate) struct CompiledSelectOption {
 /// A checked expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Calc {
+    Null,
+    EmptyList,
+    EmptyObject,
     Text(String),
     Number(i64),
+    Decimal(String),
     Bool(bool),
     Variable(Scope, String),
+    VariableDefault(Scope, String, Box<Calc>),
+    VariableKeys(Scope, String),
+    StoredVariable(Scope, Box<Calc>),
+    Score(Scope, String, Box<Calc>),
+    Scoreboard(Scope, String, u16),
     Option(String),
     Selected,
     ModalField(String),
+    MemberRoles,
+    MessageAttachmentUrls,
+    MessageEmbeds,
     Target(TargetField),
+    CustomEventPayload(Box<Calc>),
+    CreatedTaskId,
+    WebhookPayload(Box<Calc>),
+    WebhookHeader(Box<Calc>),
+    Mention(MentionKind, Box<Calc>),
+    MessageLink(Box<Calc>, Box<Calc>, Box<Calc>),
     Random(Box<Calc>, Box<Calc>),
+    GenerateUuid,
     Math(MathOp, Box<Calc>, Box<Calc>),
+    NumberUnary(NumberUnaryOp, Box<Calc>),
+    NumberBinary(NumberBinaryOp, Box<Calc>, Box<Calc>),
+    Clamp(Box<Calc>, Box<Calc>, Box<Calc>),
+    MapRange(Box<Calc>, Box<Calc>, Box<Calc>, Box<Calc>, Box<Calc>),
+    RandomDecimal(Box<Calc>, Box<Calc>),
+    IsEven(Box<Calc>),
+    IsOdd(Box<Calc>),
+    IsNumber(Box<Calc>),
+    IsDiscordId(Box<Calc>),
+    IsEmail(Box<Calc>),
+    IsUrl(Box<Calc>),
+    Between {
+        value: Box<Calc>,
+        min: Box<Calc>,
+        max: Box<Calc>,
+        inclusive: bool,
+    },
     Compare(CompareOp, Box<Calc>, Box<Calc>),
+    RegexMatches(Box<Calc>, Box<Calc>),
+    RegexFindFirst(Box<Calc>, Box<Calc>),
+    RegexFindAll(Box<Calc>, Box<Calc>),
+    RegexReplace(Box<Calc>, Box<Calc>, Box<Calc>),
+    RegexNamedGroup(Box<Calc>, Box<Calc>, Box<Calc>),
+    RegexIsValid(Box<Calc>),
     And(Box<Calc>, Box<Calc>),
     Or(Box<Calc>, Box<Calc>),
+    Xor(Box<Calc>, Box<Calc>),
     Not(Box<Calc>),
     HasRole(u64),
+    HasAnyRole(Box<Calc>),
+    HasAllRoles(Box<Calc>),
     HasPermission(CommandPermission),
+    MemberIsTimedOut,
+    UserAccountAge,
+    MemberJoinAge,
     TextOp(TextTransformOp, Box<Calc>),
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextReplaceFirst(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextSubstring(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextCharAt(Box<Calc>, Box<Calc>),
+    TextIndexOf(Box<Calc>, Box<Calc>),
+    TextTruncate(Box<Calc>, Box<Calc>, String),
+    TextPad {
+        text: Box<Calc>,
+        length: Box<Calc>,
+        fill: Box<Calc>,
+        end: bool,
+    },
+    TextRepeat(Box<Calc>, Box<Calc>),
+    ParseNumber {
+        value: Box<Calc>,
+        integer: bool,
+    },
+    FormatNumber(Box<Calc>, Box<Calc>),
+    ParseBoolean(Box<Calc>),
+    SplitText {
+        text: Box<Calc>,
+        separator: String,
+    },
+    JoinList {
+        list: Box<Calc>,
+        separator: String,
+    },
+    CsvParse(Box<Calc>),
+    CsvStringify(Box<Calc>),
+    ListFirst(Box<Calc>),
+    ListLast(Box<Calc>),
+    ListSlice(Box<Calc>, Box<Calc>, Box<Calc>),
+    ListReverse(Box<Calc>),
+    ListSort(Box<Calc>),
+    ListShuffle(Box<Calc>),
+    ListUnique(Box<Calc>),
+    ListFilterEmpty(Box<Calc>),
+    ListLengthNative(Box<Calc>),
+    ListContainsValue(Box<Calc>, Box<Calc>),
+    ListCountValue(Box<Calc>, Box<Calc>),
+    ListIndexOf(Box<Calc>, Box<Calc>),
+    ListSet(Box<Calc>, Box<Calc>, Box<Calc>),
+    ListAppendNative(Box<Calc>, Box<Calc>),
+    ListConcat(Box<Calc>, Box<Calc>),
+    ListRemoveValue(Box<Calc>, Box<Calc>),
+    ListRemoveAt(Box<Calc>, Box<Calc>),
+    JsonParse(Box<Calc>),
+    JsonStringify(Box<Calc>),
+    JsonPath(Box<Calc>, Box<Calc>),
+    ObjectCreate(Box<Calc>, Box<Calc>),
+    ObjectGet(Box<Calc>, Box<Calc>),
+    ObjectHasKey(Box<Calc>, Box<Calc>),
+    ObjectSet(Box<Calc>, Box<Calc>, Box<Calc>),
+    ObjectRemove(Box<Calc>, Box<Calc>),
+    ObjectKeys(Box<Calc>),
+    ObjectValues(Box<Calc>),
+    ObjectEntries(Box<Calc>),
+    ObjectMerge(Box<Calc>, Box<Calc>),
     RandomChoice(String),
+    RandomChoiceWeighted(Box<Calc>, Box<Calc>),
     DiscordTimestamp(Box<Calc>, TimestampStyle),
+    DateNow,
+    DateParseIso(Box<Calc>),
+    DateFromParts(
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+    ),
+    DateFromPartsTimezone(
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+        Box<Calc>,
+    ),
+    DateAdd(Box<Calc>, Box<Calc>, DateUnit),
+    DateDifference(Box<Calc>, Box<Calc>, DateUnit),
+    DatePart(Box<Calc>, DatePart),
+    DatePartTimezone(Box<Calc>, Box<Calc>, DatePart),
+    DateFormat(Box<Calc>, DateFormat),
+    DateFormatOffset(Box<Calc>, Box<Calc>, DateFormat),
+    DateFormatTimezone(Box<Calc>, Box<Calc>, DateFormat),
+    DateBoundary(Box<Calc>, bool),
+    DateBoundaryTimezone(Box<Calc>, Box<Calc>, bool),
+    DiscordTimestampAt(Box<Calc>, TimestampStyle),
     Ternary(Box<Calc>, Box<Calc>, Box<Calc>),
     VarExists(Scope, String),
     IsEmpty(Box<Calc>),
+    IsDefined(Box<Calc>),
+    ValueType(Box<Calc>),
+    ValueLength(Box<Calc>),
+    SameType(Box<Calc>, Box<Calc>),
     TextConcat(Box<Calc>, Box<Calc>),
     Coalesce(Box<Calc>, Box<Calc>),
     ListLength {
@@ -1010,6 +1565,12 @@ pub(crate) struct ScheduleEntry {
     pub(crate) handler: usize,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AtTimeEntry {
+    pub(crate) spec: AtTimeSpec,
+    pub(crate) handler: usize,
+}
+
 /// A program whose every value has been checked against Discord's limits.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CompiledProgram {
@@ -1050,6 +1611,12 @@ pub struct CompiledProgram {
     pub(crate) buttons: HashMap<String, usize>,
     pub(crate) selects: HashMap<String, usize>,
     pub(crate) schedules: Vec<ScheduleEntry>,
+    pub(crate) at_times: Vec<AtTimeEntry>,
+    pub(crate) custom_events: HashMap<String, Vec<usize>>,
+    pub(crate) webhooks: HashMap<String, usize>,
+    pub(crate) webhook_specs: Vec<WebhookSpec>,
+    /// Whether this program can enqueue a durable dynamic task.
+    pub(crate) dynamic_tasks: bool,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
 }
@@ -1110,6 +1677,36 @@ impl CompiledProgram {
             }
         }
         distinct
+    }
+
+    /// Distinct one-shot timestamps needed by the program, in handler order.
+    #[must_use]
+    pub fn at_times(&self) -> Vec<AtTimeSpec> {
+        let mut distinct = Vec::new();
+        for entry in &self.at_times {
+            if !distinct.contains(&entry.spec) {
+                distinct.push(entry.spec);
+            }
+        }
+        distinct
+    }
+
+    /// Whether the runtime must keep its durable-task scheduler alive.
+    #[must_use]
+    pub const fn uses_dynamic_tasks(&self) -> bool {
+        self.dynamic_tasks
+    }
+
+    /// Incoming HTTP webhook endpoints exposed by this program, in handler order.
+    #[must_use]
+    pub fn webhooks(&self) -> &[WebhookSpec] {
+        &self.webhook_specs
+    }
+
+    /// Look up one incoming webhook endpoint by its slug name.
+    #[must_use]
+    pub fn webhook(&self, name: &str) -> Option<&WebhookSpec> {
+        self.webhook_specs.iter().find(|spec| spec.name == name)
     }
 
     #[must_use]
@@ -1184,6 +1781,9 @@ enum TriggerKind {
     ButtonClick,
     SelectMenu,
     Schedule,
+    AtTime,
+    CustomEvent,
+    WebhookReceived,
     SubflowStandalone,
 }
 
@@ -1223,6 +1823,9 @@ impl TriggerKind {
             Self::ButtonClick => "button click",
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",
+            Self::AtTime => "scheduled task",
+            Self::CustomEvent => "custom event",
+            Self::WebhookReceived => "incoming webhook",
             Self::SubflowStandalone => "subflow",
         }
     }
@@ -1281,7 +1884,26 @@ impl TriggerKind {
                 | Self::WebhooksUpdate
                 | Self::GuildExpressionsUpdate
                 | Self::Schedule
+                | Self::AtTime
+                | Self::WebhookReceived
         )
+    }
+
+    const fn has_guild(self) -> bool {
+        !matches!(self, Self::Schedule | Self::AtTime | Self::WebhookReceived)
+    }
+
+    const fn supports_variable_scope(self, scope: Scope) -> bool {
+        match scope {
+            Scope::Local => true,
+            Scope::Bot => !matches!(self, Self::Schedule | Self::AtTime),
+            Scope::Guild
+            | Scope::Server
+            | Scope::Channel
+            | Scope::Member
+            | Scope::User
+            | Scope::Message => self.has_guild(),
+        }
     }
 
     const fn supports_interaction_permissions(self) -> bool {
@@ -1333,6 +1955,7 @@ impl Program {
             HashMap::with_capacity(self.subflows.len());
         for (index, subflow) in self.subflows.iter().enumerate() {
             check_name(&subflow.name).map_err(|reason| subflow_failure(index, reason))?;
+            check_subflow_parameters(subflow).map_err(|reason| subflow_failure(index, reason))?;
             if subflow.actions.is_empty() {
                 return Err(subflow_failure(
                     index,
@@ -1350,6 +1973,15 @@ impl Program {
             }
         }
 
+        let custom_event_names: HashSet<&str> = self
+            .handlers
+            .iter()
+            .filter_map(|handler| match &handler.trigger {
+                Trigger::CustomEvent { name } => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+
         for (index, subflow) in self.subflows.iter().enumerate() {
             let mut checker = Checker {
                 handler: 0,
@@ -1361,6 +1993,7 @@ impl Program {
                 steps: 0,
                 loop_depth: 0,
                 can_show_modal: true,
+                custom_event_names: &custom_event_names,
                 saved: BTreeSet::new(),
                 step_refs: Vec::new(),
                 expr_path: Vec::new(),
@@ -1373,13 +2006,21 @@ impl Program {
         let mut compiled = CompiledProgram::default();
         let mut overflow_schedule = None;
         for (index, handler) in self.handlers.iter().enumerate() {
-            if matches!(handler.trigger, Trigger::Schedule { .. })
-                && compiled.schedules.len() == MAX_SCHEDULES
+            if matches!(
+                handler.trigger,
+                Trigger::Schedule { .. } | Trigger::AtTime { .. }
+            ) && compiled.schedules.len() + compiled.at_times.len() == MAX_SCHEDULES
                 && overflow_schedule.is_none()
             {
                 overflow_schedule = Some(index);
             }
-            compile_handler(&mut compiled, index, handler, &subflows)?;
+            compile_handler(
+                &mut compiled,
+                index,
+                handler,
+                &subflows,
+                &custom_event_names,
+            )?;
         }
 
         if compiled.commands.len() > MAX_COMMANDS {
@@ -1400,12 +2041,18 @@ impl Program {
                 location: Box::new(ErrorLocation::handler(MAX_CONTEXT_COMMANDS)),
             });
         }
-        if compiled.schedules.len() > MAX_SCHEDULES {
+        if compiled.schedules.len() + compiled.at_times.len() > MAX_SCHEDULES {
             return Err(CompileFailure {
                 error: CompileError::TooManySchedules,
                 location: Box::new(ErrorLocation::handler(
                     overflow_schedule.unwrap_or(MAX_SCHEDULES),
                 )),
+            });
+        }
+        if compiled.webhook_specs.len() > MAX_WEBHOOKS {
+            return Err(CompileFailure {
+                error: CompileError::TooManyWebhooks,
+                location: Box::new(ErrorLocation::handler(MAX_WEBHOOKS)),
             });
         }
         Ok(compiled)
@@ -1434,6 +2081,7 @@ fn compile_handler(
     index: usize,
     handler: &Handler,
     subflows: &HashMap<&str, (usize, &Subflow)>,
+    custom_event_names: &HashSet<&str>,
 ) -> Result<(), CompileFailure> {
     let (kind, label, options) = compile_trigger(compiled, index, &handler.trigger)?;
     if handler.actions.is_empty() {
@@ -1449,6 +2097,7 @@ fn compile_handler(
         steps: 0,
         loop_depth: 0,
         can_show_modal: kind.can_open_modal(),
+        custom_event_names,
         saved: BTreeSet::new(),
         step_refs: Vec::new(),
         expr_path: Vec::new(),
@@ -1456,9 +2105,40 @@ fn compile_handler(
         component_loc: None,
     };
     let steps = checker.block(&handler.actions, 0)?;
+    compiled.dynamic_tasks |= steps_use_dynamic_tasks(&steps);
     compiled.saved.extend(checker.saved);
     compiled.handlers.push(CompiledHandler { label, steps });
     Ok(())
+}
+
+fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
+    steps.iter().any(|step| match step {
+        Step::ScheduleTask { .. } => true,
+        Step::If {
+            then_steps,
+            else_steps,
+            ..
+        } => steps_use_dynamic_tasks(then_steps) || steps_use_dynamic_tasks(else_steps),
+        Step::TryCatch {
+            try_steps,
+            catch_steps,
+            ..
+        } => steps_use_dynamic_tasks(try_steps) || steps_use_dynamic_tasks(catch_steps),
+        Step::Switch {
+            cases,
+            default_steps,
+            ..
+        } => {
+            steps_use_dynamic_tasks(default_steps)
+                || cases
+                    .iter()
+                    .any(|(_, branch)| steps_use_dynamic_tasks(branch))
+        }
+        Step::Repeat { body, .. } | Step::ForEach { body, .. } => steps_use_dynamic_tasks(body),
+        Step::Subflow { steps, .. } => steps_use_dynamic_tasks(steps),
+        Step::Cooldown { on_cooldown, .. } => steps_use_dynamic_tasks(on_cooldown),
+        _ => false,
+    })
 }
 
 fn compile_trigger<'a>(
@@ -1794,6 +2474,61 @@ fn compile_trigger<'a>(
             });
             (TriggerKind::Schedule, schedule_label(*interval, *unit), &[])
         }
+        Trigger::AtTime { timestamp } => {
+            if *timestamp <= 0 {
+                return Err(at_trigger(HandlerError::InvalidSchedule));
+            }
+            compiled.at_times.push(AtTimeEntry {
+                spec: AtTimeSpec {
+                    timestamp: *timestamp,
+                },
+                handler: index,
+            });
+            (TriggerKind::AtTime, format!("at {timestamp}"), &[])
+        }
+        Trigger::CustomEvent { name } => {
+            check_name(name).map_err(at_trigger)?;
+            compiled
+                .custom_events
+                .entry(name.clone())
+                .or_default()
+                .push(index);
+            (
+                TriggerKind::CustomEvent,
+                format!("custom event \"{name}\""),
+                &[],
+            )
+        }
+        Trigger::WebhookReceived {
+            name,
+            signature_algorithm,
+            signature_header,
+            timestamp_header,
+        } => {
+            check_name(name).map_err(at_trigger)?;
+            let signature_header = validate_webhook_header(
+                *signature_algorithm != WebhookSignatureAlgorithm::None,
+                signature_header,
+            )
+            .map_err(|raw| at_trigger(HandlerError::InvalidWebhookSignatureHeader(raw)))?;
+            let timestamp_header =
+                validate_webhook_timestamp_header(*signature_algorithm, timestamp_header)
+                    .map_err(|raw| at_trigger(HandlerError::InvalidWebhookTimestampHeader(raw)))?;
+            if compiled.webhooks.insert(name.clone(), index).is_some() {
+                return Err(at_trigger(HandlerError::DuplicateWebhook(name.clone())));
+            }
+            compiled.webhook_specs.push(WebhookSpec {
+                name: name.clone(),
+                signature_algorithm: *signature_algorithm,
+                signature_header,
+                timestamp_header,
+            });
+            (
+                TriggerKind::WebhookReceived,
+                format!("webhook \"{name}\""),
+                &[],
+            )
+        }
     })
 }
 
@@ -1964,6 +2699,7 @@ struct Checker<'a> {
     steps: usize,
     loop_depth: usize,
     can_show_modal: bool,
+    custom_event_names: &'a HashSet<&'a str>,
     saved: BTreeSet<(Scope, String)>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,
@@ -2098,6 +2834,38 @@ impl Checker<'_> {
                     attachments,
                 )?
             }
+            Statement::DeferInteraction { ephemeral } => {
+                self.require(trigger.is_interaction(), "defer interaction")?;
+                if !self.can_show_modal {
+                    return Err(self.fail(StepError::DeferNotFirstResponse));
+                }
+                self.can_show_modal = false;
+                Step::DeferInteraction {
+                    ephemeral: *ephemeral,
+                }
+            }
+            Statement::FollowupInteraction {
+                content,
+                ephemeral,
+                embeds,
+                components,
+                poll,
+                attachments,
+            } => {
+                self.require(trigger.is_interaction(), "interaction follow-up")?;
+                self.can_show_modal = false;
+                Step::FollowupInteraction {
+                    message: self.check_message(
+                        content,
+                        embeds,
+                        components,
+                        poll.as_ref(),
+                        attachments,
+                        true,
+                    )?,
+                    ephemeral: *ephemeral,
+                }
+            }
             Statement::SendMessage {
                 channel_id,
                 content,
@@ -2123,6 +2891,33 @@ impl Checker<'_> {
                     .map(|raw| self.id_or_template(raw))
                     .transpose()?,
             },
+            Statement::SendTemporaryMessage {
+                channel_id,
+                content,
+                delete_after_seconds,
+            } => {
+                if *delete_after_seconds == 0
+                    || *delete_after_seconds > MAX_TEMPORARY_MESSAGE_SECONDS
+                {
+                    return Err(self.fail(StepError::InvalidTemporaryMessageExpiry));
+                }
+                Step::SendTemporaryMessage {
+                    channel_id: self.id_or_template(channel_id)?,
+                    message: self.check_message(content, &[], &[], None, &[], true)?,
+                    delete_after_seconds: *delete_after_seconds,
+                }
+            }
+            Statement::TransferMessage {
+                kind,
+                source_channel_id,
+                message_id,
+                destination_channel_id,
+            } => Step::TransferMessage {
+                kind: *kind,
+                source_channel_id: self.id_or_template(source_channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+                destination_channel_id: self.id_or_template(destination_channel_id)?,
+            },
             Statement::UpdateMessage {
                 content,
                 embeds,
@@ -2133,6 +2928,28 @@ impl Checker<'_> {
                 Step::UpdateMessage {
                     message: self.check_message(content, embeds, components, None, &[], false)?,
                 }
+            }
+            Statement::EditOriginalInteractionResponse {
+                content,
+                embeds,
+                components,
+            } => {
+                self.require(
+                    trigger.is_interaction(),
+                    "edit original interaction response",
+                )?;
+                self.can_show_modal = false;
+                Step::EditOriginalInteractionResponse {
+                    message: self.check_message(content, embeds, components, None, &[], false)?,
+                }
+            }
+            Statement::DeleteOriginalInteractionResponse => {
+                self.require(
+                    trigger.is_interaction(),
+                    "delete original interaction response",
+                )?;
+                self.can_show_modal = false;
+                Step::DeleteOriginalInteractionResponse
             }
             Statement::ShowModal { id, title, inputs } => {
                 self.require(trigger.can_open_modal(), "open modal")?;
@@ -2176,7 +2993,7 @@ impl Checker<'_> {
                 topic,
                 slowmode_seconds,
             } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "create channel")?;
+                self.require(trigger.has_guild(), "create channel")?;
                 if slowmode_seconds.is_some_and(|seconds| seconds > MAX_SLOWMODE_SECONDS) {
                     return Err(self.fail(StepError::InvalidSlowmode));
                 }
@@ -2398,7 +3215,7 @@ impl Checker<'_> {
                 mentionable,
                 reason,
             } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "create role")?;
+                self.require(trigger.has_guild(), "create role")?;
                 let name = self
                     .required_text(name, MAX_ROLE_NAME_LEN, "role name")
                     .map_err(|err| self.fail(err))?;
@@ -2419,10 +3236,275 @@ impl Checker<'_> {
                     reason,
                 }
             }
+            Statement::UpdateRole {
+                role_id,
+                name,
+                color,
+                hoist,
+                mentionable,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update role")?;
+                let name = self
+                    .required_text(name, MAX_ROLE_NAME_LEN, "role name")
+                    .map_err(|err| self.fail(err))?;
+                let color = color
+                    .as_deref()
+                    .map(parse_color)
+                    .transpose()
+                    .map_err(|err| self.fail(err))?
+                    .flatten();
+                let reason = self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                    .map_err(|err| self.fail(err))?;
+                Step::UpdateRole {
+                    role_id: self.id_or_template(role_id)?,
+                    name,
+                    color,
+                    hoist: *hoist,
+                    mentionable: *mentionable,
+                    reason,
+                }
+            }
+            Statement::SetRolePosition {
+                role_id,
+                position,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "set role position")?;
+                if !(1..=MAX_ROLE_POSITION).contains(position) {
+                    return Err(self.fail(StepError::InvalidRolePosition));
+                }
+                Step::SetRolePosition {
+                    role_id: self.id_or_template(role_id)?,
+                    position: *position,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuild { name, icon, reason } => {
+                self.require(trigger.has_guild(), "update server")?;
+                let name = self
+                    .optional_text(Some(name), MAX_GUILD_NAME_LEN, "server name")
+                    .map_err(|err| self.fail(err))?;
+                let icon = optional_guild_icon(icon).map_err(|err| self.fail(err))?;
+                if name.is_none() && icon.is_none() {
+                    return Err(self.fail(StepError::EmptyGuildUpdate));
+                }
+                Step::UpdateGuild {
+                    name,
+                    icon,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildWidget {
+                enabled,
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update server widget")?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| self.id_or_template(id))
+                    .transpose()?;
+                if *clear_channel && channel_id.is_some() {
+                    return Err(self.fail(StepError::WidgetChannelConflict));
+                }
+                Step::UpdateGuildWidget {
+                    enabled: *enabled,
+                    channel_id,
+                    clear_channel: *clear_channel,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildRulesChannel {
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update server rules channel")?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| self.id_or_template(id))
+                    .transpose()?;
+                if *clear_channel && channel_id.is_some() {
+                    return Err(self.fail(StepError::RulesChannelConflict));
+                }
+                if !*clear_channel && channel_id.is_none() {
+                    return Err(self.fail(StepError::EmptyRulesChannelUpdate));
+                }
+                Step::UpdateGuildRulesChannel {
+                    channel_id,
+                    clear_channel: *clear_channel,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildPublicUpdatesChannel {
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update server public updates channel")?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| self.id_or_template(id))
+                    .transpose()?;
+                if *clear_channel && channel_id.is_some() {
+                    return Err(self.fail(StepError::PublicUpdatesChannelConflict));
+                }
+                if !*clear_channel && channel_id.is_none() {
+                    return Err(self.fail(StepError::EmptyPublicUpdatesChannelUpdate));
+                }
+                Step::UpdateGuildPublicUpdatesChannel {
+                    channel_id,
+                    clear_channel: *clear_channel,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildSystemChannel {
+                channel_id,
+                clear_channel,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update server system channel")?;
+                let channel_id = channel_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| self.id_or_template(id))
+                    .transpose()?;
+                if *clear_channel && channel_id.is_some() {
+                    return Err(self.fail(StepError::SystemChannelConflict));
+                }
+                if !*clear_channel && channel_id.is_none() {
+                    return Err(self.fail(StepError::EmptySystemChannelUpdate));
+                }
+                Step::UpdateGuildSystemChannel {
+                    channel_id,
+                    clear_channel: *clear_channel,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
             Statement::DeleteRole { role_id, reason } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "delete role")?;
+                self.require(trigger.has_guild(), "delete role")?;
                 Step::DeleteRole {
                     role_id: self.id_or_template(role_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateGuildSticker {
+                name,
+                description,
+                tags,
+                file_base64,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "create server sticker")?;
+                Step::CreateGuildSticker {
+                    name: self
+                        .required_text(name, MAX_STICKER_NAME_LEN, "sticker name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .required_text(description, 100, "sticker description")
+                        .map_err(|err| self.fail(err))?,
+                    tags: self
+                        .required_text(tags, 200, "sticker tags")
+                        .map_err(|err| self.fail(err))?,
+                    file: decode_sticker_file(file_base64).map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildSticker {
+                sticker_id,
+                name,
+                description,
+                tags,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update server sticker")?;
+                Step::UpdateGuildSticker {
+                    sticker_id: self.id_or_template(sticker_id)?,
+                    name: self
+                        .required_text(name, MAX_STICKER_NAME_LEN, "sticker name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .required_text(description, 100, "sticker description")
+                        .map_err(|err| self.fail(err))?,
+                    tags: self
+                        .required_text(tags, 200, "sticker tags")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::CreateGuildEmoji {
+                name,
+                image,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "create server emoji")?;
+                Step::CreateGuildEmoji {
+                    name: self
+                        .required_text(name, MAX_EMOJI_NAME_LEN, "emoji name")
+                        .map_err(|err| self.fail(err))?,
+                    image: required_emoji_image(image).map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteGuildEmoji { emoji_id, reason } => {
+                self.require(trigger.has_guild(), "delete server emoji")?;
+                Step::DeleteGuildEmoji {
+                    emoji_id: self.id_or_template(emoji_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::UpdateGuildEmoji {
+                emoji_id,
+                name,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update server emoji")?;
+                Step::UpdateGuildEmoji {
+                    emoji_id: self.id_or_template(emoji_id)?,
+                    name: self
+                        .required_text(name, MAX_EMOJI_NAME_LEN, "emoji name")
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteGuildSticker { sticker_id, reason } => {
+                self.require(trigger.has_guild(), "delete server sticker")?;
+                Step::DeleteGuildSticker {
+                    sticker_id: self.id_or_template(sticker_id)?,
                     reason: self
                         .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                         .map_err(|err| self.fail(err))?,
@@ -2435,10 +3517,7 @@ impl Checker<'_> {
                 alert_channel_id,
                 reason,
             } => {
-                self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
-                    "create AutoMod rule",
-                )?;
+                self.require(trigger.has_guild(), "create AutoMod rule")?;
                 let name = self
                     .required_text(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")
                     .map_err(|err| self.fail(err))?;
@@ -2466,6 +3545,33 @@ impl Checker<'_> {
                     custom_message,
                     alert_channel_id,
                     reason,
+                }
+            }
+            Statement::UpdateAutoModRule {
+                rule_id,
+                name,
+                enabled,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update AutoMod rule")?;
+                Step::UpdateAutoModRule {
+                    rule_id: self.id_or_template(rule_id)?,
+                    name: self
+                        .required_text(name, MAX_AUTOMOD_RULE_NAME_LEN, "AutoMod rule name")
+                        .map_err(|err| self.fail(err))?,
+                    enabled: *enabled,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
+            Statement::DeleteAutoModRule { rule_id, reason } => {
+                self.require(trigger.has_guild(), "delete AutoMod rule")?;
+                Step::DeleteAutoModRule {
+                    rule_id: self.id_or_template(rule_id)?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
                 }
             }
             Statement::DeleteMessage {} => {
@@ -2520,6 +3626,17 @@ impl Checker<'_> {
                     emoji,
                 }
             }
+            Statement::RemoveUserReaction {
+                channel_id,
+                message_id,
+                user_id,
+                emoji,
+            } => Step::RemoveUserReaction {
+                channel_id: self.id_or_template(channel_id)?,
+                message_id: self.id_or_template(message_id)?,
+                user_id: self.id_or_template(user_id)?,
+                emoji: parse_emoji(emoji).map_err(|reason| self.fail(reason))?,
+            },
             Statement::EndPoll {
                 channel_id,
                 message_id,
@@ -2570,14 +3687,12 @@ impl Checker<'_> {
                 name,
                 description,
                 starts_in_minutes,
+                starts_at,
                 duration_minutes,
                 location,
                 reason,
             } => {
-                self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
-                    "create scheduled event",
-                )?;
+                self.require(trigger.has_guild(), "create scheduled event")?;
                 if *starts_in_minutes == 0
                     || *starts_in_minutes > MAX_EVENT_OFFSET_MINUTES
                     || *duration_minutes == 0
@@ -2597,6 +3712,9 @@ impl Checker<'_> {
                         )
                         .map_err(|err| self.fail(err))?,
                     starts_in_minutes: *starts_in_minutes,
+                    starts_at: self
+                        .optional_text(Some(starts_at), 32, "scheduled event start timestamp")
+                        .map_err(|err| self.fail(err))?,
                     duration_minutes: *duration_minutes,
                     location: self
                         .required_text(location, MAX_EVENT_LOCATION_LEN, "scheduled event location")
@@ -2606,11 +3724,32 @@ impl Checker<'_> {
                         .map_err(|err| self.fail(err))?,
                 }
             }
+            Statement::UpdateScheduledEvent {
+                event_id,
+                name,
+                description,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update scheduled event")?;
+                Step::UpdateScheduledEvent {
+                    event_id: self.id_or_template(event_id)?,
+                    name: self
+                        .required_text(name, MAX_EVENT_NAME_LEN, "scheduled event name")
+                        .map_err(|err| self.fail(err))?,
+                    description: self
+                        .optional_text(
+                            Some(description),
+                            MAX_EVENT_DESCRIPTION_LEN,
+                            "scheduled event description",
+                        )
+                        .map_err(|err| self.fail(err))?,
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
             Statement::DeleteScheduledEvent { event_id, reason } => {
-                self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
-                    "delete scheduled event",
-                )?;
+                self.require(trigger.has_guild(), "delete scheduled event")?;
                 Step::DeleteScheduledEvent {
                     event_id: self.id_or_template(event_id)?,
                     reason: self
@@ -2631,6 +3770,28 @@ impl Checker<'_> {
                     .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
                     .map_err(|err| self.fail(err))?,
             },
+            Statement::UpdateWebhook {
+                webhook_id,
+                name,
+                channel_id,
+                reason,
+            } => {
+                self.require(trigger.has_guild(), "update webhook")?;
+                Step::UpdateWebhook {
+                    webhook_id: self.id_or_template(webhook_id)?,
+                    name: self
+                        .required_text(name, MAX_WEBHOOK_NAME_LEN, "webhook name")
+                        .map_err(|err| self.fail(err))?,
+                    channel_id: if channel_id.trim().is_empty() {
+                        None
+                    } else {
+                        Some(self.id_or_template(channel_id)?)
+                    },
+                    reason: self
+                        .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "audit reason")
+                        .map_err(|err| self.fail(err))?,
+                }
+            }
             Statement::ExecuteWebhook {
                 webhook_id,
                 thread_id,
@@ -2653,7 +3814,7 @@ impl Checker<'_> {
                 message: self.check_message(content, embeds, &[], None, &[], true)?,
             },
             Statement::DeleteWebhook { webhook_id, reason } => {
-                self.require(!matches!(trigger, TriggerKind::Schedule), "delete webhook")?;
+                self.require(trigger.has_guild(), "delete webhook")?;
                 Step::DeleteWebhook {
                     webhook_id: self.id_or_template(webhook_id)?,
                     reason: self
@@ -2666,10 +3827,7 @@ impl Checker<'_> {
                 topic,
                 reason,
             } => {
-                self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
-                    "create stage instance",
-                )?;
+                self.require(trigger.has_guild(), "create stage instance")?;
                 Step::CreateStageInstance {
                     channel_id: self.id_or_template(channel_id)?,
                     topic: self
@@ -2685,10 +3843,7 @@ impl Checker<'_> {
                 topic,
                 reason,
             } => {
-                self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
-                    "update stage instance",
-                )?;
+                self.require(trigger.has_guild(), "update stage instance")?;
                 Step::UpdateStageInstance {
                     channel_id: self.id_or_template(channel_id)?,
                     topic: self
@@ -2700,10 +3855,7 @@ impl Checker<'_> {
                 }
             }
             Statement::DeleteStageInstance { channel_id, reason } => {
-                self.require(
-                    !matches!(trigger, TriggerKind::Schedule),
-                    "delete stage instance",
-                )?;
+                self.require(trigger.has_guild(), "delete stage instance")?;
                 Step::DeleteStageInstance {
                     channel_id: self.id_or_template(channel_id)?,
                     reason: self
@@ -2755,20 +3907,262 @@ impl Checker<'_> {
                 self.require(trigger.has_message(), "react")?;
                 Step::React(parse_emoji(emoji).map_err(|reason| self.fail(reason))?)
             }
+            Statement::DebugLog { message } => Step::DebugLog {
+                message: self
+                    .required_text(message, MAX_DEBUG_LOG_LEN, "debug message")
+                    .map_err(|reason| self.fail(reason))?,
+            },
+            Statement::TraceBranch { label } => Step::TraceBranch {
+                label: self
+                    .required_text(label, MAX_DEBUG_LOG_LEN, "trace label")
+                    .map_err(|reason| self.fail(reason))?,
+            },
+            Statement::MeasureDuration { label, actions } => Step::MeasureDuration {
+                label: self
+                    .required_text(label, MAX_NAME_LEN, "duration label")
+                    .map_err(|reason| self.fail(reason))?,
+                steps: self.sub_block(Branch::Then, actions, nesting)?,
+            },
+            Statement::IncrementMetric { name, by } => Step::IncrementMetric {
+                name: self.check_var(Scope::Local, name)?,
+                by: self.check_expr(by)?,
+            },
+            Statement::Sample {
+                rate_percent,
+                actions,
+            } => {
+                if !(1..=100).contains(rate_percent) {
+                    return Err(self.fail(StepError::InvalidSamplingRate));
+                }
+                Step::Sample {
+                    rate_percent: *rate_percent,
+                    steps: self.sub_block(Branch::Then, actions, nesting)?,
+                }
+            }
+            Statement::NotifyOwner { message } => Step::NotifyOwner {
+                message: self
+                    .required_text(message, MAX_MESSAGE_LEN, "owner notification")
+                    .map_err(|reason| self.fail(reason))?,
+            },
             Statement::If {
                 condition,
                 then_branch,
                 else_branch,
             } => self.if_statement(condition, then_branch, else_branch, nesting)?,
+            Statement::Assert { condition, message } => Step::Assert {
+                condition: self.check_expr(condition)?,
+                message: self.check_expr(message)?,
+            },
+            Statement::Throw { message } => Step::Throw {
+                message: self.check_expr(message)?,
+            },
+            Statement::TryCatch {
+                try_branch,
+                catch_branch,
+                error_var,
+            } => self.try_catch_statement(try_branch, catch_branch, error_var, nesting)?,
+            Statement::Switch {
+                value,
+                cases,
+                default_branch,
+            } => self.switch_statement(value, cases, default_branch, nesting)?,
             Statement::SetVariable { scope, name, value } => Step::Set {
                 scope: *scope,
                 name: self.check_var(*scope, name)?,
                 value: self.check_expr(value)?,
             },
+            Statement::SetStoredVariable { scope, name, value } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::SetStoredVariableMustBePersistent));
+                }
+                if !self.trigger.supports_variable_scope(*scope) {
+                    return Err(self.fail(StepError::NotAvailable {
+                        action: "saved variable",
+                        trigger: self.trigger.name(),
+                    }));
+                }
+                Step::SetStored {
+                    scope: *scope,
+                    name: self.check_expr(name)?,
+                    value: self.check_expr(value)?,
+                }
+            }
+            Statement::SetVariableTtl {
+                scope,
+                name,
+                value,
+                ttl_seconds,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::TtlVariableMustBePersistent));
+                }
+                let ttl_seconds = self.check_expr(ttl_seconds)?;
+                if let Calc::Number(seconds) = &ttl_seconds
+                    && !(1..=MAX_VARIABLE_TTL_SECONDS).contains(seconds)
+                {
+                    return Err(self.fail(StepError::InvalidVariableTtl(*seconds)));
+                }
+                Step::SetWithTtl {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    value: self.check_expr(value)?,
+                    ttl_seconds,
+                }
+            }
             Statement::ChangeVariable { scope, name, by } => Step::Change {
                 scope: *scope,
                 name: self.check_var(*scope, name)?,
                 by: self.check_expr(by)?,
+            },
+            Statement::CompareAndSetVariable {
+                scope,
+                name,
+                expected,
+                value,
+                result_var,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::AtomicVariableMustBePersistent));
+                }
+                Step::CompareAndSet {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    expected: self.check_expr(expected)?,
+                    value: self.check_expr(value)?,
+                    result_var: self
+                        .variable(Scope::Local, result_var)
+                        .map_err(|reason| self.fail(reason))?,
+                }
+            }
+            Statement::DeleteVariable { scope, name } => Step::Delete {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+            },
+            Statement::AppendVariableList {
+                scope,
+                name,
+                item,
+                unique,
+            } => Step::AppendList {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+                item: self.check_expr(item)?,
+                unique: *unique,
+            },
+            Statement::RemoveVariableList { scope, name, item } => Step::RemoveList {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+                item: self.check_expr(item)?,
+            },
+            Statement::SetVariableObjectField {
+                scope,
+                name,
+                key,
+                value,
+            } => Step::SetObjectField {
+                scope: *scope,
+                name: self.check_var(*scope, name)?,
+                key: self.check_expr(key)?,
+                value: self.check_expr(value)?,
+            },
+            Statement::Transaction { actions } => {
+                if actions
+                    .iter()
+                    .any(|statement| !is_storage_mutation(statement))
+                {
+                    return Err(self.fail(StepError::TransactionOnlyStorage));
+                }
+                Step::Transaction(self.sub_block(Branch::Then, actions, nesting)?)
+            }
+            Statement::AcquireMutex {
+                scope,
+                name,
+                ttl_seconds,
+                result_var,
+            } => {
+                self.require_persistent_storage(*scope)?;
+                let name = self.check_mutex_name(*scope, name)?;
+                let ttl_seconds = self.check_expr(ttl_seconds)?;
+                if let Calc::Number(seconds) = &ttl_seconds
+                    && !(1..=MAX_MUTEX_TTL_SECONDS).contains(seconds)
+                {
+                    return Err(self.fail(StepError::InvalidMutexTtl));
+                }
+                Step::AcquireMutex {
+                    scope: *scope,
+                    name,
+                    ttl_seconds,
+                    result_var: self.check_var(Scope::Local, result_var)?,
+                }
+            }
+            Statement::ReleaseMutex { scope, name, token } => {
+                self.require_persistent_storage(*scope)?;
+                Step::ReleaseMutex {
+                    scope: *scope,
+                    name: self.check_mutex_name(*scope, name)?,
+                    token: self.check_expr(token)?,
+                }
+            }
+            Statement::SetScore {
+                scope,
+                name,
+                participant,
+                score,
+            } => {
+                self.require_persistent_storage(*scope)?;
+                Step::SetScore {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    participant: self.check_expr(participant)?,
+                    score: self.check_expr(score)?,
+                }
+            }
+            Statement::ChangeScore {
+                scope,
+                name,
+                participant,
+                by,
+            } => {
+                self.require_persistent_storage(*scope)?;
+                Step::ChangeScore {
+                    scope: *scope,
+                    name: self.check_var(*scope, name)?,
+                    participant: self.check_expr(participant)?,
+                    by: self.check_expr(by)?,
+                }
+            }
+            Statement::ScheduleTask {
+                timestamp,
+                event_name,
+                payload,
+                result_scope,
+                result_name,
+            } => {
+                if *result_scope == Scope::Local {
+                    return Err(self.fail(StepError::TaskIdMustBePersistent));
+                }
+                if !self.trigger.supports_variable_scope(*result_scope) {
+                    return Err(self.fail(StepError::NotAvailable {
+                        action: "dynamic task ID",
+                        trigger: self.trigger.name(),
+                    }));
+                }
+                if check_name(event_name).is_err() {
+                    return Err(self.fail(StepError::InvalidCustomEventName(event_name.clone())));
+                }
+                if !self.custom_event_names.contains(event_name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
+                }
+                Step::ScheduleTask {
+                    timestamp: self.check_expr(timestamp)?,
+                    event_name: event_name.clone(),
+                    payload: self.check_expr(payload)?,
+                    result_scope: *result_scope,
+                    result_name: self.check_var(*result_scope, result_name)?,
+                }
+            }
+            Statement::CancelTask { task_id } => Step::CancelTask {
+                task_id: self.check_expr(task_id)?,
             },
             Statement::Wait { seconds } => {
                 if *seconds == 0 || *seconds > MAX_WAIT_SECONDS {
@@ -2777,7 +4171,36 @@ impl Checker<'_> {
                 self.can_show_modal = false;
                 Step::Wait(*seconds)
             }
-            Statement::CallSubflow { name } => self.call_subflow(name, nesting)?,
+            Statement::WaitUntil { timestamp } => {
+                self.can_show_modal = false;
+                Step::WaitUntil(self.check_expr(timestamp)?)
+            }
+            Statement::CallSubflow { name, arguments } => {
+                self.call_subflow(name, arguments, nesting)?
+            }
+            Statement::EmitCustomEvent { name, payload } => {
+                if check_name(name).is_err() {
+                    return Err(self.fail(StepError::InvalidCustomEventName(name.clone())));
+                }
+                if !self.custom_event_names.contains(name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(name.clone())));
+                }
+                Step::EmitCustomEvent {
+                    name: name.clone(),
+                    payload: self.check_expr(payload)?,
+                }
+            }
+            Statement::Return { value } => {
+                if self.subflow_stack.is_empty() {
+                    return Err(self.fail(StepError::ReturnOutsideSubflow));
+                }
+                Step::Return(
+                    value
+                        .as_ref()
+                        .map(|value| self.check_expr(value))
+                        .transpose()?,
+                )
+            }
             Statement::Stop {} => Step::Stop,
             Statement::Repeat {
                 count,
@@ -2857,20 +4280,129 @@ impl Checker<'_> {
             Statement::HttpRequest {
                 method,
                 url,
+                query,
                 headers,
+                auth,
+                retry,
+                timeout_seconds,
+                pagination,
                 body,
+                json_body,
             } => {
                 let url = validate_http_url_template(url).map_err(|reason| self.fail(reason))?;
+                let query = parse_http_query(query).map_err(|reason| self.fail(reason))?;
                 let parsed_headers =
                     parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
-                let body = body.trim().to_owned();
-                if body.chars().count() > MAX_HTTP_BODY_LEN {
+                let text_body = body.trim().to_owned();
+                if text_body.chars().count() > MAX_HTTP_BODY_LEN {
                     return Err(self.fail(StepError::TextTooLong));
                 }
-                let body = (!body.is_empty()).then_some(body);
+                if !text_body.is_empty() && json_body.is_some() {
+                    return Err(self.fail(StepError::ConflictingHttpBodies));
+                }
+                let body = match json_body {
+                    Some(value) => Some(HttpBody::Json(self.check_expr(value)?)),
+                    None => (!text_body.is_empty()).then_some(HttpBody::Text(text_body)),
+                };
+                if timeout_seconds
+                    .is_some_and(|seconds| !(1..=MAX_HTTP_TIMEOUT_SECONDS).contains(&seconds))
+                {
+                    return Err(self.fail(StepError::InvalidHttpTimeout));
+                }
+                if let Some(retry) = retry {
+                    if !(1..=MAX_HTTP_RETRY_ATTEMPTS).contains(&retry.attempts) {
+                        return Err(self.fail(StepError::InvalidHttpRetryAttempts));
+                    }
+                    if !(1..=MAX_HTTP_BACKOFF_SECONDS).contains(&retry.backoff_seconds) {
+                        return Err(self.fail(StepError::InvalidHttpRetryBackoff));
+                    }
+                }
+                if let Some(pagination) = pagination {
+                    if pagination.page_parameter.is_empty()
+                        || pagination.page_parameter.len() > 64
+                        || !pagination.page_parameter.chars().all(is_http_token_char)
+                    {
+                        return Err(self.fail(StepError::InvalidHttpPageParameter));
+                    }
+                    if !(1..=MAX_HTTP_PAGES).contains(&pagination.max_pages) {
+                        return Err(self.fail(StepError::InvalidHttpPageCount));
+                    }
+                }
                 Step::HttpRequest {
                     method: *method,
                     url,
+                    query,
+                    headers: parsed_headers,
+                    auth: auth.clone(),
+                    retry: retry.clone(),
+                    timeout_seconds: *timeout_seconds,
+                    pagination: pagination.clone(),
+                    body,
+                }
+            }
+            Statement::DiscordRead {
+                kind,
+                identifier,
+                auxiliary_id,
+                attachment_index,
+                limit,
+            } => {
+                if !(1..=100).contains(limit) {
+                    return Err(self.fail(StepError::InvalidDiscordReadLimit(*limit)));
+                }
+                Step::DiscordRead {
+                    kind: *kind,
+                    identifier: self
+                        .optional_text(
+                            Some(identifier),
+                            MAX_ID_TEMPLATE_LEN,
+                            "Discord read identifier",
+                        )
+                        .map_err(|reason| self.fail(reason))?
+                        .unwrap_or_default(),
+                    auxiliary_id: self
+                        .optional_text(
+                            Some(auxiliary_id),
+                            MAX_ID_TEMPLATE_LEN,
+                            "Discord read auxiliary ID",
+                        )
+                        .map_err(|reason| self.fail(reason))?
+                        .unwrap_or_default(),
+                    attachment_index: *attachment_index,
+                    limit: *limit,
+                }
+            }
+            Statement::WebhookResponse {
+                status,
+                headers,
+                body,
+                json_body,
+            } => {
+                self.require(
+                    matches!(
+                        trigger,
+                        TriggerKind::WebhookReceived | TriggerKind::SubflowStandalone
+                    ),
+                    "webhook response",
+                )?;
+                if !(200..=599).contains(status) {
+                    return Err(self.fail(StepError::InvalidWebhookStatus(*status)));
+                }
+                let parsed_headers =
+                    parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
+                let text_body = body.trim().to_owned();
+                if text_body.chars().count() > MAX_HTTP_BODY_LEN {
+                    return Err(self.fail(StepError::TextTooLong));
+                }
+                if !text_body.is_empty() && json_body.is_some() {
+                    return Err(self.fail(StepError::ConflictingHttpBodies));
+                }
+                let body = match json_body {
+                    Some(value) => Some(HttpBody::Json(self.check_expr(value)?)),
+                    None => (!text_body.is_empty()).then_some(HttpBody::Text(text_body)),
+                };
+                Step::WebhookResponse {
+                    status: *status,
                     headers: parsed_headers,
                     body,
                 }
@@ -2878,13 +4410,29 @@ impl Checker<'_> {
         })
     }
 
-    fn call_subflow(&mut self, name: &str, nesting: usize) -> Result<Step, CompileFailure> {
+    fn call_subflow(
+        &mut self,
+        name: &str,
+        arguments: &[Expr],
+        nesting: usize,
+    ) -> Result<Step, CompileFailure> {
         let Some(&(sub_idx, subflow)) = self.subflows.get(name) else {
             return Err(self.fail(StepError::UnknownSubflow(name.to_owned())));
         };
         if self.subflow_stack.contains(&sub_idx) {
             return Err(self.fail(StepError::SubflowCycle(subflow.name.clone())));
         }
+        if arguments.len() != subflow.parameters.len() {
+            return Err(self.fail(StepError::SubflowArgumentCount {
+                name: subflow.name.clone(),
+                expected: subflow.parameters.len(),
+                actual: arguments.len(),
+            }));
+        }
+        let arguments = arguments
+            .iter()
+            .map(|argument| self.check_expr(argument))
+            .collect::<Result<Vec<_>, _>>()?;
         let call_depth = self.subflow_stack.len() - usize::from(self.subflow.is_some());
         if call_depth >= MAX_SUBFLOW_DEPTH {
             return Err(self.fail(StepError::SubflowTooDeep));
@@ -2892,7 +4440,11 @@ impl Checker<'_> {
         self.subflow_stack.push(sub_idx);
         let result = self.block(&subflow.actions, nesting);
         self.subflow_stack.pop();
-        Ok(Step::Subflow(result?))
+        Ok(Step::Subflow {
+            parameters: subflow.parameters.clone(),
+            arguments,
+            steps: result?,
+        })
     }
 
     fn reply_step(
@@ -3056,13 +4608,40 @@ impl Checker<'_> {
             .map_err(|reason| self.fail(reason))
     }
 
+    fn require_persistent_storage(&mut self, scope: Scope) -> Result<(), CompileFailure> {
+        if scope == Scope::Local {
+            return Err(self.fail(StepError::AdvancedStorageMustBePersistent));
+        }
+        if !self.trigger.supports_variable_scope(scope) {
+            return Err(self.fail(StepError::NotAvailable {
+                action: "saved variable",
+                trigger: self.trigger.name(),
+            }));
+        }
+        Ok(())
+    }
+
+    fn check_mutex_name(&mut self, scope: Scope, name: &str) -> Result<String, CompileFailure> {
+        let valid = !name.is_empty()
+            && name.len() <= 24
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+        if !valid {
+            return Err(self.fail(StepError::InvalidMutexName(name.to_owned())));
+        }
+        let stored = format!("__mutex_{name}");
+        self.saved.insert((scope, stored.clone()));
+        Ok(stored)
+    }
+
     fn moderation_target(
         &mut self,
         action: &'static str,
         member_id: &str,
         reason: &str,
     ) -> Result<(String, Option<String>), CompileFailure> {
-        if matches!(self.trigger, TriggerKind::Schedule) {
+        if !self.trigger.has_guild() {
             return Err(self.fail(StepError::NotAvailable {
                 action,
                 trigger: self.trigger.name(),
@@ -3098,6 +4677,58 @@ impl Checker<'_> {
             condition,
             then_steps,
             else_steps,
+        })
+    }
+
+    fn try_catch_statement(
+        &mut self,
+        try_branch: &[Statement],
+        catch_branch: &[Statement],
+        error_var: &str,
+        nesting: usize,
+    ) -> Result<Step, CompileFailure> {
+        let error_var = self.check_var(Scope::Local, error_var)?;
+        let saved_modal_gate = self.can_show_modal;
+        let try_steps = self.sub_block(Branch::Then, try_branch, nesting)?;
+        let after_try = self.can_show_modal;
+        self.can_show_modal = saved_modal_gate;
+        let catch_steps = self.sub_block(Branch::Else, catch_branch, nesting)?;
+        self.can_show_modal = after_try && self.can_show_modal;
+        Ok(Step::TryCatch {
+            try_steps,
+            catch_steps,
+            error_var,
+        })
+    }
+
+    fn switch_statement(
+        &mut self,
+        value: &Expr,
+        cases: &[SwitchCase],
+        default_branch: &[Statement],
+        nesting: usize,
+    ) -> Result<Step, CompileFailure> {
+        if cases.is_empty() || cases.len() > 10 {
+            return Err(self.fail(StepError::InvalidSwitchCases));
+        }
+        let value = self.check_expr(value)?;
+        let saved_modal_gate = self.can_show_modal;
+        let mut compiled_cases = Vec::with_capacity(cases.len());
+        let mut can_show_modal = true;
+        for case in cases {
+            self.can_show_modal = saved_modal_gate;
+            let case_value = self.check_expr(&case.value)?;
+            let steps = self.sub_block(Branch::Then, &case.then_branch, nesting)?;
+            can_show_modal &= self.can_show_modal;
+            compiled_cases.push((case_value, steps));
+        }
+        self.can_show_modal = saved_modal_gate;
+        let default_steps = self.sub_block(Branch::Else, default_branch, nesting)?;
+        self.can_show_modal = can_show_modal && self.can_show_modal;
+        Ok(Step::Switch {
+            value,
+            cases: compiled_cases,
+            default_steps,
         })
     }
 
@@ -3138,6 +4769,9 @@ impl Checker<'_> {
         let next = depth + 1;
 
         Ok(match expr {
+            Expr::Null {} => Calc::Null,
+            Expr::EmptyList {} => Calc::EmptyList,
+            Expr::EmptyObject {} => Calc::EmptyObject,
             Expr::Text { value } => {
                 if value.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);
@@ -3146,8 +4780,64 @@ impl Checker<'_> {
                 Calc::Text(value.clone())
             }
             Expr::Number { value } => Calc::Number(*value),
+            Expr::Decimal { value } => {
+                if value.trim().parse::<rust_decimal::Decimal>().is_err() {
+                    return Err(StepError::InvalidDecimal(value.clone()));
+                }
+                Calc::Decimal(value.clone())
+            }
             Expr::Boolean { value } => Calc::Bool(*value),
             Expr::Variable { scope, name } => Calc::Variable(*scope, self.variable(*scope, name)?),
+            Expr::VariableDefault {
+                scope,
+                name,
+                fallback,
+            } => Calc::VariableDefault(
+                *scope,
+                self.variable(*scope, name)?,
+                self.boxed(0, fallback, next)?,
+            ),
+            Expr::VariableKeys { scope, prefix } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::VariableKeysMustBePersistent);
+                }
+                Calc::VariableKeys(*scope, self.variable_prefix(*scope, prefix)?)
+            }
+            Expr::StoredVariable { scope, name } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::StoredVariableMustBePersistent);
+                }
+                if !self.trigger.supports_variable_scope(*scope) {
+                    return Err(StepError::NotAvailable {
+                        action: "saved variable",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::StoredVariable(*scope, self.boxed(0, name, next)?)
+            }
+            Expr::Score {
+                scope,
+                name,
+                participant,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::AdvancedStorageMustBePersistent);
+                }
+                Calc::Score(
+                    *scope,
+                    self.variable(*scope, name)?,
+                    self.boxed(0, participant, next)?,
+                )
+            }
+            Expr::Scoreboard { scope, name, limit } => {
+                if *scope == Scope::Local {
+                    return Err(StepError::AdvancedStorageMustBePersistent);
+                }
+                if !(1..=100).contains(limit) {
+                    return Err(StepError::InvalidScoreboardLimit);
+                }
+                Calc::Scoreboard(*scope, self.variable(*scope, name)?, *limit)
+            }
             Expr::Option { name } => {
                 if !matches!(
                     self.trigger,
@@ -3194,6 +4884,9 @@ impl Checker<'_> {
                     .to_owned();
                 Calc::ModalField(id)
             }
+            Expr::MemberRoles {} => Calc::MemberRoles,
+            Expr::MessageAttachmentUrls {} => Calc::MessageAttachmentUrls,
+            Expr::MessageEmbeds {} => Calc::MessageEmbeds,
             Expr::Target { field } => {
                 if !matches!(
                     self.trigger,
@@ -3208,20 +4901,141 @@ impl Checker<'_> {
                 }
                 Calc::Target(*field)
             }
+            Expr::CustomEventPayload { path } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::CustomEvent | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "custom event payload",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::CustomEventPayload(self.boxed(0, path, next)?)
+            }
+            Expr::CreatedTaskId {} => Calc::CreatedTaskId,
+            Expr::WebhookPayload { path } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::WebhookReceived | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "webhook payload",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::WebhookPayload(self.boxed(0, path, next)?)
+            }
+            Expr::WebhookHeader { name } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::WebhookReceived | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "webhook header",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::WebhookHeader(self.boxed(0, name, next)?)
+            }
+            Expr::Mention { kind, id } => Calc::Mention(*kind, self.boxed(0, id, next)?),
+            Expr::MessageLink {
+                guild_id,
+                channel_id,
+                message_id,
+            } => Calc::MessageLink(
+                self.boxed(0, guild_id, next)?,
+                self.boxed(1, channel_id, next)?,
+                self.boxed(2, message_id, next)?,
+            ),
             Expr::Random { min, max } => {
                 Calc::Random(self.boxed(0, min, next)?, self.boxed(1, max, next)?)
             }
+            Expr::GenerateUuid {} => Calc::GenerateUuid,
             Expr::Math { op, left, right } => {
                 Calc::Math(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
+            Expr::NumberUnary { op, value } => Calc::NumberUnary(*op, self.boxed(0, value, next)?),
+            Expr::NumberBinary { op, left, right } => {
+                Calc::NumberBinary(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
+            Expr::Clamp { value, min, max } => Calc::Clamp(
+                self.boxed(0, value, next)?,
+                self.boxed(1, min, next)?,
+                self.boxed(2, max, next)?,
+            ),
+            Expr::MapRange {
+                value,
+                from_min,
+                from_max,
+                to_min,
+                to_max,
+            } => Calc::MapRange(
+                self.boxed(0, value, next)?,
+                self.boxed(1, from_min, next)?,
+                self.boxed(2, from_max, next)?,
+                self.boxed(3, to_min, next)?,
+                self.boxed(4, to_max, next)?,
+            ),
+            Expr::RandomDecimal { min, max } => {
+                Calc::RandomDecimal(self.boxed(0, min, next)?, self.boxed(1, max, next)?)
+            }
+            Expr::IsEven { value } => Calc::IsEven(self.boxed(0, value, next)?),
+            Expr::IsOdd { value } => Calc::IsOdd(self.boxed(0, value, next)?),
+            Expr::IsNumber { value } => Calc::IsNumber(self.boxed(0, value, next)?),
+            Expr::IsDiscordId { value } => Calc::IsDiscordId(self.boxed(0, value, next)?),
+            Expr::IsEmail { value } => Calc::IsEmail(self.boxed(0, value, next)?),
+            Expr::IsUrl { value } => Calc::IsUrl(self.boxed(0, value, next)?),
+            Expr::Between {
+                value,
+                min,
+                max,
+                inclusive,
+            } => Calc::Between {
+                value: self.boxed(0, value, next)?,
+                min: self.boxed(1, min, next)?,
+                max: self.boxed(2, max, next)?,
+                inclusive: *inclusive,
+            },
             Expr::Compare { op, left, right } => {
                 Calc::Compare(*op, self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
+            Expr::RegexMatches { text, pattern } => {
+                Calc::RegexMatches(self.boxed(0, text, next)?, self.boxed(1, pattern, next)?)
+            }
+            Expr::RegexFindFirst { text, pattern } => {
+                Calc::RegexFindFirst(self.boxed(0, text, next)?, self.boxed(1, pattern, next)?)
+            }
+            Expr::RegexFindAll { text, pattern } => {
+                Calc::RegexFindAll(self.boxed(0, text, next)?, self.boxed(1, pattern, next)?)
+            }
+            Expr::RegexReplace {
+                text,
+                pattern,
+                replacement,
+            } => Calc::RegexReplace(
+                self.boxed(0, text, next)?,
+                self.boxed(1, pattern, next)?,
+                self.boxed(2, replacement, next)?,
+            ),
+            Expr::RegexNamedGroup {
+                text,
+                pattern,
+                group,
+            } => Calc::RegexNamedGroup(
+                self.boxed(0, text, next)?,
+                self.boxed(1, pattern, next)?,
+                self.boxed(2, group, next)?,
+            ),
+            Expr::RegexIsValid { pattern } => Calc::RegexIsValid(self.boxed(0, pattern, next)?),
             Expr::And { left, right } => {
                 Calc::And(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
             Expr::Or { left, right } => {
                 Calc::Or(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
+            Expr::Xor { left, right } => {
+                Calc::Xor(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
             Expr::Not { value } => Calc::Not(self.boxed(0, value, next)?),
             Expr::HasRole { role_id } => {
@@ -3234,6 +5048,26 @@ impl Checker<'_> {
                 }
                 Calc::HasRole(parse_id(role_id)?)
             }
+            Expr::HasAnyRole { roles } => {
+                if !self.trigger.has_member() || matches!(self.trigger, TriggerKind::ReactionRemove)
+                {
+                    return Err(StepError::NotAvailable {
+                        action: "role check",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::HasAnyRole(self.boxed(0, roles, next)?)
+            }
+            Expr::HasAllRoles { roles } => {
+                if !self.trigger.has_member() || matches!(self.trigger, TriggerKind::ReactionRemove)
+                {
+                    return Err(StepError::NotAvailable {
+                        action: "role check",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::HasAllRoles(self.boxed(0, roles, next)?)
+            }
             Expr::HasPermission { permission } => {
                 if !self.trigger.supports_interaction_permissions() {
                     return Err(StepError::NotAvailable {
@@ -3243,12 +5077,153 @@ impl Checker<'_> {
                 }
                 Calc::HasPermission(*permission)
             }
+            Expr::MemberIsTimedOut {} => Calc::MemberIsTimedOut,
+            Expr::UserAccountAge {} => Calc::UserAccountAge,
+            Expr::MemberJoinAge {} => Calc::MemberJoinAge,
             Expr::TextOp { op, value } => Calc::TextOp(*op, self.boxed(0, value, next)?),
             Expr::TextReplace { text, from, to } => Calc::TextReplace(
                 self.boxed(0, text, next)?,
                 self.boxed(1, from, next)?,
                 self.boxed(2, to, next)?,
             ),
+            Expr::TextReplaceFirst { text, from, to } => Calc::TextReplaceFirst(
+                self.boxed(0, text, next)?,
+                self.boxed(1, from, next)?,
+                self.boxed(2, to, next)?,
+            ),
+            Expr::TextSubstring {
+                text,
+                start,
+                length,
+            } => Calc::TextSubstring(
+                self.boxed(0, text, next)?,
+                self.boxed(1, start, next)?,
+                self.boxed(2, length, next)?,
+            ),
+            Expr::TextCharAt { text, index } => {
+                Calc::TextCharAt(self.boxed(0, text, next)?, self.boxed(1, index, next)?)
+            }
+            Expr::TextIndexOf { text, search } => {
+                Calc::TextIndexOf(self.boxed(0, text, next)?, self.boxed(1, search, next)?)
+            }
+            Expr::TextTruncate {
+                text,
+                length,
+                suffix,
+            } => Calc::TextTruncate(
+                self.boxed(0, text, next)?,
+                self.boxed(1, length, next)?,
+                suffix.clone(),
+            ),
+            Expr::TextPad {
+                text,
+                length,
+                fill,
+                end,
+            } => Calc::TextPad {
+                text: self.boxed(0, text, next)?,
+                length: self.boxed(1, length, next)?,
+                fill: self.boxed(2, fill, next)?,
+                end: *end,
+            },
+            Expr::TextRepeat { text, count } => {
+                Calc::TextRepeat(self.boxed(0, text, next)?, self.boxed(1, count, next)?)
+            }
+            Expr::ParseNumber { value, integer } => Calc::ParseNumber {
+                value: self.boxed(0, value, next)?,
+                integer: *integer,
+            },
+            Expr::FormatNumber { value, decimals } => {
+                Calc::FormatNumber(self.boxed(0, value, next)?, self.boxed(1, decimals, next)?)
+            }
+            Expr::ParseBoolean { value } => Calc::ParseBoolean(self.boxed(0, value, next)?),
+            Expr::SplitText { text, separator } => {
+                check_separator(separator)?;
+                Calc::SplitText {
+                    text: self.boxed(0, text, next)?,
+                    separator: separator.clone(),
+                }
+            }
+            Expr::JoinList { list, separator } => {
+                check_separator(separator)?;
+                Calc::JoinList {
+                    list: self.boxed(0, list, next)?,
+                    separator: separator.clone(),
+                }
+            }
+            Expr::CsvParse { value } => Calc::CsvParse(self.boxed(0, value, next)?),
+            Expr::CsvStringify { list } => Calc::CsvStringify(self.boxed(0, list, next)?),
+            Expr::ListFirst { list } => Calc::ListFirst(self.boxed(0, list, next)?),
+            Expr::ListLast { list } => Calc::ListLast(self.boxed(0, list, next)?),
+            Expr::ListSlice {
+                list,
+                start,
+                length,
+            } => Calc::ListSlice(
+                self.boxed(0, list, next)?,
+                self.boxed(1, start, next)?,
+                self.boxed(2, length, next)?,
+            ),
+            Expr::ListReverse { list } => Calc::ListReverse(self.boxed(0, list, next)?),
+            Expr::ListSort { list } => Calc::ListSort(self.boxed(0, list, next)?),
+            Expr::ListShuffle { list } => Calc::ListShuffle(self.boxed(0, list, next)?),
+            Expr::ListUnique { list } => Calc::ListUnique(self.boxed(0, list, next)?),
+            Expr::ListFilterEmpty { list } => Calc::ListFilterEmpty(self.boxed(0, list, next)?),
+            Expr::ListLengthNative { list } => Calc::ListLengthNative(self.boxed(0, list, next)?),
+            Expr::ListContainsValue { list, item } => {
+                Calc::ListContainsValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListCountValue { list, item } => {
+                Calc::ListCountValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListIndexOf { list, item } => {
+                Calc::ListIndexOf(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListSet { list, index, item } => Calc::ListSet(
+                self.boxed(0, list, next)?,
+                self.boxed(1, index, next)?,
+                self.boxed(2, item, next)?,
+            ),
+            Expr::ListAppendNative { list, item } => {
+                Calc::ListAppendNative(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListConcat { left, right } => {
+                Calc::ListConcat(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
+            Expr::ListRemoveValue { list, item } => {
+                Calc::ListRemoveValue(self.boxed(0, list, next)?, self.boxed(1, item, next)?)
+            }
+            Expr::ListRemoveAt { list, index } => {
+                Calc::ListRemoveAt(self.boxed(0, list, next)?, self.boxed(1, index, next)?)
+            }
+            Expr::JsonParse { value } => Calc::JsonParse(self.boxed(0, value, next)?),
+            Expr::JsonStringify { value } => Calc::JsonStringify(self.boxed(0, value, next)?),
+            Expr::JsonPath { value, path } => {
+                Calc::JsonPath(self.boxed(0, value, next)?, self.boxed(1, path, next)?)
+            }
+            Expr::ObjectCreate { key, value } => {
+                Calc::ObjectCreate(self.boxed(0, key, next)?, self.boxed(1, value, next)?)
+            }
+            Expr::ObjectGet { object, key } => {
+                Calc::ObjectGet(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
+            }
+            Expr::ObjectHasKey { object, key } => {
+                Calc::ObjectHasKey(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
+            }
+            Expr::ObjectSet { object, key, value } => Calc::ObjectSet(
+                self.boxed(0, object, next)?,
+                self.boxed(1, key, next)?,
+                self.boxed(2, value, next)?,
+            ),
+            Expr::ObjectRemove { object, key } => {
+                Calc::ObjectRemove(self.boxed(0, object, next)?, self.boxed(1, key, next)?)
+            }
+            Expr::ObjectKeys { object } => Calc::ObjectKeys(self.boxed(0, object, next)?),
+            Expr::ObjectValues { object } => Calc::ObjectValues(self.boxed(0, object, next)?),
+            Expr::ObjectEntries { object } => Calc::ObjectEntries(self.boxed(0, object, next)?),
+            Expr::ObjectMerge { left, right } => {
+                Calc::ObjectMerge(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
             Expr::RandomChoice { items } => {
                 if items.chars().count() > MAX_MESSAGE_LEN {
                     return Err(StepError::TextTooLong);
@@ -3264,10 +5239,108 @@ impl Checker<'_> {
                 self.note_template(items);
                 Calc::RandomChoice(items.clone())
             }
+            Expr::RandomChoiceWeighted { items, weights } => Calc::RandomChoiceWeighted(
+                self.boxed(0, items, next)?,
+                self.boxed(1, weights, next)?,
+            ),
             Expr::DiscordTimestamp {
                 offset_seconds,
                 style,
             } => Calc::DiscordTimestamp(self.boxed(0, offset_seconds, next)?, *style),
+            Expr::DateNow {} => Calc::DateNow,
+            Expr::DateParseIso { value } => Calc::DateParseIso(self.boxed(0, value, next)?),
+            Expr::DateFromParts {
+                year,
+                month,
+                day,
+                hour,
+                minute,
+                second,
+            } => Calc::DateFromParts(
+                self.boxed(0, year, next)?,
+                self.boxed(1, month, next)?,
+                self.boxed(2, day, next)?,
+                self.boxed(3, hour, next)?,
+                self.boxed(4, minute, next)?,
+                self.boxed(5, second, next)?,
+            ),
+            Expr::DateFromPartsTimezone {
+                year,
+                month,
+                day,
+                hour,
+                minute,
+                second,
+                timezone,
+            } => Calc::DateFromPartsTimezone(
+                self.boxed(0, year, next)?,
+                self.boxed(1, month, next)?,
+                self.boxed(2, day, next)?,
+                self.boxed(3, hour, next)?,
+                self.boxed(4, minute, next)?,
+                self.boxed(5, second, next)?,
+                self.boxed(6, timezone, next)?,
+            ),
+            Expr::DateAdd {
+                timestamp,
+                amount,
+                unit,
+            } => Calc::DateAdd(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, amount, next)?,
+                *unit,
+            ),
+            Expr::DateDifference { from, to, unit } => {
+                Calc::DateDifference(self.boxed(0, from, next)?, self.boxed(1, to, next)?, *unit)
+            }
+            Expr::DatePart { timestamp, part } => {
+                Calc::DatePart(self.boxed(0, timestamp, next)?, *part)
+            }
+            Expr::DatePartTimezone {
+                timestamp,
+                timezone,
+                part,
+            } => Calc::DatePartTimezone(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, timezone, next)?,
+                *part,
+            ),
+            Expr::DateFormat { timestamp, format } => {
+                Calc::DateFormat(self.boxed(0, timestamp, next)?, *format)
+            }
+            Expr::DateFormatOffset {
+                timestamp,
+                offset_minutes,
+                format,
+            } => Calc::DateFormatOffset(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, offset_minutes, next)?,
+                *format,
+            ),
+            Expr::DateFormatTimezone {
+                timestamp,
+                timezone,
+                format,
+            } => Calc::DateFormatTimezone(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, timezone, next)?,
+                *format,
+            ),
+            Expr::DateBoundary { timestamp, end } => {
+                Calc::DateBoundary(self.boxed(0, timestamp, next)?, *end)
+            }
+            Expr::DateBoundaryTimezone {
+                timestamp,
+                timezone,
+                end,
+            } => Calc::DateBoundaryTimezone(
+                self.boxed(0, timestamp, next)?,
+                self.boxed(1, timezone, next)?,
+                *end,
+            ),
+            Expr::DiscordTimestampAt { timestamp, style } => {
+                Calc::DiscordTimestampAt(self.boxed(0, timestamp, next)?, *style)
+            }
             Expr::Ternary {
                 condition,
                 when_true,
@@ -3281,6 +5354,12 @@ impl Checker<'_> {
                 Calc::VarExists(*scope, self.variable(*scope, name)?)
             }
             Expr::IsEmpty { value } => Calc::IsEmpty(self.boxed(0, value, next)?),
+            Expr::IsDefined { value } => Calc::IsDefined(self.boxed(0, value, next)?),
+            Expr::ValueType { value } => Calc::ValueType(self.boxed(0, value, next)?),
+            Expr::ValueLength { value } => Calc::ValueLength(self.boxed(0, value, next)?),
+            Expr::SameType { left, right } => {
+                Calc::SameType(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
+            }
             Expr::TextConcat { left, right } => {
                 Calc::TextConcat(self.boxed(0, left, next)?, self.boxed(1, right, next)?)
             }
@@ -3939,7 +6018,7 @@ impl Checker<'_> {
     }
 
     fn variable(&mut self, scope: Scope, name: &str) -> Result<String, StepError> {
-        if scope != Scope::Local && matches!(self.trigger, TriggerKind::Schedule) {
+        if !self.trigger.supports_variable_scope(scope) {
             return Err(StepError::NotAvailable {
                 action: "saved variable",
                 trigger: self.trigger.name(),
@@ -3959,9 +6038,34 @@ impl Checker<'_> {
         Ok(name.to_owned())
     }
 
-    /// Record the `{member:NAME}` and `{server:NAME}` placeholders of a template.
+    fn variable_prefix(&mut self, scope: Scope, prefix: &str) -> Result<String, StepError> {
+        if !self.trigger.supports_variable_scope(scope) {
+            return Err(StepError::NotAvailable {
+                action: "saved variable",
+                trigger: self.trigger.name(),
+            });
+        }
+        let valid = prefix.len() <= MAX_NAME_LEN
+            && prefix
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+        if !valid {
+            return Err(StepError::InvalidVariablePrefix(prefix.to_owned()));
+        }
+        Ok(prefix.to_owned())
+    }
+
+    /// Record persistent variable placeholders of a template.
     fn note_template(&mut self, template: &str) {
-        for (prefix, scope) in [("{member:", Scope::Member), ("{server:", Scope::Server)] {
+        for (prefix, scope) in [
+            ("{bot:", Scope::Bot),
+            ("{guild:", Scope::Guild),
+            ("{channel:", Scope::Channel),
+            ("{member:", Scope::Member),
+            ("{user:", Scope::User),
+            ("{message:", Scope::Message),
+            ("{server:", Scope::Server),
+        ] {
             let mut rest = template;
             while let Some(start) = rest.find(prefix) {
                 rest = &rest[start + prefix.len()..];
@@ -3977,6 +6081,26 @@ impl Checker<'_> {
     }
 }
 
+fn is_storage_mutation(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::SetVariable { .. }
+            | Statement::SetStoredVariable { .. }
+            | Statement::SetVariableTtl { .. }
+            | Statement::ChangeVariable { .. }
+            | Statement::CompareAndSetVariable { .. }
+            | Statement::DeleteVariable { .. }
+            | Statement::AppendVariableList { .. }
+            | Statement::RemoveVariableList { .. }
+            | Statement::SetVariableObjectField { .. }
+            | Statement::Transaction { .. }
+            | Statement::AcquireMutex { .. }
+            | Statement::ReleaseMutex { .. }
+            | Statement::SetScore { .. }
+            | Statement::ChangeScore { .. }
+    )
+}
+
 fn check_name(name: &str) -> Result<(), HandlerError> {
     let valid = !name.is_empty()
         && name.len() <= MAX_NAME_LEN
@@ -3988,6 +6112,24 @@ fn check_name(name: &str) -> Result<(), HandlerError> {
     } else {
         Err(HandlerError::InvalidName(name.to_owned()))
     }
+}
+
+fn check_subflow_parameters(subflow: &Subflow) -> Result<(), HandlerError> {
+    if subflow.parameters.len() > MAX_SUBFLOW_PARAMETERS {
+        return Err(HandlerError::InvalidSubflowParameters(subflow.name.clone()));
+    }
+    let mut seen = HashSet::new();
+    for parameter in &subflow.parameters {
+        let valid = !parameter.is_empty()
+            && parameter.len() <= MAX_NAME_LEN
+            && parameter
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+        if !valid || !seen.insert(parameter) {
+            return Err(HandlerError::InvalidSubflowParameters(subflow.name.clone()));
+        }
+    }
+    Ok(())
 }
 
 fn check_description(description: &str) -> Result<(), HandlerError> {
@@ -4365,6 +6507,82 @@ fn optional_url(value: Option<&str>, max_len: usize) -> Result<Option<String>, S
     parse_url(value, max_len).map(Some)
 }
 
+fn optional_guild_icon(value: &str) -> Result<Option<String>, StepError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    if value.chars().count() > MAX_GUILD_ICON_DATA_URI_LEN {
+        return Err(StepError::InvalidGuildIcon);
+    }
+    let Some((media_type, data)) = value.split_once(";base64,") else {
+        return Err(StepError::InvalidGuildIcon);
+    };
+    if ![
+        "data:image/png",
+        "data:image/jpeg",
+        "data:image/jpg",
+        "data:image/webp",
+        "data:image/gif",
+    ]
+    .iter()
+    .any(|prefix| media_type.eq_ignore_ascii_case(prefix))
+    {
+        return Err(StepError::InvalidGuildIcon);
+    }
+    if data.is_empty()
+        || base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .is_err()
+    {
+        return Err(StepError::InvalidGuildIcon);
+    }
+    Ok(Some(value.to_owned()))
+}
+
+fn required_emoji_image(value: &str) -> Result<String, StepError> {
+    let value = value.trim();
+    if value.is_empty() || value.chars().count() > MAX_GUILD_ICON_DATA_URI_LEN {
+        return Err(StepError::InvalidEmojiImage);
+    }
+    let Some((media_type, data)) = value.split_once(";base64,") else {
+        return Err(StepError::InvalidEmojiImage);
+    };
+    if ![
+        "data:image/png",
+        "data:image/jpeg",
+        "data:image/jpg",
+        "data:image/webp",
+        "data:image/gif",
+    ]
+    .iter()
+    .any(|prefix| media_type.eq_ignore_ascii_case(prefix))
+    {
+        return Err(StepError::InvalidEmojiImage);
+    }
+    if data.is_empty()
+        || base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .is_err()
+    {
+        return Err(StepError::InvalidEmojiImage);
+    }
+    Ok(value.to_owned())
+}
+
+fn decode_sticker_file(value: &str) -> Result<Vec<u8>, StepError> {
+    let file = base64::engine::general_purpose::STANDARD
+        .decode(value.trim())
+        .map_err(|_| StepError::InvalidStickerFile)?;
+    if file.is_empty() {
+        return Err(StepError::InvalidStickerFile);
+    }
+    if file.len() > MAX_STICKER_FILE_BYTES {
+        return Err(StepError::StickerFileTooLarge);
+    }
+    Ok(file)
+}
+
 fn parse_url(value: &str, max_len: usize) -> Result<String, StepError> {
     let trimmed = value.trim();
     let rest = trimmed
@@ -4460,6 +6678,34 @@ fn is_http_token_char(c: char) -> bool {
         )
 }
 
+fn validate_webhook_header(required: bool, raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        if required {
+            return Err(String::new());
+        }
+        return Ok(String::new());
+    }
+    if trimmed.len() > 128 || !trimmed.chars().all(is_http_token_char) {
+        return Err(trimmed.to_owned());
+    }
+    Ok(trimmed.to_ascii_lowercase())
+}
+
+fn validate_webhook_timestamp_header(
+    algorithm: WebhookSignatureAlgorithm,
+    raw: &str,
+) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if algorithm != WebhookSignatureAlgorithm::HmacSha256Timestamp || trimmed.is_empty() {
+        return Ok(String::new());
+    }
+    if trimmed.len() > 128 || !trimmed.chars().all(is_http_token_char) {
+        return Err(trimmed.to_owned());
+    }
+    Ok(trimmed.to_ascii_lowercase())
+}
+
 fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, StepError> {
     let mut headers = Vec::new();
     for line in raw.lines() {
@@ -4509,6 +6755,47 @@ fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, StepError> {
         headers.push((name.to_owned(), value.to_owned()));
     }
     Ok(headers)
+}
+
+fn parse_http_query(raw: &str) -> Result<Vec<(String, String)>, StepError> {
+    let mut query = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if query.len() >= MAX_HTTP_QUERY_PARAMETERS {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "at most {MAX_HTTP_QUERY_PARAMETERS} parameters are allowed"
+            )));
+        }
+        let Some((raw_name, raw_value)) = line.split_once('=') else {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "`{line}` must use `name=value` format"
+            )));
+        };
+        let name = raw_name.trim();
+        let value = raw_value.trim();
+        if name.is_empty()
+            || name.chars().count() > 128
+            || name
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control() || c == '&' || c == '=')
+        {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "`{name}` is not a valid parameter name"
+            )));
+        }
+        if value.chars().count() > MAX_HTTP_QUERY_VALUE_LEN
+            || value.chars().any(|c| c.is_control() && c != '\t')
+        {
+            return Err(StepError::InvalidHttpQuery(format!(
+                "`{name}` has an invalid value"
+            )));
+        }
+        query.push((name.to_owned(), value.to_owned()));
+    }
+    Ok(query)
 }
 
 fn optional_emoji(value: Option<&str>) -> Result<Option<EmojiRef>, StepError> {
@@ -4684,6 +6971,38 @@ mod tests {
     }
 
     #[test]
+    fn validates_guild_icon_data_uris() {
+        assert_eq!(
+            optional_guild_icon("data:image/png;base64,iVBORw0KGgo="),
+            Ok(Some("data:image/png;base64,iVBORw0KGgo=".to_owned()))
+        );
+        assert_eq!(
+            optional_guild_icon("https://example.com/icon.png"),
+            Err(StepError::InvalidGuildIcon)
+        );
+        assert_eq!(
+            optional_guild_icon("data:image/png;base64,not valid!"),
+            Err(StepError::InvalidGuildIcon)
+        );
+    }
+
+    #[test]
+    fn decodes_and_limits_sticker_files() {
+        assert_eq!(decode_sticker_file("AQID"), Ok(vec![1, 2, 3]));
+        assert_eq!(
+            decode_sticker_file("not base64!"),
+            Err(StepError::InvalidStickerFile)
+        );
+        let oversized =
+            base64::engine::general_purpose::STANDARD
+                .encode(vec![0_u8; MAX_STICKER_FILE_BYTES + 1]);
+        assert_eq!(
+            decode_sticker_file(&oversized),
+            Err(StepError::StickerFileTooLarge)
+        );
+    }
+
+    #[test]
     fn compiles_a_valid_program() {
         let program = Program {
             handlers: vec![
@@ -4780,6 +7099,86 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::UnknownOption(_),
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_compare_and_set = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"compare_and_set_variable","scope":"local","name":"count","expected":{"type":"number","value":0},"value":{"type":"number","value":1},"result_var":"updated"}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_compare_and_set,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::AtomicVariableMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_ttl = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_variable_ttl","scope":"local","name":"code","value":{"type":"text","value":"123456"},"ttl_seconds":{"type":"number","value":60}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_ttl,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::TtlVariableMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_variable_keys = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_variable","scope":"member","name":"keys","value":{"type":"variable_keys","scope":"local","prefix":"ticket_"}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_variable_keys,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::VariableKeysMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_computed_variable = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_variable","scope":"member","name":"value","value":{"type":"stored_variable","scope":"local","name":{"type":"text","value":"ticket_1"}}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_computed_variable,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::StoredVariableMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_computed_write = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"set_stored_variable","scope":"local","name":{"type":"text","value":"ticket_1"},"value":{"type":"number","value":1}}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            local_computed_write,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::SetStoredVariableMustBePersistent,
                     ..
                 },
                 ..
@@ -5005,6 +7404,10 @@ mod tests {
         ).is_err());
 
         assert!(program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[{"type":"edit_original_interaction_response","content":"no"}]}]}"#
+        ).is_err());
+
+        assert!(program(
             r#"{"handlers":[{"trigger":{"type":"button_click","id":"a"},"actions":[{"type":"reply","content":"{selected}","components":[]}]}]}"#
         ).is_ok());
 
@@ -5197,6 +7600,38 @@ mod tests {
                 unit: ScheduleUnit::Hours
             }]
         );
+    }
+
+    #[test]
+    fn compiles_one_shot_unix_timestamp_triggers() {
+        let compiled = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::AtTime {
+                    timestamp: 1_800_000_000,
+                },
+                actions: vec![Statement::Stop {}],
+            }],
+            ..Program::default()
+        }
+        .compile()
+        .expect("one-shot trigger compiles");
+        assert_eq!(
+            compiled.at_times(),
+            vec![AtTimeSpec {
+                timestamp: 1_800_000_000,
+            }]
+        );
+
+        let invalid = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::AtTime { timestamp: 0 },
+                actions: vec![Statement::Stop {}],
+            }],
+            ..Program::default()
+        }
+        .compile_diagnosed()
+        .expect_err("zero timestamp is invalid");
+        assert!(matches!(invalid.error, CompileError::Handler { .. }));
     }
 
     #[test]
@@ -5499,6 +7934,27 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::ModalNotFirstResponse,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let defer_after_reply = Program {
+            handlers: vec![slash(
+                "bad-defer",
+                vec![
+                    reply("first"),
+                    Statement::DeferInteraction { ephemeral: false },
+                ],
+            )],
+            ..Program::default()
+        };
+        assert!(matches!(
+            defer_after_reply.compile(),
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::DeferNotFirstResponse,
                     ..
                 },
                 ..
@@ -6047,6 +8503,24 @@ mod tests {
                 },
             })
         ));
+
+        let return_outside = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"member_join"},"actions":[{"type":"return"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            return_outside,
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::Step {
+                    reason: StepError::ReturnOutsideSubflow,
+                    ..
+                },
+            })
+        ));
     }
 
     #[test]
@@ -6192,7 +8666,8 @@ mod tests {
                             {
                                 "type": "http_request",
                                 "method": "post",
-                                "url": "https://api.example.com/v1/weather?city={option.city}",
+                                "url": "https://api.example.com/v1/weather",
+                                "query": "city={option.city}\nunits=metric",
                                 "headers": "Authorization: Bearer {server.api_key}\nContent-Type: application/json",
                                 "body": "{\"city\":\"{option.city}\"}"
                             },
@@ -6210,10 +8685,11 @@ mod tests {
             &valid.handlers[0].steps[0],
             Step::HttpRequest {
                 method: HttpMethod::Post,
+                query,
                 headers,
                 body: Some(_),
                 ..
-            } if headers.len() == 2
+            } if query.len() == 2 && headers.len() == 2
         ));
 
         let http_err = program(
@@ -6284,6 +8760,169 @@ mod tests {
             Err(CompileError::Handler {
                 reason: HandlerError::Step {
                     reason: StepError::InvalidHttpHeader(_),
+                    ..
+                },
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn compiles_and_validates_incoming_webhooks() {
+        let valid = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "webhook_received",
+                            "name": "github_push",
+                            "signature_algorithm": "hmac_sha256_hex",
+                            "signature_header": "X-Hub-Signature-256"
+                        },
+                        "actions": [
+                            {
+                                "type": "set_variable",
+                                "scope": "bot",
+                                "name": "last_repo",
+                                "value": {"type": "webhook_payload", "path": {"type": "text", "value": "repository.full_name"}}
+                            },
+                            {
+                                "type": "set_variable",
+                                "scope": "local",
+                                "name": "delivery",
+                                "value": {"type": "webhook_header", "name": {"type": "text", "value": "x-github-delivery"}}
+                            },
+                            {
+                                "type": "send_message",
+                                "channel_id": "123456789012345678",
+                                "content": "Push from {webhook.json.sender.login} ({webhook.header.x-github-event})"
+                            },
+                            {
+                                "type": "webhook_response",
+                                "status": 202,
+                                "headers": "X-Handled-By: disblock",
+                                "json_body": {"type": "object_create", "key": {"type": "text", "value": "ok"}, "value": {"type": "boolean", "value": true}}
+                            }
+                        ]
+                    }
+                ]
+            }"#,
+        )
+        .expect("valid webhook");
+
+        assert_eq!(valid.gateway_needs(), GatewayNeeds::default());
+        assert_eq!(valid.webhooks().len(), 1);
+        assert_eq!(valid.webhooks()[0].name, "github_push");
+        assert_eq!(
+            valid.webhooks()[0].signature_algorithm,
+            WebhookSignatureAlgorithm::HmacSha256Hex
+        );
+        assert_eq!(valid.webhooks()[0].signature_header, "x-hub-signature-256");
+
+        let duplicate = program(
+            r#"{
+                "handlers": [
+                    {"trigger": {"type": "webhook_received", "name": "orders"}, "actions": [{"type": "debug_log", "message": "a"}]},
+                    {"trigger": {"type": "webhook_received", "name": "orders"}, "actions": [{"type": "debug_log", "message": "b"}]}
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            duplicate,
+            Err(CompileError::Handler {
+                handler: 1,
+                reason: HandlerError::DuplicateWebhook(_),
+            })
+        ));
+
+        let missing_sig_header = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {
+                            "type": "webhook_received",
+                            "name": "stripe",
+                            "signature_algorithm": "hmac_sha256_timestamp",
+                            "signature_header": ""
+                        },
+                        "actions": [{"type": "debug_log", "message": "ok"}]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            missing_sig_header,
+            Err(CompileError::Handler {
+                reason: HandlerError::InvalidWebhookSignatureHeader(_),
+                ..
+            })
+        ));
+
+        let guild_var_err = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "webhook_received", "name": "orders"},
+                        "actions": [
+                            {"type": "set_variable", "scope": "guild", "name": "count", "value": {"type": "number", "value": 1}}
+                        ]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            guild_var_err,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "saved variable",
+                        ..
+                    },
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let response_outside_webhook = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "slash_command", "name": "ping", "description": "Ping", "options": []},
+                        "actions": [{"type": "webhook_response", "status": 200, "body": "ok"}]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            response_outside_webhook,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::NotAvailable {
+                        action: "webhook response",
+                        ..
+                    },
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let bad_status = program(
+            r#"{
+                "handlers": [
+                    {
+                        "trigger": {"type": "webhook_received", "name": "orders"},
+                        "actions": [{"type": "webhook_response", "status": 99, "body": "no"}]
+                    }
+                ]
+            }"#,
+        );
+        assert!(matches!(
+            bad_status,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidWebhookStatus(99),
                     ..
                 },
                 ..

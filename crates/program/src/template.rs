@@ -1,5 +1,6 @@
 /// Discord's message content limit, in characters.
 pub const MAX_MESSAGE_LEN: usize = 2000;
+const DISCORD_EPOCH_UNIX_SECONDS: u64 = 1_420_070_400;
 
 pub(crate) fn current_unix_seconds() -> i64 {
     std::time::SystemTime::now()
@@ -9,16 +10,34 @@ pub(crate) fn current_unix_seconds() -> i64 {
 }
 
 /// What a handler knows about the event that triggered it.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Context<'a> {
     pub user_id: Option<u64>,
     pub user_name: Option<&'a str>,
+    /// Stable Discord account tag, preserving a legacy discriminator when present.
+    pub user_tag: Option<Cow<'a, str>>,
+    /// CDN URL for the triggering user's avatar, including Discord's default avatar fallback.
+    pub user_avatar: Option<Cow<'a, str>>,
+    /// Whether the triggering account is a Discord bot, when Discord supplied a user object.
+    pub user_is_bot: Option<bool>,
     /// Roles of the member, when the event happened in a server.
     pub roles: &'a [u64],
+    /// Unix timestamp at which Discord's communication timeout expires for the current member.
+    pub member_timeout_until: Option<i64>,
+    /// Unix timestamp at which the current member joined the server.
+    pub member_joined_at: Option<i64>,
     /// Member guild permissions bitset reported by Discord interactions.
     pub permissions: u64,
     pub guild_id: Option<u64>,
     pub channel_id: Option<u64>,
+    /// Discord channel kind (for example `GuildText` or `GuildForum`) when supplied by the event.
+    pub channel_kind: Option<&'a str>,
+    /// Channel topic when Discord supplied the full channel object.
+    pub channel_topic: Option<&'a str>,
+    /// Parent category or thread channel ID when supplied by Discord.
+    pub channel_parent_id: Option<u64>,
+    /// Whether Discord marks the channel as NSFW, when supplied by the event.
+    pub channel_nsfw: Option<bool>,
     /// Message ID when the event happened on a message (message, component, reaction).
     pub message_id: Option<u64>,
     /// Slash command options as `(name, rendered value)`.
@@ -27,6 +46,10 @@ pub struct Context<'a> {
     pub selected: Option<&'a str>,
     /// Emoji rendered as text (`👍` or `<:name:id>`) when triggered by a reaction.
     pub emoji: Option<&'a str>,
+    /// Emoji name or Unicode glyph from the reaction event.
+    pub reaction_emoji_name: Option<&'a str>,
+    /// Custom emoji ID from the reaction event. Unicode emoji have no Discord ID.
+    pub reaction_emoji_id: Option<u64>,
     /// Modal text input values as `(custom_id, value)`.
     pub modal_fields: &'a [(String, String)],
     /// Right-clicked target ID (user ID for user command, message ID for message command).
@@ -41,6 +64,15 @@ pub struct Context<'a> {
     pub target_author_id: Option<u64>,
     /// Text content on a message event (e.g. edited message).
     pub message_content: Option<&'a str>,
+    /// Author of the message that caused this event, when Discord supplied a message.
+    pub message_author_id: Option<u64>,
+    pub message_author_name: Option<&'a str>,
+    pub message_author_tag: Option<Cow<'a, str>>,
+    pub message_author_avatar: Option<Cow<'a, str>>,
+    /// CDN URLs for attachments on the triggering message.
+    pub message_attachment_urls: &'a [String],
+    /// Structured embeds on the triggering message, represented as native objects.
+    pub message_embeds: &'a [BTreeMap<String, Value>],
     /// Name of a created or deleted channel.
     pub channel_name: Option<&'a str>,
     /// ID of a created or deleted role.
@@ -75,6 +107,18 @@ pub struct Context<'a> {
     pub stage_topic: Option<&'a str>,
     /// Total number of emojis or stickers on the server after an update.
     pub expression_count: Option<usize>,
+    /// Name of the incoming webhook endpoint that triggered this run.
+    pub webhook_name: Option<&'a str>,
+    /// HTTP method of the incoming webhook request (e.g. `POST`).
+    pub webhook_method: Option<&'a str>,
+    /// Raw UTF-8 body of the incoming webhook request.
+    pub webhook_body: Option<&'a str>,
+    /// Parsed JSON payload of the incoming webhook request, when the body is valid JSON.
+    pub webhook_json: Option<&'a Value>,
+    /// Safe HTTP headers from the incoming webhook request as `(name, value)` pairs.
+    pub webhook_headers: &'a [(String, String)],
+    /// URL query parameters from the incoming webhook request as `(name, value)` pairs.
+    pub webhook_query: &'a [(String, String)],
     /// Optional fixed Unix timestamp in seconds (primarily for deterministic tests).
     pub now_unix: Option<i64>,
 }
@@ -85,18 +129,41 @@ impl Context<'_> {
         match key {
             "user" | "user.mention" => self.user_id.map(|id| format!("<@{id}>")),
             "user.name" => self.user_name.map(str::to_owned),
+            "user.tag" => self.user_tag.as_deref().map(str::to_owned),
             "user.id" => self.user_id.map(|id| id.to_string()),
+            "user.avatar" => self.user_avatar.as_deref().map(str::to_owned),
+            "user.is_bot" => self.user_is_bot.map(|is_bot| is_bot.to_string()),
+            "user.created_timestamp" => self
+                .user_id
+                .map(|id| discord_snowflake_timestamp(id).to_string()),
             "server.id" => self.guild_id.map(|id| id.to_string()),
             "channel" => self.channel_id.map(|id| format!("<#{id}>")),
             "channel.id" => self.channel_id.map(|id| id.to_string()),
             "channel.name" => self.channel_name.map(str::to_owned),
+            "channel.type" => self.channel_kind.map(str::to_owned),
+            "channel.topic" => self.channel_topic.map(str::to_owned),
+            "channel.parent_id" => self.channel_parent_id.map(|id| id.to_string()),
+            "channel.nsfw" => self.channel_nsfw.map(|nsfw| nsfw.to_string()),
             "role" => self.role_id.map(|id| format!("<@&{id}>")),
             "role.id" => self.role_id.map(|id| id.to_string()),
             "role.name" => self.role_name.map(str::to_owned),
             "message.id" => self.message_id.map(|id| id.to_string()),
             "message.content" => self.message_content.map(str::to_owned),
+            "message.author" => self.message_author_id.map(|id| format!("<@{id}>")),
+            "message.author.id" => self.message_author_id.map(|id| id.to_string()),
+            "message.author.name" => self.message_author_name.map(str::to_owned),
+            "message.author.tag" => self.message_author_tag.as_deref().map(str::to_owned),
+            "message.author.avatar" => self.message_author_avatar.as_deref().map(str::to_owned),
+            "message.jump_url" => self.guild_id.zip(self.channel_id).zip(self.message_id).map(
+                |((guild_id, channel_id), message_id)| {
+                    format!("https://discord.com/channels/{guild_id}/{channel_id}/{message_id}")
+                },
+            ),
             "selected" => self.selected.map(str::to_owned),
             "emoji" => self.emoji.map(str::to_owned),
+            "reaction.emoji" => self.emoji.map(str::to_owned),
+            "reaction.emoji.name" => self.reaction_emoji_name.map(str::to_owned),
+            "reaction.emoji.id" => self.reaction_emoji_id.map(|id| id.to_string()),
             "target" | "target.mention" => self.target_mention.map(str::to_owned),
             "target.id" => self.target_id.map(|id| id.to_string()),
             "target.name" => self.target_name.map(str::to_owned),
@@ -117,6 +184,14 @@ impl Context<'_> {
             "audit.reason" => self.audit_reason.map(str::to_owned),
             "stage.topic" => self.stage_topic.map(str::to_owned),
             "expression.count" => self.expression_count.map(|count| count.to_string()),
+            "webhook.name" => self.webhook_name.map(str::to_owned),
+            "webhook.method" => self.webhook_method.map(str::to_owned),
+            "webhook.body" => self.webhook_body.map(str::to_owned),
+            "event.timestamp" => Some(
+                self.now_unix
+                    .unwrap_or_else(current_unix_seconds)
+                    .to_string(),
+            ),
             "now.unix" => Some(
                 self.now_unix
                     .unwrap_or_else(current_unix_seconds)
@@ -129,9 +204,45 @@ impl Context<'_> {
                 if let Some(id) = key.strip_prefix("modal.") {
                     return Some(self.modal_field(id).unwrap_or_default().to_owned());
                 }
+                if let Some(path) = key.strip_prefix("webhook.json.") {
+                    if path.is_empty() || path.chars().any(char::is_whitespace) {
+                        return None;
+                    }
+                    let rendered = self
+                        .webhook_json
+                        .map(|json| format_webhook_json_value(&json.lookup_path(path)))
+                        .unwrap_or_default();
+                    return Some(rendered);
+                }
+                if let Some(name) = key.strip_prefix("webhook.header.") {
+                    if !is_valid_header_key(name) {
+                        return None;
+                    }
+                    return Some(self.webhook_header(name).unwrap_or_default().to_owned());
+                }
+                if let Some(name) = key.strip_prefix("webhook.query.") {
+                    if name.is_empty() || name.chars().any(char::is_whitespace) {
+                        return None;
+                    }
+                    return Some(self.webhook_query(name).unwrap_or_default().to_owned());
+                }
                 None
             }
         }
+    }
+
+    pub(crate) fn webhook_header(&self, name: &str) -> Option<&str> {
+        self.webhook_headers
+            .iter()
+            .find(|(header, _)| header.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+    }
+
+    pub(crate) fn webhook_query(&self, name: &str) -> Option<&str> {
+        self.webhook_query
+            .iter()
+            .find(|(param, _)| param == name)
+            .map(|(_, value)| value.as_str())
     }
 
     pub(crate) fn option(&self, name: &str) -> Option<&str> {
@@ -146,6 +257,28 @@ impl Context<'_> {
             .iter()
             .find(|(field, _)| field == id)
             .map(|(_, value)| value.as_str())
+    }
+}
+
+pub(crate) fn discord_snowflake_timestamp(id: u64) -> i64 {
+    i64::try_from(DISCORD_EPOCH_UNIX_SECONDS + (id >> 22) / 1_000).unwrap_or(i64::MAX)
+}
+
+fn is_valid_header_key(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+}
+
+fn format_webhook_json_value(value: &Value) -> String {
+    match value {
+        Value::Null(()) => String::new(),
+        Value::Bool(flag) => flag.to_string(),
+        Value::Number(number) => number.to_string(),
+        Value::Decimal(decimal) => decimal.normalize().to_string(),
+        Value::Text(text) => text.clone(),
+        Value::List(_) | Value::Object(_) => value.to_string(),
     }
 }
 
@@ -219,10 +352,10 @@ mod tests {
         ctx.target_mention = Some("<@99>");
         assert_eq!(
             render(
-                "Hi {user} ({user.name}) in {channel} on {message.id}, hello {option.who}! Picked {selected} {emoji} [{modal.reason}] -> {target}",
+                "Hi {user} ({user.name}) in {channel} on {message.id} ({message.jump_url}), hello {option.who}! Picked {selected} {emoji} [{modal.reason}] -> {target}",
                 |key| ctx.builtin(key)
             ),
-            "Hi <@42> (ada) in <#9> on 11, hello world! Picked blue 👍 [because] -> <@99>"
+            "Hi <@42> (ada) in <#9> on 11 (https://discord.com/channels/7/9/11), hello world! Picked blue 👍 [because] -> <@99>"
         );
     }
 
@@ -236,8 +369,101 @@ mod tests {
     }
 
     #[test]
+    fn renders_the_event_timestamp() {
+        let mut ctx = context(&[]);
+        ctx.now_unix = Some(1_735_689_600);
+        assert_eq!(
+            render("{event.timestamp}", |key| ctx.builtin(key)),
+            "1735689600"
+        );
+    }
+
+    #[test]
+    fn renders_reaction_emoji_context() {
+        let mut ctx = context(&[]);
+        ctx.emoji = Some("<a:wave:123>");
+        ctx.reaction_emoji_name = Some("wave");
+        ctx.reaction_emoji_id = Some(123);
+        assert_eq!(
+            render(
+                "{reaction.emoji}|{reaction.emoji.name}|{reaction.emoji.id}",
+                |key| { ctx.builtin(key) }
+            ),
+            "<a:wave:123>|wave|123"
+        );
+    }
+
+    #[test]
+    fn renders_user_bot_state_and_creation_timestamp() {
+        let mut ctx = context(&[]);
+        ctx.user_id = Some(4_194_304_000);
+        ctx.user_is_bot = Some(true);
+        assert_eq!(
+            render("{user.is_bot}|{user.created_timestamp}", |key| ctx
+                .builtin(key)),
+            "true|1420070401"
+        );
+    }
+
+    #[test]
+    fn renders_the_user_avatar_url() {
+        let mut ctx = context(&[]);
+        ctx.user_avatar = Some(Cow::Borrowed(
+            "https://cdn.discordapp.com/embed/avatars/0.png",
+        ));
+        assert_eq!(
+            render("{user.avatar}", |key| ctx.builtin(key)),
+            "https://cdn.discordapp.com/embed/avatars/0.png"
+        );
+    }
+
+    #[test]
+    fn renders_the_user_tag() {
+        let mut ctx = context(&[]);
+        ctx.user_tag = Some(Cow::Borrowed("ada#0042"));
+        assert_eq!(render("{user.tag}", |key| ctx.builtin(key)), "ada#0042");
+    }
+
+    #[test]
+    fn renders_current_channel_metadata() {
+        let mut ctx = context(&[]);
+        ctx.channel_kind = Some("GuildForum");
+        ctx.channel_topic = Some("Project updates");
+        ctx.channel_parent_id = Some(17);
+        ctx.channel_nsfw = Some(true);
+        assert_eq!(
+            render(
+                "{channel.type}|{channel.topic}|{channel.parent_id}|{channel.nsfw}",
+                |key| ctx.builtin(key),
+            ),
+            "GuildForum|Project updates|17|true"
+        );
+    }
+
+    #[test]
+    fn renders_the_source_message_author() {
+        let mut ctx = context(&[]);
+        ctx.message_author_id = Some(77);
+        ctx.message_author_name = Some("ada");
+        ctx.message_author_tag = Some(Cow::Borrowed("ada#0042"));
+        ctx.message_author_avatar =
+            Some(Cow::Borrowed("https://cdn.discordapp.com/avatars/77/a.png"));
+        assert_eq!(
+            render(
+                "{message.author}|{message.author.id}|{message.author.name}|{message.author.tag}|{message.author.avatar}",
+                |key| ctx.builtin(key),
+            ),
+            "<@77>|77|ada|ada#0042|https://cdn.discordapp.com/avatars/77/a.png"
+        );
+    }
+
+    #[test]
     fn truncates_to_the_message_limit() {
         let long = "é".repeat(MAX_MESSAGE_LEN + 10);
         assert_eq!(render(&long, |_| None).chars().count(), MAX_MESSAGE_LEN);
     }
 }
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use crate::value::Value;

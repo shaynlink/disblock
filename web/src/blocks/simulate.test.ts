@@ -1,8 +1,469 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Program } from "../types.ts";
-import { simulateHandler } from "./simulate.ts";
+import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
+  it("simulates the current-member timeout condition", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: { type: "member_is_timed_out" },
+              then: [{ type: "reply", content: "timed out", ephemeral: false }],
+              else: [{ type: "reply", content: "active", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      memberTimeoutUntil: Math.floor(Date.now() / 1000) + 60,
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("timed out");
+  });
+
+  it("simulates a positive current-user account age", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "greater",
+                left: { type: "user_account_age" },
+                right: { type: "number", value: 0 },
+              },
+              then: [{ type: "reply", content: "aged", ephemeral: false }],
+              else: [{ type: "reply", content: "new", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("aged");
+  });
+
+  it("simulates the current-member join age", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "greater",
+                left: { type: "member_join_age" },
+                right: { type: "number", value: 0 },
+              },
+              then: [{ type: "reply", content: "aged", ephemeral: false }],
+              else: [{ type: "reply", content: "new", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      memberJoinedAt: Math.floor(Date.now() / 1000) - 60,
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("aged");
+  });
+
+  it("simulates current channel metadata and NSFW state", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "if",
+              condition: {
+                type: "compare",
+                op: "equal",
+                left: { type: "text", value: "{channel.nsfw}" },
+                right: { type: "text", value: "true" },
+              },
+              then: [
+                { type: "reply", content: "{channel.type}: {channel.topic}", ephemeral: false },
+              ],
+              else: [{ type: "reply", content: "safe", ephemeral: false }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "adult-chat",
+      channelType: "GuildText",
+      channelTopic: "18+ only",
+      channelParentId: "222",
+      channelIsNsfw: true,
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("GuildText: 18+ only");
+  });
+
+  it("simulates source message author fields", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "reply",
+              content: "{message.author}|{message.author.tag}|{message.author.avatar}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      messageAuthorId: "987654321098765432",
+      messageAuthorName: "Ada",
+      messageAuthorTag: "Ada#0042",
+      messageAuthorAvatar: "https://cdn.discordapp.com/avatars/987654321098765432/hash.png",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "@Ada|Ada#0042|https://cdn.discordapp.com/avatars/987654321098765432/hash.png",
+    );
+  });
+
+  it("simulates triggering message attachment URLs", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "upload", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "url",
+              value: {
+                type: "list_first",
+                list: { type: "message_attachment_urls" },
+              },
+            },
+            { type: "reply", content: "{var:url}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      messageAttachmentUrls: ["https://cdn.discordapp.com/attachments/example.png"],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("https://cdn.discordapp.com/attachments/example.png");
+  });
+
+  it("simulates structured embeds from the triggering message", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "message_contains", pattern: "embed", case_sensitive: false },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "title",
+              value: {
+                type: "object_get",
+                object: { type: "list_first", list: { type: "message_embeds" } },
+                key: { type: "text", value: "title" },
+              },
+            },
+            { type: "reply", content: "{var:title}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      messageEmbeds: [{ title: "Welcome", description: "Read the rules" }],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("Welcome");
+  });
+
+  it("simulates a temporary message deletion delay", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "send_temporary_message",
+              channel_id: "111",
+              content: "Welcome {user}!",
+              delete_after_seconds: 15,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.kind).toBe("temporary message");
+    expect(result.messages[0]?.content).toBe("Welcome @alice!");
+    expect(result.trace[0]?.detail).toContain("deletes after 15s");
+  });
+
+  it("simulates removing a user's reaction", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "reaction_add" },
+          actions: [
+            {
+              type: "remove_user_reaction",
+              channel_id: "{channel.id}",
+              message_id: "{message.id}",
+              user_id: "{user.id}",
+              emoji: "👍",
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions[0]?.summary).toBe("Removed 👍 reaction from 420000000000000042");
+  });
+
+  it("simulates original interaction response actions", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "status", description: "Status", options: [] },
+          actions: [
+            { type: "edit_original_interaction_response", content: "Ready {user.name}" },
+            { type: "delete_original_interaction_response" },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions.map((action) => action.summary)).toEqual([
+      "Edited original interaction response: Ready alice",
+      "Deleted original interaction response",
+    ]);
+  });
+
+  it("renders structured reaction emoji context", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "reaction_add" },
+          actions: [
+            {
+              type: "reply",
+              content: "{reaction.emoji}|{reaction.emoji.name}|{reaction.emoji.id}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      reactionEmoji: "<a:wave:123456789012345678>",
+      reactionEmojiName: "wave",
+      reactionEmojiId: "123456789012345678",
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("<a:wave:123456789012345678>|wave|123456789012345678");
+  });
+
+  it("renders the current user avatar URL", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [{ type: "reply", content: "{user.tag}|{user.avatar}", ephemeral: false }],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      userTag: "alice#0420",
+      userAvatar: "https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "alice#0420|https://cdn.discordapp.com/avatars/420000000000000042/hash.png?size=1024",
+    );
+  });
+
+  it("parses and serializes quoted CSV fields", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "parsed",
+              value: {
+                type: "csv_parse",
+                value: { type: "text", value: 'alpha,"bravo,charlie","delta""echo"' },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "serialized",
+              value: {
+                type: "csv_stringify",
+                list: {
+                  type: "csv_parse",
+                  value: { type: "text", value: 'alpha,"bravo,charlie","delta""echo"' },
+                },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "alice",
+      userId: "420000000000000042",
+      channelId: "111",
+      channelName: "support",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.variableWrites).toEqual([
+      { scope: "member", name: "parsed", value: '["alpha","bravo,charlie","delta\\"echo"]' },
+      { scope: "member", name: "serialized", value: 'alpha,"bravo,charlie","delta""echo"' },
+    ]);
+  });
+
   it("evaluates conditions, variables, subflows, and created-entity chaining", () => {
     const program: Program = {
       subflows: [
@@ -123,6 +584,12 @@ describe("flow simulator", () => {
           actions: [
             { type: "create_webhook", channel_id: "{channel.id}", name: "AuditRelay" },
             {
+              type: "update_webhook",
+              webhook_id: "{created.webhook.id}",
+              name: "Audit Relay",
+              channel_id: "222",
+            },
+            {
               type: "execute_webhook",
               webhook_id: "{created.webhook.id}",
               username: "AuditBot",
@@ -163,6 +630,10 @@ describe("flow simulator", () => {
       {
         type: "create_webhook",
         summary: 'Created webhook "AuditRelay" (123456789012345684).',
+      },
+      {
+        type: "update_webhook",
+        summary: 'Updated webhook 123456789012345684 to "Audit Relay" and moved it to channel 222.',
       },
       {
         type: "trigger_typing",
@@ -251,6 +722,1225 @@ describe("flow simulator", () => {
     expect(result.error).toBeNull();
     expect(result.messages).toHaveLength(1);
     expect(result.messages[0]?.content).toMatch(/^HEY ADA \| Win \| <t:\d+:R>$/);
+  });
+
+  it("simulates a SHA-256 text hash", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "digest",
+              value: { type: "text_op", op: "sha256", value: { type: "text", value: "hello" } },
+            },
+            {
+              type: "reply",
+              content: "{var:digest}",
+              ephemeral: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    );
+    expect(result.trace[1]?.outcome).toBe("ran");
+  });
+
+  it("simulates escaping Discord mentions without deleting them", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "safe",
+              value: {
+                type: "text_op",
+                op: "escape_mentions",
+                value: { type: "text", value: "@everyone <@123456789012345678>" },
+              },
+            },
+            { type: "reply", content: "{var:safe}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("@\u200beveryone <@\u200b123456789012345678>");
+  });
+
+  it("simulates a version four UUID", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "id",
+              value: { type: "generate_uuid" },
+            },
+            { type: "reply", content: "{var:id}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  });
+
+  it("simulates an explicit boolean parser", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "enabled",
+              value: { type: "parse_boolean", value: { type: "text", value: " YES " } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "disabled",
+              value: { type: "parse_boolean", value: { type: "text", value: "maybe" } },
+            },
+            { type: "reply", content: "{var:enabled}/{var:disabled}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
+  it("simulates native value lengths", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "value_length",
+                value: { type: "json_parse", value: { type: "text", value: "[1,2,3]" } },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "fields",
+              value: {
+                type: "value_length",
+                value: { type: "json_parse", value: { type: "text", value: '{"a":1,"b":2}' } },
+              },
+            },
+            { type: "reply", content: "{var:items}/{var:fields}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("3/2");
+  });
+
+  it("simulates grouped fixed-decimal number formatting", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "price",
+              value: {
+                type: "format_number",
+                value: { type: "decimal", value: "12345.6" },
+                decimals: { type: "number", value: 2 },
+              },
+            },
+            { type: "reply", content: "{var:price}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("12,345.60");
+  });
+
+  it("simulates UTC day boundaries", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "start",
+              value: {
+                type: "date_boundary",
+                timestamp: { type: "number", value: 1704151800 },
+                end: false,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "end",
+              value: {
+                type: "date_boundary",
+                timestamp: { type: "number", value: 1704151800 },
+                end: true,
+              },
+            },
+            { type: "reply", content: "{var:start}/{var:end}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1704067200/1704153599");
+  });
+
+  it("simulates IANA day boundaries across daylight-saving time", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "start",
+              value: {
+                type: "date_boundary_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                end: false,
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "end",
+              value: {
+                type: "date_boundary_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                end: true,
+              },
+            },
+            { type: "reply", content: "{var:start}/{var:end}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1711839600/1711922399");
+  });
+
+  it("simulates UTC timestamps created from calendar parts", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "timestamp",
+              value: {
+                type: "date_from_parts",
+                year: { type: "number", value: 2024 },
+                month: { type: "number", value: 2 },
+                day: { type: "number", value: 29 },
+                hour: { type: "number", value: 12 },
+                minute: { type: "number", value: 34 },
+                second: { type: "number", value: 56 },
+              },
+            },
+            { type: "reply", content: "{var:timestamp}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1709210096");
+  });
+
+  it("simulates formatting at a fixed UTC offset", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "local_time",
+              value: {
+                type: "date_format_offset",
+                timestamp: { type: "number", value: 1704067200 },
+                offset_minutes: { type: "number", value: -300 },
+                format: "date_time",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "utc_time",
+              value: {
+                type: "date_format_offset",
+                timestamp: { type: "number", value: 1704067200 },
+                offset_minutes: { type: "number", value: 0 },
+                format: "date_time",
+              },
+            },
+            { type: "reply", content: "{var:local_time}/{var:utc_time}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "2023-12-31 19:00:00 UTC-05:00/2024-01-01 00:00:00 UTC",
+    );
+  });
+
+  it("simulates IANA timezone formatting across daylight-saving time", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "winter",
+              value: {
+                type: "date_format_timezone",
+                timestamp: { type: "number", value: 1704067200 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                format: "date_time",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "summer",
+              value: {
+                type: "date_format_timezone",
+                timestamp: { type: "number", value: 1719792000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                format: "date_time",
+              },
+            },
+            { type: "reply", content: "{var:winter}/{var:summer}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "2024-01-01 01:00:00 UTC+01:00/2024-07-01 02:00:00 UTC+02:00",
+    );
+  });
+
+  it("simulates IANA calendar parts in local time", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "hour",
+              value: {
+                type: "date_part_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                part: "hour",
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "weekday",
+              value: {
+                type: "date_part_timezone",
+                timestamp: { type: "number", value: 1711845000 },
+                timezone: { type: "text", value: "Europe/Paris" },
+                part: "weekday",
+              },
+            },
+            { type: "reply", content: "{var:hour}/{var:weekday}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("1/7");
+  });
+
+  it("simulates regular-expression matches", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "matches",
+              value: {
+                type: "regex_matches",
+                text: { type: "text", value: "hello 42" },
+                pattern: { type: "text", value: "^hello \\d+$" },
+              },
+            },
+            { type: "reply", content: "{var:matches}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true");
+  });
+
+  it("simulates finding the first regular-expression match", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "ticket",
+              value: {
+                type: "regex_find_first",
+                text: { type: "text", value: "Ticket #42, then #99" },
+                pattern: { type: "text", value: "#\\d+" },
+              },
+            },
+            { type: "reply", content: "{var:ticket}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("#42");
+  });
+
+  it("simulates validating regular-expression patterns", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "valid",
+              value: { type: "regex_is_valid", pattern: { type: "text", value: "\\d+" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "invalid",
+              value: { type: "regex_is_valid", pattern: { type: "text", value: "(" } },
+            },
+            { type: "reply", content: "{var:valid}/{var:invalid}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
+  it("simulates finding all regular-expression matches", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "tickets",
+              value: {
+                type: "regex_find_all",
+                text: { type: "text", value: "Ticket 42, then 99" },
+                pattern: { type: "text", value: "\\d+" },
+              },
+            },
+            { type: "reply", content: "{var:tickets}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe('["42","99"]');
+  });
+
+  it("simulates replacing all regular-expression matches", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "masked",
+              value: {
+                type: "regex_replace",
+                text: { type: "text", value: "Ticket 42, then 99" },
+                pattern: { type: "text", value: "\\d+" },
+                replacement: { type: "text", value: "#" },
+              },
+            },
+            { type: "reply", content: "{var:masked}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("Ticket #, then #");
+  });
+
+  it("simulates extracting a named regular-expression group", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "ticket",
+              value: {
+                type: "regex_named_group",
+                text: { type: "text", value: "Ticket 42" },
+                pattern: { type: "text", value: "Ticket (?P<id>\\d+)" },
+                group: { type: "text", value: "id" },
+              },
+            },
+            { type: "reply", content: "{var:ticket}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("42");
+  });
+
+  it("simulates checking any and all member roles", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "any",
+              value: {
+                type: "has_any_role",
+                roles: {
+                  type: "split_text",
+                  text: { type: "text", value: "111,333" },
+                  separator: ",",
+                },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "all",
+              value: {
+                type: "has_all_roles",
+                roles: {
+                  type: "split_text",
+                  text: { type: "text", value: "111,222" },
+                  separator: ",",
+                },
+              },
+            },
+            { type: "reply", content: "{var:any}/{var:all}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: ["111", "222"],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/true");
+  });
+
+  it("simulates null and defined-value checks", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "missing",
+              value: { type: "null" },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "defined",
+              value: { type: "is_defined", value: { type: "null" } },
+            },
+            { type: "reply", content: "{var:missing}/{var:defined}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("/false");
+  });
+
+  it("simulates empty native collections", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "list",
+              value: { type: "empty_list" },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "object",
+              value: { type: "empty_object" },
+            },
+            { type: "reply", content: "{var:list}/{var:object}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("[]/{}");
+  });
+
+  it("simulates appending to a native list", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "list_append_native",
+                list: { type: "empty_list" },
+                item: { type: "text", value: "first" },
+              },
+            },
+            { type: "reply", content: "{var:items}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe('["first"]');
+  });
+
+  it("simulates removing all matching native list values", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "list_remove_value",
+                list: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["first","second","first"]' },
+                },
+                item: { type: "text", value: "first" },
+              },
+            },
+            { type: "reply", content: "{var:items}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe('["second"]');
+  });
+
+  it("simulates formatting a Discord mention from an ID", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "staff",
+              value: {
+                type: "mention",
+                kind: "role",
+                id: { type: "text", value: "333333333333333333" },
+              },
+            },
+            { type: "reply", content: "{var:staff}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("<@&333333333333333333>");
+  });
+
+  it("simulates creating a Discord message link", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "link",
+              value: {
+                type: "message_link",
+                guild_id: { type: "text", value: "111111111111111111" },
+                channel_id: { type: "text", value: "222222222222222222" },
+                message_id: { type: "text", value: "333333333333333333" },
+              },
+            },
+            { type: "reply", content: "{var:link}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe(
+      "https://discord.com/channels/111111111111111111/222222222222222222/333333333333333333",
+    );
+  });
+
+  it("simulates validating a raw Discord ID", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "valid",
+              value: {
+                type: "is_discord_id",
+                value: { type: "text", value: "123456789012345678" },
+              },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "invalid",
+              value: {
+                type: "is_discord_id",
+                value: { type: "text", value: "<@123456789012345678>" },
+              },
+            },
+            { type: "reply", content: "{var:valid}/{var:invalid}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
+  it("simulates validating email address shapes", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "valid",
+              value: { type: "is_email", value: { type: "text", value: "ada@example.com" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "invalid",
+              value: { type: "is_email", value: { type: "text", value: "ada@example" } },
+            },
+            { type: "reply", content: "{var:valid}/{var:invalid}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
+  it("simulates validating HTTP URL shapes", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "valid",
+              value: { type: "is_url", value: { type: "text", value: "https://example.com" } },
+            },
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "invalid",
+              value: { type: "is_url", value: { type: "text", value: "https://user@example.com" } },
+            },
+            { type: "reply", content: "{var:valid}/{var:invalid}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("true/false");
+  });
+
+  it("simulates concatenating native lists", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "items",
+              value: {
+                type: "list_concat",
+                left: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["first",1]' },
+                },
+                right: {
+                  type: "json_parse",
+                  value: { type: "text", value: '[true,"last"]' },
+                },
+              },
+            },
+            { type: "reply", content: "{var:items}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe('["first",1,true,"last"]');
+  });
+
+  it("simulates counting matching native list values", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "count",
+              value: {
+                type: "list_count_value",
+                list: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["red","blue","red"]' },
+                },
+                item: { type: "text", value: "red" },
+              },
+            },
+            { type: "reply", content: "{var:count}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("2");
+  });
+
+  it("simulates weighted random choice from native lists", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "pick",
+              value: {
+                type: "random_choice_weighted",
+                items: {
+                  type: "json_parse",
+                  value: { type: "text", value: '["rare","common"]' },
+                },
+                weights: {
+                  type: "json_parse",
+                  value: { type: "text", value: "[0,5]" },
+                },
+              },
+            },
+            { type: "reply", content: "{var:pick}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("common");
   });
 
   it("simulates repeat, for_each, break/continue, ternary, coalesce, concat, is_empty, and var_exists", () => {
@@ -487,7 +2177,7 @@ describe("flow simulator", () => {
     expect(first.error).toBeNull();
     expect(first.messages[0]?.content).toBe("coin#1#true");
 
-    const nextVars: Record<string, string | number | boolean> = {};
+    const nextVars: Record<string, SimValue> = {};
     for (const w of first.variableWrites) {
       nextVars[`${w.scope}:${w.name}`] = w.value;
     }
@@ -563,12 +2253,13 @@ describe("flow simulator", () => {
             {
               type: "http_request",
               method: "get",
-              url: "https://api.example.com/weather?user={user.name}",
+              url: "https://api.example.com/weather",
+              query: "user={user.name}\nunits=metric",
             },
             {
               type: "reply",
               content:
-                "status={http.status} ok={http.ok} city={http.json.location.name} score={http.json.items.0.score}",
+                "status={http.status} ok={http.ok} city={http.json.location.name} score={http.json.items.0.score} etag={http.header.ETag} cookie={http.header.Set-Cookie}",
               ephemeral: false,
             },
           ],
@@ -587,15 +2278,189 @@ describe("flow simulator", () => {
       httpResponse: {
         status: 201,
         body: '{"location":{"name":"Paris"},"items":[{"score":99}]}',
+        headers: { ETag: "weather-v1", "Set-Cookie": "secret-session" },
       },
     });
 
     expect(result.error).toBeNull();
     expect(result.actions).toContainEqual({
       type: "http_request",
-      summary: "GET https://api.example.com/weather?user=ada → 201",
+      summary: "GET https://api.example.com/weather?user=ada&units=metric → 201",
     });
-    expect(result.messages[0]?.content).toBe("status=201 ok=true city=Paris score=99");
+    expect(result.messages[0]?.content).toBe(
+      "status=201 ok=true city=Paris score=99 etag=weather-v1 cookie=",
+    );
+  });
+
+  it("simulates a structured HTTP JSON body", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "http_request",
+              method: "post",
+              url: "https://api.example.com/events",
+              json_body: {
+                type: "object_create",
+                key: { type: "text", value: "event" },
+                value: { type: "text", value: "member_join" },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.actions).toContainEqual({
+      type: "http_request",
+      summary: "POST https://api.example.com/events → 200",
+    });
+  });
+
+  it("simulates debug logs without exposing server-scoped values", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "slash_command", name: "debug", description: "Debug", options: [] },
+          actions: [
+            { type: "debug_log", message: "member={member:xp} token={server:token}" },
+            { type: "trace_branch", label: "reward-{server:token}" },
+            {
+              type: "measure_duration",
+              label: "notification",
+              actions: [
+                {
+                  type: "increment_metric",
+                  name: "notifications",
+                  by: { type: "number", value: 1 },
+                },
+              ],
+            },
+            {
+              type: "sample",
+              rate_percent: 100,
+              actions: [{ type: "notify_owner", message: "failed: {server:token}" }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: { "member:xp": 7, "server:token": "never-log-this" },
+    });
+
+    expect(result.actions).toContainEqual({
+      type: "debug_log",
+      summary: "Debug: member=7 token=[server value redacted]",
+    });
+    expect(result.actions).toContainEqual({
+      type: "trace_branch",
+      summary: "Trace branch: reward-[server value redacted]",
+    });
+    expect(result.actions).toContainEqual({
+      type: "increment_metric",
+      summary: "Metric notifications +1",
+    });
+    expect(result.actions).toContainEqual({
+      type: "measure_duration",
+      summary: "Measured duration: notification (simulated)",
+    });
+    expect(result.actions).toContainEqual({
+      type: "notify_owner",
+      summary: "Owner alert: failed: [server value redacted]",
+    });
+  });
+
+  it("simulates incoming webhooks with payload, headers, query, and HTTP response", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: {
+            type: "webhook_received",
+            name: "orders",
+            signature_algorithm: "hmac_sha256_hex",
+            signature_header: "x-hub-signature-256",
+          },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "bot",
+              name: "last_order",
+              value: { type: "webhook_payload", path: { type: "text", value: "order.id" } },
+            },
+            {
+              type: "send_message",
+              channel_id: "123456789012345678",
+              content:
+                "[{webhook.method}] {webhook.name}: {webhook.json.order.items.0.sku} ({webhook.header.x-source}) ?src={webhook.query.source}",
+            },
+            {
+              type: "webhook_response",
+              status: 201,
+              headers: "X-Handled: {webhook.header.x-source}",
+              json_body: {
+                type: "object_create",
+                key: { type: "text", value: "header_seen" },
+                value: { type: "webhook_header", name: { type: "text", value: "X-Source" } },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+      webhook: {
+        name: "orders",
+        method: "POST",
+        body: '{"order":{"id":"ord_42","items":[{"sku":"PRO-1M"}]}}',
+        headers: { "x-source": "stripe", Authorization: "Bearer secret" },
+        query: { source: "checkout" },
+      },
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.variableWrites).toContainEqual({
+      scope: "bot",
+      name: "last_order",
+      value: "ord_42",
+    });
+    expect(result.messages[0]?.content).toBe("[POST] orders: PRO-1M (stripe) ?src=checkout");
+    expect(result.webhookResponse).toEqual({
+      status: 201,
+      headers: [
+        ["X-Handled", "stripe"],
+        ["Content-Type", "application/json"],
+      ],
+      body: '{"header_seen":"stripe"}',
+    });
   });
 
   it("renders placeholders in a footer before adding a Free bot's watermark", () => {

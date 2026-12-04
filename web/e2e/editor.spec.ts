@@ -40,6 +40,42 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await searchDialog.getByRole("button", { name: "Close" }).click();
     await expect(searchDialog).toBeHidden();
 
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const utcOffsetDialog = page.getByRole("dialog");
+    await utcOffsetDialog.getByRole("combobox").fill("UTC offset");
+    await expect(utcOffsetDialog.getByText(/format timestamp.*UTC offset/i)).toBeVisible();
+    await utcOffsetDialog.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const timezoneDialog = page.getByRole("dialog");
+    await timezoneDialog.getByRole("combobox").fill("Europe/Paris");
+    await expect(timezoneDialog.getByText(/format timestamp.*timezone/i)).toBeVisible();
+    await timezoneDialog.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const timezoneBoundaryDialog = page.getByRole("dialog");
+    await timezoneBoundaryDialog.getByRole("combobox").fill("local calendar day");
+    await expect(timezoneBoundaryDialog.getByText(/start of day.*timezone/i)).toBeVisible();
+    await timezoneBoundaryDialog.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const timezonePartDialog = page.getByRole("dialog");
+    await timezonePartDialog.getByRole("combobox").fill("calendar component");
+    await expect(timezonePartDialog.getByText(/day of timestamp.*timezone/i)).toBeVisible();
+    await timezonePartDialog.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const datePartsDialog = page.getByRole("dialog");
+    await datePartsDialog.getByRole("combobox").fill("UTC date components");
+    await expect(datePartsDialog.getByText(/UTC timestamp from/i)).toBeVisible();
+    await datePartsDialog.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: /Find block/ }).click();
+    const scheduledEventDialog = page.getByRole("dialog");
+    await scheduledEventDialog.getByRole("combobox").fill("exact Unix start");
+    await expect(scheduledEventDialog.getByText(/create scheduled event/i)).toBeVisible();
+    await scheduledEventDialog.getByRole("button", { name: "Close" }).click();
+
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Day" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "day");

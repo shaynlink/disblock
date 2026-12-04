@@ -1,5 +1,6 @@
 export interface Subflow {
   name: string;
+  parameters?: string[];
   actions: Statement[];
 }
 
@@ -21,6 +22,12 @@ export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "
 export type StageEventKind = "create" | "update" | "delete";
 
 export type ExpressionEventKind = "emojis" | "stickers";
+
+export type WebhookSignatureAlgorithm =
+  | "none"
+  | "hmac_sha256_hex"
+  | "hmac_sha256_base64"
+  | "hmac_sha256_timestamp";
 
 export type CommandPermission =
   | "everyone"
@@ -80,7 +87,16 @@ export type Trigger =
   | { type: "voice_state_update" }
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
-  | { type: "schedule"; interval: number; unit: ScheduleUnit };
+  | { type: "schedule"; interval: number; unit: ScheduleUnit }
+  | { type: "at_time"; timestamp: number }
+  | { type: "custom_event"; name: string }
+  | {
+      type: "webhook_received";
+      name: string;
+      signature_algorithm?: WebhookSignatureAlgorithm;
+      signature_header?: string;
+      timestamp_header?: string;
+    };
 
 export type OptionKind =
   | "string"
@@ -113,11 +129,30 @@ export interface CommandOption {
   file_types?: string[];
 }
 
-/** Where a variable lives: this run only, the member, or the whole server. */
-export type Scope = "local" | "member" | "server";
+/** Where a variable lives: this run only or a durable Discord context. */
+export type Scope =
+  | "local"
+  | "bot"
+  | "guild"
+  | "channel"
+  | "member"
+  | "user"
+  | "message"
+  | "server";
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
+export type HttpAuth = { type: "bearer"; token: string } | { type: "basic"; credentials: string };
+export type HttpRetryPolicy = { attempts: number; backoff_seconds: number };
+export type HttpPagination = {
+  page_parameter: string;
+  start_page?: number;
+  max_pages: number;
+  stop_on_empty?: boolean;
+};
 
 export type MathOp = "add" | "subtract" | "multiply" | "divide" | "modulo";
+
+export type NumberUnaryOp = "abs" | "round" | "floor" | "ceil" | "sqrt" | "log";
+export type NumberBinaryOp = "power" | "min" | "max" | "percentage" | "percent_of";
 
 export type CompareOp =
   | "equal"
@@ -130,7 +165,25 @@ export type CompareOp =
   | "starts_with"
   | "ends_with";
 
-export type TextTransformOp = "length" | "uppercase" | "lowercase" | "trim";
+export type TextTransformOp =
+  | "length"
+  | "uppercase"
+  | "lowercase"
+  | "trim"
+  | "capitalize"
+  | "title_case"
+  | "reverse"
+  | "url_encode"
+  | "url_decode"
+  | "base64_encode"
+  | "base64_decode"
+  | "sha256"
+  | "escape_markdown"
+  | "escape_mentions"
+  | "strip_mentions"
+  | "strip_markdown"
+  | "sanitize_text"
+  | "truncate_discord_message";
 
 export type TimestampStyle =
   | "relative"
@@ -141,7 +194,12 @@ export type TimestampStyle =
   | "short_date_time"
   | "long_date_time";
 
+export type DateUnit = "seconds" | "minutes" | "hours" | "days";
+export type DatePart = "day" | "month" | "year" | "hour" | "minute" | "weekday";
+export type DateFormat = "iso" | "date" | "time" | "date_time";
+
 export type TargetField = "id" | "mention" | "name" | "content" | "author_id" | "author_mention";
+export type MentionKind = "user" | "channel" | "role";
 
 export interface EmbedAuthor {
   name: string;
@@ -289,6 +347,16 @@ export type Statement =
       poll?: PollSpec;
       attachments?: AttachmentSpec[];
     }
+  | { type: "defer_interaction"; ephemeral: boolean }
+  | {
+      type: "followup_interaction";
+      content: string;
+      ephemeral: boolean;
+      embeds?: Embed[];
+      components?: ComponentRow[];
+      poll?: PollSpec;
+      attachments?: AttachmentSpec[];
+    }
   | {
       type: "send_message";
       channel_id: string;
@@ -300,11 +368,31 @@ export type Statement =
       reply_to_message_id?: string;
     }
   | {
+      type: "send_temporary_message";
+      channel_id: string;
+      content: string;
+      delete_after_seconds: number;
+    }
+  | {
+      type: "transfer_message";
+      kind: MessageTransferKind;
+      source_channel_id: string;
+      message_id: string;
+      destination_channel_id: string;
+    }
+  | {
       type: "update_message";
       content: string;
       embeds?: Embed[];
       components?: ComponentRow[];
     }
+  | {
+      type: "edit_original_interaction_response";
+      content: string;
+      embeds?: Embed[];
+      components?: ComponentRow[];
+    }
+  | { type: "delete_original_interaction_response" }
   | {
       type: "show_modal";
       id: string;
@@ -394,7 +482,63 @@ export type Statement =
       mentionable?: boolean;
       reason?: string;
     }
+  | {
+      type: "update_role";
+      role_id: string;
+      name: string;
+      color?: string;
+      hoist?: boolean;
+      mentionable?: boolean;
+      reason?: string;
+    }
+  | { type: "set_role_position"; role_id: string; position: number; reason?: string }
+  | { type: "update_guild"; name?: string; icon?: string; reason?: string }
+  | {
+      type: "update_guild_widget";
+      enabled: boolean;
+      channel_id?: string;
+      clear_channel?: boolean;
+      reason?: string;
+    }
+  | {
+      type: "update_guild_rules_channel";
+      channel_id?: string;
+      clear_channel?: boolean;
+      reason?: string;
+    }
+  | {
+      type: "update_guild_public_updates_channel";
+      channel_id?: string;
+      clear_channel?: boolean;
+      reason?: string;
+    }
+  | {
+      type: "update_guild_system_channel";
+      channel_id?: string;
+      clear_channel?: boolean;
+      reason?: string;
+    }
   | { type: "delete_role"; role_id: string; reason?: string }
+  | {
+      type: "create_guild_sticker";
+      name: string;
+      description: string;
+      tags: string;
+      file_base64: string;
+      reason?: string;
+    }
+  | {
+      type: "update_guild_sticker";
+      sticker_id: string;
+      name: string;
+      description: string;
+      tags: string;
+      reason?: string;
+    }
+  | { type: "create_guild_emoji"; name: string; image: string; reason?: string }
+  | { type: "delete_guild_emoji"; emoji_id: string; reason?: string }
+  | { type: "update_guild_emoji"; emoji_id: string; name: string; reason?: string }
+  | { type: "delete_guild_sticker"; sticker_id: string; reason?: string }
   | {
       type: "create_automod_rule";
       name: string;
@@ -403,6 +547,14 @@ export type Statement =
       alert_channel_id?: string;
       reason?: string;
     }
+  | {
+      type: "update_automod_rule";
+      rule_id: string;
+      name: string;
+      enabled: boolean;
+      reason?: string;
+    }
+  | { type: "delete_automod_rule"; rule_id: string; reason?: string }
   | { type: "delete_message" }
   | {
       type: "delete_message_by_id";
@@ -424,6 +576,13 @@ export type Statement =
       message_id: string;
       emoji?: string;
     }
+  | {
+      type: "remove_user_reaction";
+      channel_id: string;
+      message_id: string;
+      user_id: string;
+      emoji: string;
+    }
   | { type: "end_poll"; channel_id: string; message_id: string }
   | {
       type: "create_invite";
@@ -439,12 +598,27 @@ export type Statement =
       name: string;
       description?: string;
       starts_in_minutes: number;
+      starts_at?: string;
       duration_minutes: number;
       location: string;
       reason?: string;
     }
+  | {
+      type: "update_scheduled_event";
+      event_id: string;
+      name: string;
+      description?: string;
+      reason?: string;
+    }
   | { type: "delete_scheduled_event"; event_id: string; reason?: string }
   | { type: "create_webhook"; channel_id: string; name: string; reason?: string }
+  | {
+      type: "update_webhook";
+      webhook_id: string;
+      name: string;
+      channel_id?: string;
+      reason?: string;
+    }
   | {
       type: "execute_webhook";
       webhook_id: string;
@@ -469,43 +643,279 @@ export type Statement =
   | { type: "trigger_typing"; channel_id: string }
   | { type: "direct_message"; member_id: string; content: string }
   | { type: "react"; emoji: string }
+  | { type: "debug_log"; message: string }
+  | { type: "trace_branch"; label: string }
+  | { type: "measure_duration"; label: string; actions: Statement[] }
+  | { type: "increment_metric"; name: string; by: Expr }
+  | { type: "sample"; rate_percent: number; actions: Statement[] }
+  | { type: "notify_owner"; message: string }
   | { type: "if"; condition: Expr; then: Statement[]; else: Statement[] }
+  | { type: "assert"; condition: Expr; message: Expr }
+  | { type: "throw"; message: Expr }
+  | { type: "try_catch"; try: Statement[]; catch: Statement[]; error_var: string }
+  | {
+      type: "switch";
+      value: Expr;
+      cases: { value: Expr; then: Statement[] }[];
+      default: Statement[];
+    }
   | { type: "set_variable"; scope: Scope; name: string; value: Expr }
+  | { type: "set_stored_variable"; scope: Scope; name: Expr; value: Expr }
+  | { type: "set_variable_ttl"; scope: Scope; name: string; value: Expr; ttl_seconds: Expr }
   | { type: "change_variable"; scope: Scope; name: string; by: Expr }
+  | {
+      type: "compare_and_set_variable";
+      scope: Scope;
+      name: string;
+      expected: Expr;
+      value: Expr;
+      result_var: string;
+    }
+  | { type: "delete_variable"; scope: Scope; name: string }
+  | { type: "append_variable_list"; scope: Scope; name: string; item: Expr; unique: boolean }
+  | { type: "remove_variable_list"; scope: Scope; name: string; item: Expr }
+  | { type: "set_variable_object_field"; scope: Scope; name: string; key: Expr; value: Expr }
+  | { type: "transaction"; actions: Statement[] }
+  | {
+      type: "acquire_mutex";
+      scope: Scope;
+      name: string;
+      ttl_seconds: Expr;
+      result_var: string;
+    }
+  | { type: "release_mutex"; scope: Scope; name: string; token: Expr }
+  | { type: "set_score"; scope: Scope; name: string; participant: Expr; score: Expr }
+  | { type: "change_score"; scope: Scope; name: string; participant: Expr; by: Expr }
+  | {
+      type: "schedule_task";
+      timestamp: Expr;
+      event_name: string;
+      payload: Expr;
+      result_scope: Scope;
+      result_name: string;
+    }
+  | { type: "cancel_task"; task_id: Expr }
   | { type: "wait"; seconds: number }
-  | { type: "call_subflow"; name: string }
+  | { type: "wait_until"; timestamp: Expr }
+  | { type: "call_subflow"; name: string; arguments?: Expr[] }
+  | { type: "emit_custom_event"; name: string; payload: Expr }
+  | { type: "return"; value?: Expr }
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
   | { type: "break" }
   | { type: "continue" }
   | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] }
-  | { type: "http_request"; method: HttpMethod; url: string; headers?: string; body?: string };
+  | {
+      type: "http_request";
+      method: HttpMethod;
+      url: string;
+      query?: string;
+      headers?: string;
+      auth?: HttpAuth;
+      retry?: HttpRetryPolicy;
+      timeout_seconds?: number;
+      pagination?: HttpPagination;
+      body?: string;
+      json_body?: Expr;
+    }
+  | {
+      type: "webhook_response";
+      status: number;
+      headers?: string;
+      body?: string;
+      json_body?: Expr;
+    }
+  | {
+      type: "discord_read";
+      kind: DiscordReadKind;
+      identifier?: string;
+      auxiliary_id?: string;
+      attachment_index?: number;
+      limit?: number;
+    };
+
+export type DiscordReadKind =
+  | "guild"
+  | "channel"
+  | "member"
+  | "user"
+  | "role"
+  | "message"
+  | "attachment"
+  | "invite"
+  | "emoji"
+  | "sticker"
+  | "channels"
+  | "members"
+  | "roles"
+  | "messages"
+  | "invites"
+  | "emojis"
+  | "stickers"
+  | "find_channel"
+  | "find_member"
+  | "find_role"
+  | "member_count"
+  | "online_member_count"
+  | "channel_permissions"
+  | "role_hierarchy";
+
+export type MessageTransferKind = "quote" | "copy" | "forward";
 
 export type Expr =
+  | { type: "null" }
+  | { type: "empty_list" }
+  | { type: "empty_object" }
   | { type: "text"; value: string }
   | { type: "number"; value: number }
+  | { type: "decimal"; value: string }
   | { type: "boolean"; value: boolean }
   | { type: "variable"; scope: Scope; name: string }
+  | { type: "variable_default"; scope: Scope; name: string; fallback: Expr }
+  | { type: "variable_keys"; scope: Scope; prefix: string }
+  | { type: "stored_variable"; scope: Scope; name: Expr }
+  | { type: "score"; scope: Scope; name: string; participant: Expr }
+  | { type: "scoreboard"; scope: Scope; name: string; limit: number }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }
+  | { type: "member_roles" }
+  | { type: "message_attachment_urls" }
+  | { type: "message_embeds" }
   | { type: "target"; field: TargetField }
+  | { type: "custom_event_payload"; path: Expr }
+  | { type: "created_task_id" }
+  | { type: "webhook_payload"; path: Expr }
+  | { type: "webhook_header"; name: Expr }
+  | { type: "mention"; kind: MentionKind; id: Expr }
+  | { type: "message_link"; guild_id: Expr; channel_id: Expr; message_id: Expr }
   | { type: "random"; min: Expr; max: Expr }
+  | { type: "generate_uuid" }
   | { type: "math"; op: MathOp; left: Expr; right: Expr }
+  | { type: "number_unary"; op: NumberUnaryOp; value: Expr }
+  | { type: "number_binary"; op: NumberBinaryOp; left: Expr; right: Expr }
+  | { type: "clamp"; value: Expr; min: Expr; max: Expr }
+  | {
+      type: "map_range";
+      value: Expr;
+      from_min: Expr;
+      from_max: Expr;
+      to_min: Expr;
+      to_max: Expr;
+    }
+  | { type: "random_decimal"; min: Expr; max: Expr }
+  | { type: "is_even"; value: Expr }
+  | { type: "is_odd"; value: Expr }
+  | { type: "is_number"; value: Expr }
+  | { type: "is_discord_id"; value: Expr }
+  | { type: "is_email"; value: Expr }
+  | { type: "is_url"; value: Expr }
+  | { type: "between"; value: Expr; min: Expr; max: Expr; inclusive: boolean }
   | { type: "compare"; op: CompareOp; left: Expr; right: Expr }
+  | { type: "regex_matches"; text: Expr; pattern: Expr }
+  | { type: "regex_find_first"; text: Expr; pattern: Expr }
+  | { type: "regex_find_all"; text: Expr; pattern: Expr }
+  | { type: "regex_replace"; text: Expr; pattern: Expr; replacement: Expr }
+  | { type: "regex_named_group"; text: Expr; pattern: Expr; group: Expr }
+  | { type: "regex_is_valid"; pattern: Expr }
   | { type: "and"; left: Expr; right: Expr }
   | { type: "or"; left: Expr; right: Expr }
+  | { type: "xor"; left: Expr; right: Expr }
   | { type: "not"; value: Expr }
   | { type: "has_role"; role_id: string }
+  | { type: "has_any_role"; roles: Expr }
+  | { type: "has_all_roles"; roles: Expr }
   | { type: "has_permission"; permission: CommandPermission }
+  | { type: "member_is_timed_out" }
+  | { type: "user_account_age" }
+  | { type: "member_join_age" }
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
+  | { type: "text_replace_first"; text: Expr; from: Expr; to: Expr }
+  | { type: "text_substring"; text: Expr; start: Expr; length: Expr }
+  | { type: "text_char_at"; text: Expr; index: Expr }
+  | { type: "text_index_of"; text: Expr; search: Expr }
+  | { type: "text_truncate"; text: Expr; length: Expr; suffix?: string }
+  | { type: "text_pad"; text: Expr; length: Expr; fill: Expr; end: boolean }
+  | { type: "text_repeat"; text: Expr; count: Expr }
+  | { type: "parse_number"; value: Expr; integer: boolean }
+  | { type: "format_number"; value: Expr; decimals: Expr }
+  | { type: "parse_boolean"; value: Expr }
+  | { type: "split_text"; text: Expr; separator: string }
+  | { type: "join_list"; list: Expr; separator: string }
+  | { type: "csv_parse"; value: Expr }
+  | { type: "csv_stringify"; list: Expr }
+  | { type: "list_first"; list: Expr }
+  | { type: "list_last"; list: Expr }
+  | { type: "list_slice"; list: Expr; start: Expr; length: Expr }
+  | { type: "list_reverse"; list: Expr }
+  | { type: "list_sort"; list: Expr }
+  | { type: "list_shuffle"; list: Expr }
+  | { type: "list_unique"; list: Expr }
+  | { type: "list_filter_empty"; list: Expr }
+  | { type: "list_length_native"; list: Expr }
+  | { type: "list_contains_value"; list: Expr; item: Expr }
+  | { type: "list_count_value"; list: Expr; item: Expr }
+  | { type: "list_index_of"; list: Expr; item: Expr }
+  | { type: "list_set"; list: Expr; index: Expr; item: Expr }
+  | { type: "list_append_native"; list: Expr; item: Expr }
+  | { type: "list_concat"; left: Expr; right: Expr }
+  | { type: "list_remove_value"; list: Expr; item: Expr }
+  | { type: "list_remove_at"; list: Expr; index: Expr }
+  | { type: "json_parse"; value: Expr }
+  | { type: "json_stringify"; value: Expr }
+  | { type: "json_path"; value: Expr; path: Expr }
+  | { type: "object_create"; key: Expr; value: Expr }
+  | { type: "object_get"; object: Expr; key: Expr }
+  | { type: "object_has_key"; object: Expr; key: Expr }
+  | { type: "object_set"; object: Expr; key: Expr; value: Expr }
+  | { type: "object_remove"; object: Expr; key: Expr }
+  | { type: "object_keys"; object: Expr }
+  | { type: "object_values"; object: Expr }
+  | { type: "object_entries"; object: Expr }
+  | { type: "object_merge"; left: Expr; right: Expr }
   | { type: "random_choice"; items: string }
+  | { type: "random_choice_weighted"; items: Expr; weights: Expr }
   | { type: "discord_timestamp"; offset_seconds: Expr; style: TimestampStyle }
+  | { type: "date_now" }
+  | { type: "date_parse_iso"; value: Expr }
+  | {
+      type: "date_from_parts";
+      year: Expr;
+      month: Expr;
+      day: Expr;
+      hour: Expr;
+      minute: Expr;
+      second: Expr;
+    }
+  | {
+      type: "date_from_parts_timezone";
+      year: Expr;
+      month: Expr;
+      day: Expr;
+      hour: Expr;
+      minute: Expr;
+      second: Expr;
+      timezone: Expr;
+    }
+  | { type: "date_add"; timestamp: Expr; amount: Expr; unit: DateUnit }
+  | { type: "date_difference"; from: Expr; to: Expr; unit: DateUnit }
+  | { type: "date_part"; timestamp: Expr; part: DatePart }
+  | { type: "date_part_timezone"; timestamp: Expr; timezone: Expr; part: DatePart }
+  | { type: "date_format"; timestamp: Expr; format: DateFormat }
+  | { type: "date_format_offset"; timestamp: Expr; offset_minutes: Expr; format: DateFormat }
+  | { type: "date_format_timezone"; timestamp: Expr; timezone: Expr; format: DateFormat }
+  | { type: "date_boundary"; timestamp: Expr; end: boolean }
+  | { type: "date_boundary_timezone"; timestamp: Expr; timezone: Expr; end: boolean }
+  | { type: "discord_timestamp_at"; timestamp: Expr; style: TimestampStyle }
   | { type: "ternary"; condition: Expr; when_true: Expr; when_false: Expr }
   | { type: "var_exists"; scope: Scope; name: string }
   | { type: "is_empty"; value: Expr }
+  | { type: "is_defined"; value: Expr }
+  | { type: "value_type"; value: Expr }
+  | { type: "value_length"; value: Expr }
+  | { type: "same_type"; left: Expr; right: Expr }
   | { type: "text_concat"; left: Expr; right: Expr }
   | { type: "coalesce"; value: Expr; fallback: Expr }
   | { type: "list_length"; list: Expr; separator: string }
@@ -720,4 +1130,19 @@ export interface BotUsageStats {
   avg_duration_ms: number;
   daily: DailyUsagePoint[];
   by_trigger: TriggerUsageStat[];
+}
+
+export interface BotWebhookSummary {
+  name: string;
+  signature_algorithm: WebhookSignatureAlgorithm;
+  signature_header: string;
+  timestamp_header: string;
+  has_secret: boolean;
+  configured_in_program: boolean;
+}
+
+export interface SetWebhookSecretResponse {
+  name: string;
+  has_secret: boolean;
+  secret?: string;
 }

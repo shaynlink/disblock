@@ -8,6 +8,7 @@ import type {
   ModalInputSpec,
   PollSpec,
   Program,
+  Scope,
   Statement,
   Subflow,
   Trigger,
@@ -58,9 +59,11 @@ export const DISCORD_LIMITS = {
   MAX_NAME_LEN: 32,
   MAX_DESCRIPTION_LEN: 100,
   MAX_WAIT_SECONDS: 300,
+  MAX_TEMPORARY_MESSAGE_SECONDS: 3_600,
   MAX_TIMEOUT_SECONDS: 28 * 24 * 60 * 60,
   MAX_SCHEDULE_SECONDS: 30 * 24 * 60 * 60,
   MAX_COOLDOWN_SECONDS: 30 * 24 * 60 * 60,
+  MAX_VARIABLE_TTL_SECONDS: 30 * 24 * 60 * 60,
   MAX_HTTP_HEADERS: 10,
   MAX_HTTP_BODY_LEN: 4000,
   MAX_HTTP_REQUESTS_PER_RUN: 3,
@@ -105,6 +108,10 @@ export const DISCORD_LIMITS = {
   MAX_SLOWMODE_SECONDS: 21_600,
   MAX_NICKNAME_LEN: 32,
   MAX_ROLE_NAME_LEN: 100,
+  MAX_EMOJI_NAME_LEN: 32,
+  MAX_STICKER_NAME_LEN: 30,
+  MAX_STICKER_FILE_BYTES: 512 * 1024,
+  MAX_GUILD_NAME_LEN: 100,
   MAX_AUTOMOD_RULE_NAME_LEN: 100,
   MAX_AUTOMOD_KEYWORDS: 100,
   MAX_AUTOMOD_KEYWORD_LEN: 60,
@@ -120,6 +127,7 @@ export const DISCORD_LIMITS = {
   MAX_STAGE_TOPIC_LEN: 120,
   MAX_RANDOM_CHOICE_ITEMS: 50,
   MAX_REPEAT_COUNT: 25,
+  MAX_WEBHOOKS: 50,
 } as const;
 
 const TRIGGER_BLOCK_TYPES = new Set([
@@ -157,6 +165,9 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "button_click",
   "select_menu_trigger",
   "schedule",
+  "at_time",
+  "custom_event",
+  "webhook_received",
 ]);
 
 const INTERACTION_TRIGGERS = new Set<Trigger["type"]>([
@@ -191,7 +202,21 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "webhooks_update",
   "guild_expressions_update",
   "schedule",
+  "at_time",
+  "webhook_received",
 ]);
+
+const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "webhook_received"]);
+
+function supportsVariableScope(trigger: Trigger | null, scope: Scope): boolean {
+  if (!trigger || scope === "local") {
+    return true;
+  }
+  if (scope === "bot") {
+    return trigger.type !== "schedule" && trigger.type !== "at_time";
+  }
+  return !NO_GUILD_TRIGGERS.has(trigger.type);
+}
 
 const MAX_U64 = 18_446_744_073_709_551_615n;
 const MIN_INT_OPT = -9_007_199_254_740_991n;
@@ -223,6 +248,25 @@ export function isValidDiscordName(name: string): boolean {
 
 export function isValidVariableName(name: string): boolean {
   return name.length > 0 && name.length <= DISCORD_LIMITS.MAX_NAME_LEN && /^[a-z0-9_]+$/.test(name);
+}
+
+function isStorageMutation(statement: Statement): boolean {
+  return [
+    "set_variable",
+    "set_stored_variable",
+    "set_variable_ttl",
+    "change_variable",
+    "compare_and_set_variable",
+    "delete_variable",
+    "append_variable_list",
+    "remove_variable_list",
+    "set_variable_object_field",
+    "transaction",
+    "acquire_mutex",
+    "release_mutex",
+    "set_score",
+    "change_score",
+  ].includes(statement.type);
 }
 
 export function isValidSnowflakeId(value: string): boolean {
@@ -268,6 +312,29 @@ export function isValidHttpUrl(
     return trimmed.length > "http://".length;
   }
   return false;
+}
+
+export function isValidImageDataUri(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 10_000_000) return false;
+  const match = /^data:image\/(?:png|jpe?g|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(trimmed);
+  if (!match) return false;
+  try {
+    atob(match[1]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidBase64(value: string, maxBytes?: number): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || !/^[A-Za-z0-9+/]+={0,2}$/.test(trimmed)) return false;
+  try {
+    return maxBytes === undefined || atob(trimmed).length <= maxBytes;
+  } catch {
+    return false;
+  }
 }
 
 export function isValidDiscordEmoji(value: string): boolean {
@@ -319,6 +386,8 @@ function triggerSummary(trigger: Trigger): string {
       return `Message contains "${trigger.pattern || "…"}"`;
     case "schedule":
       return `Every ${trigger.interval} ${trigger.unit}`;
+    case "webhook_received":
+      return `Webhook "${trigger.name || "…"}"`;
     default:
       return trigger.type.replace(/_/g, " ");
   }
@@ -1446,6 +1515,36 @@ function validateExpr(
   }
 
   switch (expr.type) {
+    case "null":
+    case "empty_list":
+    case "empty_object":
+      return;
+    case "mention":
+      validateExpr(
+        v,
+        expr.id,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "message_link":
+      for (const [index, value] of [expr.guild_id, expr.channel_id, expr.message_id].entries()) {
+        validateExpr(
+          v,
+          value,
+          node?.children[index],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
     case "text":
       if (checkIntrinsic && charLen(expr.value) > DISCORD_LIMITS.MAX_MESSAGE_LEN) {
         v.push(
@@ -1458,13 +1557,13 @@ function validateExpr(
       }
       return;
     case "variable":
-      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+      if (!supportsVariableScope(trigger, expr.scope)) {
         v.push(
           "error",
           "compatibility",
           blockId,
           triggerLabel,
-          "Saved member/server variables cannot be used with a schedule trigger.",
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
         );
       }
       if (checkIntrinsic && !isValidVariableName(expr.name)) {
@@ -1474,6 +1573,136 @@ function validateExpr(
           blockId,
           triggerLabel,
           `Variable "${expr.name}" must be 1–32 lowercase letters, digits, or "_".`,
+        );
+      }
+      return;
+    case "variable_keys":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Listing variable keys needs a persistent variable scope.",
+        );
+      }
+      if (!supportsVariableScope(trigger, expr.scope)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
+        );
+      }
+      if (checkIntrinsic && !/^[a-z0-9_]{0,32}$/.test(expr.prefix)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          `Variable key prefix "${expr.prefix}" must use up to 32 lowercase letters, digits, or "_".`,
+        );
+      }
+      return;
+    case "stored_variable":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Reading a computed stored value needs a persistent variable scope.",
+        );
+      }
+      if (!supportsVariableScope(trigger, expr.scope)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
+        );
+      }
+      validateExpr(
+        v,
+        expr.name,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "score":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Scores need a persistent variable scope.",
+        );
+      }
+      if (!supportsVariableScope(trigger, expr.scope)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
+        );
+      }
+      if (checkIntrinsic && !isValidVariableName(expr.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "Scoreboard name must be a valid variable name.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.participant,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "scoreboard":
+      if (expr.scope === "local") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Scoreboards need a persistent variable scope.",
+        );
+      }
+      if (!supportsVariableScope(trigger, expr.scope)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Saved ${expr.scope} variables cannot be used with "${triggerLabel}".`,
+        );
+      }
+      if (
+        checkIntrinsic &&
+        (!isValidVariableName(expr.name) || expr.limit < 1 || expr.limit > 100)
+      ) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          triggerLabel,
+          "A scoreboard needs a valid name and a limit from 1 to 100.",
         );
       }
       return;
@@ -1539,6 +1768,69 @@ function validateExpr(
         );
       }
       return;
+    case "custom_event_payload":
+      if (trigger && trigger.type !== "custom_event") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Custom event payload values can only be read inside a custom event trigger.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.path,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "webhook_payload":
+      if (trigger && trigger.type !== "webhook_received") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Webhook payload values can only be read inside an incoming webhook trigger.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.path,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "webhook_header":
+      if (trigger && trigger.type !== "webhook_received") {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Webhook header values can only be read inside an incoming webhook trigger.",
+        );
+      }
+      validateExpr(
+        v,
+        expr.name,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "has_role":
       if (trigger && (NO_MEMBER_TRIGGERS.has(trigger.type) || trigger.type === "reaction_remove")) {
         v.push(
@@ -1555,6 +1847,28 @@ function validateExpr(
           blockId,
           triggerLabel,
           `"${expr.role_id}" is not a valid Discord role ID (17–20 digits).`,
+        );
+      }
+      return;
+    case "has_any_role":
+    case "has_all_roles":
+      validateExpr(
+        v,
+        expr.roles,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      if (trigger && (NO_MEMBER_TRIGGERS.has(trigger.type) || trigger.type === "reaction_remove")) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          `Role check cannot be used with "${triggerLabel}".`,
         );
       }
       return;
@@ -1595,6 +1909,7 @@ function validateExpr(
     case "compare":
     case "and":
     case "or":
+    case "xor":
       validateExpr(
         v,
         expr.left,
@@ -1701,11 +2016,236 @@ function validateExpr(
       }
       return;
     }
+    case "random_choice_weighted":
+      validateExpr(
+        v,
+        expr.items,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.weights,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "discord_timestamp":
       validateExpr(
         v,
         expr.offset_seconds,
         node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_now":
+      return;
+    case "date_parse_iso":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_add":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.amount,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_difference":
+      validateExpr(
+        v,
+        expr.from,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.to,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_from_parts":
+      for (const [index, child] of [
+        expr.year,
+        expr.month,
+        expr.day,
+        expr.hour,
+        expr.minute,
+        expr.second,
+      ].entries()) {
+        validateExpr(
+          v,
+          child,
+          node?.children[index],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
+    case "date_from_parts_timezone":
+      for (const [index, child] of [
+        expr.year,
+        expr.month,
+        expr.day,
+        expr.hour,
+        expr.minute,
+        expr.second,
+        expr.timezone,
+      ].entries()) {
+        validateExpr(
+          v,
+          child,
+          node?.children[index],
+          trigger,
+          triggerLabel,
+          depth + 1,
+          blockId,
+          callBlockId,
+        );
+      }
+      return;
+    case "date_part":
+    case "date_format":
+    case "discord_timestamp_at":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_part_timezone":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.timezone,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_format_offset":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.offset_minutes,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_format_timezone":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.timezone,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "date_boundary_timezone":
+      validateExpr(
+        v,
+        expr.timestamp,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.timezone,
+        node?.children[1],
         trigger,
         triggerLabel,
         depth + 1,
@@ -1766,6 +2306,10 @@ function validateExpr(
       }
       return;
     case "is_empty":
+    case "is_defined":
+    case "is_discord_id":
+    case "is_email":
+    case "is_url":
       validateExpr(
         v,
         expr.value,
@@ -1813,6 +2357,50 @@ function validateExpr(
       validateExpr(
         v,
         expr.fallback,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "list_concat":
+      validateExpr(
+        v,
+        expr.left,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.right,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "list_count_value":
+      validateExpr(
+        v,
+        expr.list,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.item,
         node?.children[1],
         trigger,
         triggerLabel,
@@ -1886,6 +2474,7 @@ interface HandlerWalkState {
   loopDepth: number;
   canShowModal: boolean;
   subflowStack: string[];
+  customEventNames: Set<string>;
   callBlockId?: string;
 }
 
@@ -1917,6 +2506,35 @@ function validateStatementList(
     }
 
     switch (stmt.type) {
+      case "emit_custom_event":
+        if (checkIntrinsic && !isValidDiscordName(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Custom event name "${stmt.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+          );
+        } else if (checkIntrinsic && !state.customEventNames.has(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `No custom event named "${stmt.name}" is defined.`,
+          );
+        }
+        validateExpr(
+          v,
+          stmt.payload,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
       case "reply": {
         if (
           trigger &&
@@ -2002,6 +2620,88 @@ function validateStatementList(
         }
         break;
       }
+      case "followup_interaction": {
+        if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Interaction follow-up cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkOptionalText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Follow-up content",
+          blockId,
+          triggerLabel,
+        );
+        validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validatePoll(v, stmt.poll, node, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        if (
+          !stmt.content.trim() &&
+          !stmt.embeds?.length &&
+          !stmt.poll &&
+          !stmt.attachments?.length
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Interaction follow-up needs text, an embed, a poll, or an attachment.",
+          );
+        }
+        state.canShowModal = false;
+        break;
+      }
+      case "transfer_message": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.source_channel_id, "Source channel ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(
+          stmt.destination_channel_id,
+          "Destination channel ID",
+          blockId,
+          triggerLabel,
+        );
+        break;
+      }
+      case "send_temporary_message": {
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.content,
+          DISCORD_LIMITS.MAX_MESSAGE_LEN,
+          "Temporary message content",
+          blockId,
+          triggerLabel,
+        );
+        if (
+          !Number.isInteger(stmt.delete_after_seconds) ||
+          stmt.delete_after_seconds < 1 ||
+          stmt.delete_after_seconds > DISCORD_LIMITS.MAX_TEMPORARY_MESSAGE_SECONDS
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Temporary message deletion must be between 1 and ${DISCORD_LIMITS.MAX_TEMPORARY_MESSAGE_SECONDS.toLocaleString("en-US")} seconds.`,
+          );
+        }
+        break;
+      }
       case "update_message":
       case "edit_message": {
         if (stmt.type === "update_message") {
@@ -2043,6 +2743,60 @@ function validateStatementList(
         }
         break;
       }
+      case "edit_original_interaction_response":
+      case "delete_original_interaction_response": {
+        if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Original interaction responses can only be managed from an interaction, not "${triggerLabel}".`,
+          );
+        }
+        state.canShowModal = false;
+        if (checkIntrinsic && stmt.type === "edit_original_interaction_response") {
+          v.checkOptionalText(
+            stmt.content,
+            DISCORD_LIMITS.MAX_MESSAGE_LEN,
+            "Original interaction response content",
+            blockId,
+            triggerLabel,
+          );
+          validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
+          validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+          if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
+            v.push(
+              "error",
+              "missing_value",
+              blockId,
+              triggerLabel,
+              "Original interaction response needs text, an embed, or a component.",
+            );
+          }
+        }
+        break;
+      }
+      case "defer_interaction":
+        if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Defer interaction can only be used with an interaction trigger.",
+          );
+        } else if (!state.canShowModal) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Defer interaction must happen before replying, updating, opening a modal, or waiting.",
+          );
+        }
+        state.canShowModal = false;
+        break;
       case "show_modal": {
         if (
           trigger &&
@@ -2181,7 +2935,7 @@ function validateStatementList(
         }
         break;
       case "create_channel":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2336,7 +3090,7 @@ function validateStatementList(
         }
         break;
       case "timeout":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2368,7 +3122,7 @@ function validateStatementList(
         break;
       case "kick":
       case "ban":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2390,7 +3144,7 @@ function validateStatementList(
         );
         break;
       case "unban":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2414,7 +3168,7 @@ function validateStatementList(
         }
         break;
       case "remove_timeout":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2438,7 +3192,7 @@ function validateStatementList(
         }
         break;
       case "set_nickname":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2471,7 +3225,7 @@ function validateStatementList(
         }
         break;
       case "moderate_voice":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2508,7 +3262,7 @@ function validateStatementList(
         }
         break;
       case "set_member_role":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2533,7 +3287,7 @@ function validateStatementList(
         }
         break;
       case "create_role":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2571,8 +3325,298 @@ function validateStatementList(
           );
         }
         break;
+      case "update_role":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_ROLE_NAME_LEN,
+          "Role name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.color && !isValidHexColor(stmt.color)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.color}" is not a valid hex color like #5865F2.`,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "set_role_position":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "move role cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.role_id, "Role ID", blockId, triggerLabel);
+        if (!Number.isInteger(stmt.position) || stmt.position < 1 || stmt.position > 249) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Role position must be a whole number from 1 to 249.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "rename server cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!stmt.name && !stmt.icon) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Server update needs a name or icon.",
+          );
+        }
+        if (stmt.name) {
+          v.checkRequiredText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_GUILD_NAME_LEN,
+            "Server name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.icon && !isValidImageDataUri(stmt.icon)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Server icon must be a PNG, JPEG, WebP, or GIF data URI encoded in base64.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_widget":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server widget cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Widget channel ID", blockId, triggerLabel);
+        }
+        if (stmt.clear_channel && stmt.channel_id) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Widget update cannot set and clear the invitation channel together.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_rules_channel":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server rules channel cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!stmt.clear_channel && !stmt.channel_id) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Rules channel update needs a channel or an explicit clear request.",
+          );
+        }
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Rules channel ID", blockId, triggerLabel);
+        }
+        if (stmt.clear_channel && stmt.channel_id) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Rules channel update cannot set and clear a channel together.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_public_updates_channel":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server public updates channel cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!stmt.clear_channel && !stmt.channel_id) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Public updates channel update needs a channel or an explicit clear request.",
+          );
+        }
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Public updates channel ID", blockId, triggerLabel);
+        }
+        if (stmt.clear_channel && stmt.channel_id) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Public updates channel update cannot set and clear a channel together.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_system_channel":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server system channel cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!stmt.clear_channel && !stmt.channel_id) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "System channel update needs a channel or an explicit clear request.",
+          );
+        }
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "System channel ID", blockId, triggerLabel);
+        }
+        if (stmt.clear_channel && stmt.channel_id) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "System channel update cannot set and clear a channel together.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_role":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2595,8 +3639,200 @@ function validateStatementList(
           );
         }
         break;
+      case "create_guild_sticker":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create server sticker cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_STICKER_NAME_LEN,
+          "Sticker name",
+          blockId,
+          triggerLabel,
+        );
+        v.checkRequiredText(stmt.description, 100, "Sticker description", blockId, triggerLabel);
+        v.checkRequiredText(stmt.tags, 200, "Sticker tags", blockId, triggerLabel);
+        if (!isValidBase64(stmt.file_base64, DISCORD_LIMITS.MAX_STICKER_FILE_BYTES)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Sticker file must be non-empty Base64 data up to 512 KiB.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_sticker":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server sticker cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.sticker_id, "Server sticker ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_STICKER_NAME_LEN,
+          "Sticker name",
+          blockId,
+          triggerLabel,
+        );
+        v.checkRequiredText(stmt.description, 100, "Sticker description", blockId, triggerLabel);
+        v.checkRequiredText(stmt.tags, 200, "Sticker tags", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "create_guild_emoji":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "create server emoji cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EMOJI_NAME_LEN,
+          "Emoji name",
+          blockId,
+          triggerLabel,
+        );
+        if (!isValidImageDataUri(stmt.image)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Emoji image must be a PNG, JPEG, WebP, or GIF data URI encoded in base64.",
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_guild_emoji":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete server emoji cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.emoji_id, "Server emoji ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "update_guild_emoji":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update server emoji cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.emoji_id, "Server emoji ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EMOJI_NAME_LEN,
+          "Emoji name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "delete_guild_sticker":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "delete server sticker cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.sticker_id, "Server sticker ID", blockId, triggerLabel);
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "create_automod_rule": {
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2646,6 +3882,41 @@ function validateStatementList(
         }
         break;
       }
+      case "update_automod_rule":
+      case "delete_automod_rule": {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `${stmt.type === "update_automod_rule" ? "update" : "delete"} AutoMod rule cannot be used with a schedule trigger.`,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.rule_id, "AutoMod rule ID", blockId, triggerLabel);
+        if (stmt.type === "update_automod_rule") {
+          v.checkRequiredText(
+            stmt.name,
+            DISCORD_LIMITS.MAX_AUTOMOD_RULE_NAME_LEN,
+            "AutoMod rule name",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      }
       case "delete_message":
         if (trigger && trigger.type !== "message_contains" && trigger.type !== "message_edit") {
           v.push(
@@ -2680,6 +3951,23 @@ function validateStatementList(
         v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
         v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
         if (stmt.emoji && !isValidDiscordEmoji(stmt.emoji)) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `"${stmt.emoji}" is not a valid unicode emoji or custom name:id emoji.`,
+          );
+        }
+        break;
+      case "remove_user_reaction":
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
+        v.checkIdOrTemplate(stmt.user_id, "User ID", blockId, triggerLabel);
+        if (!isValidDiscordEmoji(stmt.emoji)) {
           v.push(
             "error",
             "structure",
@@ -2762,7 +4050,7 @@ function validateStatementList(
         }
         break;
       case "create_scheduled_event":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2821,8 +4109,48 @@ function validateStatementList(
           );
         }
         break;
+      case "update_scheduled_event":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update scheduled event cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.event_id, "Event ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_EVENT_NAME_LEN,
+          "Scheduled event name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.description) {
+          v.checkOptionalText(
+            stmt.description,
+            DISCORD_LIMITS.MAX_EVENT_DESCRIPTION_LEN,
+            "Event description",
+            blockId,
+            triggerLabel,
+          );
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_scheduled_event":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2911,8 +4239,42 @@ function validateStatementList(
           );
         }
         break;
+      case "update_webhook":
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "update webhook cannot be used with a schedule trigger.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkIdOrTemplate(stmt.webhook_id, "Webhook ID", blockId, triggerLabel);
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_WEBHOOK_NAME_LEN,
+          "Webhook name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.channel_id) {
+          v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
+        }
+        if (stmt.reason) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Audit reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
       case "delete_webhook":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2937,7 +4299,7 @@ function validateStatementList(
         break;
       case "create_stage_instance":
       case "update_stage_instance":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2968,7 +4330,7 @@ function validateStatementList(
         }
         break;
       case "delete_stage_instance":
-        if (trigger && trigger.type === "schedule") {
+        if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -3111,14 +4473,115 @@ function validateStatementList(
         break;
       }
       case "set_variable":
+      case "set_stored_variable":
+      case "set_variable_ttl":
       case "change_variable":
-        if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
+        if (!supportsVariableScope(trigger, stmt.scope)) {
           v.push(
             "error",
             "compatibility",
             blockId,
             triggerLabel,
-            "Saved member/server variables cannot be used with a schedule trigger.",
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.type !== "set_stored_variable" &&
+          !isValidVariableName(stmt.name)
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Variable "${stmt.name}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        validateExpr(
+          v,
+          stmt.type === "change_variable" ? stmt.by : stmt.value,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (stmt.type === "set_stored_variable") {
+          if (stmt.scope === "local") {
+            v.push(
+              "error",
+              "compatibility",
+              blockId,
+              triggerLabel,
+              "Writing a computed stored value needs a persistent variable scope.",
+            );
+          }
+          validateExpr(
+            v,
+            stmt.name,
+            undefined,
+            trigger,
+            triggerLabel,
+            0,
+            blockId,
+            state.callBlockId,
+          );
+        }
+        if (stmt.type === "set_variable_ttl") {
+          if (stmt.scope === "local") {
+            v.push(
+              "error",
+              "compatibility",
+              blockId,
+              triggerLabel,
+              "A variable TTL needs a persistent variable scope.",
+            );
+          }
+          validateExpr(
+            v,
+            stmt.ttl_seconds,
+            undefined,
+            trigger,
+            triggerLabel,
+            0,
+            blockId,
+            state.callBlockId,
+          );
+          if (
+            checkIntrinsic &&
+            stmt.ttl_seconds.type === "number" &&
+            (stmt.ttl_seconds.value < 1 ||
+              stmt.ttl_seconds.value > DISCORD_LIMITS.MAX_VARIABLE_TTL_SECONDS)
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              `Variable TTL must be between 1 and ${DISCORD_LIMITS.MAX_VARIABLE_TTL_SECONDS} seconds.`,
+            );
+          }
+        }
+        break;
+      case "compare_and_set_variable":
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Compare-and-set needs a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
           );
         }
         if (checkIntrinsic && !isValidVariableName(stmt.name)) {
@@ -3130,9 +4593,92 @@ function validateStatementList(
             `Variable "${stmt.name}" must be 1–32 lowercase letters, digits, or "_".`,
           );
         }
+        if (checkIntrinsic && !isValidVariableName(stmt.result_var)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Local result "${stmt.result_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
         validateExpr(
           v,
-          stmt.type === "set_variable" ? stmt.value : stmt.by,
+          stmt.expected,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        validateExpr(
+          v,
+          stmt.value,
+          undefined,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "transaction": {
+        if (stmt.actions.some((action) => !isStorageMutation(action))) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Transactions may contain only storage mutations, never Discord actions or waits.",
+          );
+        }
+        validateStatementList(
+          v,
+          stmt.actions,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        break;
+      }
+      case "acquire_mutex":
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Mutexes need a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          (!/^[a-z0-9_]{1,24}$/.test(stmt.name) || !isValidVariableName(stmt.result_var))
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "A mutex needs a 1–24 character name and a valid local token name.",
+          );
+        }
+        validateExpr(
+          v,
+          stmt.ttl_seconds,
           node.expr,
           trigger,
           triggerLabel,
@@ -3141,6 +4687,96 @@ function validateStatementList(
           state.callBlockId,
         );
         break;
+      case "release_mutex":
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Mutexes need a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic && !/^[a-z0-9_]{1,24}$/.test(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "A mutex name must use 1–24 lowercase letters, digits, or _.",
+          );
+        }
+        validateExpr(
+          v,
+          stmt.token,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "set_score":
+      case "change_score": {
+        if (stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Scores need a persistent variable scope.",
+          );
+        }
+        if (!supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} variables cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Scoreboard name must be a valid variable name.",
+          );
+        }
+        validateExpr(
+          v,
+          stmt.participant,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        validateExpr(
+          v,
+          stmt.type === "set_score" ? stmt.score : stmt.by,
+          undefined,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      }
       case "wait":
         if (
           checkIntrinsic &&
@@ -3329,13 +4965,13 @@ function validateStatementList(
           blockId,
           state.callBlockId,
         );
-        if (trigger && stmt.scope !== "local" && trigger.type === "schedule") {
+        if (!supportsVariableScope(trigger, stmt.scope)) {
           v.push(
             "error",
             "compatibility",
             blockId,
             triggerLabel,
-            "Saved member/server cooldowns cannot be used with a schedule trigger.",
+            `Saved ${stmt.scope} cooldowns cannot be used with "${triggerLabel}".`,
           );
         }
         if (checkIntrinsic && !isValidVariableName(stmt.key)) {
@@ -3385,6 +5021,9 @@ function validateStatementList(
         break;
       }
       case "http_request": {
+        if (stmt.json_body) {
+          validateExpr(v, stmt.json_body, node.expr, trigger, triggerLabel, 0, blockId);
+        }
         if (!checkIntrinsic) {
           break;
         }
@@ -3405,6 +5044,170 @@ function validateStatementList(
             blockId,
             triggerLabel,
             `HTTP request body must be at most ${DISCORD_LIMITS.MAX_HTTP_BODY_LEN} characters.`,
+          );
+        }
+        if (stmt.body?.trim() && stmt.json_body) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "An HTTP request can use either a text body or a JSON body, not both.",
+          );
+        }
+        if (
+          stmt.timeout_seconds !== undefined &&
+          (!Number.isInteger(stmt.timeout_seconds) ||
+            stmt.timeout_seconds < 1 ||
+            stmt.timeout_seconds > 30)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "HTTP timeout must be an integer between 1 and 30 seconds.",
+          );
+        }
+        if (stmt.retry) {
+          if (
+            !Number.isInteger(stmt.retry.attempts) ||
+            stmt.retry.attempts < 1 ||
+            stmt.retry.attempts > 5
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP retry attempts must be an integer between 1 and 5.",
+            );
+          }
+          if (
+            !Number.isInteger(stmt.retry.backoff_seconds) ||
+            stmt.retry.backoff_seconds < 1 ||
+            stmt.retry.backoff_seconds > 60
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP retry backoff must be an integer between 1 and 60 seconds.",
+            );
+          }
+        }
+        if (stmt.pagination) {
+          if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(stmt.pagination.page_parameter)) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP pagination needs a valid query parameter name.",
+            );
+          }
+          if (
+            !Number.isInteger(stmt.pagination.max_pages) ||
+            stmt.pagination.max_pages < 1 ||
+            stmt.pagination.max_pages > 10
+          ) {
+            v.push(
+              "error",
+              "discord_limit",
+              blockId,
+              triggerLabel,
+              "HTTP pagination must fetch between 1 and 10 pages.",
+            );
+          }
+        }
+        break;
+      }
+      case "discord_read": {
+        if (
+          !Number.isInteger(stmt.limit ?? 25) ||
+          (stmt.limit ?? 25) < 1 ||
+          (stmt.limit ?? 25) > 100
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "A Discord read limit must be an integer between 1 and 100.",
+          );
+        }
+        if (
+          !Number.isInteger(stmt.attachment_index ?? 0) ||
+          (stmt.attachment_index ?? 0) < 0 ||
+          (stmt.attachment_index ?? 0) > 99
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "An attachment index must be an integer between 0 and 99.",
+          );
+        }
+        break;
+      }
+      case "webhook_response": {
+        if (trigger && trigger.type !== "webhook_received") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Webhook response cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (stmt.json_body) {
+          validateExpr(
+            v,
+            stmt.json_body,
+            node.expr,
+            trigger,
+            triggerLabel,
+            0,
+            blockId,
+            state.callBlockId,
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        if (!Number.isInteger(stmt.status) || stmt.status < 200 || stmt.status > 599) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `HTTP response status "${stmt.status}" must be between 200 and 599.`,
+          );
+        }
+        if (stmt.headers) {
+          const headerErr = validateHttpHeaders(stmt.headers);
+          if (headerErr) {
+            v.push("error", "discord_limit", blockId, triggerLabel, headerErr);
+          }
+        }
+        if ((stmt.body?.trim().length ?? 0) > DISCORD_LIMITS.MAX_HTTP_BODY_LEN) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `HTTP response body must be at most ${DISCORD_LIMITS.MAX_HTTP_BODY_LEN} characters.`,
+          );
+        }
+        if (stmt.body?.trim() && stmt.json_body) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            "A webhook response can use either a text body or a JSON body, not both.",
           );
         }
         break;
@@ -3520,6 +5323,7 @@ function validateTrigger(
     selects: Set<string>;
     modals: Set<string>;
     schedulesCount: number;
+    webhooks: Set<string>;
   },
 ): void {
   const trigger = handler.trigger;
@@ -3877,6 +5681,94 @@ function validateTrigger(
       }
       break;
     }
+    case "at_time":
+      state.schedulesCount += 1;
+      if (!Number.isSafeInteger(trigger.timestamp) || trigger.timestamp <= 0) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          "The scheduled Unix timestamp must be a positive whole number.",
+        );
+      }
+      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          `A bot can have at most ${DISCORD_LIMITS.MAX_SCHEDULES} scheduled triggers.`,
+        );
+      }
+      break;
+    case "custom_event":
+      if (!isValidDiscordName(trigger.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Custom event name "${trigger.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      }
+      break;
+    case "webhook_received": {
+      if (!isValidDiscordName(trigger.name)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Webhook name "${trigger.name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+        );
+      } else if (state.webhooks.has(trigger.name)) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          `Incoming webhook "${trigger.name}" is defined more than once.`,
+        );
+      } else {
+        state.webhooks.add(trigger.name);
+        if (state.webhooks.size > DISCORD_LIMITS.MAX_WEBHOOKS) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            label,
+            `A bot can have at most ${DISCORD_LIMITS.MAX_WEBHOOKS} incoming webhooks.`,
+          );
+        }
+      }
+      const algo = trigger.signature_algorithm ?? "none";
+      const sigHeader = (trigger.signature_header ?? "").trim();
+      if (algo !== "none" && (!sigHeader || !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(sigHeader))) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          "Enter a valid HTTP header name (for example x-hub-signature-256) for HMAC verification.",
+        );
+      }
+      const tsHeader = (trigger.timestamp_header ?? "").trim();
+      if (
+        algo === "hmac_sha256_timestamp" &&
+        tsHeader &&
+        !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(tsHeader)
+      ) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `Timestamp header "${tsHeader}" is not a valid HTTP header name.`,
+        );
+      }
+      break;
+    }
     default:
       break;
   }
@@ -3917,6 +5809,11 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
   }
 
   const subflows = program.subflows ?? [];
+  const customEventNames = new Set(
+    program.handlers.flatMap((handler) =>
+      handler.trigger.type === "custom_event" ? [handler.trigger.name] : [],
+    ),
+  );
   const subflowNodes = map.subflows ?? [];
   if (subflows.length > DISCORD_LIMITS.MAX_SUBFLOWS && subflowNodes[DISCORD_LIMITS.MAX_SUBFLOWS]) {
     v.push(
@@ -3984,6 +5881,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
         loopDepth: 0,
         canShowModal: true,
         subflowStack: subflow.name ? [subflow.name] : [],
+        customEventNames,
       },
       subflowsByName,
     );
@@ -4002,6 +5900,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
     selects: new Set<string>(),
     modals: new Set<string>(),
     schedulesCount: 0,
+    webhooks: new Set<string>(),
   };
 
   for (let i = 0; i < program.handlers.length; i += 1) {
@@ -4034,6 +5933,7 @@ export function validateWorkspace(workspace: Blockly.Workspace): EditorIssue[] {
         canShowModal:
           INTERACTION_TRIGGERS.has(handler.trigger.type) && handler.trigger.type !== "modal_submit",
         subflowStack: [],
+        customEventNames,
       },
       subflowsByName,
     );

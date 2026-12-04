@@ -14,6 +14,9 @@ pub struct Program {
 #[serde(deny_unknown_fields)]
 pub struct Subflow {
     pub name: String,
+    /// Local parameter names, bound from the caller for the duration of this helper.
+    #[serde(default)]
+    pub parameters: Vec<String>,
     pub actions: Vec<Statement>,
 }
 
@@ -136,6 +139,34 @@ pub enum Trigger {
     SelectMenu { id: String },
     /// Runs repeatedly on a fixed interval while the bot is online.
     Schedule { interval: u32, unit: ScheduleUnit },
+    /// Runs once when this Unix timestamp is reached while the bot runtime is online.
+    AtTime { timestamp: i64 },
+    /// Runs synchronously when another handler emits this named in-process event.
+    CustomEvent { name: String },
+    /// Runs when an external HTTP webhook request arrives at `/api/webhooks/{bot_id}/{name}`.
+    WebhookReceived {
+        name: String,
+        #[serde(default)]
+        signature_algorithm: WebhookSignatureAlgorithm,
+        #[serde(default)]
+        signature_header: String,
+        #[serde(default)]
+        timestamp_header: String,
+    },
+}
+
+/// Signature verification algorithm checked on incoming HTTP webhook requests.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WebhookSignatureAlgorithm {
+    #[default]
+    None,
+    /// Hex-encoded HMAC-SHA256 over the raw request body (accepts optional `sha256=` prefix).
+    HmacSha256Hex,
+    /// Base64-encoded HMAC-SHA256 over the raw request body (accepts optional `sha256=` prefix).
+    HmacSha256Base64,
+    /// Timestamped HMAC-SHA256 over `{timestamp}.{body}` (`t=...,v1=...` or separate timestamp header).
+    HmacSha256Timestamp,
 }
 
 /// How a trigger reaches the bot. Interactions arrive through Discord's
@@ -159,7 +190,9 @@ impl Trigger {
             | Self::MessageCommand { .. }
             | Self::ModalSubmit { .. }
             | Self::ButtonClick { .. }
-            | Self::SelectMenu { .. } => Transport::Interaction,
+            | Self::SelectMenu { .. }
+            | Self::CustomEvent { .. }
+            | Self::WebhookReceived { .. } => Transport::Interaction,
             Self::MemberJoin {}
             | Self::MemberLeave {}
             | Self::MemberUpdate {}
@@ -186,7 +219,7 @@ impl Trigger {
             | Self::PollVoteAdd {}
             | Self::PollVoteRemove {}
             | Self::VoiceStateUpdate {} => Transport::Gateway,
-            Self::Schedule { .. } => Transport::Schedule,
+            Self::Schedule { .. } | Self::AtTime { .. } => Transport::Schedule,
         }
     }
 }
@@ -302,6 +335,26 @@ pub enum Statement {
         #[serde(default)]
         attachments: Vec<AttachmentSpec>,
     },
+    /// Explicitly acknowledge an interaction before long-running work.
+    DeferInteraction {
+        #[serde(default)]
+        ephemeral: bool,
+    },
+    /// Send an additional message through the current interaction webhook.
+    FollowupInteraction {
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        ephemeral: bool,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+        #[serde(default)]
+        components: Vec<ComponentRow>,
+        #[serde(default)]
+        poll: Option<PollSpec>,
+        #[serde(default)]
+        attachments: Vec<AttachmentSpec>,
+    },
     SendMessage {
         channel_id: String,
         #[serde(default)]
@@ -317,6 +370,19 @@ pub enum Statement {
         #[serde(default)]
         reply_to_message_id: Option<String>,
     },
+    /// Send a plain message then delete it after the requested delay.
+    SendTemporaryMessage {
+        channel_id: String,
+        content: String,
+        delete_after_seconds: u32,
+    },
+    /// Fetch a source message then quote, copy, or forward it into a channel.
+    TransferMessage {
+        kind: MessageTransferKind,
+        source_channel_id: String,
+        message_id: String,
+        destination_channel_id: String,
+    },
     /// Edit the message whose button or select menu was clicked.
     UpdateMessage {
         #[serde(default)]
@@ -326,6 +392,17 @@ pub enum Statement {
         #[serde(default)]
         components: Vec<ComponentRow>,
     },
+    /// Replace the original response created for the current interaction.
+    EditOriginalInteractionResponse {
+        #[serde(default)]
+        content: String,
+        #[serde(default)]
+        embeds: Vec<EmbedSpec>,
+        #[serde(default)]
+        components: Vec<ComponentRow>,
+    },
+    /// Delete the original response created for the current interaction.
+    DeleteOriginalInteractionResponse,
     /// Open a modal form as the initial response to an interaction.
     ShowModal {
         id: String,
@@ -506,9 +583,120 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Update a role's display settings in the server.
+    UpdateRole {
+        role_id: String,
+        name: String,
+        #[serde(default)]
+        color: Option<String>,
+        #[serde(default)]
+        hoist: bool,
+        #[serde(default)]
+        mentionable: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Move a role to a position in the server role list.
+    SetRolePosition {
+        role_id: String,
+        position: u64,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update the current server's name and icon.
+    UpdateGuild {
+        #[serde(default)]
+        name: String,
+        /// A `data:image/...;base64,...` icon. Leave empty to keep the current icon.
+        #[serde(default)]
+        icon: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Enable or configure the current server's public widget.
+    UpdateGuildWidget {
+        enabled: bool,
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        clear_channel: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Set or clear the current server's rules channel.
+    UpdateGuildRulesChannel {
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        clear_channel: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Set or clear the current server's public updates channel.
+    UpdateGuildPublicUpdatesChannel {
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        clear_channel: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Set or clear the current server's system channel.
+    UpdateGuildSystemChannel {
+        #[serde(default)]
+        channel_id: Option<String>,
+        #[serde(default)]
+        clear_channel: bool,
+        #[serde(default)]
+        reason: String,
+    },
     /// Delete a role from the server.
     DeleteRole {
         role_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Create a server sticker from a Base64-encoded file.
+    CreateGuildSticker {
+        name: String,
+        description: String,
+        tags: String,
+        file_base64: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update a server sticker's metadata.
+    UpdateGuildSticker {
+        sticker_id: String,
+        name: String,
+        description: String,
+        tags: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Create a custom emoji in the server from an image data URI.
+    CreateGuildEmoji {
+        name: String,
+        image: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete a custom emoji from the server.
+    DeleteGuildEmoji {
+        emoji_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Rename a custom emoji in the server.
+    UpdateGuildEmoji {
+        emoji_id: String,
+        name: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete a sticker from the server.
+    DeleteGuildSticker {
+        sticker_id: String,
         #[serde(default)]
         reason: String,
     },
@@ -521,6 +709,22 @@ pub enum Statement {
         custom_message: String,
         #[serde(default)]
         alert_channel_id: Option<String>,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update an AutoMod rule's name and enabled state.
+    #[serde(rename = "update_automod_rule")]
+    UpdateAutoModRule {
+        rule_id: String,
+        name: String,
+        enabled: bool,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Delete an AutoMod rule from the server.
+    #[serde(rename = "delete_automod_rule")]
+    DeleteAutoModRule {
+        rule_id: String,
         #[serde(default)]
         reason: String,
     },
@@ -551,6 +755,13 @@ pub enum Statement {
         #[serde(default)]
         emoji: Option<String>,
     },
+    /// Remove one user's reaction for an emoji from a message.
+    RemoveUserReaction {
+        channel_id: String,
+        message_id: String,
+        user_id: String,
+        emoji: String,
+    },
     /// Immediately end an active poll on a message.
     EndPoll {
         channel_id: String,
@@ -580,8 +791,20 @@ pub enum Statement {
         #[serde(default)]
         description: String,
         starts_in_minutes: u32,
+        /// Optional Unix timestamp for an exact event start. When absent, the relative offset is used.
+        #[serde(default)]
+        starts_at: String,
         duration_minutes: u32,
         location: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update a scheduled event's name and optional description.
+    UpdateScheduledEvent {
+        event_id: String,
+        name: String,
+        #[serde(default)]
+        description: String,
         #[serde(default)]
         reason: String,
     },
@@ -595,6 +818,15 @@ pub enum Statement {
     CreateWebhook {
         channel_id: String,
         name: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Update a webhook's name and, optionally, move it to another channel.
+    UpdateWebhook {
+        webhook_id: String,
+        name: String,
+        #[serde(default)]
+        channel_id: String,
         #[serde(default)]
         reason: String,
     },
@@ -665,6 +897,33 @@ pub enum Statement {
     React {
         emoji: String,
     },
+    /// Write a diagnostic message to the bot runtime log without sending anything to Discord.
+    DebugLog {
+        message: String,
+    },
+    /// Mark a path through a flow in the low-volume trace log.
+    TraceBranch {
+        label: String,
+    },
+    /// Run actions and record how long their external effects take.
+    MeasureDuration {
+        label: String,
+        actions: Vec<Statement>,
+    },
+    /// Increment a bot-local, persistent observability counter.
+    IncrementMetric {
+        name: String,
+        by: Expr,
+    },
+    /// Execute nested actions only for a percentage of matching runs.
+    Sample {
+        rate_percent: u8,
+        actions: Vec<Statement>,
+    },
+    /// Send an operational alert to the bot owner. Usually placed in a catch branch.
+    NotifyOwner {
+        message: String,
+    },
     If {
         condition: Expr,
         #[serde(rename = "then")]
@@ -672,10 +931,47 @@ pub enum Statement {
         #[serde(default, rename = "else")]
         else_branch: Vec<Statement>,
     },
+    /// Stop the current run with a descriptive error when `condition` is false.
+    Assert {
+        condition: Expr,
+        message: Expr,
+    },
+    /// Stop the current run with a caller-provided error message.
+    Throw {
+        message: Expr,
+    },
+    /// Run a recovery branch when the protected actions fail at runtime.
+    TryCatch {
+        #[serde(rename = "try")]
+        try_branch: Vec<Statement>,
+        #[serde(rename = "catch")]
+        catch_branch: Vec<Statement>,
+        error_var: String,
+    },
+    /// Compare one value against ordered cases, with an optional default branch.
+    Switch {
+        value: Expr,
+        cases: Vec<SwitchCase>,
+        #[serde(default, rename = "default")]
+        default_branch: Vec<Statement>,
+    },
     SetVariable {
         scope: Scope,
         name: String,
         value: Expr,
+    },
+    /// Store a persistent value under a name computed when the handler runs.
+    SetStoredVariable {
+        scope: Scope,
+        name: Expr,
+        value: Expr,
+    },
+    /// Store a persistent value that becomes unavailable after the given duration.
+    SetVariableTtl {
+        scope: Scope,
+        name: String,
+        value: Expr,
+        ttl_seconds: Expr,
     },
     /// Add a number to a variable, which counts as 0 when it is not set.
     ChangeVariable {
@@ -683,12 +979,110 @@ pub enum Statement {
         name: String,
         by: Expr,
     },
+    /// Atomically replace a stored value only when it exactly equals `expected`.
+    /// `result_var` receives whether the write happened during this run.
+    CompareAndSetVariable {
+        scope: Scope,
+        name: String,
+        expected: Expr,
+        value: Expr,
+        result_var: String,
+    },
+    /// Remove a variable. A later read behaves as if it had never been set.
+    DeleteVariable {
+        scope: Scope,
+        name: String,
+    },
+    /// Add an item to a native list stored in a variable.
+    AppendVariableList {
+        scope: Scope,
+        name: String,
+        item: Expr,
+        #[serde(default)]
+        unique: bool,
+    },
+    /// Remove exactly matching items from a native list stored in a variable.
+    RemoveVariableList {
+        scope: Scope,
+        name: String,
+        item: Expr,
+    },
+    /// Set a field on an object stored in a variable, creating the object when absent.
+    SetVariableObjectField {
+        scope: Scope,
+        name: String,
+        key: Expr,
+        value: Expr,
+    },
+    /// Run storage-only mutations as one atomic unit. If a mutation fails, every
+    /// write made by this transaction is discarded.
+    Transaction {
+        actions: Vec<Statement>,
+    },
+    /// Try to acquire a persistent mutex lease. `result_var` receives a unique
+    /// release token, or `null` when the mutex is already held.
+    AcquireMutex {
+        scope: Scope,
+        name: String,
+        ttl_seconds: Expr,
+        result_var: String,
+    },
+    /// Release a mutex only when `token` matches the lease acquired by this run.
+    ReleaseMutex {
+        scope: Scope,
+        name: String,
+        token: Expr,
+    },
+    /// Set one participant's score in a persistent, sorted-score collection.
+    SetScore {
+        scope: Scope,
+        name: String,
+        participant: Expr,
+        score: Expr,
+    },
+    /// Add to one participant's score, which starts at zero.
+    ChangeScore {
+        scope: Scope,
+        name: String,
+        participant: Expr,
+        by: Expr,
+    },
+    /// Queue a durable custom event for an exact Unix timestamp.
+    /// The created task ID is available as the `created_task_id` expression.
+    ScheduleTask {
+        timestamp: Expr,
+        event_name: String,
+        payload: Expr,
+        result_scope: Scope,
+        result_name: String,
+    },
+    /// Cancel a queued dynamic task by its ID.
+    CancelTask {
+        task_id: Expr,
+    },
     Wait {
         seconds: u32,
+    },
+    /// Wait in this execution until an exact Unix timestamp. Long-lived work
+    /// should use `ScheduleTask` so it survives a runtime restart.
+    WaitUntil {
+        timestamp: Expr,
     },
     /// Run a reusable subflow defined in `Program::subflows`.
     CallSubflow {
         name: String,
+        #[serde(default)]
+        arguments: Vec<Expr>,
+    },
+    /// Run every handler subscribed to a named in-process event with a native payload.
+    EmitCustomEvent {
+        name: String,
+        payload: Expr,
+    },
+    /// Exit the current reusable subflow and optionally expose a value to its caller.
+    Return {
+        #[serde(default)]
+        value: Option<Expr>,
     },
     /// End the handler here.
     Stop {},
@@ -725,11 +1119,72 @@ pub enum Statement {
     HttpRequest {
         method: HttpMethod,
         url: String,
+        /// Newline-separated `name=value` pairs, encoded by the runtime.
+        #[serde(default)]
+        query: String,
+        #[serde(default)]
+        headers: String,
+        /// Optional structured authentication, rendered at execution time.
+        #[serde(default)]
+        auth: Option<HttpAuth>,
+        /// Retry transient transport and 429/5xx responses before exposing the result.
+        #[serde(default)]
+        retry: Option<HttpRetryPolicy>,
+        /// Per-request network deadline in seconds. The runtime's default applies when omitted.
+        #[serde(default)]
+        timeout_seconds: Option<u8>,
+        /// Fetch sequential numbered API pages and expose their JSON bodies as one list.
+        #[serde(default)]
+        pagination: Option<HttpPagination>,
+        #[serde(default)]
+        body: String,
+        /// A native value serialized as JSON at runtime. It cannot be combined with `body`.
+        #[serde(default)]
+        json_body: Option<Expr>,
+    },
+    /// Read a Discord resource and expose the result to subsequent message templates as
+    /// `{discord.read.json.PATH}`. This is deliberately a small REST primitive: higher-level
+    /// behaviours such as lookup menus and leaderboards remain flows composed from it.
+    DiscordRead {
+        kind: DiscordReadKind,
+        /// Resource ID, invite code, or the name to search for (depending on `kind`).
+        #[serde(default)]
+        identifier: String,
+        /// Channel ID for message reads and effective-permission checks; second role ID for
+        /// hierarchy comparisons.
+        #[serde(default)]
+        auxiliary_id: String,
+        /// Zero-based attachment index, used only with the `attachment` read kind.
+        #[serde(default)]
+        attachment_index: u16,
+        /// Maximum number of results for list and search reads (1 through 100).
+        #[serde(default = "default_discord_read_limit")]
+        limit: u16,
+    },
+    /// Send an HTTP response to an incoming webhook request.
+    WebhookResponse {
+        #[serde(default = "default_http_ok_status")]
+        status: u16,
         #[serde(default)]
         headers: String,
         #[serde(default)]
         body: String,
+        /// A native value serialized as JSON at runtime. It cannot be combined with `body`.
+        #[serde(default)]
+        json_body: Option<Expr>,
     },
+}
+
+const fn default_http_ok_status() -> u16 {
+    200
+}
+
+/// One branch of a `switch` statement.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SwitchCase {
+    pub value: Expr,
+    #[serde(default, rename = "then")]
+    pub then_branch: Vec<Statement>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -740,6 +1195,88 @@ pub enum HttpMethod {
     Put,
     Patch,
     Delete,
+}
+
+const fn default_discord_read_limit() -> u16 {
+    25
+}
+
+/// Low-level Discord REST reads available to a program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiscordReadKind {
+    Guild,
+    Channel,
+    Member,
+    User,
+    Role,
+    Message,
+    /// One attachment from a message. `attachment_index` selects it, starting at zero.
+    Attachment,
+    Invite,
+    Emoji,
+    Sticker,
+    Channels,
+    Members,
+    Roles,
+    Messages,
+    Invites,
+    Emojis,
+    Stickers,
+    FindChannel,
+    FindMember,
+    FindRole,
+    MemberCount,
+    OnlineMemberCount,
+    ChannelPermissions,
+    RoleHierarchy,
+}
+
+/// How a message is reproduced in another channel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MessageTransferKind {
+    Quote,
+    Copy,
+    Forward,
+}
+
+/// Authentication added to an outbound HTTP request without exposing it in a response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum HttpAuth {
+    Bearer { token: String },
+    Basic { credentials: String },
+}
+
+/// Bounded retry policy for one outbound HTTP action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HttpRetryPolicy {
+    /// Total attempts, including the first request.
+    pub attempts: u8,
+    /// Initial retry pause. Each retry doubles it, up to the configured cap.
+    pub backoff_seconds: u8,
+}
+
+/// Numbered-page request settings for an outbound HTTP action.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HttpPagination {
+    /// Query parameter whose value is the current page number.
+    pub page_parameter: String,
+    /// First page number to request.
+    #[serde(default = "default_http_page_start")]
+    pub start_page: i64,
+    /// Upper bound on pages fetched by this action.
+    pub max_pages: u8,
+    /// Stop early when a JSON list response is empty.
+    #[serde(default)]
+    pub stop_on_empty: bool,
+}
+
+const fn default_http_page_start() -> i64 {
+    1
 }
 
 fn default_comma() -> String {
@@ -780,8 +1317,19 @@ pub enum ChannelPermissionPreset {
 pub enum Scope {
     /// Only during this run of the handler.
     Local,
+    /// Saved once for the bot, across every server.
+    Bot,
+    /// Saved once for the server (guild).
+    Guild,
+    /// Saved once for the current channel in its server.
+    Channel,
     /// Saved for the member, in the server they triggered the handler in.
     Member,
+    /// Saved for the Discord user, across every server.
+    User,
+    /// Saved for the current message in its server.
+    Message,
+    /// Backwards-compatible spelling for the guild scope in existing programs.
     /// Saved for the whole server.
     Server,
 }
@@ -794,6 +1342,29 @@ pub enum MathOp {
     Multiply,
     Divide,
     Modulo,
+}
+
+/// A unary operation on an exact decimal value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NumberUnaryOp {
+    Abs,
+    Round,
+    Floor,
+    Ceil,
+    Sqrt,
+    Log,
+}
+
+/// A binary operation on exact decimal values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NumberBinaryOp {
+    Power,
+    Min,
+    Max,
+    Percentage,
+    PercentOf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -869,6 +1440,20 @@ pub enum TextTransformOp {
     Uppercase,
     Lowercase,
     Trim,
+    Capitalize,
+    TitleCase,
+    Reverse,
+    UrlEncode,
+    UrlDecode,
+    Base64Encode,
+    Base64Decode,
+    Sha256,
+    EscapeMarkdown,
+    EscapeMentions,
+    StripMentions,
+    StripMarkdown,
+    SanitizeText,
+    TruncateDiscordMessage,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -883,6 +1468,38 @@ pub enum TimestampStyle {
     LongDateTime,
 }
 
+/// A duration unit used by timestamp arithmetic. Timestamps are Unix seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateUnit {
+    Seconds,
+    Minutes,
+    Hours,
+    Days,
+}
+
+/// A calendar component read from a UTC Unix timestamp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DatePart {
+    Day,
+    Month,
+    Year,
+    Hour,
+    Minute,
+    Weekday,
+}
+
+/// A stable UTC representation for a Unix timestamp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateFormat {
+    Iso,
+    Date,
+    Time,
+    DateTime,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TargetField {
@@ -894,10 +1511,25 @@ pub enum TargetField {
     AuthorMention,
 }
 
+/// Discord entity kind used to format a mention from an ID.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MentionKind {
+    User,
+    Channel,
+    Role,
+}
+
 /// A value computed when the handler runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Expr {
+    /// An explicit missing value.
+    Null {},
+    /// An empty native list.
+    EmptyList {},
+    /// An empty native object.
+    EmptyObject {},
     /// A template, rendered like message contents.
     Text {
         value: String,
@@ -905,12 +1537,45 @@ pub enum Expr {
     Number {
         value: i64,
     },
+    /// An exact decimal literal. Kept as text at the JSON boundary so browser
+    /// number parsing cannot change its value.
+    Decimal {
+        value: String,
+    },
     Boolean {
         value: bool,
     },
     Variable {
         scope: Scope,
         name: String,
+    },
+    /// Return a stored value, or `fallback` only when the variable is absent.
+    VariableDefault {
+        scope: Scope,
+        name: String,
+        fallback: Box<Expr>,
+    },
+    /// List stored variable names in a persistent scope whose names begin with `prefix`.
+    VariableKeys {
+        scope: Scope,
+        prefix: String,
+    },
+    /// Read a stored value using a name computed when the handler runs.
+    StoredVariable {
+        scope: Scope,
+        name: Box<Expr>,
+    },
+    /// Read one participant's score, returning zero when it is absent.
+    Score {
+        scope: Scope,
+        name: String,
+        participant: Box<Expr>,
+    },
+    /// Return `{ id, score, rank }` entries ordered by score descending then ID.
+    Scoreboard {
+        scope: Scope,
+        name: String,
+        limit: u16,
     },
     /// A slash command option, empty when it was not given.
     Option {
@@ -922,30 +1587,152 @@ pub enum Expr {
     ModalField {
         id: String,
     },
+    /// Native list of role IDs held by the member who triggered this run.
+    MemberRoles {},
+    /// Native list of CDN URLs attached to the triggering Discord message.
+    MessageAttachmentUrls {},
+    /// Native list of structured embeds attached to the triggering Discord message.
+    MessageEmbeds {},
     /// Information about the right-clicked user or message in a context command.
     Target {
         field: TargetField,
+    },
+    /// Read a JSON path from the payload of the currently running custom event.
+    CustomEventPayload {
+        path: Box<Expr>,
+    },
+    /// The UUID of the most recently scheduled dynamic task in this run.
+    CreatedTaskId {},
+    /// Read a JSON path from the incoming webhook request payload (or raw body when path is empty).
+    WebhookPayload {
+        path: Box<Expr>,
+    },
+    /// Read an HTTP header from the incoming webhook request (case-insensitive).
+    WebhookHeader {
+        name: Box<Expr>,
+    },
+    /// Format a user, channel, or role mention from a Discord snowflake ID.
+    Mention {
+        kind: MentionKind,
+        id: Box<Expr>,
+    },
+    /// Build a Discord message URL from guild, channel, and message IDs.
+    MessageLink {
+        guild_id: Box<Expr>,
+        channel_id: Box<Expr>,
+        message_id: Box<Expr>,
     },
     /// A whole number between `min` and `max`, both included.
     Random {
         min: Box<Expr>,
         max: Box<Expr>,
     },
+    /// Generate a random version 4 UUID for correlation and record identifiers.
+    GenerateUuid {},
     Math {
         op: MathOp,
         left: Box<Expr>,
         right: Box<Expr>,
+    },
+    NumberUnary {
+        op: NumberUnaryOp,
+        value: Box<Expr>,
+    },
+    NumberBinary {
+        op: NumberBinaryOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    Clamp {
+        value: Box<Expr>,
+        min: Box<Expr>,
+        max: Box<Expr>,
+    },
+    MapRange {
+        value: Box<Expr>,
+        from_min: Box<Expr>,
+        from_max: Box<Expr>,
+        to_min: Box<Expr>,
+        to_max: Box<Expr>,
+    },
+    RandomDecimal {
+        min: Box<Expr>,
+        max: Box<Expr>,
+    },
+    IsEven {
+        value: Box<Expr>,
+    },
+    IsOdd {
+        value: Box<Expr>,
+    },
+    IsNumber {
+        value: Box<Expr>,
+    },
+    /// Check whether a value is a raw, non-zero Discord snowflake ID.
+    IsDiscordId {
+        value: Box<Expr>,
+    },
+    /// Check whether a value has a usable email-address shape.
+    IsEmail {
+        value: Box<Expr>,
+    },
+    /// Check whether a value is an absolute HTTP(S) URL.
+    IsUrl {
+        value: Box<Expr>,
+    },
+    Between {
+        value: Box<Expr>,
+        min: Box<Expr>,
+        max: Box<Expr>,
+        #[serde(default)]
+        inclusive: bool,
     },
     Compare {
         op: CompareOp,
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// Check whether `text` has a match for the supplied regular expression.
+    RegexMatches {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+    },
+    /// Return the first regular-expression match, or empty text when there is none.
+    RegexFindFirst {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+    },
+    /// Return every full regular-expression match as a native list.
+    RegexFindAll {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+    },
+    /// Replace every regular-expression match in `text`.
+    RegexReplace {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+        replacement: Box<Expr>,
+    },
+    /// Return a named capture from the first regular-expression match.
+    RegexNamedGroup {
+        text: Box<Expr>,
+        pattern: Box<Expr>,
+        group: Box<Expr>,
+    },
+    /// Whether `pattern` is a valid Rust regular expression.
+    RegexIsValid {
+        pattern: Box<Expr>,
+    },
     And {
         left: Box<Expr>,
         right: Box<Expr>,
     },
     Or {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// Whether exactly one value is truthy.
+    Xor {
         left: Box<Expr>,
         right: Box<Expr>,
     },
@@ -956,10 +1743,24 @@ pub enum Expr {
     HasRole {
         role_id: String,
     },
+    /// Whether the member who triggered the handler has at least one listed role.
+    HasAnyRole {
+        roles: Box<Expr>,
+    },
+    /// Whether the member who triggered the handler has every listed role.
+    HasAllRoles {
+        roles: Box<Expr>,
+    },
     /// Whether the invoking member holds a guild permission (available on Discord interactions).
     HasPermission {
         permission: CommandPermission,
     },
+    /// Whether Discord currently reports the triggering member as communication timed out.
+    MemberIsTimedOut {},
+    /// Age of the triggering Discord account in seconds, derived from its snowflake ID.
+    UserAccountAge {},
+    /// Age of the triggering member's current guild membership in seconds.
+    MemberJoinAge {},
     /// Compute length or transform text (`uppercase`, `lowercase`, `trim`).
     TextOp {
         op: TextTransformOp,
@@ -971,13 +1772,288 @@ pub enum Expr {
         from: Box<Expr>,
         to: Box<Expr>,
     },
+    TextReplaceFirst {
+        text: Box<Expr>,
+        from: Box<Expr>,
+        to: Box<Expr>,
+    },
+    TextSubstring {
+        text: Box<Expr>,
+        start: Box<Expr>,
+        length: Box<Expr>,
+    },
+    TextCharAt {
+        text: Box<Expr>,
+        index: Box<Expr>,
+    },
+    TextIndexOf {
+        text: Box<Expr>,
+        search: Box<Expr>,
+    },
+    TextTruncate {
+        text: Box<Expr>,
+        length: Box<Expr>,
+        #[serde(default)]
+        suffix: String,
+    },
+    TextPad {
+        text: Box<Expr>,
+        length: Box<Expr>,
+        fill: Box<Expr>,
+        #[serde(default)]
+        end: bool,
+    },
+    TextRepeat {
+        text: Box<Expr>,
+        count: Box<Expr>,
+    },
+    ParseNumber {
+        value: Box<Expr>,
+        #[serde(default)]
+        integer: bool,
+    },
+    /// Format a numeric value with comma grouping and a fixed number of decimal places.
+    FormatNumber {
+        value: Box<Expr>,
+        decimals: Box<Expr>,
+    },
+    /// Parse an explicit text boolean: true, yes, 1, or on become true.
+    ParseBoolean {
+        value: Box<Expr>,
+    },
+    /// Split text into a native list. Empty separator is rejected at compile time.
+    SplitText {
+        text: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+    },
+    /// Join a native list into text. Non-list values produce empty text.
+    JoinList {
+        list: Box<Expr>,
+        #[serde(default = "default_comma")]
+        separator: String,
+    },
+    /// Parse comma-separated values into a native list, honoring quoted fields.
+    CsvParse {
+        value: Box<Expr>,
+    },
+    /// Serialize a native list as comma-separated values, quoting fields when needed.
+    CsvStringify {
+        list: Box<Expr>,
+    },
+    ListFirst {
+        list: Box<Expr>,
+    },
+    ListLast {
+        list: Box<Expr>,
+    },
+    ListSlice {
+        list: Box<Expr>,
+        start: Box<Expr>,
+        length: Box<Expr>,
+    },
+    ListReverse {
+        list: Box<Expr>,
+    },
+    ListSort {
+        list: Box<Expr>,
+    },
+    ListShuffle {
+        list: Box<Expr>,
+    },
+    ListUnique {
+        list: Box<Expr>,
+    },
+    ListFilterEmpty {
+        list: Box<Expr>,
+    },
+    ListLengthNative {
+        list: Box<Expr>,
+    },
+    ListContainsValue {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    /// Count the exact matching items in a native list.
+    ListCountValue {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    ListIndexOf {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    ListSet {
+        list: Box<Expr>,
+        index: Box<Expr>,
+        item: Box<Expr>,
+    },
+    /// Append an item to a native list.
+    ListAppendNative {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    /// Combine two native lists without changing either input.
+    ListConcat {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// Remove every exact matching item from a native list.
+    ListRemoveValue {
+        list: Box<Expr>,
+        item: Box<Expr>,
+    },
+    ListRemoveAt {
+        list: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// Parse JSON into a native null, boolean, number, text, list or object.
+    JsonParse {
+        value: Box<Expr>,
+    },
+    JsonStringify {
+        value: Box<Expr>,
+    },
+    /// Read a value from a native JSON list or object with a simple dot/index path.
+    JsonPath {
+        value: Box<Expr>,
+        path: Box<Expr>,
+    },
+    ObjectCreate {
+        key: Box<Expr>,
+        value: Box<Expr>,
+    },
+    ObjectGet {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
+    /// Whether an object has a field, including when its value is null.
+    ObjectHasKey {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
+    ObjectSet {
+        object: Box<Expr>,
+        key: Box<Expr>,
+        value: Box<Expr>,
+    },
+    ObjectRemove {
+        object: Box<Expr>,
+        key: Box<Expr>,
+    },
+    ObjectKeys {
+        object: Box<Expr>,
+    },
+    ObjectValues {
+        object: Box<Expr>,
+    },
+    ObjectEntries {
+        object: Box<Expr>,
+    },
+    /// Combine two objects; fields on the right replace fields on the left.
+    ObjectMerge {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     /// Pick a random entry from a comma-separated list of choices.
     RandomChoice {
         items: String,
     },
+    /// Pick an item from a native list using matching positive integer weights.
+    RandomChoiceWeighted {
+        items: Box<Expr>,
+        weights: Box<Expr>,
+    },
     /// Format a Discord dynamic timestamp tag (`<t:UNIX:style>`) relative to now.
     DiscordTimestamp {
         offset_seconds: Box<Expr>,
+        style: TimestampStyle,
+    },
+    /// The current Unix timestamp in seconds for this event/run.
+    DateNow {},
+    /// Parse an ISO-8601 timestamp (or `YYYY-MM-DD` in UTC) into Unix seconds.
+    DateParseIso {
+        value: Box<Expr>,
+    },
+    /// Create a UTC Unix timestamp from explicit calendar components.
+    DateFromParts {
+        year: Box<Expr>,
+        month: Box<Expr>,
+        day: Box<Expr>,
+        hour: Box<Expr>,
+        minute: Box<Expr>,
+        second: Box<Expr>,
+    },
+    /// Create a Unix timestamp from local calendar components in an IANA timezone.
+    DateFromPartsTimezone {
+        year: Box<Expr>,
+        month: Box<Expr>,
+        day: Box<Expr>,
+        hour: Box<Expr>,
+        minute: Box<Expr>,
+        second: Box<Expr>,
+        timezone: Box<Expr>,
+    },
+    /// Add a number of seconds, minutes, hours, or days to a Unix timestamp.
+    DateAdd {
+        timestamp: Box<Expr>,
+        amount: Box<Expr>,
+        unit: DateUnit,
+    },
+    /// Return the signed whole-unit difference between two Unix timestamps.
+    DateDifference {
+        from: Box<Expr>,
+        to: Box<Expr>,
+        unit: DateUnit,
+    },
+    /// Read one UTC calendar component from a Unix timestamp. Weekday is Monday=1 through Sunday=7.
+    DatePart {
+        timestamp: Box<Expr>,
+        part: DatePart,
+    },
+    /// Read a calendar component from a timestamp in an IANA timezone.
+    DatePartTimezone {
+        timestamp: Box<Expr>,
+        timezone: Box<Expr>,
+        part: DatePart,
+    },
+    /// Format a Unix timestamp in a stable UTC representation.
+    DateFormat {
+        timestamp: Box<Expr>,
+        format: DateFormat,
+    },
+    /// Format a Unix timestamp after converting it to a fixed UTC offset in minutes.
+    /// This deliberately uses an offset rather than an IANA zone, so the result is
+    /// deterministic and does not silently depend on daylight-saving data.
+    DateFormatOffset {
+        timestamp: Box<Expr>,
+        offset_minutes: Box<Expr>,
+        format: DateFormat,
+    },
+    /// Format a Unix timestamp in an IANA timezone such as `Europe/Paris`.
+    /// The timezone database supplies daylight-saving transitions.
+    DateFormatTimezone {
+        timestamp: Box<Expr>,
+        timezone: Box<Expr>,
+        format: DateFormat,
+    },
+    /// Return the UTC start or end timestamp for the day containing `timestamp`.
+    DateBoundary {
+        timestamp: Box<Expr>,
+        #[serde(default)]
+        end: bool,
+    },
+    /// Return the start or end timestamp for the local day containing `timestamp`.
+    /// `timezone` must be an IANA name such as `Europe/Paris`.
+    DateBoundaryTimezone {
+        timestamp: Box<Expr>,
+        timezone: Box<Expr>,
+        #[serde(default)]
+        end: bool,
+    },
+    /// Build a Discord dynamic timestamp tag from a Unix timestamp.
+    DiscordTimestampAt {
+        timestamp: Box<Expr>,
         style: TimestampStyle,
     },
     /// Inline ternary expression: returns `when_true` if `condition` holds, otherwise `when_false`.
@@ -994,6 +2070,23 @@ pub enum Expr {
     /// Whether a value renders to empty or whitespace-only text.
     IsEmpty {
         value: Box<Expr>,
+    },
+    /// Whether a value is not `null`; empty text remains defined.
+    IsDefined {
+        value: Box<Expr>,
+    },
+    /// Return the primitive runtime type: `null`, `boolean`, `integer`, `decimal`, `text`, `list`, or `object`.
+    ValueType {
+        value: Box<Expr>,
+    },
+    /// Count text characters, list items, or object fields; other values count as zero.
+    ValueLength {
+        value: Box<Expr>,
+    },
+    /// Whether both values have the same primitive runtime type.
+    SameType {
+        left: Box<Expr>,
+        right: Box<Expr>,
     },
     /// Join two expression values into one text string.
     TextConcat {

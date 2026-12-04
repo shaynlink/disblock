@@ -298,6 +298,18 @@ export interface AppCopy {
     interactionsStepOne: string;
     interactionsStepTwo: string;
     interactionsStepThree: string;
+    webhooksTitle: string;
+    webhooksDescription: string;
+    webhooksEmpty: string;
+    webhookSecretConfigured: string;
+    webhookSecretMissing: string;
+    webhookSecretRequired: string;
+    webhookSecretPlaceholder: string;
+    webhookSaveSecret: string;
+    webhookGenerateSecret: string;
+    webhookDeleteSecret: string;
+    webhookGeneratedNotice: string;
+    webhookOrphanedBadge: string;
     openDeveloperPortal: string;
     serversTitle: string;
     serversDescription: string;
@@ -729,6 +741,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Paste this URL into Interactions Endpoint URL and save the application.",
       interactionsStepThree:
         "Discord verifies the URL immediately; return here after the check succeeds.",
+      webhooksTitle: "Incoming webhooks",
+      webhooksDescription:
+        "Receive HTTP POST requests from external services and manage HMAC-SHA256 signing secrets.",
+      webhooksEmpty:
+        'Add a "when webhook … is received" trigger in the block editor and save to create an endpoint.',
+      webhookSecretConfigured: "Secret configured",
+      webhookSecretMissing: "No secret",
+      webhookSecretRequired: "Secret required",
+      webhookSecretPlaceholder: "Paste external webhook secret…",
+      webhookSaveSecret: "Save secret",
+      webhookGenerateSecret: "Generate",
+      webhookDeleteSecret: "Remove secret",
+      webhookGeneratedNotice: "Copy this generated secret now — it will not be shown again.",
+      webhookOrphanedBadge: "Not in saved program",
       openDeveloperPortal: "Discord Developer Portal",
       serversTitle: "Servers",
       serversDescription:
@@ -1174,6 +1200,21 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application.",
       interactionsStepThree:
         "Discord vérifie immédiatement l’URL ; revenez ici lorsque la vérification a réussi.",
+      webhooksTitle: "Webhooks entrants",
+      webhooksDescription:
+        "Recevez des requêtes HTTP POST depuis des services externes et gérez vos secrets de signature HMAC-SHA256.",
+      webhooksEmpty:
+        "Ajoutez un déclencheur « quand le webhook … est reçu » dans l’éditeur de blocs puis enregistrez pour créer un point de terminaison.",
+      webhookSecretConfigured: "Secret configuré",
+      webhookSecretMissing: "Aucun secret",
+      webhookSecretRequired: "Secret requis",
+      webhookSecretPlaceholder: "Collez le secret du webhook…",
+      webhookSaveSecret: "Enregistrer",
+      webhookGenerateSecret: "Générer",
+      webhookDeleteSecret: "Supprimer",
+      webhookGeneratedNotice:
+        "Copiez ce secret généré maintenant — il ne sera plus affiché ensuite.",
+      webhookOrphanedBadge: "Absent du programme",
       openDeveloperPortal: "portail développeur Discord",
       serversTitle: "Serveurs",
       serversDescription:

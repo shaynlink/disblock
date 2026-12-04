@@ -5,8 +5,10 @@ mod commands;
 pub(crate) mod dispatch;
 pub(crate) mod interaction_ack;
 pub mod log;
+mod metrics;
 mod quota;
 mod sessions;
+mod tasks;
 mod variables;
 
 use std::collections::HashMap;
@@ -14,13 +16,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use disblock_program::{
-    CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
+    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
     apply_watermark,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use sqlx::types::Json;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 use time::OffsetDateTime;
 use tokio::sync::{Mutex, mpsc, watch};
@@ -99,7 +101,7 @@ pub struct BotContext {
     pub id: Uuid,
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
-    pub http: Client,
+    pub http: Arc<Client>,
     /// The bot is in more servers than its plan allows: it answers
     /// interactions with an upgrade notice and ignores gateway events.
     pub over_server_limit: AtomicBool,
@@ -552,11 +554,24 @@ impl Runtime {
             stop_session(previous.gateway).await;
         }
 
+        let needs = loaded.program.gateway_needs();
+        // Commands, components, and modal submissions arrive through Discord's
+        // outgoing-interaction webhook. Keep the old gateway worker only for
+        // programs that actually subscribe to a gateway event.
+        if needs == GatewayNeeds::default()
+            && loaded.program.schedules().is_empty()
+            && loaded.program.at_times().is_empty()
+            && !loaded.program.uses_dynamic_tasks()
+        {
+            drop(bots);
+            self.set_status(id, "online", None).await;
+            return Ok(());
+        }
         let context = Arc::new(BotContext {
             id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
-            http,
+            http: Arc::new(http),
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
             held: AtomicBool::new(false),
             paid: AtomicBool::new(loaded.paid),
@@ -743,7 +758,7 @@ impl Runtime {
             id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
-            http: bot_client(&loaded.token),
+            http: Arc::new(bot_client(&loaded.token)),
             over_server_limit: AtomicBool::new(loaded.over_server_limit),
             held: AtomicBool::new(loaded.held.is_some()),
             paid: AtomicBool::new(loaded.paid),
@@ -832,6 +847,21 @@ impl Runtime {
                 tracing::warn!(bot = %id, %error, "could not pause gateway triggers");
             }
         }
+    }
+
+    /// Load a bot's runtime context and compiled program when it is enabled,
+    /// for incoming webhook verification and execution.
+    pub async fn load_for_webhook(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<(Arc<BotContext>, Arc<CompiledProgram>)>, RuntimeError> {
+        let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
+            .fetch_optional(&self.inner.db)
+            .await?;
+        if enabled != Some(true) {
+            return Ok(None);
+        }
+        Ok(Some(self.interaction_target(id).await?))
     }
 
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
@@ -1282,7 +1312,11 @@ async fn run_scheduler(
     cancel: CancellationToken,
 ) {
     let mut timers: HashMap<ScheduleSpec, CancellationToken> = HashMap::new();
+    let mut at_time_timers: HashMap<AtTimeSpec, CancellationToken> = HashMap::new();
+    let mut due_tasks = tokio::time::interval(Duration::from_secs(1));
+    due_tasks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     sync_schedule_timers(&bot, &program, &cancel, &mut timers);
+    sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
 
     loop {
         tokio::select! {
@@ -1292,11 +1326,30 @@ async fn run_scheduler(
                     break;
                 }
                 sync_schedule_timers(&bot, &program, &cancel, &mut timers);
+                sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
+            }
+            _ = due_tasks.tick(), if program.borrow().uses_dynamic_tasks() => {
+                match tasks::claim_due(&bot.db, bot.id, 25).await {
+                    Ok(tasks) => {
+                        let current = program.borrow().clone();
+                        for task in tasks {
+                            let bot = bot.clone();
+                            let program = current.clone();
+                            tokio::spawn(async move {
+                                dispatch::on_dynamic_task(&bot, &program, task.event_name, task.payload.0).await;
+                            });
+                        }
+                    }
+                    Err(error) => tracing::error!(bot = %bot.id, %error, "failed to claim dynamic tasks"),
+                }
             }
         }
     }
 
     for (_, token) in timers {
+        token.cancel();
+    }
+    for (_, token) in at_time_timers {
         token.cancel();
     }
 }
@@ -1350,6 +1403,62 @@ async fn tick_schedule(
                     dispatch::on_schedule(&bot, &current, spec).await;
                 });
             }
+        }
+    }
+}
+
+fn sync_at_time_timers(
+    bot: &Arc<BotContext>,
+    program: &watch::Receiver<Arc<CompiledProgram>>,
+    parent_cancel: &CancellationToken,
+    timers: &mut HashMap<AtTimeSpec, CancellationToken>,
+) {
+    let wanted = program.borrow().at_times();
+    timers.retain(|spec, token| {
+        if wanted.contains(spec) {
+            true
+        } else {
+            token.cancel();
+            false
+        }
+    });
+    for spec in wanted {
+        timers.entry(spec).or_insert_with(|| {
+            let token = parent_cancel.child_token();
+            tokio::spawn(tick_at_time(
+                bot.clone(),
+                program.clone(),
+                spec,
+                token.clone(),
+            ));
+            token
+        });
+    }
+}
+
+async fn tick_at_time(
+    bot: Arc<BotContext>,
+    program: watch::Receiver<Arc<CompiledProgram>>,
+    spec: AtTimeSpec,
+    cancel: CancellationToken,
+) {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(i64::MAX, |duration| {
+            duration.as_secs().min(i64::MAX as u64) as i64
+        });
+    let Some(seconds) = spec
+        .timestamp
+        .checked_sub(now)
+        .filter(|seconds| *seconds >= 0)
+    else {
+        return;
+    };
+    tokio::select! {
+        () = cancel.cancelled() => {}
+        () = tokio::time::sleep(Duration::from_secs(seconds as u64)) => {
+            let current = program.borrow().clone();
+            dispatch::on_at_time(&bot, &current, spec).await;
         }
     }
 }

@@ -175,6 +175,12 @@ function serverTriggerLabel(trigger: Trigger): string {
       return `select menu ${trigger.id}`;
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
+    case "at_time":
+      return `at timestamp ${trigger.timestamp}`;
+    case "custom_event":
+      return `custom event ${trigger.name}`;
+    case "webhook_received":
+      return `webhook ${trigger.name}`;
   }
 }
 

@@ -17,7 +17,9 @@ export interface PreviewMessage {
   trigger: string;
   kind:
     | "reply"
+    | "interaction follow-up"
     | "message"
+    | "temporary message"
     | "updated message"
     | "direct message"
     | "modal"
@@ -111,6 +113,12 @@ export function triggerLabel(trigger: Trigger): string {
       return `menu “${trigger.id || "…"}”`;
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
+    case "at_time":
+      return `at <t:${trigger.timestamp}:F>`;
+    case "custom_event":
+      return `custom event “${trigger.name || "…"}”`;
+    case "webhook_received":
+      return `webhook “${trigger.name || "…"}”`;
   }
 }
 
@@ -147,15 +155,25 @@ function asPreviewMessage(
         ephemeral: false,
         condition,
       };
+    case "send_temporary_message":
+      return {
+        handlerIndex,
+        trigger,
+        kind: "temporary message",
+        content: statement.content,
+        ephemeral: false,
+        condition,
+      };
     case "update_message":
     case "edit_message":
+    case "edit_original_interaction_response":
       return {
         handlerIndex,
         trigger,
         kind: "updated message",
         content: statement.content,
-        embeds: statement.embeds,
-        components: statement.components,
+        ...("embeds" in statement ? { embeds: statement.embeds } : {}),
+        ...("components" in statement ? { components: statement.components } : {}),
         ephemeral: false,
         condition,
       };
@@ -391,6 +409,7 @@ export function previewText(value: string): string {
     .replaceAll("{created.invite.url}", "https://discord.gg/xyz789")
     .replaceAll("{created.event.id}", "123456789012345683")
     .replaceAll("{created.webhook.id}", "123456789012345684")
+    .replaceAll("{created.task.id}", "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86")
     .replaceAll("{audit.action}", "MemberBanAdd")
     .replaceAll("{audit.target_id}", "987654321012345678")
     .replaceAll("{audit.reason}", "Violation of server rules")

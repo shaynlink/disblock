@@ -189,6 +189,35 @@ describe("validateWorkspace", () => {
     ).toBe(true);
   });
 
+  it("requires an interaction defer before any initial response", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: { CONTENT: "First", EPHEMERAL: false },
+                  next: { block: { type: "defer_interaction", id: "late_defer" } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(
+      issues.some(
+        (issue) => issue.blockId === "late_defer" && issue.message.includes("before replying"),
+      ),
+    ).toBe(true);
+  });
+
   it("flags trigger compatibility, option ordering, missing actions, and unattached blocks", () => {
     const workspace = workspaceFrom({
       blocks: {
@@ -696,28 +725,39 @@ describe("validateWorkspace", () => {
                   fields: { NAME: "Hook", CHANNEL_ID: "123456789012345678", REASON: "" },
                   next: {
                     block: {
-                      type: "execute_webhook",
+                      type: "update_webhook",
                       fields: {
                         WEBHOOK_ID: "{created.webhook.id}",
-                        USERNAME: "Bot",
-                        AVATAR_URL: "https://example.com/a.png",
-                        CONTENT: "{audit.action}",
+                        NAME: "Hook renamed",
+                        CHANNEL_ID: "234567890123456789",
+                        REASON: "rename",
                       },
                       next: {
                         block: {
-                          type: "update_channel",
+                          type: "execute_webhook",
                           fields: {
-                            CHANNEL_ID: "123456789012345678",
-                            NAME: "",
-                            TOPIC: "Updated",
-                            SLOWMODE_MODE: "keep",
-                            SLOWMODE_SECONDS: 0,
-                            REASON: "",
+                            WEBHOOK_ID: "{created.webhook.id}",
+                            USERNAME: "Bot",
+                            AVATAR_URL: "https://example.com/a.png",
+                            CONTENT: "{audit.action}",
                           },
                           next: {
                             block: {
-                              type: "trigger_typing",
-                              fields: { CHANNEL_ID: "123456789012345678" },
+                              type: "update_channel",
+                              fields: {
+                                CHANNEL_ID: "123456789012345678",
+                                NAME: "",
+                                TOPIC: "Updated",
+                                SLOWMODE_MODE: "keep",
+                                SLOWMODE_SECONDS: 0,
+                                REASON: "",
+                              },
+                              next: {
+                                block: {
+                                  type: "trigger_typing",
+                                  fields: { CHANNEL_ID: "123456789012345678" },
+                                },
+                              },
                             },
                           },
                         },
@@ -1059,5 +1099,62 @@ describe("validateWorkspace", () => {
     expect(issues.some((i) => i.blockId === "bad_http_scheme")).toBe(true);
     expect(issues.some((i) => i.blockId === "bad_http_localhost")).toBe(true);
     expect(issues.some((i) => i.blockId === "bad_http_host_hdr")).toBe(true);
+  });
+
+  it("validates incoming webhook triggers, variable scopes, and HTTP responses", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "webhook_received",
+            id: "wh_ok",
+            fields: {
+              NAME: "orders",
+              SIGNATURE_ALGORITHM: "hmac_sha256_hex",
+              SIGNATURE_HEADER: "",
+              TIMESTAMP_HEADER: "",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  id: "wh_guild_var",
+                  fields: { SCOPE: "guild", NAME: "count" },
+                  inputs: { VALUE: { block: { type: "value_number", fields: { NUM: 1 } } } },
+                  next: {
+                    block: {
+                      type: "flow_webhook_response",
+                      id: "wh_bad_headers",
+                      fields: { STATUS: 200, HEADERS: "Host: evil.example", BODY: "no" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            id: "slash_ok",
+            fields: { NAME: "ping", DESCRIPTION: "Ping" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_webhook_response",
+                  id: "wh_resp_outside",
+                  fields: { STATUS: 200, HEADERS: "", BODY: "ok" },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(workspace);
+    expect(issues.some((i) => i.blockId === "wh_ok")).toBe(true);
+    expect(issues.some((i) => i.blockId === "wh_guild_var")).toBe(true);
+    expect(issues.some((i) => i.blockId === "wh_bad_headers")).toBe(true);
+    expect(issues.some((i) => i.blockId === "wh_resp_outside")).toBe(true);
   });
 });
