@@ -139,6 +139,16 @@ fn outcome_to_response(outcome: WebhookExecutionOutcome) -> Response {
         WebhookExecutionOutcome::AcceptedAsync => {
             (StatusCode::ACCEPTED, Json(json!({ "accepted": true }))).into_response()
         }
+        WebhookExecutionOutcome::Held => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "error": "this bot is paused on Disblock" })),
+        )
+            .into_response(),
+        WebhookExecutionOutcome::RateLimited(error) => (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({ "error": error })),
+        )
+            .into_response(),
         WebhookExecutionOutcome::QuotaExceeded => (
             StatusCode::TOO_MANY_REQUESTS,
             Json(json!({ "error": "monthly execution limit reached for this bot's plan" })),
@@ -527,12 +537,16 @@ mod tests {
             ]
         });
 
-        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')")
-            .bind(owner)
-            .bind(owner.to_string())
-            .execute(&db)
-            .await
-            .expect("user");
+        // An admitted owner: a waiting-list owner's bot is held and runs nothing.
+        sqlx::query(
+            "INSERT INTO users (id, discord_id, username, admitted_at)
+             VALUES ($1, $2, 'tester', now())",
+        )
+        .bind(owner)
+        .bind(owner.to_string())
+        .execute(&db)
+        .await
+        .expect("user");
         sqlx::query(
             "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext, program, enabled)
              VALUES ($1, $2, $3, 'webhook-bot', $4, $5, $6, true)",
@@ -559,7 +573,7 @@ mod tests {
 
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log);
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log, "");
         let state = AppState {
             db: db.clone(),
             config: Arc::new(Config {
