@@ -1,3 +1,8 @@
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use crate::value::Value;
+
 /// Discord's message content limit, in characters.
 pub const MAX_MESSAGE_LEN: usize = 2000;
 const DISCORD_EPOCH_UNIX_SECONDS: u64 = 1_420_070_400;
@@ -463,7 +468,3 @@ mod tests {
         assert_eq!(render(&long, |_| None).chars().count(), MAX_MESSAGE_LEN);
     }
 }
-use std::borrow::Cow;
-use std::collections::BTreeMap;
-
-use crate::value::Value;
