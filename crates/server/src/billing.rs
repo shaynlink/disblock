@@ -31,6 +31,8 @@ use crate::plans::{
 const STRIPE_API: &str = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION: &str = "2026-02-25.clover";
 const WEBHOOK_TOLERANCE_SECONDS: i64 = 300;
+/// How long repeated checkout clicks share one Checkout Session.
+const CHECKOUT_KEY_WINDOW_SECONDS: i64 = 600;
 
 /// Close the Stripe customer before account deletion so a paid subscription
 /// cannot outlive the service account it belongs to.
@@ -101,13 +103,6 @@ impl BillingInterval {
         match self {
             Self::Month => &prices.month,
             Self::Year => &prices.year,
-        }
-    }
-
-    const fn as_str(self) -> &'static str {
-        match self {
-            Self::Month => "month",
-            Self::Year => "year",
         }
     }
 }
@@ -296,14 +291,17 @@ async fn checkout(
                 ("subscription_data[metadata][plan]", plan_value.to_owned()),
             ]
         },
-        // Stripe replays the first response for a key: the key names
-        // everything the session sells, and the customer it bills, so choosing
-        // another plan or interval opens a new session.
+        // Stripe replays the first response for a key, errors included, for
+        // 24 hours. The key names the customer, the bot and the Price, so
+        // another plan, interval or reconfigured Price opens a new session,
+        // and a time window bounds how long a refusal is replayed while still
+        // folding a double click into one session.
         |customer| {
             Some(format!(
-                "disblock-checkout-{customer}-{}-{plan_value}-{}",
+                "disblock-checkout-{customer}-{}-{price}-{window}",
                 body.bot_id,
-                body.interval.as_str()
+                price = body.interval.price_id(prices),
+                window = OffsetDateTime::now_utc().unix_timestamp() / CHECKOUT_KEY_WINDOW_SECONDS,
             ))
         },
     )
