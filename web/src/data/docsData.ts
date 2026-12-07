@@ -58,7 +58,13 @@ export interface HelpCopy {
     popularLabel: string;
   };
   sections: Record<DocSectionId, { title: string; description: string }>;
-  browse: { eyebrow: string; title: string; articlesCount: (count: number) => string };
+  browse: {
+    eyebrow: string;
+    title: string;
+    articlesCount: (count: number) => string;
+    /** The card that leads to the free tools, next to the block reference's. */
+    tools: { title: string; text: string };
+  };
   quickStart: {
     eyebrow: string;
     title: string;
@@ -121,6 +127,10 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
       eyebrow: "Documentation",
       title: "Browse by topic",
       articlesCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      tools: {
+        title: "Free Discord tools",
+        text: "Build an embed, work out permissions, generate timestamps and preview formatting, without an account.",
+      },
     },
     quickStart: {
       eyebrow: "Quick start",
@@ -210,6 +220,10 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
       eyebrow: "Documentation",
       title: "Parcourir par thème",
       articlesCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      tools: {
+        title: "Outils Discord gratuits",
+        text: "Créez un embed, calculez des permissions, générez des timestamps et prévisualisez la mise en forme, sans compte.",
+      },
     },
     quickStart: {
       eyebrow: "Démarrage rapide",

@@ -48,4 +48,52 @@ describe("Discord markdown and timestamp formatting", () => {
       { type: "mention", kind: "user", id: "123456789012345678" },
     ]);
   });
+
+  it("formats timestamps in the reader's language", () => {
+    const baseMs = 1_700_000_000 * 1000;
+    expect(formatDiscordTimestamp(1_700_000_300, "R", baseMs, "fr-FR").text).toBe("dans 5 minutes");
+    expect(formatDiscordTimestamp(1_700_000_000, "D", baseMs, "fr-FR").text).toContain(
+      "novembre 2023",
+    );
+  });
+
+  it("parses subtext, lists and quotes that run to the end of the message", () => {
+    expect(parseDiscordBlocks("-# small print\n- one\n- two\n1. first\n2. second")).toEqual([
+      { type: "subtext", text: "small print" },
+      { type: "list", ordered: false, items: ["one", "two"] },
+      { type: "list", ordered: true, items: ["first", "second"] },
+    ]);
+    expect(parseDiscordBlocks("Intro\n>>> quoted\nstill quoted")).toEqual([
+      { type: "paragraph", text: "Intro" },
+      { type: "blockquote", lines: ["quoted", "still quoted"] },
+    ]);
+  });
+
+  it("tokenizes custom emojis, command mentions, @everyone and bold italics", () => {
+    expect(
+      tokenizeDiscordInline("<a:wave:123456789012345678> </rank:123456789012345679> @here"),
+    ).toEqual([
+      { type: "emoji", name: "wave", id: "123456789012345678", animated: true },
+      { type: "text", text: " " },
+      { type: "command", name: "rank", id: "123456789012345679" },
+      { type: "text", text: " " },
+      { type: "broadcast", name: "here" },
+    ]);
+    expect(tokenizeDiscordInline("***loud***")).toEqual([
+      { type: "bold", children: [{ type: "italic", children: [{ type: "text", text: "loud" }] }] },
+    ]);
+  });
+
+  it("shows escaped Markdown symbols as written", () => {
+    expect(tokenizeDiscordInline("\\*not italic\\*")).toEqual([
+      { type: "text", text: "*not italic*" },
+    ]);
+  });
+
+  it("reads underscores as italics only at word edges", () => {
+    expect(tokenizeDiscordInline("_soft_ and snake_case_name")).toEqual([
+      { type: "italic", children: [{ type: "text", text: "soft" }] },
+      { type: "text", text: " and snake_case_name" },
+    ]);
+  });
 });

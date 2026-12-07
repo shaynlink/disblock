@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import fixtures from "../../../crates/program/fixtures/watermark.json";
 import type { Embed } from "../types.ts";
-import { DISCORD_LIMITS } from "./validate.ts";
+import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 import { WATERMARK_TEXT, applyWatermark } from "./watermark.ts";
 
 type TextSpec = string | (string | (string | number)[])[];

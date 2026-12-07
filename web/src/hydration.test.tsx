@@ -11,7 +11,9 @@ import {
   type PublicPageKind,
   SUPPORTED_LOCALES,
   publicCanonicalPath,
+  toolPageKind,
 } from "./data/publicRoutes.ts";
+import { TOOL_SLUGS } from "./data/toolsMeta.ts";
 import { loadPublicPage } from "./pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "./prerender.ts";
 import { appRoutes } from "./routes.tsx";
@@ -23,11 +25,15 @@ declare global {
 
 /** `docs/triggers` and `docs/getting-started` are one kind of page, `docs/`. */
 function pageKind(page: PublicPageKind): string {
+  // Each tool is its own component, with state of its own to hydrate.
+  if (page.startsWith("tools/")) {
+    return page;
+  }
   const slash = page.indexOf("/");
   return slash === -1 ? page : page.slice(0, slash + 1);
 }
 
-/** One page of each kind: the landing, each legal page, one article, one template... */
+/** One page of each kind: the landing, each legal page, one article, one template, every tool... */
 const PAGES = PUBLIC_PAGE_KINDS.filter(
   (page, index, pages) => pages.findIndex((other) => pageKind(other) === pageKind(page)) === index,
 );
@@ -122,6 +128,7 @@ describe("hydrating the prerendered pages", () => {
     expect(PAGES.some((page) => page.startsWith("docs/"))).toBe(true);
     expect(PAGES.some((page) => page.startsWith("templates/"))).toBe(true);
     expect(PAGES.some((page) => page.startsWith("compare/"))).toBe(true);
+    expect(PAGES).toEqual(expect.arrayContaining(["tools", ...TOOL_SLUGS.map(toolPageKind)]));
   });
 
   for (const locale of SUPPORTED_LOCALES) {

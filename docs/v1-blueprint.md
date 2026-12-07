@@ -5,7 +5,7 @@ written for the agents that will build it: each workstream lists its tasks,
 the files it touches, what it depends on, and when it is done. Read
 [ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
 
-## V1 execution status — 4 December 2026
+## V1 execution status — 7 December 2026
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
@@ -16,7 +16,8 @@ the files it touches, what it depends on, and when it is done. Read
 | E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
 | F. Docs & Help | in review: a block reference generated from the editor's catalog (one page per palette category, an anchor per block, plan, intents and permissions; French descriptions for every block), block search in the help center, the sidebar's Docs & Help opens `/help`, a "Block docs" link in the block inspector, `HowTo` and `FAQPage` on articles, support and status links when configured | Rich Results test on staging; set the support and status URLs with workstream I. |
 | F2. Editor intelligence on LiliaDB (#20–22) | in review: one Cmd+K search over blocks, snippets, templates, placeholders and help articles, by words, by close names (typos) and by meaning in French and English (static word vectors); graph checks for subflows no trigger runs and variables never read or never written; renaming a variable everywhere | Try the search by meaning on staging in both languages and widen the quality fixtures from what people type. |
-| G–H. Tools, blog | queued | Next, after F2. |
+| G. Developer tools | in progress: G1 in review (`feat/v1-tools-1`): `/tools` with the embed builder (Discord JSON export and import, "Open in Disblock" into a bot's editor), the permissions calculator with invite links, the timestamp generator and the formatting preview, EN + FR, `WebApplication` and `FAQPage` data, linked from the header, footer, help center and docs; the Discord limits shared with `crates/program` through a parity fixture; the build fails if a public page preloads editor code | G2: components builder, snowflake decoder, colour picker, slash command builder. |
+| H. Blog | queued: after G1, in parallel with G2 | Blog engine (index, tags, RSS) and the eight launch posts, EN + FR. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
@@ -384,6 +385,25 @@ Tools, in order:
 Done when: each tool works without signing in, runs entirely in the browser,
 has its page metadata, and is linked from the footer and docs.
 
+Decided by the owner on 7 December 2026: G ships in two pull requests. G1
+lays the ground the other tools and the blog reuse (the `tools` page family,
+`ToolLayout`, the editor-free Discord modules in `web/src/discord/` and the
+shared `DiscordMessageView`) and ships tools 1 to 4; G2 ships tools 5 to 8.
+
+What G1 built:
+- `DISCORD_LIMITS` lives in `web/src/discord/discordLimits.ts`; the fixture
+  `crates/program/fixtures/discord_limits.json` is checked against the
+  compiler's constants in Rust and against the table in TypeScript.
+- One permission table (`web/src/discord/permissions.ts`, labels in English
+  and French) serves the calculator, the bot's invite link and the program
+  diff's permission list.
+- "Open in Disblock" keeps the message in session storage, asks the visitor
+  to sign in if needed, and adds it to the chosen bot's editor as a block
+  (`?import=embed`).
+- `disblock-seo-prerender` fails the build when a public page preloads
+  `blocks/validate.ts`, `blocks/generate.ts`, `lib/i18nCopy.ts`, Blockly or
+  LiliaDB.
+
 ### H. Blog and content
 
 Goal: steady organic traffic around the first use cases.
@@ -400,6 +420,16 @@ Tasks:
 
 Done when: the blog builds from Markdown, has an RSS feed, and the first
 eight posts are published in English.
+
+Deviations decided by the owner on 7 December 2026:
+- Posts are typed TypeScript (`web/src/data/blogPosts.{en,fr}.ts`, sections
+  as `DocArticleSection`), like the docs articles, rather than Markdown with
+  front matter: no runtime parser, and the types check every block.
+- The author is the Organization "Disblock" ("the Disblock team"); no
+  person's name is published.
+- Each post ships in English and French together, so every page keeps its
+  translation, hreflang and sitemap entry.
+- H starts after G1 (it links to the tools) and runs in parallel with G2.
 
 ### I. Support, referral and launch
 

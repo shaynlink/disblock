@@ -1,5 +1,5 @@
 import type * as Blockly from "blockly";
-import type { ButtonStyle } from "../types.ts";
+import type { ButtonStyle, ComponentRow, Embed } from "../types.ts";
 
 const VALID_BUTTON_STYLES: ReadonlySet<ButtonStyle> = new Set([
   "primary",
@@ -26,18 +26,23 @@ export interface EmbedDraftSpec {
   ephemeral: boolean;
   content: string;
   title: string;
+  /** Makes the title a link. */
+  titleUrl: string;
   description: string;
   color: string;
   timestamp: boolean;
   authorName: string;
+  authorUrl: string;
+  authorIconUrl: string;
   footerText: string;
+  footerIconUrl: string;
   thumbnailUrl: string;
   imageUrl: string;
   fields: EmbedDraftField[];
   buttons: EmbedDraftButton[];
 }
 
-export type DiscordTimestampStyle = "R" | "F" | "f" | "D" | "t";
+export type DiscordTimestampStyle = "R" | "F" | "f" | "D" | "d" | "T" | "t";
 
 /** Builds a Discord native dynamic timestamp token (`<t:UNIX:STYLE>`). */
 export function discordTimestampToken(
@@ -45,6 +50,150 @@ export function discordTimestampToken(
   style: DiscordTimestampStyle = "R",
 ): string {
   return `<t:${Math.floor(unixSeconds)}:${style}>`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const DRAFT_TEXT_KEYS = [
+  "channelId",
+  "content",
+  "title",
+  "titleUrl",
+  "description",
+  "color",
+  "authorName",
+  "authorUrl",
+  "authorIconUrl",
+  "footerText",
+  "footerIconUrl",
+  "thumbnailUrl",
+  "imageUrl",
+] as const satisfies ReadonlyArray<keyof EmbedDraftSpec>;
+
+/** Whether `value`, read back from storage, is a whole draft. */
+export function isEmbedDraftSpec(value: unknown): value is EmbedDraftSpec {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    (value.actionKind === "reply_rich" || value.actionKind === "send_rich_message") &&
+    typeof value.ephemeral === "boolean" &&
+    typeof value.timestamp === "boolean" &&
+    DRAFT_TEXT_KEYS.every((key) => typeof value[key] === "string") &&
+    Array.isArray(value.fields) &&
+    value.fields.every(
+      (field) =>
+        isRecord(field) &&
+        typeof field.name === "string" &&
+        typeof field.value === "string" &&
+        typeof field.inline === "boolean",
+    ) &&
+    Array.isArray(value.buttons) &&
+    value.buttons.every(
+      (button) =>
+        isRecord(button) &&
+        typeof button.label === "string" &&
+        typeof button.id === "string" &&
+        VALID_BUTTON_STYLES.has(button.style as ButtonStyle),
+    )
+  );
+}
+
+/** The most buttons a draft keeps: one row of Discord components. */
+export const MAX_DRAFT_BUTTONS = 5;
+
+function trimmed(value: string): string | undefined {
+  return value.trim() ? value.trim() : undefined;
+}
+
+/** The message a draft sends, as the previews and the JSON export read it. */
+export function draftMessage(spec: EmbedDraftSpec): {
+  content: string;
+  embeds: Embed[];
+  components?: ComponentRow[];
+} {
+  const authorName = trimmed(spec.authorName);
+  const footerText = trimmed(spec.footerText);
+  const embed: Embed = {
+    title: spec.title || undefined,
+    url: trimmed(spec.titleUrl),
+    description: spec.description || undefined,
+    color: spec.color || "#5865F2",
+    timestamp: spec.timestamp,
+    author: authorName
+      ? { name: authorName, url: trimmed(spec.authorUrl), icon_url: trimmed(spec.authorIconUrl) }
+      : undefined,
+    footer: footerText ? { text: footerText, icon_url: trimmed(spec.footerIconUrl) } : undefined,
+    thumbnail_url: trimmed(spec.thumbnailUrl),
+    image_url: trimmed(spec.imageUrl),
+    fields: spec.fields
+      .filter((field) => field.name.trim() || field.value.trim())
+      .map((field) => ({
+        name: field.name || "Field",
+        value: field.value || "Value",
+        inline: field.inline,
+      })),
+  };
+  const buttons = spec.buttons.slice(0, MAX_DRAFT_BUTTONS);
+  return {
+    content: spec.content,
+    embeds: [embed],
+    ...(buttons.length > 0
+      ? {
+          components: [
+            {
+              type: "buttons",
+              buttons: buttons.map((button) => ({
+                type: "action",
+                id: button.id || "btn",
+                label: button.label || "Button",
+                style: button.style,
+                disabled: false,
+              })),
+            },
+          ],
+        }
+      : {}),
+  };
+}
+
+/**
+ * A draft from a message read elsewhere: its first embed and the action buttons of its rows.
+ * What a draft cannot hold (more embeds, link buttons, select menus) is left out.
+ */
+export function draftFromMessage(
+  base: EmbedDraftSpec,
+  message: { content: string; embeds: Embed[]; components: ComponentRow[] },
+): EmbedDraftSpec {
+  const embed = message.embeds[0];
+  const buttons = message.components
+    .flatMap((row) => (row.type === "buttons" ? row.buttons : []))
+    .flatMap((button) =>
+      button.type === "action"
+        ? [{ label: button.label ?? "", style: button.style, id: button.id }]
+        : [],
+    )
+    .slice(0, MAX_DRAFT_BUTTONS);
+  return {
+    ...base,
+    content: message.content,
+    title: embed?.title ?? "",
+    titleUrl: embed?.url ?? "",
+    description: embed?.description ?? "",
+    color: embed?.color ?? base.color,
+    timestamp: embed?.timestamp ?? false,
+    authorName: embed?.author?.name ?? "",
+    authorUrl: embed?.author?.url ?? "",
+    authorIconUrl: embed?.author?.icon_url ?? "",
+    footerText: embed?.footer?.text ?? "",
+    footerIconUrl: embed?.footer?.icon_url ?? "",
+    thumbnailUrl: embed?.thumbnail_url ?? "",
+    imageUrl: embed?.image_url ?? "",
+    fields: embed?.fields.map((field) => ({ ...field })) ?? [],
+    buttons,
+  };
 }
 
 function chainBlockStates(
@@ -72,7 +221,11 @@ export function buildRichMessageBlockState(
   if (spec.authorName.trim()) {
     parts.push({
       type: "embed_author",
-      fields: { NAME: spec.authorName.trim(), ICON_URL: "", URL: "" },
+      fields: {
+        NAME: spec.authorName.trim(),
+        ICON_URL: spec.authorIconUrl.trim(),
+        URL: spec.authorUrl.trim(),
+      },
     });
   }
   for (const field of spec.fields) {
@@ -103,8 +256,11 @@ export function buildRichMessageBlockState(
   if (spec.footerText.trim()) {
     parts.push({
       type: "embed_footer",
-      fields: { TEXT: spec.footerText.trim(), ICON_URL: "" },
+      fields: { TEXT: spec.footerText.trim(), ICON_URL: spec.footerIconUrl.trim() },
     });
+  }
+  if (spec.titleUrl.trim()) {
+    parts.push({ type: "embed_url", fields: { URL: spec.titleUrl.trim() } });
   }
 
   const embedBlock: Blockly.serialization.blocks.State = {
@@ -122,7 +278,7 @@ export function buildRichMessageBlockState(
 
   const buttonBlocks: Blockly.serialization.blocks.State[] = spec.buttons
     .filter((btn) => btn.label.trim() || btn.id.trim())
-    .slice(0, 5)
+    .slice(0, MAX_DRAFT_BUTTONS)
     .map((btn) => ({
       type: "component_button",
       fields: {

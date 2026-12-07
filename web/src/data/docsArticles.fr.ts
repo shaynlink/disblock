@@ -517,7 +517,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Interactions · Components**, et gérez-les avec leurs [déclencheurs](triggers#components).",
+            text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Interactions · Components**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock.",
           },
         ],
       },
@@ -547,6 +547,10 @@ export const DOCS_FR: DocArticles = {
               ],
               ["`{now.unix}`", "L'heure, pour les horodatages Discord comme `<t:{now.unix}:R>`"],
             ],
+          },
+          {
+            type: "p",
+            text: "Le [générateur de timestamps](tools/discord-timestamp-generator) gratuit montre les sept styles `<t:…>` et ce que les membres voient pour chacun.",
           },
         ],
       },
@@ -690,7 +694,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Un bot ne peut donner, retirer ou modérer que les rôles placés **sous son propre rôle**. Dans **Paramètres du serveur → Rôles**, glissez le rôle du bot au-dessus des rôles qu'il gère. Les permissions spécifiques aux salons s'appliquent aussi : si le bot ne peut pas voir un salon ou y écrire, il ne peut pas y publier.",
+            text: "Un bot ne peut donner, retirer ou modérer que les rôles placés **sous son propre rôle**. Dans **Paramètres du serveur → Rôles**, glissez le rôle du bot au-dessus des rôles qu'il gère. Les permissions spécifiques aux salons s'appliquent aussi : si le bot ne peut pas voir un salon ou y écrire, il ne peut pas y publier. Le [calculateur de permissions](tools/discord-permissions-calculator) gratuit traduit un entier de permissions en droits accordés, et inversement.",
           },
         ],
       },

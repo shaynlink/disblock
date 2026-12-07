@@ -20,11 +20,15 @@ describe("embedBuilder", () => {
       ephemeral: false,
       content: "Announcement for {user}",
       title: "Server Update",
+      titleUrl: "https://example.com/update",
       description: "Starts <t:1700000000:R>",
       color: "#5865f2",
       timestamp: true,
       authorName: "Admin Team",
+      authorUrl: "",
+      authorIconUrl: "https://example.com/team.png",
       footerText: "Version 2.0",
+      footerIconUrl: "",
       thumbnailUrl: "https://example.com/thumb.png",
       imageUrl: "https://example.com/banner.png",
       fields: [
@@ -61,6 +65,8 @@ describe("embedBuilder", () => {
     if (stmt?.type === "send_message") {
       expect(stmt.embeds).toHaveLength(1);
       expect(stmt.embeds?.[0]?.title).toBe("Server Update");
+      expect(stmt.embeds?.[0]?.url).toBe("https://example.com/update");
+      expect(stmt.embeds?.[0]?.author?.icon_url).toBe("https://example.com/team.png");
       expect(stmt.embeds?.[0]?.color).toBe("#5865F2");
       expect(stmt.embeds?.[0]?.fields).toHaveLength(2);
       expect(stmt.components?.[0]?.type).toBe("buttons");

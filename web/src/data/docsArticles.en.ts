@@ -512,7 +512,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Interactions · Components** blocks, and handle them with their [triggers](triggers#components).",
+            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Interactions · Components** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock.",
           },
         ],
       },
@@ -542,6 +542,10 @@ export const DOCS_EN: DocArticles = {
               ],
               ["`{now.unix}`", "The time, for Discord timestamps like `<t:{now.unix}:R>`"],
             ],
+          },
+          {
+            type: "p",
+            text: "The free [timestamp generator](tools/discord-timestamp-generator) shows the seven `<t:…>` styles and how members see each one.",
           },
         ],
       },
@@ -685,7 +689,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "A bot can only give, remove or moderate roles that sit **below its own role**. In **Server Settings → Roles**, drag the bot's role above the roles it manages. Channel permission overrides also apply: if the bot cannot see or write in a channel, it cannot post there.",
+            text: "A bot can only give, remove or moderate roles that sit **below its own role**. In **Server Settings → Roles**, drag the bot's role above the roles it manages. Channel permission overrides also apply: if the bot cannot see or write in a channel, it cannot post there. The free [permissions calculator](tools/discord-permissions-calculator) turns a permission integer into the permissions it grants, and back.",
           },
         ],
       },

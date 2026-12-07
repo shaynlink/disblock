@@ -234,6 +234,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     { to: publicRoutePath(locale, "pricing"), label: copy.nav.pricing },
     { to: publicRoutePath(locale, "templates"), label: copy.nav.templates },
     { to: publicRoutePath(locale, "compare/botghost"), label: copy.nav.compare },
+    { to: publicRoutePath(locale, "tools"), label: copy.nav.tools },
     { to: publicRoutePath(locale, "help"), label: SITE_COPY[locale].help.nav.helpCenter },
     { to: publicRoutePath(locale, "docs/getting-started"), label: SITE_COPY[locale].help.nav.docs },
   ];

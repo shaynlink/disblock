@@ -2,6 +2,8 @@ export type DiscordBlock =
   | { type: "codeblock"; lang?: string; code: string }
   | { type: "blockquote"; lines: string[] }
   | { type: "heading"; level: 1 | 2 | 3; text: string }
+  | { type: "subtext"; text: string }
+  | { type: "list"; ordered: boolean; items: string[] }
   | { type: "paragraph"; text: string };
 
 export type DiscordInlineToken =
@@ -14,96 +16,131 @@ export type DiscordInlineToken =
   | { type: "spoiler"; children: DiscordInlineToken[] }
   | { type: "link"; label: string; url: string }
   | { type: "timestamp"; unix: number; style: string }
-  | { type: "mention"; kind: "user" | "role" | "channel"; id: string };
+  | { type: "mention"; kind: "user" | "role" | "channel"; id: string }
+  | { type: "broadcast"; name: "everyone" | "here" }
+  | { type: "command"; name: string; id: string }
+  | { type: "emoji"; name: string; id: string; animated: boolean };
 
-const RELATIVE_FORMAT = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-const FULL_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const SHORT_DATE_TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const SHORT_TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const LONG_TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
-const SHORT_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-const LONG_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
-
-function formatRelative(diffSeconds: number): string {
-  const abs = Math.abs(diffSeconds);
-  if (abs < 45) {
-    return RELATIVE_FORMAT.format(Math.round(diffSeconds), "second");
-  }
-  if (abs < 2700) {
-    return RELATIVE_FORMAT.format(Math.round(diffSeconds / 60), "minute");
-  }
-  if (abs < 79200) {
-    return RELATIVE_FORMAT.format(Math.round(diffSeconds / 3600), "hour");
-  }
-  if (abs < 2_160_000) {
-    return RELATIVE_FORMAT.format(Math.round(diffSeconds / 86400), "day");
-  }
-  if (abs < 27_648_000) {
-    return RELATIVE_FORMAT.format(Math.round(diffSeconds / 2_592_000), "month");
-  }
-  return RELATIVE_FORMAT.format(Math.round(diffSeconds / 31_536_000), "year");
+interface TimestampFormats {
+  relative: Intl.RelativeTimeFormat;
+  full: Intl.DateTimeFormat;
+  shortDateTime: Intl.DateTimeFormat;
+  shortTime: Intl.DateTimeFormat;
+  longTime: Intl.DateTimeFormat;
+  shortDate: Intl.DateTimeFormat;
+  longDate: Intl.DateTimeFormat;
 }
 
-/** Format a Discord `<t:UNIX:style>` timestamp tag into localized display text and full tooltip. */
+const TIMESTAMP_FORMATS = new Map<string, TimestampFormats>();
+
+/** Discord's timestamp styles in one language, built once per language. */
+function timestampFormats(locale: string): TimestampFormats {
+  let formats = TIMESTAMP_FORMATS.get(locale);
+  if (!formats) {
+    formats = {
+      relative: new Intl.RelativeTimeFormat(locale, { numeric: "auto" }),
+      full: new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      shortDateTime: new Intl.DateTimeFormat(locale, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      shortTime: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }),
+      longTime: new Intl.DateTimeFormat(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+      shortDate: new Intl.DateTimeFormat(locale, {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }),
+      longDate: new Intl.DateTimeFormat(locale, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }),
+    };
+    TIMESTAMP_FORMATS.set(locale, formats);
+  }
+  return formats;
+}
+
+function formatRelative(format: Intl.RelativeTimeFormat, diffSeconds: number): string {
+  const abs = Math.abs(diffSeconds);
+  if (abs < 45) {
+    return format.format(Math.round(diffSeconds), "second");
+  }
+  if (abs < 2700) {
+    return format.format(Math.round(diffSeconds / 60), "minute");
+  }
+  if (abs < 79200) {
+    return format.format(Math.round(diffSeconds / 3600), "hour");
+  }
+  if (abs < 2_160_000) {
+    return format.format(Math.round(diffSeconds / 86400), "day");
+  }
+  if (abs < 27_648_000) {
+    return format.format(Math.round(diffSeconds / 2_592_000), "month");
+  }
+  return format.format(Math.round(diffSeconds / 31_536_000), "year");
+}
+
+/**
+ * Format a Discord `<t:UNIX:style>` timestamp tag into display text and full tooltip, in a
+ * BCP 47 language such as `en-US` or `fr-FR`: Discord shows each reader their own.
+ */
 export function formatDiscordTimestamp(
   unixSeconds: number,
   style = "f",
   nowMs = Date.now(),
+  locale = "en-US",
 ): { text: string; full: string } {
+  const formats = timestampFormats(locale);
   const safeMs = Math.max(-8.64e15, Math.min(8.64e15, unixSeconds * 1000));
   const date = new Date(safeMs);
   if (Number.isNaN(date.getTime())) {
     return { text: `<t:${unixSeconds}:${style}>`, full: "Invalid timestamp" };
   }
-  const full = FULL_DATE_FORMAT.format(date);
+  const full = formats.full.format(date);
   switch (style) {
     case "R":
-      return { text: formatRelative(unixSeconds - Math.floor(nowMs / 1000)), full };
+      return {
+        text: formatRelative(formats.relative, unixSeconds - Math.floor(nowMs / 1000)),
+        full,
+      };
     case "t":
-      return { text: SHORT_TIME_FORMAT.format(date), full };
+      return { text: formats.shortTime.format(date), full };
     case "T":
-      return { text: LONG_TIME_FORMAT.format(date), full };
+      return { text: formats.longTime.format(date), full };
     case "d":
-      return { text: SHORT_DATE_FORMAT.format(date), full };
+      return { text: formats.shortDate.format(date), full };
     case "D":
-      return { text: LONG_DATE_FORMAT.format(date), full };
+      return { text: formats.longDate.format(date), full };
     case "F":
       return { text: full, full };
     case "f":
     default:
-      return { text: SHORT_DATE_TIME_FORMAT.format(date), full };
+      return { text: formats.shortDateTime.format(date), full };
   }
 }
 
-/** Parse fenced code blocks, headings (`#`/`##`/`###`), blockquotes (`> `), and paragraphs. */
+const LIST_ITEM = /^\s*(?:([-*])|(\d{1,9})\.)\s+(.+)$/;
+
+/**
+ * Parse fenced code blocks, headings (`#`/`##`/`###`), subtext (`-# `), lists (`- `, `* `,
+ * `1. `), blockquotes (`> `, and `>>> ` to the end of the message), and paragraphs.
+ */
 export function parseDiscordBlocks(input: string): DiscordBlock[] {
   const blocks: DiscordBlock[] = [];
   const lines = input.split("\n");
@@ -137,6 +174,12 @@ export function parseDiscordBlocks(input: string): DiscordBlock[] {
       }
     }
 
+    if (line.startsWith(">>> ")) {
+      flushParagraph();
+      blocks.push({ type: "blockquote", lines: [line.slice(4), ...lines.slice(index + 1)] });
+      break;
+    }
+
     if (line.startsWith("> ")) {
       flushParagraph();
       const quoteLines: string[] = [];
@@ -145,6 +188,30 @@ export function parseDiscordBlocks(input: string): DiscordBlock[] {
         index += 1;
       }
       blocks.push({ type: "blockquote", lines: quoteLines });
+      continue;
+    }
+
+    if (line.startsWith("-# ") && line.length > 3) {
+      flushParagraph();
+      blocks.push({ type: "subtext", text: line.slice(3) });
+      index += 1;
+      continue;
+    }
+
+    const itemMatch = LIST_ITEM.exec(line);
+    if (itemMatch) {
+      flushParagraph();
+      const ordered = itemMatch[2] !== undefined;
+      const items: string[] = [];
+      while (index < lines.length) {
+        const item = LIST_ITEM.exec(lines[index]!);
+        if (!item || (item[2] !== undefined) !== ordered) {
+          break;
+        }
+        items.push(item[3]!);
+        index += 1;
+      }
+      blocks.push({ type: "list", ordered, items });
       continue;
     }
 
@@ -168,7 +235,14 @@ export function parseDiscordBlocks(input: string): DiscordBlock[] {
   return blocks;
 }
 
-/** Parse Discord inline formatting (`**bold**`, `*italic*`, `__underline__`, `~~strike~~`, `` `code` ``, `||spoiler||`, links, mentions, `<t:...>`). */
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
+const ESCAPABLE = "\\*_~|`>#-[]()<:";
+
+/**
+ * Parse Discord inline formatting (`***bold italic***`, `**bold**`, `*italic*`, `_italic_`,
+ * `__underline__`, `~~strike~~`, `` `code` ``, `||spoiler||`), links, mentions,
+ * `@everyone`/`@here`, command mentions, custom emojis and `<t:...>`.
+ */
 export function tokenizeDiscordInline(input: string, depth = 0): DiscordInlineToken[] {
   if (!input) {
     return [];
@@ -188,6 +262,13 @@ export function tokenizeDiscordInline(input: string, depth = 0): DiscordInlineTo
 
   while (cursor < input.length) {
     const rest = input.slice(cursor);
+
+    // A backslash shows the next Markdown symbol as written: `\*not italic\*`.
+    if (rest.length > 1 && rest[0] === "\\" && ESCAPABLE.includes(rest[1]!)) {
+      pushText(rest[1]!);
+      cursor += 2;
+      continue;
+    }
 
     if (rest.startsWith("`")) {
       const close = rest.indexOf("`", 1);
@@ -209,6 +290,33 @@ export function tokenizeDiscordInline(input: string, depth = 0): DiscordInlineTo
       continue;
     }
 
+    const emojiMatch = /^<(a?):([\w~]{2,32}):(\d{17,20})>/.exec(rest);
+    if (emojiMatch) {
+      tokens.push({
+        type: "emoji",
+        name: emojiMatch[2]!,
+        id: emojiMatch[3]!,
+        animated: emojiMatch[1] === "a",
+      });
+      cursor += emojiMatch[0].length;
+      continue;
+    }
+
+    const commandMatch =
+      /^<\/([\p{Ll}\p{N}_-]{1,32}(?: [\p{Ll}\p{N}_-]{1,32}){0,2}):(\d{17,20})>/u.exec(rest);
+    if (commandMatch) {
+      tokens.push({ type: "command", name: commandMatch[1]!, id: commandMatch[2]! });
+      cursor += commandMatch[0].length;
+      continue;
+    }
+
+    const broadcastMatch = /^@(everyone|here)\b/.exec(rest);
+    if (broadcastMatch) {
+      tokens.push({ type: "broadcast", name: broadcastMatch[1] as "everyone" | "here" });
+      cursor += broadcastMatch[0].length;
+      continue;
+    }
+
     const mentionMatch = /^<(@!?|@&|#)(\d{17,20})>/.exec(rest);
     if (mentionMatch) {
       const prefix = mentionMatch[1]!;
@@ -226,6 +334,19 @@ export function tokenizeDiscordInline(input: string, depth = 0): DiscordInlineTo
         continue;
       }
 
+      if (rest.startsWith("***") && !rest.startsWith("****")) {
+        const close = rest.indexOf("***", 3);
+        const inner = rest.slice(3, close);
+        if (close > 3 && !inner.includes("\n")) {
+          tokens.push({
+            type: "bold",
+            children: [{ type: "italic", children: tokenizeDiscordInline(inner, depth + 1) }],
+          });
+          cursor += close + 3;
+          continue;
+        }
+      }
+
       const delimiters: Array<{
         marker: string;
         type: "spoiler" | "bold" | "underline" | "strike" | "italic";
@@ -235,6 +356,7 @@ export function tokenizeDiscordInline(input: string, depth = 0): DiscordInlineTo
         { marker: "__", type: "underline" },
         { marker: "~~", type: "strike" },
         { marker: "*", type: "italic" },
+        { marker: "_", type: "italic" },
       ];
 
       let matchedDelimiter = false;
@@ -243,7 +365,12 @@ export function tokenizeDiscordInline(input: string, depth = 0): DiscordInlineTo
           const close = rest.indexOf(marker, marker.length);
           if (close > marker.length) {
             const inner = rest.slice(marker.length, close);
-            if (!inner.includes("\n")) {
+            // Discord leaves `snake_case_words` alone: `_` only marks italics at word edges.
+            const wordEdges =
+              marker !== "_" ||
+              (!WORD_CHARACTER.test(input[cursor - 1] ?? "") &&
+                !WORD_CHARACTER.test(rest[close + 1] ?? ""));
+            if (!inner.includes("\n") && wordEdges) {
               tokens.push({
                 type,
                 children: tokenizeDiscordInline(inner, depth + 1),

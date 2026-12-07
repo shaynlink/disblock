@@ -19,6 +19,7 @@ export interface SiteCopy {
       pricing: string;
       templates: string;
       compare: string;
+      tools: string;
       breadcrumb: string;
       faq: string;
       privacy: string;
@@ -75,6 +76,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         pricing: "Pricing",
         templates: "Templates",
         compare: "Disblock vs BotGhost",
+        tools: "Free tools",
         breadcrumb: "Breadcrumb",
         faq: "FAQ",
         privacy: "Privacy",
@@ -129,6 +131,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         pricing: "Tarifs",
         templates: "Modèles",
         compare: "Disblock vs BotGhost",
+        tools: "Outils gratuits",
         breadcrumb: "Fil d'Ariane",
         faq: "FAQ",
         privacy: "Confidentialité",

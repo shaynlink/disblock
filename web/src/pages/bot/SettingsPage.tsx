@@ -33,6 +33,7 @@ import {
   Switch,
 } from "../../components/ui.tsx";
 import { Tag } from "../../components/Tag.tsx";
+import { permissionFlag } from "../../discord/permissions.ts";
 import { SELECT_CLASS, appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type {
@@ -73,7 +74,7 @@ function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean })
 }
 
 export function SettingsPage() {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
   const { bot, detail, billing, setEnabled, onBotUpdated } = useBot();
   const presenceLocked = billing ? !billing.limits.presence : false;
   const navigate = useNavigate();
@@ -701,9 +702,9 @@ export function SettingsPage() {
         <PanelBody className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
           <span className="mr-1 font-medium text-ink">{copy.settings.includedPermissions}</span>
           <Tag tone="outline">{copy.settings.corePermissions}</Tag>
-          {requiredPermissions.extraLabels.map((label) => (
-            <Tag key={label} tone="info">
-              {label}
+          {requiredPermissions.extra.map((key) => (
+            <Tag key={key} tone="info">
+              {permissionFlag(key).label[locale]}
             </Tag>
           ))}
         </PanelBody>

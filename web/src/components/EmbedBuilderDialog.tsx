@@ -3,12 +3,13 @@ import { Clock, Plus, Sparkles, Trash2 } from "lucide-react";
 import {
   buildRichMessageBlockState,
   discordTimestampToken,
+  draftMessage,
   type EmbedDraftSpec,
 } from "../blocks/embedBuilder.ts";
 import type { PreviewMessage } from "../blocks/preview.ts";
 import { applyWatermark, planWatermark } from "../blocks/watermark.ts";
 import type { Plan } from "../api.ts";
-import type { Bot as BotRecord, BotResources, ButtonStyle, Embed } from "../types.ts";
+import type { Bot as BotRecord, BotResources, ButtonStyle } from "../types.ts";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
 import type * as Blockly from "blockly";
@@ -19,11 +20,15 @@ const INITIAL_DRAFT: EmbedDraftSpec = {
   ephemeral: false,
   content: "",
   title: "Server Announcement",
+  titleUrl: "",
   description: "Share details here with {user}.",
   color: "#5865F2",
   timestamp: true,
   authorName: "",
+  authorUrl: "",
+  authorIconUrl: "",
   footerText: "",
+  footerIconUrl: "",
   thumbnailUrl: "",
   imageUrl: "",
   fields: [{ name: "Summary", value: "Ready to review", inline: true }],
@@ -68,45 +73,15 @@ export function EmbedBuilderDialog({
 
   const watermark = useMemo(() => planWatermark(plan), [plan]);
   const previewMessage: PreviewMessage = useMemo(() => {
-    const embeds: Embed[] = [
-      {
-        title: spec.title || undefined,
-        description: spec.description || undefined,
-        color: spec.color || "#5865F2",
-        timestamp: spec.timestamp,
-        ...(spec.authorName.trim() ? { author: { name: spec.authorName.trim() } } : {}),
-        ...(spec.footerText.trim() ? { footer: { text: spec.footerText.trim() } } : {}),
-        ...(spec.thumbnailUrl.trim() ? { thumbnail_url: spec.thumbnailUrl.trim() } : {}),
-        ...(spec.imageUrl.trim() ? { image_url: spec.imageUrl.trim() } : {}),
-        fields: spec.fields
-          .filter((f) => f.name.trim() || f.value.trim())
-          .map((f) => ({ name: f.name || "Field", value: f.value || "Value", inline: f.inline })),
-      },
-    ];
+    const message = draftMessage(spec);
     return {
       handlerIndex: 0,
       trigger:
         spec.actionKind === "reply_rich" ? "/command" : `send in ${spec.channelId || "#channel"}`,
       kind: spec.actionKind === "reply_rich" ? "reply" : "message",
-      content: spec.content,
       ephemeral: spec.actionKind === "reply_rich" && spec.ephemeral,
-      embeds: watermark ? applyWatermark(embeds, watermark.iconUrl) : embeds,
-      ...(spec.buttons.length > 0
-        ? {
-            components: [
-              {
-                type: "buttons" as const,
-                buttons: spec.buttons.slice(0, 5).map((btn) => ({
-                  type: "action" as const,
-                  id: btn.id || "btn",
-                  label: btn.label || "Button",
-                  style: btn.style,
-                  disabled: false,
-                })),
-              },
-            ],
-          }
-        : {}),
+      ...message,
+      embeds: watermark ? applyWatermark(message.embeds, watermark.iconUrl) : message.embeds,
     };
   }, [spec, watermark]);
 

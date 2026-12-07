@@ -17,9 +17,11 @@ import {
   isBlockReferencePageKind,
   isLegalPageKind,
   templateSlugOf,
+  toolSlugOf,
 } from "../data/publicRoutes.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
+import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
 import { escapeHtml } from "./build.ts";
 import { templateOfPage } from "./pages.ts";
 
@@ -77,6 +79,19 @@ export function ogCard(locale: Locale, page: PublicPageKind): OgCard {
       title: compare.hero.title,
       subtitle: compare.hero.subtitle,
     };
+  }
+  const tools = TOOLS_COPY[locale];
+  if (page === "tools") {
+    return {
+      kicker: tools.index.hero.eyebrow,
+      title: tools.index.hero.title,
+      subtitle: tools.index.hero.subtitle,
+    };
+  }
+  const tool = toolSlugOf(page);
+  if (tool) {
+    const text = tools.tools[tool];
+    return { kicker: text.hero.eyebrow, title: text.hero.title, subtitle: text.hero.subtitle };
   }
   const templates = TEMPLATE_PAGES_COPY[locale];
   if (page === "templates") {
