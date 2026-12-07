@@ -706,9 +706,27 @@ export type Statement =
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
+  | {
+      type: "for_each_value";
+      list: Expr;
+      item_var: string;
+      index_var?: string;
+      do: Statement[];
+    }
   | { type: "break" }
   | { type: "continue" }
   | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] }
+  | { type: "parallel"; actions: Statement[] }
+  | { type: "retry"; attempts: number; backoff_seconds: number; actions: Statement[] }
+  | { type: "action_timeout"; seconds: number; actions: Statement[] }
+  | {
+      type: "debounce";
+      scope: Scope;
+      key: string;
+      seconds: Expr;
+      event_name: string;
+      payload: Expr;
+    }
   | {
       type: "http_request";
       method: HttpMethod;

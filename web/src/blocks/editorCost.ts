@@ -44,9 +44,14 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
   "stop",
   "repeat",
   "for_each",
+  "for_each_value",
   "break",
   "continue",
   "cooldown",
+  "parallel",
+  "retry",
+  "action_timeout",
+  "debounce",
   "webhook_response",
 ]);
 
@@ -74,6 +79,7 @@ function visit(statements: readonly Statement[], estimate: EditorCostEstimate): 
         break;
       case "repeat":
       case "for_each":
+      case "for_each_value":
         visit(statement.do, estimate);
         break;
       case "cooldown":
@@ -82,10 +88,17 @@ function visit(statements: readonly Statement[], estimate: EditorCostEstimate): 
       case "transaction":
       case "measure_duration":
       case "sample":
+      case "parallel":
+      case "retry":
+      case "action_timeout":
         visit(statement.actions, estimate);
         break;
     }
-    if (statement.type === "wait" || statement.type === "wait_until") {
+    if (
+      statement.type === "wait" ||
+      statement.type === "wait_until" ||
+      statement.type === "debounce"
+    ) {
       estimate.delayedActions += 1;
     }
   }

@@ -119,6 +119,35 @@ describe("renameVariable", () => {
     expect(variableNames(workspace)).toEqual(["local:step"]);
   });
 
+  it("tracks and renames both native for-each locals", () => {
+    const workspace = load([
+      {
+        type: "slash_command",
+        fields: { NAME: "iterate", DESCRIPTION: "Iterate" },
+        inputs: {
+          ACTIONS: {
+            block: {
+              type: "flow_for_each_value",
+              fields: { ITEM_VAR: "item", INDEX_VAR: "index" },
+              inputs: {
+                LIST: { block: { type: "value_empty_list" } },
+                DO: { block: { type: "reply", fields: { CONTENT: "{var:item}:{var:index}" } } },
+              },
+            },
+          },
+        },
+      },
+    ]);
+
+    expect(variableNames(workspace)).toEqual(["local:index", "local:item"]);
+    expect(renameVariable(workspace, "local", "index", "position")).toEqual({
+      ok: true,
+      blocks: 2,
+      placeholders: 1,
+    });
+    expect(variableNames(workspace)).toEqual(["local:item", "local:position"]);
+  });
+
   it("is undone in one step", async () => {
     const workspace = workspaceWithPoints();
     await settle();

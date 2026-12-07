@@ -4421,6 +4421,22 @@ const definitions = [
     tooltip: "Iterates over up to 25 trimmed non-empty items in a separated text list.",
   },
   {
+    type: "flow_for_each_value",
+    message0: "for each value local %1 in native list %2 (index local %3)",
+    args0: [
+      { type: "field_input", name: "ITEM_VAR", text: "item" },
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "INDEX_VAR", text: "index" },
+    ],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "DO", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Iterates over up to 25 native list values without converting them to text. The optional index starts at 0.",
+  },
+  {
     type: "flow_break",
     message0: "break loop",
     previousStatement: "action",
@@ -4467,6 +4483,65 @@ const definitions = [
     extensions: [VARIABLE_EXTENSION],
     tooltip:
       "Explicit throttle alias for cooldown. It stores the next allowed time in the selected persistent scope; the active branch runs while throttled.",
+  },
+  {
+    type: "flow_parallel",
+    message0: "run independent actions in parallel %1",
+    args0: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Runs 2 to 4 independent HTTP, metric, owner-notification, or log actions together. Branch results and created resources are intentionally unavailable afterwards.",
+  },
+  {
+    type: "flow_retry",
+    message0: "retry safe action up to %1 attempts with %2 s exponential backoff",
+    args0: [
+      { type: "field_number", name: "ATTEMPTS", value: 3, min: 1, max: 5, precision: 1 },
+      { type: "field_number", name: "BACKOFF", value: 1, min: 1, max: 60, precision: 1 },
+    ],
+    message1: "action %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Retries exactly one HTTP GET request, Discord read, or typing indicator. Mutating requests and Discord actions are rejected to prevent duplicate side effects.",
+  },
+  {
+    type: "flow_action_timeout",
+    message0: "time out safe action after %1 seconds",
+    args0: [{ type: "field_number", name: "SECONDS", value: 10, min: 1, max: 30, precision: 1 }],
+    message1: "action %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Bounds exactly one HTTP GET request, Discord read, or typing indicator. A timeout cancels that attempt and can be caught with try/catch.",
+  },
+  {
+    type: "flow_debounce",
+    message0: "debounce %1 %2 for %3 s then custom event %4 with payload %5",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "SCOPE",
+        options: SCOPES.filter(([, scope]) => scope !== "local"),
+      },
+      { type: "field_input", name: "NAME", text: "typing" },
+      { type: "input_value", name: "SECONDS" },
+      { type: "field_input", name: "EVENT", text: "after_typing" },
+      { type: "input_value", name: "PAYLOAD" },
+    ],
+    inputsInline: true,
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Cancels and replaces a durable delayed custom event for this scoped key. Define the named custom-event handler separately; include IDs in its payload when the handler needs Discord context.",
   },
   {
     type: "flow_http_request",
@@ -5470,6 +5545,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           type: "flow_for_each",
           inputs: { LIST: { block: { type: "value_text", fields: { TEXT: "one, two, three" } } } },
         },
+        {
+          kind: "block",
+          type: "flow_for_each_value",
+          inputs: { LIST: { block: { type: "value_empty_list" } } },
+        },
         { kind: "block", type: "flow_break" },
         { kind: "block", type: "flow_continue" },
         {
@@ -5481,6 +5561,17 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           kind: "block",
           type: "flow_throttle",
           inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
+        },
+        { kind: "block", type: "flow_parallel" },
+        { kind: "block", type: "flow_retry" },
+        { kind: "block", type: "flow_action_timeout" },
+        {
+          kind: "block",
+          type: "flow_debounce",
+          inputs: {
+            SECONDS: { block: { type: "value_number", fields: { NUM: 5 } } },
+            PAYLOAD: { block: { type: "value_empty_object" } },
+          },
         },
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_http_json_request" },

@@ -18,9 +18,10 @@ const VARIABLE_BLOCKS: ReadonlySet<string> = new Set([
 ]);
 
 /** Loops that name a variable of this run for their index or item. */
-const LOOP_VARIABLE_FIELDS: Readonly<Record<string, string>> = {
-  flow_repeat: "INDEX_VAR",
-  flow_for_each: "ITEM_VAR",
+const LOOP_VARIABLE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  flow_repeat: ["INDEX_VAR"],
+  flow_for_each: ["ITEM_VAR"],
+  flow_for_each_value: ["ITEM_VAR", "INDEX_VAR"],
 };
 
 /** The variable a block reads, writes, checks or names as a loop's, if it is one of those. */
@@ -30,10 +31,12 @@ export function variableOfBlock(block: Blockly.Block): { scope: Scope; name: str
     const scope = (block.getFieldValue("SCOPE") as Scope | null) ?? "member";
     return name ? { scope, name } : null;
   }
-  const loopField = LOOP_VARIABLE_FIELDS[block.type];
-  if (loopField) {
-    const name = String(block.getFieldValue(loopField) ?? "").trim();
-    return name ? { scope: "local", name } : null;
+  const loopFields = LOOP_VARIABLE_FIELDS[block.type];
+  if (loopFields) {
+    for (const loopField of loopFields) {
+      const name = String(block.getFieldValue(loopField) ?? "").trim();
+      if (name) return { scope: "local", name };
+    }
   }
   return null;
 }
@@ -105,14 +108,14 @@ export function renameVariable(
           changed = true;
         }
       }
-      const loopField = LOOP_VARIABLE_FIELDS[block.type];
-      if (
-        scope === "local" &&
-        loopField &&
-        String(block.getFieldValue(loopField) ?? "").trim() === from
-      ) {
-        block.setFieldValue(to, loopField);
-        changed = true;
+      const loopFields = LOOP_VARIABLE_FIELDS[block.type];
+      if (scope === "local" && loopFields) {
+        for (const loopField of loopFields) {
+          if (String(block.getFieldValue(loopField) ?? "").trim() === from) {
+            block.setFieldValue(to, loopField);
+            changed = true;
+          }
+        }
       }
       for (const input of block.inputList) {
         for (const field of input.fieldRow) {

@@ -258,10 +258,20 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Répète des actions jusqu'à 25 fois, en gardant au besoin le compteur (à partir de 1) dans une variable locale.",
   flow_for_each:
     "Parcourt jusqu'à 25 éléments non vides d'une liste de texte délimitée, espaces autour retirés.",
+  flow_for_each_value:
+    "Parcourt jusqu'à 25 valeurs d'une liste native sans les convertir en texte ; l'index optionnel commence à 0.",
   flow_break: "Sort de la boucle « repeat » ou « for each » en cours.",
   flow_continue: "Saute la fin du tour de boucle en cours et passe au suivant.",
   flow_cooldown:
     "Limite la fréquence des exécutions avec un délai d'attente par portée (gardé pour les membres et le serveur). Utilisez {cooldown.remaining} et {cooldown.until} dans la branche active.",
+  flow_parallel:
+    "Exécute de 2 à 4 actions indépendantes ensemble ; les réponses HTTP et ressources créées par les branches ne sont pas réutilisables ensuite.",
+  flow_retry:
+    "Réessaie une seule lecture Discord, indicateur de saisie ou requête HTTP GET avec un délai exponentiel borné ; les actions mutantes sont refusées.",
+  flow_action_timeout:
+    "Annule une seule lecture Discord, indicateur de saisie ou requête HTTP GET qui dépasse sa limite de temps.",
+  flow_debounce:
+    "Remplace l'événement personnalisé différé précédent pour cette clé et portée persistante ; le dernier payload est exécuté après le délai choisi.",
   flow_http_request:
     "Appelle une API externe en HTTPS (3 par exécution au maximum, délai de 5 s). Lisez ensuite la réponse avec {http.status}, {http.ok}, {http.body} et {http.json.PATH}.",
   flow_wait: "Jusqu'à 300 secondes, et 10 minutes pour une exécution entière.",

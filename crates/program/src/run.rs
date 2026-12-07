@@ -742,6 +742,22 @@ pub enum Effect {
         label: String,
         effects: Vec<Effect>,
     },
+    /// Independent effects which the dispatcher may start together. Branches do not expose
+    /// created-resource or response values to subsequent actions.
+    Parallel {
+        effects: Vec<Effect>,
+    },
+    /// Re-run one idempotent outbound effect after transient dispatcher failures.
+    Retry {
+        attempts: u8,
+        backoff_seconds: u8,
+        effect: Box<Effect>,
+    },
+    /// Bound one outbound read/action in the dispatcher.
+    ActionTimeout {
+        seconds: u8,
+        effect: Box<Effect>,
+    },
     IncrementMetric {
         name: String,
         by: i64,
@@ -764,6 +780,15 @@ pub enum Effect {
     },
     WaitUntil {
         timestamp: i64,
+    },
+    /// Replace a pending dynamic custom event for a scoped debounce key.
+    Debounce {
+        scope: Scope,
+        scope_id: String,
+        key: String,
+        seconds: u32,
+        event_name: String,
+        payload: Value,
     },
     HttpRequest {
         method: HttpMethod,
@@ -855,8 +880,12 @@ pub enum RunError {
     InvalidTargetId,
     #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
     InvalidRepeatCount(i64),
+    #[error("native for-each needs a list value")]
+    InvalidNativeList,
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
     InvalidCooldown(i64),
+    #[error("the current event has no {0} context for this debounce scope")]
+    MissingDebounceScope(&'static str),
     #[error("variable TTL {0}s must be between 1 and {MAX_VARIABLE_TTL_SECONDS}s")]
     InvalidVariableTtl(i64),
     #[error("mutex lease duration {0}s must be between 1 and {MAX_MUTEX_TTL_SECONDS}s")]
@@ -2609,6 +2638,37 @@ impl<R: Random> Runner<'_, R> {
                     }
                 }
             }
+            Step::ForEachValue {
+                list,
+                item_var,
+                index_var,
+                body,
+            } => {
+                let Value::List(items) = self.eval(list)? else {
+                    return Err(RunError::InvalidNativeList);
+                };
+                if items.len() > MAX_REPEAT_COUNT {
+                    return Err(RunError::InvalidRepeatCount(
+                        i64::try_from(items.len()).unwrap_or(i64::MAX),
+                    ));
+                }
+                for (index, item) in items.into_iter().enumerate() {
+                    self.set(Scope::Local, item_var, item);
+                    if let Some(name) = index_var {
+                        self.set(
+                            Scope::Local,
+                            name,
+                            Value::Number(i64::try_from(index).unwrap_or(i64::MAX)),
+                        );
+                    }
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
             Step::Break => return Ok(Flow::Break),
             Step::Continue => return Ok(Flow::NextIteration),
             Step::Cooldown {
@@ -2633,6 +2693,63 @@ impl<R: Random> Runner<'_, R> {
                 self.set(*scope, &storage_key, Value::Number(next_until));
                 self.cooldown_remaining = 0;
                 self.cooldown_until = next_until;
+            }
+            Step::Parallel(steps) => {
+                let (effects, count) = self.capture_effects(steps)?;
+                self.emit_group(Effect::Parallel { effects }, count)?;
+            }
+            Step::Retry {
+                attempts,
+                backoff_seconds,
+                action,
+            } => {
+                let (mut effects, count) =
+                    self.capture_effects(std::slice::from_ref(action.as_ref()))?;
+                debug_assert_eq!(effects.len(), 1);
+                self.emit_group(
+                    Effect::Retry {
+                        attempts: *attempts,
+                        backoff_seconds: *backoff_seconds,
+                        effect: Box::new(effects.pop().expect("one checked action")),
+                    },
+                    count,
+                )?;
+            }
+            Step::ActionTimeout { seconds, action } => {
+                let (mut effects, count) =
+                    self.capture_effects(std::slice::from_ref(action.as_ref()))?;
+                debug_assert_eq!(effects.len(), 1);
+                self.emit_group(
+                    Effect::ActionTimeout {
+                        seconds: *seconds,
+                        effect: Box::new(effects.pop().expect("one checked action")),
+                    },
+                    count,
+                )?;
+            }
+            Step::Debounce {
+                scope,
+                key,
+                seconds,
+                event_name,
+                payload,
+            } => {
+                let seconds = number(&self.eval(seconds)?)?;
+                if !(1..=MAX_COOLDOWN_SECONDS).contains(&seconds) {
+                    return Err(RunError::InvalidCooldown(seconds));
+                }
+                let seconds =
+                    u32::try_from(seconds).map_err(|_| RunError::InvalidCooldown(seconds))?;
+                let scope_id = self.debounce_scope_id(*scope)?;
+                let payload = self.eval(payload)?;
+                self.emit(Effect::Debounce {
+                    scope: *scope,
+                    scope_id,
+                    key: key.clone(),
+                    seconds,
+                    event_name: event_name.clone(),
+                    payload,
+                })?;
             }
             Step::HttpRequest {
                 method,
@@ -3672,6 +3789,68 @@ impl<R: Random> Runner<'_, R> {
         self.effects_emitted += 1;
         self.effects.push(effect);
         Ok(())
+    }
+
+    /// Plan a nested, effect-only branch without making its effects visible until the wrapper
+    /// itself has been assembled. The compiler rejects mutations and control exits in these
+    /// branches, but keeping the isolation here makes a malformed deserialized program safe too.
+    fn capture_effects(&mut self, steps: &[Step]) -> Result<(Vec<Effect>, usize), RunError> {
+        let outer = std::mem::take(&mut self.effects);
+        let count_before = self.effects_emitted;
+        let result = self.block(steps);
+        let effects = std::mem::take(&mut self.effects);
+        let count = self.effects_emitted.saturating_sub(count_before);
+        self.effects = outer;
+        self.effects_emitted = count_before;
+        match result? {
+            Flow::Continue => Ok((effects, count)),
+            Flow::Break | Flow::NextIteration | Flow::Return(_) | Flow::Stop => {
+                unreachable!("validated wrapped actions cannot change control flow")
+            }
+        }
+    }
+
+    /// A wrapper counts its leaf effects, not the wrapper node itself, against the run budget.
+    fn emit_group(&mut self, effect: Effect, count: usize) -> Result<(), RunError> {
+        if self.effects_emitted.saturating_add(count) > MAX_EFFECTS {
+            return Err(RunError::TooManyEffects);
+        }
+        self.effects_emitted += count;
+        self.effects.push(effect);
+        Ok(())
+    }
+
+    fn debounce_scope_id(&self, scope: Scope) -> Result<String, RunError> {
+        let missing = |name| Err(RunError::MissingDebounceScope(name));
+        match scope {
+            Scope::Local => missing("persistent"),
+            Scope::Bot => Ok("bot".to_owned()),
+            Scope::Guild | Scope::Server => self
+                .context
+                .guild_id
+                .map(|id| id.to_string())
+                .ok_or_else(|| RunError::MissingDebounceScope("server")),
+            Scope::Channel => self
+                .context
+                .channel_id
+                .map(|id| id.to_string())
+                .ok_or_else(|| RunError::MissingDebounceScope("channel")),
+            Scope::Member => match (self.context.guild_id, self.context.user_id) {
+                (Some(guild), Some(user)) => Ok(format!("{guild}:{user}")),
+                (None, _) => missing("server"),
+                (_, None) => missing("member"),
+            },
+            Scope::User => self
+                .context
+                .user_id
+                .map(|id| id.to_string())
+                .ok_or_else(|| RunError::MissingDebounceScope("user")),
+            Scope::Message => self
+                .context
+                .message_id
+                .map(|id| id.to_string())
+                .ok_or_else(|| RunError::MissingDebounceScope("message")),
+        }
     }
 
     fn get(&self, scope: Scope, name: &str) -> Value {
@@ -8606,6 +8785,86 @@ mod tests {
                 ephemeral: false,
             }]
         );
+    }
+
+    #[test]
+    fn runs_native_iteration_and_plans_bounded_flow_wrappers() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!flow","case_sensitive":false},
+                        "actions":[
+                            {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text","value":""}},
+                            {"type":"for_each_value","list":{"type":"json_parse","value":{"type":"text","value":"[7,\"x\"]"}},"item_var":"entry","index_var":"index","do":[
+                                {"type":"set_variable","scope":"local","name":"acc","value":{"type":"text_concat","left":{"type":"variable","scope":"local","name":"acc"},"right":{"type":"text_concat","left":{"type":"variable","scope":"local","name":"index"},"right":{"type":"variable","scope":"local","name":"entry"}}}}
+                            ]},
+                            {"type":"reply","content":"{var:acc}"},
+                            {"type":"parallel","actions":[
+                                {"type":"http_request","method":"get","url":"https://api.example.com/a"},
+                                {"type":"debug_log","message":"fanout"}
+                            ]},
+                            {"type":"retry","attempts":3,"backoff_seconds":2,"actions":[
+                                {"type":"http_request","method":"get","url":"https://api.example.com/retry"}
+                            ]},
+                            {"type":"action_timeout","seconds":10,"actions":[
+                                {"type":"trigger_typing","channel_id":"123456789012345678"}
+                            ]},
+                            {"type":"debounce","scope":"member","key":"typing","seconds":{"type":"number","value":5},"event_name":"after_typing","payload":{"type":"empty_object"}}
+                        ]
+                    },
+                    {"trigger":{"type":"custom_event","name":"after_typing"},"actions":[{"type":"debug_log","message":"settled"}]}
+                ]
+            }"#,
+        );
+
+        let execution = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::Message { content: "!flow" },
+                    context: context(&[], &[]),
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("matched");
+        assert_eq!(execution.error, None);
+        assert!(matches!(
+            execution.effects.first(),
+            Some(Effect::Reply {
+                message,
+                ephemeral: false,
+            }) if message.content.as_deref() == Some("071x")
+        ));
+        assert!(matches!(
+            execution.effects.get(1),
+            Some(Effect::Parallel { effects }) if effects.len() == 2
+        ));
+        assert!(matches!(
+            execution.effects.get(2),
+            Some(Effect::Retry {
+                attempts: 3,
+                backoff_seconds: 2,
+                effect,
+            }) if matches!(effect.as_ref(), Effect::HttpRequest { .. })
+        ));
+        assert!(matches!(
+            execution.effects.get(3),
+            Some(Effect::ActionTimeout { seconds: 10, effect })
+                if matches!(effect.as_ref(), Effect::TriggerTyping { .. })
+        ));
+        assert!(matches!(
+            execution.effects.get(4),
+            Some(Effect::Debounce {
+                scope: Scope::Member,
+                scope_id,
+                key,
+                seconds: 5,
+                event_name,
+                ..
+            }) if scope_id == "7:42" && key == "typing" && event_name == "after_typing"
+        ));
     }
 
     #[test]

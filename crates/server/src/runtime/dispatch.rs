@@ -2706,6 +2706,25 @@ async fn perform(
             }
             Ok(())
         }
+        Effect::Debounce {
+            scope,
+            scope_id,
+            key,
+            seconds,
+            event_name,
+            payload,
+        } => tasks::debounce(
+            &bot.db,
+            bot.id,
+            *scope,
+            scope_id,
+            key,
+            *seconds,
+            event_name,
+            payload.clone(),
+        )
+        .await
+        .map_err(|error| format!("could not debounce task: {error}")),
         Effect::DebugLog { message } => {
             tracing::debug!(bot = %bot.id, message, "flow debug log");
             Ok(())
@@ -2734,6 +2753,39 @@ async fn perform(
                 "flow duration measurement"
             );
             result
+        }
+        Effect::Parallel { effects } => perform_parallel(bot, effects, target).await,
+        Effect::Retry {
+            attempts,
+            backoff_seconds,
+            effect,
+        } => {
+            let mut last_error = None;
+            for attempt in 0..*attempts {
+                match Box::pin(perform(bot, effect, target, reply, created_state)).await {
+                    Ok(()) => return Ok(()),
+                    Err(error) => last_error = Some(error),
+                }
+                if attempt + 1 < *attempts {
+                    let multiplier = 1_u64 << u32::from(attempt).min(6);
+                    let delay = u64::from(*backoff_seconds)
+                        .saturating_mul(multiplier)
+                        .min(60);
+                    tokio::time::sleep(Duration::from_secs(delay)).await;
+                }
+            }
+            Err(last_error.unwrap_or_else(|| "retry did not run".to_owned()))
+        }
+        Effect::ActionTimeout { seconds, effect } => {
+            match tokio::time::timeout(
+                Duration::from_secs(u64::from(*seconds)),
+                Box::pin(perform(bot, effect, target, reply, created_state)),
+            )
+            .await
+            {
+                Ok(result) => result,
+                Err(_) => Err(format!("action timed out after {seconds} seconds")),
+            }
         }
         Effect::IncrementMetric { name, by } => metrics::increment(&bot.db, bot.id, name, *by)
             .await
@@ -3818,6 +3870,121 @@ async fn perform(
             });
             Ok(())
         }
+    }
+}
+
+/// Executes the compiler-approved independent leaves together. Each branch receives an
+/// unavailable reply and isolated created-state: parallel blocks therefore cannot answer an
+/// interaction or consume a resource/HTTP response produced by another branch.
+async fn perform_parallel(
+    bot: &BotContext,
+    effects: &[Effect],
+    target: Target,
+) -> Result<(), String> {
+    match effects {
+        [first, second] => {
+            let mut first_reply = Reply::Unavailable;
+            let mut second_reply = Reply::Unavailable;
+            let mut first_state = RunCreatedState::default();
+            let mut second_state = RunCreatedState::default();
+            let (first_result, second_result) = tokio::join!(
+                Box::pin(perform(
+                    bot,
+                    first,
+                    target,
+                    &mut first_reply,
+                    &mut first_state
+                )),
+                Box::pin(perform(
+                    bot,
+                    second,
+                    target,
+                    &mut second_reply,
+                    &mut second_state
+                )),
+            );
+            first_result?;
+            second_result
+        }
+        [first, second, third] => {
+            let mut first_reply = Reply::Unavailable;
+            let mut second_reply = Reply::Unavailable;
+            let mut third_reply = Reply::Unavailable;
+            let mut first_state = RunCreatedState::default();
+            let mut second_state = RunCreatedState::default();
+            let mut third_state = RunCreatedState::default();
+            let (first_result, second_result, third_result) = tokio::join!(
+                Box::pin(perform(
+                    bot,
+                    first,
+                    target,
+                    &mut first_reply,
+                    &mut first_state
+                )),
+                Box::pin(perform(
+                    bot,
+                    second,
+                    target,
+                    &mut second_reply,
+                    &mut second_state
+                )),
+                Box::pin(perform(
+                    bot,
+                    third,
+                    target,
+                    &mut third_reply,
+                    &mut third_state
+                )),
+            );
+            first_result?;
+            second_result?;
+            third_result
+        }
+        [first, second, third, fourth] => {
+            let mut first_reply = Reply::Unavailable;
+            let mut second_reply = Reply::Unavailable;
+            let mut third_reply = Reply::Unavailable;
+            let mut fourth_reply = Reply::Unavailable;
+            let mut first_state = RunCreatedState::default();
+            let mut second_state = RunCreatedState::default();
+            let mut third_state = RunCreatedState::default();
+            let mut fourth_state = RunCreatedState::default();
+            let (first_result, second_result, third_result, fourth_result) = tokio::join!(
+                Box::pin(perform(
+                    bot,
+                    first,
+                    target,
+                    &mut first_reply,
+                    &mut first_state
+                )),
+                Box::pin(perform(
+                    bot,
+                    second,
+                    target,
+                    &mut second_reply,
+                    &mut second_state
+                )),
+                Box::pin(perform(
+                    bot,
+                    third,
+                    target,
+                    &mut third_reply,
+                    &mut third_state
+                )),
+                Box::pin(perform(
+                    bot,
+                    fourth,
+                    target,
+                    &mut fourth_reply,
+                    &mut fourth_state
+                )),
+            );
+            first_result?;
+            second_result?;
+            third_result?;
+            fourth_result
+        }
+        _ => Err("parallel needs two to four independent actions".to_owned()),
     }
 }
 
@@ -5910,6 +6077,14 @@ fn first_leaf_effect(effects: &[Effect]) -> Option<&Effect> {
                     return Some(effect);
                 }
             }
+            Effect::Parallel { effects } => {
+                if let Some(effect) = first_leaf_effect(effects) {
+                    return Some(effect);
+                }
+            }
+            Effect::Retry { effect, .. } | Effect::ActionTimeout { effect, .. } => {
+                return Some(effect);
+            }
             effect => return Some(effect),
         }
     }
@@ -5919,7 +6094,12 @@ fn first_leaf_effect(effects: &[Effect]) -> Option<&Effect> {
 fn contains_modal(effects: &[Effect]) -> bool {
     effects.iter().any(|effect| match effect {
         Effect::ShowModal { .. } => true,
-        Effect::MeasureDuration { effects, .. } => contains_modal(effects),
+        Effect::MeasureDuration { effects, .. } | Effect::Parallel { effects } => {
+            contains_modal(effects)
+        }
+        Effect::Retry { effect, .. } | Effect::ActionTimeout { effect, .. } => {
+            contains_modal(std::slice::from_ref(effect.as_ref()))
+        }
         _ => false,
     })
 }
@@ -5927,7 +6107,12 @@ fn contains_modal(effects: &[Effect]) -> bool {
 fn find_defer(effects: &[Effect]) -> Option<bool> {
     effects.iter().find_map(|effect| match effect {
         Effect::DeferInteraction { ephemeral } => Some(*ephemeral),
-        Effect::MeasureDuration { effects, .. } => find_defer(effects),
+        Effect::MeasureDuration { effects, .. } | Effect::Parallel { effects } => {
+            find_defer(effects)
+        }
+        Effect::Retry { effect, .. } | Effect::ActionTimeout { effect, .. } => {
+            find_defer(std::slice::from_ref(effect.as_ref()))
+        }
         _ => None,
     })
 }
@@ -5935,7 +6120,12 @@ fn find_defer(effects: &[Effect]) -> Option<bool> {
 fn find_response(effects: &[Effect]) -> Option<&Effect> {
     effects.iter().find_map(|effect| match effect {
         effect @ (Effect::Reply { .. } | Effect::UpdateMessage { .. }) => Some(effect),
-        Effect::MeasureDuration { effects, .. } => find_response(effects),
+        Effect::MeasureDuration { effects, .. } | Effect::Parallel { effects } => {
+            find_response(effects)
+        }
+        Effect::Retry { effect, .. } | Effect::ActionTimeout { effect, .. } => {
+            find_response(std::slice::from_ref(effect.as_ref()))
+        }
         _ => None,
     })
 }

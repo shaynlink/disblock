@@ -128,6 +128,10 @@ export const DISCORD_LIMITS = {
   MAX_STAGE_TOPIC_LEN: 120,
   MAX_RANDOM_CHOICE_ITEMS: 50,
   MAX_REPEAT_COUNT: 25,
+  MAX_PARALLEL_ACTIONS: 4,
+  MAX_FLOW_RETRY_ATTEMPTS: 5,
+  MAX_FLOW_RETRY_BACKOFF_SECONDS: 60,
+  MAX_FLOW_TIMEOUT_SECONDS: 30,
   MAX_WEBHOOKS: 50,
 } as const;
 
@@ -268,6 +272,20 @@ function isStorageMutation(statement: Statement): boolean {
     "set_score",
     "change_score",
   ].includes(statement.type);
+}
+
+function isParallelSafeStatement(statement: Statement): boolean {
+  return ["http_request", "increment_metric", "notify_owner", "debug_log", "trace_branch"].includes(
+    statement.type,
+  );
+}
+
+function isRetryTimeoutSafeStatement(statement: Statement): boolean {
+  return (
+    statement.type === "discord_read" ||
+    statement.type === "trigger_typing" ||
+    (statement.type === "http_request" && statement.method === "get")
+  );
 }
 
 export function isValidSnowflakeId(value: string): boolean {
@@ -4943,6 +4961,63 @@ function validateStatementList(
         );
         state.loopDepth -= 1;
         break;
+      case "for_each_value":
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        if (checkIntrinsic && !isValidVariableName(stmt.item_var)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Value local "${stmt.item_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.index_var !== undefined &&
+          !isValidVariableName(stmt.index_var)
+        ) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Index local "${stmt.index_var}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (checkIntrinsic && stmt.index_var && stmt.index_var === stmt.item_var) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            "Native for-each item and index locals must use different names.",
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
       case "break":
       case "continue":
         if (checkIntrinsic && state.loopDepth === 0) {
@@ -5021,6 +5096,201 @@ function validateStatementList(
         state.canShowModal = savedModalGate;
         break;
       }
+      case "parallel": {
+        if (
+          checkIntrinsic &&
+          (stmt.actions.length < 2 ||
+            stmt.actions.length > DISCORD_LIMITS.MAX_PARALLEL_ACTIONS ||
+            stmt.actions.some((action) => !isParallelSafeStatement(action)))
+        ) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `Parallel needs 2 to ${DISCORD_LIMITS.MAX_PARALLEL_ACTIONS} independent HTTP, metric, owner-notification, or log actions.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        validateStatementList(
+          v,
+          stmt.actions,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        break;
+      }
+      case "retry":
+      case "action_timeout": {
+        const label = stmt.type === "retry" ? "Retry" : "Action timeout";
+        const countValid = stmt.actions.length === 1;
+        const actionValid = countValid && isRetryTimeoutSafeStatement(stmt.actions[0]!);
+        if (checkIntrinsic && !actionValid) {
+          v.push(
+            "error",
+            "structure",
+            blockId,
+            triggerLabel,
+            `${label} needs exactly one safe action: an HTTP GET request, Discord read, or typing indicator.`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.type === "retry" &&
+          (stmt.attempts < 1 || stmt.attempts > DISCORD_LIMITS.MAX_FLOW_RETRY_ATTEMPTS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Retry attempts must be between 1 and ${DISCORD_LIMITS.MAX_FLOW_RETRY_ATTEMPTS}.`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.type === "retry" &&
+          (stmt.backoff_seconds < 1 ||
+            stmt.backoff_seconds > DISCORD_LIMITS.MAX_FLOW_RETRY_BACKOFF_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Retry backoff must be between 1 and ${DISCORD_LIMITS.MAX_FLOW_RETRY_BACKOFF_SECONDS} seconds.`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.type === "action_timeout" &&
+          (stmt.seconds < 1 || stmt.seconds > DISCORD_LIMITS.MAX_FLOW_TIMEOUT_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Action timeout must be between 1 and ${DISCORD_LIMITS.MAX_FLOW_TIMEOUT_SECONDS} seconds.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        validateStatementList(
+          v,
+          stmt.actions,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        break;
+      }
+      case "debounce":
+        validateExpr(
+          v,
+          stmt.seconds,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        validateExpr(
+          v,
+          stmt.payload,
+          node.exprs?.[0],
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (checkIntrinsic && stmt.scope === "local") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Debounce needs a persistent scope so it survives between events.",
+          );
+        }
+        if (stmt.scope !== "local" && !supportsVariableScope(trigger, stmt.scope)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            `Saved ${stmt.scope} debounces cannot be used with "${triggerLabel}".`,
+          );
+        }
+        if (checkIntrinsic && !isValidVariableName(stmt.key)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Debounce key "${stmt.key}" must be 1–32 lowercase letters, digits, or "_".`,
+          );
+        }
+        if (checkIntrinsic && !isValidDiscordName(stmt.event_name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `Custom event name "${stmt.event_name}" must be 1–32 lowercase letters, digits, "-" or "_".`,
+          );
+        } else if (checkIntrinsic && !state.customEventNames.has(stmt.event_name)) {
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `No custom event named "${stmt.event_name}" is defined.`,
+          );
+        }
+        if (
+          checkIntrinsic &&
+          stmt.seconds.type === "number" &&
+          (stmt.seconds.value < 1 || stmt.seconds.value > DISCORD_LIMITS.MAX_COOLDOWN_SECONDS)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Debounce duration must be between 1 and ${DISCORD_LIMITS.MAX_COOLDOWN_SECONDS} seconds.`,
+          );
+        }
+        state.canShowModal = false;
+        break;
       case "http_request": {
         if (stmt.json_body) {
           validateExpr(v, stmt.json_body, node.expr, trigger, triggerLabel, 0, blockId);

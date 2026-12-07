@@ -1112,6 +1112,15 @@ pub enum Statement {
         #[serde(default, rename = "do")]
         body: Vec<Statement>,
     },
+    /// Iterate over a native list without coercing its values to text.
+    ForEachValue {
+        list: Expr,
+        item_var: String,
+        #[serde(default)]
+        index_var: Option<String>,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
     /// Exit the nearest enclosing repeat or for-each loop early.
     Break {},
     /// Skip to the next iteration of the nearest enclosing loop.
@@ -1123,6 +1132,34 @@ pub enum Statement {
         seconds: Expr,
         #[serde(default)]
         on_cooldown: Vec<Statement>,
+    },
+    /// Run independent outbound actions concurrently. Their results cannot be consumed by
+    /// later blocks, keeping branch ordering deterministic.
+    Parallel {
+        #[serde(default)]
+        actions: Vec<Statement>,
+    },
+    /// Retry one safe outbound action after transient execution failures.
+    Retry {
+        attempts: u8,
+        backoff_seconds: u8,
+        #[serde(default)]
+        actions: Vec<Statement>,
+    },
+    /// Fail a safe outbound action when it has not completed before the deadline.
+    ActionTimeout {
+        seconds: u8,
+        #[serde(default)]
+        actions: Vec<Statement>,
+    },
+    /// Replace a pending delayed custom event for this scoped key. The matching custom-event
+    /// handler runs only after no newer debounce arrives during `seconds`.
+    Debounce {
+        scope: Scope,
+        key: String,
+        seconds: Expr,
+        event_name: String,
+        payload: Expr,
     },
     /// Send an outbound HTTPS request to an external JSON API and populate `{http.*}` placeholders.
     HttpRequest {

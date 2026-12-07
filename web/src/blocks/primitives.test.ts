@@ -3150,6 +3150,164 @@ describe("primitive utility blocks", () => {
     ]);
   });
 
+  it("publishes and generates native iteration, bounded wrappers, and durable debounce", () => {
+    const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
+    expect([...catalog]).toEqual(
+      expect.arrayContaining([
+        "flow_for_each_value",
+        "flow_parallel",
+        "flow_retry",
+        "flow_action_timeout",
+        "flow_debounce",
+      ]),
+    );
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "message_contains",
+            fields: { PATTERN: "!flow", CASE_SENSITIVE: false },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_for_each_value",
+                  fields: { ITEM_VAR: "item", INDEX_VAR: "index" },
+                  inputs: {
+                    LIST: {
+                      block: {
+                        type: "value_json_parse",
+                        inputs: {
+                          VALUE: { block: { type: "value_text", fields: { TEXT: "[1,2]" } } },
+                        },
+                      },
+                    },
+                    DO: { block: { type: "flow_debug_log", fields: { MESSAGE: "{var:item}" } } },
+                  },
+                  next: {
+                    block: {
+                      type: "flow_parallel",
+                      inputs: {
+                        ACTIONS: {
+                          block: {
+                            type: "flow_http_request",
+                            fields: { METHOD: "get", URL: "https://api.example.com/a" },
+                            next: {
+                              block: { type: "flow_debug_log", fields: { MESSAGE: "fanout" } },
+                            },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "flow_retry",
+                          fields: { ATTEMPTS: 3, BACKOFF: 2 },
+                          inputs: {
+                            ACTIONS: {
+                              block: {
+                                type: "flow_http_request",
+                                fields: { METHOD: "get", URL: "https://api.example.com/retry" },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "flow_action_timeout",
+                              fields: { SECONDS: 10 },
+                              inputs: {
+                                ACTIONS: {
+                                  block: {
+                                    type: "trigger_typing",
+                                    fields: { CHANNEL_ID: "123456789012345678" },
+                                  },
+                                },
+                              },
+                              next: {
+                                block: {
+                                  type: "flow_debounce",
+                                  fields: {
+                                    SCOPE: "member",
+                                    NAME: "typing",
+                                    EVENT: "after_typing",
+                                  },
+                                  inputs: {
+                                    SECONDS: {
+                                      block: { type: "value_number", fields: { NUM: 5 } },
+                                    },
+                                    PAYLOAD: { block: { type: "value_empty_object" } },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "custom_event",
+            fields: { NAME: "after_typing" },
+            inputs: {
+              ACTIONS: { block: { type: "flow_debug_log", fields: { MESSAGE: "settled" } } },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers[0]?.actions).toEqual([
+      {
+        type: "for_each_value",
+        list: { type: "json_parse", value: { type: "text", value: "[1,2]" } },
+        item_var: "item",
+        index_var: "index",
+        do: [{ type: "debug_log", message: "{var:item}" }],
+      },
+      {
+        type: "parallel",
+        actions: [
+          {
+            type: "http_request",
+            method: "get",
+            url: "https://api.example.com/a",
+            timeout_seconds: 5,
+          },
+          { type: "debug_log", message: "fanout" },
+        ],
+      },
+      {
+        type: "retry",
+        attempts: 3,
+        backoff_seconds: 2,
+        actions: [
+          {
+            type: "http_request",
+            method: "get",
+            url: "https://api.example.com/retry",
+            timeout_seconds: 5,
+          },
+        ],
+      },
+      {
+        type: "action_timeout",
+        seconds: 10,
+        actions: [{ type: "trigger_typing", channel_id: "123456789012345678" }],
+      },
+      {
+        type: "debounce",
+        scope: "member",
+        key: "typing",
+        seconds: { type: "number", value: 5 },
+        event_name: "after_typing",
+        payload: { type: "empty_object" },
+      },
+    ]);
+  });
+
   it("publishes and generates measured, sampled, and owner observability actions", () => {
     const catalog = new Set(getBlockCatalog().map((entry) => entry.type));
     expect([...catalog]).toEqual(

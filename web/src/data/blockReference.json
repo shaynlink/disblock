@@ -1830,6 +1830,12 @@
       "description": "Iterates over up to 25 trimmed non-empty items in a separated text list."
     },
     {
+      "type": "flow_for_each_value",
+      "category": "flow",
+      "label": "for each value local … in native list … (index local …)",
+      "description": "Iterates over up to 25 native list values without converting them to text. The optional index starts at 0."
+    },
+    {
       "type": "flow_break",
       "category": "flow",
       "label": "break loop",
@@ -1852,6 +1858,30 @@
       "category": "flow",
       "label": "throttle this run's … for … s",
       "description": "Explicit throttle alias for cooldown. It stores the next allowed time in the selected persistent scope; the active branch runs while throttled."
+    },
+    {
+      "type": "flow_parallel",
+      "category": "flow",
+      "label": "run independent actions in parallel …",
+      "description": "Runs 2 to 4 independent HTTP, metric, owner-notification, or log actions together. Branch results and created resources are intentionally unavailable afterwards."
+    },
+    {
+      "type": "flow_retry",
+      "category": "flow",
+      "label": "retry safe action up to … attempts with … s exponential backoff",
+      "description": "Retries exactly one HTTP GET request, Discord read, or typing indicator. Mutating requests and Discord actions are rejected to prevent duplicate side effects."
+    },
+    {
+      "type": "flow_action_timeout",
+      "category": "flow",
+      "label": "time out safe action after … seconds",
+      "description": "Bounds exactly one HTTP GET request, Discord read, or typing indicator. A timeout cancels that attempt and can be caught with try/catch."
+    },
+    {
+      "type": "flow_debounce",
+      "category": "flow",
+      "label": "debounce bot global … for … s then custom event … with payload …",
+      "description": "Cancels and replaces a durable delayed custom event for this scoped key. Define the named custom-event handler separately; include IDs in its payload when the handler needs Discord context."
     },
     {
       "type": "flow_http_request",

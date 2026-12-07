@@ -35,7 +35,7 @@ export interface OutlineVariableEntry {
   writes: number;
   /** Reads that only check whether the variable exists (`logic_var_exists`), part of `reads`. */
   checks: number;
-  /** Writes by a loop naming its index or item (`flow_repeat`, `flow_for_each`), part of `writes`. */
+  /** Writes by a loop naming its index or item (`flow_repeat`, `flow_for_each*`), part of `writes`. */
   loopWrites: number;
   blockIds: string[];
 }
@@ -350,8 +350,14 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
       if (indexVar) {
         addVar("local", indexVar, "write", block.id, "loop");
       }
-    } else if (block.type === "flow_for_each") {
+    } else if (block.type === "flow_for_each" || block.type === "flow_for_each_value") {
       addVar("local", String(block.getFieldValue("ITEM_VAR") ?? ""), "write", block.id, "loop");
+      if (block.type === "flow_for_each_value") {
+        const indexVar = String(block.getFieldValue("INDEX_VAR") ?? "").trim();
+        if (indexVar) {
+          addVar("local", indexVar, "write", block.id, "loop");
+        }
+      }
     } else if (block.type === "component_button") {
       const id = String(block.getFieldValue("ID") ?? "").trim();
       if (id && !buttonHandlerIds.has(id)) {
