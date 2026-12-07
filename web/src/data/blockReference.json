@@ -1904,7 +1904,7 @@
     {
       "type": "flow_sample",
       "category": "flow",
-      "label": "sample … %% of executions",
+      "label": "sample … % of executions",
       "description": "Runs nested actions only for the chosen percentage of matching executions."
     },
     {

@@ -75,6 +75,25 @@ function disblockSeoPlugin(): Plugin {
         }
       }
     },
+    // `vp preview` answers `.txt` files without a charset, like Cloudflare's static
+    // assets: say they are UTF-8, as the Worker does in production.
+    configurePreviewServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = decodeURIComponent(request.url?.split("?")[0] ?? "");
+        const file = path.resolve(outDir, `.${pathname}`);
+        if (!pathname.endsWith(".txt") || !file.startsWith(`${outDir}${path.sep}`)) {
+          next();
+          return;
+        }
+        fs.readFile(file).then(
+          (body) => {
+            response.setHeader("Content-Type", "text/plain; charset=utf-8");
+            response.end(body);
+          },
+          () => next(),
+        );
+      });
+    },
     transformIndexHtml(html) {
       return html.replaceAll("https://disblock.org", siteUrl);
     },

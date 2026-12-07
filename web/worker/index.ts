@@ -16,11 +16,26 @@ declare global {
 /** Paths served by the Rust server rather than the static web app. */
 const PROXIED_PREFIXES = ["/api/", "/interactions/"];
 
+/**
+ * Static assets answer `.txt` files as `text/plain` without a charset, so a browser
+ * reads `llms.txt` as Windows-1252 and garbles every "—", "€" and "…". These files
+ * go through the Worker (`run_worker_first`) to say they are UTF-8.
+ */
+async function withTextCharset(response: Response): Promise<Response> {
+  const type = response.headers.get("content-type");
+  if (!type?.startsWith("text/plain") || /charset=/i.test(type)) {
+    return response;
+  }
+  const declared = new Response(response.body, response);
+  declared.headers.set("content-type", "text/plain; charset=utf-8");
+  return declared;
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (!PROXIED_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
-      return env.ASSETS.fetch(request);
+      return withTextCharset(await env.ASSETS.fetch(request));
     }
 
     const headers = new Headers(request.headers);
