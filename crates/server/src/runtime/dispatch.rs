@@ -2419,11 +2419,14 @@ fn collect_effect_secret_names(
             }
             Ok(())
         }
-        Effect::MeasureDuration { effects, .. } => {
+        Effect::MeasureDuration { effects, .. } | Effect::Parallel { effects } => {
             for effect in effects {
                 collect_effect_secret_names(effect, names)?;
             }
             Ok(())
+        }
+        Effect::Retry { effect, .. } | Effect::ActionTimeout { effect, .. } => {
+            collect_effect_secret_names(effect, names)
         }
         _ => Ok(()),
     }
@@ -2754,7 +2757,7 @@ async fn perform(
             );
             result
         }
-        Effect::Parallel { effects } => perform_parallel(bot, effects, target).await,
+        Effect::Parallel { effects } => perform_parallel(bot, effects, target, secrets).await,
         Effect::Retry {
             attempts,
             backoff_seconds,
@@ -2762,7 +2765,7 @@ async fn perform(
         } => {
             let mut last_error = None;
             for attempt in 0..*attempts {
-                match Box::pin(perform(bot, effect, target, reply, created_state)).await {
+                match Box::pin(perform(bot, effect, target, reply, created_state, secrets)).await {
                     Ok(()) => return Ok(()),
                     Err(error) => last_error = Some(error),
                 }
@@ -2779,7 +2782,7 @@ async fn perform(
         Effect::ActionTimeout { seconds, effect } => {
             match tokio::time::timeout(
                 Duration::from_secs(u64::from(*seconds)),
-                Box::pin(perform(bot, effect, target, reply, created_state)),
+                Box::pin(perform(bot, effect, target, reply, created_state, secrets)),
             )
             .await
             {
@@ -3880,6 +3883,7 @@ async fn perform_parallel(
     bot: &BotContext,
     effects: &[Effect],
     target: Target,
+    secrets: &SecretResolver,
 ) -> Result<(), String> {
     match effects {
         [first, second] => {
@@ -3893,14 +3897,16 @@ async fn perform_parallel(
                     first,
                     target,
                     &mut first_reply,
-                    &mut first_state
+                    &mut first_state,
+                    secrets
                 )),
                 Box::pin(perform(
                     bot,
                     second,
                     target,
                     &mut second_reply,
-                    &mut second_state
+                    &mut second_state,
+                    secrets
                 )),
             );
             first_result?;
@@ -3919,21 +3925,24 @@ async fn perform_parallel(
                     first,
                     target,
                     &mut first_reply,
-                    &mut first_state
+                    &mut first_state,
+                    secrets
                 )),
                 Box::pin(perform(
                     bot,
                     second,
                     target,
                     &mut second_reply,
-                    &mut second_state
+                    &mut second_state,
+                    secrets
                 )),
                 Box::pin(perform(
                     bot,
                     third,
                     target,
                     &mut third_reply,
-                    &mut third_state
+                    &mut third_state,
+                    secrets
                 )),
             );
             first_result?;
@@ -3955,28 +3964,32 @@ async fn perform_parallel(
                     first,
                     target,
                     &mut first_reply,
-                    &mut first_state
+                    &mut first_state,
+                    secrets
                 )),
                 Box::pin(perform(
                     bot,
                     second,
                     target,
                     &mut second_reply,
-                    &mut second_state
+                    &mut second_state,
+                    secrets
                 )),
                 Box::pin(perform(
                     bot,
                     third,
                     target,
                     &mut third_reply,
-                    &mut third_state
+                    &mut third_state,
+                    secrets
                 )),
                 Box::pin(perform(
                     bot,
                     fourth,
                     target,
                     &mut fourth_reply,
-                    &mut fourth_state
+                    &mut fourth_state,
+                    secrets
                 )),
             );
             first_result?;
@@ -7016,7 +7029,28 @@ mod tests {
             ),
         };
         assert_eq!(
-            secret_names_for_effects(&[header_and_body]).expect("allowed secret locations"),
+            secret_names_for_effects(&[header_and_body.clone()]).expect("allowed secret locations"),
+            BTreeSet::from(["access_token".to_owned(), "webhook_key".to_owned()])
+        );
+
+        let nested = Effect::Parallel {
+            effects: vec![
+                Effect::Retry {
+                    attempts: 2,
+                    backoff_seconds: 1,
+                    effect: Box::new(header_and_body.clone()),
+                },
+                Effect::ActionTimeout {
+                    seconds: 5,
+                    effect: Box::new(Effect::MeasureDuration {
+                        label: "request".to_owned(),
+                        effects: vec![header_and_body.clone()],
+                    }),
+                },
+            ],
+        };
+        assert_eq!(
+            secret_names_for_effects(&[nested]).expect("nested HTTP secrets resolve"),
             BTreeSet::from(["access_token".to_owned(), "webhook_key".to_owned()])
         );
 
