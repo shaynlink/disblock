@@ -3829,12 +3829,12 @@ impl<R: Random> Runner<'_, R> {
                 .context
                 .guild_id
                 .map(|id| id.to_string())
-                .ok_or_else(|| RunError::MissingDebounceScope("server")),
+                .ok_or(RunError::MissingDebounceScope("server")),
             Scope::Channel => self
                 .context
                 .channel_id
                 .map(|id| id.to_string())
-                .ok_or_else(|| RunError::MissingDebounceScope("channel")),
+                .ok_or(RunError::MissingDebounceScope("channel")),
             Scope::Member => match (self.context.guild_id, self.context.user_id) {
                 (Some(guild), Some(user)) => Ok(format!("{guild}:{user}")),
                 (None, _) => missing("server"),
@@ -3844,12 +3844,12 @@ impl<R: Random> Runner<'_, R> {
                 .context
                 .user_id
                 .map(|id| id.to_string())
-                .ok_or_else(|| RunError::MissingDebounceScope("user")),
+                .ok_or(RunError::MissingDebounceScope("user")),
             Scope::Message => self
                 .context
                 .message_id
                 .map(|id| id.to_string())
-                .ok_or_else(|| RunError::MissingDebounceScope("message")),
+                .ok_or(RunError::MissingDebounceScope("message")),
         }
     }
 
