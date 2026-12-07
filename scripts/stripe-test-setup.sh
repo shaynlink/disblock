@@ -40,14 +40,20 @@ stripe_request() {
   printf '%s\n' "$output"
 }
 
-# ensure_product ID NAME: reuse or create the product with this fixed id.
+# Stripe's tax code for software as a service. Managed Payments, enabled by
+# default on new accounts, refuses Checkout for a product without a tax code.
+PRODUCT_TAX_CODE=txcd_10103000
+
+# ensure_product ID NAME: reuse or create the product with this fixed id, and
+# give it the SaaS tax code.
 ensure_product() {
   local id="$1" name="$2"
   if stripe products retrieve "$id" | jq -e '.id' >/dev/null 2>&1; then
-    echo "product $id: exists" >&2
+    stripe_request products update "$id" -d "tax_code=$PRODUCT_TAX_CODE" >/dev/null
+    echo "product $id: exists, tax code set" >&2
   else
     stripe_request products create --id "$id" --name "$name" \
-      -d "metadata[disblock]=true" >/dev/null
+      -d "tax_code=$PRODUCT_TAX_CODE" -d "metadata[disblock]=true" >/dev/null
     echo "product $id: created" >&2
   fi
 }
@@ -110,7 +116,7 @@ portal_settings=(
   -d "features[payment_method_update][enabled]=true"
   -d "features[invoice_history][enabled]=true"
 )
-portal="$(stripe_request billing_portal configurations list --active true |
+portal="$(stripe_request billing_portal configurations list --active=true |
   jq -r '[.data[] | select(.is_default)][0].id // empty')"
 if [ -n "$portal" ]; then
   stripe_request billing_portal configurations update "$portal" "${portal_settings[@]}" >/dev/null

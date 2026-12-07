@@ -573,12 +573,13 @@ mod tests {
 
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, "");
+        let public_url = "http://localhost:5173";
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log, public_url);
         let state = AppState {
             db: db.clone(),
             config: Arc::new(Config {
                 database_url: String::new(),
-                public_url: "http://localhost:5173".to_owned(),
+                public_url: public_url.to_owned(),
                 discord_client_id: "id".to_owned(),
                 discord_client_secret: "secret".to_owned(),
                 encryption_key: [11; 32],
