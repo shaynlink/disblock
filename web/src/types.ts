@@ -1149,3 +1149,9 @@ export interface SetWebhookSecretResponse {
   has_secret: boolean;
   secret?: string;
 }
+
+/** Metadata only: the secret plaintext is never returned after it is saved. */
+export interface BotSecretSummary {
+  name: string;
+  updated_at: string;
+}

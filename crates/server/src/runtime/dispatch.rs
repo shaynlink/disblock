@@ -1,12 +1,14 @@
 //! Turns gateway events into program executions and performs their effects.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use disblock_program::{
     AtTimeSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, ChannelTarget,
     CompiledProgram, Context, DiscordReadKind, Effect, EmojiRef, EmojiTarget, EntitySelectKind,
@@ -2267,12 +2269,214 @@ const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
 const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
 const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
 const MAX_HTTP_REQUEST_URL_LEN: usize = 8_192;
+// Keep this in sync with the program planner's `MAX_HTTP_BODY_LEN`: templates are bounded when
+// planned, but `{secret:name}` expands only immediately before the request is sent.
+const MAX_HTTP_REQUEST_BODY_LEN: usize = 4_000;
 const HELD_NOTICE: &str =
     "This bot is paused on Disblock for now. Its owner can see why in the dashboard.";
 const RATE_LIMIT_NOTICE: &str =
     "This bot is receiving too many requests right now. Try again in a minute.";
 const SERVER_LIMIT_NOTICE: &str =
     "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
+
+/// Decrypts reusable bot secrets only for the names referenced in an outbound HTTP header or
+/// body. It is intentionally not part of `Context` or `Execution`: the program planner, saved
+/// versions, trace log, and Discord effects therefore never receive plaintext.
+#[derive(Default)]
+struct SecretResolver {
+    values: BTreeMap<String, String>,
+}
+
+impl SecretResolver {
+    async fn for_effects(bot: &BotContext, effects: &[Effect]) -> Result<Self, String> {
+        let names = secret_names_for_effects(effects)?;
+        if names.is_empty() {
+            return Ok(Self::default());
+        }
+
+        let rows: Vec<(String, Vec<u8>, Vec<u8>)> = sqlx::query_as(
+            "SELECT name, secret_nonce, secret_ciphertext
+             FROM bot_secrets
+             WHERE bot_id = $1 AND name = ANY($2)",
+        )
+        .bind(bot.id)
+        .bind(names.into_iter().collect::<Vec<_>>())
+        .fetch_all(&bot.db)
+        .await
+        .map_err(|error| {
+            tracing::error!(bot = %bot.id, %error, "could not load HTTP secrets");
+            "could not load a configured secret".to_owned()
+        })?;
+
+        let mut values = BTreeMap::new();
+        for (name, nonce, ciphertext) in rows {
+            let secret = bot
+                .cipher
+                .open_bot_secret(bot.id, &name, &nonce, &ciphertext)
+                .map_err(|error| {
+                    tracing::error!(bot = %bot.id, secret = %name, %error, "could not decrypt HTTP secret");
+                    "could not decrypt a configured secret".to_owned()
+                })?;
+            values.insert(name, secret);
+        }
+        Ok(Self { values })
+    }
+
+    fn render(&self, template: &str) -> Result<String, String> {
+        let mut output = String::with_capacity(template.len());
+        let mut remaining = template;
+        while let Some(start) = remaining.find("{secret:") {
+            output.push_str(&remaining[..start]);
+            let placeholder = &remaining[start + "{secret:".len()..];
+            let Some(end) = placeholder.find('}') else {
+                return Err("secret placeholder is missing its closing }".to_owned());
+            };
+            let name = &placeholder[..end];
+            if !is_secret_name(name) {
+                return Err("secret placeholder has an invalid name".to_owned());
+            }
+            let value = self
+                .values
+                .get(name)
+                .ok_or_else(|| format!("secret `{name}` is not configured"))?;
+            output.push_str(value);
+            remaining = &placeholder[end + 1..];
+        }
+        output.push_str(remaining);
+        Ok(output)
+    }
+
+    fn render_header(&self, name: &str, value: &str) -> Result<String, String> {
+        // The planner turns Basic credentials into an Authorization header before this runtime
+        // sees them. Decode that one transport representation, resolve the placeholder, then
+        // encode it again so `{secret:name}` works for both Bearer and Basic auth blocks.
+        if let Some(credentials) = basic_authorization_credentials(name, value)
+            && credentials.contains("{secret:")
+        {
+            return Ok(format!(
+                "Basic {}",
+                BASE64.encode(self.render(&credentials)?)
+            ));
+        }
+        self.render(value)
+    }
+
+    fn redact(&self, text: &str) -> String {
+        let mut redacted = text.to_owned();
+        let mut values: Vec<&str> = self.values.values().map(String::as_str).collect();
+        values.sort_unstable_by_key(|value| std::cmp::Reverse(value.len()));
+        for value in values {
+            redacted = redacted.replace(value, "[secret redacted]");
+        }
+        // Even a configuration error should not carry an unresolved template into an
+        // execution log, because it advertises a secret name unnecessarily.
+        while let Some(start) = redacted.find("{secret:") {
+            let Some(end) = redacted[start..].find('}') else {
+                redacted.replace_range(start.., "[secret redacted]");
+                break;
+            };
+            redacted.replace_range(start..start + end + 1, "[secret redacted]");
+        }
+        redacted
+    }
+}
+
+/// Secret interpolation deliberately excludes URLs and query values. Both can be copied into
+/// network, proxy, and request-error logs outside our redaction boundary. Authentication is
+/// already compiled into an `Authorization` header, so headers cover Bearer and Basic auth.
+fn secret_names_for_effects(effects: &[Effect]) -> Result<BTreeSet<String>, String> {
+    let mut names = BTreeSet::new();
+    for effect in effects {
+        collect_effect_secret_names(effect, &mut names)?;
+    }
+    Ok(names)
+}
+
+fn collect_effect_secret_names(
+    effect: &Effect,
+    names: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    match effect {
+        Effect::HttpRequest {
+            url,
+            query,
+            headers,
+            body,
+            ..
+        } => {
+            if url.contains("{secret:") || query.iter().any(|(_, value)| value.contains("{secret:"))
+            {
+                return Err(
+                    "secrets may only be used in HTTP headers or bodies, never URLs or query parameters"
+                        .to_owned(),
+                );
+            }
+            for (name, value) in headers {
+                collect_header_secret_names(name, value, names)?;
+            }
+            if let Some(body) = body {
+                collect_template_secret_names(body, names)?;
+            }
+            Ok(())
+        }
+        Effect::MeasureDuration { effects, .. } => {
+            for effect in effects {
+                collect_effect_secret_names(effect, names)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+fn collect_header_secret_names(
+    name: &str,
+    value: &str,
+    names: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    if let Some(credentials) = basic_authorization_credentials(name, value)
+        && credentials.contains("{secret:")
+    {
+        return collect_template_secret_names(&credentials, names);
+    }
+    collect_template_secret_names(value, names)
+}
+
+fn basic_authorization_credentials(name: &str, value: &str) -> Option<String> {
+    if !name.eq_ignore_ascii_case("authorization") {
+        return None;
+    }
+    let encoded = value.strip_prefix("Basic ")?;
+    let decoded = BASE64.decode(encoded).ok()?;
+    String::from_utf8(decoded).ok()
+}
+
+fn collect_template_secret_names(
+    template: &str,
+    names: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    let mut remaining = template;
+    while let Some(start) = remaining.find("{secret:") {
+        let placeholder = &remaining[start + "{secret:".len()..];
+        let Some(end) = placeholder.find('}') else {
+            return Err("secret placeholder is missing its closing }".to_owned());
+        };
+        let name = &placeholder[..end];
+        if !is_secret_name(name) {
+            return Err("secret placeholder has an invalid name".to_owned());
+        }
+        names.insert(name.to_owned());
+        remaining = &placeholder[end + 1..];
+    }
+    Ok(())
+}
+
+fn is_secret_name(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    matches!(bytes.next(), Some(first) if first.is_ascii_lowercase())
+        && name.len() <= 64
+        && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+}
 
 async fn run(bot: &BotContext, execution: Execution, target: Target, reply: Reply<'_>) {
     let _ = run_with_webhook(bot, execution, target, reply, None).await;
@@ -2288,6 +2492,17 @@ async fn run_with_webhook(
     let started = Instant::now();
     let mut error = save_writes(bot, &execution, target).await.err();
     let mut webhook_tx = webhook_tx;
+    let secrets = if error.is_none() {
+        match SecretResolver::for_effects(bot, &execution.effects).await {
+            Ok(secrets) => secrets,
+            Err(message) => {
+                error = Some(message);
+                SecretResolver::default()
+            }
+        }
+    } else {
+        SecretResolver::default()
+    };
 
     if error.is_none() {
         reply.prepare(bot, &execution.effects).await;
@@ -2302,8 +2517,10 @@ async fn run_with_webhook(
             ..RunCreatedState::default()
         };
         for effect in &execution.effects {
-            if let Err(message) = perform(bot, effect, target, &mut reply, &mut created).await {
-                error = Some(message);
+            if let Err(message) =
+                perform(bot, effect, target, &mut reply, &mut created, &secrets).await
+            {
+                error = Some(secrets.redact(&message));
                 break;
             }
             if let Some((outer_tx, mut inner_rx)) = rx_slot.take() {
@@ -2319,7 +2536,7 @@ async fn run_with_webhook(
             error = execution
                 .error
                 .as_ref()
-                .map(|reason| format!("stopped: {reason}"));
+                .map(|reason| secrets.redact(&format!("stopped: {reason}")));
         }
         if let Some((outer_tx, _)) = rx_slot {
             let _ = outer_tx.send(Err(error.clone()));
@@ -2332,7 +2549,7 @@ async fn run_with_webhook(
             error = execution
                 .error
                 .as_ref()
-                .map(|reason| format!("stopped: {reason}"));
+                .map(|reason| secrets.redact(&format!("stopped: {reason}")));
         }
     }
 
@@ -2402,6 +2619,7 @@ async fn perform(
     target: Target,
     reply: &mut Reply<'_>,
     created_state: &mut RunCreatedState,
+    secrets: &SecretResolver,
 ) -> Result<(), String> {
     let http = &bot.http;
     let guild_id = || {
@@ -2501,7 +2719,7 @@ async fn perform(
             let mut result = Ok(());
             for nested in effects {
                 if let Err(error) =
-                    Box::pin(perform(bot, nested, target, reply, created_state)).await
+                    Box::pin(perform(bot, nested, target, reply, created_state, secrets)).await
                 {
                     result = Err(error);
                     break;
@@ -3506,12 +3724,41 @@ async fn perform(
             pagination,
             body,
         } => {
+            // Secret interpolation is intentionally disabled for URLs and query values; see
+            // `secret_names_for_effects` for the boundary rationale.
+            let query = query.clone();
+            let headers = headers
+                .iter()
+                .map(|(name, value)| Ok((name.clone(), secrets.render_header(name, value)?)))
+                .collect::<Result<Vec<_>, String>>()?;
+            if headers.iter().any(|(_, value)| {
+                value
+                    .chars()
+                    .any(|character| character.is_control() && character != '\t')
+            }) {
+                return Err(
+                    "HTTP header value contains invalid control characters after resolving secrets"
+                        .to_owned(),
+                );
+            }
+            let body = body
+                .as_deref()
+                .map(|value| secrets.render(value))
+                .transpose()?;
+            if body
+                .as_deref()
+                .is_some_and(|value| value.chars().count() > MAX_HTTP_REQUEST_BODY_LEN)
+            {
+                return Err(format!(
+                    "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets"
+                ));
+            }
             let response = perform_http_request_with_policy(
                 OutgoingHttpRequest {
                     method: *method,
                     url,
-                    query,
-                    headers,
+                    query: &query,
+                    headers: &headers,
                     body: body.as_deref(),
                 },
                 *retry,
@@ -6539,5 +6786,97 @@ mod tests {
             ),
             "emoji=123456789012345678 sticker=222222222222222222"
         );
+    }
+
+    #[test]
+    fn resolves_http_secrets_only_at_dispatch_and_redacts_diagnostics() {
+        let secrets = SecretResolver {
+            values: BTreeMap::from([("weather_api".to_owned(), "never-log-this".to_owned())]),
+        };
+        assert_eq!(
+            secrets
+                .render("Bearer {secret:weather_api}")
+                .expect("secret resolves"),
+            "Bearer never-log-this"
+        );
+        assert!(secrets.render("{secret:missing}").is_err());
+        assert_eq!(
+            secrets.redact("request rejected: never-log-this {secret:weather_api}"),
+            "request rejected: [secret redacted] [secret redacted]"
+        );
+        assert!(!is_secret_name("Weather"));
+        assert!(is_secret_name("weather_api2"));
+    }
+
+    #[test]
+    fn limits_secret_interpolation_to_http_headers_and_bodies() {
+        let header_and_body = Effect::HttpRequest {
+            method: HttpMethod::Post,
+            url: "https://api.example.test/events".to_owned(),
+            query: vec![("mode".to_owned(), "safe".to_owned())],
+            headers: vec![(
+                "Authorization".to_owned(),
+                "Bearer {secret:access_token}".to_owned(),
+            )],
+            retry: None,
+            timeout_seconds: None,
+            pagination: None,
+            body: Some(
+                r#"{"key":"{secret:access_token}","other":"{secret:webhook_key}"}"#.to_owned(),
+            ),
+        };
+        assert_eq!(
+            secret_names_for_effects(&[header_and_body]).expect("allowed secret locations"),
+            BTreeSet::from(["access_token".to_owned(), "webhook_key".to_owned()])
+        );
+
+        let basic_template = format!("Basic {}", BASE64.encode("client:{secret:access_token}"));
+        let basic_auth = Effect::HttpRequest {
+            method: HttpMethod::Get,
+            url: "https://api.example.test/events".to_owned(),
+            query: vec![],
+            headers: vec![("Authorization".to_owned(), basic_template.clone())],
+            retry: None,
+            timeout_seconds: None,
+            pagination: None,
+            body: None,
+        };
+        assert_eq!(
+            secret_names_for_effects(&[basic_auth]).expect("Basic auth is decoded before send"),
+            BTreeSet::from(["access_token".to_owned()])
+        );
+        let resolver = SecretResolver {
+            values: BTreeMap::from([("access_token".to_owned(), "s3cr3t".to_owned())]),
+        };
+        assert_eq!(
+            resolver
+                .render_header("Authorization", &basic_template)
+                .expect("Basic auth is re-encoded after resolution"),
+            format!("Basic {}", BASE64.encode("client:s3cr3t"))
+        );
+
+        let query_secret = Effect::HttpRequest {
+            method: HttpMethod::Get,
+            url: "https://api.example.test/events".to_owned(),
+            query: vec![("token".to_owned(), "{secret:access_token}".to_owned())],
+            headers: vec![],
+            retry: None,
+            timeout_seconds: None,
+            pagination: None,
+            body: None,
+        };
+        assert!(secret_names_for_effects(&[query_secret]).is_err());
+
+        let url_secret = Effect::HttpRequest {
+            method: HttpMethod::Get,
+            url: "https://api.example.test/{secret:access_token}".to_owned(),
+            query: vec![],
+            headers: vec![],
+            retry: None,
+            timeout_seconds: None,
+            pagination: None,
+            body: None,
+        };
+        assert!(secret_names_for_effects(&[url_secret]).is_err());
     }
 }

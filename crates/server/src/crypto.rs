@@ -68,6 +68,30 @@ impl TokenCipher {
         self.open_aad(&aad, nonce, ciphertext)
     }
 
+    /// Seal a reusable bot secret. The secret name is authenticated with the bot ID so a
+    /// ciphertext cannot be copied to another bot or renamed to another secret.
+    pub fn seal_bot_secret(
+        &self,
+        bot_id: Uuid,
+        name: &str,
+        secret: &str,
+    ) -> Result<Sealed, CryptoError> {
+        let aad = bot_secret_aad(bot_id, name);
+        self.seal_aad(&aad, secret)
+    }
+
+    /// Open a reusable bot secret previously sealed by [`Self::seal_bot_secret`].
+    pub fn open_bot_secret(
+        &self,
+        bot_id: Uuid,
+        name: &str,
+        nonce: &[u8],
+        ciphertext: &[u8],
+    ) -> Result<String, CryptoError> {
+        let aad = bot_secret_aad(bot_id, name);
+        self.open_aad(&aad, nonce, ciphertext)
+    }
+
     fn seal_aad(&self, aad: &[u8], plaintext: &str) -> Result<Sealed, CryptoError> {
         let nonce = Nonce::generate();
         let ciphertext = self
@@ -104,6 +128,10 @@ impl TokenCipher {
 
 fn webhook_aad(bot_id: Uuid, webhook_name: &str) -> Vec<u8> {
     format!("webhook:{bot_id}:{webhook_name}").into_bytes()
+}
+
+fn bot_secret_aad(bot_id: Uuid, name: &str) -> Vec<u8> {
+    format!("bot-secret:{bot_id}:{name}").into_bytes()
 }
 
 #[cfg(test)]
@@ -147,5 +175,35 @@ mod tests {
                 .is_err()
         );
         assert!(cipher.open(bot, &sealed.nonce, &sealed.ciphertext).is_err());
+    }
+
+    #[test]
+    fn binds_bot_secrets_to_bot_and_name() {
+        let cipher = TokenCipher::new(&[3; 32]);
+        let bot = Uuid::new_v4();
+        let sealed = cipher
+            .seal_bot_secret(bot, "weather_api", "token-value")
+            .expect("seal");
+        assert_eq!(
+            cipher
+                .open_bot_secret(bot, "weather_api", &sealed.nonce, &sealed.ciphertext)
+                .expect("open"),
+            "token-value"
+        );
+        assert!(
+            cipher
+                .open_bot_secret(bot, "other", &sealed.nonce, &sealed.ciphertext)
+                .is_err()
+        );
+        assert!(
+            cipher
+                .open_bot_secret(
+                    Uuid::new_v4(),
+                    "weather_api",
+                    &sealed.nonce,
+                    &sealed.ciphertext
+                )
+                .is_err()
+        );
     }
 }

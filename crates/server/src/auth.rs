@@ -87,8 +87,8 @@ async fn me(State(state): State<AppState>, user: CurrentUser) -> Result<Json<Me>
     }))
 }
 
-/// Data portability export. Deliberately excludes encrypted bot tokens: they
-/// are credentials, never returned to browsers, and cannot be safely exported.
+/// Data portability export. Deliberately excludes encrypted bot tokens and reusable secrets:
+/// they are credentials, never returned to browsers, and cannot be safely exported.
 async fn export_account(
     State(state): State<AppState>,
     user: CurrentUser,

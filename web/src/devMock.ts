@@ -272,6 +272,9 @@ export function createDevMockHandler(
     },
   ];
   const webhookSecrets = new Set<string>();
+  // Keep only metadata in the browser mock too: even development mode should never retain a
+  // reusable secret plaintext after the simulated save completes.
+  const botSecrets = new Map<string, string>();
   let nextVersionId = 3;
 
   const intents: BotIntents = { members: true, message_content: true };
@@ -573,6 +576,29 @@ export function createDevMockHandler(
           }
         }
         return list as T;
+      }
+      if (method === "GET" && path === `/bots/${bot.id}/secrets`) {
+        return [...botSecrets.entries()]
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([name, updated_at]) => ({
+            name,
+            updated_at,
+          })) as T;
+      }
+      const botSecretMatch = /^\/bots\/[^/]+\/secrets\/([^/]+)$/.exec(path);
+      if (botSecretMatch) {
+        const name = decodeURIComponent(botSecretMatch[1]!);
+        if (method === "PUT") {
+          const payload = body as { secret?: string } | undefined;
+          if (!payload?.secret) throw new Error("Secret is required");
+          const updated_at = new Date().toISOString();
+          botSecrets.set(name, updated_at);
+          return { name, updated_at } as T;
+        }
+        if (method === "DELETE") {
+          botSecrets.delete(name);
+          return undefined as T;
+        }
       }
       const webhookSecretMatch = /^\/bots\/[^/]+\/webhooks\/([^/]+)\/secret$/.exec(path);
       if (webhookSecretMatch) {

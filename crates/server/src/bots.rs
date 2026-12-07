@@ -55,6 +55,11 @@ pub fn routes() -> Router<AppState> {
             "/bots/{id}/webhooks/{name}/secret",
             routing::put(set_webhook_secret).delete(delete_webhook_secret),
         )
+        .route("/bots/{id}/secrets", routing::get(list_secrets))
+        .route(
+            "/bots/{id}/secrets/{name}",
+            routing::put(set_secret).delete(delete_secret),
+        )
 }
 
 #[derive(Serialize)]
@@ -1061,6 +1066,108 @@ fn is_valid_webhook_name(name: &str) -> bool {
         })
 }
 
+/// Reusable secret names deliberately follow variable names, so `{secret:weather_api}` is
+/// predictable and never has to be URL-escaped in a program template.
+fn is_valid_secret_name(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    matches!(bytes.next(), Some(first) if first.is_ascii_lowercase())
+        && name.len() <= 64
+        && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+}
+
+async fn require_owned_bot(db: &PgPool, id: Uuid, owner_id: Uuid) -> Result<(), ApiError> {
+    let owned: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(id)
+            .bind(owner_id)
+            .fetch_optional(db)
+            .await?;
+    owned.ok_or(ApiError::NotFound).map(drop)
+}
+
+#[derive(Serialize)]
+struct BotSecretSummary {
+    name: String,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+}
+
+#[derive(Deserialize)]
+struct SetSecretRequest {
+    secret: String,
+}
+
+async fn list_secrets(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<BotSecretSummary>>, ApiError> {
+    require_owned_bot(&state.db, id, user.id).await?;
+    let rows: Vec<(String, OffsetDateTime)> = sqlx::query_as(
+        "SELECT name, updated_at FROM bot_secrets WHERE bot_id = $1 ORDER BY name ASC",
+    )
+    .bind(id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|(name, updated_at)| BotSecretSummary { name, updated_at })
+            .collect(),
+    ))
+}
+
+async fn set_secret(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, name)): Path<(Uuid, String)>,
+    Json(body): Json<SetSecretRequest>,
+) -> Result<Json<BotSecretSummary>, ApiError> {
+    if !is_valid_secret_name(&name) {
+        return Err(ApiError::BadRequest(
+            "secret name must start with a lowercase letter and use up to 64 lowercase letters, digits, or _"
+                .to_owned(),
+        ));
+    }
+    if body.secret.is_empty() || body.secret.chars().count() > 4_096 {
+        return Err(ApiError::BadRequest(
+            "secret must be between 1 and 4096 characters".to_owned(),
+        ));
+    }
+    require_owned_bot(&state.db, id, user.id).await?;
+
+    let sealed = state.cipher.seal_bot_secret(id, &name, &body.secret)?;
+    let updated_at: OffsetDateTime = sqlx::query_scalar(
+        "INSERT INTO bot_secrets (bot_id, name, secret_nonce, secret_ciphertext)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (bot_id, name) DO UPDATE
+         SET secret_nonce = EXCLUDED.secret_nonce,
+             secret_ciphertext = EXCLUDED.secret_ciphertext,
+             updated_at = now()
+         RETURNING updated_at",
+    )
+    .bind(id)
+    .bind(&name)
+    .bind(&sealed.nonce)
+    .bind(&sealed.ciphertext)
+    .fetch_one(&state.db)
+    .await?;
+    Ok(Json(BotSecretSummary { name, updated_at }))
+}
+
+async fn delete_secret(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, name)): Path<(Uuid, String)>,
+) -> Result<StatusCode, ApiError> {
+    require_owned_bot(&state.db, id, user.id).await?;
+    sqlx::query("DELETE FROM bot_secrets WHERE bot_id = $1 AND name = $2")
+        .bind(id)
+        .bind(name)
+        .execute(&state.db)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 async fn list_webhooks(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -1524,6 +1631,84 @@ mod tests {
         assert_eq!(sanitize_token("xyz.123").unwrap(), "xyz.123");
         assert!(sanitize_token("   ").is_err());
         assert!(sanitize_token("bad token with space").is_err());
+    }
+
+    #[test]
+    fn validates_reusable_secret_names() {
+        assert!(is_valid_secret_name("weather_api"));
+        assert!(is_valid_secret_name("a1"));
+        assert!(!is_valid_secret_name(""));
+        assert!(!is_valid_secret_name("1password"));
+        assert!(!is_valid_secret_name("UPPER"));
+        assert!(!is_valid_secret_name("has-dash"));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn stores_bot_secrets_encrypted_and_cascades_on_bot_delete(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'secret_owner')")
+            .bind(owner)
+            .bind(owner.to_string())
+            .execute(&db)
+            .await
+            .expect("user");
+        sqlx::query(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
+             VALUES ($1, $2, $3, 'secret_bot', '\\x00'::bytea, '\\x00'::bytea)",
+        )
+        .bind(bot)
+        .bind(owner)
+        .bind(bot.to_string())
+        .execute(&db)
+        .await
+        .expect("bot");
+
+        let plaintext = "never-store-this-plaintext";
+        let cipher = crate::crypto::TokenCipher::new(&[9; 32]);
+        let sealed = cipher
+            .seal_bot_secret(bot, "weather_api", plaintext)
+            .expect("seal secret");
+        sqlx::query(
+            "INSERT INTO bot_secrets (bot_id, name, secret_nonce, secret_ciphertext)
+             VALUES ($1, 'weather_api', $2, $3)",
+        )
+        .bind(bot)
+        .bind(&sealed.nonce)
+        .bind(&sealed.ciphertext)
+        .execute(&db)
+        .await
+        .expect("stored secret");
+
+        let (nonce, ciphertext): (Vec<u8>, Vec<u8>) = sqlx::query_as(
+            "SELECT secret_nonce, secret_ciphertext FROM bot_secrets
+             WHERE bot_id = $1 AND name = ANY($2)",
+        )
+        .bind(bot)
+        .bind(vec!["weather_api".to_owned()])
+        .fetch_one(&db)
+        .await
+        .expect("stored encrypted row");
+        assert_ne!(ciphertext.as_slice(), plaintext.as_bytes());
+        assert_eq!(
+            cipher
+                .open_bot_secret(bot, "weather_api", &nonce, &ciphertext)
+                .expect("decrypt stored secret"),
+            plaintext
+        );
+
+        sqlx::query("DELETE FROM bots WHERE id = $1")
+            .bind(bot)
+            .execute(&db)
+            .await
+            .expect("delete bot");
+        let remaining: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM bot_secrets WHERE bot_id = $1")
+                .bind(bot)
+                .fetch_one(&db)
+                .await
+                .expect("remaining secrets");
+        assert_eq!(remaining, 0);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

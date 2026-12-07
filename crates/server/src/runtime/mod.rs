@@ -117,6 +117,9 @@ pub struct BotContext {
     rate: RateWindow,
     guards: Arc<GuardShared>,
     db: PgPool,
+    /// The same AES key used for bot tokens, retained only by the runtime so it can
+    /// interpolate encrypted HTTP secrets immediately before an outbound request.
+    cipher: TokenCipher,
     log: ExecutionLog,
 }
 
@@ -580,6 +583,7 @@ impl Runtime {
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
+            cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
         });
         let needs = loaded.program.gateway_needs();
@@ -767,6 +771,7 @@ impl Runtime {
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             db: self.inner.db.clone(),
+            cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
         });
         Ok((context, Arc::new(loaded.program)))
