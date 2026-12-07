@@ -191,6 +191,15 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(page.getByText("Enabled on Discord")).toHaveCount(2);
 
+    await page.getByLabel("Secret name").fill("weather_api");
+    await page.getByLabel("Secret value").fill("never-show-this");
+    await page.getByRole("button", { name: "Save secret" }).click();
+    const secret = page.locator("li").filter({ hasText: "{secret:weather_api}" });
+    await expect(secret).toBeVisible();
+    await expect(page.getByText("never-show-this", { exact: true })).toHaveCount(0);
+    await secret.getByRole("button", { name: "Remove" }).click();
+    await expect(secret).toBeHidden();
+
     await page.getByLabel("Bot presence status").selectOption("dnd");
     await page.getByLabel("Bot activity type").selectOption("custom");
     await page.getByLabel("Bot activity text").fill("Helping community members");

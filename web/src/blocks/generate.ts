@@ -89,6 +89,8 @@ export interface ComponentRowNode {
 export interface StatementNode {
   blockId: string;
   expr?: ExprNode;
+  /** Additional value sockets when a statement has more than one expression. */
+  exprs?: ExprNode[];
   then?: StatementNode[];
   else?: StatementNode[];
   embeds?: EmbedNode[];
@@ -514,12 +516,15 @@ function readTriggerWithMap(
     case "member_update":
     case "member_ban":
     case "member_unban":
+    case "message_create":
     case "message_edit":
     case "message_delete":
     case "thread_create":
     case "channel_create":
+    case "channel_update":
     case "channel_delete":
     case "role_create":
+    case "role_update":
     case "role_delete":
     case "invite_create":
     case "invite_delete":
@@ -3452,6 +3457,25 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         },
       };
     }
+    case "flow_for_each_value": {
+      const list = value(block, "LIST");
+      const indexVar = optionalText(block, "INDEX_VAR");
+      const body = readStatements(block, "DO");
+      return {
+        statement: {
+          type: "for_each_value",
+          list: list.expr,
+          item_var: text(block, "ITEM_VAR").trim(),
+          ...(indexVar !== undefined ? { index_var: indexVar } : {}),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: list.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
     case "flow_break":
       return { statement: { type: "break" }, node: { blockId: block.id } };
     case "flow_continue":
@@ -3473,6 +3497,51 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           expr: seconds.node,
           then: onCooldown.map((entry) => entry.node),
         },
+      };
+    }
+    case "flow_parallel": {
+      const actions = readStatements(block, "ACTIONS");
+      return {
+        statement: { type: "parallel", actions: actions.map((entry) => entry.statement) },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_retry": {
+      const actions = readStatements(block, "ACTIONS");
+      return {
+        statement: {
+          type: "retry",
+          attempts: Math.trunc(num(block, "ATTEMPTS")),
+          backoff_seconds: Math.trunc(num(block, "BACKOFF")),
+          actions: actions.map((entry) => entry.statement),
+        },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_action_timeout": {
+      const actions = readStatements(block, "ACTIONS");
+      return {
+        statement: {
+          type: "action_timeout",
+          seconds: Math.trunc(num(block, "SECONDS")),
+          actions: actions.map((entry) => entry.statement),
+        },
+        node: { blockId: block.id, then: actions.map((entry) => entry.node) },
+      };
+    }
+    case "flow_debounce": {
+      const seconds = value(block, "SECONDS");
+      const payload = value(block, "PAYLOAD");
+      return {
+        statement: {
+          type: "debounce",
+          scope: oneOf(block, "SCOPE", SCOPES),
+          key: text(block, "NAME").trim(),
+          seconds: seconds.expr,
+          event_name: text(block, "EVENT").trim(),
+          payload: payload.expr,
+        },
+        node: { blockId: block.id, expr: seconds.node, exprs: [payload.node] },
       };
     }
     case "flow_http_request": {
@@ -3810,7 +3879,9 @@ export function findMissingIntents(
           "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
       });
     } else if (
-      (block.type === "message_contains" || block.type === "message_edit") &&
+      (block.type === "message_contains" ||
+        block.type === "message_create" ||
+        block.type === "message_edit") &&
       !intents.message_content
     ) {
       missing.push({

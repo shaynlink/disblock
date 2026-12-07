@@ -2498,4 +2498,99 @@ describe("flow simulator", () => {
         ?.embeds?.[0]?.footer,
     ).toEqual({ text: "For ada · Made with Disblock" });
   });
+
+  it("simulates native iteration, isolated parallel leaves, wrappers, and delayed debounce", () => {
+    const program: Program = {
+      handlers: [
+        {
+          trigger: { type: "member_join" },
+          actions: [
+            {
+              type: "set_variable",
+              scope: "local",
+              name: "seen",
+              value: { type: "text", value: "" },
+            },
+            {
+              type: "for_each_value",
+              list: { type: "json_parse", value: { type: "text", value: '[1,"two"]' } },
+              item_var: "item",
+              index_var: "index",
+              do: [
+                {
+                  type: "set_variable",
+                  scope: "local",
+                  name: "seen",
+                  value: {
+                    type: "text_concat",
+                    left: { type: "variable", scope: "local", name: "seen" },
+                    right: {
+                      type: "text_concat",
+                      left: {
+                        type: "text_concat",
+                        left: { type: "variable", scope: "local", name: "index" },
+                        right: { type: "text", value: ":" },
+                      },
+                      right: {
+                        type: "text_concat",
+                        left: { type: "variable", scope: "local", name: "item" },
+                        right: { type: "text", value: ";" },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+            {
+              type: "parallel",
+              actions: [
+                { type: "debug_log", message: "first" },
+                { type: "debug_log", message: "second" },
+              ],
+            },
+            {
+              type: "retry",
+              attempts: 2,
+              backoff_seconds: 1,
+              actions: [{ type: "trigger_typing", channel_id: "123456789012345678" }],
+            },
+            {
+              type: "action_timeout",
+              seconds: 10,
+              actions: [{ type: "trigger_typing", channel_id: "123456789012345678" }],
+            },
+            {
+              type: "debounce",
+              scope: "member",
+              key: "typing",
+              seconds: { type: "number", value: 5 },
+              event_name: "after_typing",
+              payload: { type: "empty_object" },
+            },
+            { type: "reply", content: "{var:seen}", ephemeral: false },
+          ],
+        },
+      ],
+    };
+
+    const result = simulateHandler(program, 0, {
+      userName: "ada",
+      userId: "420000000000000001",
+      channelId: "111",
+      channelName: "general",
+      roleIds: [],
+      options: {},
+      variables: {},
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.messages[0]?.content).toBe("0:1;1:two;");
+    expect(result.actions).toContainEqual({
+      type: "debounce",
+      summary: 'Debounced custom event "after_typing" in 5s (member:typing).',
+    });
+    expect(
+      result.trace.some((step) => step.stepType === "parallel" && step.outcome === "ran"),
+    ).toBe(true);
+  });
 });

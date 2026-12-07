@@ -65,14 +65,17 @@ export type Trigger =
   | { type: "member_ban" }
   | { type: "member_unban" }
   | { type: "message_contains"; pattern: string; case_sensitive: boolean }
+  | { type: "message_create" }
   | { type: "message_edit" }
   | { type: "message_delete" }
   | { type: "reaction_add"; emoji?: string; message_id?: string }
   | { type: "reaction_remove"; emoji?: string; message_id?: string }
   | { type: "thread_create" }
   | { type: "channel_create" }
+  | { type: "channel_update" }
   | { type: "channel_delete" }
   | { type: "role_create" }
+  | { type: "role_update" }
   | { type: "role_delete" }
   | { type: "invite_create" }
   | { type: "invite_delete" }
@@ -703,9 +706,27 @@ export type Statement =
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
+  | {
+      type: "for_each_value";
+      list: Expr;
+      item_var: string;
+      index_var?: string;
+      do: Statement[];
+    }
   | { type: "break" }
   | { type: "continue" }
   | { type: "cooldown"; scope: Scope; key: string; seconds: Expr; on_cooldown: Statement[] }
+  | { type: "parallel"; actions: Statement[] }
+  | { type: "retry"; attempts: number; backoff_seconds: number; actions: Statement[] }
+  | { type: "action_timeout"; seconds: number; actions: Statement[] }
+  | {
+      type: "debounce";
+      scope: Scope;
+      key: string;
+      seconds: Expr;
+      event_name: string;
+      payload: Expr;
+    }
   | {
       type: "http_request";
       method: HttpMethod;
@@ -1145,4 +1166,10 @@ export interface SetWebhookSecretResponse {
   name: string;
   has_secret: boolean;
   secret?: string;
+}
+
+/** Metadata only: the secret plaintext is never returned after it is saved. */
+export interface BotSecretSummary {
+  name: string;
+  updated_at: string;
 }

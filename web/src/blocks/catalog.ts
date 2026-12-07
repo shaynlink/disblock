@@ -230,6 +230,8 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
       return `Modal: ${field("ID") || "modal"}`;
     case "message_contains":
       return `Message contains "${field("PATTERN")}"`;
+    case "message_create":
+      return "Message created";
     case "schedule":
       return `Every ${field("INTERVAL") || "1"} ${field("UNIT") || "minutes"}`;
     case "at_time":

@@ -304,6 +304,15 @@ export interface AppCopy {
     interactionsStepOne: string;
     interactionsStepTwo: string;
     interactionsStepThree: string;
+    secretsTitle: string;
+    secretsDescription: string;
+    secretNameLabel: string;
+    secretNamePlaceholder: string;
+    secretValueLabel: string;
+    secretValuePlaceholder: string;
+    saveSecret: string;
+    deleteSecret: string;
+    secretsHint: string;
     webhooksTitle: string;
     webhooksDescription: string;
     webhooksEmpty: string;
@@ -984,6 +993,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Paste this URL into Interactions Endpoint URL and save the application.",
       interactionsStepThree:
         "Discord verifies the URL immediately; return here after the check succeeds.",
+      secretsTitle: "HTTP secrets",
+      secretsDescription:
+        "Encrypted values for outbound HTTP requests. They are never shown again after saving.",
+      secretNameLabel: "Secret name",
+      secretNamePlaceholder: "weather_api",
+      secretValueLabel: "Secret value",
+      secretValuePlaceholder: "Paste an API key or token…",
+      saveSecret: "Save secret",
+      deleteSecret: "Remove",
+      secretsHint:
+        "Use {secret:name} in an HTTP header, text body, or Bearer/Basic authentication. Secrets are redacted from logs.",
       webhooksTitle: "Incoming webhooks",
       webhooksDescription:
         "Receive HTTP POST requests from external services and manage HMAC-SHA256 signing secrets.",
@@ -1710,6 +1730,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application.",
       interactionsStepThree:
         "Discord vérifie immédiatement l’URL ; revenez ici lorsque la vérification a réussi.",
+      secretsTitle: "Secrets HTTP",
+      secretsDescription:
+        "Valeurs chiffrées pour les requêtes HTTP sortantes. Elles ne sont jamais réaffichées après l’enregistrement.",
+      secretNameLabel: "Nom du secret",
+      secretNamePlaceholder: "weather_api",
+      secretValueLabel: "Valeur du secret",
+      secretValuePlaceholder: "Collez une clé API ou un token…",
+      saveSecret: "Enregistrer",
+      deleteSecret: "Supprimer",
+      secretsHint:
+        "Utilisez {secret:nom} dans un en-tête HTTP, un corps texte ou l’authentification Bearer/Basic. Les secrets sont masqués dans les logs.",
       webhooksTitle: "Webhooks entrants",
       webhooksDescription:
         "Recevez des requêtes HTTP POST depuis des services externes et gérez vos secrets de signature HMAC-SHA256.",

@@ -67,6 +67,8 @@ export function triggerLabel(trigger: Trigger): string {
       return "a user being unbanned";
     case "message_contains":
       return `a message containing “${trigger.pattern || "…"}”`;
+    case "message_create":
+      return "a message being created";
     case "message_edit":
       return "a message being edited";
     case "message_delete":
@@ -79,10 +81,14 @@ export function triggerLabel(trigger: Trigger): string {
       return "a thread being created";
     case "channel_create":
       return "a channel being created";
+    case "channel_update":
+      return "a channel being updated";
     case "channel_delete":
       return "a channel being deleted";
     case "role_create":
       return "a role being created";
+    case "role_update":
+      return "a role being updated";
     case "role_delete":
       return "a role being deleted";
     case "invite_create":

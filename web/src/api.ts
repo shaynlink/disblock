@@ -8,6 +8,7 @@ import type {
   BotIntents,
   BotPresence,
   BotResources,
+  BotSecretSummary,
   BotUsageStats,
   BotVersionDetail,
   BotVersionSummary,
@@ -284,6 +285,11 @@ export const api = {
     request<SetWebhookSecretResponse>("PUT", `/bots/${id}/webhooks/${name}/secret`, payload),
   deleteWebhookSecret: (id: string, name: string) =>
     request<void>("DELETE", `/bots/${id}/webhooks/${name}/secret`),
+  botSecrets: (id: string) => request<BotSecretSummary[]>("GET", `/bots/${id}/secrets`),
+  setBotSecret: (id: string, name: string, secret: string) =>
+    request<BotSecretSummary>("PUT", `/bots/${id}/secrets/${encodeURIComponent(name)}`, { secret }),
+  deleteBotSecret: (id: string, name: string) =>
+    request<void>("DELETE", `/bots/${id}/secrets/${encodeURIComponent(name)}`),
   plans: () => request<PlanOffer[]>("GET", "/billing/plans"),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, plan: Plan, interval: BillingInterval) =>

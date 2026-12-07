@@ -18,7 +18,7 @@ const VARIABLE_COLOUR = "#8b45c7";
 const FLOW_COLOUR = "#5c6570";
 
 const PLACEHOLDERS =
-  "Placeholders: {user}, {user.name}, {user.tag}, {user.id}, {user.avatar}, {user.is_bot}, {user.created_timestamp}, {channel}, {channel.name}, {channel.type}, {channel.topic}, {channel.parent_id}, {channel.nsfw}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.emoji.id}, {created.sticker.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {created.task.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {discord.read.json.PATH}, {discord.read.count}, {discord.read.found}, {webhook.name}, {webhook.method}, {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, {message.id}, {message.author}, {message.author.id}, {message.author.name}, {message.author.tag}, {message.author.avatar}, {message.jump_url}, {reaction.emoji}, {reaction.emoji.name}, {reaction.emoji.id}, {server.id}, {event.id}, {event.name}, {event.description}, {event.timestamp}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
+  "Placeholders: {user}, {user.name}, {user.tag}, {user.id}, {user.avatar}, {user.is_bot}, {user.created_timestamp}, {channel}, {channel.name}, {channel.type}, {channel.topic}, {channel.parent_id}, {channel.nsfw}, {role}, {role.id}, {role.name}, {created.channel}, {created.channel.id}, {created.role}, {created.role.id}, {created.emoji.id}, {created.sticker.id}, {created.invite.url}, {created.invite.code}, {created.event.id}, {created.webhook.id}, {created.task.id}, {http.status}, {http.ok}, {http.body}, {http.json.PATH}, {http.header.NAME}, {discord.read.json.PATH}, {discord.read.count}, {discord.read.found}, {webhook.name}, {webhook.method}, {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, {message.id}, {message.author}, {message.author.id}, {message.author.name}, {message.author.tag}, {message.author.avatar}, {message.jump_url}, {reaction.emoji}, {reaction.emoji.name}, {reaction.emoji.id}, {server.id}, {event.id}, {event.name}, {event.description}, {event.timestamp}, {audit.action}, {audit.target_id}, {audit.reason}, {stage.topic}, {expression.count}, {emoji}, {option.NAME}, {selected}, {modal.ID}, {target}, {target.id}, {secret:NAME}, {var:NAME}, {bot:NAME}, {guild:NAME}, {channel:NAME}, {member:NAME}, {user:NAME}, {message:NAME}";
 const NAME_EXTENSION = "disblock_name_field";
 const SUBCOMMAND_EXTENSION = "disblock_subcommand_fields";
 const VARIABLE_EXTENSION = "disblock_variable_field";
@@ -235,6 +235,15 @@ const definitions = [
     tooltip: "Runs when a message contains this text. Needs the Message Content intent.",
   },
   {
+    type: "message_create",
+    message0: "when a message is created",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs for every non-bot message in a server channel. Needs the Message Content intent. Use {message.content}, {message.id}, {user}, and {channel}.",
+  },
+  {
     type: "message_edit",
     message0: "when a message is edited",
     message1: "do %1",
@@ -293,6 +302,15 @@ const definitions = [
       "Runs when a server channel is created. Use {channel}, {channel.id}, and {channel.name}.",
   },
   {
+    type: "channel_update",
+    message0: "when a channel is updated",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip:
+      "Runs when a server channel changes. Use {channel}, {channel.id}, {channel.name}, {channel.topic}, and {channel.parent_id}.",
+  },
+  {
     type: "channel_delete",
     message0: "when a channel is deleted",
     message1: "do %1",
@@ -307,6 +325,14 @@ const definitions = [
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip: "Runs when a server role is created. Use {role}, {role.id}, and {role.name}.",
+  },
+  {
+    type: "role_update",
+    message0: "when a role is updated",
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    colour: TRIGGER_COLOUR,
+    tooltip: "Runs when a server role changes. Use {role}, {role.id}, and {role.name}.",
   },
   {
     type: "role_delete",
@@ -4395,6 +4421,22 @@ const definitions = [
     tooltip: "Iterates over up to 25 trimmed non-empty items in a separated text list.",
   },
   {
+    type: "flow_for_each_value",
+    message0: "for each value local %1 in native list %2 (index local %3)",
+    args0: [
+      { type: "field_input", name: "ITEM_VAR", text: "item" },
+      { type: "input_value", name: "LIST" },
+      { type: "field_input", name: "INDEX_VAR", text: "index" },
+    ],
+    message1: "do %1",
+    args1: [{ type: "input_statement", name: "DO", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Iterates over up to 25 native list values without converting them to text. The optional index starts at 0.",
+  },
+  {
     type: "flow_break",
     message0: "break loop",
     previousStatement: "action",
@@ -4441,6 +4483,65 @@ const definitions = [
     extensions: [VARIABLE_EXTENSION],
     tooltip:
       "Explicit throttle alias for cooldown. It stores the next allowed time in the selected persistent scope; the active branch runs while throttled.",
+  },
+  {
+    type: "flow_parallel",
+    message0: "run independent actions in parallel %1",
+    args0: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Runs 2 to 4 independent HTTP, metric, owner-notification, or log actions together. Branch results and created resources are intentionally unavailable afterwards.",
+  },
+  {
+    type: "flow_retry",
+    message0: "retry safe action up to %1 attempts with %2 s exponential backoff",
+    args0: [
+      { type: "field_number", name: "ATTEMPTS", value: 3, min: 1, max: 5, precision: 1 },
+      { type: "field_number", name: "BACKOFF", value: 1, min: 1, max: 60, precision: 1 },
+    ],
+    message1: "action %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Retries exactly one HTTP GET request, Discord read, or typing indicator. Mutating requests and Discord actions are rejected to prevent duplicate side effects.",
+  },
+  {
+    type: "flow_action_timeout",
+    message0: "time out safe action after %1 seconds",
+    args0: [{ type: "field_number", name: "SECONDS", value: 10, min: 1, max: 30, precision: 1 }],
+    message1: "action %1",
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    tooltip:
+      "Bounds exactly one HTTP GET request, Discord read, or typing indicator. A timeout cancels that attempt and can be caught with try/catch.",
+  },
+  {
+    type: "flow_debounce",
+    message0: "debounce %1 %2 for %3 s then custom event %4 with payload %5",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "SCOPE",
+        options: SCOPES.filter(([, scope]) => scope !== "local"),
+      },
+      { type: "field_input", name: "NAME", text: "typing" },
+      { type: "input_value", name: "SECONDS" },
+      { type: "field_input", name: "EVENT", text: "after_typing" },
+      { type: "input_value", name: "PAYLOAD" },
+    ],
+    inputsInline: true,
+    previousStatement: "action",
+    nextStatement: "action",
+    colour: FLOW_COLOUR,
+    extensions: [VARIABLE_EXTENSION],
+    tooltip:
+      "Cancels and replaces a durable delayed custom event for this scoped key. Define the named custom-event handler separately; include IDs in its payload when the handler needs Discord context.",
   },
   {
     type: "flow_http_request",
@@ -4848,14 +4949,17 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: "block", type: "member_ban" },
         { kind: "block", type: "member_unban" },
         { kind: "block", type: "message_contains" },
+        { kind: "block", type: "message_create" },
         { kind: "block", type: "message_edit" },
         { kind: "block", type: "message_delete" },
         { kind: "block", type: "reaction_add" },
         { kind: "block", type: "reaction_remove" },
         { kind: "block", type: "thread_create" },
         { kind: "block", type: "channel_create" },
+        { kind: "block", type: "channel_update" },
         { kind: "block", type: "channel_delete" },
         { kind: "block", type: "role_create" },
+        { kind: "block", type: "role_update" },
         { kind: "block", type: "role_delete" },
         { kind: "block", type: "invite_create" },
         { kind: "block", type: "invite_delete" },
@@ -5441,6 +5545,11 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           type: "flow_for_each",
           inputs: { LIST: { block: { type: "value_text", fields: { TEXT: "one, two, three" } } } },
         },
+        {
+          kind: "block",
+          type: "flow_for_each_value",
+          inputs: { LIST: { block: { type: "value_empty_list" } } },
+        },
         { kind: "block", type: "flow_break" },
         { kind: "block", type: "flow_continue" },
         {
@@ -5452,6 +5561,17 @@ export const toolbox: Blockly.utils.toolbox.ToolboxDefinition = {
           kind: "block",
           type: "flow_throttle",
           inputs: { SECONDS: { block: { type: "value_number", fields: { NUM: 60 } } } },
+        },
+        { kind: "block", type: "flow_parallel" },
+        { kind: "block", type: "flow_retry" },
+        { kind: "block", type: "flow_action_timeout" },
+        {
+          kind: "block",
+          type: "flow_debounce",
+          inputs: {
+            SECONDS: { block: { type: "value_number", fields: { NUM: 5 } } },
+            PAYLOAD: { block: { type: "value_empty_object" } },
+          },
         },
         { kind: "block", type: "flow_http_request" },
         { kind: "block", type: "flow_http_json_request" },

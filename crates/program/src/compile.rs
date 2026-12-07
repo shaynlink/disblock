@@ -51,6 +51,10 @@ pub(crate) const MAX_HTTP_TIMEOUT_SECONDS: u8 = 30;
 pub(crate) const MAX_HTTP_RETRY_ATTEMPTS: u8 = 5;
 pub(crate) const MAX_HTTP_BACKOFF_SECONDS: u8 = 60;
 pub(crate) const MAX_HTTP_PAGES: u8 = 10;
+pub(crate) const MAX_PARALLEL_ACTIONS: usize = 4;
+pub(crate) const MAX_FLOW_RETRY_ATTEMPTS: u8 = 5;
+pub(crate) const MAX_FLOW_RETRY_BACKOFF_SECONDS: u8 = 60;
+pub(crate) const MAX_FLOW_TIMEOUT_SECONDS: u8 = 30;
 /// Temporary messages are deleted by the live runtime, so keep their lifetime bounded.
 pub(crate) const MAX_TEMPORARY_MESSAGE_SECONDS: u32 = 3_600;
 /// Discord limits communication timeouts to 28 days.
@@ -552,8 +556,22 @@ pub enum StepError {
     ReturnOutsideSubflow,
     #[error("list separator must be 1 to 16 characters")]
     InvalidSeparator,
+    #[error("native for-each item and index locals must use different names")]
+    DuplicateNativeForEachLocal,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
     InvalidCooldown(i64),
+    #[error("parallel needs 2 to {MAX_PARALLEL_ACTIONS} independent outbound actions")]
+    InvalidParallelActions,
+    #[error("retry and timeout need exactly one safe outbound action")]
+    InvalidWrappedAction,
+    #[error("retry attempts must be between 1 and {MAX_FLOW_RETRY_ATTEMPTS}")]
+    InvalidFlowRetryAttempts,
+    #[error("retry backoff must be between 1 and {MAX_FLOW_RETRY_BACKOFF_SECONDS} seconds")]
+    InvalidFlowRetryBackoff,
+    #[error("action timeout must be between 1 and {MAX_FLOW_TIMEOUT_SECONDS} seconds")]
+    InvalidFlowTimeout,
+    #[error("debounce must use a persistent scope")]
+    DebounceMustBePersistent,
     #[error("variable TTL must be between 1 and {MAX_VARIABLE_TTL_SECONDS} seconds")]
     InvalidVariableTtl(i64),
     #[error("HTTP request URL {0}")]
@@ -1174,6 +1192,12 @@ pub(crate) enum Step {
         item_var: String,
         body: Vec<Step>,
     },
+    ForEachValue {
+        list: Calc,
+        item_var: String,
+        index_var: Option<String>,
+        body: Vec<Step>,
+    },
     Break,
     Continue,
     Cooldown {
@@ -1181,6 +1205,23 @@ pub(crate) enum Step {
         key: String,
         seconds: Calc,
         on_cooldown: Vec<Step>,
+    },
+    Parallel(Vec<Step>),
+    Retry {
+        attempts: u8,
+        backoff_seconds: u8,
+        action: Box<Step>,
+    },
+    ActionTimeout {
+        seconds: u8,
+        action: Box<Step>,
+    },
+    Debounce {
+        scope: Scope,
+        key: String,
+        seconds: Calc,
+        event_name: String,
+        payload: Calc,
     },
     HttpRequest {
         method: HttpMethod,
@@ -1588,14 +1629,17 @@ pub struct CompiledProgram {
     pub(crate) member_ban: Vec<usize>,
     pub(crate) member_unban: Vec<usize>,
     pub(crate) messages: Vec<MessageMatcher>,
+    pub(crate) message_create: Vec<usize>,
     pub(crate) message_edit: Vec<usize>,
     pub(crate) message_delete: Vec<usize>,
     pub(crate) reaction_add: Vec<ReactionMatcher>,
     pub(crate) reaction_remove: Vec<ReactionMatcher>,
     pub(crate) thread_create: Vec<usize>,
     pub(crate) channel_create: Vec<usize>,
+    pub(crate) channel_update: Vec<usize>,
     pub(crate) channel_delete: Vec<usize>,
     pub(crate) role_create: Vec<usize>,
+    pub(crate) role_update: Vec<usize>,
     pub(crate) role_delete: Vec<usize>,
     pub(crate) invite_create: Vec<usize>,
     pub(crate) invite_delete: Vec<usize>,
@@ -1715,7 +1759,9 @@ impl CompiledProgram {
             members: !self.member_join.is_empty()
                 || !self.member_leave.is_empty()
                 || !self.member_update.is_empty(),
-            messages: !self.messages.is_empty() || !self.message_edit.is_empty(),
+            messages: !self.messages.is_empty()
+                || !self.message_create.is_empty()
+                || !self.message_edit.is_empty(),
             message_events: !self.message_delete.is_empty(),
             reactions: !self.reaction_add.is_empty() || !self.reaction_remove.is_empty(),
             moderation: !self.member_ban.is_empty()
@@ -1758,14 +1804,17 @@ enum TriggerKind {
     MemberBan,
     MemberUnban,
     Message,
+    MessageCreate,
     MessageEdit,
     MessageDelete,
     ReactionAdd,
     ReactionRemove,
     ThreadCreate,
     ChannelCreate,
+    ChannelUpdate,
     ChannelDelete,
     RoleCreate,
+    RoleUpdate,
     RoleDelete,
     InviteCreate,
     InviteDelete,
@@ -1800,14 +1849,17 @@ impl TriggerKind {
             Self::MemberBan => "member ban",
             Self::MemberUnban => "member unban",
             Self::Message => "message contains",
+            Self::MessageCreate => "message created",
             Self::MessageEdit => "message edited",
             Self::MessageDelete => "message deleted",
             Self::ReactionAdd => "reaction added",
             Self::ReactionRemove => "reaction removed",
             Self::ThreadCreate => "thread created",
             Self::ChannelCreate => "channel created",
+            Self::ChannelUpdate => "channel updated",
             Self::ChannelDelete => "channel deleted",
             Self::RoleCreate => "role created",
+            Self::RoleUpdate => "role updated",
             Self::RoleDelete => "role deleted",
             Self::InviteCreate => "invite created",
             Self::InviteDelete => "invite deleted",
@@ -1860,6 +1912,7 @@ impl TriggerKind {
         matches!(
             self,
             Self::Message
+                | Self::MessageCreate
                 | Self::MessageEdit
                 | Self::MessageCommand
                 | Self::ReactionAdd
@@ -1875,8 +1928,10 @@ impl TriggerKind {
                 | Self::MemberUnban
                 | Self::MessageDelete
                 | Self::ChannelCreate
+                | Self::ChannelUpdate
                 | Self::ChannelDelete
                 | Self::RoleCreate
+                | Self::RoleUpdate
                 | Self::RoleDelete
                 | Self::InviteDelete
                 | Self::AuditLogEntryCreate
@@ -2134,9 +2189,16 @@ fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
                     .iter()
                     .any(|(_, branch)| steps_use_dynamic_tasks(branch))
         }
-        Step::Repeat { body, .. } | Step::ForEach { body, .. } => steps_use_dynamic_tasks(body),
+        Step::Repeat { body, .. }
+        | Step::ForEach { body, .. }
+        | Step::ForEachValue { body, .. }
+        | Step::Parallel(body) => steps_use_dynamic_tasks(body),
+        Step::Retry { action, .. } | Step::ActionTimeout { action, .. } => {
+            steps_use_dynamic_tasks(std::slice::from_ref(action.as_ref()))
+        }
         Step::Subflow { steps, .. } => steps_use_dynamic_tasks(steps),
         Step::Cooldown { on_cooldown, .. } => steps_use_dynamic_tasks(on_cooldown),
+        Step::Debounce { .. } => true,
         _ => false,
     })
 }
@@ -2292,6 +2354,14 @@ fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::MessageCreate {} => {
+            compiled.message_create.push(index);
+            (
+                TriggerKind::MessageCreate,
+                "message created".to_owned(),
+                &[],
+            )
+        }
         Trigger::MessageEdit {} => {
             compiled.message_edit.push(index);
             (TriggerKind::MessageEdit, "message edited".to_owned(), &[])
@@ -2338,6 +2408,14 @@ fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::ChannelUpdate {} => {
+            compiled.channel_update.push(index);
+            (
+                TriggerKind::ChannelUpdate,
+                "channel updated".to_owned(),
+                &[],
+            )
+        }
         Trigger::ChannelDelete {} => {
             compiled.channel_delete.push(index);
             (
@@ -2349,6 +2427,10 @@ fn compile_trigger<'a>(
         Trigger::RoleCreate {} => {
             compiled.role_create.push(index);
             (TriggerKind::RoleCreate, "role created".to_owned(), &[])
+        }
+        Trigger::RoleUpdate {} => {
+            compiled.role_update.push(index);
+            (TriggerKind::RoleUpdate, "role updated".to_owned(), &[])
         }
         Trigger::RoleDelete {} => {
             compiled.role_delete.push(index);
@@ -3579,6 +3661,7 @@ impl Checker<'_> {
                     matches!(
                         trigger,
                         TriggerKind::Message
+                            | TriggerKind::MessageCreate
                             | TriggerKind::MessageEdit
                             | TriggerKind::SubflowStandalone
                     ),
@@ -4244,6 +4327,34 @@ impl Checker<'_> {
                     body: compiled_body?,
                 }
             }
+            Statement::ForEachValue {
+                list,
+                item_var,
+                index_var,
+                body,
+            } => {
+                let list = self.check_expr(list)?;
+                let item_var = self.check_var(Scope::Local, item_var.trim())?;
+                let index_var = index_var
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .map(|name| self.check_var(Scope::Local, name))
+                    .transpose()?;
+                if index_var.as_deref() == Some(item_var.as_str()) {
+                    return Err(self.fail(StepError::DuplicateNativeForEachLocal));
+                }
+                self.can_show_modal = false;
+                self.loop_depth += 1;
+                let compiled_body = self.sub_block(Branch::Then, body, nesting);
+                self.loop_depth -= 1;
+                Step::ForEachValue {
+                    list,
+                    item_var,
+                    index_var,
+                    body: compiled_body?,
+                }
+            }
             Statement::Break {} => {
                 if self.loop_depth == 0 {
                     return Err(self.fail(StepError::BreakOutsideLoop));
@@ -4275,6 +4386,91 @@ impl Checker<'_> {
                     key,
                     seconds,
                     on_cooldown,
+                }
+            }
+            Statement::Parallel { actions } => {
+                if !(2..=MAX_PARALLEL_ACTIONS).contains(&actions.len())
+                    || actions
+                        .iter()
+                        .any(|action| !is_parallel_safe_statement(action))
+                {
+                    return Err(self.fail(StepError::InvalidParallelActions));
+                }
+                self.can_show_modal = false;
+                Step::Parallel(self.sub_block(Branch::Then, actions, nesting)?)
+            }
+            Statement::Retry {
+                attempts,
+                backoff_seconds,
+                actions,
+            } => {
+                if !(1..=MAX_FLOW_RETRY_ATTEMPTS).contains(attempts) {
+                    return Err(self.fail(StepError::InvalidFlowRetryAttempts));
+                }
+                if !(1..=MAX_FLOW_RETRY_BACKOFF_SECONDS).contains(backoff_seconds) {
+                    return Err(self.fail(StepError::InvalidFlowRetryBackoff));
+                }
+                if actions.len() != 1 || !is_wrappable_statement(&actions[0]) {
+                    return Err(self.fail(StepError::InvalidWrappedAction));
+                }
+                self.can_show_modal = false;
+                let action = self.sub_block(Branch::Then, actions, nesting)?;
+                Step::Retry {
+                    attempts: *attempts,
+                    backoff_seconds: *backoff_seconds,
+                    action: Box::new(action.into_iter().next().expect("one checked action")),
+                }
+            }
+            Statement::ActionTimeout { seconds, actions } => {
+                if !(1..=MAX_FLOW_TIMEOUT_SECONDS).contains(seconds) {
+                    return Err(self.fail(StepError::InvalidFlowTimeout));
+                }
+                if actions.len() != 1 || !is_wrappable_statement(&actions[0]) {
+                    return Err(self.fail(StepError::InvalidWrappedAction));
+                }
+                self.can_show_modal = false;
+                let action = self.sub_block(Branch::Then, actions, nesting)?;
+                Step::ActionTimeout {
+                    seconds: *seconds,
+                    action: Box::new(action.into_iter().next().expect("one checked action")),
+                }
+            }
+            Statement::Debounce {
+                scope,
+                key,
+                seconds,
+                event_name,
+                payload,
+            } => {
+                if *scope == Scope::Local {
+                    return Err(self.fail(StepError::DebounceMustBePersistent));
+                }
+                if !self.trigger.supports_variable_scope(*scope) {
+                    return Err(self.fail(StepError::NotAvailable {
+                        action: "saved debounce",
+                        trigger: self.trigger.name(),
+                    }));
+                }
+                let key = self.check_var(*scope, key)?;
+                if check_name(event_name).is_err() {
+                    return Err(self.fail(StepError::InvalidCustomEventName(event_name.clone())));
+                }
+                if !self.custom_event_names.contains(event_name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
+                }
+                let seconds = self.check_expr(seconds)?;
+                if let Calc::Number(value) = seconds
+                    && !(1..=MAX_COOLDOWN_SECONDS).contains(&value)
+                {
+                    return Err(self.fail(StepError::InvalidCooldown(value)));
+                }
+                self.can_show_modal = false;
+                Step::Debounce {
+                    scope: *scope,
+                    key,
+                    seconds,
+                    event_name: event_name.clone(),
+                    payload: self.check_expr(payload)?,
                 }
             }
             Statement::HttpRequest {
@@ -6101,6 +6297,32 @@ fn is_storage_mutation(statement: &Statement) -> bool {
     )
 }
 
+/// Parallel branches deliberately exclude replies, mutations and created-resource chains: they
+/// would otherwise race over interaction state or make a later block depend on branch order.
+fn is_parallel_safe_statement(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::HttpRequest { .. }
+            | Statement::IncrementMetric { .. }
+            | Statement::NotifyOwner { .. }
+            | Statement::DebugLog { .. }
+            | Statement::TraceBranch { .. }
+    )
+}
+
+/// Retrying an arbitrary mutation could duplicate moderation, messages, or third-party writes.
+/// Keep wrappers on idempotent Discord reads, typing, and HTTP GET requests only.
+fn is_wrappable_statement(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::HttpRequest {
+            method: HttpMethod::Get,
+            ..
+        } | Statement::DiscordRead { .. }
+            | Statement::TriggerTyping { .. }
+    )
+}
+
 fn check_name(name: &str) -> Result<(), HandlerError> {
     let valid = !name.is_empty()
         && name.len() <= MAX_NAME_LEN
@@ -7603,6 +7825,27 @@ mod tests {
     }
 
     #[test]
+    fn compiles_unfiltered_message_and_update_triggers() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"message_create"},"actions":[{"type":"stop"}]},
+                    {"trigger":{"type":"channel_update"},"actions":[{"type":"stop"}]},
+                    {"trigger":{"type":"role_update"},"actions":[{"type":"stop"}]}
+                ]
+            }"#,
+        )
+        .expect("new primitive triggers compile");
+        assert_eq!(
+            compiled.gateway_needs(),
+            GatewayNeeds {
+                messages: true,
+                ..GatewayNeeds::default()
+            }
+        );
+    }
+
+    #[test]
     fn compiles_one_shot_unix_timestamp_triggers() {
         let compiled = Program {
             handlers: vec![Handler {
@@ -8524,6 +8767,93 @@ mod tests {
     }
 
     #[test]
+    fn compiles_native_iteration_bounded_wrappers_and_durable_debounce() {
+        let valid = program(
+            r#"{
+                "handlers":[
+                    {
+                        "trigger":{"type":"message_contains","pattern":"!flow","case_sensitive":false},
+                        "actions":[
+                            {"type":"for_each_value","list":{"type":"json_parse","value":{"type":"text","value":"[1,\"two\"]"}},"item_var":"item","index_var":"index","do":[
+                                {"type":"debug_log","message":"{var:index}:{var:item}"}
+                            ]},
+                            {"type":"parallel","actions":[
+                                {"type":"http_request","method":"get","url":"https://api.example.com/a"},
+                                {"type":"debug_log","message":"fanout"}
+                            ]},
+                            {"type":"retry","attempts":3,"backoff_seconds":2,"actions":[
+                                {"type":"http_request","method":"get","url":"https://api.example.com/retry"}
+                            ]},
+                            {"type":"action_timeout","seconds":10,"actions":[
+                                {"type":"trigger_typing","channel_id":"{channel.id}"}
+                            ]},
+                            {"type":"debounce","scope":"member","key":"typing","seconds":{"type":"number","value":5},"event_name":"after_typing","payload":{"type":"empty_object"}}
+                        ]
+                    },
+                    {"trigger":{"type":"custom_event","name":"after_typing"},"actions":[
+                        {"type":"debug_log","message":"settled"}
+                    ]}
+                ]
+            }"#,
+        )
+        .expect("valid flow primitives");
+        assert!(valid.uses_dynamic_tasks());
+
+        let post_retry = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"retry","attempts":2,"backoff_seconds":1,"actions":[
+                    {"type":"http_request","method":"post","url":"https://api.example.com/write"}
+                ]}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            post_retry,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::InvalidWrappedAction,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let duplicate_locals = program(
+            r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[
+                {"type":"for_each_value","list":{"type":"empty_list"},"item_var":"item","index_var":"item","do":[]}
+            ]}]}"#,
+        );
+        assert!(matches!(
+            duplicate_locals,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::DuplicateNativeForEachLocal,
+                    ..
+                },
+                ..
+            })
+        ));
+
+        let local_debounce = program(
+            r#"{"handlers":[
+                {"trigger":{"type":"member_join"},"actions":[
+                    {"type":"debounce","scope":"local","key":"typing","seconds":{"type":"number","value":5},"event_name":"after","payload":{"type":"empty_object"}}
+                ]},
+                {"trigger":{"type":"custom_event","name":"after"},"actions":[{"type":"debug_log","message":"ok"}]}
+            ]}"#,
+        );
+        assert!(matches!(
+            local_debounce,
+            Err(CompileError::Handler {
+                reason: HandlerError::Step {
+                    reason: StepError::DebounceMustBePersistent,
+                    ..
+                },
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn compiles_and_validates_cooldown_list_ops_and_webhook_thread_id() {
         let valid = program(
             r#"{
@@ -9263,6 +9593,19 @@ mod discord_limits_fixture {
             (
                 "MAX_REPEAT_COUNT",
                 u64::try_from(MAX_REPEAT_COUNT).expect("a positive limit"),
+            ),
+            ("MAX_PARALLEL_ACTIONS", MAX_PARALLEL_ACTIONS as u64),
+            (
+                "MAX_FLOW_RETRY_ATTEMPTS",
+                u64::from(MAX_FLOW_RETRY_ATTEMPTS),
+            ),
+            (
+                "MAX_FLOW_RETRY_BACKOFF_SECONDS",
+                u64::from(MAX_FLOW_RETRY_BACKOFF_SECONDS),
+            ),
+            (
+                "MAX_FLOW_TIMEOUT_SECONDS",
+                u64::from(MAX_FLOW_TIMEOUT_SECONDS),
             ),
             (
                 "MAX_WEBHOOKS",

@@ -63,9 +63,11 @@ Hosting: to decide later. Options noted so far: a cheaper VPS for the gateway
 runtime (Hetzner ARM), cloud credits from startup programs (Microsoft for
 Startups, AWS Activate), and Cloudflare Workers for the interactions runtime.
 
-Later platforms and storage, priced through credits: secret store
-(`{secret:NAME}` for HTTP calls, encrypted like bot tokens), blob storage on R2,
-per-bot SQL tables driven by blocks, a media engine for generated images
+Reusable bot secrets are now available per bot: `{secret:NAME}` is encrypted
+like a bot token, never returned after it is saved, and can be used only in
+outbound HTTP headers, bodies and authentication. Later platforms and storage,
+priced through credits: blob storage on R2, per-bot SQL tables driven by blocks,
+a media engine for generated images
 (welcome banners and other Canva-style renders), and other platforms (Telegram,
 Facebook Messenger, IFTTT-style webhooks), which first need a platform layer
 in the program format.

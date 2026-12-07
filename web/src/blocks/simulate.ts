@@ -2346,6 +2346,43 @@ export function simulateHandler(
           }
           break;
         }
+        case "for_each_value": {
+          const nativeList = decodeNativeValue(evalExpr(stmt.list, input, state));
+          if (!Array.isArray(nativeList)) {
+            pushTrace(blockId, "for_each_value", "error", "Native for-each needs a list value");
+            return "Native for-each needs a list value.";
+          }
+          if (nativeList.length > 25) {
+            pushTrace(
+              blockId,
+              "for_each_value",
+              "error",
+              `List has ${nativeList.length} items (max 25)`,
+            );
+            return `Loop count ${nativeList.length} must be between 0 and 25.`;
+          }
+          pushTrace(
+            blockId,
+            "for_each_value",
+            "ran",
+            `Native for each (${nativeList.length} item(s))`,
+          );
+          for (const [index, item] of nativeList.entries()) {
+            setVar(state, "local", stmt.item_var, nativeItem(item));
+            if (stmt.index_var) setVar(state, "local", stmt.index_var, index);
+            const err = runStatements(stmt.do, node?.then);
+            if (err) return err;
+            if (state.stopped) return null;
+            if (state.loopSignal === "break") {
+              state.loopSignal = undefined;
+              break;
+            }
+            if (state.loopSignal === "continue") {
+              state.loopSignal = undefined;
+            }
+          }
+          break;
+        }
         case "break":
           state.loopSignal = "break";
           pushTrace(blockId, "break", "stopped", "Break loop");
@@ -2381,6 +2418,78 @@ export function simulateHandler(
           state.cooldownRemaining = 0;
           state.cooldownUntil = nextUntil;
           pushTrace(blockId, "cooldown", "ran", `Cooldown "${stmt.key}" set for ${secs}s`);
+          break;
+        }
+        case "parallel": {
+          const beforeHttp = state.httpResponse;
+          let firstError: string | null = null;
+          for (let branch = 0; branch < stmt.actions.length; branch += 1) {
+            state.httpResponse = beforeHttp;
+            const branchError = runStatements(
+              [stmt.actions[branch]!],
+              node?.then ? [node.then[branch]!] : undefined,
+            );
+            if (!firstError && branchError) firstError = branchError;
+          }
+          state.httpResponse = beforeHttp;
+          if (firstError) return firstError;
+          pushTrace(
+            blockId,
+            "parallel",
+            "ran",
+            `Joined ${stmt.actions.length} independent action(s)`,
+          );
+          break;
+        }
+        case "retry": {
+          let lastError: string | null = null;
+          for (let attempt = 0; attempt < stmt.attempts; attempt += 1) {
+            const attemptError = runStatements(stmt.actions, node?.then);
+            if (!attemptError) {
+              pushTrace(
+                blockId,
+                "retry",
+                "ran",
+                `Succeeded on attempt ${attempt + 1}/${stmt.attempts}`,
+              );
+              lastError = null;
+              break;
+            }
+            lastError = attemptError;
+          }
+          if (lastError) return lastError;
+          break;
+        }
+        case "action_timeout": {
+          const actionError = runStatements(stmt.actions, node?.then);
+          if (actionError) return actionError;
+          pushTrace(
+            blockId,
+            "action_timeout",
+            "ran",
+            `Completed within ${stmt.seconds}s in simulation`,
+          );
+          break;
+        }
+        case "debounce": {
+          const seconds = Math.trunc(asNumber(evalExpr(stmt.seconds, input, state)));
+          if (seconds < 1 || seconds > 2_592_000) {
+            pushTrace(blockId, "debounce", "error", `Debounce ${seconds}s out of 1..2592000`);
+            return `Debounce duration ${seconds}s must be between 1 and 2592000s.`;
+          }
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          // A debounce is intentionally delayed: the preview records its durable replacement
+          // rather than immediately running the custom-event handler.
+          actions.push({
+            type: "debounce",
+            summary: `Debounced custom event "${stmt.event_name}" in ${seconds}s (${stmt.scope}:${stmt.key}).`,
+          });
+          pushTrace(
+            blockId,
+            "debounce",
+            "ran",
+            `Replaced pending ${stmt.scope}:${stmt.key} event for ${seconds}s`,
+          );
           break;
         }
         case "http_request": {

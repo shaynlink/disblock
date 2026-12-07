@@ -1028,6 +1028,112 @@ describe("validateWorkspace", () => {
     );
   });
 
+  it("validates native iteration, safe wrapper actions, and durable debounce", () => {
+    const invalid = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "schedule",
+            fields: { INTERVAL: 5, UNIT: "minutes" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "flow_for_each_value",
+                  id: "bad_native_loop",
+                  fields: { ITEM_VAR: "same", INDEX_VAR: "same" },
+                  inputs: { LIST: { block: { type: "value_empty_list" } } },
+                  next: {
+                    block: {
+                      type: "flow_parallel",
+                      id: "bad_parallel",
+                      inputs: {
+                        ACTIONS: {
+                          block: {
+                            type: "reply",
+                            fields: { CONTENT: "not independent", EPHEMERAL: false },
+                          },
+                        },
+                      },
+                      next: {
+                        block: {
+                          type: "flow_retry",
+                          id: "bad_retry",
+                          fields: { ATTEMPTS: 0, BACKOFF: 0 },
+                          inputs: {
+                            ACTIONS: {
+                              block: {
+                                type: "flow_http_request",
+                                fields: { METHOD: "post", URL: "https://api.example.com/write" },
+                              },
+                            },
+                          },
+                          next: {
+                            block: {
+                              type: "flow_action_timeout",
+                              id: "bad_timeout",
+                              fields: { SECONDS: 31 },
+                              inputs: {
+                                ACTIONS: {
+                                  block: { type: "flow_debug_log", fields: { MESSAGE: "unsafe" } },
+                                },
+                              },
+                              next: {
+                                block: {
+                                  type: "flow_debounce",
+                                  id: "bad_debounce",
+                                  fields: {
+                                    SCOPE: "server",
+                                    NAME: "bad key",
+                                    EVENT: "missing_event",
+                                  },
+                                  inputs: {
+                                    SECONDS: {
+                                      block: { type: "value_number", fields: { NUM: 0 } },
+                                    },
+                                    PAYLOAD: { block: { type: "value_empty_object" } },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const issues = validateWorkspace(invalid);
+    for (const blockId of [
+      "bad_native_loop",
+      "bad_parallel",
+      "bad_retry",
+      "bad_timeout",
+      "bad_debounce",
+    ]) {
+      expect(
+        issues.some((issue) => issue.blockId === blockId),
+        blockId,
+      ).toBe(true);
+    }
+    expect(
+      issues.some(
+        (issue) => issue.blockId === "bad_retry" && issue.message.includes("HTTP GET request"),
+      ),
+    ).toBe(true);
+    expect(
+      issues.some(
+        (issue) => issue.blockId === "bad_debounce" && issue.message.includes("cannot be used"),
+      ),
+    ).toBe(true);
+  });
+
   it("rejects has_permission outside interaction triggers", () => {
     const invalid = workspaceFrom({
       blocks: {

@@ -1,14 +1,39 @@
 //! Durable dynamic tasks emitted by program flows.
 
-use disblock_program::Value;
+use disblock_program::{Scope, Value};
 use sqlx::PgPool;
 use sqlx::types::Json;
 use uuid::Uuid;
 
 #[derive(Debug, sqlx::FromRow)]
 pub(crate) struct DueTask {
+    pub(crate) id: Uuid,
     pub(crate) event_name: String,
     pub(crate) payload: Json<Value>,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct DebounceIdentity {
+    scope: String,
+    scope_id: String,
+    key: String,
+}
+
+fn scope_name(scope: Scope) -> &'static str {
+    match scope {
+        Scope::Local => "local",
+        Scope::Bot => "bot",
+        Scope::Guild => "guild",
+        Scope::Channel => "channel",
+        Scope::Member => "member",
+        Scope::User => "user",
+        Scope::Message => "message",
+        Scope::Server => "server",
+    }
+}
+
+fn debounce_identity(bot_id: Uuid, scope: &str, scope_id: &str, key: &str) -> String {
+    format!("{bot_id}:{scope}:{scope_id}:{key}")
 }
 
 /// Store a task to be claimed by the owning bot's runtime at or after `timestamp`.
@@ -36,15 +61,90 @@ pub(crate) async fn schedule(
 
 /// Cancel one still-pending task. It is intentionally idempotent.
 pub(crate) async fn cancel(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<(), sqlx::Error> {
+    let mut tx = db.begin().await?;
     sqlx::query(
         "UPDATE bot_scheduled_tasks SET cancelled_at = now() \
          WHERE id = $1 AND bot_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
     )
     .bind(id)
     .bind(bot_id)
-    .execute(db)
+    .execute(&mut *tx)
     .await?;
-    Ok(())
+    // Keep the replacement mapping accurate even when the caller cancels a debounce task
+    // explicitly. The predicate cannot remove a newer replacement for the same scoped key.
+    sqlx::query("DELETE FROM bot_debounces WHERE bot_id = $1 AND task_id = $2")
+        .bind(bot_id)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await
+}
+
+/// Replace the pending delayed custom event for one scoped key. The advisory transaction lock
+/// makes two gateway deliveries for the same debounce key deterministic even with many workers.
+pub(crate) async fn debounce(
+    db: &PgPool,
+    bot_id: Uuid,
+    scope: Scope,
+    scope_id: &str,
+    key: &str,
+    seconds: u32,
+    event_name: &str,
+    payload: Value,
+) -> Result<(), sqlx::Error> {
+    let scope = scope_name(scope);
+    let identity = debounce_identity(bot_id, scope, scope_id, key);
+    let mut tx = db.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(&identity)
+        .execute(&mut *tx)
+        .await?;
+    let prior: Option<Uuid> = sqlx::query_scalar(
+        "SELECT task_id FROM bot_debounces \
+         WHERE bot_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4",
+    )
+    .bind(bot_id)
+    .bind(scope)
+    .bind(scope_id)
+    .bind(key)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(id) = prior {
+        sqlx::query(
+            "UPDATE bot_scheduled_tasks SET cancelled_at = now() \
+             WHERE id = $1 AND bot_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
+        )
+        .bind(id)
+        .bind(bot_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    let id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO bot_scheduled_tasks (id, bot_id, event_name, payload, run_at) \
+         VALUES ($1, $2, $3, $4, now() + ($5::bigint * interval '1 second'))",
+    )
+    .bind(id)
+    .bind(bot_id)
+    .bind(event_name)
+    .bind(Json(payload))
+    .bind(i64::from(seconds))
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO bot_debounces (bot_id, scope, scope_id, key, task_id) \
+         VALUES ($1, $2, $3, $4, $5) \
+         ON CONFLICT (bot_id, scope, scope_id, key) DO UPDATE \
+         SET task_id = EXCLUDED.task_id, updated_at = now()",
+    )
+    .bind(bot_id)
+    .bind(scope)
+    .bind(scope_id)
+    .bind(key)
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await
 }
 
 /// Atomically claim a small due batch. `SKIP LOCKED` permits a future
@@ -54,23 +154,105 @@ pub(crate) async fn claim_due(
     bot_id: Uuid,
     limit: i64,
 ) -> Result<Vec<DueTask>, sqlx::Error> {
-    sqlx::query_as(
-        "WITH due AS ( \
-             SELECT id FROM bot_scheduled_tasks \
-             WHERE bot_id = $1 AND run_at <= now() \
-               AND cancelled_at IS NULL AND executed_at IS NULL \
-             ORDER BY run_at, id \
-             FOR UPDATE SKIP LOCKED \
-             LIMIT $2 \
-         ) \
-         UPDATE bot_scheduled_tasks AS task \
-         SET executed_at = now() \
-         FROM due \
-         WHERE task.id = due.id \
-         RETURNING task.event_name, task.payload",
+    // Read candidates first, then serialize every mapped debounce claim with the same advisory
+    // lock used by `debounce`. This makes the deadline race deterministic: whichever operation
+    // acquires that lock first wins. A newer debounce always prevents an older task from running.
+    let candidates: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM bot_scheduled_tasks \
+         WHERE bot_id = $1 AND run_at <= now() \
+           AND cancelled_at IS NULL AND executed_at IS NULL \
+         ORDER BY run_at, id \
+         LIMIT $2",
     )
     .bind(bot_id)
     .bind(limit)
     .fetch_all(db)
-    .await
+    .await?;
+
+    let mut due = Vec::with_capacity(candidates.len());
+    for id in candidates {
+        if let Some(task) = claim_one(db, bot_id, id).await? {
+            due.push(task);
+        }
+    }
+    Ok(due)
+}
+
+async fn claim_one(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<Option<DueTask>, sqlx::Error> {
+    let mut tx = db.begin().await?;
+    let mapping: Option<DebounceIdentity> = sqlx::query_as(
+        "SELECT scope, scope_id, key FROM bot_debounces \
+         WHERE bot_id = $1 AND task_id = $2",
+    )
+    .bind(bot_id)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    if let Some(mapping) = &mapping {
+        let identity = debounce_identity(bot_id, &mapping.scope, &mapping.scope_id, &mapping.key);
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+            .bind(identity)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    let task: Option<DueTask> = sqlx::query_as(
+        "SELECT id, event_name, payload FROM bot_scheduled_tasks \
+         WHERE id = $1 AND bot_id = $2 AND run_at <= now() \
+           AND cancelled_at IS NULL AND executed_at IS NULL \
+         FOR UPDATE SKIP LOCKED",
+    )
+    .bind(id)
+    .bind(bot_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(task) = task else {
+        tx.commit().await?;
+        return Ok(None);
+    };
+
+    if let Some(mapping) = &mapping {
+        let still_current: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM bot_debounces \
+             WHERE bot_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4 AND task_id = $5)",
+        )
+        .bind(bot_id)
+        .bind(&mapping.scope)
+        .bind(&mapping.scope_id)
+        .bind(&mapping.key)
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if !still_current {
+            // A newer debounce won while this claim was waiting on its advisory lock. Mark this
+            // obsolete task canceled as a defensive cleanup; it must never emit its old event.
+            sqlx::query(
+                "UPDATE bot_scheduled_tasks SET cancelled_at = now() \
+                 WHERE id = $1 AND bot_id = $2 AND executed_at IS NULL",
+            )
+            .bind(id)
+            .bind(bot_id)
+            .execute(&mut *tx)
+            .await?;
+            tx.commit().await?;
+            return Ok(None);
+        }
+    }
+
+    sqlx::query(
+        "UPDATE bot_scheduled_tasks SET executed_at = now() \
+         WHERE id = $1 AND bot_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
+    )
+    .bind(id)
+    .bind(bot_id)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("DELETE FROM bot_debounces WHERE bot_id = $1 AND task_id = $2")
+        .bind(bot_id)
+        .bind(task.id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Some(task))
 }

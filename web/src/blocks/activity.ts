@@ -129,6 +129,8 @@ function serverTriggerLabel(trigger: Trigger): string {
       return "member unban";
     case "message_contains":
       return `message containing "${trigger.pattern}"`;
+    case "message_create":
+      return "message created";
     case "message_edit":
       return "message edited";
     case "message_delete":
@@ -141,10 +143,14 @@ function serverTriggerLabel(trigger: Trigger): string {
       return "thread created";
     case "channel_create":
       return "channel created";
+    case "channel_update":
+      return "channel updated";
     case "channel_delete":
       return "channel deleted";
     case "role_create":
       return "role created";
+    case "role_update":
+      return "role updated";
     case "role_delete":
       return "role deleted";
     case "invite_create":

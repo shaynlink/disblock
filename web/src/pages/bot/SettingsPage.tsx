@@ -39,6 +39,7 @@ import { useI18n } from "../../lib/useI18n.ts";
 import type {
   BotIntents,
   BotPresence,
+  BotSecretSummary,
   BotWebhookSummary,
   PresenceActivityType,
   PresenceStatus,
@@ -107,6 +108,12 @@ export function SettingsPage() {
   const [generatedSecrets, setGeneratedSecrets] = useState<Record<string, string>>({});
   const [savingWebhook, setSavingWebhook] = useState<string | null>(null);
   const [copiedWebhookKey, setCopiedWebhookKey] = useState<string | null>(null);
+  const [secrets, setSecrets] = useState<BotSecretSummary[]>([]);
+  const [secretsError, setSecretsError] = useState<string | null>(null);
+  const [secretName, setSecretName] = useState("");
+  const [secretValue, setSecretValue] = useState("");
+  const [savingSecret, setSavingSecret] = useState(false);
+  const [deletingSecret, setDeletingSecret] = useState<string | null>(null);
 
   const requiredIntents = programRequiredIntents(detail.program);
   const requiredPermissions = programRequiredPermissions(detail.program);
@@ -167,6 +174,28 @@ export function SettingsPage() {
       active = false;
     };
   }, [bot.id, detail.program]);
+
+  const refreshSecrets = useCallback(async () => {
+    setSecrets(await api.botSecrets(bot.id));
+  }, [bot.id]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .botSecrets(bot.id)
+      .then((loaded) => {
+        if (!active) return;
+        setSecrets(loaded);
+        setSecretsError(null);
+      })
+      .catch((failure) => {
+        if (!active) return;
+        setSecretsError(failure instanceof Error ? failure.message : "Could not load bot secrets.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [bot.id]);
 
   const copyAppId = async () => {
     try {
@@ -233,6 +262,35 @@ export function SettingsPage() {
       );
     } finally {
       setSavingWebhook(null);
+    }
+  };
+
+  const saveSecret = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSavingSecret(true);
+    setSecretsError(null);
+    try {
+      await api.setBotSecret(bot.id, secretName.trim(), secretValue);
+      setSecretName("");
+      setSecretValue("");
+      await refreshSecrets();
+    } catch (failure) {
+      setSecretsError(failure instanceof Error ? failure.message : "Could not save bot secret.");
+    } finally {
+      setSavingSecret(false);
+    }
+  };
+
+  const removeSecret = async (name: string) => {
+    setDeletingSecret(name);
+    setSecretsError(null);
+    try {
+      await api.deleteBotSecret(bot.id, name);
+      await refreshSecrets();
+    } catch (failure) {
+      setSecretsError(failure instanceof Error ? failure.message : "Could not remove bot secret.");
+    } finally {
+      setDeletingSecret(null);
     }
   };
   const remove = async () => {
@@ -346,6 +404,77 @@ export function SettingsPage() {
         />
         <PanelBody>
           <InteractionsEndpoint bot={bot} />
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader
+          title={copy.settings.secretsTitle}
+          description={copy.settings.secretsDescription}
+        />
+        <PanelBody className="grid gap-4">
+          {secretsError && <Notice tone="danger">{secretsError}</Notice>}
+          <form
+            onSubmit={saveSecret}
+            className="grid gap-2 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)_auto]"
+          >
+            <Input
+              aria-label={copy.settings.secretNameLabel}
+              autoCapitalize="none"
+              autoComplete="off"
+              pattern="[a-z][a-z0-9_]{0,63}"
+              placeholder={copy.settings.secretNamePlaceholder}
+              spellCheck={false}
+              value={secretName}
+              onChange={(event) => setSecretName(event.target.value.toLowerCase())}
+            />
+            <Input
+              aria-label={copy.settings.secretValueLabel}
+              autoComplete="new-password"
+              placeholder={copy.settings.secretValuePlaceholder}
+              spellCheck={false}
+              type="password"
+              value={secretValue}
+              onChange={(event) => setSecretValue(event.target.value)}
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={savingSecret || !/^[a-z][a-z0-9_]{0,63}$/.test(secretName) || !secretValue}
+            >
+              {savingSecret ? <Loader2 className="animate-spin" /> : <KeyRound />}
+              {copy.settings.saveSecret}
+            </Button>
+          </form>
+          <p className="text-xs text-ink-muted">{copy.settings.secretsHint}</p>
+          {secrets.length > 0 && (
+            <ul className="grid gap-2">
+              {secrets.map((secret) => (
+                <li
+                  key={secret.name}
+                  className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface-2 px-3 py-2"
+                >
+                  <code className="min-w-0 truncate font-mono text-xs text-ink">
+                    {`{secret:${secret.name}}`}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={deletingSecret === secret.name}
+                    onClick={() => void removeSecret(secret.name)}
+                  >
+                    {deletingSecret === secret.name ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Trash2 />
+                    )}
+                    {copy.settings.deleteSecret}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </PanelBody>
       </Panel>
 
