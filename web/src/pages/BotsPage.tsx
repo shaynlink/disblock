@@ -8,6 +8,7 @@ import { WaitlistNotice } from "../components/WaitlistNotice.tsx";
 import { TopBar } from "../components/AppChrome.tsx";
 import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch } from "../components/ui.tsx";
 import { Tag } from "../components/Tag.tsx";
+import { clearPendingEmbed, pendingEmbed } from "../lib/pendingEmbed.ts";
 import { clearPendingTemplate, pendingTemplate } from "../lib/pendingTemplate.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -23,6 +24,11 @@ export function BotsPage() {
   const dismissTemplate = () => {
     clearPendingTemplate();
     setTemplate(null);
+  };
+  const [embedWaiting, setEmbedWaiting] = useState(() => pendingEmbed() !== null);
+  const dismissEmbed = () => {
+    clearPendingEmbed();
+    setEmbedWaiting(false);
   };
 
   usePolling(async () => setBots(await api.bots()), 5000);
@@ -75,6 +81,19 @@ export function BotsPage() {
           {copy.botsPage.pendingTemplateText}
         </Notice>
       )}
+      {embedWaiting && (
+        <Notice
+          className="mb-6"
+          title={copy.botsPage.pendingEmbedTitle}
+          action={
+            <Button variant="ghost" size="sm" onClick={dismissEmbed}>
+              {copy.botsPage.pendingTemplateDismiss}
+            </Button>
+          }
+        >
+          {copy.botsPage.pendingEmbedText}
+        </Notice>
+      )}
       {error && (
         <Notice tone="danger" className="mb-6">
           {error}
@@ -110,6 +129,7 @@ export function BotsPage() {
               key={bot.id}
               bot={bot}
               template={template}
+              embedWaiting={embedWaiting}
               onToggle={(enabled) => setEnabled(bot, enabled)}
             />
           ))}
@@ -139,14 +159,18 @@ export function BotsPage() {
 function BotCard({
   bot,
   template,
+  embedWaiting,
   onToggle,
 }: {
   bot: Bot;
   /** A template chosen on the public site, opened in the editor of the bot picked for it. */
   template: TemplateId | null;
+  /** A message built with the public embed builder, added to the editor of the bot picked. */
+  embedWaiting: boolean;
   onToggle: (enabled: boolean) => void;
 }) {
   const { copy } = useI18n();
+  const editorQuery = template ? `?templates=${template}` : embedWaiting ? "?import=embed" : "";
   return (
     <article className="flex flex-col rounded-lg border border-line bg-surface-1 transition-colors hover:border-line-strong">
       <div className="flex items-start gap-3 p-4">
@@ -188,9 +212,9 @@ function BotCard({
           {copy.nav.running}
         </Switch>
         <Link
-          to={`/bots/${bot.id}/blocks${template ? `?templates=${template}` : ""}`}
+          to={`/bots/${bot.id}/blocks${editorQuery}`}
           onClick={template ? clearPendingTemplate : undefined}
-          className={appButtonClass(template ? "default" : "outline", "sm")}
+          className={appButtonClass(editorQuery ? "default" : "outline", "sm")}
         >
           <Pencil />
           {copy.botsPage.editBlocks}

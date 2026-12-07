@@ -43,7 +43,8 @@ import type {
   Statement,
   Trigger,
 } from "../types.ts";
-import { type InteractivePreviewActions, MessagePreview } from "./DiscordPreview.tsx";
+import type { InteractivePreviewActions } from "./DiscordMessageView.tsx";
+import { MessagePreview } from "./DiscordPreview.tsx";
 import { SELECT_CLASS, cn } from "../lib/styles.ts";
 import { Button, Notice } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";

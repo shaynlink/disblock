@@ -179,7 +179,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(page.getByText("Included permissions:")).toBeVisible();
     await expect(page.getByText("Kick Members")).toBeVisible();
     await expect(page.getByText("Manage Messages")).toBeVisible();
-    await expect(page.getByText("Moderate Members")).toBeVisible();
+    await expect(page.getByText("Timeout Members")).toBeVisible();
 
     const inviteHref = await page
       .getByRole("link", { name: "Add to a server" })

@@ -31,6 +31,19 @@ interface SeoModules {
   ) => Promise<(locale: string, page: string) => Promise<Uint8Array>>;
 }
 
+/**
+ * Modules a public page must never load before it renders: the editor's validator and
+ * code generator, the app's whole copy, Blockly and the WebAssembly database. A page
+ * that pulls one of them in fails the build, so the public site stays light.
+ */
+const EDITOR_ONLY_MODULES: ReadonlyArray<{ name: string; test: RegExp }> = [
+  { name: "src/blocks/validate.ts", test: /\/src\/blocks\/validate\.ts$/ },
+  { name: "src/blocks/generate.ts", test: /\/src\/blocks\/generate\.ts$/ },
+  { name: "src/lib/i18nCopy.ts", test: /\/src\/lib\/i18nCopy\.ts$/ },
+  { name: "blockly", test: /\/node_modules\/blockly\// },
+  { name: "@liliadb/wasm", test: /\/node_modules\/@liliadb\/wasm\// },
+];
+
 function disblockSeoPlugin(): Plugin {
   let isBuild = false;
   let rootDir = process.cwd();
@@ -61,6 +74,25 @@ function disblockSeoPlugin(): Plugin {
           assetFiles.push(output.fileName);
         }
       }
+    },
+    // `vp preview` answers `.txt` files without a charset, like Cloudflare's static
+    // assets: say they are UTF-8, as the Worker does in production.
+    configurePreviewServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = decodeURIComponent(request.url?.split("?")[0] ?? "");
+        const file = path.resolve(outDir, `.${pathname}`);
+        if (!pathname.endsWith(".txt") || !file.startsWith(`${outDir}${path.sep}`)) {
+          next();
+          return;
+        }
+        fs.readFile(file).then(
+          (body) => {
+            response.setHeader("Content-Type", "text/plain; charset=utf-8");
+            response.end(body);
+          },
+          () => next(),
+        );
+      });
     },
     transformIndexHtml(html) {
       return html.replaceAll("https://disblock.org", siteUrl);
@@ -100,6 +132,17 @@ function disblockSeoPlugin(): Plugin {
             if (!found.has(fileName)) {
               found.add(fileName);
               pending.push(...(chunks.get(fileName)?.imports ?? []));
+            }
+          }
+          for (const fileName of found) {
+            const moduleIds = chunks.get(fileName)?.moduleIds ?? [];
+            for (const { name, test } of EDITOR_ONLY_MODULES) {
+              const moduleId = moduleIds.find((id) => test.test(id));
+              if (moduleId) {
+                throw new Error(
+                  `${source} preloads ${fileName}, which holds ${name} (${moduleId}): public pages must stay free of editor code`,
+                );
+              }
             }
           }
           return [...found].map((fileName) => `${base}${fileName}`);

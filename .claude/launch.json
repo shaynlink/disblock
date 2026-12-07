@@ -129,6 +129,21 @@
         "--strictPort"
       ],
       "port": 5183
+    },
+    {
+      "name": "web-tools-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "exec",
+        "vp",
+        "preview",
+        "--port",
+        "5184",
+        "--strictPort"
+      ],
+      "port": 5184
     }
   ]
 }

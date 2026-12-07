@@ -1,5 +1,11 @@
 import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
 import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
+import {
+  DISBLOCK_BOT_PERMISSIONS,
+  type PermissionKey,
+  fromBitfield,
+  permissionValue,
+} from "../discord/permissions.ts";
 
 export type TriggerCategory =
   | "commands"
@@ -291,27 +297,25 @@ export function programRequiredIntents(program: Program): BotIntents {
 }
 
 export interface RequiredPermissions {
-  bitmask: string;
-  extraLabels: string[];
+  bitmask: bigint;
+  /** The permissions the program needs beyond `DISBLOCK_BOT_PERMISSIONS`, in Discord's order. */
+  extra: PermissionKey[];
 }
 
-const BASE_PERMISSIONS = (1n << 6n) | (1n << 10n) | (1n << 11n) | (1n << 16n) | (1n << 28n);
-
-/** Compute the Discord OAuth2 permissions bitmask and human labels required by a program. */
+/** Compute the Discord OAuth2 permissions a program needs. */
 export function programRequiredPermissions(program: Program): RequiredPermissions {
-  let mask = BASE_PERMISSIONS;
-  const extras = new Set<string>();
+  let mask = DISBLOCK_BOT_PERMISSIONS;
+  let extra = 0n;
 
-  const grant = (bit: bigint, label?: string) => {
-    mask |= bit;
-    if (label) {
-      extras.add(label);
-    }
+  const grant = (key: PermissionKey) => {
+    const value = permissionValue(key);
+    mask |= value;
+    extra |= value;
   };
 
   for (const handler of program.handlers) {
     if (handler.trigger.type === "audit_log_entry_create") {
-      grant(1n << 7n, "View Audit Log");
+      grant("VIEW_AUDIT_LOG");
     }
   }
 
@@ -322,19 +326,19 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "followup_interaction":
         case "send_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
-            grant(1n << 14n, "Embed Links");
+            grant("EMBED_LINKS");
           }
           if (stmt.attachments && stmt.attachments.length > 0) {
-            grant(1n << 15n, "Attach Files");
+            grant("ATTACH_FILES");
           }
           break;
         case "transfer_message":
-          grant(1n << 10n, "View Channel");
-          grant(1n << 11n, "Send Messages");
+          grant("VIEW_CHANNEL");
+          grant("SEND_MESSAGES");
           break;
         case "update_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
-            grant(1n << 14n, "Embed Links");
+            grant("EMBED_LINKS");
           }
           break;
         case "create_thread":
@@ -344,8 +348,8 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_thread":
         case "add_thread_member":
         case "remove_thread_member":
-          grant(1n << 34n, "Manage Threads");
-          grant(1n << 38n, "Send Messages in Threads");
+          grant("MANAGE_THREADS");
+          grant("SEND_MESSAGES_IN_THREADS");
           break;
         case "delete_message":
         case "delete_message_by_id":
@@ -355,52 +359,52 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "publish_message":
         case "clear_reactions":
         case "remove_user_reaction":
-          grant(1n << 13n, "Manage Messages");
+          grant("MANAGE_MESSAGES");
           break;
         case "create_channel":
         case "delete_channel":
         case "update_channel":
         case "set_channel_permission":
-          grant(1n << 4n, "Manage Channels");
+          grant("MANAGE_CHANNELS");
           break;
         case "kick":
-          grant(1n << 1n, "Kick Members");
+          grant("KICK_MEMBERS");
           break;
         case "ban":
         case "unban":
-          grant(1n << 2n, "Ban Members");
+          grant("BAN_MEMBERS");
           break;
         case "timeout":
         case "remove_timeout":
-          grant(1n << 40n, "Moderate Members");
+          grant("MODERATE_MEMBERS");
           break;
         case "set_nickname":
-          grant(1n << 27n, "Manage Nicknames");
+          grant("MANAGE_NICKNAMES");
           break;
         case "create_role":
         case "update_role":
         case "set_role_position":
         case "delete_role":
         case "set_member_role":
-          grant(1n << 28n, "Manage Roles");
+          grant("MANAGE_ROLES");
           break;
         case "moderate_voice":
           if (stmt.action === "mute" || stmt.action === "unmute") {
-            grant(1n << 22n, "Mute Members");
+            grant("MUTE_MEMBERS");
           } else if (stmt.action === "deafen" || stmt.action === "undeafen") {
-            grant(1n << 23n, "Deafen Members");
+            grant("DEAFEN_MEMBERS");
           } else {
-            grant(1n << 24n, "Move Members");
+            grant("MOVE_MEMBERS");
           }
           break;
         case "create_webhook":
         case "update_webhook":
         case "execute_webhook":
         case "delete_webhook":
-          grant(1n << 29n, "Manage Webhooks");
+          grant("MANAGE_WEBHOOKS");
           break;
         case "create_invite":
-          grant(1n << 0n, "Create Invite");
+          grant("CREATE_INSTANT_INVITE");
           break;
         case "delete_invite":
         case "update_guild":
@@ -408,7 +412,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_guild_rules_channel":
         case "update_guild_public_updates_channel":
         case "update_guild_system_channel":
-          grant(1n << 5n, "Manage Server");
+          grant("MANAGE_GUILD");
           break;
         case "create_guild_sticker":
         case "update_guild_sticker":
@@ -416,21 +420,21 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "delete_guild_emoji":
         case "update_guild_emoji":
         case "delete_guild_sticker":
-          grant(1n << 30n, "Manage Expressions");
+          grant("MANAGE_GUILD_EXPRESSIONS");
           break;
         case "create_scheduled_event":
         case "delete_scheduled_event":
-          grant(1n << 33n, "Manage Events");
+          grant("MANAGE_EVENTS");
           break;
         case "create_stage_instance":
         case "update_stage_instance":
         case "delete_stage_instance":
-          grant(1n << 4n, "Manage Channels");
-          grant(1n << 22n, "Mute Members");
-          grant(1n << 24n, "Move Members");
+          grant("MANAGE_CHANNELS");
+          grant("MUTE_MEMBERS");
+          grant("MOVE_MEMBERS");
           break;
         case "create_automod_rule":
-          grant(1n << 5n, "Manage Server");
+          grant("MANAGE_GUILD");
           break;
         case "if":
           visitStatements(stmt.then);
@@ -453,8 +457,5 @@ export function programRequiredPermissions(program: Program): RequiredPermission
     visitStatements(subflow.actions);
   }
 
-  return {
-    bitmask: mask.toString(),
-    extraLabels: [...extras].sort(),
-  };
+  return { bitmask: mask, extra: fromBitfield(extra) };
 }

@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/react";
+import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./discord/permissions.ts";
 import type {
   Bot,
   BotSuspension,
@@ -309,16 +310,9 @@ export const api = {
 
 export const LOGIN_URL = "/api/auth/login";
 
-/** Send Messages, Add Reactions, Manage Roles, Read Message History, View Channels. */
-const BOT_PERMISSIONS = "268504128";
-
-export function inviteUrl(applicationId: string, permissions = BOT_PERMISSIONS): string {
-  const params = new URLSearchParams({
-    client_id: applicationId,
-    scope: "bot applications.commands",
-    permissions,
-  });
-  return `https://discord.com/oauth2/authorize?${params.toString()}`;
+/** The link that adds a bot to a server, with its slash commands and the given permissions. */
+export function inviteUrl(applicationId: string, permissions = DISBLOCK_BOT_PERMISSIONS): string {
+  return discordInviteUrl({ clientId: applicationId, permissions });
 }
 
 /** Discord avatar of a user or bot, or the default one. */

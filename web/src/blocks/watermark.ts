@@ -1,6 +1,6 @@
 import type { Plan } from "../api.ts";
 import type { Embed, EmbedFooter } from "../types.ts";
-import { DISCORD_LIMITS } from "./validate.ts";
+import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 
 /**
  * The embed footer watermark of Free bots, as the runtime adds it

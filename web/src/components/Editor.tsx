@@ -35,6 +35,7 @@ import {
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
+import { clearPendingEmbed, pendingEmbed } from "../lib/pendingEmbed.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
@@ -66,6 +67,7 @@ import type { BlockSnippet } from "../blocks/snippets.ts";
 import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
 import { previewStaticValue } from "../blocks/valuePreview.ts";
 import { isTemplateId } from "../blocks/templateCatalog.ts";
+import { buildRichMessageBlockState } from "../blocks/embedBuilder.ts";
 import type { BotTemplate } from "../blocks/templates.ts";
 import {
   type MissingTargetKind,
@@ -276,6 +278,12 @@ export function Editor({
   const [issues, setIssues] = useState<EditorIssue[]>([]);
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  // The message a visitor built with the public embed builder, read once when the
+  // editor opens on `?import=embed`, and the workspace it was added to.
+  const [importedEmbed] = useState(() =>
+    searchParams.get("import") === "embed" ? pendingEmbed() : null,
+  );
+  const embedImportedInto = useRef<Blockly.WorkspaceSvg | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.has("templates"));
   // `?templates=<id>` opens the dialog on that template, as a public template page asks.
   const [requestedTemplate, setRequestedTemplate] = useState(() => {
@@ -760,6 +768,27 @@ export function Editor({
     const next = new URLSearchParams(searchParams);
     next.delete("simulate");
     next.delete("replayTrigger");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  // `?import=embed` adds that message to the workspace, once per workspace: a workspace
+  // built again (Strict Mode mounts the editor twice) gets it too.
+  useEffect(() => {
+    const editor = workspace.current;
+    if (!editor || !importedEmbed || embedImportedInto.current === editor) {
+      return;
+    }
+    insertBlockState(editor, buildRichMessageBlockState(importedEmbed));
+    embedImportedInto.current = editor;
+    clearPendingEmbed();
+  }, [importedEmbed]);
+
+  useEffect(() => {
+    if (searchParams.get("import") !== "embed") {
+      return;
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("import");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 

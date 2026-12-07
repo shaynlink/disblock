@@ -70,7 +70,11 @@ function formatBlockLabel(def: RawDefinition | undefined, fallbackType: string):
     return fallbackType.replace(/_/g, " ");
   }
   const args = def.args0 ?? [];
-  const formatted = def.message0.replace(/%(\d+)/g, (_match, rawIndex: string) => {
+  // `%%` is Blockly's escape for a literal percent sign.
+  const formatted = def.message0.replace(/%(%|\d+)/g, (_match, rawIndex: string) => {
+    if (rawIndex === "%") {
+      return "%";
+    }
     const index = Number(rawIndex) - 1;
     const arg = args[index];
     if (!arg) {

@@ -20,10 +20,13 @@ import {
   docPageKind,
   localeUrl,
   templatePageKind,
+  toolPageKind,
 } from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
+import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
+import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
 
 const LOCALE: Locale = "en";
@@ -114,6 +117,7 @@ function intro(): string[] {
 export function llmsTxt(siteUrl: string): string {
   const docs = DOCS_COPY[LOCALE];
   const templates = TEMPLATE_PAGES_COPY[LOCALE];
+  const tools = TOOLS_COPY[LOCALE];
   const compare = COMPARE_COPY[LOCALE];
   const pricing = PRICING_COPY[LOCALE];
   const plans = PLAN_GRID.plans.map(
@@ -159,6 +163,14 @@ export function llmsTxt(siteUrl: string): string {
         `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Pro"}. ${template.summary.replaceAll("`", "")}`,
     ),
     ``,
+    `## Free tools`,
+    ``,
+    `- [${tools.index.seo.title}](${pageUrl(siteUrl, "tools")}): ${tools.index.seo.description}`,
+    ...TOOL_SLUGS.map(
+      (slug) =>
+        `- [${tools.tools[slug].name}](${pageUrl(siteUrl, toolPageKind(slug))}): ${tools.tools[slug].summary}`,
+    ),
+    ``,
     `## Optional`,
     ``,
     `- [Full text of the documentation](${siteUrl.replace(/\/+$/, "")}/llms-full.txt)`,
@@ -172,6 +184,7 @@ export function llmsTxt(siteUrl: string): string {
 export function llmsFullTxt(siteUrl: string): string {
   const docs = DOCS_COPY[LOCALE];
   const pricing = PRICING_COPY[LOCALE];
+  const tools = TOOLS_COPY[LOCALE];
   const articles = DOC_SECTION_IDS.flatMap((section) => DOC_SECTION_ARTICLES[section]).map(
     (slug) => {
       const article = docs[slug];
@@ -218,6 +231,27 @@ export function llmsFullTxt(siteUrl: string): string {
       ...template.highlights.map((highlight) => `- ${highlight}`),
       ``,
     ]),
+    `## Free tools`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "tools")}`,
+    ``,
+    ...TOOL_SLUGS.flatMap((slug) => {
+      const tool = tools.tools[slug];
+      const url = pageUrl(siteUrl, toolPageKind(slug));
+      return [
+        `### ${tool.name}`,
+        ``,
+        `Source: ${url}`,
+        ``,
+        `> ${tool.summary}`,
+        ``,
+        ...tool.sections.flatMap((section) => [
+          `#### ${section.heading}`,
+          ``,
+          ...section.blocks.flatMap((block) => [blockMarkdown(siteUrl, url, block), ``]),
+        ]),
+      ];
+    }),
     `## Block reference`,
     ``,
     `Every block of the editor (${BLOCK_REFERENCE.length}), by palette category. "Pro" blocks need Pro, Ultra or Max; the others work on every plan.`,

@@ -9260,3 +9260,361 @@ mod tests {
         ));
     }
 }
+
+/// The editor and the public tools keep these limits in `web/src/discord/discordLimits.ts`:
+/// both are checked against the same fixture, so neither drifts from what the runtime enforces.
+#[cfg(test)]
+mod discord_limits_fixture {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    const FIXTURE: &str = include_str!("../fixtures/discord_limits.json");
+
+    #[test]
+    fn web_limits_match_the_compiler() {
+        let fixture: BTreeMap<String, u64> =
+            serde_json::from_str(FIXTURE).expect("discord_limits.json is a map of numbers");
+        let compiler: BTreeMap<String, u64> = [
+            (
+                "MAX_HANDLERS",
+                u64::try_from(MAX_HANDLERS).expect("a positive limit"),
+            ),
+            (
+                "MAX_SUBFLOWS",
+                u64::try_from(MAX_SUBFLOWS).expect("a positive limit"),
+            ),
+            (
+                "MAX_SUBFLOW_DEPTH",
+                u64::try_from(MAX_SUBFLOW_DEPTH).expect("a positive limit"),
+            ),
+            (
+                "MAX_COMMANDS",
+                u64::try_from(MAX_COMMANDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_CONTEXT_COMMANDS",
+                u64::try_from(MAX_CONTEXT_COMMANDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_SCHEDULES",
+                u64::try_from(MAX_SCHEDULES).expect("a positive limit"),
+            ),
+            (
+                "MAX_OPTIONS",
+                u64::try_from(MAX_OPTIONS).expect("a positive limit"),
+            ),
+            (
+                "MAX_CHOICES",
+                u64::try_from(MAX_CHOICES).expect("a positive limit"),
+            ),
+            (
+                "MAX_OPTION_STRING_LENGTH",
+                u64::from(MAX_OPTION_STRING_LENGTH),
+            ),
+            (
+                "MAX_ATTACHMENT_FILE_TYPES",
+                u64::try_from(MAX_ATTACHMENT_FILE_TYPES).expect("a positive limit"),
+            ),
+            (
+                "MAX_STEPS",
+                u64::try_from(MAX_STEPS).expect("a positive limit"),
+            ),
+            (
+                "MAX_NESTING",
+                u64::try_from(MAX_NESTING).expect("a positive limit"),
+            ),
+            (
+                "MAX_EXPR_DEPTH",
+                u64::try_from(MAX_EXPR_DEPTH).expect("a positive limit"),
+            ),
+            (
+                "MAX_PATTERN_LEN",
+                u64::try_from(MAX_PATTERN_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_NAME_LEN",
+                u64::try_from(MAX_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_DESCRIPTION_LEN",
+                u64::try_from(MAX_DESCRIPTION_LEN).expect("a positive limit"),
+            ),
+            ("MAX_WAIT_SECONDS", u64::from(MAX_WAIT_SECONDS)),
+            (
+                "MAX_TEMPORARY_MESSAGE_SECONDS",
+                u64::from(MAX_TEMPORARY_MESSAGE_SECONDS),
+            ),
+            ("MAX_TIMEOUT_SECONDS", u64::from(MAX_TIMEOUT_SECONDS)),
+            ("MAX_SCHEDULE_SECONDS", u64::from(MAX_SCHEDULE_SECONDS)),
+            (
+                "MAX_COOLDOWN_SECONDS",
+                u64::try_from(MAX_COOLDOWN_SECONDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_VARIABLE_TTL_SECONDS",
+                u64::try_from(MAX_VARIABLE_TTL_SECONDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_HTTP_HEADERS",
+                u64::try_from(MAX_HTTP_HEADERS).expect("a positive limit"),
+            ),
+            (
+                "MAX_HTTP_BODY_LEN",
+                u64::try_from(MAX_HTTP_BODY_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_HTTP_REQUESTS_PER_RUN",
+                u64::try_from(MAX_HTTP_REQUESTS_PER_RUN).expect("a positive limit"),
+            ),
+            (
+                "MAX_ID_TEMPLATE_LEN",
+                u64::try_from(MAX_ID_TEMPLATE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_AUDIT_REASON_LEN",
+                u64::try_from(MAX_AUDIT_REASON_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_CUSTOM_ID_LEN",
+                u64::try_from(MAX_CUSTOM_ID_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_MESSAGE_LEN",
+                u64::try_from(MAX_MESSAGE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBEDS",
+                u64::try_from(MAX_EMBEDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_TOTAL_LEN",
+                u64::try_from(MAX_EMBED_TOTAL_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_TITLE_LEN",
+                u64::try_from(MAX_EMBED_TITLE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_DESCRIPTION_LEN",
+                u64::try_from(MAX_EMBED_DESCRIPTION_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_AUTHOR_NAME_LEN",
+                u64::try_from(MAX_EMBED_AUTHOR_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_FOOTER_TEXT_LEN",
+                u64::try_from(MAX_EMBED_FOOTER_TEXT_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_FIELD_NAME_LEN",
+                u64::try_from(MAX_EMBED_FIELD_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_FIELD_VALUE_LEN",
+                u64::try_from(MAX_EMBED_FIELD_VALUE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMBED_FIELDS",
+                u64::try_from(MAX_EMBED_FIELDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_URL_LEN",
+                u64::try_from(MAX_URL_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_BUTTON_URL_LEN",
+                u64::try_from(MAX_BUTTON_URL_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_COMPONENT_ROWS",
+                u64::try_from(MAX_COMPONENT_ROWS).expect("a positive limit"),
+            ),
+            (
+                "MAX_ROW_BUTTONS",
+                u64::try_from(MAX_ROW_BUTTONS).expect("a positive limit"),
+            ),
+            (
+                "MAX_BUTTON_LABEL_LEN",
+                u64::try_from(MAX_BUTTON_LABEL_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_SELECT_PLACEHOLDER_LEN",
+                u64::try_from(MAX_SELECT_PLACEHOLDER_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_SELECT_OPTIONS",
+                u64::try_from(MAX_SELECT_OPTIONS).expect("a positive limit"),
+            ),
+            (
+                "MAX_SELECT_OPTION_LABEL_LEN",
+                u64::try_from(MAX_SELECT_OPTION_LABEL_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_SELECT_OPTION_VALUE_LEN",
+                u64::try_from(MAX_SELECT_OPTION_VALUE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_SELECT_OPTION_DESCRIPTION_LEN",
+                u64::try_from(MAX_SELECT_OPTION_DESCRIPTION_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_MODAL_INPUTS",
+                u64::try_from(MAX_MODAL_INPUTS).expect("a positive limit"),
+            ),
+            (
+                "MAX_MODAL_TITLE_LEN",
+                u64::try_from(MAX_MODAL_TITLE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_MODAL_LABEL_LEN",
+                u64::try_from(MAX_MODAL_LABEL_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_MODAL_PLACEHOLDER_LEN",
+                u64::try_from(MAX_MODAL_PLACEHOLDER_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_MODAL_VALUE_LEN",
+                u64::try_from(MAX_MODAL_VALUE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_POLL_ANSWERS",
+                u64::try_from(MAX_POLL_ANSWERS).expect("a positive limit"),
+            ),
+            (
+                "MAX_POLL_QUESTION_LEN",
+                u64::try_from(MAX_POLL_QUESTION_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_POLL_ANSWER_LEN",
+                u64::try_from(MAX_POLL_ANSWER_LEN).expect("a positive limit"),
+            ),
+            ("MAX_POLL_HOURS", u64::from(MAX_POLL_HOURS)),
+            (
+                "MAX_ATTACHMENTS",
+                u64::try_from(MAX_ATTACHMENTS).expect("a positive limit"),
+            ),
+            (
+                "MAX_ATTACHMENT_FILENAME_LEN",
+                u64::try_from(MAX_ATTACHMENT_FILENAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_ATTACHMENT_CONTENT_LEN",
+                u64::try_from(MAX_ATTACHMENT_CONTENT_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_THREAD_NAME_LEN",
+                u64::try_from(MAX_THREAD_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_CHANNEL_NAME_LEN",
+                u64::try_from(MAX_CHANNEL_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_CHANNEL_TOPIC_LEN",
+                u64::try_from(MAX_CHANNEL_TOPIC_LEN).expect("a positive limit"),
+            ),
+            ("MAX_SLOWMODE_SECONDS", u64::from(MAX_SLOWMODE_SECONDS)),
+            (
+                "MAX_NICKNAME_LEN",
+                u64::try_from(MAX_NICKNAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_ROLE_NAME_LEN",
+                u64::try_from(MAX_ROLE_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EMOJI_NAME_LEN",
+                u64::try_from(MAX_EMOJI_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_STICKER_NAME_LEN",
+                u64::try_from(MAX_STICKER_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_STICKER_FILE_BYTES",
+                u64::try_from(MAX_STICKER_FILE_BYTES).expect("a positive limit"),
+            ),
+            (
+                "MAX_GUILD_NAME_LEN",
+                u64::try_from(MAX_GUILD_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_AUTOMOD_RULE_NAME_LEN",
+                u64::try_from(MAX_AUTOMOD_RULE_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_AUTOMOD_KEYWORDS",
+                u64::try_from(MAX_AUTOMOD_KEYWORDS).expect("a positive limit"),
+            ),
+            (
+                "MAX_AUTOMOD_KEYWORD_LEN",
+                u64::try_from(MAX_AUTOMOD_KEYWORD_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_AUTOMOD_CUSTOM_MESSAGE_LEN",
+                u64::try_from(MAX_AUTOMOD_CUSTOM_MESSAGE_LEN).expect("a positive limit"),
+            ),
+            ("MAX_INVITE_AGE_SECONDS", u64::from(MAX_INVITE_AGE_SECONDS)),
+            ("MAX_INVITE_USES", u64::from(MAX_INVITE_USES)),
+            (
+                "MAX_INVITE_CODE_LEN",
+                u64::try_from(MAX_INVITE_CODE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EVENT_NAME_LEN",
+                u64::try_from(MAX_EVENT_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EVENT_DESCRIPTION_LEN",
+                u64::try_from(MAX_EVENT_DESCRIPTION_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EVENT_LOCATION_LEN",
+                u64::try_from(MAX_EVENT_LOCATION_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_EVENT_OFFSET_MINUTES",
+                u64::from(MAX_EVENT_OFFSET_MINUTES),
+            ),
+            (
+                "MAX_WEBHOOK_NAME_LEN",
+                u64::try_from(MAX_WEBHOOK_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_STAGE_TOPIC_LEN",
+                u64::try_from(MAX_STAGE_TOPIC_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_RANDOM_CHOICE_ITEMS",
+                u64::try_from(MAX_RANDOM_CHOICE_ITEMS).expect("a positive limit"),
+            ),
+            (
+                "MAX_REPEAT_COUNT",
+                u64::try_from(MAX_REPEAT_COUNT).expect("a positive limit"),
+            ),
+            ("MAX_PARALLEL_ACTIONS", MAX_PARALLEL_ACTIONS as u64),
+            (
+                "MAX_FLOW_RETRY_ATTEMPTS",
+                u64::from(MAX_FLOW_RETRY_ATTEMPTS),
+            ),
+            (
+                "MAX_FLOW_RETRY_BACKOFF_SECONDS",
+                u64::from(MAX_FLOW_RETRY_BACKOFF_SECONDS),
+            ),
+            (
+                "MAX_FLOW_TIMEOUT_SECONDS",
+                u64::from(MAX_FLOW_TIMEOUT_SECONDS),
+            ),
+            (
+                "MAX_WEBHOOKS",
+                u64::try_from(MAX_WEBHOOKS).expect("a positive limit"),
+            ),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value))
+        .collect();
+        assert_eq!(fixture, compiler);
+    }
+}

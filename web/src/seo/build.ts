@@ -15,6 +15,7 @@ import {
   localeUrl,
   publicCanonicalPath,
   templateSlugOf,
+  toolSlugOf,
 } from "../data/publicRoutes.ts";
 import { publicPageSources } from "../pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
@@ -62,10 +63,10 @@ function sitemapEntry(page: PublicPageKind, locale: Locale) {
   if (page === "pricing") {
     return { priority: "0.9", changefreq: "monthly" };
   }
-  if (page === "help" || page === "templates") {
+  if (page === "help" || page === "templates" || page === "tools") {
     return { priority: "0.7", changefreq: "weekly" };
   }
-  if (docSlugOf(page) || templateSlugOf(page) || page === "compare/botghost") {
+  if (docSlugOf(page) || templateSlugOf(page) || toolSlugOf(page) || page === "compare/botghost") {
     return { priority: "0.6", changefreq: "monthly" };
   }
   if (isBlockReferencePageKind(page)) {

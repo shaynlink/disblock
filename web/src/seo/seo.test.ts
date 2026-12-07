@@ -17,7 +17,9 @@ import {
   localeUrl,
   publicRouteFromPath,
   templatePageKind,
+  toolPageKind,
 } from "../data/publicRoutes.ts";
+import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import {
   clearPendingTemplate,
@@ -45,6 +47,9 @@ const NEW_PAGES = [
   templatePageKind("role-menu"),
   templatePageKind("welcome"),
   "compare/botghost",
+  "tools",
+  toolPageKind("discord-embed-builder"),
+  toolPageKind("discord-timestamp-generator"),
 ] as const;
 
 /** Prices with any kind of space ("6 €", "6\u00a0€", "6\u202f€") compared alike. */
@@ -219,6 +224,23 @@ describe("document head", () => {
       "WebPage",
       "BreadcrumbList",
     ]);
+    expect(jsonLdTypes(buildJsonLd(SITE, "fr", "tools"))).toEqual([
+      "CollectionPage",
+      "BreadcrumbList",
+    ]);
+    expect(
+      jsonLdTypes(buildJsonLd(SITE, "en", toolPageKind("discord-permissions-calculator"))),
+    ).toEqual(["WebApplication", "HowTo", "FAQPage", "BreadcrumbList"]);
+    expect(
+      jsonLdTypes(buildJsonLd(SITE, "fr", toolPageKind("discord-timestamp-generator"))),
+    ).toEqual(["WebApplication", "FAQPage", "BreadcrumbList"]);
+
+    const tool = buildJsonLd(SITE, "en", toolPageKind("discord-embed-builder"))["@graph"] as Array<{
+      isAccessibleForFree?: boolean;
+      offers?: { price: string; priceCurrency: string };
+    }>;
+    expect(tool[0]!.isAccessibleForFree).toBe(true);
+    expect(tool[0]!.offers).toMatchObject({ price: "0", priceCurrency: "EUR" });
 
     const pricing = buildJsonLd(SITE, "en", "pricing")["@graph"] as Array<{
       offers?: Array<{ name: string; price: string }>;
@@ -298,6 +320,8 @@ describe("llms.txt", () => {
       "pricing",
       "templates",
       "compare/botghost",
+      "tools",
+      ...TOOL_SLUGS.map(toolPageKind),
       ...DOC_SLUGS.map(docPageKind),
       ...TEMPLATE_CATALOG.map((template) => templatePageKind(templateSlug(template.id))),
     ] as const;

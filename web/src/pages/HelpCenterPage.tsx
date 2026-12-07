@@ -388,23 +388,42 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                 );
               })}
             </div>
-            <Link
-              to={publicRoutePath(locale, "docs/blocks")}
-              className="group mt-4 flex flex-col gap-4 rounded-xl border border-line bg-surface-1 p-6 transition-colors hover:border-line-strong hover:bg-surface-2 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>
-                <span className="block font-display text-lg font-semibold text-ink">
-                  {blocksCopy.title}
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <Link
+                to={publicRoutePath(locale, "docs/blocks")}
+                className="group flex flex-col gap-4 rounded-xl border border-line bg-surface-1 p-6 transition-colors hover:border-line-strong hover:bg-surface-2 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>
+                  <span className="block font-display text-lg font-semibold text-ink">
+                    {blocksCopy.title}
+                  </span>
+                  <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
+                    {blocksCopy.hero.subtitle}
+                  </span>
                 </span>
-                <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
-                  {blocksCopy.hero.subtitle}
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                />
+              </Link>
+              <Link
+                to={publicRoutePath(locale, "tools")}
+                className="group flex flex-col gap-4 rounded-xl border border-line bg-surface-1 p-6 transition-colors hover:border-line-strong hover:bg-surface-2 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>
+                  <span className="block font-display text-lg font-semibold text-ink">
+                    {help.browse.tools.title}
+                  </span>
+                  <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
+                    {help.browse.tools.text}
+                  </span>
                 </span>
-              </span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
-              />
-            </Link>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                />
+              </Link>
+            </div>
           </div>
         </section>
 

@@ -5,7 +5,7 @@ written for the agents that will build it: each workstream lists its tasks,
 the files it touches, what it depends on, and when it is done. Read
 [ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
 
-## V1 execution status — 4 December 2026
+## V1 execution status — 7 December 2026
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
@@ -16,7 +16,8 @@ the files it touches, what it depends on, and when it is done. Read
 | E. Public site, SEO and GEO | in review: pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
 | F. Docs & Help | in review: a block reference generated from the editor's catalog (one page per palette category, an anchor per block, plan, intents and permissions; French descriptions for every block), block search in the help center, the sidebar's Docs & Help opens `/help`, a "Block docs" link in the block inspector, `HowTo` and `FAQPage` on articles, support and status links when configured | Rich Results test on staging; set the support and status URLs with workstream I. |
 | F2. Editor intelligence on LiliaDB (#20–22) | in review: one Cmd+K search over blocks, snippets, templates, placeholders and help articles, by words, by close names (typos) and by meaning in French and English (static word vectors); graph checks for subflows no trigger runs and variables never read or never written; renaming a variable everywhere | Try the search by meaning on staging in both languages and widen the quality fixtures from what people type. |
-| G–H. Tools, blog | queued | Next, after F2. |
+| G. Developer tools | in progress: G1 in review (`feat/v1-tools-1`): `/tools` with the embed builder (Discord JSON export and import, "Open in Disblock" into a bot's editor), the permissions calculator with invite links, the timestamp generator and the formatting preview, EN + FR, `WebApplication` and `FAQPage` data, linked from the header, footer, help center and docs; the Discord limits shared with `crates/program` through a parity fixture; the build fails if a public page preloads editor code | G2: components builder, snowflake decoder, colour picker, slash command builder. |
+| H. Blog | queued: after G1, in parallel with G2 | Blog engine (index, tags, RSS) and the eight launch posts, EN + FR. |
 | I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
@@ -384,6 +385,116 @@ Tools, in order:
 Done when: each tool works without signing in, runs entirely in the browser,
 has its page metadata, and is linked from the footer and docs.
 
+Decided by the owner on 7 December 2026: G ships in two pull requests. G1
+lays the ground the other tools and the blog reuse (the `tools` page family,
+`ToolLayout`, the editor-free Discord modules in `web/src/discord/` and the
+shared `DiscordMessageView`) and ships tools 1 to 4; G2 ships tools 5 to 8.
+
+What G1 built:
+- `DISCORD_LIMITS` lives in `web/src/discord/discordLimits.ts`; the fixture
+  `crates/program/fixtures/discord_limits.json` is checked against the
+  compiler's constants in Rust and against the table in TypeScript.
+- One permission table (`web/src/discord/permissions.ts`, labels in English
+  and French) serves the calculator, the bot's invite link and the program
+  diff's permission list.
+- "Open in Disblock" keeps the message in session storage, asks the visitor
+  to sign in if needed, and adds it to the chosen bot's editor as a block
+  (`?import=embed`).
+- `disblock-seo-prerender` fails the build when a public page preloads
+  `blocks/validate.ts`, `blocks/generate.ts`, `lib/i18nCopy.ts`, Blockly or
+  LiliaDB.
+
+#### Plan for G2 (tools 5 to 8)
+
+Branch `feat/v1-tools-2`, cut from `main` once G1 is merged. It adds four
+pages to the G1 family and changes nothing in how a tool page is built.
+
+Slugs, in index order after the G1 tools: `discord-components-builder`,
+`discord-snowflake-decoder`, `discord-color-picker`,
+`discord-slash-command-builder`. The same slugs serve `/fr/`, as in G1.
+
+Step 0, the ground the four tools share:
+1. Register each tool where G1 registered its own: `TOOL_SLUGS`,
+   `TOOL_UPDATED` and `TOOL_RELATED` (`web/src/data/toolsMeta.ts`),
+   `ToolUis` (`toolsData.ts`), `toolsCopy.en.ts` and `toolsCopy.fr.ts`,
+   `PUBLIC_PAGE_MODULES` and its sources (`pages/publicPageModules.ts`), one
+   page under `web/src/pages/tools/`. Routes, sitemap, `llms.txt`, Open
+   Graph cards and JSON-LD follow from these lists.
+2. Replace `lib/pendingEmbed.ts` with `lib/pendingImport.ts`: one entry in
+   session storage, tagged `embed`, `components` or `command`, each checked
+   by its own guard. The editor reads `?import=<kind>`, the bots page passes
+   the waiting kind; the embed builder moves to it in the same commit.
+3. The pure logic of each tool lives in `web/src/discord/`, with no imports
+   from the editor, so the build guard of G1 keeps holding.
+
+Tool 5, components builder (`discord/components.ts`):
+- Up to `MAX_COMPONENT_ROWS` rows; a row holds up to `MAX_ROW_BUTTONS`
+  buttons or a single select menu, as Discord requires. Buttons: the five
+  styles, link buttons with a URL (`MAX_BUTTON_URL_LEN`), emoji, disabled.
+  Select menus: string (options with label, value, description, emoji,
+  default) and user, role, mentionable and channel menus with channel types;
+  placeholder, minimum and maximum values.
+- It builds the editor's own `ComponentRow` type, which covers all of the
+  above, so "Open in Disblock" adds a message block with these rows and no
+  conversion is lost. JSON in and out through `componentRowsToJson` and
+  `componentRowsFromJson`; live preview in `DiscordMessageView`.
+- Checks: every length against `DISCORD_LIMITS`, `custom_id` unique within
+  the message, minimum ≤ maximum ≤ number of options, a URL on link buttons
+  and on them only.
+
+Tool 6, snowflake decoder (`discord/snowflake.ts`):
+- Accepts an ID, a mention (`<@…>`, `<@&…>`, `<#…>`) or a message link,
+  and decodes each ID in it with `BigInt`: creation time
+  (`(id >> 22) + 1420070400000`), worker, process and increment.
+- Shows the date in the visitor's time zone and in UTC, its age, and the
+  Discord timestamp code (reuse `discordTimestampToken`). The reverse: a
+  date to the smallest ID created at or after it, for `before`/`after`
+  searches.
+- Test vector from Discord's documentation: `175928847299117063` is
+  2016-04-30 11:18:25.796 UTC, worker 1, process 0, increment 7.
+
+Tool 7, colour picker (`discord/colors.ts`):
+- Conversions between hex, the decimal integer Discord's API takes, RGB
+  and HSL, built on `hexToColorInt` and `colorIntToHex`.
+- Swatches: the twenty role colours of Discord's role editor and Discord's
+  brand colours, each with its hex and integer.
+- Preview of an embed's side bar and of a role name, in Discord's dark and
+  light themes, with the contrast ratio of the role name on each. Says that
+  `0` means "no colour" for roles.
+- "Use in the embed builder" opens the embed builder with the colour set
+  (`?color=5865f2`, read once on load).
+
+Tool 8, slash command builder and validator (`discord/slashCommand.ts`):
+- Builds a `CHAT_INPUT` command: name, description, options of the nine
+  kinds, subcommands and subcommand groups, choices, minimum and maximum
+  value or length, channel types, autocomplete, default member permissions
+  (reuse `discord/permissions.ts`), contexts and NSFW.
+- Validates pasted JSON as well as the built command and lists every error
+  with its JSON path: name pattern (1 to 32 lowercase letters, digits, `-`
+  or `_`), lengths, at most 25 options, choices and subcommands, required
+  options before optional ones, choices and autocomplete exclusive, groups
+  nested one level at most, and the 4,000 characters Discord allows across a
+  command's names, descriptions and choice values.
+- The limits it needs and the fixture lacks (choice name and value length,
+  the 4,000-character total) are added to `crates/program/src/compile.rs`,
+  enforced there on save, and added to `discord_limits.json` and
+  `DISCORD_LIMITS`, so the parity test covers them.
+- Exports the JSON for `PUT /applications/{id}/commands` with a `curl`
+  example; "Open in Disblock" adds the command as a `slash_command` or
+  `slash_subcommand` trigger, whose `CommandOption` fields match the
+  builder's; it names any field the editor does not keep.
+
+Tests: a unit test file per `discord/` module (every limit, both edges); the
+copy test of `toolsData.test.ts` covers the new tools in both languages;
+`seo.test.ts` checks each new page (one `<h1>`, canonical, `WebApplication`
+and `FAQPage`); `e2e/tools.spec.ts` runs each tool signed out, with a JSON
+round trip for tools 5 and 8 and "Open in Disblock" for both.
+
+Links: `TOOL_RELATED` for each tool; the docs articles "Triggers" (slash
+command builder), "Messages and placeholders" (components builder, colour
+picker) and "Troubleshooting" (snowflake decoder) link to them; the footer
+keeps one link to `/tools`.
+
 ### H. Blog and content
 
 Goal: steady organic traffic around the first use cases.
@@ -400,6 +511,101 @@ Tasks:
 
 Done when: the blog builds from Markdown, has an RSS feed, and the first
 eight posts are published in English.
+
+Deviations decided by the owner on 7 December 2026:
+- Posts are typed TypeScript (`web/src/data/blogPosts.{en,fr}.ts`, sections
+  as `DocArticleSection`), like the docs articles, rather than Markdown with
+  front matter: no runtime parser, and the types check every block.
+- The author is the Organization "Disblock" ("the Disblock team"); no
+  person's name is published.
+- Each post ships in English and French together, so every page keeps its
+  translation, hreflang and sitemap entry.
+- H starts after G1 (it links to the tools) and runs in parallel with G2.
+
+#### Plan for H
+
+Branch `feat/v1-blog`, cut from `main` once G1 is merged, alongside G2.
+
+1. Data, split like the tools so routes never load post text:
+   - `web/src/data/blogMeta.ts`: `BLOG_SLUGS`, `BLOG_TAGS`, the publication
+     and update date of each post (sitemap `lastmod`, RSS), its tags, and
+     `BLOG_RELATED` (templates as `TemplateId`, tools as `ToolSlug`, docs as
+     `DocSlug`, so the types reject a dead link).
+   - `web/src/data/blogData.ts`: the `BlogPost` type (title, summary,
+     `seoTitle`, `seoDescription`, `sections: DocArticleSection[]`), the
+     blog's own copy (index, tag names, "related", dates), and one loader per
+     language, as `loadToolsCopy` does; `blogPosts.en.ts`, `blogPosts.fr.ts`
+     and `blogPostsAll.ts` for the build. If a language's chunk passes
+     30 kB gzipped, it is split into one chunk per post.
+2. Routes and pages: `blog`, `blog/<slug>` and `blog/tag/<tag>` in
+   `PublicPageKind` and `PUBLIC_PAGE_KINDS`; `pages/BlogIndexPage.tsx` (the
+   index and the tag pages, newest first) and `pages/BlogPostPage.tsx`
+   (date as `<time>`, reading time from `readingMinutes`, tags, sections
+   through `DocBlockView`, related templates, tools and docs, previous and
+   next post, `PublicCta`). "Blog" joins `PublicSection`, the header and
+   the footer.
+3. SEO and GEO:
+   - Post: `BlogPosting` (headline, description, `datePublished`,
+     `dateModified`, `inLanguage`, image from its Open Graph card, author
+     and publisher the Organization "Disblock"), `BreadcrumbList` Home ›
+     Blog › post, and `HowTo` or `FAQPage` when the post has steps or
+     questions (reuse `articleHowTo` and `articleFaq` of
+     `seo/pages.ts`). Index: `Blog` listing its posts.
+   - Open Graph card, `hreflang` and canonical for each post; the index and
+     posts in the sitemap. Tag pages hold one or two posts each at launch:
+     prerendered with `noindex, follow` and left out of the sitemap until a
+     tag holds three posts, a rule the code computes.
+   - `llms.txt` gains a "Blog" section (title, link, summary per post).
+4. RSS: `/blog/rss.xml` and `/fr/blog/rss.xml`, RSS 2.0 with `atom:link`
+   self, one item per post (canonical URL as `guid`, RFC 822 `pubDate`,
+   summary, tags as `category`), written by the build next to the sitemap
+   (`rssXml(siteUrl, locale)` in `src/seo/`), announced by a
+   `<link rel="alternate" type="application/rss+xml">` on blog pages.
+5. The eight posts, each in English and French in the same commit:
+
+   | Slug | Templates | Tools | Docs |
+   | --- | --- | --- | --- |
+   | `welcome-bot-without-code` | `welcome`, `verification_gate` | embed builder, timestamp generator | triggers, messages and placeholders |
+   | `reaction-roles-vs-select-menu-roles` | `reaction_roles`, `role_menu` | components builder | triggers |
+   | `discord-levels-system` | `levels`, `command_levels` | embed builder | logic and variables |
+   | `discord-slash-commands-explained` | `moderation_commands` | slash command builder, permissions calculator | triggers, Discord setup |
+   | `discord-bot-hosting-options` | — | — | plans and billing |
+   | `botghost-alternatives` | `role_menu`, `command_levels` | — | plans and billing |
+   | `discord-moderation-bot-setup` | `moderation`, `moderation_commands`, `automod_shield` | permissions calculator | Discord setup |
+   | `discord-ticket-bot-setup` | `tickets`, `dynamic_tickets` | components builder | triggers |
+
+   The links to G2's tools land with whichever of G2 and H merges second.
+   Hosting and BotGhost posts also link `/pricing` and `/compare/botghost`.
+6. Writing rules for every post:
+   - Two or three sentences at the top answer the title's question.
+   - Every price, limit and plan comes from section 3; every competitor
+     fact carries its date and a source link, as on the comparison page.
+   - Free and Pro are stated honestly, as `templateCatalog.ts` tags them:
+     `welcome`, `reaction_roles`, `levels`, `moderation` and
+     `automod_shield` need gateway triggers, so Pro; each of those posts
+     shows the Free route (`verification_gate`, `role_menu`,
+     `command_levels`, `moderation_commands`).
+   - Blocks are named with the inline syntax (`[[trigger:member_join]]`),
+     so tests catch a renamed block.
+   - The French text is written for French readers, with the same section
+     ids as the English.
+7. Tests: `blogData.test.ts` (same slugs and section ids in both languages,
+   every inline block in the catalog, every post links at least one
+   template and the tools of the table, dates valid and update ≥
+   publication, `seoTitle` ≤ 60 and `seoDescription` ≤ 160 characters);
+   `seo.test.ts` (post: one `<h1>`, canonical, `hreflang`, `BlogPosting`;
+   RSS parses with eight items and absolute links; sitemap has posts and no
+   tag page); `e2e/blog.spec.ts` (index → post → template page, and the
+   language switch keeps the post).
+
+Shared files with G2: `publicRoutes.ts`, `publicPageModules.ts`,
+`seo/pages.ts`, `seo/build.ts`, `seo/llms.ts`, `seo/ogImage.ts`,
+`PublicChrome.tsx` and `seo.test.ts`. Both only add entries to them; the
+branch that merges second rebases and keeps both lists.
+
+Done when, with the owner's deviations: the blog builds from the typed
+posts, the eight posts are live in English and French, both RSS feeds pass
+the W3C feed validator on staging, and a post passes the Rich Results test.
 
 ### I. Support, referral and launch
 
