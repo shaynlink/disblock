@@ -84,6 +84,8 @@ export interface AppCopy {
     pendingTemplateTitle: (name: string) => string;
     pendingTemplateText: string;
     pendingTemplateDismiss: string;
+    pendingEmbedTitle: string;
+    pendingEmbedText: string;
   };
   connectBot: {
     title: string;
@@ -741,6 +743,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       pendingTemplateText:
         "Click Edit blocks on the bot that should get it: the template opens in its editor.",
       pendingTemplateDismiss: "Not now",
+      pendingEmbedTitle: "Add the message from the embed builder",
+      pendingEmbedText:
+        "Click Edit blocks on the bot that should send it: the message is added to its editor as a block.",
     },
     connectBot: {
       title: "Connect a bot",
@@ -1462,6 +1467,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       pendingTemplateText:
         "Cliquez sur Éditer les blocs du bot qui doit le recevoir : le modèle s'ouvre dans son éditeur.",
       pendingTemplateDismiss: "Plus tard",
+      pendingEmbedTitle: "Ajouter le message du créateur d'embeds",
+      pendingEmbedText:
+        "Cliquez sur Éditer les blocs du bot qui doit l'envoyer : le message est ajouté à son éditeur sous forme de bloc.",
     },
     connectBot: {
       title: "Connecter un bot",

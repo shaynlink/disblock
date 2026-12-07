@@ -1,5 +1,6 @@
 import { BLOCK_DESCRIPTION_SOURCES, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
 import { DOC_ARTICLE_SOURCES, loadDocArticles } from "../data/docsArticles.ts";
+import { TOOLS_COPY_SOURCES, loadToolsCopy } from "../data/toolsData.ts";
 import {
   type Locale,
   type PublicPageKind,
@@ -9,6 +10,7 @@ import {
   isLegalPageKind,
   publicRouteFromPath,
   templateSlugOf,
+  toolSlugOf,
 } from "../data/publicRoutes.ts";
 
 /**
@@ -25,6 +27,11 @@ export const PUBLIC_PAGE_MODULES = {
   help: () => import("./HelpCenterPage.tsx"),
   docs: () => import("./DocsArticlePage.tsx"),
   blocks: () => import("./BlockReferencePage.tsx"),
+  tools: () => import("./tools/ToolsIndexPage.tsx"),
+  "tools/discord-embed-builder": () => import("./tools/EmbedBuilderTool.tsx"),
+  "tools/discord-permissions-calculator": () => import("./tools/PermissionsCalculatorTool.tsx"),
+  "tools/discord-timestamp-generator": () => import("./tools/TimestampGeneratorTool.tsx"),
+  "tools/discord-text-formatting": () => import("./tools/TextFormattingTool.tsx"),
 };
 
 type PublicPageModule = keyof typeof PUBLIC_PAGE_MODULES;
@@ -39,11 +46,20 @@ const PUBLIC_PAGE_MODULE_SOURCES: Record<PublicPageModule, string> = {
   help: "src/pages/HelpCenterPage.tsx",
   docs: "src/pages/DocsArticlePage.tsx",
   blocks: "src/pages/BlockReferencePage.tsx",
+  tools: "src/pages/tools/ToolsIndexPage.tsx",
+  "tools/discord-embed-builder": "src/pages/tools/EmbedBuilderTool.tsx",
+  "tools/discord-permissions-calculator": "src/pages/tools/PermissionsCalculatorTool.tsx",
+  "tools/discord-timestamp-generator": "src/pages/tools/TimestampGeneratorTool.tsx",
+  "tools/discord-text-formatting": "src/pages/tools/TextFormattingTool.tsx",
 };
 
 function publicPageModule(page: PublicPageKind): PublicPageModule {
-  if (page === "landing" || page === "pricing" || page === "help") {
+  if (page === "landing" || page === "pricing" || page === "help" || page === "tools") {
     return page;
+  }
+  const tool = toolSlugOf(page);
+  if (tool) {
+    return `tools/${tool}`;
   }
   if (isLegalPageKind(page)) {
     return "legal";
@@ -65,6 +81,11 @@ function readsDocArticles(page: PublicPageKind): boolean {
   return page === "help" || docSlugOf(page) !== null || isBlockReferencePageKind(page);
 }
 
+/** The tools' index and every tool read the tools' copy. */
+function readsToolsCopy(page: PublicPageKind): boolean {
+  return page === "tools" || toolSlugOf(page) !== null;
+}
+
 /** A block category page shows the blocks' descriptions in its language. */
 function readsBlockDescriptions(page: PublicPageKind): boolean {
   return blockCategoryOf(page) !== null;
@@ -75,6 +96,9 @@ export function publicPageSources(locale: Locale, page: PublicPageKind): string[
   const sources = [PUBLIC_PAGE_MODULE_SOURCES[publicPageModule(page)]];
   if (readsDocArticles(page)) {
     sources.push(DOC_ARTICLE_SOURCES[locale]);
+  }
+  if (readsToolsCopy(page)) {
+    sources.push(TOOLS_COPY_SOURCES[locale]);
   }
   const descriptions = BLOCK_DESCRIPTION_SOURCES[locale];
   if (descriptions && readsBlockDescriptions(page)) {
@@ -89,6 +113,7 @@ export async function loadPublicPage(locale: Locale, page: PublicPageKind): Prom
     PUBLIC_PAGE_MODULES[publicPageModule(page)](),
     readsDocArticles(page) ? loadDocArticles(locale) : null,
     readsBlockDescriptions(page) ? loadBlockDescriptions(locale) : null,
+    readsToolsCopy(page) ? loadToolsCopy(locale) : null,
   ]);
 }
 

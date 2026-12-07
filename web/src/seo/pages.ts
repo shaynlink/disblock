@@ -27,10 +27,14 @@ import {
   localeUrl,
   templatePageKind,
   templateSlugOf,
+  toolPageKind,
+  toolSlugOf,
 } from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY, PRICING_UPDATED } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY, TEMPLATES_UPDATED } from "../data/templatePagesData.ts";
+import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
+import { TOOL_SLUGS, TOOL_UPDATED } from "../data/toolsMeta.ts";
 
 type JsonLd = Record<string, unknown>;
 
@@ -68,6 +72,14 @@ export function publicPageSeo(
   }
   if (page === "compare/botghost") {
     return withAlt(COMPARE_COPY[locale].seo);
+  }
+  if (page === "tools") {
+    return withAlt(TOOLS_COPY[locale].index.seo);
+  }
+  const tool = toolSlugOf(page);
+  if (tool) {
+    const text = TOOLS_COPY[locale].tools[tool];
+    return withAlt({ title: text.seoTitle, description: text.seoDescription });
   }
   const templates = TEMPLATE_PAGES_COPY[locale].seo;
   if (page === "templates") {
@@ -115,6 +127,13 @@ export function publicPageLastModified(page: PublicPageKind): string {
   if (page === "compare/botghost") {
     return COMPARE_CHECKED_ON;
   }
+  if (page === "tools") {
+    return Object.values(TOOL_UPDATED).reduce((latest, date) => (date > latest ? date : latest));
+  }
+  const tool = toolSlugOf(page);
+  if (tool) {
+    return TOOL_UPDATED[tool];
+  }
   if (page === "templates" || templateSlugOf(page)) {
     return TEMPLATES_UPDATED;
   }
@@ -150,7 +169,11 @@ function faqPage(locale: Locale, items: Array<{ question: string; answer: string
 }
 
 /** An article's step-by-step guide, when it has one: its first list of steps, as a `HowTo`. */
-function articleHowTo(article: DocArticle, inLanguage: string, url: string): JsonLd[] {
+function articleHowTo(
+  article: Pick<DocArticle, "summary" | "sections">,
+  inLanguage: string,
+  url: string,
+): JsonLd[] {
   for (const section of article.sections) {
     for (const block of section.blocks) {
       if (block.type === "steps") {
@@ -306,6 +329,62 @@ export function buildJsonLd(
           })),
         },
         breadcrumbs([home, { name: compare.breadcrumb, url }]),
+      ],
+    };
+  }
+
+  const tools = TOOLS_COPY[locale];
+  const toolsIndex = { name: tools.common.breadcrumb, url: localeUrl(siteUrl, locale, "tools") };
+
+  if (page === "tools") {
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: tools.index.seo.title,
+          description: tools.index.seo.description,
+          inLanguage,
+          url,
+          dateModified,
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: TOOL_SLUGS.map((slug, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: tools.tools[slug].name,
+              url: localeUrl(siteUrl, locale, toolPageKind(slug)),
+            })),
+          },
+        },
+        breadcrumbs([home, toolsIndex]),
+      ],
+    };
+  }
+
+  const tool = toolSlugOf(page);
+  if (tool) {
+    const text = tools.tools[tool];
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          name: text.hero.title,
+          description: text.seoDescription,
+          applicationCategory: "DeveloperApplication",
+          operatingSystem: "Web",
+          browserRequirements: "Requires JavaScript",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+          publisher: { "@type": "Organization", name: "Disblock", url: home.url },
+          inLanguage,
+          url,
+          dateModified,
+        },
+        ...articleHowTo(text, inLanguage, url),
+        faqPage(locale, text.faq),
+        breadcrumbs([home, toolsIndex, { name: text.name, url }]),
       ],
     };
   }

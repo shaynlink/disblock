@@ -9,6 +9,7 @@ import {
   isBlockCategorySlug,
 } from "./blockCategories.ts";
 import { DOC_SLUGS, type DocSlug, isDocSlug } from "./docsMeta.ts";
+import { TOOL_SLUGS, type ToolSlug, isToolSlug } from "./toolsMeta.ts";
 
 export const DEFAULT_LOCALE = "en" as const;
 export const SUPPORTED_LOCALES = ["en", "fr"] as const;
@@ -19,6 +20,8 @@ export type DocPageKind = `docs/${DocSlug}`;
 /** The block reference: its index, and one page per palette category. */
 export type BlockReferencePageKind = "docs/blocks" | `docs/blocks/${BlockCategorySlug}`;
 export type TemplatePageKind = `templates/${string}`;
+/** The free Discord tools: their index, and one page per tool. */
+export type ToolPageKind = "tools" | `tools/${ToolSlug}`;
 export type PublicPageKind =
   | "landing"
   | LegalPageKind
@@ -28,7 +31,8 @@ export type PublicPageKind =
   | "pricing"
   | "templates"
   | TemplatePageKind
-  | "compare/botghost";
+  | "compare/botghost"
+  | ToolPageKind;
 
 export function docPageKind(slug: DocSlug): DocPageKind {
   return `docs/${slug}`;
@@ -42,12 +46,18 @@ export function templatePageKind(slug: string): TemplatePageKind {
   return `templates/${slug}`;
 }
 
+export function toolPageKind(slug: ToolSlug): ToolPageKind {
+  return `tools/${slug}`;
+}
+
 export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "landing",
   "pricing",
   "templates",
   ...TEMPLATE_CATALOG.map((template) => templatePageKind(templateSlug(template.id))),
   "compare/botghost",
+  "tools",
+  ...TOOL_SLUGS.map(toolPageKind),
   "privacy",
   "terms",
   "legal",
@@ -68,6 +78,15 @@ export function isLegalPageKind(page: PublicPageKind): page is LegalPageKind {
 /** The template slug of a template page, or null for every other page (the index included). */
 export function templateSlugOf(page: PublicPageKind): string | null {
   return page.startsWith("templates/") ? page.slice("templates/".length) : null;
+}
+
+/** The tool of a tool page, or null for every other page (the tools index included). */
+export function toolSlugOf(page: PublicPageKind): ToolSlug | null {
+  if (!page.startsWith("tools/")) {
+    return null;
+  }
+  const slug = page.slice("tools/".length);
+  return isToolSlug(slug) ? slug : null;
 }
 
 /** The article slug of a documentation page, or null for every other page. */

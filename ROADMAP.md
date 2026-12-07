@@ -147,8 +147,11 @@ docs/v1-blueprint.md, workstreams A to D). The public site (workstream E:
 pricing, template and comparison pages, `llms.txt`) and the docs and help
 center (workstream F: a block reference generated from the catalog) are in
 review, and so are the editor's LiliaDB features 20 to 22 (workstream F2,
-brought forward by the owner on 4 December 2026). Next: tools and blog
-(workstreams G and H).
+brought forward by the owner on 4 December 2026). The developer tools
+(workstream G) are under way: G1 (the `/tools` pages with the embed builder,
+permissions calculator, timestamp generator and formatting preview) is in
+review. Next, in parallel: G2 (the other four tools) and the blog
+(workstream H).
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 23 (the simulator) and the other LiliaDB features remain parallel P2 work after
 the V1 foundation.

@@ -7,7 +7,9 @@ import {
   docSlugOf,
   isLegalPageKind,
   templateSlugOf,
+  toolSlugOf,
 } from "../data/publicRoutes.ts";
+import type { ToolSlug } from "../data/toolsMeta.ts";
 import { PUBLIC_PAGE_MODULES } from "./publicPageModules.ts";
 
 const LandingPage = lazy(() =>
@@ -40,6 +42,23 @@ const BlockCategoryPage = lazy(() =>
 const DocsArticlePage = lazy(() =>
   PUBLIC_PAGE_MODULES.docs().then((mod) => ({ default: mod.DocsArticlePage })),
 );
+const ToolsIndexPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.tools().then((mod) => ({ default: mod.ToolsIndexPage })),
+);
+
+function toolPage(slug: ToolSlug) {
+  return lazy(() =>
+    PUBLIC_PAGE_MODULES[`tools/${slug}`]().then((mod) => ({ default: mod.ToolPage })),
+  );
+}
+
+/** Each tool is a page of its own, with its own chunk. */
+const TOOL_PAGES = {
+  "discord-embed-builder": toolPage("discord-embed-builder"),
+  "discord-permissions-calculator": toolPage("discord-permissions-calculator"),
+  "discord-timestamp-generator": toolPage("discord-timestamp-generator"),
+  "discord-text-formatting": toolPage("discord-text-formatting"),
+} satisfies Record<ToolSlug, unknown>;
 
 interface PublicPageProps {
   locale: Locale;
@@ -80,6 +99,14 @@ function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: 
   }
   if (page === "compare/botghost") {
     return <ComparePage locale={locale} signedIn={signedIn} />;
+  }
+  if (page === "tools") {
+    return <ToolsIndexPage locale={locale} signedIn={signedIn} />;
+  }
+  const tool = toolSlugOf(page);
+  if (tool) {
+    const ToolPage = TOOL_PAGES[tool];
+    return <ToolPage key={tool} locale={locale} signedIn={signedIn} />;
   }
   const templateSlug = templateSlugOf(page);
   if (templateSlug) {
