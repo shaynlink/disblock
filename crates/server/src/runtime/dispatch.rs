@@ -2718,13 +2718,15 @@ async fn perform(
             payload,
         } => tasks::debounce(
             &bot.db,
-            bot.id,
-            *scope,
-            scope_id,
-            key,
-            *seconds,
-            event_name,
-            payload.clone(),
+            tasks::DebounceRequest {
+                bot_id: bot.id,
+                scope: *scope,
+                scope_id,
+                key,
+                seconds: *seconds,
+                event_name,
+                payload: payload.clone(),
+            },
         )
         .await
         .map_err(|error| format!("could not debounce task: {error}")),
@@ -7029,7 +7031,8 @@ mod tests {
             ),
         };
         assert_eq!(
-            secret_names_for_effects(&[header_and_body.clone()]).expect("allowed secret locations"),
+            secret_names_for_effects(std::slice::from_ref(&header_and_body))
+                .expect("allowed secret locations"),
             BTreeSet::from(["access_token".to_owned(), "webhook_key".to_owned()])
         );
 

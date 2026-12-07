@@ -19,6 +19,17 @@ struct DebounceIdentity {
     key: String,
 }
 
+/// Inputs needed to replace one delayed custom event for a scoped debounce key.
+pub(crate) struct DebounceRequest<'a> {
+    pub(crate) bot_id: Uuid,
+    pub(crate) scope: Scope,
+    pub(crate) scope_id: &'a str,
+    pub(crate) key: &'a str,
+    pub(crate) seconds: u32,
+    pub(crate) event_name: &'a str,
+    pub(crate) payload: Value,
+}
+
 fn scope_name(scope: Scope) -> &'static str {
     match scope {
         Scope::Local => "local",
@@ -82,16 +93,16 @@ pub(crate) async fn cancel(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<(), sq
 
 /// Replace the pending delayed custom event for one scoped key. The advisory transaction lock
 /// makes two gateway deliveries for the same debounce key deterministic even with many workers.
-pub(crate) async fn debounce(
-    db: &PgPool,
-    bot_id: Uuid,
-    scope: Scope,
-    scope_id: &str,
-    key: &str,
-    seconds: u32,
-    event_name: &str,
-    payload: Value,
-) -> Result<(), sqlx::Error> {
+pub(crate) async fn debounce(db: &PgPool, request: DebounceRequest<'_>) -> Result<(), sqlx::Error> {
+    let DebounceRequest {
+        bot_id,
+        scope,
+        scope_id,
+        key,
+        seconds,
+        event_name,
+        payload,
+    } = request;
     let scope = scope_name(scope);
     let identity = debounce_identity(bot_id, scope, scope_id, key);
     let mut tx = db.begin().await?;
