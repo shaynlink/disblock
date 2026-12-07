@@ -90,6 +90,7 @@ pub enum EventKind<'a> {
     MemberUpdate,
     MemberBan,
     MemberUnban,
+    /// A gateway message-create event. It matches both content-pattern and unfiltered handlers.
     Message {
         content: &'a str,
     },
@@ -105,8 +106,10 @@ pub enum EventKind<'a> {
     },
     ThreadCreate,
     ChannelCreate,
+    ChannelUpdate,
     ChannelDelete,
     RoleCreate,
+    RoleUpdate,
     RoleDelete,
     InviteCreate,
     InviteDelete,
@@ -930,7 +933,8 @@ impl CompiledProgram {
             EventKind::MemberUnban => self.member_unban.clone(),
             EventKind::Message { content } => {
                 let lowered = content.to_lowercase();
-                self.messages
+                let mut handlers: Vec<_> = self
+                    .messages
                     .iter()
                     .filter(|matcher| {
                         let haystack = if matcher.case_sensitive {
@@ -941,7 +945,10 @@ impl CompiledProgram {
                         haystack.contains(&matcher.pattern)
                     })
                     .map(|matcher| matcher.handler)
-                    .collect()
+                    .chain(self.message_create.iter().copied())
+                    .collect();
+                handlers.sort_unstable();
+                handlers
             }
             EventKind::MessageEdit => self.message_edit.clone(),
             EventKind::MessageDelete => self.message_delete.clone(),
@@ -953,8 +960,10 @@ impl CompiledProgram {
             }
             EventKind::ThreadCreate => self.thread_create.clone(),
             EventKind::ChannelCreate => self.channel_create.clone(),
+            EventKind::ChannelUpdate => self.channel_update.clone(),
             EventKind::ChannelDelete => self.channel_delete.clone(),
             EventKind::RoleCreate => self.role_create.clone(),
+            EventKind::RoleUpdate => self.role_update.clone(),
             EventKind::RoleDelete => self.role_delete.clone(),
             EventKind::InviteCreate => self.invite_create.clone(),
             EventKind::InviteDelete => self.invite_delete.clone(),
@@ -7838,6 +7847,39 @@ mod tests {
     }
 
     #[test]
+    fn runs_unfiltered_message_handlers_in_program_order() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"message_contains","pattern":"ping"},"actions":[{"type":"send_message","channel_id":"123456789012345678","content":"matched"}]},
+                    {"trigger":{"type":"message_create"},"actions":[{"type":"send_message","channel_id":"123456789012345678","content":"every {message.content}"}]}
+                ]
+            }"#,
+        );
+        let context = Context {
+            message_content: Some("ping"),
+            ..Context::default()
+        };
+        let executions = compiled.handle(
+            &Event {
+                kind: EventKind::Message { content: "ping" },
+                context,
+            },
+            &SavedVariables::default(),
+            &mut Highest,
+        );
+        let messages: Vec<_> = executions
+            .into_iter()
+            .flat_map(|execution| execution.effects)
+            .filter_map(|effect| match effect {
+                Effect::SendMessage { message, .. } => message.content,
+                _ => None,
+            })
+            .collect();
+        assert_eq!(messages, ["matched", "every ping"]);
+    }
+
+    #[test]
     fn runs_channel_events_and_created_channel_chaining() {
         let compiled = program(
             r#"{
@@ -7852,6 +7894,12 @@ mod tests {
                         "trigger":{"type":"channel_delete"},
                         "actions":[
                             {"type":"send_message","channel_id":"123456789012345678","content":"Deleted #{channel.name} ({channel.id})"}
+                        ]
+                    },
+                    {
+                        "trigger":{"type":"channel_update"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Updated #{channel.name}"}
                         ]
                     },
                     {
@@ -7910,6 +7958,30 @@ mod tests {
             vec![Effect::SendMessage {
                 channel_id: ChannelTarget::Id(123_456_789_012_345_678),
                 message: MessagePayload::text("Deleted #old-chat (777)"),
+                reply_to_message_id: None,
+            }]
+        );
+
+        let updated = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::ChannelUpdate,
+                    context: Context {
+                        channel_id: Some(777),
+                        channel_name: Some("new-chat"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("channel update matched");
+        assert_eq!(
+            updated.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Updated #new-chat"),
                 reply_to_message_id: None,
             }]
         );
@@ -7980,6 +8052,12 @@ mod tests {
                         ]
                     },
                     {
+                        "trigger":{"type":"role_update"},
+                        "actions":[
+                            {"type":"send_message","channel_id":"123456789012345678","content":"Updated role {role.name}"}
+                        ]
+                    },
+                    {
                         "trigger":{"type":"slash_command","name":"mod","description":"Moderation suite"},
                         "actions":[
                             {"type":"create_role","name":"Muted-{user.name}","color":"#ef4444","hoist":true,"mentionable":false,"reason":"auto"},
@@ -8043,6 +8121,30 @@ mod tests {
             vec![Effect::SendMessage {
                 channel_id: ChannelTarget::Id(123_456_789_012_345_678),
                 message: MessagePayload::text("Deleted role 999000000000000001"),
+                reply_to_message_id: None,
+            }]
+        );
+
+        let updated = compiled
+            .handle(
+                &Event {
+                    kind: EventKind::RoleUpdate,
+                    context: Context {
+                        role_id: Some(999_000_000_000_000_001),
+                        role_name: Some("Admins"),
+                        ..Context::default()
+                    },
+                },
+                &SavedVariables::default(),
+                &mut Highest,
+            )
+            .pop()
+            .expect("role update matched");
+        assert_eq!(
+            updated.effects,
+            vec![Effect::SendMessage {
+                channel_id: ChannelTarget::Id(123_456_789_012_345_678),
+                message: MessagePayload::text("Updated role Admins"),
                 reply_to_message_id: None,
             }]
         );

@@ -65,14 +65,17 @@ export type Trigger =
   | { type: "member_ban" }
   | { type: "member_unban" }
   | { type: "message_contains"; pattern: string; case_sensitive: boolean }
+  | { type: "message_create" }
   | { type: "message_edit" }
   | { type: "message_delete" }
   | { type: "reaction_add"; emoji?: string; message_id?: string }
   | { type: "reaction_remove"; emoji?: string; message_id?: string }
   | { type: "thread_create" }
   | { type: "channel_create" }
+  | { type: "channel_update" }
   | { type: "channel_delete" }
   | { type: "role_create" }
+  | { type: "role_update" }
   | { type: "role_delete" }
   | { type: "invite_create" }
   | { type: "invite_delete" }

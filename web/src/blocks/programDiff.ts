@@ -22,6 +22,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "modal_submit":
       return "interactions";
     case "message_contains":
+    case "message_create":
     case "message_edit":
     case "message_delete":
     case "reaction_add":
@@ -38,8 +39,10 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
       return "members";
     case "thread_create":
     case "channel_create":
+    case "channel_update":
     case "channel_delete":
     case "role_create":
+    case "role_update":
     case "role_delete":
     case "invite_create":
     case "invite_delete":
@@ -84,6 +87,8 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return `menu: ${trigger.id}`;
     case "message_contains":
       return `contains "${trigger.pattern}"`;
+    case "message_create":
+      return "message create";
     case "message_edit":
       return "message edit";
     case "message_delete":
@@ -112,10 +117,14 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return "thread create";
     case "channel_create":
       return "channel create";
+    case "channel_update":
+      return "channel update";
     case "channel_delete":
       return "channel delete";
     case "role_create":
       return "role create";
+    case "role_update":
+      return "role update";
     case "role_delete":
       return "role delete";
     case "invite_create":
@@ -270,6 +279,7 @@ export function programRequiredIntents(program: Program): BotIntents {
         members = true;
         break;
       case "message_contains":
+      case "message_create":
       case "message_edit":
         message_content = true;
         break;

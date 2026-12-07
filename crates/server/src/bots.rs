@@ -923,7 +923,9 @@ fn check_intents(
             .position(|h| {
                 matches!(
                     h.trigger,
-                    Trigger::MessageContains { .. } | Trigger::MessageEdit {}
+                    Trigger::MessageContains { .. }
+                        | Trigger::MessageCreate {}
+                        | Trigger::MessageEdit {}
                 )
             })
             .unwrap_or(0);
@@ -1369,7 +1371,7 @@ mod tests {
         let program: Program = serde_json::from_str(
             r#"{"handlers":[
                 {"trigger":{"type":"slash_command","name":"ping","description":"Ping"},"actions":[{"type":"reply","content":"Pong"}]},
-                {"trigger":{"type":"message_contains","pattern":"hi"},"actions":[{"type":"react","emoji":"👋"}]}
+                {"trigger":{"type":"message_create"},"actions":[{"type":"react","emoji":"👋"}]}
             ]}"#,
         )
         .unwrap();

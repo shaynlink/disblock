@@ -29,6 +29,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "S'exécute quand un utilisateur est débanni d'un serveur. Utilisez {user} et {user.id}.",
   message_contains:
     "S'exécute quand un message contient ce texte. Nécessite l'intent Message Content.",
+  message_create:
+    "S'exécute pour chaque message non envoyé par un bot. Nécessite l'intent Message Content.",
   message_edit:
     "S'exécute quand un message est modifié. Nécessite l'intent Message Content. Utilisez {message.content} et {channel}.",
   message_delete:
@@ -41,10 +43,14 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "S'exécute quand un fil ou un post de forum est créé. Utilisez {thread.name} et {channel}.",
   channel_create:
     "S'exécute quand un salon est créé sur le serveur. Utilisez {channel}, {channel.id} et {channel.name}.",
+  channel_update:
+    "S'exécute quand les informations ou permissions d'un salon changent. Utilisez {channel}, {channel.id} et {channel.name}.",
   channel_delete:
     "S'exécute quand un salon est supprimé du serveur. Utilisez {channel.name} et {channel.id}.",
   role_create:
     "S'exécute quand un rôle est créé sur le serveur. Utilisez {role}, {role.id} et {role.name}.",
+  role_update:
+    "S'exécute quand les informations ou permissions d'un rôle changent. Utilisez {role}, {role.id} et {role.name}.",
   role_delete: "S'exécute quand un rôle est supprimé du serveur. Utilisez {role.id}.",
   invite_create:
     "S'exécute quand un lien d'invitation est créé. Utilisez {invite.code}, {user} et {channel}.",

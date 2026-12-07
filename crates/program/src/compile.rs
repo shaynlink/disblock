@@ -1588,14 +1588,17 @@ pub struct CompiledProgram {
     pub(crate) member_ban: Vec<usize>,
     pub(crate) member_unban: Vec<usize>,
     pub(crate) messages: Vec<MessageMatcher>,
+    pub(crate) message_create: Vec<usize>,
     pub(crate) message_edit: Vec<usize>,
     pub(crate) message_delete: Vec<usize>,
     pub(crate) reaction_add: Vec<ReactionMatcher>,
     pub(crate) reaction_remove: Vec<ReactionMatcher>,
     pub(crate) thread_create: Vec<usize>,
     pub(crate) channel_create: Vec<usize>,
+    pub(crate) channel_update: Vec<usize>,
     pub(crate) channel_delete: Vec<usize>,
     pub(crate) role_create: Vec<usize>,
+    pub(crate) role_update: Vec<usize>,
     pub(crate) role_delete: Vec<usize>,
     pub(crate) invite_create: Vec<usize>,
     pub(crate) invite_delete: Vec<usize>,
@@ -1715,7 +1718,9 @@ impl CompiledProgram {
             members: !self.member_join.is_empty()
                 || !self.member_leave.is_empty()
                 || !self.member_update.is_empty(),
-            messages: !self.messages.is_empty() || !self.message_edit.is_empty(),
+            messages: !self.messages.is_empty()
+                || !self.message_create.is_empty()
+                || !self.message_edit.is_empty(),
             message_events: !self.message_delete.is_empty(),
             reactions: !self.reaction_add.is_empty() || !self.reaction_remove.is_empty(),
             moderation: !self.member_ban.is_empty()
@@ -1758,14 +1763,17 @@ enum TriggerKind {
     MemberBan,
     MemberUnban,
     Message,
+    MessageCreate,
     MessageEdit,
     MessageDelete,
     ReactionAdd,
     ReactionRemove,
     ThreadCreate,
     ChannelCreate,
+    ChannelUpdate,
     ChannelDelete,
     RoleCreate,
+    RoleUpdate,
     RoleDelete,
     InviteCreate,
     InviteDelete,
@@ -1800,14 +1808,17 @@ impl TriggerKind {
             Self::MemberBan => "member ban",
             Self::MemberUnban => "member unban",
             Self::Message => "message contains",
+            Self::MessageCreate => "message created",
             Self::MessageEdit => "message edited",
             Self::MessageDelete => "message deleted",
             Self::ReactionAdd => "reaction added",
             Self::ReactionRemove => "reaction removed",
             Self::ThreadCreate => "thread created",
             Self::ChannelCreate => "channel created",
+            Self::ChannelUpdate => "channel updated",
             Self::ChannelDelete => "channel deleted",
             Self::RoleCreate => "role created",
+            Self::RoleUpdate => "role updated",
             Self::RoleDelete => "role deleted",
             Self::InviteCreate => "invite created",
             Self::InviteDelete => "invite deleted",
@@ -1860,6 +1871,7 @@ impl TriggerKind {
         matches!(
             self,
             Self::Message
+                | Self::MessageCreate
                 | Self::MessageEdit
                 | Self::MessageCommand
                 | Self::ReactionAdd
@@ -1875,8 +1887,10 @@ impl TriggerKind {
                 | Self::MemberUnban
                 | Self::MessageDelete
                 | Self::ChannelCreate
+                | Self::ChannelUpdate
                 | Self::ChannelDelete
                 | Self::RoleCreate
+                | Self::RoleUpdate
                 | Self::RoleDelete
                 | Self::InviteDelete
                 | Self::AuditLogEntryCreate
@@ -2292,6 +2306,14 @@ fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::MessageCreate {} => {
+            compiled.message_create.push(index);
+            (
+                TriggerKind::MessageCreate,
+                "message created".to_owned(),
+                &[],
+            )
+        }
         Trigger::MessageEdit {} => {
             compiled.message_edit.push(index);
             (TriggerKind::MessageEdit, "message edited".to_owned(), &[])
@@ -2338,6 +2360,14 @@ fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::ChannelUpdate {} => {
+            compiled.channel_update.push(index);
+            (
+                TriggerKind::ChannelUpdate,
+                "channel updated".to_owned(),
+                &[],
+            )
+        }
         Trigger::ChannelDelete {} => {
             compiled.channel_delete.push(index);
             (
@@ -2349,6 +2379,10 @@ fn compile_trigger<'a>(
         Trigger::RoleCreate {} => {
             compiled.role_create.push(index);
             (TriggerKind::RoleCreate, "role created".to_owned(), &[])
+        }
+        Trigger::RoleUpdate {} => {
+            compiled.role_update.push(index);
+            (TriggerKind::RoleUpdate, "role updated".to_owned(), &[])
         }
         Trigger::RoleDelete {} => {
             compiled.role_delete.push(index);
@@ -3579,6 +3613,7 @@ impl Checker<'_> {
                     matches!(
                         trigger,
                         TriggerKind::Message
+                            | TriggerKind::MessageCreate
                             | TriggerKind::MessageEdit
                             | TriggerKind::SubflowStandalone
                     ),
@@ -7599,6 +7634,27 @@ mod tests {
                 interval: 2,
                 unit: ScheduleUnit::Hours
             }]
+        );
+    }
+
+    #[test]
+    fn compiles_unfiltered_message_and_update_triggers() {
+        let compiled = program(
+            r#"{
+                "handlers":[
+                    {"trigger":{"type":"message_create"},"actions":[{"type":"stop"}]},
+                    {"trigger":{"type":"channel_update"},"actions":[{"type":"stop"}]},
+                    {"trigger":{"type":"role_update"},"actions":[{"type":"stop"}]}
+                ]
+            }"#,
+        )
+        .expect("new primitive triggers compile");
+        assert_eq!(
+            compiled.gateway_needs(),
+            GatewayNeeds {
+                messages: true,
+                ..GatewayNeeds::default()
+            }
         );
     }
 

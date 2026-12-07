@@ -156,6 +156,12 @@
       "description": "Runs when a message contains this text. Needs the Message Content intent."
     },
     {
+      "type": "message_create",
+      "category": "gateway-events",
+      "label": "when a message is created",
+      "description": "Runs for every non-bot message in a server channel. Needs the Message Content intent. Use {message.content}, {message.id}, {user}, and {channel}."
+    },
+    {
       "type": "message_edit",
       "category": "gateway-events",
       "label": "when a message is edited",
@@ -192,6 +198,12 @@
       "description": "Runs when a server channel is created. Use {channel}, {channel.id}, and {channel.name}."
     },
     {
+      "type": "channel_update",
+      "category": "gateway-events",
+      "label": "when a channel is updated",
+      "description": "Runs when a server channel changes. Use {channel}, {channel.id}, {channel.name}, {channel.topic}, and {channel.parent_id}."
+    },
+    {
       "type": "channel_delete",
       "category": "gateway-events",
       "label": "when a channel is deleted",
@@ -202,6 +214,12 @@
       "category": "gateway-events",
       "label": "when a role is created",
       "description": "Runs when a server role is created. Use {role}, {role.id}, and {role.name}."
+    },
+    {
+      "type": "role_update",
+      "category": "gateway-events",
+      "label": "when a role is updated",
+      "description": "Runs when a server role changes. Use {role}, {role.id}, and {role.name}."
     },
     {
       "type": "role_delete",

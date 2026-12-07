@@ -514,12 +514,15 @@ function readTriggerWithMap(
     case "member_update":
     case "member_ban":
     case "member_unban":
+    case "message_create":
     case "message_edit":
     case "message_delete":
     case "thread_create":
     case "channel_create":
+    case "channel_update":
     case "channel_delete":
     case "role_create":
+    case "role_update":
     case "role_delete":
     case "invite_create":
     case "invite_delete":
@@ -3810,7 +3813,9 @@ export function findMissingIntents(
           "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
       });
     } else if (
-      (block.type === "message_contains" || block.type === "message_edit") &&
+      (block.type === "message_contains" ||
+        block.type === "message_create" ||
+        block.type === "message_edit") &&
       !intents.message_content
     ) {
       missing.push({

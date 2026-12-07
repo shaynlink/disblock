@@ -302,10 +302,34 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
             on_thread_create(&bot, &program, &thread.0).await;
         }
         GatewayEvent::ChannelCreate(channel) => {
-            on_channel_event(&bot, &program, &channel.0, true).await;
+            on_channel_event(
+                &bot,
+                &program,
+                &channel.0,
+                EventKind::ChannelCreate,
+                "channel created",
+            )
+            .await;
+        }
+        GatewayEvent::ChannelUpdate(channel) => {
+            on_channel_event(
+                &bot,
+                &program,
+                &channel.0,
+                EventKind::ChannelUpdate,
+                "channel updated",
+            )
+            .await;
         }
         GatewayEvent::ChannelDelete(channel) => {
-            on_channel_event(&bot, &program, &channel.0, false).await;
+            on_channel_event(
+                &bot,
+                &program,
+                &channel.0,
+                EventKind::ChannelDelete,
+                "channel deleted",
+            )
+            .await;
         }
         GatewayEvent::RoleCreate(event) => {
             on_role_event(
@@ -314,12 +338,34 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
                 event.guild_id,
                 event.role.id,
                 Some(event.role.name.as_str()),
-                true,
+                EventKind::RoleCreate,
+                "role created",
+            )
+            .await;
+        }
+        GatewayEvent::RoleUpdate(event) => {
+            on_role_event(
+                &bot,
+                &program,
+                event.guild_id,
+                event.role.id,
+                Some(event.role.name.as_str()),
+                EventKind::RoleUpdate,
+                "role updated",
             )
             .await;
         }
         GatewayEvent::RoleDelete(event) => {
-            on_role_event(&bot, &program, event.guild_id, event.role_id, None, false).await;
+            on_role_event(
+                &bot,
+                &program,
+                event.guild_id,
+                event.role_id,
+                None,
+                EventKind::RoleDelete,
+                "role deleted",
+            )
+            .await;
         }
         GatewayEvent::InviteCreate(invite) => {
             on_invite_create(&bot, &program, &invite).await;
@@ -1630,7 +1676,8 @@ async fn on_channel_event(
     bot: &BotContext,
     program: &CompiledProgram,
     channel: &twilight_model::channel::Channel,
-    created: bool,
+    kind: EventKind<'_>,
+    trigger_name: &'static str,
 ) {
     let Some(guild_id) = channel.guild_id else {
         return;
@@ -1648,11 +1695,6 @@ async fn on_channel_event(
     let target = Target {
         guild_id: Some(guild_id),
         user_id: None,
-    };
-    let (kind, trigger_name) = if created {
-        (EventKind::ChannelCreate, "channel created")
-    } else {
-        (EventKind::ChannelDelete, "channel deleted")
     };
     let event = Event { kind, context };
     run_many(
@@ -1672,7 +1714,8 @@ async fn on_role_event(
     guild_id: Id<GuildMarker>,
     role_id: Id<RoleMarker>,
     role_name: Option<&str>,
-    created: bool,
+    kind: EventKind<'_>,
+    trigger_name: &'static str,
 ) {
     let context = Context {
         guild_id: Some(guild_id.get()),
@@ -1683,11 +1726,6 @@ async fn on_role_event(
     let target = Target {
         guild_id: Some(guild_id),
         user_id: None,
-    };
-    let (kind, trigger_name) = if created {
-        (EventKind::RoleCreate, "role created")
-    } else {
-        (EventKind::RoleDelete, "role deleted")
     };
     let event = Event { kind, context };
     run_many(

@@ -80,6 +80,8 @@ pub enum Trigger {
         #[serde(default)]
         case_sensitive: bool,
     },
+    /// Any non-bot message is posted in a channel the bot can read.
+    MessageCreate {},
     /// A message is edited in a channel the bot can see.
     MessageEdit {},
     /// A message is deleted in a channel the bot can see.
@@ -102,10 +104,14 @@ pub enum Trigger {
     ThreadCreate {},
     /// A channel is created in a server.
     ChannelCreate {},
+    /// A server channel's metadata or permissions change.
+    ChannelUpdate {},
     /// A channel is deleted in a server.
     ChannelDelete {},
     /// A role is created in a server.
     RoleCreate {},
+    /// A server role's metadata or permissions change.
+    RoleUpdate {},
     /// A role is deleted in a server.
     RoleDelete {},
     /// An invite is created in a server.
@@ -199,14 +205,17 @@ impl Trigger {
             | Self::MemberBan {}
             | Self::MemberUnban {}
             | Self::MessageContains { .. }
+            | Self::MessageCreate {}
             | Self::MessageEdit {}
             | Self::MessageDelete {}
             | Self::ReactionAdd { .. }
             | Self::ReactionRemove { .. }
             | Self::ThreadCreate {}
             | Self::ChannelCreate {}
+            | Self::ChannelUpdate {}
             | Self::ChannelDelete {}
             | Self::RoleCreate {}
+            | Self::RoleUpdate {}
             | Self::RoleDelete {}
             | Self::InviteCreate {}
             | Self::InviteDelete {}

@@ -15,6 +15,26 @@ function workspaceFrom(state: object): Blockly.Workspace {
 }
 
 describe("primitive utility blocks", () => {
+  it("publishes and generates unfiltered message, channel-update, and role-update triggers", () => {
+    const types = new Set(getBlockCatalog().map((entry) => entry.type));
+    for (const type of ["message_create", "channel_update", "role_update"]) {
+      expect(types).toContain(type);
+    }
+
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [{ type: "message_create" }, { type: "channel_update" }, { type: "role_update" }],
+      },
+    });
+
+    expect(generateProgram(workspace).handlers.map((handler) => handler.trigger)).toEqual([
+      { type: "message_create" },
+      { type: "channel_update" },
+      { type: "role_update" },
+    ]);
+  });
+
   it("publishes the advanced numeric and text primitives in the catalog", () => {
     const types = new Set(getBlockCatalog().map((entry) => entry.type));
     for (const type of [

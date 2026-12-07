@@ -44,6 +44,7 @@ describe("Discord capability registry", () => {
   it("marks gateway events and scheduled tasks as paid, never interactions or actions", () => {
     expect(requiresPaidPlan("member_join")).toBe(true);
     expect(requiresPaidPlan("message_contains")).toBe(true);
+    expect(requiresPaidPlan("message_create")).toBe(true);
     expect(requiresPaidPlan("schedule")).toBe(true);
     expect(requiresPaidPlan("slash_command")).toBe(false);
     expect(requiresPaidPlan("button_click")).toBe(false);
