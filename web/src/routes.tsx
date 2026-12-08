@@ -88,6 +88,12 @@ export const appRoutes: RouteObject[] = [
             }),
           },
           {
+            path: "environments",
+            lazy: async () => ({
+              Component: (await import("./pages/bot/EnvironmentsPage.tsx")).EnvironmentsPage,
+            }),
+          },
+          {
             path: "billing",
             lazy: async () => ({
               Component: (await import("./pages/bot/BillingPage.tsx")).BillingPage,
