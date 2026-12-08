@@ -1570,6 +1570,20 @@ mod tests {
         .expect("v1");
         assert_eq!(v1.version, 1);
 
+        // A deployed version is never evicted by normal history retention.
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
+        )
+        .bind(Uuid::new_v4())
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(v1.id)
+        .execute(&db)
+        .await
+        .expect("production environment");
+
         let (_, v2) = persist_program_version(
             &db,
             bot,
@@ -1583,7 +1597,7 @@ mod tests {
         .expect("v2");
         assert_eq!(v2.version, 2);
 
-        // Saving v3 with retention limit 2 keeps only v2 and v3.
+        // Saving v3 with retention limit 2 keeps deployed v1 as well as v2 and v3.
         let (_, v3) = persist_program_version(
             &db,
             bot,
@@ -1604,7 +1618,7 @@ mod tests {
         .fetch_all(&db)
         .await
         .expect("versions");
-        assert_eq!(versions, vec![3, 2]);
+        assert_eq!(versions, vec![3, 2, 1]);
 
         // Ultra and Max keep every version.
         persist_program_version(
@@ -1623,7 +1637,7 @@ mod tests {
                 .fetch_one(&db)
                 .await
                 .expect("count");
-        assert_eq!(kept, Some(3));
+        assert_eq!(kept, Some(4));
     }
 
     #[test]
