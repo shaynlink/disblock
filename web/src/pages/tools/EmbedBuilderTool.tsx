@@ -1,7 +1,7 @@
 import { type ReactNode, use, useId, useMemo, useState } from "react";
 import { Download, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { useNavigate } from "react-router";
-import { LOGIN_URL } from "../../api.ts";
+import { loginUrl, trackEvent } from "../../lib/analytics.ts";
 import {
   type EmbedDraftSpec,
   MAX_DRAFT_BUTTONS,
@@ -178,11 +178,12 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   };
 
   const openInDisblock = () => {
+    trackEvent("embed_builder_open_in_disblock", { locale, signed_in: signedIn });
     rememberPendingEmbed(spec);
     if (signedIn) {
       void navigate("/");
     } else {
-      window.location.assign(LOGIN_URL);
+      window.location.assign(loginUrl());
     }
   };
 

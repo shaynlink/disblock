@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO marketing_promo_redemptions (id, campaign_id, user_id, code, credits_granted_cents)\n         VALUES ($1, $2, $3, $4, $5)\n         ON CONFLICT (user_id, code) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5540da5b6b8a4accc6f8500b5844c4a6202c2e7e20d761ba989c55c47385941f"
+}

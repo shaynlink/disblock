@@ -8,6 +8,7 @@ import { Tag } from "../components/Tag.tsx";
 import { formatCount, formatEuros } from "../lib/plan.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { trackEvent } from "../lib/analytics.ts";
 
 /** The account's credits wallet, its history, and every bot's runs this month. */
 export function AccountBillingPage() {
@@ -37,6 +38,7 @@ export function AccountBillingPage() {
   const buy = async (cents: number) => {
     setBuying(cents);
     setError(null);
+    trackEvent("credits_checkout_clicked", { amount_cents: cents });
     try {
       const { url } = await api.buyCredits(cents);
       window.location.assign(url);
@@ -158,10 +160,16 @@ export function AccountBillingPage() {
                         <span className="font-medium">
                           {entry.reason === "top_up"
                             ? text.ledgerTopUp
-                            : text.ledgerExecutions(
-                                count(entry.executions ?? 0),
-                                entry.bot_name ?? text.deletedBot,
-                              )}
+                            : entry.reason === "referral_reward"
+                              ? text.ledgerReferralReward
+                              : entry.reason === "promo"
+                                ? `${text.ledgerPromo}${entry.note ? ` (${entry.note})` : ""}`
+                                : entry.reason === "admin_adjustment"
+                                  ? `${text.ledgerAdminAdjustment}${entry.note ? ` (${entry.note})` : ""}`
+                                  : text.ledgerExecutions(
+                                      count(entry.executions ?? 0),
+                                      entry.bot_name ?? text.deletedBot,
+                                    )}
                         </span>
                         <span className="ml-2 text-xs text-ink-muted">
                           {dateFormat.format(new Date(entry.created_at))}

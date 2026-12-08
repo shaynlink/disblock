@@ -60,3 +60,23 @@ jobs:
       - run: pnpm run build
       - run: pnpm exec playwright install chromium --with-deps
       - run: pnpm run test:e2e
+
+  admin:
+    name: Admin application (local-only)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: admin/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm run test

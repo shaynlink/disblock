@@ -252,6 +252,19 @@ pub async fn admit_waiting(db: &PgPool, admission: Admission) -> Result<Vec<Uuid
     }
 }
 
+/// Admit one specific waiting account. Returns whether it was on the waiting list.
+pub async fn admit_user(db: &PgPool, user_id: Uuid) -> Result<bool, sqlx::Error> {
+    Ok(sqlx::query!(
+        "UPDATE users SET admitted_at = now(), updated_at = now()
+         WHERE id = $1 AND admitted_at IS NULL",
+        user_id,
+    )
+    .execute(db)
+    .await?
+    .rows_affected()
+        == 1)
+}
+
 /// Admit the owner of `bot_id` once it has a paid plan: paying accounts never
 /// wait. Returns the owner when this call admitted it.
 pub async fn admit_paying_owner(
@@ -457,11 +470,12 @@ pub enum RunBlock {
     Suspended(SuspensionReason),
 }
 
-/// Whether `bot_id` may run: a suspended bot never does; otherwise a bot with
+/// Whether `bot_id` may run: a suspended bot or banned owner never does; otherwise a bot with
 /// a paid plan always does, and a Free bot once its owner is admitted.
 pub async fn run_block(db: &PgPool, bot_id: Uuid) -> Result<Option<RunBlock>, sqlx::Error> {
     let Some(row) = sqlx::query!(
         r#"SELECT b.suspension_reason, u.admitted_at IS NOT NULL AS "admitted!",
+                  u.banned_at IS NOT NULL AS "banned!",
                   EXISTS (
                     SELECT 1 FROM bot_subscriptions s
                     WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
@@ -475,7 +489,9 @@ pub async fn run_block(db: &PgPool, bot_id: Uuid) -> Result<Option<RunBlock>, sq
     else {
         return Ok(None);
     };
-    Ok(if let Some(reason) = row.suspension_reason.as_deref() {
+    Ok(if row.banned {
+        Some(RunBlock::Suspended(SuspensionReason::Admin))
+    } else if let Some(reason) = row.suspension_reason.as_deref() {
         // The column's CHECK allows only the two reasons; an admin suspension
         // is the safe reading of anything else.
         Some(RunBlock::Suspended(

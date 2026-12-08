@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { ArrowRight, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
-import { LOGIN_URL } from "../api.ts";
+import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import {
   LOCALE_META,
   type Locale,
@@ -122,7 +122,11 @@ export function PublicSiteHeader({
               <ArrowRight aria-hidden="true" />
             </Link>
           ) : (
-            <a href={LOGIN_URL} className={appButtonClass("default", "sm")}>
+            <a
+              href={loginUrl()}
+              onClick={() => trackEvent("login_started", { source: "public_chrome", page })}
+              className={appButtonClass("default", "sm")}
+            >
               <DiscordIcon />
               <span className="sr-only md:not-sr-only">{help.nav.signIn}</span>
             </a>

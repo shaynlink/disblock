@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE referral_rewards\n         SET discount_applied = true\n         WHERE referred_id = $1 AND NOT discount_applied",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d5b3dbd6c11a49b9cc031b5ccc2cb9de14c51fd8341e6b24672c333af5b7825e"
+}

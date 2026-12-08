@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, referrer_id, reward_cents\n         FROM referral_rewards\n         WHERE referred_id = $1 AND status = 'pending'\n         FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "referrer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "referrer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reward_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "reward_cents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2c6f402cd953fa66697aa9169d94d12dbe61bd1f902d1d3ee35e9660a5cbe89f"
+}

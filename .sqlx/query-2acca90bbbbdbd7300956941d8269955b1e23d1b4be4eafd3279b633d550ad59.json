@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users\n         SET signup_source = $2,\n             signup_medium = $3,\n             signup_campaign = $4,\n             signup_term = $5,\n             signup_content = $6,\n             signup_referrer = $7,\n             landing_path = $8,\n             campaign_code = $9,\n             referred_by = $10,\n             updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2acca90bbbbdbd7300956941d8269955b1e23d1b4be4eafd3279b633d550ad59"
+}

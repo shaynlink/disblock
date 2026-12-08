@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(\n             SELECT 1 FROM referral_rewards\n             WHERE referred_id = $1 AND status = 'pending' AND NOT discount_applied\n           ) AND NOT EXISTS(\n             SELECT 1 FROM bot_subscriptions s\n             JOIN bots b ON b.id = s.bot_id\n             WHERE b.owner_id = $1\n           ) AS \"eligible!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eligible!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bb0bbc773a92b9f77a4392d19a7c09f2ca494d6185e68d1cd855b598ef4b71bd"
+}

@@ -1,12 +1,11 @@
 import type {
   AccountBilling,
-  AdminBot,
-  AdminOverview,
-  AdminSettings,
+  AccountReferral,
   BillingStatus,
   Plan,
   PlanLimits,
   PlanOffer,
+  PromoRedeemResult,
 } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
@@ -176,7 +175,7 @@ export interface DevMockHandler {
  */
 export function createDevMockHandler(
   plan: Plan = "pro",
-  account: MockAccount = "admin",
+  account: MockAccount = "default",
   suspended: BotSuspension["reason"] | null = null,
   gatewayGrace = true,
 ): DevMockHandler {
@@ -186,36 +185,9 @@ export function createDevMockHandler(
     discord_id: "123456789012345678",
     username: "DevTester",
     avatar: null,
-    is_admin: !waitlisted,
     admitted: !waitlisted,
     waitlist_position: waitlisted ? 3 : null,
   };
-  let adminSettings: AdminSettings = {
-    free_signups_open: true,
-    max_active_free_bots: 500,
-    free_executions_per_minute: 60,
-    paid_executions_per_minute: 600,
-    suspend_after_minutes: 5,
-  };
-  let waitingAccounts = 12;
-  let adminBots: AdminBot[] = [
-    {
-      id: "00000000-0000-0000-0000-0000000000b1",
-      name: "Echo Loop",
-      owner: "looper",
-      plan: "free",
-      runs_last_hour: 3_540,
-      suspension: null,
-    },
-    {
-      id: "00000000-0000-0000-0000-0000000000b2",
-      name: "Guild Helper",
-      owner: "helper",
-      plan: "pro",
-      runs_last_hour: 812,
-      suspension: null,
-    },
-  ];
 
   const hoursAgo = (hours: number): string =>
     new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
@@ -662,6 +634,7 @@ export function createDevMockHandler(
               bot_id: bot.id,
               bot_name: bot.name,
               executions: 1_000,
+              note: null,
               created_at: hoursAgo(5),
             },
             {
@@ -670,6 +643,7 @@ export function createDevMockHandler(
               bot_id: null,
               bot_name: null,
               executions: null,
+              note: null,
               created_at: hoursAgo(30),
             },
           ],
@@ -698,52 +672,51 @@ export function createDevMockHandler(
       if (method === "POST" && path === "/billing/credits") {
         return { url: "/account/billing?credits=success" } as T;
       }
+      if (method === "GET" && path === "/account/referral") {
+        const referral: AccountReferral = {
+          referral_code: "DEMOREF",
+          referral_url: `${window.location.origin}/?ref=DEMOREF`,
+          reward_cents: 500,
+          annual_cap: 20,
+          rewarded_this_year: 1,
+          total_earned_cents: 500,
+          pending_count: 1,
+          rewarded_count: 1,
+          referred_by_username: null,
+          referrals: [
+            {
+              username: "al***",
+              status: "rewarded",
+              reward_cents: 500,
+              created_at: hoursAgo(48),
+              rewarded_at: hoursAgo(36),
+            },
+            {
+              username: "bo***",
+              status: "pending",
+              reward_cents: 500,
+              created_at: hoursAgo(4),
+              rewarded_at: null,
+            },
+          ],
+        };
+        return referral as T;
+      }
+      if (method === "POST" && path === "/account/promo") {
+        const { code } = (body ?? {}) as { code?: string };
+        const normalized = (code ?? "").trim().toUpperCase();
+        if (!normalized) {
+          throw new Error("Promo code is required");
+        }
+        const promo: PromoRedeemResult = {
+          code: normalized,
+          campaign_name: "Demo Launch",
+          credits_granted_cents: 500,
+        };
+        return promo as T;
+      }
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
-      }
-      if (method === "GET" && path === "/admin/overview") {
-        const overview: AdminOverview = {
-          settings: adminSettings,
-          active_free_bots: 312,
-          plans: [
-            { plan: "free", bots: 401, enabled: 312 },
-            { plan: "pro", bots: 48, enabled: 45 },
-            { plan: "ultra", bots: 9, enabled: 9 },
-            { plan: "max", bots: 2, enabled: 2 },
-          ],
-          waiting_accounts: waitingAccounts,
-          oldest_waiting_since: waitingAccounts > 0 ? hoursAgo(50) : null,
-          suspended: adminBots.filter((item) => item.suspension),
-          busiest: adminBots,
-        };
-        return overview as T;
-      }
-      if (method === "PUT" && path === "/admin/settings") {
-        adminSettings = body as AdminSettings;
-        return adminSettings as T;
-      }
-      const adminBotAction = /^\/admin\/bots\/([^/]+)\/(suspend|resume)$/.exec(path);
-      if (method === "POST" && adminBotAction) {
-        const [, id, action] = adminBotAction;
-        const { note } = (body ?? {}) as { note?: string };
-        adminBots = adminBots.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                suspension:
-                  action === "suspend"
-                    ? { reason: "admin", at: new Date().toISOString(), note: note || null }
-                    : null,
-              }
-            : item,
-        );
-        return undefined as T;
-      }
-      if (method === "POST" && path === "/admin/waitlist/admit") {
-        const { count } = body as { count: number };
-        const admitted = Math.min(count, waitingAccounts);
-        waitingAccounts -= admitted;
-        return { admitted } as T;
       }
       throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
     },
@@ -752,8 +725,8 @@ export function createDevMockHandler(
 
 let singletonHandler: DevMockHandler | null = null;
 
-/** The mock user: an admin, or (`?mockAccount=waitlisted`) an account on the waiting list. */
-export type MockAccount = "admin" | "waitlisted";
+/** The mock user: an admitted account, or (`?mockAccount=waitlisted`) on the waiting list. */
+export type MockAccount = "default" | "waitlisted";
 
 /** `?mockSuspended=rate_limit|admin` previews a suspended bot. */
 function mockSuspended(): BotSuspension["reason"] | null {
@@ -764,7 +737,7 @@ function mockSuspended(): BotSuspension["reason"] | null {
 function mockAccount(): MockAccount {
   return new URLSearchParams(window.location.search).get("mockAccount") === "waitlisted"
     ? "waitlisted"
-    : "admin";
+    : "default";
 }
 
 /** `?mockGrace=none` previews a Free bot without the gateway grace of bots created before plans. */

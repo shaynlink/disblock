@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             COALESCE(sum(delta_cents) FILTER (WHERE reason = 'top_up' AND created_at >= now() - make_interval(days => $1)), 0)::int8 AS \"top_ups_period!\",\n             COALESCE(sum(delta_cents) FILTER (WHERE reason = 'top_up'), 0)::int8 AS \"top_ups_all!\",\n             COALESCE(sum(-delta_cents) FILTER (WHERE reason = 'executions' AND created_at >= now() - make_interval(days => $1)), 0)::int8 AS \"spent_period!\",\n             COALESCE((SELECT sum(balance_cents) FROM credit_wallets), 0)::int8 AS \"wallets!\"\n           FROM credit_ledger",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "top_ups_period!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "top_ups_all!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "spent_period!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "wallets!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8cb5d3ee5e94cd97795241ad7e295890a15dbb724c2f91e7529543bcf778d587"
+}

@@ -1,0 +1,234 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.slug, c.name, c.channel, c.utm_source, c.utm_medium, c.utm_campaign,\n                  c.target_path, c.promo_code, c.bonus_credits_cents,\n                  c.stripe_coupon_id, c.stripe_promotion_code_id, c.budget_cents, c.active,\n                  c.notes, c.created_at,\n                  COALESCE((SELECT count(*) FROM users u WHERE u.campaign_code = c.slug), 0)::int8 AS \"signups!\",\n                  COALESCE((SELECT count(DISTINCT u.id) FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')), 0)::int8 AS \"paying_users!\",\n                  COALESCE((SELECT count(*) FROM marketing_promo_redemptions r WHERE r.campaign_id = c.id), 0)::int8 AS \"redemptions!\",\n                  COALESCE((\n                    SELECT sum(CASE s.plan WHEN 'pro' THEN 600 WHEN 'ultra' THEN 2000 WHEN 'max' THEN 5000 ELSE 0 END)\n                    FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id\n                    WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')\n                  ), 0)::int8 AS \"mrr_cents!\"\n           FROM marketing_campaigns c\n           ORDER BY c.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "channel",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "channel"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "utm_source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "utm_source"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "utm_medium",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "utm_medium"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "utm_campaign",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "utm_campaign"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "target_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "target_path"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "promo_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "promo_code"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "bonus_credits_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "bonus_credits_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "stripe_coupon_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "stripe_coupon_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "stripe_promotion_code_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "stripe_promotion_code_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "budget_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "budget_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "signups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "paying_users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "redemptions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "mrr_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9e295d2ad7c32373ea4e18bda13fff6d22f0743bb8d5f468e1f8e99cf257b858"
+}

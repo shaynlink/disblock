@@ -27,6 +27,7 @@ use crate::guards;
 use crate::plans::{
     BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits, Plan,
 };
+use crate::referrals;
 
 const STRIPE_API: &str = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION: &str = "2026-02-25.clover";
@@ -256,6 +257,17 @@ async fn checkout(
         )));
     }
 
+    let referral_discount = stripe
+        .referral_coupon_id
+        .as_ref()
+        .filter(|_| body.interval == BillingInterval::Month)
+        .zip(
+            referrals::eligible_for_referral_discount(&state.db, user.id)
+                .await?
+                .then_some(()),
+        )
+        .map(|(coupon_id, ())| coupon_id.clone());
+
     let bot_id = body.bot_id.to_string();
     let user_id = user.id.to_string();
     let success_url = format!(
@@ -272,7 +284,7 @@ async fn checkout(
         &user,
         "/checkout/sessions",
         |customer| {
-            vec![
+            let mut fields = vec![
                 ("mode", "subscription".to_owned()),
                 ("customer", customer.to_owned()),
                 ("client_reference_id", bot_id.clone()),
@@ -281,6 +293,7 @@ async fn checkout(
                     body.interval.price_id(prices).to_owned(),
                 ),
                 ("line_items[0][quantity]", "1".to_owned()),
+                ("allow_promotion_codes", "true".to_owned()),
                 ("success_url", success_url.clone()),
                 ("cancel_url", cancel_url.clone()),
                 ("metadata[bot_id]", bot_id.clone()),
@@ -289,7 +302,11 @@ async fn checkout(
                 ("subscription_data[metadata][bot_id]", bot_id.clone()),
                 ("subscription_data[metadata][user_id]", user_id.clone()),
                 ("subscription_data[metadata][plan]", plan_value.to_owned()),
-            ]
+            ];
+            if let Some(coupon) = &referral_discount {
+                fields.push(("discounts[0][coupon]", coupon.clone()));
+            }
+            fields
         },
         // Stripe replays the first response for a key, errors included, for
         // 24 hours. The key names the customer, the bot and the Price, so
@@ -306,6 +323,19 @@ async fn checkout(
         },
     )
     .await?;
+    state.posthog.capture(
+        "checkout_started",
+        user.id,
+        serde_json::json!({
+            "bot_id": body.bot_id,
+            "plan": plan_value,
+            "interval": match body.interval {
+                BillingInterval::Month => "month",
+                BillingInterval::Year => "year",
+            },
+            "referral_discount": referral_discount.is_some(),
+        }),
+    );
     Ok(Json(RedirectUrl { url: session.url }))
 }
 
@@ -355,6 +385,11 @@ async fn buy_credits(
         |_| None,
     )
     .await?;
+    state.posthog.capture(
+        "credits_checkout_started",
+        user.id,
+        serde_json::json!({ "amount_cents": body.amount_cents }),
+    );
     Ok(Json(RedirectUrl { url: session.url }))
 }
 
@@ -487,6 +522,7 @@ async fn webhook(
     let Applied {
         bot_to_refresh,
         admitted_owner,
+        referral_rewarded,
     } = apply_event(&mut transaction, stripe, &event).await?;
     transaction.commit().await?;
 
@@ -501,6 +537,17 @@ async fn webhook(
     if let Some(owner_id) = admitted_owner {
         state.runtime.start_bots_of(owner_id).await;
     }
+    if let Some((reward_id, referrer_id, reward_cents)) = referral_rewarded {
+        state.posthog.capture(
+            "referral_rewarded",
+            referrer_id,
+            serde_json::json!({
+                "reward_id": reward_id,
+                "reward_cents": reward_cents,
+                "stripe_event_id": event.id,
+            }),
+        );
+    }
     Ok(StatusCode::OK)
 }
 
@@ -511,6 +558,8 @@ struct Applied {
     bot_to_refresh: Option<Uuid>,
     /// An account let in from the waiting list by paying.
     admitted_owner: Option<Uuid>,
+    /// `(reward_id, referrer_id, reward_cents)` settled on first payment.
+    referral_rewarded: Option<(Uuid, Uuid, i64)>,
 }
 
 async fn apply_event(
@@ -522,18 +571,53 @@ async fn apply_event(
         "customer.subscription.created"
         | "customer.subscription.updated"
         | "customer.subscription.deleted" => {
-            let Some(bot_id) = upsert_subscription(transaction, stripe, event).await? else {
+            let Some(subscription_outcome) =
+                upsert_subscription(transaction, stripe, event).await?
+            else {
                 return Ok(Applied::default());
             };
+            let referral_rewarded = if grants_plan(&subscription_outcome.status) {
+                referrals::mark_discount_applied(transaction, subscription_outcome.owner_id)
+                    .await?;
+                referrals::settle_first_payment(
+                    transaction,
+                    subscription_outcome.owner_id,
+                    Some(&subscription_outcome.customer_id),
+                    &event.id,
+                )
+                .await?
+            } else {
+                None
+            };
             Ok(Applied {
-                bot_to_refresh: Some(bot_id),
-                admitted_owner: guards::admit_paying_owner(transaction, bot_id).await?,
+                bot_to_refresh: Some(subscription_outcome.bot_id),
+                admitted_owner: guards::admit_paying_owner(
+                    transaction,
+                    subscription_outcome.bot_id,
+                )
+                .await?,
+                referral_rewarded,
             })
         }
-        "checkout.session.completed" | "checkout.session.async_payment_succeeded" => Ok(Applied {
-            bot_to_refresh: complete_checkout(transaction, event).await?,
-            admitted_owner: None,
-        }),
+        "checkout.session.completed" | "checkout.session.async_payment_succeeded" => {
+            let outcome = complete_checkout(transaction, event).await?;
+            let referral_rewarded = if let Some((paid_user_id, customer_id)) = outcome.paid_top_up {
+                referrals::settle_first_payment(
+                    transaction,
+                    paid_user_id,
+                    customer_id.as_deref(),
+                    &event.id,
+                )
+                .await?
+            } else {
+                None
+            };
+            Ok(Applied {
+                bot_to_refresh: outcome.bot_id,
+                admitted_owner: None,
+                referral_rewarded,
+            })
+        }
         _ => Ok(Applied::default()),
     }
 }
@@ -840,11 +924,18 @@ fn subscription_plan(stripe: &StripeConfig, subscription: &StripeSubscription) -
         })
 }
 
+struct UpsertedSubscription {
+    bot_id: Uuid,
+    owner_id: Uuid,
+    customer_id: String,
+    status: String,
+}
+
 async fn upsert_subscription(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     stripe: &StripeConfig,
     event: &StripeEvent,
-) -> Result<Option<Uuid>, ApiError> {
+) -> Result<Option<UpsertedSubscription>, ApiError> {
     let subscription: StripeSubscription = serde_json::from_value(event.data.object.clone())
         .map_err(|_| ApiError::BadRequest("invalid Stripe subscription webhook".to_owned()))?;
     let Some(bot_id) = subscription
@@ -917,7 +1008,18 @@ async fn upsert_subscription(
     .bind(plan_value)
     .execute(&mut **transaction)
     .await?;
-    Ok(Some(bot_id))
+    Ok(Some(UpsertedSubscription {
+        bot_id,
+        owner_id,
+        customer_id: subscription.customer,
+        status: subscription.status,
+    }))
+}
+
+#[derive(Default)]
+struct CheckoutOutcome {
+    bot_id: Option<Uuid>,
+    paid_top_up: Option<(Uuid, Option<String>)>,
 }
 
 /// A completed Checkout Session: credit a paid top-up, or remember the
@@ -925,29 +1027,32 @@ async fn upsert_subscription(
 async fn complete_checkout(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     event: &StripeEvent,
-) -> Result<Option<Uuid>, ApiError> {
+) -> Result<CheckoutOutcome, ApiError> {
     let checkout: StripeCheckoutCompleted = serde_json::from_value(event.data.object.clone())
         .map_err(|_| ApiError::BadRequest("invalid Stripe checkout webhook".to_owned()))?;
     if checkout.metadata.get("kind").map(String::as_str) == Some(CREDITS_KIND) {
-        credit_top_up(transaction, &checkout).await?;
-        return Ok(None);
+        let paid_user = credit_top_up(transaction, &checkout).await?;
+        return Ok(CheckoutOutcome {
+            bot_id: None,
+            paid_top_up: paid_user.map(|user_id| (user_id, checkout.customer)),
+        });
     }
     let Some(bot_id) = checkout
         .metadata
         .get("bot_id")
         .and_then(|id| Uuid::parse_str(id).ok())
     else {
-        return Ok(None);
+        return Ok(CheckoutOutcome::default());
     };
     let Some(customer) = checkout.customer else {
-        return Ok(None);
+        return Ok(CheckoutOutcome::default());
     };
     let owner_id = sqlx::query_scalar::<_, Uuid>("SELECT owner_id FROM bots WHERE id = $1")
         .bind(bot_id)
         .fetch_optional(&mut **transaction)
         .await?;
     let Some(owner_id) = owner_id else {
-        return Ok(None);
+        return Ok(CheckoutOutcome::default());
     };
     sqlx::query(
         "INSERT INTO stripe_customers (user_id, stripe_customer_id)
@@ -959,16 +1064,16 @@ async fn complete_checkout(
     .bind(customer)
     .execute(&mut **transaction)
     .await?;
-    Ok(None)
+    Ok(CheckoutOutcome::default())
 }
 
 /// Credit a paid top-up to the wallet of the account that bought it.
 async fn credit_top_up(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     checkout: &StripeCheckoutCompleted,
-) -> Result<(), ApiError> {
+) -> Result<Option<Uuid>, ApiError> {
     if checkout.payment_status.as_deref() != Some("paid") {
-        return Ok(());
+        return Ok(None);
     }
     let user_id = checkout
         .metadata
@@ -981,7 +1086,7 @@ async fn credit_top_up(
         .filter(|cents| CREDIT_TOP_UPS_CENTS.contains(cents));
     let (Some(user_id), Some(cents)) = (user_id, cents) else {
         tracing::warn!(session = %checkout.id, "credit top-up without a valid account or amount");
-        return Ok(());
+        return Ok(None);
     };
     let exists = sqlx::query_scalar!(
         r#"SELECT EXISTS(SELECT 1 FROM users WHERE id = $1) AS "exists!""#,
@@ -989,10 +1094,10 @@ async fn credit_top_up(
     )
     .fetch_one(&mut **transaction)
     .await?;
-    if exists {
-        credits::top_up(transaction, user_id, cents, &checkout.id).await?;
+    if exists && credits::top_up(transaction, user_id, cents, &checkout.id).await? {
+        return Ok(Some(user_id));
     }
-    Ok(())
+    Ok(None)
 }
 
 fn verify_webhook_signature(secret: &str, signature: &str, body: &[u8]) -> Result<(), ()> {
@@ -1110,6 +1215,7 @@ mod pricing_tests {
                 "price_credits_10".to_owned(),
                 "price_credits_20".to_owned(),
             ],
+            referral_coupon_id: None,
         }
     }
 
@@ -1283,7 +1389,7 @@ mod status_tests {
             .await
             .expect("upsert");
             transaction.commit().await.expect("commit");
-            assert_eq!(refreshed, Some(bot));
+            assert_eq!(refreshed.map(|outcome| outcome.bot_id), Some(bot));
             let status = load_status(&db, bot, owner)
                 .await
                 .expect("query")
@@ -1319,6 +1425,7 @@ mod status_tests {
             super::Applied {
                 bot_to_refresh: Some(bot),
                 admitted_owner: Some(owner),
+                referral_rewarded: None,
             }
         );
         assert_eq!(

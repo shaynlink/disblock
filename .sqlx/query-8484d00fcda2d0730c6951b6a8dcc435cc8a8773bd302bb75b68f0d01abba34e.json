@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT relname AS \"name!\",\n                  GREATEST(c.reltuples::bigint, 0)::int8 AS \"row_estimate!\",\n                  pg_total_relation_size(c.oid)::int8 AS \"total_bytes!\"\n           FROM pg_class c\n           JOIN pg_namespace n ON n.oid = c.relnamespace\n           WHERE n.nspname = 'public'\n             AND c.relkind = 'r'\n             AND c.relname IN (\n               'users', 'bots', 'executions', 'bot_variables',\n               'bot_scheduled_tasks', 'sessions', 'credit_ledger', 'admin_audit'\n             )\n           ORDER BY pg_total_relation_size(c.oid) DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Name",
+        "origin": {
+          "Table": {
+            "table": "pg_class",
+            "name": "relname"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "row_estimate!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "total_bytes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "8484d00fcda2d0730c6951b6a8dcc435cc8a8773bd302bb75b68f0d01abba34e"
+}

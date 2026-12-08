@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.owner_id, b.name, u.username AS owner, s.plan AS \"plan?\",\n                  runs.count AS \"runs_last_hour!\",\n                  b.suspended_at, b.suspension_reason, b.suspension_note\n           FROM (\n             SELECT bot_id, count(*) AS count FROM executions\n             WHERE created_at > now() - interval '1 hour'\n             GROUP BY bot_id ORDER BY count DESC LIMIT $1\n           ) runs\n           JOIN bots b ON b.id = runs.bot_id\n           JOIN users u ON u.id = b.owner_id\n           LEFT JOIN bot_subscriptions s\n             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n           ORDER BY runs.count DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "runs_last_hour!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "suspended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "suspension_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "suspension_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "suspension_note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a73a8fbf2f781b5b6016c5cce715e762c13f57d7d7c8259e0b1b5ca1092ba0ea"
+}

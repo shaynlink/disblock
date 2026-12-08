@@ -24,7 +24,7 @@ export interface LegalCopy {
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-11-26",
-  privacy: "2026-11-27",
+  privacy: "2026-12-08",
   terms: "2026-12-03",
 };
 
@@ -89,7 +89,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "4. Hosting, processors & international transfers",
           paragraphs: [
-            "Disblock's web interface is delivered worldwide by Cloudflare. Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
+            "Disblock's web interface is delivered worldwide by Cloudflare. Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; privacy-first product analytics and campaign/referral attribution are processed on PostHog EU Cloud (Frankfurt) without advertising cookies; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
             "Personal data of users in the European Economic Area, the United Kingdom, and Switzerland is therefore transferred to the United States. These transfers rely on the EU–U.S. Data Privacy Framework where the provider is certified, and otherwise on the European Commission's Standard Contractual Clauses included in each provider's data processing agreement.",
           ],
         },
@@ -211,7 +211,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "4. Hébergement, sous-traitants et transferts internationaux",
           paragraphs: [
-            "L'interface web est distribuée dans le monde entier par Cloudflare. L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
+            "L'interface web est distribuée dans le monde entier par Cloudflare. L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; la mesure d'audience respectueuse de la vie privée et l'attribution de campagnes/parrainages sont traitées sur PostHog EU Cloud (Francfort) sans cookies publicitaires ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
             "Les données personnelles des utilisateurs de l'Espace économique européen, du Royaume-Uni et de la Suisse sont donc transférées aux États-Unis. Ces transferts reposent sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) lorsque le prestataire y est certifié, et à défaut sur les clauses contractuelles types de la Commission européenne prévues dans l'accord de traitement des données de chaque prestataire.",
           ],
         },

@@ -108,8 +108,13 @@ fn bucket(method: &Method, path: &str) -> Bucket {
 }
 
 /// Compare secrets without leaking how many leading bytes match.
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    left.len() == right.len() && left.iter().zip(right).fold(0, |acc, (a, b)| acc | (a ^ b)) == 0
+pub(crate) fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .fold(0, |acc, (a, b)| std::hint::black_box(acc | (a ^ b)))
+            == 0
 }
 
 pub async fn limit(

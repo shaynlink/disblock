@@ -79,6 +79,8 @@ jobs:
           VITE_RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
           VITE_SENTRY_DSN: ${{ vars.SENTRY_WEB_DSN }}
           VITE_SENTRY_ENVIRONMENT: ${{ env.TARGET }}
+          VITE_POSTHOG_KEY: ${{ vars.POSTHOG_PROJECT_API_KEY }}
+          VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
           SENTRY_PROJECT: disblock-web
         run: |
           pnpm install --frozen-lockfile

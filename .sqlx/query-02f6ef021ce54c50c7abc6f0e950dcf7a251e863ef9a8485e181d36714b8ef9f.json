@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_char(gs, 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"') AS \"hour!\",\n                  COALESCE(count(e.id), 0)::int8 AS \"runs!\",\n                  COALESCE(count(e.id) FILTER (WHERE e.success = false), 0)::int8 AS \"errors!\",\n                  COALESCE(avg(e.duration_ms), 0)::int8 AS \"avg_ms!\"\n           FROM generate_series(\n             date_trunc('hour', now() - interval '23 hours'),\n             date_trunc('hour', now()),\n             interval '1 hour'\n           ) AS gs\n           LEFT JOIN executions e\n             ON e.created_at >= gs AND e.created_at < gs + interval '1 hour'\n           GROUP BY gs\n           ORDER BY gs",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hour!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "runs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "errors!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "avg_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "02f6ef021ce54c50c7abc6f0e950dcf7a251e863ef9a8485e181d36714b8ef9f"
+}

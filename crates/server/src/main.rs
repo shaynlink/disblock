@@ -1,4 +1,6 @@
 mod admin;
+mod admin_tokens;
+mod analytics;
 mod auth;
 mod billing;
 mod bots;
@@ -10,7 +12,9 @@ mod guards;
 mod interactions;
 mod monitoring;
 mod plans;
+mod providers;
 mod ratelimit;
+mod referrals;
 mod runtime;
 mod schema;
 mod webhooks;
@@ -24,6 +28,7 @@ use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use thiserror::Error;
 use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
 use tower_http::trace::TraceLayer;
 
 use config::Config;
@@ -46,6 +51,7 @@ pub struct AppState {
     pub cipher: TokenCipher,
     pub runtime: Runtime,
     pub limits: Arc<ratelimit::RateLimits>,
+    pub posthog: analytics::PosthogClient,
 }
 
 #[derive(Debug, Error)]
@@ -75,8 +81,20 @@ async fn main() {
             }
             return;
         }
+        Some("admin-token") => {
+            install_tls_provider();
+            monitoring::init_tracing();
+            let args: Vec<String> = std::env::args().skip(2).collect();
+            if let Err(error) = admin_tokens::run_cli(&args).await {
+                eprintln!("admin-token error: {error}");
+                std::process::exit(1);
+            }
+            return;
+        }
         Some(other) => {
-            eprintln!("unknown command `{other}`: run without arguments to serve, or `migrate`");
+            eprintln!(
+                "unknown command `{other}`: run without arguments to serve, `migrate`, or `admin-token`"
+            );
             std::process::exit(2);
         }
     }
@@ -126,25 +144,89 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     tokio::spawn(maintain_bots(runtime.clone()));
     tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
 
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()?;
+    let (posthog, _posthog_worker) =
+        analytics::PosthogClient::spawn(config.posthog.as_ref(), http.clone());
+
     let state = AppState {
         db,
         config: config.clone(),
-        http: reqwest::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .build()?,
+        http,
         cipher,
         runtime: runtime.clone(),
         limits: Arc::new(ratelimit::RateLimits::new(config.origin_secret.clone())),
+        posthog,
     };
     tokio::spawn(forget_idle_clients(state.limits.clone()));
+
+    let shutdown = CancellationToken::new();
+    let signal_shutdown = shutdown.clone();
+    tokio::spawn(async move {
+        shutdown_signal().await;
+        signal_shutdown.cancel();
+    });
+
+    let public_listener = TcpListener::bind(("0.0.0.0", config.port)).await?;
+    tracing::info!(port = config.port, "listening");
+
+    let public_shutdown = shutdown.clone();
+    let public_app = build_public_app(state.clone());
+    let public_server = axum::serve(
+        public_listener,
+        public_app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(async move { public_shutdown.cancelled().await });
+
+    if let Some(admin_port) = config.admin_port {
+        let admin_listener = TcpListener::bind((config.admin_host.as_str(), admin_port)).await?;
+        tracing::info!(host = %config.admin_host, port = admin_port, "admin listening");
+        let admin_shutdown = shutdown.clone();
+        let admin_server = axum::serve(admin_listener, build_admin_app(state))
+            .with_graceful_shutdown(async move { admin_shutdown.cancelled().await });
+
+        let public_done = shutdown.clone();
+        let public_fut = async move {
+            let result = public_server.await;
+            public_done.cancel();
+            result
+        };
+        let admin_done = shutdown.clone();
+        let admin_fut = async move {
+            let result = admin_server.await;
+            admin_done.cancel();
+            result
+        };
+        let (public_result, admin_result) = tokio::join!(public_fut, admin_fut);
+        public_result?;
+        admin_result?;
+    } else {
+        tracing::info!("admin listener disabled (ADMIN_PORT=0)");
+        public_server.await?;
+    }
+
+    // Close gateway connections cleanly, then flush the execution history.
+    runtime.shutdown().await;
+    drop(runtime);
+    if tokio::time::timeout(LOG_FLUSH_TIMEOUT, log_writer)
+        .await
+        .is_err()
+    {
+        tracing::warn!("execution history was not fully flushed");
+    }
+    Ok(())
+}
+
+fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
-        .merge(admin::routes())
         .merge(auth::routes())
         .merge(billing::routes())
+        .merge(referrals::routes())
         .merge(bots::routes())
         .merge(webhooks::routes())
         .route("/health", routing::get(|| async { "ok" }));
-    let app = Router::new()
+    Router::new()
         .merge(interactions::routes())
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
@@ -159,27 +241,18 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         .layer(sentry::integrations::tower::NewSentryLayer::<
             axum::extract::Request,
         >::new_from_top())
-        .with_state(state);
+        .with_state(state)
+}
 
-    let listener = TcpListener::bind(("0.0.0.0", config.port)).await?;
-    tracing::info!(port = config.port, "listening");
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
-
-    // Close gateway connections cleanly, then flush the execution history.
-    runtime.shutdown().await;
-    drop(runtime);
-    if tokio::time::timeout(LOG_FLUSH_TIMEOUT, log_writer)
-        .await
-        .is_err()
-    {
-        tracing::warn!("execution history was not fully flushed");
-    }
-    Ok(())
+fn build_admin_app(state: AppState) -> Router {
+    admin::routes()
+        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
+        .layer(TraceLayer::new_for_http())
+        .layer(sentry::integrations::tower::SentryHttpLayer::new().enable_transaction())
+        .layer(sentry::integrations::tower::NewSentryLayer::<
+            axum::extract::Request,
+        >::new_from_top())
+        .with_state(state)
 }
 
 async fn shutdown_signal() {
@@ -266,5 +339,215 @@ async fn forget_idle_clients(limits: Arc<ratelimit::RateLimits>) {
     loop {
         interval.tick().await;
         limits.forget_idle_clients();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::SocketAddr;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use axum::http::StatusCode;
+    use serde_json::{Value, json};
+    use sqlx::PgPool;
+    use tokio::net::TcpListener;
+    use uuid::Uuid;
+
+    use super::{AppState, Config, TokenCipher, build_admin_app, build_public_app};
+    use crate::admin_tokens::hash_token;
+    use crate::ratelimit::RateLimits;
+    use crate::runtime::Runtime;
+    use crate::runtime::log::ExecutionLog;
+
+    fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (log, log_writer) = ExecutionLog::spawn(db.clone());
+        let cipher = TokenCipher::new(&[7_u8; 32]);
+        let public_url = "http://localhost:5173".to_owned();
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url);
+        let config = Arc::new(Config {
+            database_url: String::new(),
+            public_url,
+            discord_client_id: "client".to_owned(),
+            discord_client_secret: "secret".to_owned(),
+            encryption_key: [7_u8; 32],
+            stripe: None,
+            sentry: None,
+            origin_secret: None,
+            port: 0,
+            admin_host: "127.0.0.1".to_owned(),
+            admin_port: Some(0),
+            posthog: None,
+            providers: Default::default(),
+        });
+        let state = AppState {
+            db,
+            config,
+            http: reqwest::Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_secs(5))
+                .build()
+                .expect("http client"),
+            cipher,
+            runtime,
+            limits: Arc::new(RateLimits::new(None)),
+            posthog: crate::analytics::PosthogClient::disabled(),
+        };
+        (state, log_writer)
+    }
+
+    async fn spawn_public(state: AppState) -> SocketAddr {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind public");
+        let addr = listener.local_addr().expect("public addr");
+        let app = build_public_app(state);
+        tokio::spawn(async move {
+            let _ = axum::serve(
+                listener,
+                app.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await;
+        });
+        addr
+    }
+
+    async fn spawn_admin(state: AppState) -> SocketAddr {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind admin");
+        let addr = listener.local_addr().expect("admin addr");
+        let app = build_admin_app(state);
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        addr
+    }
+
+    async fn insert_user_with_token(
+        db: &PgPool,
+        discord_id: &str,
+        username: &str,
+        raw_token: &str,
+    ) -> (Uuid, Uuid) {
+        let user_id = Uuid::new_v4();
+        let token_id = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, $3)",
+            user_id,
+            discord_id,
+            username,
+        )
+        .execute(db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO admin_tokens (id, user_id, label, token_hash) VALUES ($1, $2, $3, $4)",
+            token_id,
+            user_id,
+            format!("{username}-laptop"),
+            hash_token(raw_token),
+        )
+        .execute(db)
+        .await
+        .expect("token");
+        (user_id, token_id)
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn separates_public_api_from_authenticated_admin_listener(db: PgPool) {
+        let (state, _log_writer) = test_state(db.clone());
+        let alice_token = "disblock_adm_alice_token_0123456789abcdef";
+        let bob_token = "disblock_adm_bob_token_0123456789abcdef00";
+        let (alice_id, alice_token_id) =
+            insert_user_with_token(&db, "1001", "alice", alice_token).await;
+        let (bob_id, _bob_token_id) = insert_user_with_token(&db, "1002", "bob", bob_token).await;
+
+        let public_addr = spawn_public(state.clone()).await;
+        let admin_addr = spawn_admin(state.clone()).await;
+        let client = &state.http;
+
+        // 1. Public API must never expose admin routes (even with a valid Bearer token).
+        let public_health = client
+            .get(format!("http://{public_addr}/api/health"))
+            .send()
+            .await
+            .expect("public health");
+        assert_eq!(public_health.status(), StatusCode::OK);
+
+        let public_admin = client
+            .get(format!("http://{public_addr}/api/admin/overview"))
+            .bearer_auth(alice_token)
+            .send()
+            .await
+            .expect("public admin");
+        assert_eq!(public_admin.status(), StatusCode::NOT_FOUND);
+
+        // 2. Private admin listener requires a valid Bearer token.
+        let missing_auth = client
+            .get(format!("http://{admin_addr}/admin/overview"))
+            .send()
+            .await
+            .expect("no token");
+        assert_eq!(missing_auth.status(), StatusCode::UNAUTHORIZED);
+
+        let invalid_auth = client
+            .get(format!("http://{admin_addr}/admin/overview"))
+            .bearer_auth("disblock_adm_invalid")
+            .send()
+            .await
+            .expect("wrong token");
+        assert_eq!(invalid_auth.status(), StatusCode::UNAUTHORIZED);
+
+        // 3. Valid token succeeds and returns the token owner's identity.
+        let ok_resp = client
+            .get(format!("http://{admin_addr}/admin/overview"))
+            .bearer_auth(alice_token)
+            .send()
+            .await
+            .expect("alice overview");
+        assert_eq!(ok_resp.status(), StatusCode::OK);
+        let overview: Value = ok_resp.json().await.expect("overview json");
+        assert_eq!(overview["admin"]["id"], alice_id.to_string());
+        assert_eq!(overview["admin"]["username"], "alice");
+
+        // 4. Actions by distinct admins record their specific user_id in admin_audit.
+        let update_bob = client
+            .put(format!("http://{admin_addr}/admin/settings"))
+            .bearer_auth(bob_token)
+            .json(&json!({
+                "free_signups_open": false,
+                "max_active_free_bots": 250,
+                "free_executions_per_minute": 60,
+                "paid_executions_per_minute": 600,
+                "suspend_after_minutes": 5
+            }))
+            .send()
+            .await
+            .expect("bob update settings");
+        assert_eq!(update_bob.status(), StatusCode::OK);
+
+        let audit_admin: Option<Uuid> =
+            sqlx::query_scalar!("SELECT admin_id FROM admin_audit ORDER BY id DESC LIMIT 1")
+                .fetch_one(&db)
+                .await
+                .expect("audit row");
+        assert_eq!(audit_admin, Some(bob_id));
+
+        // 5. Revoking a token in SQL immediately blocks requests without restarting.
+        sqlx::query!(
+            "UPDATE admin_tokens SET revoked_at = now() WHERE id = $1",
+            alice_token_id
+        )
+        .execute(&db)
+        .await
+        .expect("revoke alice");
+
+        let revoked_resp = client
+            .get(format!("http://{admin_addr}/admin/overview"))
+            .bearer_auth(alice_token)
+            .send()
+            .await
+            .expect("revoked overview");
+        assert_eq!(revoked_resp.status(), StatusCode::UNAUTHORIZED);
+
+        state.runtime.shutdown().await;
     }
 }

@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             COALESCE(NULLIF(b.source_template, ''), 'custom_blank') AS \"template!\",\n             count(*)::int8 AS \"bots!\",\n             count(*) FILTER (WHERE b.status = 'online' OR b.interactions_verified_at IS NOT NULL)::int8 AS \"online_or_verified!\",\n             count(*) FILTER (WHERE s.status IN ('active', 'trialing'))::int8 AS \"paid_bots!\"\n           FROM bots b\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           GROUP BY 1\n           ORDER BY count(*) DESC\n           LIMIT 25",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "template!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "bots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "online_or_verified!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "paid_bots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5314e46cec6956bcaef84b20fd36763e4d6ec812652b5e1d3e0589ddae9529e5"
+}

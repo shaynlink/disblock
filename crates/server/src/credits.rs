@@ -136,15 +136,79 @@ pub async fn buy_executions(
     Ok(true)
 }
 
+/// Grant bonus credits or apply a signed admin adjustment atomically in
+/// `credit_wallets` and `credit_ledger`. Negative adjustments require sufficient
+/// available balance so wallets never drop below zero.
+pub async fn apply_ledger_delta(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    delta_cents: i64,
+    reason: &str,
+    note: Option<&str>,
+    admin_id: Option<Uuid>,
+    referral_reward_id: Option<Uuid>,
+) -> Result<i64, sqlx::Error> {
+    let mut transaction = conn.begin().await?;
+    sqlx::query!(
+        "INSERT INTO credit_wallets (user_id, balance_cents) VALUES ($1, 0)
+         ON CONFLICT (user_id) DO NOTHING",
+        user_id,
+    )
+    .execute(&mut *transaction)
+    .await?;
+
+    let balance_cents = if delta_cents >= 0 {
+        sqlx::query_scalar!(
+            "UPDATE credit_wallets
+             SET balance_cents = balance_cents + $2, updated_at = now()
+             WHERE user_id = $1
+             RETURNING balance_cents",
+            user_id,
+            delta_cents,
+        )
+        .fetch_one(&mut *transaction)
+        .await?
+    } else {
+        let debit = delta_cents.saturating_abs();
+        sqlx::query_scalar!(
+            "UPDATE credit_wallets
+             SET balance_cents = balance_cents - $2, updated_at = now()
+             WHERE user_id = $1 AND balance_cents >= $2
+             RETURNING balance_cents",
+            user_id,
+            debit,
+        )
+        .fetch_optional(&mut *transaction)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)?
+    };
+
+    sqlx::query!(
+        "INSERT INTO credit_ledger (user_id, delta_cents, reason, note, admin_id, referral_reward_id)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+        user_id,
+        delta_cents,
+        reason,
+        note,
+        admin_id,
+        referral_reward_id,
+    )
+    .execute(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(balance_cents)
+}
+
 /// One change to a wallet, newest first in [`Wallet::ledger`].
 #[derive(Debug, Serialize)]
 pub struct LedgerEntry {
     pub delta_cents: i64,
-    /// `top_up` or `executions`.
+    /// `top_up`, `executions`, `admin_adjustment`, `referral_reward`, or `promo`.
     pub reason: String,
     pub bot_id: Option<Uuid>,
     pub bot_name: Option<String>,
     pub executions: Option<i32>,
+    pub note: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
 }
@@ -170,7 +234,7 @@ pub async fn wallet(db: &PgPool, user_id: Uuid) -> Result<Wallet, sqlx::Error> {
     let ledger = sqlx::query_as!(
         LedgerEntry,
         r#"SELECT l.delta_cents, l.reason, l.bot_id, b.name AS "bot_name?", l.executions,
-                  l.created_at
+                  l.note, l.created_at
            FROM credit_ledger l
            LEFT JOIN bots b ON b.id = l.bot_id
            WHERE l.user_id = $1
@@ -323,6 +387,57 @@ mod tests {
 
         assert_eq!(extra_executions(&db, bot).await, 0);
         assert_eq!(wallet(&db, owner).await.expect("wallet").balance_cents, 500);
+        assert_balanced(&db, owner).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn admin_adjustments_keep_ledger_balanced_and_forbid_negative_wallet(db: PgPool) {
+        let (owner, _) = bot(&db).await;
+        let mut conn = db.acquire().await.expect("connection");
+        let after_credit = super::apply_ledger_delta(
+            &mut conn,
+            owner,
+            750,
+            "admin_adjustment",
+            Some("Goodwill credit"),
+            Some(owner),
+            None,
+        )
+        .await
+        .expect("credit");
+        assert_eq!(after_credit, 750);
+
+        let err = super::apply_ledger_delta(
+            &mut conn,
+            owner,
+            -1_000,
+            "admin_adjustment",
+            Some("Too large"),
+            Some(owner),
+            None,
+        )
+        .await
+        .expect_err("overdraw must fail");
+        assert!(matches!(err, sqlx::Error::RowNotFound));
+
+        let after_debit = super::apply_ledger_delta(
+            &mut conn,
+            owner,
+            -250,
+            "admin_adjustment",
+            Some("Correction"),
+            Some(owner),
+            None,
+        )
+        .await
+        .expect("debit");
+        assert_eq!(after_debit, 500);
+        drop(conn);
+
+        let w = wallet(&db, owner).await.expect("wallet");
+        assert_eq!(w.balance_cents, 500);
+        assert_eq!(w.ledger[0].reason, "admin_adjustment");
+        assert_eq!(w.ledger[0].note.as_deref(), Some("Correction"));
         assert_balanced(&db, owner).await;
     }
 }
