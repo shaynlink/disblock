@@ -8,8 +8,8 @@ use disblock_program::{
     WebhookSignatureAlgorithm,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use sqlx::types::Json as DbJson;
+use sqlx::{PgPool, Row};
 use time::{
     Duration, OffsetDateTime, format_description::BorrowedFormatItem, macros::format_description,
 };
@@ -39,6 +39,15 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/capabilities", routing::get(capabilities))
         .route("/bots/{id}/resources", routing::get(resources))
         .route("/bots/{id}/program", routing::put(save_program))
+        .route("/bots/{id}/environments", routing::get(list_environments))
+        .route(
+            "/bots/{id}/environments/{slug}/deployments",
+            routing::get(list_deployments),
+        )
+        .route(
+            "/bots/{id}/environments/{slug}/commands",
+            routing::get(list_environment_commands),
+        )
         .route("/bots/{id}/versions", routing::get(list_versions))
         .route(
             "/bots/{id}/versions/{version_id}",
@@ -613,6 +622,146 @@ struct RestoredProgram {
     workspace: serde_json::Value,
     program: Program,
     version: BotVersionSummary,
+}
+
+#[derive(Serialize)]
+struct EnvironmentSummary {
+    id: Uuid,
+    slug: String,
+    application_id: String,
+    deployed_version_id: Option<i64>,
+    status: String,
+    status_detail: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+}
+
+#[derive(Serialize)]
+struct DeploymentSummary {
+    id: i64,
+    version_id: i64,
+    deployed_by: Option<Uuid>,
+    outcome: String,
+    detail: Option<String>,
+    discord_payload: serde_json::Value,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+#[derive(Serialize)]
+struct EnvironmentCommand {
+    discord_command_id: String,
+    guild_id: Option<String>,
+    name: String,
+    kind: String,
+    scope: String,
+    command_payload: serde_json::Value,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+}
+
+async fn list_environments(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<EnvironmentSummary>>, ApiError> {
+    let rows = sqlx::query(
+        "SELECT e.id, e.slug, e.application_id, e.deployed_version_id, e.status,
+                e.status_detail, e.updated_at
+         FROM bot_environments e JOIN bots b ON b.id = e.bot_id
+         WHERE e.bot_id = $1 AND b.owner_id = $2 ORDER BY e.slug",
+    )
+    .bind(id)
+    .bind(user.id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|row| EnvironmentSummary {
+                id: row.get("id"),
+                slug: row.get("slug"),
+                application_id: row.get("application_id"),
+                deployed_version_id: row.get("deployed_version_id"),
+                status: row.get("status"),
+                status_detail: row.get("status_detail"),
+                updated_at: row.get("updated_at"),
+            })
+            .collect(),
+    ))
+}
+
+async fn environment_id(
+    db: &PgPool,
+    bot_id: Uuid,
+    owner_id: Uuid,
+    slug: &str,
+) -> Result<Uuid, ApiError> {
+    sqlx::query_scalar(
+        "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id
+         WHERE e.bot_id = $1 AND b.owner_id = $2 AND e.slug = $3",
+    )
+    .bind(bot_id)
+    .bind(owner_id)
+    .bind(slug)
+    .fetch_optional(db)
+    .await?
+    .ok_or(ApiError::NotFound)
+}
+
+async fn list_deployments(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, slug)): Path<(Uuid, String)>,
+) -> Result<Json<Vec<DeploymentSummary>>, ApiError> {
+    let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
+    let rows = sqlx::query(
+        "SELECT id, version_id, deployed_by, outcome, detail, discord_payload, created_at
+         FROM bot_deployments WHERE environment_id = $1 ORDER BY created_at DESC",
+    )
+    .bind(environment_id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|row| DeploymentSummary {
+                id: row.get("id"),
+                version_id: row.get("version_id"),
+                deployed_by: row.get("deployed_by"),
+                outcome: row.get("outcome"),
+                detail: row.get("detail"),
+                discord_payload: row.get("discord_payload"),
+                created_at: row.get("created_at"),
+            })
+            .collect(),
+    ))
+}
+
+async fn list_environment_commands(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, slug)): Path<(Uuid, String)>,
+) -> Result<Json<Vec<EnvironmentCommand>>, ApiError> {
+    let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
+    let rows = sqlx::query(
+        "SELECT discord_command_id, guild_id, name, kind, scope, command_payload, updated_at
+         FROM environment_commands WHERE environment_id = $1 ORDER BY scope, guild_id, name",
+    )
+    .bind(environment_id)
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|row| EnvironmentCommand {
+                discord_command_id: row.get("discord_command_id"),
+                guild_id: row.get("guild_id"),
+                name: row.get("name"),
+                kind: row.get("kind"),
+                scope: row.get("scope"),
+                command_payload: row.get("command_payload"),
+                updated_at: row.get("updated_at"),
+            })
+            .collect(),
+    ))
 }
 
 fn summarize_program(program: &Program) -> String {
