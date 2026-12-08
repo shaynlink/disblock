@@ -30,6 +30,9 @@ const MAX_SCHEDULES: usize = 20;
 const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
 const MAX_CHOICES: usize = 25;
+const MAX_CHOICE_NAME_LEN: usize = 100;
+const MAX_CHOICE_VALUE_LEN: usize = 100;
+const MAX_COMMAND_TOTAL_LEN: usize = 4_000;
 const MAX_OPTION_STRING_LENGTH: u16 = 6_000;
 const MAX_ATTACHMENT_FILE_TYPES: usize = 10;
 const MIN_INTEGER_OPTION_VALUE: i64 = -9_007_199_254_740_991;
@@ -287,6 +290,10 @@ pub enum HandlerError {
     ConflictingSubcommandGroup(String, String),
     #[error("a slash command can have at most {MAX_OPTIONS} subcommands or groups")]
     TooManySubcommands,
+    #[error(
+        "command `/{0}` exceeds Discord's {MAX_COMMAND_TOTAL_LEN}-character total across names, descriptions and choices"
+    )]
+    CommandTooLong(String),
     #[error("{0} menu command `{1}` is defined twice")]
     DuplicateContextCommand(&'static str, String),
     #[error("`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters")]
@@ -2141,6 +2148,28 @@ impl Program {
                 error: CompileError::TooManyWebhooks,
                 location: Box::new(ErrorLocation::handler(MAX_WEBHOOKS)),
             });
+        }
+        for cmd in &compiled.commands {
+            if slash_command_char_count(cmd) > MAX_COMMAND_TOTAL_LEN {
+                let handler = compiled
+                    .slash
+                    .get(&cmd.name)
+                    .copied()
+                    .or_else(|| {
+                        compiled
+                            .subcommands
+                            .iter()
+                            .filter(|((name, _, _), _)| name == &cmd.name)
+                            .map(|(_, &idx)| idx)
+                            .min()
+                    })
+                    .unwrap_or(0);
+                return Err(handler_failure(
+                    handler,
+                    None,
+                    HandlerError::CommandTooLong(cmd.name.clone()),
+                ));
+            }
         }
         Ok(compiled)
     }
@@ -6503,6 +6532,53 @@ fn check_description(description: &str) -> Result<(), HandlerError> {
     }
 }
 
+fn option_char_count(option: &CommandOption) -> usize {
+    option.name.chars().count()
+        + option.description.chars().count()
+        + option
+            .choices
+            .iter()
+            .map(|choice| {
+                choice.name.chars().count()
+                    + if option.kind == OptionKind::String {
+                        choice.value.chars().count()
+                    } else {
+                        0
+                    }
+            })
+            .sum::<usize>()
+}
+
+fn subcommand_char_count(sub: &SlashSubcommandSpec) -> usize {
+    sub.name.chars().count()
+        + sub.description.chars().count()
+        + sub.options.iter().map(option_char_count).sum::<usize>()
+}
+
+fn slash_command_char_count(cmd: &SlashCommandSpec) -> usize {
+    cmd.name.chars().count()
+        + cmd.description.chars().count()
+        + cmd.options.iter().map(option_char_count).sum::<usize>()
+        + cmd
+            .subcommands
+            .iter()
+            .map(subcommand_char_count)
+            .sum::<usize>()
+        + cmd
+            .groups
+            .iter()
+            .map(|group| {
+                group.name.chars().count()
+                    + group.description.chars().count()
+                    + group
+                        .subcommands
+                        .iter()
+                        .map(subcommand_char_count)
+                        .sum::<usize>()
+            })
+            .sum::<usize>()
+}
+
 fn check_options(options: &[CommandOption]) -> Result<(), (usize, HandlerError)> {
     if options.len() > MAX_OPTIONS {
         return Err((MAX_OPTIONS, HandlerError::TooManyOptions));
@@ -6698,7 +6774,7 @@ fn check_option_choices_and_autocomplete(option: &CommandOption) -> Result<(), H
     }
     for CommandOptionChoiceSpec { name, value } in &option.choices {
         let name_len = name.chars().count();
-        if name_len == 0 || name_len > MAX_DESCRIPTION_LEN || name.trim().is_empty() {
+        if name_len == 0 || name_len > MAX_CHOICE_NAME_LEN || name.trim().is_empty() {
             return Err(HandlerError::InvalidChoice(
                 option.name.clone(),
                 name.clone(),
@@ -6726,7 +6802,7 @@ fn validate_choice_value(
     }
     match kind {
         OptionKind::String => {
-            if value.chars().count() > MAX_DESCRIPTION_LEN {
+            if value.chars().count() > MAX_CHOICE_VALUE_LEN {
                 return Err(HandlerError::InvalidChoice(
                     option_name.to_owned(),
                     value.to_owned(),
@@ -7728,6 +7804,123 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn enforces_choice_lengths_and_command_total_characters() {
+        let make_choice = |name: String, value: String| CommandOptionChoiceSpec { name, value };
+        let make_option = |name: &str, choices: Vec<CommandOptionChoiceSpec>| CommandOption {
+            name: name.to_owned(),
+            description: "d".repeat(100),
+            kind: OptionKind::String,
+            required: false,
+            choices,
+            autocomplete: Vec::new(),
+            min_value: None,
+            max_value: None,
+            min_length: None,
+            max_length: None,
+            channel_types: Vec::new(),
+            file_types: Vec::new(),
+        };
+
+        // Choice name over 100 chars fails.
+        let too_long_choice_name = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::SlashCommand {
+                    name: "cmd".to_owned(),
+                    description: "desc".to_owned(),
+                    options: vec![make_option(
+                        "opt",
+                        vec![make_choice(
+                            "a".repeat(MAX_CHOICE_NAME_LEN + 1),
+                            "v".to_owned(),
+                        )],
+                    )],
+                    default_permission: CommandPermission::Everyone,
+                },
+                actions: vec![reply("ok")],
+            }],
+            ..Program::default()
+        };
+        assert!(matches!(
+            too_long_choice_name.compile(),
+            Err(CompileError::Handler {
+                reason: HandlerError::InvalidChoice(_, _),
+                ..
+            })
+        ));
+
+        // Choice value over 100 chars fails.
+        let too_long_choice_value = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::SlashCommand {
+                    name: "cmd".to_owned(),
+                    description: "desc".to_owned(),
+                    options: vec![make_option(
+                        "opt",
+                        vec![make_choice(
+                            "ok".to_owned(),
+                            "v".repeat(MAX_CHOICE_VALUE_LEN + 1),
+                        )],
+                    )],
+                    default_permission: CommandPermission::Everyone,
+                },
+                actions: vec![reply("ok")],
+            }],
+            ..Program::default()
+        };
+        assert!(matches!(
+            too_long_choice_value.compile(),
+            Err(CompileError::Handler {
+                reason: HandlerError::InvalidChoice(_, _),
+                ..
+            })
+        ));
+
+        // Total characters across command, options and choices > 4000 fails.
+        // 1 option with 20 choices of (name 100 + value 100) = 4000 chars + option(3 + 100) + cmd(3 + 4) > 4000.
+        let big_choices: Vec<_> = (0..20)
+            .map(|i| make_choice(format!("{i:0>100}"), "v".repeat(100)))
+            .collect();
+        let over_total = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::SlashCommand {
+                    name: "cmd".to_owned(),
+                    description: "desc".to_owned(),
+                    options: vec![make_option("opt", big_choices)],
+                    default_permission: CommandPermission::Everyone,
+                },
+                actions: vec![reply("ok")],
+            }],
+            ..Program::default()
+        };
+        assert_eq!(
+            over_total.compile(),
+            Err(CompileError::Handler {
+                handler: 0,
+                reason: HandlerError::CommandTooLong("cmd".to_owned()),
+            })
+        );
+
+        // Exactly 4000 characters succeeds.
+        let exact_choices: Vec<_> = (0..19)
+            .map(|i| make_choice(format!("{i:0>100}"), "v".repeat(100)))
+            .collect();
+        // 19 * 200 = 3800; option name(3) + desc(100) = 103; command name(3) + desc(94) = 97 -> 4000 total.
+        let exact_total = Program {
+            handlers: vec![Handler {
+                trigger: Trigger::SlashCommand {
+                    name: "cmd".to_owned(),
+                    description: "d".repeat(94),
+                    options: vec![make_option("opt", exact_choices)],
+                    default_permission: CommandPermission::Everyone,
+                },
+                actions: vec![reply("ok")],
+            }],
+            ..Program::default()
+        };
+        assert!(exact_total.compile().is_ok());
     }
 
     #[test]
@@ -9480,6 +9673,18 @@ mod discord_limits_fixture {
             (
                 "MAX_CHOICES",
                 u64::try_from(MAX_CHOICES).expect("a positive limit"),
+            ),
+            (
+                "MAX_CHOICE_NAME_LEN",
+                u64::try_from(MAX_CHOICE_NAME_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_CHOICE_VALUE_LEN",
+                u64::try_from(MAX_CHOICE_VALUE_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_COMMAND_TOTAL_LEN",
+                u64::try_from(MAX_COMMAND_TOTAL_LEN).expect("a positive limit"),
             ),
             (
                 "MAX_OPTION_STRING_LENGTH",
