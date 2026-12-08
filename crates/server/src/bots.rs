@@ -41,6 +41,14 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/program", routing::put(save_program))
         .route("/bots/{id}/environments", routing::get(list_environments))
         .route(
+            "/bots/{id}/environments/{slug}/deploy",
+            routing::post(deploy_version),
+        )
+        .route(
+            "/bots/{id}/environments/{slug}/rollback",
+            routing::post(rollback_deployment),
+        )
+        .route(
             "/bots/{id}/environments/{slug}/deployments",
             routing::get(list_deployments),
         )
@@ -624,6 +632,16 @@ struct RestoredProgram {
     version: BotVersionSummary,
 }
 
+#[derive(Deserialize)]
+struct DeployVersion {
+    version_id: i64,
+}
+
+#[derive(Deserialize)]
+struct RollbackDeployment {
+    deployment_id: i64,
+}
+
 #[derive(Serialize)]
 struct EnvironmentSummary {
     id: Uuid,
@@ -764,6 +782,122 @@ async fn list_environment_commands(
     ))
 }
 
+async fn deploy_version(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((bot_id, slug)): Path<(Uuid, String)>,
+    Json(body): Json<DeployVersion>,
+) -> Result<StatusCode, ApiError> {
+    deploy_version_id(&state, user.id, bot_id, &slug, body.version_id).await
+}
+
+async fn rollback_deployment(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((bot_id, slug)): Path<(Uuid, String)>,
+    Json(body): Json<RollbackDeployment>,
+) -> Result<StatusCode, ApiError> {
+    let environment_id = environment_id(&state.db, bot_id, user.id, &slug).await?;
+    let version_id = sqlx::query_scalar(
+        "SELECT version_id FROM bot_deployments
+         WHERE id = $1 AND environment_id = $2 AND outcome = 'succeeded'",
+    )
+    .bind(body.deployment_id)
+    .bind(environment_id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    deploy_version_id(&state, user.id, bot_id, &slug, version_id).await
+}
+
+async fn deploy_version_id(
+    state: &AppState,
+    owner_id: Uuid,
+    bot_id: Uuid,
+    slug: &str,
+    version_id: i64,
+) -> Result<StatusCode, ApiError> {
+    // Test applications acquire their own runtime in the next environment PR.
+    if slug != "production" {
+        return Err(ApiError::Conflict(
+            "test deployments require the isolated environment runtime".to_owned(),
+        ));
+    }
+    let environment_id = environment_id(&state.db, bot_id, owner_id, slug).await?;
+    let row = sqlx::query("SELECT program FROM bot_versions WHERE id = $1 AND bot_id = $2")
+        .bind(version_id)
+        .bind(bot_id)
+        .fetch_optional(&state.db)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let program: Program = serde_json::from_value(row.get("program"))
+        .map_err(|error| ApiError::BadRequest(format!("stored version is invalid: {error}")))?;
+    validate_program_for_bot(state, bot_id, owner_id, &program).await?;
+    let payload = state
+        .runtime
+        .command_payload(&program)
+        .map_err(runtime_error)?;
+
+    let old_program: serde_json::Value =
+        sqlx::query_scalar("SELECT program FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(bot_id)
+            .bind(owner_id)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+    let enabled: bool = sqlx::query_scalar("SELECT enabled FROM bots WHERE id = $1")
+        .bind(bot_id)
+        .fetch_one(&state.db)
+        .await?;
+    let old_version: Option<i64> =
+        sqlx::query_scalar("SELECT deployed_version_id FROM bot_environments WHERE id = $1")
+            .bind(environment_id)
+            .fetch_one(&state.db)
+            .await?;
+
+    sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
+        .bind(bot_id)
+        .bind(serde_json::to_value(&program).expect("program is serializable"))
+        .execute(&state.db)
+        .await?;
+    sqlx::query(
+        "UPDATE bot_environments SET deployed_version_id = $2, updated_at = now() WHERE id = $1",
+    )
+    .bind(environment_id)
+    .bind(version_id)
+    .execute(&state.db)
+    .await?;
+
+    match state.runtime.apply_program(bot_id, enabled).await {
+        Ok(()) => {
+            sqlx::query(
+                "INSERT INTO bot_deployments (environment_id, version_id, deployed_by, outcome, discord_payload)
+                 VALUES ($1, $2, $3, 'succeeded', $4)",
+            )
+            .bind(environment_id).bind(version_id).bind(owner_id).bind(payload)
+            .execute(&state.db).await?;
+            Ok(StatusCode::NO_CONTENT)
+        }
+        Err(error) => {
+            let detail = error.to_string();
+            sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
+                .bind(bot_id)
+                .bind(old_program)
+                .execute(&state.db)
+                .await?;
+            sqlx::query("UPDATE bot_environments SET deployed_version_id = $2, updated_at = now() WHERE id = $1")
+                .bind(environment_id).bind(old_version).execute(&state.db).await?;
+            sqlx::query(
+                "INSERT INTO bot_deployments (environment_id, version_id, deployed_by, outcome, detail, discord_payload)
+                 VALUES ($1, $2, $3, 'failed', $4, $5)",
+            )
+            .bind(environment_id).bind(version_id).bind(owner_id).bind(&detail).bind(payload)
+            .execute(&state.db).await?;
+            Err(runtime_error(error))
+        }
+    }
+}
+
 fn summarize_program(program: &Program) -> String {
     let handlers = program.handlers.len();
     let subflows = program.subflows.len();
@@ -861,15 +995,14 @@ async fn persist_program_version(
 ) -> Result<(bool, BotVersionSummary), ApiError> {
     let mut tx = db.begin().await?;
 
-    let enabled = sqlx::query_scalar!(
-        "UPDATE bots SET workspace = $3, program = $4, updated_at = now()
+    let enabled = sqlx::query_scalar(
+        "UPDATE bots SET workspace = $3, updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING enabled",
-        bot_id,
-        owner_id,
-        workspace,
-        DbJson(program) as _,
     )
+    .bind(bot_id)
+    .bind(owner_id)
+    .bind(workspace)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(ApiError::NotFound)?;
@@ -930,7 +1063,7 @@ async fn save_program(
     }
     let bot_plan = validate_program_for_bot(&state, id, user.id, &body.program).await?;
     let summary = summarize_program(&body.program);
-    let (enabled, _) = persist_program_version(
+    let (_, _) = persist_program_version(
         &state.db,
         id,
         user.id,
@@ -941,11 +1074,6 @@ async fn save_program(
     )
     .await?;
 
-    state
-        .runtime
-        .apply_program(id, enabled)
-        .await
-        .map_err(runtime_error)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1028,7 +1156,7 @@ async fn restore_version(
     let bot_plan = validate_program_for_bot(&state, id, user.id, &program).await?;
 
     let summary = format!("Restored from v{}", target.version);
-    let (enabled, version) = persist_program_version(
+    let (_, version) = persist_program_version(
         &state.db,
         id,
         user.id,
@@ -1038,12 +1166,6 @@ async fn restore_version(
         bot_plan.plan.limits().versions,
     )
     .await?;
-
-    state
-        .runtime
-        .apply_program(id, enabled)
-        .await
-        .map_err(runtime_error)?;
 
     Ok(Json(RestoredProgram {
         workspace: target.workspace,
