@@ -84,12 +84,20 @@ fn command_builder(
         disblock_program::CommandIntegrationType::GuildInstall => ApplicationIntegrationType::GuildInstall,
         disblock_program::CommandIntegrationType::UserInstall => ApplicationIntegrationType::UserInstall,
     });
-    builder
+    let builder = builder
         .contexts(contexts)
         .integration_types(integration_types)
-        .nsfw(availability.nsfw)
-        .name_localizations(availability.name_localizations.clone())
-        .description_localizations(availability.description_localizations.clone())
+        .nsfw(availability.nsfw);
+    let builder = if availability.name_localizations.is_empty() {
+        builder
+    } else {
+        builder.name_localizations(availability.name_localizations.clone())
+    };
+    if availability.description_localizations.is_empty() {
+        builder
+    } else {
+        builder.description_localizations(availability.description_localizations.clone())
+    }
 }
 
 fn build_subcommand(spec: &SlashSubcommandSpec) -> SubCommandBuilder {
@@ -335,6 +343,7 @@ mod tests {
             subcommands: Vec::new(),
             groups: Vec::new(),
             default_permission: CommandPermission::Everyone,
+            availability: disblock_program::CommandAvailability::default(),
         }];
 
         let commands = build(&specs, &[]);
@@ -434,17 +443,20 @@ mod tests {
                 }],
             }],
             default_permission: CommandPermission::ManageMessages,
+            availability: disblock_program::CommandAvailability::default(),
         }];
         let context_specs = [
             ContextCommandSpec {
                 name: "Inspect User".to_owned(),
                 kind: ContextCommandKind::User,
                 default_permission: CommandPermission::ModerateMembers,
+                availability: disblock_program::CommandAvailability::default(),
             },
             ContextCommandSpec {
                 name: "Bookmark".to_owned(),
                 kind: ContextCommandKind::Message,
                 default_permission: CommandPermission::Everyone,
+                availability: disblock_program::CommandAvailability::default(),
             },
         ];
 

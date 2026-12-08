@@ -140,10 +140,15 @@ const definitions = [
       { type: "field_dropdown", name: "INSTALLATION", options: COMMAND_INSTALLATION_OPTIONS },
       { type: "field_checkbox", name: "NSFW", checked: false },
     ],
-    message4: "options %1",
-    args4: [{ type: "input_statement", name: "OPTIONS", check: "option" }],
-    message5: "do %1",
-    args5: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message4: "translations (JSON) name %1 description %2",
+    args4: [
+      { type: "field_input", name: "NAME_LOCALIZATIONS", text: "{}" },
+      { type: "field_input", name: "DESCRIPTION_LOCALIZATIONS", text: "{}" },
+    ],
+    message5: "options %1",
+    args5: [{ type: "input_statement", name: "OPTIONS", check: "option" }],
+    message6: "do %1",
+    args6: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     extensions: [NAME_EXTENSION],
     tooltip:
@@ -5714,6 +5719,11 @@ export const starterWorkspace = {
           NAME: "ping",
           DESCRIPTION: "Check that the bot is alive",
           PERMISSION: "EVERYONE",
+          CONTEXTS: "guild",
+          INSTALLATION: "guild_install",
+          NSFW: "FALSE",
+          NAME_LOCALIZATIONS: "{}",
+          DESCRIPTION_LOCALIZATIONS: "{}",
         },
         inputs: {
           ACTIONS: {

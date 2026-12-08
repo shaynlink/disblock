@@ -453,7 +453,10 @@ function readCommandPermission(block: Blockly.Block): CommandPermission {
 
 function readCommandAvailability(
   block: Blockly.Block,
-): Pick<Extract<Trigger, { type: "slash_command" }>, "contexts" | "integration_types" | "nsfw"> {
+): Pick<
+  Extract<Trigger, { type: "slash_command" }>,
+  "contexts" | "integration_types" | "nsfw" | "name_localizations" | "description_localizations"
+> {
   const contexts = String(block.getFieldValue("CONTEXTS") ?? "guild")
     .split("_")
     .reduce<NonNullable<Extract<Trigger, { type: "slash_command" }>["contexts"]>>(
@@ -476,12 +479,32 @@ function readCommandAvailability(
       [],
     );
   const nsfw = String(block.getFieldValue("NSFW") ?? "FALSE") === "TRUE";
+  const parseLocalizations = (field: string): Record<string, string> | undefined => {
+    try {
+      const value: unknown = JSON.parse(String(block.getFieldValue(field) ?? "{}"));
+      if (
+        value &&
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        Object.values(value).every((entry) => typeof entry === "string")
+      ) {
+        return Object.keys(value).length ? (value as Record<string, string>) : undefined;
+      }
+    } catch {
+      // The workspace validator reports malformed localization JSON.
+    }
+    return undefined;
+  };
+  const name_localizations = parseLocalizations("NAME_LOCALIZATIONS");
+  const description_localizations = parseLocalizations("DESCRIPTION_LOCALIZATIONS");
   return {
     ...(contexts.length === 1 && contexts[0] === "guild" ? {} : { contexts }),
     ...(integration_types.length === 1 && integration_types[0] === "guild_install"
       ? {}
       : { integration_types }),
     ...(nsfw ? { nsfw: true } : {}),
+    ...(name_localizations ? { name_localizations } : {}),
+    ...(description_localizations ? { description_localizations } : {}),
   };
 }
 

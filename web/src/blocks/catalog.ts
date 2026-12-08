@@ -551,6 +551,20 @@ function stripBlockPositionAndId(block: Record<string, unknown>): unknown {
       clone[key] = val;
     }
   }
+  if (
+    (clone.type === "slash_command" ||
+      clone.type === "user_command" ||
+      clone.type === "message_command") &&
+    clone.fields &&
+    typeof clone.fields === "object"
+  ) {
+    const fields = clone.fields as Record<string, unknown>;
+    if (fields.CONTEXTS === "guild") delete fields.CONTEXTS;
+    if (fields.INSTALLATION === "guild_install") delete fields.INSTALLATION;
+    if (fields.NSFW === "FALSE" || fields.NSFW === false) delete fields.NSFW;
+    if (fields.NAME_LOCALIZATIONS === "{}") delete fields.NAME_LOCALIZATIONS;
+    if (fields.DESCRIPTION_LOCALIZATIONS === "{}") delete fields.DESCRIPTION_LOCALIZATIONS;
+  }
   return clone;
 }
 
