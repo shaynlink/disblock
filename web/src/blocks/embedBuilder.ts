@@ -1,5 +1,10 @@
 import type * as Blockly from "blockly";
-import type { ButtonStyle, ComponentRow, Embed } from "../types.ts";
+import type { PendingComponentsSpec } from "../discord/components.ts";
+import type { PendingCommandSpec } from "../discord/slashCommand.ts";
+import { type DiscordTimestampStyle, discordTimestampToken } from "../discord/snowflake.ts";
+import type { ButtonStyle, CommandOption, ComponentRow, Embed } from "../types.ts";
+
+export { type DiscordTimestampStyle, discordTimestampToken };
 
 const VALID_BUTTON_STYLES: ReadonlySet<ButtonStyle> = new Set([
   "primary",
@@ -40,16 +45,6 @@ export interface EmbedDraftSpec {
   imageUrl: string;
   fields: EmbedDraftField[];
   buttons: EmbedDraftButton[];
-}
-
-export type DiscordTimestampStyle = "R" | "F" | "f" | "D" | "d" | "T" | "t";
-
-/** Builds a Discord native dynamic timestamp token (`<t:UNIX:STYLE>`). */
-export function discordTimestampToken(
-  unixSeconds: number,
-  style: DiscordTimestampStyle = "R",
-): string {
-  return `<t:${Math.floor(unixSeconds)}:${style}>`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -314,4 +309,177 @@ export function buildRichMessageBlockState(
     },
     inputs,
   };
+}
+
+function componentRowsToBlockStates(rows: ComponentRow[]): Blockly.serialization.blocks.State[] {
+  const blocks: Blockly.serialization.blocks.State[] = [];
+  rows.forEach((row, index) => {
+    if (row.type === "buttons") {
+      if (index > 0 && rows[index - 1]?.type === "buttons") {
+        blocks.push({ type: "component_new_row" });
+      }
+      for (const btn of row.buttons) {
+        if (btn.type === "action") {
+          blocks.push({
+            type: "component_button",
+            fields: {
+              LABEL: btn.label ?? "",
+              STYLE: VALID_BUTTON_STYLES.has(btn.style) ? btn.style : "primary",
+              ID: btn.id,
+              EMOJI: btn.emoji ?? "",
+              DISABLED: btn.disabled,
+            },
+          });
+        } else {
+          blocks.push({
+            type: "component_link_button",
+            fields: {
+              LABEL: btn.label ?? "",
+              URL: btn.url,
+              EMOJI: btn.emoji ?? "",
+              DISABLED: btn.disabled,
+            },
+          });
+        }
+      }
+      return;
+    }
+
+    if (row.type === "select_menu") {
+      const optionBlocks: Blockly.serialization.blocks.State[] = row.options.map((opt) => ({
+        type: "select_option",
+        fields: {
+          LABEL: opt.label,
+          VALUE: opt.value,
+          DESCRIPTION: opt.description ?? "",
+          EMOJI: opt.emoji ?? "",
+          DEFAULT: opt.default,
+        },
+      }));
+      blocks.push({
+        type: "component_select_menu",
+        fields: {
+          ID: row.id,
+          PLACEHOLDER: row.placeholder ?? "",
+          MIN: Math.max(1, row.min_values ?? 1),
+          MAX: Math.max(1, row.max_values ?? 1),
+          DISABLED: row.disabled,
+        },
+        ...(optionBlocks.length > 0
+          ? { inputs: { OPTIONS: { block: chainBlockStates(optionBlocks)! } } }
+          : {}),
+      });
+      return;
+    }
+
+    blocks.push({
+      type: "component_entity_select_menu",
+      fields: {
+        KIND: row.kind,
+        ID: row.id,
+        PLACEHOLDER: row.placeholder ?? "",
+        CHANNEL_FILTER:
+          row.kind === "channel" && row.channel_types?.[0] ? row.channel_types[0] : "any",
+        MIN: Math.max(1, row.min_values ?? 1),
+        MAX: Math.max(1, row.max_values ?? 1),
+        DISABLED: row.disabled,
+      },
+    });
+  });
+  return blocks;
+}
+
+/**
+ * Converts a components builder draft into a `reply_rich` Blockly block tree ready for
+ * `insertBlockState`.
+ */
+export function buildComponentsMessageBlockState(
+  spec: PendingComponentsSpec,
+): Blockly.serialization.blocks.State {
+  const componentBlocks = componentRowsToBlockStates(spec.rows);
+  return {
+    type: "reply_rich",
+    fields: {
+      CONTENT: spec.content.trim() || "Choose an option:",
+      EPHEMERAL: false,
+    },
+    ...(componentBlocks.length > 0
+      ? { inputs: { COMPONENTS: { block: chainBlockStates(componentBlocks)! } } }
+      : {}),
+  };
+}
+
+function commandOptionToBlockState(opt: CommandOption): Blockly.serialization.blocks.State {
+  const choiceBlocks: Blockly.serialization.blocks.State[] = (opt.choices ?? []).map((choice) => ({
+    type: "command_option_choice",
+    fields: { NAME: choice.name, VALUE: choice.value },
+  }));
+  return {
+    type: "command_option",
+    fields: {
+      NAME: opt.name,
+      KIND: opt.kind,
+      REQUIRED: opt.required,
+      DESCRIPTION: opt.description,
+      AUTOCOMPLETE: (opt.autocomplete ?? []).join(", "),
+      MIN_VALUE: opt.min_value ?? "",
+      MAX_VALUE: opt.max_value ?? "",
+      MIN_LENGTH: opt.min_length ?? "",
+      MAX_LENGTH: opt.max_length ?? "",
+      CHANNEL_TYPES: (opt.channel_types ?? []).join(", "),
+      FILE_TYPES: (opt.file_types ?? []).join(", "),
+    },
+    ...(choiceBlocks.length > 0
+      ? { inputs: { CHOICES: { block: chainBlockStates(choiceBlocks)! } } }
+      : {}),
+  };
+}
+
+/**
+ * Converts a slash command builder draft into one or more Blockly trigger blocks ready
+ * for `insertBlockState`.
+ */
+export function buildSlashCommandBlockStates(
+  spec: PendingCommandSpec,
+): Blockly.serialization.blocks.State[] {
+  const defaultAction: Blockly.serialization.blocks.State = {
+    type: "reply",
+    fields: { CONTENT: "Done!", EPHEMERAL: false },
+  };
+  if (spec.kind === "slash_command") {
+    const optionBlocks = spec.options.map(commandOptionToBlockState);
+    return [
+      {
+        type: "slash_command",
+        fields: {
+          NAME: spec.name,
+          DESCRIPTION: spec.description,
+          PERMISSION: (spec.default_permission ?? "everyone").toUpperCase(),
+        },
+        inputs: {
+          ...(optionBlocks.length > 0
+            ? { OPTIONS: { block: chainBlockStates(optionBlocks)! } }
+            : {}),
+          ACTIONS: { block: structuredClone(defaultAction) },
+        },
+      },
+    ];
+  }
+
+  return spec.triggers.map((trigger) => {
+    const optionBlocks = trigger.options.map(commandOptionToBlockState);
+    return {
+      type: "slash_subcommand",
+      fields: {
+        COMMAND: trigger.command,
+        GROUP: trigger.group ?? "",
+        SUBCOMMAND: trigger.subcommand,
+        DESCRIPTION: trigger.description,
+      },
+      inputs: {
+        ...(optionBlocks.length > 0 ? { OPTIONS: { block: chainBlockStates(optionBlocks)! } } : {}),
+        ACTIONS: { block: structuredClone(defaultAction) },
+      },
+    };
+  });
 }

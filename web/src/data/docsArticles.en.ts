@@ -313,7 +313,7 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
-            text: "Add **options** in the `options` slot: text, number, member, channel, role, true/false… each with its own name. Read the value anywhere with `{option.NAME}`.",
+            text: "Add **options** in the `options` slot: text, number, member, channel, role, true/false… each with its own name. Read the value anywhere with `{option.NAME}`. To design and validate a command's options and JSON against Discord's limits first, use the free [slash command builder](tools/discord-slash-command-builder) and import it directly into Disblock.",
           },
           {
             type: "blocks",
@@ -512,7 +512,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Interactions · Components** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock.",
+            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Interactions · Components** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock; the [components builder](tools/discord-components-builder) builds button rows and select menus, and the [colour picker](tools/discord-color-picker) checks role and embed colours in dark and light themes.",
           },
         ],
       },
@@ -933,7 +933,7 @@ export const DOCS_EN: DocArticles = {
                 question: 'Discord says "This interaction failed"',
                 answer: [
                   "Discord shows this when no answer arrives within 3 seconds. Check that the bot is running in its **Overview**, then look for the run in **Activity**: an error there tells you which block failed.",
-                  "For a button, select menu or modal, make sure its ID matches the ID of a trigger exactly. If you set an [Interactions Endpoint URL](discord-setup#http-interactions), make sure it is the one shown in Settings.",
+                  "For a button, select menu or modal, make sure its ID matches the ID of a trigger exactly. If you set an [Interactions Endpoint URL](discord-setup#http-interactions), make sure it is the one shown in Settings. When debugging a user, channel or message ID, the free [snowflake decoder](tools/discord-snowflake-decoder) extracts IDs from links or mentions and shows when they were created.",
                 ],
               },
               {

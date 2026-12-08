@@ -1,7 +1,12 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks } from "./blocks.ts";
-import { buildRichMessageBlockState, discordTimestampToken } from "./embedBuilder.ts";
+import {
+  buildComponentsMessageBlockState,
+  buildRichMessageBlockState,
+  buildSlashCommandBlockStates,
+  discordTimestampToken,
+} from "./embedBuilder.ts";
 import { generateProgram } from "./generate.ts";
 import { validateWorkspace } from "./validate.ts";
 
@@ -70,6 +75,81 @@ describe("embedBuilder", () => {
       expect(stmt.embeds?.[0]?.color).toBe("#5865F2");
       expect(stmt.embeds?.[0]?.fields).toHaveLength(2);
       expect(stmt.components?.[0]?.type).toBe("buttons");
+    }
+
+    workspace.dispose();
+  });
+
+  it("builds valid component message blocks and slash command blocks", () => {
+    const workspace = new Blockly.Workspace();
+    const messageState = buildComponentsMessageBlockState({
+      content: "Pick one:",
+      rows: [
+        {
+          type: "buttons",
+          buttons: [
+            { type: "action", id: "ok", label: "OK", style: "primary", disabled: false },
+            { type: "link", url: "https://disblock.org", label: "Site", disabled: false },
+          ],
+        },
+        {
+          type: "buttons",
+          buttons: [
+            { type: "action", id: "second", label: "Second", style: "danger", disabled: false },
+          ],
+        },
+        {
+          type: "select_menu",
+          id: "menu",
+          placeholder: "Choose",
+          min_values: 1,
+          max_values: 1,
+          disabled: false,
+          options: [{ label: "A", value: "a", default: false }],
+        },
+      ],
+    });
+    const commandStates = buildSlashCommandBlockStates({
+      kind: "slash_command",
+      name: "warn",
+      description: "Warn a member",
+      default_permission: "kick_members",
+      options: [
+        {
+          name: "reason",
+          description: "Why",
+          kind: "string",
+          required: false,
+          choices: [{ name: "Spam", value: "spam" }],
+          min_length: "2",
+          max_length: "80",
+        },
+      ],
+    });
+    commandStates[0]!.inputs!.ACTIONS = { block: messageState };
+    Blockly.serialization.workspaces.load(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [{ ...commandStates[0]!, x: 40, y: 40 }],
+        },
+      },
+      workspace,
+    );
+
+    const errors = validateWorkspace(workspace).filter((issue) => issue.severity === "error");
+    expect(errors).toEqual([]);
+
+    const program = generateProgram(workspace);
+    expect(program.handlers[0]?.trigger).toMatchObject({
+      type: "slash_command",
+      name: "warn",
+      default_permission: "kick_members",
+    });
+    const reply = program.handlers[0]?.actions[0];
+    expect(reply?.type).toBe("reply");
+    if (reply?.type === "reply") {
+      expect(reply.components).toHaveLength(3);
     }
 
     workspace.dispose();

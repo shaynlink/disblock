@@ -36,6 +36,10 @@ export const PUBLIC_PAGE_MODULES = {
   "tools/discord-text-formatting": () => import("./tools/TextFormattingTool.tsx"),
   blog: () => import("./BlogIndexPage.tsx"),
   "blog/post": () => import("./BlogPostPage.tsx"),
+  "tools/discord-components-builder": () => import("./tools/ComponentsBuilderTool.tsx"),
+  "tools/discord-snowflake-decoder": () => import("./tools/SnowflakeDecoderTool.tsx"),
+  "tools/discord-color-picker": () => import("./tools/ColorPickerTool.tsx"),
+  "tools/discord-slash-command-builder": () => import("./tools/SlashCommandBuilderTool.tsx"),
 };
 
 type PublicPageModule = keyof typeof PUBLIC_PAGE_MODULES;
@@ -57,6 +61,10 @@ const PUBLIC_PAGE_MODULE_SOURCES: Record<PublicPageModule, string> = {
   "tools/discord-text-formatting": "src/pages/tools/TextFormattingTool.tsx",
   blog: "src/pages/BlogIndexPage.tsx",
   "blog/post": "src/pages/BlogPostPage.tsx",
+  "tools/discord-components-builder": "src/pages/tools/ComponentsBuilderTool.tsx",
+  "tools/discord-snowflake-decoder": "src/pages/tools/SnowflakeDecoderTool.tsx",
+  "tools/discord-color-picker": "src/pages/tools/ColorPickerTool.tsx",
+  "tools/discord-slash-command-builder": "src/pages/tools/SlashCommandBuilderTool.tsx",
 };
 
 function publicPageModule(page: PublicPageKind): PublicPageModule {

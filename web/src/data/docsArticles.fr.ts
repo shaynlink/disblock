@@ -314,7 +314,7 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
-            text: "Ajoutez des **options** dans l'emplacement `options` : texte, nombre, membre, salon, rôle, vrai/faux… chacune avec son nom. Lisez la valeur n'importe où avec `{option.NOM}`.",
+            text: "Ajoutez des **options** dans l'emplacement `options` : texte, nombre, membre, salon, rôle, vrai/faux… chacune avec son nom. Lisez la valeur n'importe où avec `{option.NOM}`. Pour préparer et valider une commande et ses options selon les limites de Discord, essayez le [générateur de commandes slash](tools/discord-slash-command-builder) gratuit et importez-la directement dans Disblock.",
           },
           {
             type: "blocks",
@@ -517,7 +517,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Interactions · Components**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock.",
+            text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Interactions · Components**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock ; le [créateur de composants](tools/discord-components-builder) assemble boutons et menus de sélection, et le [sélecteur de couleur](tools/discord-color-picker) vérifie les couleurs en thème sombre et clair.",
           },
         ],
       },
@@ -945,7 +945,7 @@ export const DOCS_FR: DocArticles = {
                 question: "Discord affiche « Échec de l'interaction »",
                 answer: [
                   "Discord affiche ce message quand aucune réponse n'arrive en 3 secondes. Vérifiez que le bot tourne dans sa **Vue d'ensemble**, puis cherchez l'exécution dans **Activité** : une erreur y indique le bloc en cause.",
-                  "Pour un bouton, un menu ou une modale, vérifiez que son ID correspond exactement à celui d'un déclencheur. Si vous avez défini une [Interactions Endpoint URL](discord-setup#http-interactions), vérifiez que c'est bien celle affichée dans Paramètres.",
+                  "Pour un bouton, un menu ou une modale, vérifiez que son ID correspond exactement à celui d'un déclencheur. Si vous avez défini une [Interactions Endpoint URL](discord-setup#http-interactions), vérifiez que c'est bien celle affichée dans Paramètres. Pour inspecter un ID ou un lien de message, le [décodeur de snowflake](tools/discord-snowflake-decoder) gratuit extrait chaque ID et affiche sa date de création.",
                 ],
               },
               {

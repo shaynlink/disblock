@@ -571,7 +571,7 @@ function validateOptionChoicesAndConstraints(
   }
 
   for (const choice of choices) {
-    if (!isValidDescription(choice.name)) {
+    if (!choice.name.trim() || charLen(choice.name) > DISCORD_LIMITS.MAX_CHOICE_NAME_LEN) {
       v.push(
         "error",
         "missing_value",
@@ -767,13 +767,13 @@ function validateChoiceValue(
     );
     return;
   }
-  if (opt.kind === "string" && charLen(value) > DISCORD_LIMITS.MAX_DESCRIPTION_LEN) {
+  if (opt.kind === "string" && charLen(value) > DISCORD_LIMITS.MAX_CHOICE_VALUE_LEN) {
     v.push(
       "error",
       "discord_limit",
       blockId,
       triggerLabel,
-      `Choice value "${value}" exceeds 100 characters.`,
+      `Choice value "${value}" exceeds ${DISCORD_LIMITS.MAX_CHOICE_VALUE_LEN} characters.`,
     );
   } else if (opt.kind === "integer" && !/^-?\d+$/.test(trimmed)) {
     v.push(

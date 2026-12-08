@@ -10,6 +10,10 @@ export const TOOL_SLUGS = [
   "discord-permissions-calculator",
   "discord-timestamp-generator",
   "discord-text-formatting",
+  "discord-components-builder",
+  "discord-snowflake-decoder",
+  "discord-color-picker",
+  "discord-slash-command-builder",
 ] as const;
 export type ToolSlug = (typeof TOOL_SLUGS)[number];
 
@@ -23,6 +27,10 @@ export const TOOL_UPDATED: Record<ToolSlug, string> = {
   "discord-permissions-calculator": "2026-12-07",
   "discord-timestamp-generator": "2026-12-07",
   "discord-text-formatting": "2026-12-07",
+  "discord-components-builder": "2026-12-08",
+  "discord-snowflake-decoder": "2026-12-08",
+  "discord-color-picker": "2026-12-08",
+  "discord-slash-command-builder": "2026-12-08",
 };
 
 /** The documentation and templates each tool leads to. */
@@ -42,5 +50,21 @@ export const TOOL_RELATED: Record<ToolSlug, { docs: DocSlug[]; templates: Templa
   "discord-text-formatting": {
     docs: ["messages-and-placeholders"],
     templates: ["smart_drop_formatter", "welcome"],
+  },
+  "discord-components-builder": {
+    docs: ["messages-and-placeholders", "triggers"],
+    templates: ["role_menu", "tickets"],
+  },
+  "discord-snowflake-decoder": {
+    docs: ["troubleshooting", "testing-and-activity"],
+    templates: ["webhook_audit_relay", "dynamic_tickets"],
+  },
+  "discord-color-picker": {
+    docs: ["messages-and-placeholders"],
+    templates: ["welcome", "smart_drop_formatter"],
+  },
+  "discord-slash-command-builder": {
+    docs: ["triggers", "discord-setup"],
+    templates: ["moderation_commands", "command_levels"],
   },
 };

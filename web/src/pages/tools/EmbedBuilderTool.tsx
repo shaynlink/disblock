@@ -1,6 +1,6 @@
 import { type ReactNode, use, useId, useMemo, useState } from "react";
 import { Download, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { loginUrl, trackEvent } from "../../lib/analytics.ts";
 import {
   type EmbedDraftSpec,
@@ -19,9 +19,15 @@ import {
 } from "../../components/ToolLayout.tsx";
 import type { Locale } from "../../data/publicRoutes.ts";
 import { type EmbedToolUi, loadToolsCopy } from "../../data/toolsData.ts";
-import { DiscordJsonReadError, messageFromJson, messageToJson } from "../../discord/discordJson.ts";
+import {
+  DiscordJsonReadError,
+  colorIntToHex,
+  hexToColorInt,
+  messageFromJson,
+  messageToJson,
+} from "../../discord/discordJson.ts";
 import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
-import { rememberPendingEmbed } from "../../lib/pendingEmbed.ts";
+import { rememberPendingImport } from "../../lib/pendingImport.ts";
 import { appButtonClass, cn, SELECT_CLASS } from "../../lib/styles.ts";
 import { useHydrated } from "../../lib/useHydrated.ts";
 import type { ButtonStyle } from "../../types.ts";
@@ -138,16 +144,37 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   const copy = use(loadToolsCopy(locale));
   const ui = copy.ui[SLUG];
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const hydrated = useHydrated();
-  const [spec, setSpec] = useState(() => initialDraft(ui));
+  const [draft, setDraft] = useState(() => initialDraft(ui));
+  const [colorTouched, setColorTouched] = useState(false);
+  const queryColor = useMemo(() => {
+    if (!hydrated || colorTouched) {
+      return null;
+    }
+    const raw = searchParams.get("color");
+    if (!raw) {
+      return null;
+    }
+    const int = hexToColorInt(raw);
+    return int !== null ? colorIntToHex(int) : null;
+  }, [hydrated, colorTouched, searchParams]);
+  const spec = useMemo(
+    () => (queryColor ? { ...draft, color: queryColor } : draft),
+    [draft, queryColor],
+  );
   const [sentAt] = useState(() => new Date());
   const [importText, setImportText] = useState("");
   const [importStatus, setImportStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const importId = useId();
   const colorId = useId();
 
-  const update = <K extends keyof EmbedDraftSpec>(key: K, value: EmbedDraftSpec[K]) =>
-    setSpec((current) => ({ ...current, [key]: value }));
+  const update = <K extends keyof EmbedDraftSpec>(key: K, value: EmbedDraftSpec[K]) => {
+    if (key === "color") {
+      setColorTouched(true);
+    }
+    setDraft((current) => ({ ...current, [key]: value }));
+  };
 
   const message = useMemo(() => draftMessage(spec), [spec]);
   const json = useMemo(
@@ -158,7 +185,8 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
 
   const importJson = () => {
     try {
-      setSpec((current) => draftFromMessage(current, messageFromJson(importText)));
+      setColorTouched(true);
+      setDraft((current) => draftFromMessage(current, messageFromJson(importText)));
       setImportStatus({ ok: true, text: ui.imported });
     } catch (error) {
       if (!(error instanceof DiscordJsonReadError)) {
@@ -179,7 +207,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
 
   const openInDisblock = () => {
     trackEvent("embed_builder_open_in_disblock", { locale, signed_in: signedIn });
-    rememberPendingEmbed(spec);
+    rememberPendingImport({ kind: "embed", spec });
     if (signedIn) {
       void navigate("/");
     } else {
@@ -200,7 +228,8 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
             <button
               type="button"
               onClick={() => {
-                setSpec(initialDraft(ui));
+                setColorTouched(true);
+                setDraft(initialDraft(ui));
                 setImportStatus(null);
               }}
               className={appButtonClass("ghost", "sm")}

@@ -66,6 +66,10 @@ const TOOL_PAGES = {
   "discord-permissions-calculator": toolPage("discord-permissions-calculator"),
   "discord-timestamp-generator": toolPage("discord-timestamp-generator"),
   "discord-text-formatting": toolPage("discord-text-formatting"),
+  "discord-components-builder": toolPage("discord-components-builder"),
+  "discord-snowflake-decoder": toolPage("discord-snowflake-decoder"),
+  "discord-color-picker": toolPage("discord-color-picker"),
+  "discord-slash-command-builder": toolPage("discord-slash-command-builder"),
 } satisfies Record<ToolSlug, unknown>;
 
 interface PublicPageProps {

@@ -1,5 +1,16 @@
 import { use, useEffect } from "react";
-import { ArrowRight, Clock, KeyRound, type LucideIcon, PanelsTopLeft, Type } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  KeyRound,
+  LayoutGrid,
+  type LucideIcon,
+  Palette,
+  PanelsTopLeft,
+  Snowflake,
+  Terminal,
+  Type,
+} from "lucide-react";
 import { Link } from "react-router";
 import { Breadcrumbs, PublicHero, PublicLayout } from "../../components/PublicSite.tsx";
 import { ToolsCta } from "../../components/ToolLayout.tsx";
@@ -13,6 +24,10 @@ const TOOL_ICONS: Record<ToolSlug, LucideIcon> = {
   "discord-permissions-calculator": KeyRound,
   "discord-timestamp-generator": Clock,
   "discord-text-formatting": Type,
+  "discord-components-builder": LayoutGrid,
+  "discord-snowflake-decoder": Snowflake,
+  "discord-color-picker": Palette,
+  "discord-slash-command-builder": Terminal,
 };
 
 /** `/tools`: every free Discord tool, as cards. */

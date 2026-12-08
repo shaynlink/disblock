@@ -8,7 +8,7 @@ import { WaitlistNotice } from "../components/WaitlistNotice.tsx";
 import { TopBar } from "../components/AppChrome.tsx";
 import { Avatar, Button, Notice, PageHeader, StatusBadge, Switch } from "../components/ui.tsx";
 import { Tag } from "../components/Tag.tsx";
-import { clearPendingEmbed, pendingEmbed } from "../lib/pendingEmbed.ts";
+import { type PendingImportKind, clearPendingImport, pendingImport } from "../lib/pendingImport.ts";
 import { clearPendingTemplate, pendingTemplate } from "../lib/pendingTemplate.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -25,10 +25,12 @@ export function BotsPage() {
     clearPendingTemplate();
     setTemplate(null);
   };
-  const [embedWaiting, setEmbedWaiting] = useState(() => pendingEmbed() !== null);
-  const dismissEmbed = () => {
-    clearPendingEmbed();
-    setEmbedWaiting(false);
+  const [pendingKind, setPendingKind] = useState<PendingImportKind | null>(
+    () => pendingImport()?.kind ?? null,
+  );
+  const dismissImport = () => {
+    clearPendingImport();
+    setPendingKind(null);
   };
 
   usePolling(async () => setBots(await api.bots()), 5000);
@@ -81,17 +83,17 @@ export function BotsPage() {
           {copy.botsPage.pendingTemplateText}
         </Notice>
       )}
-      {embedWaiting && (
+      {pendingKind && (
         <Notice
           className="mb-6"
-          title={copy.botsPage.pendingEmbedTitle}
+          title={copy.botsPage.pendingImportTitle[pendingKind]}
           action={
-            <Button variant="ghost" size="sm" onClick={dismissEmbed}>
+            <Button variant="ghost" size="sm" onClick={dismissImport}>
               {copy.botsPage.pendingTemplateDismiss}
             </Button>
           }
         >
-          {copy.botsPage.pendingEmbedText}
+          {copy.botsPage.pendingImportText[pendingKind]}
         </Notice>
       )}
       {error && (
@@ -129,7 +131,7 @@ export function BotsPage() {
               key={bot.id}
               bot={bot}
               template={template}
-              embedWaiting={embedWaiting}
+              pendingKind={pendingKind}
               onToggle={(enabled) => setEnabled(bot, enabled)}
             />
           ))}
@@ -159,18 +161,22 @@ export function BotsPage() {
 function BotCard({
   bot,
   template,
-  embedWaiting,
+  pendingKind,
   onToggle,
 }: {
   bot: Bot;
   /** A template chosen on the public site, opened in the editor of the bot picked for it. */
   template: TemplateId | null;
-  /** A message built with the public embed builder, added to the editor of the bot picked. */
-  embedWaiting: boolean;
+  /** A message or command built with a public tool, added to the editor of the bot picked. */
+  pendingKind: PendingImportKind | null;
   onToggle: (enabled: boolean) => void;
 }) {
   const { copy } = useI18n();
-  const editorQuery = template ? `?templates=${template}` : embedWaiting ? "?import=embed" : "";
+  const editorQuery = template
+    ? `?templates=${template}`
+    : pendingKind
+      ? `?import=${pendingKind}`
+      : "";
   return (
     <article className="flex flex-col rounded-lg border border-line bg-surface-1 transition-colors hover:border-line-strong">
       <div className="flex items-start gap-3 p-4">

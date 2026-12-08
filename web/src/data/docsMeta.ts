@@ -23,14 +23,14 @@ export type DocSlug = (typeof DOC_SLUGS)[number];
 export const DOC_UPDATED: Record<DocSlug, string> = {
   "getting-started": "2026-12-03",
   "block-editor": "2026-12-03",
-  triggers: "2026-12-03",
+  triggers: "2026-12-08",
   "logic-and-variables": "2026-12-03",
-  "messages-and-placeholders": "2026-12-07",
+  "messages-and-placeholders": "2026-12-08",
   "testing-and-activity": "2026-12-03",
   "discord-setup": "2026-12-07",
   "plans-and-billing": "2026-12-03",
   "security-and-data": "2026-12-03",
-  troubleshooting: "2026-12-03",
+  troubleshooting: "2026-12-08",
 };
 
 /** Which section each article belongs to, in reading order. */

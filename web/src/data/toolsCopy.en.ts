@@ -6,7 +6,7 @@ export const TOOLS_EN: ToolsCopy = {
     seo: {
       title: "Free Discord tools — Embed builder, permissions, timestamps | Disblock",
       description:
-        "Free Discord tools that run in your browser: an embed builder with live preview, a permissions calculator with invite links, a timestamp generator and a text formatting preview.",
+        "Free Discord tools in your browser: embed, components and slash command builders, permissions calculator, snowflake decoder, colour picker, timestamps and formatting.",
     },
     hero: {
       eyebrow: "Free Discord tools",
@@ -365,6 +365,294 @@ export const TOOLS_EN: ToolsCopy = {
         },
       ],
     },
+    "discord-components-builder": {
+      name: "Components builder",
+      summary:
+        "Build Discord button rows, string select menus and user/role/channel menus with live preview, validation and JSON.",
+      seoTitle: "Discord Components Builder — Buttons & Select Menus JSON | Disblock",
+      seoDescription:
+        "Build Discord message components with a live preview: action and link buttons, string select menus and entity selects. Validate limits, export JSON or open in Disblock.",
+      hero: {
+        eyebrow: "Free tool",
+        title: "Discord components builder",
+        subtitle:
+          "Assemble up to five action rows of buttons and select menus, check every Discord limit and duplicate ID, export the components JSON, or open them in Disblock.",
+      },
+      sections: [
+        {
+          id: "action-rows",
+          heading: "How Discord action rows work",
+          blocks: [
+            {
+              type: "p",
+              text: "Discord arranges interactive message components inside up to **5 action rows** per message. One row holds either up to **5 buttons** or **1 select menu** (string, user, role, mentionable or channel).",
+            },
+            {
+              type: "table",
+              head: ["Part", "Limit"],
+              rows: [
+                ["Action rows per message", "5"],
+                ["Buttons per row", "5"],
+                ["Button label", "80 characters"],
+                ["Link button URL", "512 characters (`http://` or `https://`)"],
+                ["Custom ID", "100 characters, unique in the message"],
+                ["Select menu placeholder", "150 characters"],
+                ["Select menu options", "1 to 25 (label, value, description max 100 chars)"],
+              ],
+            },
+          ],
+        },
+        {
+          id: "use-components",
+          heading: "Use the components JSON",
+          blocks: [
+            {
+              type: "steps",
+              items: [
+                {
+                  title: "For a bot",
+                  text: "Pass the exported array as the `components` field of a Discord message or interaction reply.",
+                },
+                {
+                  title: "Import existing rows",
+                  text: "Paste a `components` array or a full message JSON to edit and validate it against Discord's rules.",
+                },
+                {
+                  title: "In Disblock",
+                  text: "**Open in Disblock** inserts a **reply with embed** block carrying all your rows, then pair each button or menu ID with its [component trigger](triggers#components).",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      faq: [
+        {
+          question: "Can a link button have a custom_id?",
+          answer:
+            "No. Discord rejects a link button (`style: 5`) that sets `custom_id`, and rejects an interactive button (`style: 1–4`) that sets `url`.",
+        },
+        {
+          question: "Why must every custom_id be unique?",
+          answer:
+            "Discord requires every interactive component in the same message to have its own `custom_id`, so interactions identify which button or select menu was used.",
+        },
+        {
+          question: "Can a channel webhook send buttons or select menus?",
+          answer:
+            "An application-owned webhook can attach link buttons, while interactive buttons and select menus require a bot endpoint to answer clicks.",
+        },
+      ],
+    },
+    "discord-snowflake-decoder": {
+      name: "Snowflake decoder",
+      summary:
+        "Turn any Discord ID, mention or message link into its exact creation date, worker, process and increment, or convert a date to an ID.",
+      seoTitle: "Discord Snowflake Decoder — ID to Date & Timestamp | Disblock",
+      seoDescription:
+        "Decode a Discord snowflake ID, mention or message link to its UTC and local creation date, worker, process and increment, or convert any date into a snowflake.",
+      hero: {
+        eyebrow: "Free tool",
+        title: "Discord snowflake decoder",
+        subtitle:
+          "Paste a Discord user, channel, role, server or message ID — or a mention or full message link — to read when it was created and generate a Discord timestamp or search boundary ID.",
+      },
+      sections: [
+        {
+          id: "how-snowflakes-work",
+          heading: "What is inside a Discord snowflake",
+          blocks: [
+            {
+              type: "p",
+              text: "Every Discord object ID is a 64-bit integer called a **snowflake**. Its upper 42 bits store the milliseconds elapsed since Discord's epoch (`2015-01-01T00:00:00.000Z`, `1420070400000` ms), followed by the internal worker ID, process ID and per-millisecond increment.",
+            },
+            {
+              type: "table",
+              head: ["Bits", "Meaning"],
+              rows: [
+                [
+                  "63..22 (42 bits)",
+                  "Milliseconds since Discord's epoch (`(id >> 22) + 1420070400000`)",
+                ],
+                ["21..17 (5 bits)", "Internal worker ID (`(id & 0x3E0000) >> 17`)"],
+                ["16..12 (5 bits)", "Internal process ID (`(id & 0x1F000) >> 12`)"],
+                [
+                  "11..0 (12 bits)",
+                  "Increment for IDs created in the same millisecond (`id & 0xFFF`)",
+                ],
+              ],
+            },
+          ],
+        },
+        {
+          id: "date-to-id",
+          heading: "Convert a date to a snowflake",
+          blocks: [
+            {
+              type: "p",
+              text: "Discord's message and audit-log endpoints paginate with `before`, `after` and `around` snowflake IDs. Converting a date sets the lower 22 bits to zero, giving the smallest ID that could exist at or after that millisecond.",
+            },
+          ],
+        },
+      ],
+      faq: [
+        {
+          question: "Does a Discord ID reveal a user's personal information?",
+          answer:
+            "No. A snowflake only records when the account, server, channel or message was created, plus internal Discord shard counters.",
+        },
+        {
+          question: "Can I paste a Discord message link directly?",
+          answer:
+            "Yes. The decoder extracts the server, channel and message IDs from `discord.com/channels/...` links, as well as `<@...>`, `<@&...>` and `<#...>` mentions.",
+        },
+        {
+          question: "Why does the reverse converter refuse dates before 2015?",
+          answer:
+            "Discord's snowflake epoch starts on 1 January 2015 at 00:00:00 UTC (`1420070400000`). Earlier timestamps cannot be represented as Discord snowflakes.",
+        },
+      ],
+    },
+    "discord-color-picker": {
+      name: "Colour picker",
+      summary:
+        "Convert colours between hex, Discord integer, RGB and HSL, browse role and brand palettes, check contrast and open in the embed builder.",
+      seoTitle: "Discord Color Picker — Embed Integer, Hex & Role Colors | Disblock",
+      seoDescription:
+        "Pick Discord embed and role colours: convert hex, decimal integer, RGB and HSL, check dark and light theme contrast, browse Discord's 20 role swatches and send to the embed builder.",
+      hero: {
+        eyebrow: "Free tool",
+        title: "Discord colour picker",
+        subtitle:
+          "Convert any colour between `#RRGGBB` hex, Discord's 24-bit decimal integer, RGB and HSL. Preview it as an embed bar and a role name on Discord's dark and light themes.",
+      },
+      sections: [
+        {
+          id: "integers-and-roles",
+          heading: "How Discord stores colours",
+          blocks: [
+            {
+              type: "p",
+              text: "Discord's API expects a 24-bit integer between `0` and `16777215` (`0xFFFFFF`) instead of a `#RRGGBB` string. For example, Discord Blurple `#5865F2` is `5793266`.",
+            },
+            {
+              type: "callout",
+              tone: "note",
+              title: "0 means default colour for roles",
+              text: "On an embed, `0` draws a black bar (`#000000`). On a Discord **role**, `0` means no colour is set and the member's name uses the theme's default text colour.",
+            },
+          ],
+        },
+        {
+          id: "contrast",
+          heading: "Role readability in dark and light themes",
+          blocks: [
+            {
+              type: "p",
+              text: "Members view your server in either Discord's dark theme (`#313338`) or light theme (`#FFFFFF`). Checking WCAG contrast against both backgrounds helps keep role names legible for everyone.",
+            },
+          ],
+        },
+      ],
+      faq: [
+        {
+          question: "How do I use the picked colour in an embed?",
+          answer:
+            'Copy the integer value for Discord\'s API JSON (`"color": 5793266`), or click **Use in the embed builder** to open the embed builder with that colour preselected.',
+        },
+        {
+          question: "Are the 20 role swatches Discord's own palette?",
+          answer:
+            "Yes. They match the two rows of ten preset colours in Discord's Server Settings role editor.",
+        },
+        {
+          question: "What contrast ratio should a role name aim for?",
+          answer:
+            "WCAG AA recommends at least 4.5:1 for normal text. Very dark or very bright role colours often fail on one of Discord's two themes.",
+        },
+      ],
+    },
+    "discord-slash-command-builder": {
+      name: "Slash command builder",
+      summary:
+        "Build and validate a CHAT_INPUT slash command with options, choices, subcommands and permissions, export PUT JSON and curl, or open in Disblock.",
+      seoTitle: "Discord Slash Command Builder & JSON Validator | Disblock",
+      seoDescription:
+        "Build and validate Discord CHAT_INPUT slash commands against every limit (4,000-char total, choices, bounds, subcommands). Export PUT JSON and curl, or open in Disblock.",
+      hero: {
+        eyebrow: "Free tool",
+        title: "Discord slash command builder",
+        subtitle:
+          "Configure a `CHAT_INPUT` command, options, choices, bounds, subcommands and default member permissions. Validate pasted JSON with exact JSON paths, copy the `PUT` payload or open it in Disblock.",
+      },
+      sections: [
+        {
+          id: "command-limits",
+          heading: "Discord slash command rules checked here",
+          blocks: [
+            {
+              type: "table",
+              head: ["Rule", "Discord limit"],
+              rows: [
+                ["Command & option names", "1–32 chars, lowercase `a–z`, `0–9`, `-` or `_`"],
+                ["Descriptions & choice names", "1–100 characters"],
+                ["String choice values", "1–100 characters"],
+                ["Options, choices, subcommands or groups", "At most 25 per level"],
+                [
+                  "Combined command text",
+                  "At most 4,000 characters across names, descriptions and string choices",
+                ],
+                [
+                  "Ordering & exclusivity",
+                  "Required options first; choices and autocomplete are mutually exclusive",
+                ],
+                ["Nesting", "Subcommand groups nest at most 1 level deep"],
+              ],
+            },
+          ],
+        },
+        {
+          id: "deploy-command",
+          heading: "Register or import the command",
+          blocks: [
+            {
+              type: "steps",
+              items: [
+                {
+                  title: "Validate in real time",
+                  text: "Every error lists its JSON path (such as `options[1].choices[0].value` or `$` for the 4,000-character budget) so you can fix it before calling Discord.",
+                },
+                {
+                  title: "Register with PUT",
+                  text: "Copy the JSON array or the `curl` command for `PUT /applications/{id}/commands` to overwrite your bot's global commands.",
+                },
+                {
+                  title: "In Disblock",
+                  text: "**Open in Disblock** imports the command as a `slash_command` or `slash_subcommand` trigger with matching option blocks. Any Discord-only fields that the block editor does not store are listed clearly first.",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      faq: [
+        {
+          question: "Why is the exported JSON wrapped in an array?",
+          answer:
+            "Discord's bulk overwrite endpoint `PUT /applications/{id}/commands` expects a JSON array of command objects. The importer accepts both a single command object and an array.",
+        },
+        {
+          question: "How does Discord count the 4,000-character limit?",
+          answer:
+            "Discord sums the length of `name` and `description` on the command, every option, subcommand and group, plus every choice `name` and string `value`.",
+        },
+        {
+          question: "Can a command have both top-level options and subcommands?",
+          answer:
+            "No. Once a command defines subcommands or subcommand groups, all value options must live inside the subcommands.",
+        },
+      ],
+    },
   },
   ui: {
     "discord-embed-builder": {
@@ -530,6 +818,426 @@ export const TOOLS_EN: ToolsCopy = {
       ],
       length: (used, limit) =>
         `${used.toLocaleString("en")} / ${limit.toLocaleString("en")} characters`,
+    },
+    "discord-components-builder": {
+      editorHeading: "Action rows",
+      previewHeading: "Preview",
+      botName: "Your bot",
+      reset: "Start over",
+      contentLabel: "Message text (optional for JSON, used when opening in Disblock)",
+      contentHint: "Discord messages need text or an embed alongside components.",
+      rowsCount: (used, limit) => `${used} / ${limit} rows`,
+      addButtonRow: "Add button row",
+      addSelectRow: "Add select menu",
+      addEntitySelectRow: "Add user / role / channel menu",
+      rowTitle: (index) => `Row ${index}`,
+      buttonsRowLabel: "Buttons",
+      selectRowLabel: "String select menu",
+      entitySelectRowLabel: "Entity select menu",
+      removeRow: (index) => `Remove row ${index}`,
+      addButton: "Add button",
+      removeButton: (index) => `Remove button ${index}`,
+      buttonKindLabel: "Kind",
+      buttonKinds: { action: "Interactive", link: "Link (URL)" },
+      buttonLabel: "Label",
+      buttonStyle: "Style",
+      buttonStyles: {
+        primary: "Blurple",
+        secondary: "Grey",
+        success: "Green",
+        danger: "Red",
+      },
+      buttonId: "Custom ID",
+      buttonUrl: "URL",
+      buttonEmoji: "Emoji (optional)",
+      disabledLabel: "Disabled",
+      menuId: "Custom ID",
+      placeholderLabel: "Placeholder",
+      minValuesLabel: "Min values",
+      maxValuesLabel: "Max values",
+      optionsLabel: "Options",
+      addOption: "Add option",
+      removeOption: (index) => `Remove option ${index}`,
+      optionLabel: "Label",
+      optionValue: "Value",
+      optionDescription: "Description",
+      optionEmoji: "Emoji",
+      optionDefault: "Default",
+      entityKindLabel: "Picker type",
+      entityKinds: {
+        user: "Users",
+        role: "Roles",
+        mentionable: "Users & roles",
+        channel: "Channels",
+      },
+      channelTypesLabel: "Channel types (optional)",
+      channelTypes: {
+        text: "Text",
+        voice: "Voice",
+        announcement: "Announcement",
+        forum: "Forum",
+        stage: "Stage",
+        category: "Category",
+        media: "Media",
+      },
+      validationHeading: "Validation",
+      validationOk: "Valid: all Discord limits and unique custom IDs pass.",
+      errors: {
+        too_many_rows: (limit) => `At most ${limit} action rows per message.`,
+        empty_row: () => "An action row cannot be empty.",
+        too_many_buttons: (limit) => `A button row can hold at most ${limit} buttons.`,
+        empty_button: () => "A button needs a label or an emoji.",
+        button_label_too_long: (limit) => `Button label exceeds ${limit} characters.`,
+        missing_custom_id: () => "Interactive components require a custom_id.",
+        custom_id_too_long: (limit) => `custom_id exceeds ${limit} characters.`,
+        duplicate_custom_id: (id) => `custom_id "${id}" is already used in this message.`,
+        action_button_has_url: () => "Interactive buttons cannot have a URL.",
+        link_button_has_custom_id: () => "Link buttons cannot have a custom_id.",
+        invalid_button_url: () => "Link button URL must start with http:// or https://.",
+        button_url_too_long: (limit) => `Link button URL exceeds ${limit} characters.`,
+        select_placeholder_too_long: (limit) => `Placeholder exceeds ${limit} characters.`,
+        missing_select_options: () => "String select menus need at least 1 option.",
+        too_many_select_options: (limit) => `A select menu can have at most ${limit} options.`,
+        select_min_invalid: (limit) => `min_values must be between 0 and ${limit}.`,
+        select_max_invalid: (limit) => `max_values must be between 1 and ${limit}.`,
+        select_min_exceeds_max: () => "min_values cannot exceed max_values.",
+        select_max_exceeds_options: (count) =>
+          `max_values cannot exceed the number of options (${count}).`,
+        option_label_missing: () => "Option label is required.",
+        option_label_too_long: (limit) => `Option label exceeds ${limit} characters.`,
+        option_value_missing: () => "Option value is required.",
+        option_value_too_long: (limit) => `Option value exceeds ${limit} characters.`,
+        duplicate_option_value: (val) => `Option value "${val}" is duplicated in this menu.`,
+        option_description_too_long: (limit) => `Option description exceeds ${limit} characters.`,
+        too_many_default_options: (max) =>
+          `At most ${max} option(s) can be selected by default (max_values).`,
+        channel_types_not_allowed: () => "channel_types only applies to channel select menus.",
+        mixed_row_components: () => "A select menu must sit alone in its own action row.",
+        unsupported_component: () => "Unsupported or missing component type/style in JSON.",
+      },
+      jsonHeading: "Discord JSON",
+      jsonHint: "The `components` array for Discord's Create Message or interaction reply API.",
+      copyJson: "Copy JSON",
+      downloadJson: "Download .json",
+      importHeading: "Import JSON",
+      importLabel: "Paste a components array, action row, or message JSON",
+      importButton: "Import",
+      imported: "Imported into the builder.",
+      importErrors: {
+        invalid_json: "This is not valid JSON.",
+        not_components: "Expected a components array, action row, or message object.",
+      },
+      openHeading: "Use it in a bot",
+      openText:
+        "Adds a reply block with all of these buttons and menus to one of your bots in Disblock.",
+      openButton: "Open in Disblock",
+      adjustmentsNote: "Adjusted for the block editor:",
+      adjustments: {
+        min_values_zero: "min_values = 0 becomes 1 in the block editor.",
+        multiple_channel_types:
+          "Channel select menus in the block editor keep the first channel type filter.",
+      },
+      sampleContent: "Need help? Pick an action below.",
+      sampleRows: [
+        {
+          type: "buttons",
+          buttons: [
+            {
+              type: "action",
+              id: "ticket_open",
+              label: "Open ticket",
+              style: "primary",
+              emoji: "🎫",
+              disabled: false,
+            },
+            {
+              type: "link",
+              url: "https://disblock.org/docs",
+              label: "Read docs",
+              disabled: false,
+            },
+          ],
+        },
+        {
+          type: "select_menu",
+          id: "ticket_topic",
+          placeholder: "Choose a topic…",
+          min_values: 1,
+          max_values: 1,
+          disabled: false,
+          options: [
+            {
+              label: "General support",
+              value: "support",
+              description: "Ask the staff a question",
+              default: false,
+            },
+            {
+              label: "Bug report",
+              value: "bug",
+              description: "Report an issue on the server",
+              default: false,
+            },
+          ],
+        },
+      ],
+    },
+    "discord-snowflake-decoder": {
+      decodeHeading: "Decode a Discord ID, mention or link",
+      inputLabel: "Snowflake ID, mention, or message link",
+      inputHint: "Accepts a numeric ID, `<@id>`, `<@&id>`, `<#id>`, or `discord.com/channels/...`.",
+      loadExample: "Load Discord example",
+      clear: "Clear",
+      emptyState: "Paste a Discord ID, mention, or message link above to inspect its timestamp.",
+      invalidInput: "No valid Discord snowflake found in this input.",
+      kinds: {
+        id: "Snowflake ID",
+        user: "User mention",
+        role: "Role mention",
+        channel: "Channel",
+        emoji: "Custom emoji",
+        command: "Slash command",
+        guild: "Server",
+        message: "Message",
+      },
+      localDateLabel: "Your local time",
+      utcDateLabel: "UTC time",
+      ageLabel: "Age",
+      timestampCodeLabel: "Discord timestamp",
+      workerLabel: "Worker ID",
+      processLabel: "Process ID",
+      incrementLabel: "Increment",
+      timeZone: (zone) => `Time zone: ${zone}`,
+      reverseHeading: "Date to snowflake ID",
+      reverseHint:
+        "Builds the smallest Discord snowflake created at or after a moment, useful for `before` and `after` API pagination.",
+      dateLabel: "Date",
+      timeLabel: "Time",
+      now: "Now",
+      reverseResultLabel: "Smallest snowflake at or after this moment",
+      beforeEpochError: "Pick a moment on or after 1 January 2015 (Discord's epoch).",
+      sampleInput: "175928847299117063",
+    },
+    "discord-color-picker": {
+      pickerHeading: "Pick and convert",
+      colorInputLabel: "Colour picker",
+      hexLabel: "Hex (#RRGGBB)",
+      intLabel: "Discord integer (0–16777215)",
+      rgbLabel: "RGB",
+      hslLabel: "HSL",
+      invalidHex: "Enter a 6-digit hex colour such as #5865F2.",
+      invalidInt: "Enter an integer between 0 and 16777215.",
+      invalidRgb: "Enter three 0–255 channels, e.g. 88, 101, 242.",
+      invalidHsl: "Enter hue (0–360), saturation (0–100%), lightness (0–100%).",
+      roleZeroNote:
+        'In Discord\'s API, 0 means black on embeds and "no colour" (default) on roles.',
+      brandHeading: "Discord brand colours",
+      roleHeading: "Discord's 20 role colours",
+      swatchLabel: (name, hex, int) => `${name} (${hex}, ${int})`,
+      swatchNames: {
+        blurple: "Blurple",
+        green: "Green",
+        yellow: "Yellow",
+        fuchsia: "Fuchsia",
+        red: "Red",
+        white: "White",
+        dark: "Not Quite Black",
+        teal: "Teal",
+        blue: "Blue",
+        purple: "Purple",
+        magenta: "Magenta",
+        orange: "Orange",
+        grey: "Light Grey",
+        slate: "Slate",
+        darkTeal: "Dark Teal",
+        darkGreen: "Dark Green",
+        darkBlue: "Dark Blue",
+        darkPurple: "Dark Purple",
+        darkMagenta: "Dark Magenta",
+        darkYellow: "Dark Gold",
+        darkOrange: "Dark Orange",
+        darkRed: "Dark Red",
+        darkGrey: "Dark Grey",
+        darkSlate: "Dark Slate",
+      },
+      previewHeading: "Theme preview & contrast",
+      darkThemeLabel: "Discord dark theme (#313338)",
+      lightThemeLabel: "Discord light theme (#FFFFFF)",
+      roleNameLabel: "Role name sample",
+      roleSampleName: "@Moderator",
+      embedSampleAuthor: "Your bot",
+      embedSampleTitle: "Server announcement",
+      embedSampleBody: "Preview of the embed colour bar and role contrast.",
+      contrastLabel: (ratio) => `Contrast: ${ratio}:1`,
+      contrastPass: "AA pass (≥ 4.5:1)",
+      contrastLargeOnly: "Large text only (≥ 3:1)",
+      contrastFail: "Low contrast (< 3:1)",
+      useInEmbedBuilder: "Use in the embed builder",
+    },
+    "discord-slash-command-builder": {
+      editorHeading: "Command",
+      reset: "Start over",
+      nameLabel: "Command name",
+      nameHint: "1–32 chars, lowercase a–z, 0–9, - or _.",
+      descriptionLabel: "Description",
+      permissionsLabel: "Default member permissions",
+      permissions: {
+        everyone: "Everyone",
+        manage_messages: "Manage Messages",
+        kick_members: "Kick Members",
+        ban_members: "Ban Members",
+        moderate_members: "Moderate Members (Timeout)",
+        manage_channels: "Manage Channels",
+        manage_roles: "Manage Roles",
+        manage_guild: "Manage Server",
+        administrator: "Administrator",
+      },
+      contextsLabel: "Interaction contexts (optional)",
+      contexts: {
+        guild: "Servers (0)",
+        botDm: "Bot DMs (1)",
+        privateChannel: "Private channels (2)",
+      },
+      nsfwLabel: "Age-restricted (NSFW)",
+      optionsHeading: "Options & subcommands",
+      optionsCount: (used, limit) => `${used} / ${limit} items`,
+      totalChars: (used, limit) =>
+        `${used.toLocaleString("en")} / ${limit.toLocaleString("en")} total characters`,
+      addOption: "Add option",
+      addSubcommand: "Add subcommand",
+      addGroup: "Add group",
+      removeNode: (index) => `Remove item ${index}`,
+      optionNameLabel: "Name",
+      optionTypeLabel: "Type",
+      optionTypes: {
+        subcommand: "Subcommand (1)",
+        subcommand_group: "Subcommand group (2)",
+        string: "Text / String (3)",
+        integer: "Integer (4)",
+        boolean: "Boolean (5)",
+        user: "User (6)",
+        channel: "Channel (7)",
+        role: "Role (8)",
+        mentionable: "Mentionable (9)",
+        number: "Number / Decimal (10)",
+        attachment: "Attachment (11)",
+      },
+      optionDescriptionLabel: "Description",
+      requiredLabel: "Required",
+      autocompleteLabel: "Autocomplete",
+      minValueLabel: "Min value",
+      maxValueLabel: "Max value",
+      minLengthLabel: "Min length",
+      maxLengthLabel: "Max length",
+      channelTypesLabel: "Channel types",
+      channelTypeNames: {
+        0: "Text (0)",
+        2: "Voice (2)",
+        4: "Category (4)",
+        5: "Announcement (5)",
+        10: "Announcement Thread (10)",
+        11: "Public Thread (11)",
+        12: "Private Thread (12)",
+        13: "Stage (13)",
+        15: "Forum (15)",
+        16: "Media (16)",
+      },
+      choicesLabel: "Choices",
+      addChoice: "Add choice",
+      removeChoice: (index) => `Remove choice ${index}`,
+      choiceNameLabel: "Choice name",
+      choiceValueLabel: "Choice value",
+      subcommandsLabel: "Subcommands",
+      validationHeading: "Validation",
+      validationOk: "Valid: passes every Discord CHAT_INPUT rule.",
+      errors: {
+        invalid_command_type: (type) => `Command type must be 1 (CHAT_INPUT), got ${type}.`,
+        invalid_name: () => "Name must be 1–32 lowercase letters, digits, '-' or '_'.",
+        invalid_description: () => "Description must be 1–100 non-empty characters.",
+        invalid_permissions: () => "default_member_permissions must be a numeric bitfield string.",
+        invalid_contexts: () => "contexts must contain unique values from 0, 1, or 2.",
+        too_many_options: (limit) => `At most ${limit} options or subcommands allowed here.`,
+        mixed_subcommands: () => "Cannot mix subcommands/groups with value options at top level.",
+        duplicate_option: (name) => `Option or subcommand "${name}" is duplicated.`,
+        required_after_optional: (name) =>
+          `Required option "${name}" must come before optional ones.`,
+        nested_group: () => "Subcommand groups can only be nested 1 level deep.",
+        subcommand_in_subcommand: () => "A subcommand cannot contain another subcommand or group.",
+        option_in_group: () => "A subcommand group can only contain subcommands.",
+        empty_group: () => "A subcommand group needs at least 1 subcommand.",
+        unknown_option_type: (type) => `Unknown option type "${type}".`,
+        choices_unsupported: () =>
+          "Choices and autocomplete are only supported on string, integer, and number options.",
+        choices_autocomplete_conflict: () =>
+          "An option cannot use both fixed choices and autocomplete.",
+        too_many_choices: (limit) => `At most ${limit} choices allowed per option.`,
+        invalid_choice_name: (limit) => `Choice name must be 1–${limit} non-empty characters.`,
+        invalid_choice_value: (limit) =>
+          limit
+            ? `Choice value must be 1–${limit} characters.`
+            : "Choice value is empty or does not match the option type.",
+        bounds_unsupported: () => "Min/max bounds do not apply to this option type.",
+        invalid_bound: () => "Invalid min/max bound or out of Discord's allowed range.",
+        min_exceeds_max: () => "Minimum cannot be greater than maximum.",
+        channel_types_unsupported: () => "channel_types only applies to channel options.",
+        invalid_channel_type: () => "channel_types must contain valid channel type integers.",
+        command_too_long: (limit) =>
+          `Total characters across names, descriptions and choices exceed ${limit}.`,
+      },
+      jsonHeading: "PUT /applications/{id}/commands JSON",
+      jsonHint: "Array payload for Discord's bulk overwrite commands endpoint.",
+      copyJson: "Copy JSON",
+      downloadJson: "Download .json",
+      curlHeading: "cURL example",
+      applicationIdLabel: "Application ID (optional)",
+      copyCurl: "Copy cURL",
+      importHeading: "Validate or import JSON",
+      importLabel: "Paste a command JSON object or PUT array",
+      importButton: "Validate & load",
+      imported: "Loaded JSON into the builder.",
+      importErrors: {
+        invalid_json: "This is not valid JSON.",
+        not_a_command: "Expected a command object or non-empty command array.",
+      },
+      openHeading: "Use it in a bot",
+      openText:
+        "Creates a slash command trigger (or one subcommand trigger per subcommand) in your bot's editor.",
+      openButton: "Open in Disblock",
+      droppedFieldsHeading: "Not stored in Disblock's block editor:",
+      droppedFields: {
+        contexts: "contexts (interaction contexts)",
+        nsfw: "nsfw flag",
+        autocomplete: "autocomplete: true (Disblock uses static suggestion lists)",
+        default_member_permissions:
+          "custom default_member_permissions (subcommands or multi-flag bitfields)",
+        channel_types: "thread channel_types (10, 11, 12)",
+        root_description: "top-level and group descriptions (generated automatically)",
+      },
+      sample: {
+        name: "warn",
+        description: "Warn a member and record the reason",
+        default_member_permissions: "2",
+        options: [
+          {
+            name: "member",
+            description: "The member to warn",
+            kind: "user",
+            required: true,
+          },
+          {
+            name: "reason",
+            description: "Why the warning is issued",
+            kind: "string",
+            required: false,
+            min_length: "3",
+            max_length: "200",
+            choices: [
+              { name: "Spam or flooding", value: "spam" },
+              { name: "Off-topic channel", value: "off_topic" },
+            ],
+          },
+        ],
+      },
     },
   },
 };
