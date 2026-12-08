@@ -1,0 +1,840 @@
+/** All eight launch blog posts in English: loaded only on English blog pages. */
+import type { BlogPosts } from "./blogData.ts";
+
+export const BLOG_POSTS_EN: BlogPosts = {
+  "welcome-bot-without-code": {
+    title: "How to make a Discord welcome bot without code",
+    summary:
+      "Build a Discord welcome bot visually with Disblock: greet members automatically on Pro or run a Free verification gate over HTTP interactions.",
+    seoTitle: "Discord Welcome Bot Without Code | Disblock",
+    seoDescription:
+      "Build a Discord welcome bot without writing code: automatic join embeds and starter roles on Pro, or a Free verification gate that never sleeps.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "You can build a Discord welcome bot without code by snapping a trigger to a message and a role block in Disblock. If you want an automatic message the instant someone joins, you need the [[trigger:when a member joins]] gateway trigger on Pro (€6/month per bot). If you want to stay on the Free plan (€0), use a `/verify-panel` slash command and button gate so members click to get their role over HTTP interactions.",
+          },
+        ],
+      },
+      {
+        id: "free-vs-pro",
+        heading: "Free route vs. Pro automatic join messages",
+        blocks: [
+          {
+            type: "p",
+            text: "Discord splits bot events into two paths: **interactions** (commands, buttons, menus) and **gateway events** (members joining, messages, reactions). A Free bot in Disblock runs on HTTP interactions alone, holds no persistent WebSocket session, and never goes to sleep.",
+          },
+          {
+            type: "table",
+            head: ["Approach", "Plan", "How it welcomes members"],
+            rows: [
+              [
+                "[Verification Gate](templates/verification-gate)",
+                "Free (€0)",
+                "Posts rules with `/verify-panel`; clicking “I accept” grants the member role and increments `{server:verified_members}`.",
+              ],
+              [
+                "[Welcome & Goodbye](templates/welcome)",
+                "Pro (€6/month)",
+                "Fires automatically on [[trigger:when a member joins]] and [[trigger:when a member leaves]], assigns a starter role, and counts `{server:member_joins}`.",
+              ],
+            ],
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "Privileged intent for join events",
+            text: "Automatic join and leave triggers require the **Server Members** privileged intent in the Discord Developer Portal. The Free [Verification Gate](templates/verification-gate) template needs no privileged intents at all.",
+          },
+        ],
+      },
+      {
+        id: "setup-steps",
+        heading: "Build your welcome flow in four steps",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Design your welcome embed",
+                text: "Draft the card in the [Embed builder](tools/discord-embed-builder) to check character limits and colours before moving into your bot.",
+              },
+              {
+                title: "Pick the matching template",
+                text: "Choose [Verification Gate](templates/verification-gate) for a Free bot, or [Welcome & Goodbye](templates/welcome) on a Pro bot.",
+              },
+              {
+                title: "Wire channels, roles and timestamps",
+                text: "Fill in your channel and role IDs, add dynamic dates with the [Timestamp generator](tools/discord-timestamp-generator), and format text with [messages and placeholders](messages-and-placeholders).",
+              },
+              {
+                title: "Test in the simulator and save",
+                text: "Run the flow inside the Disblock simulator, then press Save. Your commands and triggers go live in seconds.",
+              },
+            ],
+          },
+          {
+            type: "blocks",
+            caption: "A Pro welcome stack triggered when a new member joins.",
+            blocks: [
+              { kind: "trigger", label: "when a member joins", detail: "Server Members intent" },
+              {
+                kind: "action",
+                label: "send",
+                detail: "Welcome {user} to {server}! Member #{server:member_joins}",
+                indent: 1,
+              },
+              { kind: "role", label: "give role …", detail: "@Member", indent: 1 },
+            ],
+          },
+          {
+            type: "p",
+            text: "For the Free path, replace the join trigger with [[trigger:when /… is used]] to post a button with [[action:button … style blue ID …]], then handle clicks with [[trigger:when button ID … is clicked]] and [[role:give role …]]. See [triggers](triggers) for the full list of interaction blocks.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "free-watermark",
+                question: "Does a Free welcome bot show a Disblock watermark?",
+                answer: [
+                  "Free bots add a small “Made with Disblock” footer to the last embed of rich messages. Plain text messages stay untouched, and upgrading that bot to Pro (€6/month) removes the footer automatically.",
+                ],
+              },
+              {
+                id: "role-hierarchy",
+                question: "Why does the bot fail to give the starter role?",
+                answer: [
+                  "Discord blocks a bot from assigning any role sitting above or equal to the bot's own highest role. Move the bot's role higher in **Server Settings → Roles**.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "reaction-roles-vs-select-menu-roles": {
+    title: "Reaction roles vs. select-menu roles on Discord",
+    summary:
+      "Compare Discord reaction roles and select-menu roles: UX, setup limits, Free vs Pro hosting, and which Disblock template to pick.",
+    seoTitle: "Reaction Roles vs Select Menu Roles | Disblock",
+    seoDescription:
+      "Should your Discord server use emoji reaction roles or dropdown select menus? Compare limits, member experience, and Free vs Pro bot setup.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "Select-menu roles are cleaner for most Discord servers because members pick from named options in a dropdown, get a private confirmation, and never hit the 20-reaction cap per message. In Disblock, select-menu roles also run on the Free plan (€0) using [[trigger:when select menu ID … is chosen]], whereas emoji reaction roles require Pro (€6/month) because [[trigger:when reaction … is added]] is a gateway event.",
+          },
+        ],
+      },
+      {
+        id: "side-by-side",
+        heading: "How the two approaches compare",
+        blocks: [
+          {
+            type: "table",
+            head: ["Criteria", "Select-menu roles", "Reaction roles"],
+            rows: [
+              ["Member UX", "Dropdown with labels and descriptions", "Click emoji under a message"],
+              [
+                "Options per message",
+                "Up to 25 options per menu (5 rows)",
+                "Up to 20 emoji reactions",
+              ],
+              [
+                "Confirmation",
+                "Private ephemeral reply per member",
+                "Public reaction count changes",
+              ],
+              [
+                "Disblock plan",
+                "Free (€0) via [Role Menu](templates/role-menu)",
+                "Pro (€6/month) via [Reaction Roles](templates/reaction-roles)",
+              ],
+              [
+                "Idle behaviour",
+                "Never sleeps on HTTP interactions",
+                "Requires gateway connection",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "how-both-work",
+        heading: "How both work in Disblock",
+        blocks: [
+          {
+            type: "p",
+            text: "With the Free [Role Menu](templates/role-menu) template, a `/roles-panel` command built with [[trigger:when /… is used]] sends an embed attached to a [[action:select menu ID … placeholder …]] block and [[action:option … value …]] entries. When a member picks an option, [[trigger:when select menu ID … is chosen]] checks [[logic:member has role …]] inside [[logic:if …]], toggles the role with [[role:give role …]] or [[role:remove role …]], and sends an ephemeral [[action:reply …]].",
+          },
+          {
+            type: "blocks",
+            caption: "A Free select-menu role toggle with an ephemeral confirmation.",
+            blocks: [
+              { kind: "trigger", label: "when select menu ID … is chosen", detail: "roles_menu" },
+              { kind: "logic", label: "if …", detail: "member has role {selected}", indent: 1 },
+              { kind: "role", label: "remove role …", detail: "{selected}", indent: 2 },
+              { kind: "action", label: "reply …", detail: "Role removed (ephemeral)", indent: 2 },
+            ],
+          },
+          {
+            type: "p",
+            text: "With the Pro [Reaction Roles](templates/reaction-roles) template, two gateway triggers—[[trigger:when reaction … is added]] and [[trigger:when reaction … is removed]]—watch a message ID and add or remove the role automatically. Read [triggers](triggers) for the difference between interaction triggers and gateway events.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "when-reaction-roles",
+                question: "When are reaction roles still worth using?",
+                answer: [
+                  "Reaction roles make sense when you want a single one-click emoji directly beneath an announcement or rules post and your bot is already on Pro (€6/month) for other gateway events.",
+                ],
+              },
+              {
+                id: "multiple-menus",
+                question: "Can I have several role menus on one Free bot?",
+                answer: [
+                  "Yes. Disblock imposes no cap on the number of slash commands, buttons, or select menus on a Free bot—just give each menu its own ID.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "discord-levels-system": {
+    title: "How to build a Discord levels and XP system",
+    summary:
+      "Set up persistent XP, cooldowns and /rank cards in Disblock: command-based XP on Free or reaction-based XP on Pro.",
+    seoTitle: "Discord Levels and XP System | Disblock",
+    seoDescription:
+      "Build a Discord XP and leveling bot without code: use command-based XP on Disblock Free or automatic reaction XP on Pro.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "A Discord levels system stores an XP counter and a level number per member, protected by a cooldown so nobody can farm points every second. On Disblock Free (€0), members run `/claim-xp` and `/rank` within your bot's 5 saved variables using [Levels with commands](templates/command-levels). On Pro (€6/month), [Levels & XP](templates/levels) adds automatic XP when members react to messages.",
+          },
+        ],
+      },
+      {
+        id: "variables-and-cooldowns",
+        heading: "Variables, cooldowns and Free vs. Pro limits",
+        blocks: [
+          {
+            type: "p",
+            text: "Every Free bot includes **5 saved variables** and **1,000 monthly runs**, which is enough for a full command-based leveling system (`xp` and `level` per member). Pro (€6/month) raises monthly runs to **25,000**, unlocks **unlimited saved variables**, and adds gateway triggers such as [[trigger:when reaction … is added]] and [[trigger:when a message is created]].",
+          },
+          {
+            type: "callout",
+            tone: "tip",
+            title: "Use member-scoped variables",
+            text: "Member variables are stored automatically per user and server—no SQL database or external JSON file to host. Check [logic and saved variables](logic-and-variables) for scopes and defaults.",
+          },
+        ],
+      },
+      {
+        id: "build-the-loop",
+        heading: "How the XP and /rank loop works",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Gate XP claims with a cooldown",
+                text: "Inside [[trigger:when /… is used]] (`/claim-xp`), wrap the reward in [[flow:cooldown this run's … for … s]] scoped to the member so they only earn XP once per interval.",
+              },
+              {
+                title: "Increment XP and check for level-up",
+                text: "Use [[variable:change this run's … by …]] to add 15–30 XP, then check with [[logic:if …]] whether [[variable:this run's …]] reached 100.",
+              },
+              {
+                title: "Style the /rank embed card",
+                text: "Preview your `/rank` embed layout in the [Embed builder](tools/discord-embed-builder) and attach an [[action:embed title …]] block inside [[action:reply with rich message …]].",
+              },
+            ],
+          },
+          {
+            type: "blocks",
+            caption: "Rate-limited XP claim with persistent member variables.",
+            blocks: [
+              { kind: "trigger", label: "when /… is used", detail: "claim-xp" },
+              { kind: "flow", label: "cooldown this run's … for … s", detail: "3600s", indent: 1 },
+              { kind: "variable", label: "change this run's … by …", detail: "xp + 20", indent: 1 },
+            ],
+          },
+          {
+            type: "p",
+            text: "Start from [Levels with commands](templates/command-levels) to stay Free (€0), or pick [Levels & XP](templates/levels) on Pro (€6/month) if you want automatic reaction XP and shoutout announcements.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "xp-on-messages",
+                question: "Can a Free bot award XP on every chat message?",
+                answer: [
+                  "No. Listening to every message requires the [[trigger:when a message is created]] gateway trigger and the Message Content intent, which need Pro (€6/month) or higher. On Free, use `/claim-xp` or button check-ins.",
+                ],
+              },
+              {
+                id: "rank-card-watermark",
+                question: "How do I keep the /rank card clean?",
+                answer: [
+                  "On Free, rich embed responses carry a “Made with Disblock” footer. Pro (€6/month) removes it from every embed your bot sends.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "discord-slash-commands-explained": {
+    title: "Discord slash commands explained (options, permissions, HTTP)",
+    summary:
+      "Learn how Discord slash commands, subcommands, options and permissions work—and why HTTP interactions keep bots online for free.",
+    seoTitle: "Discord Slash Commands Explained | Disblock",
+    seoDescription:
+      "How Discord slash commands work: options, subcommands, ephemeral replies, permissions, and why HTTP interactions run 24/7 on Disblock Free.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "Discord slash commands are native `/` commands registered with Discord's API that show typed options, autocomplete, and permission checks directly in the client. Because Discord sends each command as a signed HTTPS request to your bot's Interactions Endpoint URL, slash commands require no WebSocket gateway connection and stay online 24/7 on Disblock Free (€0).",
+          },
+        ],
+      },
+      {
+        id: "anatomy",
+        heading: "Anatomy of a slash command",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Command or subcommand trigger",
+                text: "Start with [[trigger:when /… is used]] for top-level commands like `/warn`, or [[trigger:when /… group … subcommand … is used]] for grouped actions like `/ticket open`.",
+              },
+              {
+                title: "Typed options and fixed choices",
+                text: "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice label … value …]] so Discord validates input before your bot runs.",
+              },
+              {
+                title: "Default permissions and ephemeral replies",
+                text: "Restrict who sees the command in Discord, verify permissions with the [Permissions calculator](tools/discord-permissions-calculator), and tick ephemeral on [[action:reply …]] for private feedback.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "http-vs-gateway",
+        heading: "Why HTTP interactions matter",
+        blocks: [
+          {
+            type: "p",
+            text: "Traditional bots keep a gateway WebSocket open around the clock even when a server is quiet. HTTP interactions invert that model: Discord verifies your Ed25519 signature and pushes each command, button, select menu, or modal submission over HTTPS, expecting an answer within 3 seconds (or an automatic deferred reply).",
+          },
+          {
+            type: "p",
+            text: "That is why Disblock Free bots host up to **1,000 runs/month** across **50 servers** without ever going to sleep. See [Intents, permissions and HTTP interactions](discord-setup) and [Triggers](triggers) for setup details, or inspect the Free [Moderation Commands](templates/moderation-commands) template to see slash commands with role checks in action.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "command-sync-delay",
+                question: "How fast do new slash commands appear in Discord?",
+                answer: [
+                  "Saving in Disblock registers your commands with Discord immediately. Global commands usually appear in Discord clients within a few seconds to a minute.",
+                ],
+              },
+              {
+                id: "three-second-timeout",
+                question: "What happens if an HTTP command takes longer than 3 seconds?",
+                answer: [
+                  "Disblock's runtime returns an automatic deferred acknowledgment after 2.5 seconds when a flow uses a [[flow:wait … seconds]] or external HTTP block, then edits the response once the work finishes.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "discord-bot-hosting-options": {
+    title: "Discord bot hosting options compared (2026)",
+    summary:
+      "Compare self-hosting, VPS, container PaaS, serverless HTTP and managed visual hosting for Discord bots—uptime, limits and true cost.",
+    seoTitle: "Discord Bot Hosting Options Compared | Disblock",
+    seoDescription:
+      "Compare Discord bot hosting options: home PC, VPS, PaaS containers, serverless HTTP, and managed visual platforms like Disblock (€0 Free to Pro).",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "The right hosting option depends on whether you write code and whether your bot needs a persistent Discord Gateway connection. Coding your own bot gives maximum flexibility on a VPS or PaaS, while managed visual builders like Disblock handle runtime, security and deployment for you—starting at €0 for HTTP interaction bots that never sleep and €6/month per bot for gateway events.",
+          },
+        ],
+      },
+      {
+        id: "options-table",
+        heading: "Five ways to host a Discord bot",
+        blocks: [
+          {
+            type: "table",
+            head: ["Hosting model", "Gateway WebSocket", "Ops & maintenance", "Sleep / idle risk"],
+            rows: [
+              [
+                "Home PC / Raspberry Pi",
+                "Yes",
+                "You manage OS, restarts, power & home network",
+                "Offline whenever the machine sleeps or reboots",
+              ],
+              [
+                "Linux VPS",
+                "Yes",
+                "You manage Node/Python/Rust, process supervisor & security patches",
+                "Always on if configured properly",
+              ],
+              [
+                "Container PaaS",
+                "Yes",
+                "Git deploys & env vars; watch memory/egress billing",
+                "Always on on paid tiers; some free tiers sleep",
+              ],
+              [
+                "Managed no-code (BotGhost, checked 4 Dec 2026)",
+                "Yes (3 free events)",
+                "Zero server ops",
+                "Free bots switch off after 2 days without activity ([BotGhost Pricing](https://botghost.com/pricing))",
+              ],
+              [
+                "Managed blocks (Disblock)",
+                "Free: HTTP only · Pro+: Gateway",
+                "Zero server ops; encrypted token & built-in simulator",
+                "Free bots never sleep (HTTP interactions)",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "disblock-pricing-model",
+        heading: "How Disblock prices hosting transparently",
+        blocks: [
+          {
+            type: "p",
+            text: "Instead of charging for gateway idle time on small bots, Disblock separates HTTP interactions from gateway hosting. Every account gets up to **3 Free bots** (€0, 1,000 runs/month, 50 servers, 5 saved variables, 7-day history). When one bot needs gateway events, scheduled tasks, or a custom status, you upgrade only that bot to **Pro (€6/month or €60/year)** for 25,000 runs/month and 2,500 servers.",
+          },
+          {
+            type: "p",
+            text: "Busiest communities can step up per bot to **Ultra (€20/month or €200/year, 100,000 runs/month, unlimited servers)** or **Max (€50/month or €500/year, 1,000,000 runs/month fair use)**. Optional prepaid credits (**€5, €10, €20** top-ups; **€0.50 per 1,000 extra runs**) prevent surprise bills. Check the full breakdown on [Disblock pricing](pricing), [Plans, limits and billing](plans-and-billing), and [Disblock vs BotGhost](compare/botghost).",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "surprise-bills",
+                question: "Can a traffic spike create a surprise bill on Disblock?",
+                answer: [
+                  "No. Disblock never bills overages after the fact. If a bot reaches its monthly runs and your account has no prepaid credits, it simply pauses until the next month.",
+                ],
+              },
+              {
+                id: "migrate-away",
+                question: "Can I take my Discord bot elsewhere later?",
+                answer: [
+                  "Yes. You create and own the Discord application in the Developer Portal, so you can reset its token and point it to your own server whenever you want.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "botghost-alternatives": {
+    title: "Best BotGhost alternatives for Discord bots (2026)",
+    summary:
+      "Compare BotGhost alternatives: Disblock for visual blocks that never sleep on Free, or self-coded bots in discord.js and discord.py.",
+    seoTitle: "BotGhost Alternatives for Discord Bots | Disblock",
+    seoDescription:
+      "Looking for a BotGhost alternative? Compare Disblock (€0 never-sleep Free, €6/mo Pro) and self-hosted code libraries with dated BotGhost facts.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "If you want a visual builder without BotGhost's 2-day inactivity shutdown or 5-server Free cap, **Disblock** is the closest direct alternative: up to 3 Free bots (€0) stay online permanently on HTTP interactions across 50 servers, and Pro costs €6/month per bot—roughly half of BotGhost Premium ($12.50/month, checked 4 December 2026). If you already write JavaScript or Python, coding with `discord.js` or `discord.py` gives full control in exchange for managing your own server.",
+          },
+        ],
+      },
+      {
+        id: "comparison",
+        heading: "Disblock vs. BotGhost at a glance",
+        blocks: [
+          {
+            type: "p",
+            text: "BotGhost figures below were checked on **4 December 2026** on [BotGhost Pricing](https://botghost.com/pricing). See our dedicated [Disblock vs BotGhost](compare/botghost) page for the full table.",
+          },
+          {
+            type: "table",
+            head: ["Feature", "Disblock", "BotGhost (checked 4 Dec 2026)"],
+            rows: [
+              ["Free bots per account", "3 Free bots", "1 bot online at a time"],
+              ["Servers per Free bot", "50 servers", "5 servers"],
+              [
+                "Idle Free bot",
+                "Never sleeps (HTTP interactions)",
+                "Switches off after 2 days inactive",
+              ],
+              [
+                "Single-bot paid plan",
+                "Pro: €6/month or €60/year",
+                "Premium: $12.50/month or $75/year",
+              ],
+              [
+                "All-bots plan",
+                "None (priced per bot)",
+                "Premium every bot: $25/month or $150/year",
+              ],
+              [
+                "Version history",
+                "Included on every plan (10 on Free, 50 on Pro, all on Ultra/Max)",
+                "30 days with Priority Hosting add-on ($15/month)",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "honest-tradeoffs",
+        heading: "When to pick Disblock vs. BotGhost vs. custom code",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**Pick Disblock** when you want Free bots that never go offline, no cap on how many slash commands or buttons a Free bot holds (start with [Role Menu](templates/role-menu) or [Levels with commands](templates/command-levels)), a built-in simulator, version history, and lower single-bot pricing (€6/month Pro, details on [Pricing](pricing) and [Plans, limits and billing](plans-and-billing)).",
+              "**Pick BotGhost** when you specifically need free event triggers (up to 3 at once), one flat subscription across many bots ($25/month), or built-in music modules ([BotGhost Pricing](https://botghost.com/pricing), checked 4 Dec 2026).",
+              "**Pick custom code (`discord.js`, `discord.py`, `serenity`)** when you need custom databases, audio streaming, or bespoke integrations and are comfortable deploying and maintaining your own runtime.",
+            ],
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "Free trigger scope on Disblock",
+            text: "Disblock Free bots run slash commands, context menus, buttons, select menus and modals—not gateway events like [[trigger:when a member joins]] or [[trigger:when a message contains …]]. Upgrading a bot to Pro (€6/month) unlocks gateway events and scheduled tasks.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "test-before-upgrading",
+                question: "Can I test my bot before paying for Pro?",
+                answer: [
+                  "Yes. Every Disblock account can build and test flows in the built-in simulator without a card, and run up to 3 Free bots in up to 50 servers each.",
+                ],
+              },
+              {
+                id: "disblock-credits",
+                question: "What if a bot exceeds 1,000 or 25,000 monthly runs?",
+                answer: [
+                  "You can buy prepaid credits (€5, €10 or €20 top-ups) shared across your account at €0.50 per 1,000 extra runs, or move the bot up to Ultra (€20/month) or Max (€50/month).",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "discord-moderation-bot-setup": {
+    title: "How to set up a Discord moderation bot safely",
+    summary:
+      "Configure role-gated /warn, /mute and /kick commands on Free, or add keyword auto-moderation and Discord AutoMod rules on Pro.",
+    seoTitle: "Discord Moderation Bot Setup Guide | Disblock",
+    seoDescription:
+      "Set up a safe Discord moderation bot: role-gated /warn, /mute and /kick on Free, plus keyword filtering and AutoMod shields on Pro.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "A safe Discord moderation bot checks moderator roles and Discord permissions before acting, then writes every action to a private audit log channel. In Disblock, [Moderation Commands](templates/moderation-commands) gives you `/warn`, `/mute` and `/kick` on the Free plan (€0), while [Moderation](templates/moderation) and [AutoMod & Voice Shield](templates/automod-shield) add automatic message scanning and Discord AutoMod rules on Pro (€6/month).",
+          },
+        ],
+      },
+      {
+        id: "permissions-and-templates",
+        heading: "Permissions and Free vs. Pro templates",
+        blocks: [
+          {
+            type: "p",
+            text: "Never grant `Administrator` if your bot only moderates chat. Compute the exact permissions your bot needs—such as `Moderate Members`, `Kick Members`, `Ban Members` and `Manage Messages`—in the [Permissions calculator](tools/discord-permissions-calculator), and verify your role hierarchy in [Intents, permissions and HTTP interactions](discord-setup).",
+          },
+          {
+            type: "table",
+            head: ["Template", "Plan", "Capabilities"],
+            rows: [
+              [
+                "[Moderation Commands](templates/moderation-commands)",
+                "Free (€0)",
+                "Role-gated `/warn`, `/mute` (10m) and `/kick` slash commands with mod-log embeds.",
+              ],
+              [
+                "[Moderation](templates/moderation)",
+                "Pro (€6/month)",
+                "Adds automatic keyword deletion via [[trigger:when a message contains …]] (requires Message Content intent).",
+              ],
+              [
+                "[AutoMod & Voice Shield](templates/automod-shield)",
+                "Pro (€6/month)",
+                "Creates native Discord AutoMod rules and logs [[trigger:when AutoMod runs (rule ID …)]], plus voice disconnects.",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "setup-steps",
+        heading: "Configure your moderation flow",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Guard every command with role and permission checks",
+                text: "Inside [[trigger:when /… is used]], check [[logic:member has role …]] (or [[logic:member has permission Manage Messages]]) before running [[action:timeout member … for … minutes]], [[action:kick member …]] or [[action:ban member …]].",
+              },
+              {
+                title: "Send an embed to your mod-log channel",
+                text: "Use [[action:send rich message …]] with an [[action:embed title …]] block recording the moderator, target member and reason.",
+              },
+              {
+                title: "Add Pro auto-moderation if needed",
+                text: "On Pro (€6/month), deploy native filtering with [[action:create AutoMod rule … blocking keywords …]], or scan messages directly with [[trigger:when a message contains …]], [[action:delete triggering message]] and [[action:direct message member …]].",
+              },
+            ],
+          },
+          {
+            type: "blocks",
+            caption: "Role-gated /mute command with mod-log embed.",
+            blocks: [
+              { kind: "trigger", label: "when /… is used", detail: "mute" },
+              { kind: "logic", label: "member has role …", detail: "@Moderator", indent: 1 },
+              { kind: "action", label: "timeout member … for … minutes", detail: "10", indent: 1 },
+            ],
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "why-cant-kick",
+                question: "Why can't the bot mute or kick a certain member?",
+                answer: [
+                  "Discord refuses moderation actions against the server owner or any member whose highest role sits above or equal to the bot's highest role.",
+                ],
+              },
+              {
+                id: "automod-vs-message-create",
+                question: "Should I use Discord AutoMod rules or message triggers?",
+                answer: [
+                  "Native Discord AutoMod rules block keywords instantly at Discord's edge without needing the Message Content intent, and only notify your bot when a rule triggers.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "discord-ticket-bot-setup": {
+    title: "How to set up a Discord ticket bot for free",
+    summary:
+      "Build a Discord support ticket bot on Disblock Free (€0): either a staff queue panel or private per-ticket channels.",
+    seoTitle: "Discord Ticket Bot Setup (Free) | Disblock",
+    seoDescription:
+      "Set up a free Discord ticket bot with Disblock: interactive category menus, Claim and Close buttons, or private ticket channels on the Free plan.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "A Discord ticket bot works entirely through slash commands, select menus, buttons and modals—so it runs on Disblock's Free plan (€0) and never goes to sleep. Pick [Support Tickets](templates/tickets) for a clean staff queue with Claim and Close buttons, or [Dynamic Tickets (Auto-Channel)](templates/dynamic-tickets) to spawn a private channel per request.",
+          },
+        ],
+      },
+      {
+        id: "two-ticket-workflows",
+        heading: "Queue cards vs. private ticket channels",
+        blocks: [
+          {
+            type: "table",
+            head: ["Template", "Plan", "How tickets are handled"],
+            rows: [
+              [
+                "[Support Tickets](templates/tickets)",
+                "Free (€0)",
+                "`/ticket-panel` posts a category menu; new requests appear as numbered cards (`{server:ticket_count}`) in a staff channel with Claim and Close buttons.",
+              ],
+              [
+                "[Dynamic Tickets (Auto-Channel)](templates/dynamic-tickets)",
+                "Free (€0)",
+                "`/ticket` creates a private channel restricted to the requester and staff, with a one-click Close button that deletes the channel.",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "setup-steps",
+        heading: "Build your ticket flow in four steps",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Post the panel or /ticket command",
+                text: "Use [[trigger:when /… is used]] to send a message with a [[action:select menu ID … placeholder …]] (or button) so members start a request cleanly.",
+              },
+              {
+                title: "Collect details or create a private channel",
+                text: "Optionally open a popup form with [[action:open modal ID … title …]] and [[trigger:when modal ID … is submitted]], or spawn a channel with [[action:create text channel named … in category … topic … slowmode … sec]] and [[action:in channel … set role … permission to allow view & send]].",
+              },
+              {
+                title: "Wire Claim and Close buttons",
+                text: "Handle clicks via [[trigger:when button ID … is clicked]], verify [[logic:member has role …]] for your staff role, and update cards with [[action:update clicked message …]] or close channels with [[action:delete channel … reason …]].",
+              },
+              {
+                title: "Check bot permissions and save",
+                text: "Make sure the bot has `Manage Channels` if using dynamic channels, then save and test in the simulator. See [triggers](triggers) for modal and component details.",
+              },
+            ],
+          },
+          {
+            type: "blocks",
+            caption: "Private ticket channel creation with role permissions.",
+            blocks: [
+              { kind: "trigger", label: "when /… is used", detail: "ticket" },
+              {
+                kind: "action",
+                label: "create text channel named … in category … topic … slowmode … sec",
+                detail: "ticket-{user.name}",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "in channel … set role … permission to allow view & send",
+                detail: "@Staff",
+                indent: 1,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "tickets-on-free",
+                question: "How many tickets can a Free bot handle per month?",
+                answer: [
+                  "A Free bot includes 1,000 runs per month—each command, menu selection, or button click counts as one run. If you grow past 1,000, add €5 prepaid credits (€0.50 per 1,000 runs) or upgrade that bot to Pro (€6/month, 25,000 runs).",
+                ],
+              },
+              {
+                id: "who-can-close",
+                question: "Can I prevent members from closing another person's ticket?",
+                answer: [
+                  "Yes. Check [[logic:member has role …]] inside the Claim and Close [[trigger:when button ID … is clicked]] handler and answer non-staff clicks with an ephemeral [[action:reply …]].",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+};

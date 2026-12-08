@@ -64,7 +64,7 @@ export function LanguageSelect({
 const HEADER_LINK =
   "rounded-md px-3 py-2 text-[13px] leading-[18px] font-medium transition-colors hover:bg-surface-2 hover:text-ink";
 
-export type PublicSection = "pricing" | "templates" | "tools" | "help" | "docs";
+export type PublicSection = "pricing" | "templates" | "tools" | "blog" | "help" | "docs";
 
 /** Header of the public pages other than the landing. */
 export function PublicSiteHeader({
@@ -85,6 +85,7 @@ export function PublicSiteHeader({
     { id: "pricing", to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
     { id: "templates", to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
     { id: "tools", to: publicRoutePath(locale, "tools"), label: landing.nav.tools },
+    { id: "blog", to: publicRoutePath(locale, "blog"), label: landing.nav.blog },
     { id: "help", to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
     { id: "docs", to: publicRoutePath(locale, "docs/getting-started"), label: help.nav.docs },
   ];
@@ -166,6 +167,7 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
     { to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
     { to: publicRoutePath(locale, "compare/botghost"), label: landing.nav.compare },
     { to: publicRoutePath(locale, "tools"), label: landing.nav.tools },
+    { to: publicRoutePath(locale, "blog"), label: landing.nav.blog },
     { to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
     { to: publicRoutePath(locale, "docs/getting-started"), label: help.nav.docs },
     { to: publicRoutePath(locale, "legal"), label: landing.nav.legal },

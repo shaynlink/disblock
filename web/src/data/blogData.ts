@@ -1,0 +1,292 @@
+import type { BlogRelatedPage, BlogSlug, BlogTag } from "./blogMeta.ts";
+import type { DocArticleSection } from "./docsData.ts";
+import type { DocSlug } from "./docsMeta.ts";
+import type { Locale } from "./publicRoutes.ts";
+import type { ToolSlug } from "./toolsMeta.ts";
+
+/**
+ * The blog's data types, chrome copy and per-language post loaders.
+ * Post prose lives in `blogPosts.en.ts` and `blogPosts.fr.ts` so routes
+ * never download another language's articles.
+ */
+export interface BlogPost {
+  title: string;
+  summary: string;
+  seoTitle: string;
+  seoDescription: string;
+  sections: DocArticleSection[];
+}
+
+export type BlogPosts = Record<BlogSlug, BlogPost>;
+
+export interface BlogCopy {
+  breadcrumb: string;
+  author: string;
+  index: {
+    seo: { title: string; description: string };
+    hero: { eyebrow: string; title: string; subtitle: string };
+    allTags: string;
+    filterLabel: string;
+    postsCount: (count: number) => string;
+    readPost: string;
+    rssLabel: string;
+  };
+  tagPage: {
+    eyebrow: string;
+    title: (tagName: string) => string;
+    subtitle: (tagName: string, count: number) => string;
+    seoTitle: (tagName: string) => string;
+    seoDescription: (tagName: string) => string;
+    allPosts: string;
+  };
+  post: {
+    byline: (author: string) => string;
+    publishedOn: string;
+    updatedOn: string;
+    readingTime: (minutes: number) => string;
+    tagsLabel: string;
+    relatedHeading: string;
+    relatedTemplates: string;
+    relatedTools: string;
+    relatedDocs: string;
+    relatedPages: string;
+    freeTag: string;
+    proTag: string;
+    pagerLabel: string;
+    previous: string;
+    next: string;
+    allPosts: string;
+  };
+  cta: { title: string; subtitle: string; button: string; templates: string };
+  tags: Record<BlogTag, string>;
+  docTitles: Record<DocSlug, string>;
+  toolTitles: Record<ToolSlug, string>;
+  pageTitles: Record<BlogRelatedPage, string>;
+  rss: { title: string; description: string };
+}
+
+export const BLOG_COPY: Record<Locale, BlogCopy> = {
+  en: {
+    breadcrumb: "Blog",
+    author: "Disblock",
+    index: {
+      seo: {
+        title: "Disblock Blog — Discord bot guides, tutorials and hosting",
+        description:
+          "Practical guides to building Discord bots without code: welcome flows, role menus, levels, slash commands, moderation, tickets and managed hosting.",
+      },
+      hero: {
+        eyebrow: "Blog",
+        title: "Guides for building and hosting Discord bots",
+        subtitle:
+          "Step-by-step tutorials, architecture trade-offs and honest comparisons of Free vs Pro workflows—written by the Disblock team.",
+      },
+      allTags: "All topics",
+      filterLabel: "Filter by topic",
+      postsCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      readPost: "Read article",
+      rssLabel: "RSS feed",
+    },
+    tagPage: {
+      eyebrow: "Blog · Topic",
+      title: (tagName) => `${tagName} articles`,
+      subtitle: (tagName, count) =>
+        `${count === 1 ? "1 article" : `${count} articles`} tagged ${tagName}.`,
+      seoTitle: (tagName) => `${tagName} — Disblock Blog`,
+      seoDescription: (tagName) =>
+        `Discord bot guides and tutorials tagged ${tagName} from the Disblock team.`,
+      allPosts: "Back to all articles",
+    },
+    post: {
+      byline: (author) => `By the ${author} team`,
+      publishedOn: "Published",
+      updatedOn: "Updated",
+      readingTime: (minutes) => `${minutes} min read`,
+      tagsLabel: "Topics",
+      relatedHeading: "Use this in your bot",
+      relatedTemplates: "Templates",
+      relatedTools: "Free tools",
+      relatedDocs: "Documentation",
+      relatedPages: "More from Disblock",
+      freeTag: "Free",
+      proTag: "Pro",
+      pagerLabel: "Blog articles",
+      previous: "Previous article",
+      next: "Next article",
+      allPosts: "All blog articles",
+    },
+    cta: {
+      title: "Build your bot without managing servers",
+      subtitle:
+        "Start on the Free plan with 3 bots that never sleep on HTTP interactions, or upgrade a bot to Pro for €6/month when you need events and schedules.",
+      button: "Start free with Discord",
+      templates: "Browse templates",
+    },
+    tags: {
+      onboarding: "Onboarding",
+      "no-code": "No-code",
+      roles: "Roles",
+      interactions: "Interactions",
+      engagement: "Engagement",
+      "slash-commands": "Slash commands",
+      hosting: "Hosting",
+      comparison: "Comparisons",
+      moderation: "Moderation",
+      support: "Support",
+    },
+    docTitles: {
+      "getting-started": "Create and host your first bot",
+      "block-editor": "Tour of the block editor",
+      triggers: "Triggers: commands, components and events",
+      "logic-and-variables": "Logic and saved variables",
+      "messages-and-placeholders": "Messages, embeds and placeholders",
+      "testing-and-activity": "Test, simulate and read activity",
+      "discord-setup": "Intents, permissions and HTTP interactions",
+      "plans-and-billing": "Plans, limits and billing",
+      "security-and-data": "Security and your data",
+      troubleshooting: "Troubleshooting",
+    },
+    toolTitles: {
+      "discord-embed-builder": "Embed builder",
+      "discord-permissions-calculator": "Permissions calculator",
+      "discord-timestamp-generator": "Timestamp generator",
+      "discord-text-formatting": "Text formatting preview",
+    },
+    pageTitles: {
+      pricing: "Plans and pricing",
+      "compare/botghost": "Disblock vs BotGhost",
+    },
+    rss: {
+      title: "Disblock Blog",
+      description: "Practical guides to building and hosting Discord bots with visual blocks.",
+    },
+  },
+  fr: {
+    breadcrumb: "Blog",
+    author: "Disblock",
+    index: {
+      seo: {
+        title: "Blog Disblock — Guides, tutoriels et hébergement de bots Discord",
+        description:
+          "Guides pratiques pour créer des bots Discord sans code : accueil, menus de rôles, niveaux, commandes slash, modération, tickets et hébergement géré.",
+      },
+      hero: {
+        eyebrow: "Blog",
+        title: "Guides pour créer et héberger des bots Discord",
+        subtitle:
+          "Tutoriels étape par étape, choix d'architecture et comparaison honnête entre Free et Pro, rédigés par l'équipe Disblock.",
+      },
+      allTags: "Tous les sujets",
+      filterLabel: "Filtrer par sujet",
+      postsCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      readPost: "Lire l'article",
+      rssLabel: "Flux RSS",
+    },
+    tagPage: {
+      eyebrow: "Blog · Sujet",
+      title: (tagName) => `Articles « ${tagName} »`,
+      subtitle: (tagName, count) =>
+        `${count === 1 ? "1 article classé" : `${count} articles classés`} sous ${tagName}.`,
+      seoTitle: (tagName) => `${tagName} — Blog Disblock`,
+      seoDescription: (tagName) =>
+        `Guides et tutoriels Discord sur le sujet ${tagName} par l'équipe Disblock.`,
+      allPosts: "Voir tous les articles",
+    },
+    post: {
+      byline: (author) => `Par l'équipe ${author}`,
+      publishedOn: "Publié le",
+      updatedOn: "Mis à jour le",
+      readingTime: (minutes) => `${minutes} min de lecture`,
+      tagsLabel: "Sujets",
+      relatedHeading: "Passer à la pratique",
+      relatedTemplates: "Modèles",
+      relatedTools: "Outils gratuits",
+      relatedDocs: "Documentation",
+      relatedPages: "Aller plus loin",
+      freeTag: "Free",
+      proTag: "Pro",
+      pagerLabel: "Articles du blog",
+      previous: "Article précédent",
+      next: "Article suivant",
+      allPosts: "Tous les articles",
+    },
+    cta: {
+      title: "Créez votre bot sans gérer de serveur",
+      subtitle:
+        "Démarrez en Free avec 3 bots qui ne s'endorment jamais grâce aux interactions HTTP, ou passez un bot en Pro à 6 €/mois pour les événements et planifications.",
+      button: "Commencer gratuitement avec Discord",
+      templates: "Parcourir les modèles",
+    },
+    tags: {
+      onboarding: "Accueil",
+      "no-code": "Sans code",
+      roles: "Rôles",
+      interactions: "Interactions",
+      engagement: "Engagement",
+      "slash-commands": "Commandes slash",
+      hosting: "Hébergement",
+      comparison: "Comparatifs",
+      moderation: "Modération",
+      support: "Support",
+    },
+    docTitles: {
+      "getting-started": "Créer et héberger votre premier bot",
+      "block-editor": "Découvrir l'éditeur de blocs",
+      triggers: "Déclencheurs : commandes, composants et événements",
+      "logic-and-variables": "Logique et variables sauvegardées",
+      "messages-and-placeholders": "Messages, embeds et placeholders",
+      "testing-and-activity": "Tester, simuler et suivre l'activité",
+      "discord-setup": "Intents, permissions et interactions HTTP",
+      "plans-and-billing": "Offres, limites et facturation",
+      "security-and-data": "Sécurité et données personnelles",
+      troubleshooting: "Dépannage",
+    },
+    toolTitles: {
+      "discord-embed-builder": "Créateur d'embeds",
+      "discord-permissions-calculator": "Calculateur de permissions",
+      "discord-timestamp-generator": "Générateur de timestamps",
+      "discord-text-formatting": "Aperçu de mise en forme",
+    },
+    pageTitles: {
+      pricing: "Tarifs et offres",
+      "compare/botghost": "Disblock vs BotGhost",
+    },
+    rss: {
+      title: "Blog Disblock",
+      description:
+        "Guides pratiques pour créer et héberger des bots Discord avec des blocs visuels.",
+    },
+  },
+};
+
+export function formatBlogDate(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+const BLOG_POST_LOADERS: Record<Locale, () => Promise<BlogPosts>> = {
+  en: () => import("./blogPosts.en.ts").then((mod) => mod.BLOG_POSTS_EN),
+  fr: () => import("./blogPosts.fr.ts").then((mod) => mod.BLOG_POSTS_FR),
+};
+
+const loadedBlogPosts = new Map<Locale, Promise<BlogPosts>>();
+
+/** Loads one language's blog posts once, read with `use` in React pages. */
+export function loadBlogPosts(locale: Locale): Promise<BlogPosts> {
+  let posts = loadedBlogPosts.get(locale);
+  if (!posts) {
+    posts = BLOG_POST_LOADERS[locale]();
+    loadedBlogPosts.set(locale, posts);
+  }
+  return posts;
+}
+
+/** The source file of each language's blog posts, as the bundle names a chunk's module. */
+export const BLOG_POST_SOURCES: Record<Locale, string> = {
+  en: "src/data/blogPosts.en.ts",
+  fr: "src/data/blogPosts.fr.ts",
+};

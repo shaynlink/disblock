@@ -5,6 +5,9 @@
 import { Renderer } from "@takumi-rs/core";
 import { blockReferenceSeo } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
+import { BLOG_COPY } from "../data/blogData.ts";
+import { BLOG_META } from "../data/blogMeta.ts";
+import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { HELP_COPY } from "../data/docsData.ts";
@@ -13,6 +16,8 @@ import {
   type Locale,
   type PublicPageKind,
   blockCategoryOf,
+  blogSlugOf,
+  blogTagOf,
   docSlugOf,
   isBlockReferencePageKind,
   isLegalPageKind,
@@ -92,6 +97,33 @@ export function ogCard(locale: Locale, page: PublicPageKind): OgCard {
   if (tool) {
     const text = tools.tools[tool];
     return { kicker: text.hero.eyebrow, title: text.hero.title, subtitle: text.hero.subtitle };
+  }
+  const blogCopy = BLOG_COPY[locale];
+  if (page === "blog") {
+    return {
+      kicker: blogCopy.index.hero.eyebrow,
+      title: blogCopy.index.hero.title,
+      subtitle: blogCopy.index.hero.subtitle,
+    };
+  }
+  const blogTag = blogTagOf(page);
+  if (blogTag) {
+    const tagName = blogCopy.tags[blogTag];
+    return {
+      kicker: blogCopy.tagPage.eyebrow,
+      title: blogCopy.tagPage.title(tagName),
+      subtitle: blogCopy.tagPage.seoDescription(tagName),
+    };
+  }
+  const blogSlug = blogSlugOf(page);
+  if (blogSlug) {
+    const post = BLOG_POSTS[locale][blogSlug];
+    const tags = BLOG_META[blogSlug].tags.map((tag) => blogCopy.tags[tag]).join(" · ");
+    return {
+      kicker: `${blogCopy.breadcrumb} · ${tags}`,
+      title: post.title,
+      subtitle: stripInline(post.summary),
+    };
   }
   const templates = TEMPLATE_PAGES_COPY[locale];
   if (page === "templates") {

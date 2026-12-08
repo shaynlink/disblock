@@ -22,6 +22,8 @@ interface SeoModules {
     },
   ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
+  rssFilePath: (locale: string) => string;
+  rssXml: (siteUrl: string, locale: string) => string;
   robotsTxt: (siteUrl: string) => string;
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
@@ -180,6 +182,9 @@ function disblockSeoPlugin(): Plugin {
 
         await write("robots.txt", seo.robotsTxt(siteUrl));
         await write("sitemap.xml", seo.sitemapXml(siteUrl));
+        for (const locale of ["en", "fr"]) {
+          await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
+        }
         await write("llms.txt", seo.llmsTxt(siteUrl));
         await write("llms-full.txt", seo.llmsFullTxt(siteUrl));
       } finally {

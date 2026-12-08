@@ -239,6 +239,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     { to: publicRoutePath(locale, "templates"), label: copy.nav.templates },
     { to: publicRoutePath(locale, "compare/botghost"), label: copy.nav.compare },
     { to: publicRoutePath(locale, "tools"), label: copy.nav.tools },
+    { to: publicRoutePath(locale, "blog"), label: copy.nav.blog },
     { to: publicRoutePath(locale, "help"), label: SITE_COPY[locale].help.nav.helpCenter },
     { to: publicRoutePath(locale, "docs/getting-started"), label: SITE_COPY[locale].help.nav.docs },
   ];
@@ -301,6 +302,15 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                   className={NAV_LINK}
                 >
                   {copy.nav.templates}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to={publicRoutePath(locale, "blog")}
+                  onClick={closePopoverIfOpen}
+                  className={NAV_LINK}
+                >
+                  {copy.nav.blog}
                 </Link>
               </li>
               <li>

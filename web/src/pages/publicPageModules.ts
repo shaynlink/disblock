@@ -1,4 +1,5 @@
 import { BLOCK_DESCRIPTION_SOURCES, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
+import { BLOG_POST_SOURCES, loadBlogPosts } from "../data/blogData.ts";
 import { DOC_ARTICLE_SOURCES, loadDocArticles } from "../data/docsArticles.ts";
 import { TOOLS_COPY_SOURCES, loadToolsCopy } from "../data/toolsData.ts";
 import {
@@ -6,6 +7,7 @@ import {
   type PublicPageKind,
   blockCategoryOf,
   docSlugOf,
+  isBlogPageKind,
   isBlockReferencePageKind,
   isLegalPageKind,
   publicRouteFromPath,
@@ -32,6 +34,8 @@ export const PUBLIC_PAGE_MODULES = {
   "tools/discord-permissions-calculator": () => import("./tools/PermissionsCalculatorTool.tsx"),
   "tools/discord-timestamp-generator": () => import("./tools/TimestampGeneratorTool.tsx"),
   "tools/discord-text-formatting": () => import("./tools/TextFormattingTool.tsx"),
+  blog: () => import("./BlogIndexPage.tsx"),
+  "blog/post": () => import("./BlogPostPage.tsx"),
 };
 
 type PublicPageModule = keyof typeof PUBLIC_PAGE_MODULES;
@@ -51,6 +55,8 @@ const PUBLIC_PAGE_MODULE_SOURCES: Record<PublicPageModule, string> = {
   "tools/discord-permissions-calculator": "src/pages/tools/PermissionsCalculatorTool.tsx",
   "tools/discord-timestamp-generator": "src/pages/tools/TimestampGeneratorTool.tsx",
   "tools/discord-text-formatting": "src/pages/tools/TextFormattingTool.tsx",
+  blog: "src/pages/BlogIndexPage.tsx",
+  "blog/post": "src/pages/BlogPostPage.tsx",
 };
 
 function publicPageModule(page: PublicPageKind): PublicPageModule {
@@ -60,6 +66,12 @@ function publicPageModule(page: PublicPageKind): PublicPageModule {
   const tool = toolSlugOf(page);
   if (tool) {
     return `tools/${tool}`;
+  }
+  if (page === "blog" || page.startsWith("blog/tag/")) {
+    return "blog";
+  }
+  if (isBlogPageKind(page)) {
+    return "blog/post";
   }
   if (isLegalPageKind(page)) {
     return "legal";
@@ -91,6 +103,11 @@ function readsBlockDescriptions(page: PublicPageKind): boolean {
   return blockCategoryOf(page) !== null;
 }
 
+/** The blog index, tag pages and articles read the blog posts in their language. */
+function readsBlogPosts(page: PublicPageKind): boolean {
+  return isBlogPageKind(page);
+}
+
 /** The source files a page renders from, as the bundle names chunks' modules. */
 export function publicPageSources(locale: Locale, page: PublicPageKind): string[] {
   const sources = [PUBLIC_PAGE_MODULE_SOURCES[publicPageModule(page)]];
@@ -99,6 +116,9 @@ export function publicPageSources(locale: Locale, page: PublicPageKind): string[
   }
   if (readsToolsCopy(page)) {
     sources.push(TOOLS_COPY_SOURCES[locale]);
+  }
+  if (readsBlogPosts(page)) {
+    sources.push(BLOG_POST_SOURCES[locale]);
   }
   const descriptions = BLOCK_DESCRIPTION_SOURCES[locale];
   if (descriptions && readsBlockDescriptions(page)) {
@@ -114,6 +134,7 @@ export async function loadPublicPage(locale: Locale, page: PublicPageKind): Prom
     readsDocArticles(page) ? loadDocArticles(locale) : null,
     readsBlockDescriptions(page) ? loadBlockDescriptions(locale) : null,
     readsToolsCopy(page) ? loadToolsCopy(locale) : null,
+    readsBlogPosts(page) ? loadBlogPosts(locale) : null,
   ]);
 }
 
