@@ -17,9 +17,11 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::ApiError;
 use crate::guards;
+use crate::referrals::{self, SignupAttribution};
 
 const SESSION_COOKIE: &str = "disblock_session";
 const STATE_COOKIE: &str = "disblock_oauth_state";
+const ATTRIBUTION_COOKIE: &str = "disblock_attribution";
 const SESSION_DAYS: i64 = 30;
 const DISCORD_API: &str = "https://discord.com/api/v10";
 
@@ -40,8 +42,6 @@ pub struct CurrentUser {
     pub discord_id: String,
     pub username: String,
     pub avatar: Option<String>,
-    /// Granted with SQL only (`docs/operations.md`).
-    pub is_admin: bool,
 }
 
 impl FromRequestParts<AppState> for CurrentUser {
@@ -57,9 +57,9 @@ impl FromRequestParts<AppState> for CurrentUser {
 
         sqlx::query_as!(
             CurrentUser,
-            r#"SELECT u.id, u.discord_id, u.username, u.avatar, u.is_admin
+            r#"SELECT u.id, u.discord_id, u.username, u.avatar
                FROM sessions s JOIN users u ON u.id = s.user_id
-               WHERE s.token_hash = $1 AND s.expires_at > now()"#,
+               WHERE s.token_hash = $1 AND s.expires_at > now() AND u.banned_at IS NULL"#,
             hash,
         )
         .fetch_optional(&state.db)
@@ -185,7 +185,25 @@ async fn delete_account(
     Ok((jar, StatusCode::NO_CONTENT).into_response())
 }
 
-async fn login(State(state): State<AppState>, jar: CookieJar) -> Response {
+#[derive(Deserialize)]
+struct LoginQuery {
+    #[serde(rename = "ref")]
+    ref_code: Option<String>,
+    campaign: Option<String>,
+    utm_source: Option<String>,
+    utm_medium: Option<String>,
+    utm_campaign: Option<String>,
+    utm_term: Option<String>,
+    utm_content: Option<String>,
+    landing_path: Option<String>,
+    referrer: Option<String>,
+}
+
+async fn login(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    Query(query): Query<LoginQuery>,
+) -> Response {
     let oauth_state = random_token();
     let authorize = reqwest::Url::parse_with_params(
         "https://discord.com/oauth2/authorize",
@@ -206,8 +224,33 @@ async fn login(State(state): State<AppState>, jar: CookieJar) -> Response {
         .secure(state.config.secure_cookies())
         .same_site(SameSite::Lax)
         .max_age(Duration::minutes(10));
+    let mut jar = jar.add(cookie);
 
-    (jar.add(cookie), Redirect::to(authorize.as_str())).into_response()
+    let attribution = SignupAttribution {
+        ref_code: query.ref_code,
+        campaign_slug: query.campaign,
+        source: query.utm_source,
+        medium: query.utm_medium,
+        campaign: query.utm_campaign,
+        term: query.utm_term,
+        content: query.utm_content,
+        referrer: query.referrer,
+        landing_path: query.landing_path,
+    }
+    .sanitized();
+    if attribution.has_any()
+        && let Ok(encoded) = serde_json::to_vec(&attribution)
+    {
+        let attr_cookie = Cookie::build((ATTRIBUTION_COOKIE, URL_SAFE_NO_PAD.encode(encoded)))
+            .path("/api/auth")
+            .http_only(true)
+            .secure(state.config.secure_cookies())
+            .same_site(SameSite::Lax)
+            .max_age(Duration::minutes(10));
+        jar = jar.add(attr_cookie);
+    }
+
+    (jar, Redirect::to(authorize.as_str())).into_response()
 }
 
 #[derive(Deserialize)]
@@ -237,7 +280,14 @@ async fn callback(
     let expected_state = jar
         .get(STATE_COOKIE)
         .map(|cookie| cookie.value().to_owned());
-    let jar = jar.remove(Cookie::build(STATE_COOKIE).path("/api/auth"));
+    let attribution = jar
+        .get(ATTRIBUTION_COOKIE)
+        .and_then(|cookie| URL_SAFE_NO_PAD.decode(cookie.value()).ok())
+        .and_then(|bytes| serde_json::from_slice::<SignupAttribution>(&bytes).ok())
+        .unwrap_or_default();
+    let jar = jar
+        .remove(Cookie::build(STATE_COOKIE).path("/api/auth"))
+        .remove(Cookie::build(ATTRIBUTION_COOKIE).path("/api/auth"));
 
     let (Some(code), Some(returned_state), Some(expected_state)) =
         (query.code, query.state, expected_state)
@@ -254,14 +304,23 @@ async fn callback(
     let discord_user = fetch_discord_user(&state, &code).await?;
     // A new account is let in straight away only while the Free capacity has
     // room; otherwise it joins the waiting list. Existing accounts keep their
-    // place.
-    let known = sqlx::query_scalar!(
-        r#"SELECT EXISTS (SELECT 1 FROM users WHERE discord_id = $1) AS "known!""#,
+    // place, and banned accounts cannot sign back in.
+    let existing = sqlx::query!(
+        "SELECT id, banned_at FROM users WHERE discord_id = $1",
         discord_user.id,
     )
-    .fetch_one(&state.db)
+    .fetch_optional(&state.db)
     .await?;
-    let admit = !known && guards::admits_new_account(&state.db).await?;
+    if existing.as_ref().is_some_and(|row| row.banned_at.is_some()) {
+        return Err(ApiError::Forbidden(
+            "this account has been suspended by Disblock".to_owned(),
+        ));
+    }
+    let is_new_user = existing.is_none();
+    let admit = is_new_user && guards::admits_new_account(&state.db).await?;
+    let display_name = discord_user
+        .global_name
+        .unwrap_or_else(|| discord_user.username.clone());
     let user_id: Uuid = sqlx::query_scalar!(
         r#"INSERT INTO users (id, discord_id, username, avatar, admitted_at)
            VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)
@@ -270,12 +329,51 @@ async fn callback(
            RETURNING id"#,
         Uuid::new_v4(),
         discord_user.id,
-        discord_user.global_name.unwrap_or(discord_user.username),
+        display_name,
         discord_user.avatar,
         admit,
     )
     .fetch_one(&state.db)
     .await?;
+
+    if is_new_user {
+        if attribution.has_any()
+            && let Err(error) = referrals::apply_signup_attribution(
+                &state.db,
+                user_id,
+                &discord_user.id,
+                &attribution,
+            )
+            .await
+        {
+            tracing::warn!(user = %user_id, %error, "failed to record signup attribution");
+        }
+        state.posthog.identify(
+            user_id,
+            serde_json::json!({
+                "discord_id": discord_user.id,
+                "username": display_name,
+                "admitted": admit,
+                "signup_source": attribution.source,
+                "signup_campaign": attribution.campaign,
+                "campaign_slug": attribution.campaign_slug,
+            }),
+        );
+        state.posthog.capture(
+            "user_signed_up",
+            user_id,
+            serde_json::json!({
+                "admitted": admit,
+                "waitlisted": !admit,
+                "referred": attribution.ref_code.is_some(),
+                "utm_source": attribution.source,
+                "utm_medium": attribution.medium,
+                "utm_campaign": attribution.campaign,
+                "campaign_slug": attribution.campaign_slug,
+                "landing_path": attribution.landing_path,
+            }),
+        );
+    }
 
     let token = random_token();
     sqlx::query!(

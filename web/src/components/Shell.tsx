@@ -11,7 +11,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
   Sun,
   UserRound,
 } from "lucide-react";
@@ -134,7 +133,6 @@ function Sidebar({
   const workspaceItems: NavItem[] = [
     { to: "/", label: copy.nav.bots, icon: <Bot />, end: true },
     { to: "/account", label: copy.nav.account, icon: <UserRound /> },
-    ...(user.is_admin ? [{ to: "/admin", label: copy.nav.admin, icon: <ShieldCheck /> }] : []),
   ];
 
   return (

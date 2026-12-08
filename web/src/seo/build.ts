@@ -3,6 +3,8 @@
  * the sitemap and robots.txt. `disblock-seo-prerender` in `vite.config.ts`
  * loads this module and writes its output to `dist/`.
  */
+import { BLOG_COPY } from "../data/blogData.ts";
+import { isBlogTagIndexable } from "../data/blogMeta.ts";
 import {
   DEFAULT_LOCALE,
   LOCALE_META,
@@ -10,7 +12,10 @@ import {
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
   SUPPORTED_LOCALES,
+  blogSlugOf,
+  blogTagOf,
   docSlugOf,
+  isBlogPageKind,
   isBlockReferencePageKind,
   localeUrl,
   publicCanonicalPath,
@@ -21,15 +26,24 @@ import { publicPageSources } from "../pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import { withAppLoader } from "./appLoader.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
+import { rssFilePath, rssUrl, rssXml } from "./rss.ts";
+
+export { rssFilePath, rssUrl, rssXml };
 
 export interface PublicPageEntry {
   page: PublicPageKind;
   locale: Locale;
 }
 
-/** Every public page in every language, in sitemap order. */
+/** Every public page in every language, in build order. */
 export function publicPageEntries(): PublicPageEntry[] {
   return PUBLIC_PAGE_KINDS.flatMap((page) => SUPPORTED_LOCALES.map((locale) => ({ page, locale })));
+}
+
+/** Tag pages stay out of the sitemap and carry `noindex, follow` until they reach 3 posts. */
+export function isIndexablePage(page: PublicPageKind): boolean {
+  const tag = blogTagOf(page);
+  return tag ? isBlogTagIndexable(tag) : true;
 }
 
 /** Where the build writes a page, relative to `dist/`: `fr/pricing/index.html`. */
@@ -63,11 +77,17 @@ function sitemapEntry(page: PublicPageKind, locale: Locale) {
   if (page === "pricing") {
     return { priority: "0.9", changefreq: "monthly" };
   }
-  if (page === "help" || page === "templates" || page === "tools") {
-    return { priority: "0.7", changefreq: "weekly" };
+  if (page === "help" || page === "templates" || page === "tools" || page === "blog") {
+    return { priority: page === "blog" ? "0.8" : "0.7", changefreq: "weekly" };
   }
-  if (docSlugOf(page) || templateSlugOf(page) || toolSlugOf(page) || page === "compare/botghost") {
-    return { priority: "0.6", changefreq: "monthly" };
+  if (
+    docSlugOf(page) ||
+    blogSlugOf(page) ||
+    templateSlugOf(page) ||
+    toolSlugOf(page) ||
+    page === "compare/botghost"
+  ) {
+    return { priority: blogSlugOf(page) ? "0.7" : "0.6", changefreq: "monthly" };
   }
   if (isBlockReferencePageKind(page)) {
     return { priority: "0.5", changefreq: "monthly" };
@@ -96,11 +116,19 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     (other) =>
       `<meta property="og:locale:alternate" content="${escapeHtml(LOCALE_META[other].ogLocale)}" />`,
   );
+  const robots = isIndexablePage(page) ? [] : [`<meta name="robots" content="noindex, follow" />`];
+  const rss = isBlogPageKind(page)
+    ? [
+        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
+      ]
+    : [];
 
   return [
     `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    ...robots,
+    ...rss,
     ...alternates(siteUrl, page, "link"),
-    `<meta property="og:type" content="${docSlugOf(page) ? "article" : "website"}" />`,
+    `<meta property="og:type" content="${docSlugOf(page) || blogSlugOf(page) ? "article" : "website"}" />`,
     `<meta property="og:site_name" content="Disblock" />`,
     `<meta property="og:locale" content="${escapeHtml(LOCALE_META[locale].ogLocale)}" />`,
     ...otherLocales,
@@ -202,18 +230,20 @@ export async function pageDocument(
 }
 
 export function sitemapXml(siteUrl: string): string {
-  const urls = publicPageEntries().map(({ page, locale }) => {
-    const { priority, changefreq } = sitemapEntry(page, locale);
-    return [
-      `  <url>`,
-      `    <loc>${escapeHtml(localeUrl(siteUrl, locale, page))}</loc>`,
-      ...alternates(siteUrl, page, "xhtml:link").map((line) => `    ${line}`),
-      `    <lastmod>${publicPageLastModified(page)}</lastmod>`,
-      `    <changefreq>${changefreq}</changefreq>`,
-      `    <priority>${priority}</priority>`,
-      `  </url>`,
-    ].join("\n");
-  });
+  const urls = publicPageEntries()
+    .filter(({ page }) => isIndexablePage(page))
+    .map(({ page, locale }) => {
+      const { priority, changefreq } = sitemapEntry(page, locale);
+      return [
+        `  <url>`,
+        `    <loc>${escapeHtml(localeUrl(siteUrl, locale, page))}</loc>`,
+        ...alternates(siteUrl, page, "xhtml:link").map((line) => `    ${line}`),
+        `    <lastmod>${publicPageLastModified(page)}</lastmod>`,
+        `    <changefreq>${changefreq}</changefreq>`,
+        `    <priority>${priority}</priority>`,
+        `  </url>`,
+      ].join("\n");
+    });
 
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,

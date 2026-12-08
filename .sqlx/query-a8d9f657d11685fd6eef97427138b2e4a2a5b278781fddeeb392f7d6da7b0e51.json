@@ -1,0 +1,280 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.discord_id, u.username, u.avatar, u.created_at, u.updated_at,\n                  u.admitted_at, u.banned_at, u.ban_reason, bu.username AS \"banned_by_username?\",\n                  u.admin_note, u.signup_source, u.signup_medium, u.signup_campaign,\n                  u.signup_term, u.signup_content, u.signup_referrer, u.landing_path,\n                  u.campaign_code, u.referral_code, u.referred_by,\n                  ru.username AS \"referred_by_username?\"\n           FROM users u\n           LEFT JOIN users bu ON bu.id = u.banned_by\n           LEFT JOIN users ru ON ru.id = u.referred_by\n           WHERE u.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "discord_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "discord_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "avatar",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "avatar"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "admitted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "admitted_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "banned_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "banned_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "ban_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "ban_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "banned_by_username?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "admin_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "admin_note"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "signup_source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "signup_source"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "signup_medium",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "signup_medium"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "signup_campaign",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "signup_campaign"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "signup_term",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "signup_term"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "signup_content",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "signup_content"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "signup_referrer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "signup_referrer"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "landing_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "landing_path"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "campaign_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "campaign_code"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "referral_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "referral_code"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "referred_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "referred_by"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "referred_by_username?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "a8d9f657d11685fd6eef97427138b2e4a2a5b278781fddeeb392f7d6da7b0e51"
+}

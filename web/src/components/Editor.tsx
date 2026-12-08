@@ -36,6 +36,7 @@ import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { clearPendingEmbed, pendingEmbed } from "../lib/pendingEmbed.ts";
+import { trackEvent } from "../lib/analytics.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
@@ -261,6 +262,7 @@ export function Editor({
    */
   const editorCopy = useRef(copy.editor);
   const saveWarningBlock = useRef<string | null>(null);
+  const appliedTemplateRef = useRef<string | null>(null);
   const latestIntents = useRef<IntentsState>({ kind: "loading" });
 
   const [dirty, setDirty] = useState(false);
@@ -900,7 +902,12 @@ export function Editor({
     const state = Blockly.serialization.workspaces.save(editor);
     const versionedWorkspace = { schema_version: 2, ...state };
     try {
-      await api.saveProgram(bot.id, versionedWorkspace, program);
+      await api.saveProgram(bot.id, versionedWorkspace, program, appliedTemplateRef.current);
+      trackEvent("program_saved", {
+        bot_id: bot.id,
+        handlers: program.handlers.length,
+        source_template: appliedTemplateRef.current,
+      });
       savedSnapshot.current = JSON.stringify(state);
       void draftAutosave.clear();
       setPendingDraft(null);
@@ -1180,6 +1187,8 @@ export function Editor({
         }
         clearSaveWarning(editor);
         setSave({ kind: "idle" });
+        appliedTemplateRef.current = template.id;
+        trackEvent("template_applied", { template_id: template.id, mode, bot_id: bot.id });
         const firstBlock = insertTemplate(editor, template, values, mode);
         Blockly.svgResize(editor);
         if (firstBlock) {
@@ -1195,7 +1204,7 @@ export function Editor({
         );
       });
     },
-    [clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings],
+    [bot.id, clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings],
   );
 
   const loadWorkspaceIntoEditor = useCallback(

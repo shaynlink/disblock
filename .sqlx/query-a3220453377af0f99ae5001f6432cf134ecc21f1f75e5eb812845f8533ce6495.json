@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.referral_code, ref.username AS \"referred_by_username?\"\n           FROM users u\n           LEFT JOIN users ref ON ref.id = u.referred_by\n           WHERE u.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "referral_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "referral_code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "referred_by_username?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "a3220453377af0f99ae5001f6432cf134ecc21f1f75e5eb812845f8533ce6495"
+}

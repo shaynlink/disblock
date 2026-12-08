@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Link } from "react-router";
-import { LOGIN_URL } from "../api.ts";
+import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import type { FaqItem } from "../data/landingData.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { type LandingPlan } from "../data/plansCopy.ts";
@@ -135,7 +135,11 @@ export function AuthLink({
     );
   }
   return (
-    <a href={LOGIN_URL} className={className}>
+    <a
+      href={loginUrl()}
+      onClick={() => trackEvent("login_started", { source: "public_site" })}
+      className={className}
+    >
       <DiscordIcon />
       {label}
     </a>

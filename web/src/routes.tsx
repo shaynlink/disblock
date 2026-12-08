@@ -55,12 +55,6 @@ export const appRoutes: RouteObject[] = [
           Component: (await import("./pages/AccountBillingPage.tsx")).AccountBillingPage,
         }),
       },
-      {
-        path: "admin",
-        lazy: async () => ({
-          Component: (await import("./pages/AdminPage.tsx")).AdminPage,
-        }),
-      },
       ...publicRoutes,
       {
         path: "bots/:id",

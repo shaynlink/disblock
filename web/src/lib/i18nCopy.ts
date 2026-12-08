@@ -38,7 +38,6 @@ export interface AppCopy {
   nav: {
     bots: string;
     account: string;
-    admin: string;
     overview: string;
     blocks: string;
     activity: string;
@@ -129,6 +128,24 @@ export interface AppCopy {
     typeToConfirmSuffix: string;
     cancel: string;
     deletePermanently: string;
+    referralTitle: string;
+    referralDescription: string;
+    referralLinkLabel: string;
+    copyReferral: string;
+    copiedReferral: string;
+    referralBonusHint: (reward: string, cap: string) => string;
+    referralProgress: (rewarded: string, cap: string, earned: string) => string;
+    referralInvitedBy: (username: string) => string;
+    referralEmpty: string;
+    referralUserCol: string;
+    referralStatusCol: string;
+    referralRewardCol: string;
+    referralStatusLabels: Record<string, string>;
+    promoTitle: string;
+    promoDescription: string;
+    promoPlaceholder: string;
+    promoApply: string;
+    promoSuccess: (amount: string, campaign: string) => string;
   };
   botHeader: {
     startBot: string;
@@ -248,6 +265,9 @@ export interface AppCopy {
     ledgerTitle: string;
     ledgerEmpty: string;
     ledgerTopUp: string;
+    ledgerReferralReward: string;
+    ledgerPromo: string;
+    ledgerAdminAdjustment: string;
     ledgerExecutions: (runs: string, bot: string) => string;
     deletedBot: string;
     botsTitle: string;
@@ -652,52 +672,6 @@ export interface AppCopy {
     resume: string;
     tag: string;
   };
-  admin: {
-    title: string;
-    description: string;
-    settingsTitle: string;
-    settingsDescription: string;
-    signupsOpen: string;
-    signupsOpenHint: string;
-    maxFreeBots: string;
-    maxFreeBotsHint: string;
-    freePerMinute: string;
-    paidPerMinute: string;
-    perMinuteHint: string;
-    suspendAfter: string;
-    suspendAfterHint: string;
-    save: string;
-    saved: string;
-    capacityTitle: string;
-    activeFreeBots: (active: string, cap: string) => string;
-    plansTitle: string;
-    planColumn: string;
-    botsColumn: string;
-    enabledColumn: string;
-    waitlistTitle: string;
-    waiting: (count: string, since: string) => string;
-    noneWaiting: string;
-    admitCount: string;
-    admit: string;
-    admitted: (count: string) => string;
-    suspendedTitle: string;
-    noSuspended: string;
-    busiestTitle: string;
-    busiestDescription: string;
-    noBusiest: string;
-    botColumn: string;
-    ownerColumn: string;
-    runsColumn: string;
-    stateColumn: string;
-    reasons: Record<"rate_limit" | "admin", string>;
-    running: string;
-    noteLabel: string;
-    noteHint: string;
-    suspend: string;
-    resume: string;
-    suspended: (bot: string) => string;
-    resumed: (bot: string) => string;
-  };
 }
 
 export const APP_COPY: Record<AppLocale, AppCopy> = {
@@ -705,7 +679,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
     nav: {
       bots: "Bots",
       account: "Account",
-      admin: "Admin",
       overview: "Overview",
       blocks: "Blocks",
       activity: "Activity",
@@ -804,6 +777,32 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       typeToConfirmSuffix: "to confirm",
       cancel: "Cancel",
       deletePermanently: "Delete permanently",
+      referralTitle: "Referrals",
+      referralDescription:
+        "Share your personal link. Each eligible friend gets a first-month discount, and you receive prepaid credits after their first payment.",
+      referralLinkLabel: "Your referral link",
+      copyReferral: "Copy link",
+      copiedReferral: "Copied",
+      referralBonusHint: (reward, cap) =>
+        `${reward} credit reward per converted referral · up to ${cap} rewards per UTC year.`,
+      referralProgress: (rewarded, cap, earned) =>
+        `${rewarded} / ${cap} rewarded this year · ${earned} earned overall`,
+      referralInvitedBy: (username) => `Referred by ${username}`,
+      referralEmpty: "No referrals recorded yet.",
+      referralUserCol: "Account",
+      referralStatusCol: "Status",
+      referralRewardCol: "Reward",
+      referralStatusLabels: {
+        pending: "Pending payment",
+        rewarded: "Rewarded",
+        rejected: "Rejected",
+        capped: "Annual cap reached",
+      },
+      promoTitle: "Promo code",
+      promoDescription: "Redeem a campaign code to add bonus credits to your account.",
+      promoPlaceholder: "LAUNCH2026",
+      promoApply: "Redeem",
+      promoSuccess: (amount, campaign) => `${amount} added from ${campaign}.`,
     },
     botHeader: {
       startBot: "Start the bot",
@@ -931,6 +930,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       ledgerTitle: "History",
       ledgerEmpty: "No credits bought or spent yet.",
       ledgerTopUp: "Top-up",
+      ledgerReferralReward: "Referral reward",
+      ledgerPromo: "Promo code",
+      ledgerAdminAdjustment: "Credit adjustment",
       ledgerExecutions: (runs, bot) => `${runs} runs for ${bot}`,
       deletedBot: "a deleted bot",
       botsTitle: "Bots this month",
@@ -1387,60 +1389,11 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       resume: "Resume the bot",
       tag: "Suspended",
     },
-    admin: {
-      title: "Admin",
-      description:
-        "Cost guards for the Free plan. Changes apply within a minute, without a deploy.",
-      settingsTitle: "Cost guards",
-      settingsDescription: "Every change is recorded with your account.",
-      signupsOpen: "Free sign-ups open",
-      signupsOpenHint: "Closed: new accounts join the waiting list.",
-      maxFreeBots: "Active Free bots",
-      maxFreeBotsHint:
-        "Cap across every account. When it is reached, new accounts join the waiting list.",
-      freePerMinute: "Runs per minute, Free bot",
-      paidPerMinute: "Runs per minute, paid bot",
-      perMinuteHint: "Runs past the limit are refused for the rest of the minute.",
-      suspendAfter: "Suspend after (minutes)",
-      suspendAfterHint: "A bot over its limit this many minutes in a row is suspended.",
-      save: "Save",
-      saved: "Cost guards saved.",
-      capacityTitle: "Free capacity",
-      activeFreeBots: (active, cap) => `${active} of ${cap} active Free bots`,
-      plansTitle: "Bots per plan",
-      planColumn: "Plan",
-      botsColumn: "Bots",
-      enabledColumn: "Enabled",
-      waitlistTitle: "Waiting list",
-      waiting: (count, since) => `${count} accounts waiting, the oldest since ${since}.`,
-      noneWaiting: "Nobody is waiting.",
-      admitCount: "Accounts to let in",
-      admit: "Let in",
-      admitted: (count) => `${count} accounts let in.`,
-      suspendedTitle: "Suspended bots",
-      noSuspended: "No bot is suspended.",
-      busiestTitle: "Busiest bots",
-      busiestDescription: "Runs in the last hour. Suspend a bot to stop it at once.",
-      noBusiest: "No bot ran in the last hour.",
-      botColumn: "Bot",
-      ownerColumn: "Owner",
-      runsColumn: "Runs, last hour",
-      stateColumn: "State",
-      reasons: { rate_limit: "Per-minute limit", admin: "By an admin" },
-      running: "Running",
-      noteLabel: "Note for the owner",
-      noteHint: "Shown on the bot's dashboard when you suspend it.",
-      suspend: "Suspend",
-      resume: "Resume",
-      suspended: (bot) => `${bot} is suspended.`,
-      resumed: (bot) => `${bot} is resumed.`,
-    },
   },
   fr: {
     nav: {
       bots: "Bots",
       account: "Compte",
-      admin: "Administration",
       overview: "Aperçu",
       blocks: "Blocs",
       activity: "Activité",
@@ -1539,6 +1492,32 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       typeToConfirmSuffix: "pour confirmer",
       cancel: "Annuler",
       deletePermanently: "Supprimer définitivement",
+      referralTitle: "Parrainage",
+      referralDescription:
+        "Partagez votre lien personnel. Chaque filleul éligible obtient une remise sur son premier mois et vous recevez des crédits prépayés après son premier paiement.",
+      referralLinkLabel: "Votre lien de parrainage",
+      copyReferral: "Copier le lien",
+      copiedReferral: "Copié",
+      referralBonusHint: (reward, cap) =>
+        `${reward} de crédits par filleul converti · jusqu'à ${cap} récompenses par année UTC.`,
+      referralProgress: (rewarded, cap, earned) =>
+        `${rewarded} / ${cap} récompensés cette année · ${earned} gagnés au total`,
+      referralInvitedBy: (username) => `Parrainé par ${username}`,
+      referralEmpty: "Aucun parrainage pour l'instant.",
+      referralUserCol: "Compte",
+      referralStatusCol: "Statut",
+      referralRewardCol: "Récompense",
+      referralStatusLabels: {
+        pending: "En attente de paiement",
+        rewarded: "Récompensé",
+        rejected: "Refusé",
+        capped: "Plafond annuel atteint",
+      },
+      promoTitle: "Code promo",
+      promoDescription: "Appliquez un code campagne pour ajouter des crédits bonus à votre compte.",
+      promoPlaceholder: "LAUNCH2026",
+      promoApply: "Appliquer",
+      promoSuccess: (amount, campaign) => `${amount} ajoutés via ${campaign}.`,
     },
     botHeader: {
       startBot: "Démarrer le bot",
@@ -1666,6 +1645,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       ledgerTitle: "Historique",
       ledgerEmpty: "Aucun crédit acheté ni utilisé pour l'instant.",
       ledgerTopUp: "Recharge",
+      ledgerReferralReward: "Récompense parrainage",
+      ledgerPromo: "Code promo",
+      ledgerAdminAdjustment: "Ajustement de crédits",
       ledgerExecutions: (runs, bot) => `${runs} exécutions pour ${bot}`,
       deletedBot: "un bot supprimé",
       botsTitle: "Bots ce mois-ci",
@@ -2140,55 +2122,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       note: (note) => `Note de Disblock : ${note}`,
       resume: "Relancer le bot",
       tag: "Suspendu",
-    },
-    admin: {
-      title: "Administration",
-      description:
-        "Garde-fous de coût de l'offre Free. Les changements s'appliquent en moins d'une minute, sans déploiement.",
-      settingsTitle: "Garde-fous de coût",
-      settingsDescription: "Chaque changement est enregistré avec votre compte.",
-      signupsOpen: "Inscriptions Free ouvertes",
-      signupsOpenHint: "Fermées : les nouveaux comptes rejoignent la liste d'attente.",
-      maxFreeBots: "Bots Free actifs",
-      maxFreeBotsHint:
-        "Plafond pour tous les comptes. Une fois atteint, les nouveaux comptes rejoignent la liste d'attente.",
-      freePerMinute: "Exécutions par minute, bot Free",
-      paidPerMinute: "Exécutions par minute, bot payant",
-      perMinuteHint: "Les exécutions au-delà sont refusées jusqu'à la fin de la minute.",
-      suspendAfter: "Suspendre après (minutes)",
-      suspendAfterHint: "Un bot au-delà de sa limite autant de minutes d'affilée est suspendu.",
-      save: "Enregistrer",
-      saved: "Garde-fous enregistrés.",
-      capacityTitle: "Capacité Free",
-      activeFreeBots: (active, cap) => `${active} bots Free actifs sur ${cap}`,
-      plansTitle: "Bots par offre",
-      planColumn: "Offre",
-      botsColumn: "Bots",
-      enabledColumn: "Activés",
-      waitlistTitle: "Liste d'attente",
-      waiting: (count, since) => `${count} comptes en attente, le plus ancien depuis le ${since}.`,
-      noneWaiting: "Personne n'attend.",
-      admitCount: "Comptes à faire entrer",
-      admit: "Faire entrer",
-      admitted: (count) => `${count} comptes entrés.`,
-      suspendedTitle: "Bots suspendus",
-      noSuspended: "Aucun bot n'est suspendu.",
-      busiestTitle: "Bots les plus actifs",
-      busiestDescription:
-        "Exécutions de la dernière heure. Suspendez un bot pour l'arrêter immédiatement.",
-      noBusiest: "Aucun bot ne s'est exécuté dans la dernière heure.",
-      botColumn: "Bot",
-      ownerColumn: "Propriétaire",
-      runsColumn: "Exécutions, dernière heure",
-      stateColumn: "État",
-      reasons: { rate_limit: "Limite par minute", admin: "Par un admin" },
-      running: "Actif",
-      noteLabel: "Note pour le propriétaire",
-      noteHint: "Affichée sur le tableau de bord du bot quand vous le suspendez.",
-      suspend: "Suspendre",
-      resume: "Relancer",
-      suspended: (bot) => `${bot} est suspendu.`,
-      resumed: (bot) => `${bot} est relancé.`,
     },
   },
 };

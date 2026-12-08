@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET admitted_at = now(), updated_at = now()\n         WHERE id = $1 AND admitted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1dd5a5ce7813ceacec49dae275ea16821ac3247e641fcaa27818c7c836e9aa8e"
+}

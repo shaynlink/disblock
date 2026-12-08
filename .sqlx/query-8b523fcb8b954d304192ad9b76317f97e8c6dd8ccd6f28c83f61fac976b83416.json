@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE credit_wallets\n             SET balance_cents = balance_cents - $2, updated_at = now()\n             WHERE user_id = $1 AND balance_cents >= $2\n             RETURNING balance_cents",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "balance_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "credit_wallets",
+            "name": "balance_cents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8b523fcb8b954d304192ad9b76317f97e8c6dd8ccd6f28c83f61fac976b83416"
+}

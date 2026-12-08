@@ -2,7 +2,6 @@ import * as Sentry from "@sentry/react";
 import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./discord/permissions.ts";
 import type {
   Bot,
-  BotSuspension,
   BotCapabilities,
   BotDeployment,
   BotDetail,
@@ -64,11 +63,39 @@ export interface BillingStatus {
 
 export interface LedgerEntry {
   delta_cents: number;
-  reason: "top_up" | "executions";
+  reason: "top_up" | "executions" | "admin_adjustment" | "referral_reward" | "promo";
   bot_id: string | null;
   bot_name: string | null;
   executions: number | null;
+  note?: string | null;
   created_at: string;
+}
+
+export interface AccountReferralItem {
+  username: string;
+  status: string;
+  reward_cents: number;
+  created_at: string;
+  rewarded_at: string | null;
+}
+
+export interface AccountReferral {
+  referral_code: string;
+  referral_url: string;
+  reward_cents: number;
+  annual_cap: number;
+  rewarded_this_year: number;
+  total_earned_cents: number;
+  pending_count: number;
+  rewarded_count: number;
+  referred_by_username: string | null;
+  referrals: AccountReferralItem[];
+}
+
+export interface PromoRedeemResult {
+  code: string;
+  campaign_name: string;
+  credits_granted_cents: number;
 }
 
 export interface AccountBot {
@@ -219,43 +246,6 @@ async function accountExport(): Promise<Blob> {
 /** How often a Pro subscription renews. */
 export type BillingInterval = "month" | "year";
 
-/** The cost guards admins change without a deploy. */
-export interface AdminSettings {
-  free_signups_open: boolean;
-  max_active_free_bots: number;
-  free_executions_per_minute: number;
-  paid_executions_per_minute: number;
-  suspend_after_minutes: number;
-}
-
-export interface AdminPlanBots {
-  plan: Plan;
-  bots: number;
-  /** Enabled and not suspended. */
-  enabled: number;
-}
-
-export interface AdminBot {
-  id: string;
-  name: string;
-  owner: string;
-  plan: Plan;
-  runs_last_hour: number;
-  suspension: BotSuspension | null;
-}
-
-export interface AdminOverview {
-  settings: AdminSettings;
-  active_free_bots: number;
-  plans: AdminPlanBots[];
-  waiting_accounts: number;
-  oldest_waiting_since: string | null;
-  /** The most recently suspended bots. */
-  suspended: AdminBot[];
-  /** The bots that ran the most in the last hour. */
-  busiest: AdminBot[];
-}
-
 export const api = {
   me: () => request<User>("GET", "/me"),
   logout: () => request<void>("POST", "/auth/logout"),
@@ -273,8 +263,13 @@ export const api = {
   botIntents: (id: string) => request<BotIntents>("GET", `/bots/${id}/intents`),
   botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
   botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
-  saveProgram: (id: string, workspace: object, program: Program) =>
-    request<void>("PUT", `/bots/${id}/program`, { version: 2, workspace, program }),
+  saveProgram: (id: string, workspace: object, program: Program, sourceTemplate?: string | null) =>
+    request<void>("PUT", `/bots/${id}/program`, {
+      version: 2,
+      workspace,
+      program,
+      ...(sourceTemplate ? { source_template: sourceTemplate } : {}),
+    }),
   botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
   botVersion: (id: string, versionId: number) =>
     request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),
@@ -320,14 +315,8 @@ export const api = {
   buyCredits: (amountCents: number) =>
     request<{ url: string }>("POST", "/billing/credits", { amount_cents: amountCents }),
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
-  adminOverview: () => request<AdminOverview>("GET", "/admin/overview"),
-  updateAdminSettings: (settings: AdminSettings) =>
-    request<AdminSettings>("PUT", "/admin/settings", settings),
-  admitWaiting: (count: number) =>
-    request<{ admitted: number }>("POST", "/admin/waitlist/admit", { count }),
-  adminSuspendBot: (id: string, note: string) =>
-    request<void>("POST", `/admin/bots/${id}/suspend`, { note }),
-  adminResumeBot: (id: string) => request<void>("POST", `/admin/bots/${id}/resume`),
+  referral: () => request<AccountReferral>("GET", "/account/referral"),
+  redeemPromo: (code: string) => request<PromoRedeemResult>("POST", "/account/promo", { code }),
 };
 
 export const LOGIN_URL = "/api/auth/login";

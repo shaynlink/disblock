@@ -5,6 +5,12 @@ import { ApiError, api, routesToDevMock } from "./api.ts";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/publicRoutes.ts";
 import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
+import {
+  captureAttributionFromLocation,
+  identifyUser,
+  resetAnalytics,
+  trackPageView,
+} from "./lib/analytics.ts";
 import { readSessionHint, rendersPublicPageFirst, writeSessionHint } from "./lib/session.ts";
 import type { User } from "./types.ts";
 
@@ -32,10 +38,12 @@ export default function App() {
   );
 
   useEffect(() => {
+    captureAttributionFromLocation();
+    trackPageView(location.pathname);
     if (!location.hash) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
     // A visitor who never signed in reads public pages, the landing included, without asking
@@ -52,6 +60,7 @@ export default function App() {
           return;
         }
         writeSessionHint(true);
+        identifyUser(user);
         setSession({ state: "signed-in", user });
       })
       .catch((error: unknown) => {
@@ -79,6 +88,7 @@ export default function App() {
   const logout = useCallback(async () => {
     await api.logout();
     writeSessionHint(false);
+    resetAnalytics();
     setSession({ state: "signed-out" });
   }, []);
 

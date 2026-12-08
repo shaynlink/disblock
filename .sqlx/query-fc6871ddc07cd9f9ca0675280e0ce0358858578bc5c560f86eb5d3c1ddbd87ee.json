@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             COALESCE((SELECT balance_cents FROM credit_wallets WHERE user_id = $1), 0)::int8 AS \"balance!\",\n             COALESCE(sum(delta_cents) FILTER (WHERE reason = 'top_up'), 0)::int8 AS \"top_ups!\",\n             COALESCE(sum(-delta_cents) FILTER (WHERE reason = 'executions'), 0)::int8 AS \"spent_exec!\",\n             COALESCE(sum(delta_cents) FILTER (WHERE reason = 'admin_adjustment'), 0)::int8 AS \"admin_adj!\",\n             COALESCE(sum(delta_cents) FILTER (WHERE reason IN ('referral_reward', 'promo')), 0)::int8 AS \"bonuses!\"\n           FROM credit_ledger\n           WHERE user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "balance!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "top_ups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "spent_exec!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "admin_adj!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "bonuses!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "fc6871ddc07cd9f9ca0675280e0ce0358858578bc5c560f86eb5d3c1ddbd87ee"
+}

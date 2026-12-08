@@ -20,6 +20,7 @@ export interface SiteCopy {
       templates: string;
       compare: string;
       tools: string;
+      blog: string;
       breadcrumb: string;
       faq: string;
       privacy: string;
@@ -77,6 +78,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         templates: "Templates",
         compare: "Disblock vs BotGhost",
         tools: "Free tools",
+        blog: "Blog",
         breadcrumb: "Breadcrumb",
         faq: "FAQ",
         privacy: "Privacy",
@@ -132,6 +134,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         templates: "Modèles",
         compare: "Disblock vs BotGhost",
         tools: "Outils gratuits",
+        blog: "Blog",
         breadcrumb: "Fil d'Ariane",
         faq: "FAQ",
         privacy: "Confidentialité",

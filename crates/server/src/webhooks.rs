@@ -587,11 +587,16 @@ mod tests {
                 sentry: None,
                 origin_secret: None,
                 port: 8080,
+                admin_host: "127.0.0.1".to_owned(),
+                admin_port: None,
+                posthog: None,
+                providers: Default::default(),
             }),
             http: reqwest::Client::new(),
             cipher,
             runtime,
             limits: Arc::new(RateLimits::new(None)),
+            posthog: crate::analytics::PosthogClient::disabled(),
         };
 
         // Invalid signature is rejected with 401 before touching quota.

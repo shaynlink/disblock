@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE referral_rewards\n             SET status = 'rejected', rejection_reason = 'annual_cap_reached', stripe_event_id = $2\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1932b1ee34d46ab898698f602b37415af9f292a13e90ccd2979d2baba812d7bb"
+}

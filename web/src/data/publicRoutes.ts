@@ -9,6 +9,14 @@ import {
   isBlockCategorySlug,
 } from "./blockCategories.ts";
 import { DOC_SLUGS, type DocSlug, isDocSlug } from "./docsMeta.ts";
+import {
+  BLOG_SLUGS,
+  BLOG_TAGS,
+  type BlogSlug,
+  type BlogTag,
+  isBlogSlug,
+  isBlogTag,
+} from "./blogMeta.ts";
 import { TOOL_SLUGS, type ToolSlug, isToolSlug } from "./toolsMeta.ts";
 
 export const DEFAULT_LOCALE = "en" as const;
@@ -22,6 +30,8 @@ export type BlockReferencePageKind = "docs/blocks" | `docs/blocks/${BlockCategor
 export type TemplatePageKind = `templates/${string}`;
 /** The free Discord tools: their index, and one page per tool. */
 export type ToolPageKind = "tools" | `tools/${ToolSlug}`;
+/** The blog: its index, each article, and each topic tag page. */
+export type BlogPageKind = "blog" | `blog/${BlogSlug}` | `blog/tag/${BlogTag}`;
 export type PublicPageKind =
   | "landing"
   | LegalPageKind
@@ -32,7 +42,8 @@ export type PublicPageKind =
   | "templates"
   | TemplatePageKind
   | "compare/botghost"
-  | ToolPageKind;
+  | ToolPageKind
+  | BlogPageKind;
 
 export function docPageKind(slug: DocSlug): DocPageKind {
   return `docs/${slug}`;
@@ -50,6 +61,14 @@ export function toolPageKind(slug: ToolSlug): ToolPageKind {
   return `tools/${slug}`;
 }
 
+export function blogPostPageKind(slug: BlogSlug): BlogPageKind {
+  return `blog/${slug}`;
+}
+
+export function blogTagPageKind(tag: BlogTag): BlogPageKind {
+  return `blog/tag/${tag}`;
+}
+
 export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "landing",
   "pricing",
@@ -58,6 +77,9 @@ export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "compare/botghost",
   "tools",
   ...TOOL_SLUGS.map(toolPageKind),
+  "blog",
+  ...BLOG_SLUGS.map(blogPostPageKind),
+  ...BLOG_TAGS.map(blogTagPageKind),
   "privacy",
   "terms",
   "legal",
@@ -87,6 +109,28 @@ export function toolSlugOf(page: PublicPageKind): ToolSlug | null {
   }
   const slug = page.slice("tools/".length);
   return isToolSlug(slug) ? slug : null;
+}
+
+/** The post slug of a blog article page, or null for the index, tag pages and other pages. */
+export function blogSlugOf(page: PublicPageKind): BlogSlug | null {
+  if (!page.startsWith("blog/") || page.startsWith("blog/tag/")) {
+    return null;
+  }
+  const slug = page.slice("blog/".length);
+  return isBlogSlug(slug) ? slug : null;
+}
+
+/** The tag of a blog topic page, or null for every other page. */
+export function blogTagOf(page: PublicPageKind): BlogTag | null {
+  if (!page.startsWith("blog/tag/")) {
+    return null;
+  }
+  const tag = page.slice("blog/tag/".length);
+  return isBlogTag(tag) ? tag : null;
+}
+
+export function isBlogPageKind(page: PublicPageKind): page is BlogPageKind {
+  return page === "blog" || blogSlugOf(page) !== null || blogTagOf(page) !== null;
 }
 
 /** The article slug of a documentation page, or null for every other page. */

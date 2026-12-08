@@ -9,9 +9,9 @@ the files it touches, what it depends on, and when it is done. Read
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
-| A. HTTP interactions runtime (#28) | merged: part 1 (PR #21), part 2 (PR #25), endpoint verification and bots kept online (PR #39) | Staging validation with a real Discord application. |
-| B. Plans, limits and billing (#29, #31) | merged: limits (PR #26), Stripe tiers and credits (PR #27), public copy (PR #28), Free and Pro templates (PR #32), checkout fixes (PR #42) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
-| C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30) | Grant the first admin, check the defaults from the admin page on staging. |
+| A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
+| B. Plans, limits and billing (#29, #31) | merged: limits (PR #26), Stripe tiers and credits (PR #27), public copy (PR #28); in review: Free and Pro templates (#30) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
+| C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30); updated: private 6PN admin & CLI tokens | Provision `disblock_token_admin`, issue the first token in CLI, check defaults via `node scripts/admin.mjs staging`. |
 | D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
 | E. Public site, SEO and GEO | merged (PR #33, #34, #35): pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
 | F. Docs & Help | merged (PR #36, #40): a block reference generated from the editor's catalog (one page per palette category, an anchor per block, plan, intents and permissions; French descriptions for every block), block search in the help center, the sidebar's Docs & Help opens `/help`, a "Block docs" link in the block inspector, `HowTo` and `FAQPage` on articles, support and status links when configured | Rich Results test on staging; set the support and status URLs with workstream I. |
@@ -115,8 +115,10 @@ admins change them from the admin page, without a deploy.
 | Executions per minute, per paid bot | 600 |
 | Automatic suspension | after 5 minutes in a row over the per-minute limit |
 
-- Admins are accounts with `users.is_admin`, granted with SQL only
-  ([docs/operations.md](operations.md)), never from the app.
+- Admins authenticate against the private 6PN listener (`:8081`, accessed via
+  `fly proxy`) with per-user Bearer tokens stored in `admin_tokens` and
+  managed strictly via CLI ([docs/operations.md](operations.md)), never from the
+  public web app.
 - New accounts wait on the waiting list when Free sign-ups are closed, the cap
   is reached, or others are already waiting. They are let in by order of
   arrival as room frees up, or by an admin. A bot with a paid plan always
