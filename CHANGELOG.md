@@ -232,6 +232,12 @@ tagged release yet: everything below ships with the V1 described in
   environment records a version, with its deployment, only once the runtime
   runs it: a version Discord refuses leaves production as it was and is
   logged as a failed deployment.
+- Turning a bot off, deleting it or its account, and an admin or rate-limit
+  suspension stop its test environment too; it kept its gateway session and
+  token in memory until the next restart. Deleting a bot removes the test
+  application's commands from Discord, and turning it on, a resume, a plan
+  change, the end of the gateway grace period and presence changes reach
+  test as well as production.
 - An environment's Registered commands list what Discord returned at the
   last synchronization; it was always empty.
 - Restoring a version from the history goes live like a save: it used to

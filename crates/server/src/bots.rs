@@ -546,9 +546,13 @@ async fn update(
     .await?;
 
     if body.enabled {
-        state.runtime.start(id, true).await.map_err(runtime_error)?;
+        state
+            .runtime
+            .start_bot(id, true)
+            .await
+            .map_err(runtime_error)?;
     } else {
-        state.runtime.stop(id).await;
+        state.runtime.stop_bot(id).await;
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -571,7 +575,11 @@ async fn resume(
     owner_may_resume(row.suspension_reason.as_deref())?;
     guards::resume(&state.db, id).await?;
     if row.enabled {
-        state.runtime.start(id, true).await.map_err(runtime_error)?;
+        state
+            .runtime
+            .start_bot(id, true)
+            .await
+            .map_err(runtime_error)?;
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -604,7 +612,7 @@ async fn remove(
         return Err(ApiError::NotFound);
     }
 
-    state.runtime.stop(id).await;
+    state.runtime.stop_bot(id).await;
     if let Err(error) = state.runtime.clear_commands(id).await {
         tracing::warn!(bot = %id, %error, "could not remove slash commands of a deleted bot");
     }

@@ -926,7 +926,7 @@ async fn ban_user(
     tx.commit().await?;
 
     for bot_id in bot_ids {
-        state.runtime.stop(bot_id).await;
+        state.runtime.stop_bot(bot_id).await;
     }
     Ok(StatusCode::NO_CONTENT)
 }

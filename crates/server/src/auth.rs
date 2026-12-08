@@ -174,7 +174,7 @@ async fn delete_account(
         .fetch_all(&state.db)
         .await?;
     for bot_id in bot_ids {
-        state.runtime.stop(bot_id).await;
+        state.runtime.stop_bot(bot_id).await;
         if let Err(error) = state.runtime.clear_commands(bot_id).await {
             tracing::warn!(bot = %bot_id, %error, "could not remove commands during account deletion");
         }

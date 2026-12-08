@@ -461,7 +461,7 @@ impl Runtime {
             match guards::suspend(&self.inner.db, id, SuspensionReason::RateLimit, None).await {
                 Ok(true) => {
                     tracing::warn!(bot = %id, "suspended for running over the per-minute limit");
-                    self.stop(id).await;
+                    self.stop_bot(id).await;
                 }
                 Ok(false) => {}
                 Err(error) => tracing::error!(bot = %id, %error, "could not suspend the bot"),
@@ -647,7 +647,7 @@ impl Runtime {
         Ok(())
     }
 
-    pub async fn stop(&self, id: Uuid) {
+    async fn stop(&self, id: Uuid) {
         let running = self.inner.bots.lock().await.remove(&id);
         match running {
             Some(running) => stop_session(running.gateway).await,
@@ -656,11 +656,80 @@ impl Runtime {
         }
     }
 
-    /// Push a new gateway status/activity immediately if the bot is running.
-    pub async fn update_presence(&self, id: Uuid, presence: BotPresence) {
+    /// Start every environment of a bot that has a deployed version,
+    /// production first. An environment that fails reports it in its status,
+    /// and the first failure is returned.
+    pub async fn start_bot(&self, bot_id: Uuid, register: bool) -> Result<(), RuntimeError> {
+        let mut first_error = None;
+        for id in self.deployed_environments_of(bot_id).await? {
+            if let Err(error) = self.start(id, register).await {
+                tracing::warn!(bot = %bot_id, environment = %id, %error, "environment failed to start");
+                self.set_environment_status(id, "error", Some(&error.to_string()))
+                    .await;
+                first_error.get_or_insert(error);
+            }
+        }
+        first_error.map_or(Ok(()), Err)
+    }
+
+    /// Stop every environment of a bot, including a running one the database
+    /// no longer lists.
+    pub async fn stop_bot(&self, bot_id: Uuid) {
+        let mut ids: Vec<Uuid> = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .iter()
+            .filter(|(_, running)| running.context.id == bot_id)
+            .map(|(id, _)| *id)
+            .collect();
+        match self.environments_of(bot_id).await {
+            Ok(listed) => {
+                for id in listed {
+                    if !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+            }
+            Err(error) => {
+                tracing::error!(bot = %bot_id, %error, "could not list the bot's environments");
+            }
+        }
+        for id in ids {
+            self.stop(id).await;
+        }
+    }
+
+    /// A bot's environments, production first.
+    async fn environments_of(&self, bot_id: Uuid) -> Result<Vec<Uuid>, sqlx::Error> {
+        sqlx::query_scalar!(
+            "SELECT id FROM bot_environments WHERE bot_id = $1
+             ORDER BY slug = 'production' DESC, slug",
+            bot_id,
+        )
+        .fetch_all(&self.inner.db)
+        .await
+    }
+
+    /// A bot's environments that have a version to run, production first.
+    async fn deployed_environments_of(&self, bot_id: Uuid) -> Result<Vec<Uuid>, sqlx::Error> {
+        sqlx::query_scalar!(
+            "SELECT id FROM bot_environments
+             WHERE bot_id = $1 AND deployed_version_id IS NOT NULL
+             ORDER BY slug = 'production' DESC, slug",
+            bot_id,
+        )
+        .fetch_all(&self.inner.db)
+        .await
+    }
+
+    /// Push a new gateway status/activity immediately to every running
+    /// environment of the bot: they share its presence.
+    pub async fn update_presence(&self, bot_id: Uuid, presence: BotPresence) {
         let bots = self.inner.bots.lock().await;
-        if let Some(running) = bots.get(&id) {
-            running.gateway.presence.send_replace(presence);
+        for running in bots.values().filter(|running| running.context.id == bot_id) {
+            running.gateway.presence.send_replace(presence.clone());
         }
     }
 
@@ -753,16 +822,40 @@ impl Runtime {
         .map_err(|error| RuntimeError::Discord(format!("serialize command payload: {error}")))
     }
 
-    /// Remove the bot's slash commands from Discord, once it leaves Disblock.
-    pub async fn clear_commands(&self, id: Uuid) -> Result<(), RuntimeError> {
-        let loaded = self.load(id, None).await?;
-        bot_client(&loaded.token)
-            .interaction(loaded.application_id)
-            .set_global_commands(&[])
-            .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
-        record_commands(&self.inner.db, loaded.environment_id, &[]).await?;
-        Ok(())
+    /// Remove the slash commands of every environment of a bot from Discord,
+    /// once it leaves Disblock. Every environment is tried; the first failure
+    /// is returned.
+    pub async fn clear_commands(&self, bot_id: Uuid) -> Result<(), RuntimeError> {
+        let environments = sqlx::query!(
+            "SELECT id, application_id, token_nonce, token_ciphertext
+             FROM bot_environments WHERE bot_id = $1",
+            bot_id,
+        )
+        .fetch_all(&self.inner.db)
+        .await?;
+        let mut first_error = None;
+        for environment in environments {
+            let cleared = async {
+                let token = self.inner.cipher.open(
+                    environment.id,
+                    &environment.token_nonce,
+                    &environment.token_ciphertext,
+                )?;
+                bot_client(&token)
+                    .interaction(parse_application_id(&environment.application_id)?)
+                    .set_global_commands(&[])
+                    .await
+                    .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+                record_commands(&self.inner.db, environment.id, &[]).await?;
+                Ok::<(), RuntimeError>(())
+            }
+            .await;
+            if let Err(error) = cleared {
+                tracing::warn!(bot = %bot_id, environment = %environment.id, %error, "could not remove the environment's commands");
+                first_error.get_or_insert(error);
+            }
+        }
+        first_error.map_or(Ok(()), Err)
     }
 
     /// Return live in-memory gateway worker counters without exposing bot tokens.
@@ -923,27 +1016,27 @@ impl Runtime {
     /// gateway triggers and scheduled tasks pause and their gateway session
     /// drops back to the base intents.
     pub async fn end_expired_grace(&self) {
-        let with_gateway_features: Vec<Uuid> = self
+        let with_gateway_features: Vec<(Uuid, Uuid)> = self
             .inner
             .bots
             .lock()
             .await
             .iter()
             .filter(|(_, running)| uses_gateway_features(&running.program.borrow()))
-            .map(|(id, _)| *id)
+            .map(|(id, running)| (*id, running.context.id))
             .collect();
         let now = OffsetDateTime::now_utc();
-        for id in with_gateway_features {
-            let expired = match BotPlan::load(&self.inner.db, id, None).await {
+        for (id, bot_id) in with_gateway_features {
+            let expired = match BotPlan::load(&self.inner.db, bot_id, None).await {
                 Ok(Some(bot_plan)) => !bot_plan.allows_gateway(now),
                 Ok(None) => false,
                 Err(error) => {
-                    tracing::warn!(bot = %id, %error, "could not read the bot's plan");
+                    tracing::warn!(bot = %bot_id, %error, "could not read the bot's plan");
                     false
                 }
             };
-            if expired && let Err(error) = self.refresh_program(id).await {
-                tracing::warn!(bot = %id, %error, "could not pause gateway triggers");
+            if expired && let Err(error) = self.refresh_environment(id).await {
+                tracing::warn!(bot = %bot_id, environment = %id, %error, "could not pause gateway triggers");
             }
         }
     }
@@ -982,12 +1075,7 @@ impl Runtime {
         .await?
         .ok_or(RuntimeError::NotFound)?;
 
-        let application_id: String = row.get("application_id");
-        let application_id = application_id
-            .parse()
-            .ok()
-            .and_then(Id::new_checked)
-            .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))?;
+        let application_id = parse_application_id(row.get("application_id"))?;
         // A customer can cancel or lose payment while a bot is running. Keep the
         // saved program intact, but only run the triggers the current plan allows.
         let bot_id: Uuid = row.get("bot_id");
@@ -1113,12 +1201,28 @@ impl Runtime {
         Ok(BotResources { guilds })
     }
 
-    /// Re-evaluate the current plan after a Stripe webhook changes access.
-    pub async fn refresh_program(&self, id: Uuid) -> Result<(), RuntimeError> {
-        let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
-            .fetch_optional(&self.inner.db)
-            .await?
-            .ok_or(RuntimeError::NotFound)?;
+    /// Re-evaluate the current plan in every environment of a bot, after a
+    /// Stripe webhook changes access. Every environment is tried; the first
+    /// failure is returned.
+    pub async fn refresh_program(&self, bot_id: Uuid) -> Result<(), RuntimeError> {
+        let mut first_error = None;
+        for id in self.deployed_environments_of(bot_id).await? {
+            if let Err(error) = self.refresh_environment(id).await {
+                first_error.get_or_insert(error);
+            }
+        }
+        first_error.map_or(Ok(()), Err)
+    }
+
+    async fn refresh_environment(&self, id: Uuid) -> Result<(), RuntimeError> {
+        let enabled = sqlx::query_scalar!(
+            "SELECT b.enabled FROM bot_environments e JOIN bots b ON b.id = e.bot_id
+             WHERE e.id = $1",
+            id,
+        )
+        .fetch_optional(&self.inner.db)
+        .await?
+        .ok_or(RuntimeError::NotFound)?;
         self.apply_program(id, enabled).await
     }
 
@@ -1337,6 +1441,13 @@ async fn record_commands(
         .await?;
     }
     tx.commit().await
+}
+
+fn parse_application_id(raw: &str) -> Result<Id<ApplicationMarker>, RuntimeError> {
+    raw.parse()
+        .ok()
+        .and_then(Id::new_checked)
+        .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))
 }
 
 fn command_kind(kind: CommandType) -> &'static str {
@@ -1844,6 +1955,99 @@ mod tests {
         .await
         .expect("count");
         assert_eq!(left, 0);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn starts_and_stops_every_environment_of_a_bot(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        let test = Uuid::new_v4();
+        let unconfigured = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username, admitted_at) VALUES ($1, $2, 'tester', now())",
+            owner,
+            owner.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("user");
+        for (id, application) in [(bot, "1"), (unconfigured, "3")] {
+            sqlx::query!(
+                "INSERT INTO bots (id, owner_id, application_id, name) VALUES ($1, $2, $3, 'bot')",
+                id,
+                owner,
+                application,
+            )
+            .execute(&db)
+            .await
+            .expect("bot");
+        }
+        let version = sqlx::query_scalar!(
+            "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+             VALUES ($1, 1, 'v1', 0, 0, '{}', '{\"handlers\": []}') RETURNING id",
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("version");
+        // Tokens that do not open fail every start before Discord is reached.
+        for (id, bot_id, slug, application, deployed) in [
+            (bot, bot, "production", "1", Some(version)),
+            (test, bot, "test", "2", Some(version)),
+            (unconfigured, unconfigured, "production", "3", None),
+        ] {
+            sqlx::query!(
+                "INSERT INTO bot_environments
+                    (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id, status)
+                 VALUES ($1, $2, $3, $4, '\\x00', '\\x00', $5, 'online')",
+                id,
+                bot_id,
+                slug,
+                application,
+                deployed,
+            )
+            .execute(&db)
+            .await
+            .expect("environment");
+        }
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(
+            db.clone(),
+            TokenCipher::new(&[7; 32]),
+            log,
+            "http://localhost",
+        );
+        let statuses = || async {
+            sqlx::query!("SELECT id, status FROM bot_environments ORDER BY slug, application_id")
+                .fetch_all(&db)
+                .await
+                .expect("statuses")
+                .into_iter()
+                .map(|row| (row.id, row.status))
+                .collect::<Vec<_>>()
+        };
+
+        assert!(runtime.start_bot(bot, true).await.is_err());
+        assert_eq!(
+            statuses().await,
+            vec![
+                (bot, "error".to_owned()),
+                (unconfigured, "online".to_owned()),
+                (test, "error".to_owned()),
+            ],
+            "both environments of the bot were started, and no other bot's"
+        );
+
+        runtime.stop_bot(bot).await;
+        assert_eq!(
+            statuses().await,
+            vec![
+                (bot, "stopped".to_owned()),
+                (unconfigured, "online".to_owned()),
+                (test, "stopped".to_owned()),
+            ]
+        );
+        assert!(runtime.clear_commands(bot).await.is_err());
     }
 
     #[test]
