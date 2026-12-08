@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use disblock_program::{
     CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, OptionKind,
     SlashCommandSpec, SlashSubcommandSpec,
@@ -8,6 +10,8 @@ use twilight_model::application::command::{
 use twilight_model::application::interaction::InteractionContextType;
 use twilight_model::channel::ChannelType;
 use twilight_model::guild::Permissions;
+use twilight_model::id::Id;
+use twilight_model::id::marker::GuildMarker;
 use twilight_model::oauth::ApplicationIntegrationType;
 use twilight_util::builder::command::{
     AttachmentBuilder, BooleanBuilder, ChannelBuilder, CommandBuilder, IntegerBuilder,
@@ -75,6 +79,55 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
     }
 
     commands
+}
+
+/// Identifies an application command independently of Discord's generated ID.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CommandKey {
+    pub kind: CommandType,
+    pub name: String,
+}
+
+impl CommandKey {
+    #[must_use]
+    pub fn from_command(command: &Command) -> Self {
+        Self {
+            kind: command.kind,
+            name: command.name.clone(),
+        }
+    }
+}
+
+/// Commands ready for Discord's global and guild bulk-overwrite endpoints.
+#[derive(Debug, Default)]
+pub struct CommandRegistration {
+    pub global: Vec<Command>,
+    pub per_guild: HashMap<Id<GuildMarker>, Vec<Command>>,
+}
+
+/// Split commands by their explicit guild targets. Commands with no target stay
+/// global for backwards compatibility; a targeted command is never also global.
+#[must_use]
+pub fn partition(
+    commands: Vec<Command>,
+    targets: &HashMap<CommandKey, Vec<Id<GuildMarker>>>,
+) -> CommandRegistration {
+    let mut registration = CommandRegistration::default();
+    for command in commands {
+        match targets.get(&CommandKey::from_command(&command)) {
+            Some(guilds) if !guilds.is_empty() => {
+                for guild_id in guilds {
+                    registration
+                        .per_guild
+                        .entry(*guild_id)
+                        .or_default()
+                        .push(command.clone());
+                }
+            }
+            _ => registration.global.push(command),
+        }
+    }
+    registration
 }
 
 fn command_builder(
