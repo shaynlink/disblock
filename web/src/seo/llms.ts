@@ -8,6 +8,9 @@ import { BLOCK_CATEGORY_SLUG_LIST } from "../data/blockCategories.ts";
 import { BLOCK_REFERENCE, blockReferenceSeo, blocksOfCategory } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
+import { BLOG_COPY } from "../data/blogData.ts";
+import { BLOG_SLUGS_BY_DATE } from "../data/blogMeta.ts";
+import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
@@ -17,6 +20,7 @@ import {
   type Locale,
   type PublicPageKind,
   blockCategoryPageKind,
+  blogPostPageKind,
   docPageKind,
   localeUrl,
   templatePageKind,
@@ -118,6 +122,8 @@ export function llmsTxt(siteUrl: string): string {
   const docs = DOCS_COPY[LOCALE];
   const templates = TEMPLATE_PAGES_COPY[LOCALE];
   const tools = TOOLS_COPY[LOCALE];
+  const blog = BLOG_COPY[LOCALE];
+  const blogPosts = BLOG_POSTS[LOCALE];
   const compare = COMPARE_COPY[LOCALE];
   const pricing = PRICING_COPY[LOCALE];
   const plans = PLAN_GRID.plans.map(
@@ -142,6 +148,27 @@ export function llmsTxt(siteUrl: string): string {
       ),
     ),
     ``,
+    `## Blog`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "blog")}`,
+    ``,
+    ...BLOG_SLUGS_BY_DATE.flatMap((slug) => {
+      const post = blogPosts[slug];
+      const url = pageUrl(siteUrl, blogPostPageKind(slug));
+      return [
+        `### ${post.title}`,
+        ``,
+        `Source: ${url}`,
+        ``,
+        `> ${post.summary}`,
+        ``,
+        ...post.sections.flatMap((section) => [
+          `#### ${section.heading}`,
+          ``,
+          ...section.blocks.flatMap((block) => [blockMarkdown(siteUrl, url, block), ``]),
+        ]),
+      ];
+    }),
     `## Block reference`,
     ``,
     `- [${blockReferenceSeo(LOCALE, null).title}](${pageUrl(siteUrl, "docs/blocks")}): ${blockReferenceSeo(LOCALE, null).description}`,
@@ -171,6 +198,14 @@ export function llmsTxt(siteUrl: string): string {
         `- [${tools.tools[slug].name}](${pageUrl(siteUrl, toolPageKind(slug))}): ${tools.tools[slug].summary}`,
     ),
     ``,
+    `## Blog`,
+    ``,
+    `- [${blog.index.seo.title}](${pageUrl(siteUrl, "blog")}): ${blog.index.seo.description}`,
+    ...BLOG_SLUGS_BY_DATE.map(
+      (slug) =>
+        `- [${blogPosts[slug].title}](${pageUrl(siteUrl, blogPostPageKind(slug))}): ${blogPosts[slug].summary}`,
+    ),
+    ``,
     `## Optional`,
     ``,
     `- [Full text of the documentation](${siteUrl.replace(/\/+$/, "")}/llms-full.txt)`,
@@ -185,6 +220,7 @@ export function llmsFullTxt(siteUrl: string): string {
   const docs = DOCS_COPY[LOCALE];
   const pricing = PRICING_COPY[LOCALE];
   const tools = TOOLS_COPY[LOCALE];
+  const blogPosts = BLOG_POSTS[LOCALE];
   const articles = DOC_SECTION_IDS.flatMap((section) => DOC_SECTION_ARTICLES[section]).map(
     (slug) => {
       const article = docs[slug];
@@ -246,6 +282,27 @@ export function llmsFullTxt(siteUrl: string): string {
         `> ${tool.summary}`,
         ``,
         ...tool.sections.flatMap((section) => [
+          `#### ${section.heading}`,
+          ``,
+          ...section.blocks.flatMap((block) => [blockMarkdown(siteUrl, url, block), ``]),
+        ]),
+      ];
+    }),
+    `## Blog`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "blog")}`,
+    ``,
+    ...BLOG_SLUGS_BY_DATE.flatMap((slug) => {
+      const post = blogPosts[slug];
+      const url = pageUrl(siteUrl, blogPostPageKind(slug));
+      return [
+        `### ${post.title}`,
+        ``,
+        `Source: ${url}`,
+        ``,
+        `> ${post.summary}`,
+        ``,
+        ...post.sections.flatMap((section) => [
           `#### ${section.heading}`,
           ``,
           ...section.blocks.flatMap((block) => [blockMarkdown(siteUrl, url, block), ``]),
