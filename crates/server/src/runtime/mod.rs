@@ -1302,7 +1302,9 @@ async fn run_bot(
     presence: watch::Receiver<BotPresence>,
     cancel: CancellationToken,
 ) {
-    runtime.set_status(bot.id, "starting", None).await;
+    runtime
+        .set_status(bot.environment_id, "starting", None)
+        .await;
 
     let info = match bot.http.gateway().authed().await {
         Ok(response) => response.model().await.map_err(|error| error.to_string()),
@@ -1313,7 +1315,9 @@ async fn run_bot(
         Err(error) => {
             tracing::warn!(bot = %bot.id, %error, "could not fetch gateway information");
             let detail = "Discord rejected the bot token, or is unreachable. Check the token and restart the bot.";
-            runtime.set_status(bot.id, "error", Some(detail)).await;
+            runtime
+                .set_status(bot.environment_id, "error", Some(detail))
+                .await;
             return;
         }
     };
@@ -1377,8 +1381,16 @@ async fn run_bot(
     let _ = scheduler.await;
 
     match failure {
-        Some(reason) => runtime.set_status(bot.id, "error", Some(&reason)).await,
-        None => runtime.set_status(bot.id, "stopped", None).await,
+        Some(reason) => {
+            runtime
+                .set_status(bot.environment_id, "error", Some(&reason))
+                .await
+        }
+        None => {
+            runtime
+                .set_status(bot.environment_id, "stopped", None)
+                .await
+        }
     }
 }
 
@@ -1591,11 +1603,11 @@ async fn run_shard(
                     Event::Ready(ready) => {
                         let _ = bot.bot_user_id.set(ready.user.id);
                         tracing::info!(bot = %bot.id, shard = %shard.id(), "shard ready");
-                        runtime.set_status(bot.id, "online", None).await;
+                        runtime.set_status(bot.environment_id, "online", None).await;
                     }
                     Event::Resumed => {
                         tracing::info!(bot = %bot.id, shard = %shard.id(), "shard session resumed");
-                        runtime.set_status(bot.id, "online", None).await;
+                        runtime.set_status(bot.environment_id, "online", None).await;
                     }
                     Event::GatewayClose(frame) => last_close = frame.map(|frame| frame.code),
                     event => {
