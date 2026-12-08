@@ -1084,6 +1084,20 @@ impl Runtime {
         .await;
         if let Err(error) = result {
             tracing::error!(bot = %id, %error, "failed to save bot status");
+            return;
+        }
+        let result = sqlx::query(
+            "UPDATE bots b SET status = $2, status_detail = $3
+             FROM bot_environments e
+             WHERE e.id = $1 AND e.slug = 'production' AND b.id = e.bot_id",
+        )
+        .bind(id)
+        .bind(status)
+        .bind(detail)
+        .execute(&self.inner.db)
+        .await;
+        if let Err(error) = result {
+            tracing::error!(environment = %id, %error, "failed to mirror production status");
         }
     }
 
