@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_settings SET max_active_free_bots = $1, free_signups_open = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "580d8450e1ec6103654ef04737f35dbaea7cdfcc08bed2604969110599ac1da7"
+}
