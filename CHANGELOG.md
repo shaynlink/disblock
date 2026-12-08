@@ -175,6 +175,16 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- The largest modules are split by family: `run.rs` (values, text, dates,
+  rendering), `compile.rs` (compiled program, triggers, expressions,
+  messages, command options, value parsers), the runtime's `dispatch.rs`
+  (interactions, gateway events, secrets, Discord reads, HTTP requests,
+  actions, payloads, replies) and the editor's `blocks.ts` (block definitions
+  per family and the toolbox). Tests live in their own files.
+- Modal text inputs use Discord's `Label` component instead of the deprecated
+  label of a text input in an action row.
+- Source maps are only built when they are uploaded to Sentry, and a deploy
+  fails if any is left in the web assets.
 - Pricing on the landing page, the terms of sale (§1 and §5), the FAQ and the
   "Plans, limits and billing" help article describe the four plans and
   credits, in English and French.
@@ -296,6 +306,18 @@ tagged release yet: everything below ships with the V1 described in
 - The Docker build copies the Discord capability registry (PR #20).
 - The Blockly flyout keeps a fixed size and the canvas outlines are clean.
 - The editor page heading is restored.
+- The HTTP request block checks the IPv4 address inside NAT64 (`64:ff9b::/96`)
+  and 6to4 (`2002::/16`) addresses, and refuses local-use NAT64 and Teredo.
+  One client with a resolver that only returns public addresses now serves
+  every bot, so connections and TLS sessions are reused.
+- Sign-in decides a new account's admission in one transaction, under the
+  lock the waiting-list pass takes: a newcomer can no longer be let in past an
+  account a concurrent sign-in just put on the waiting list, and two
+  simultaneous first sign-ins of one account count one sign-up.
+- Foreign keys that are set to null on delete are indexed, so deleting a
+  user, bot or campaign no longer scans the referencing tables; the duplicate
+  `bot_environments_bot_id_idx` is dropped.
+- `sha2` has a single version across the workspace.
 
 ### Known issues
 
