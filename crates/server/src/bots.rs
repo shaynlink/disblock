@@ -687,14 +687,13 @@ async fn configure_test_environment(
     Path(bot_id): Path<Uuid>,
     Json(body): Json<TokenBody>,
 ) -> Result<Json<EnvironmentSummary>, ApiError> {
-    let production_application_id: String = sqlx::query_scalar(
-        "SELECT application_id FROM bots WHERE id = $1 AND owner_id = $2",
-    )
-    .bind(bot_id)
-    .bind(user.id)
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or(ApiError::NotFound)?;
+    let production_application_id: String =
+        sqlx::query_scalar("SELECT application_id FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(bot_id)
+            .bind(user.id)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or(ApiError::NotFound)?;
     let verified = verify_bot_token(&body.token).await?;
     if verified.application_id == production_application_id {
         return Err(ApiError::BadRequest(
@@ -703,13 +702,12 @@ async fn configure_test_environment(
         ));
     }
 
-    let environment_id: Uuid = sqlx::query_scalar(
-        "SELECT id FROM bot_environments WHERE bot_id = $1 AND slug = 'test'",
-    )
-    .bind(bot_id)
-    .fetch_optional(&state.db)
-    .await?
-    .unwrap_or_else(Uuid::new_v4);
+    let environment_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM bot_environments WHERE bot_id = $1 AND slug = 'test'")
+            .bind(bot_id)
+            .fetch_optional(&state.db)
+            .await?
+            .unwrap_or_else(Uuid::new_v4);
     let sealed = state.cipher.seal(environment_id, &verified.token)?;
     let row = sqlx::query(
         "INSERT INTO bot_environments
