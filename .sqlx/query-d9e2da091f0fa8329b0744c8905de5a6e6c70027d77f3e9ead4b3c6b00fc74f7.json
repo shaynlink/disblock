@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
+  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                b.created_at, b.interactions_verified_at, b.suspended_at,\n                b.suspension_reason, b.suspension_note\n         FROM bots b\n         JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n         WHERE b.owner_id = $1 ORDER BY b.created_at",
   "describe": {
     "columns": [
       {
@@ -64,7 +64,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status"
           }
         }
@@ -75,7 +75,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status_detail"
           }
         }
@@ -171,14 +171,7 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Bytea",
-        "Bytea"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -199,5 +192,5 @@
       true
     ]
   },
-  "hash": "61f09fb0741a699c12af7d11f08d66e0a1a5910926aae632f21383ce4c178e5c"
+  "hash": "d9e2da091f0fa8329b0744c8905de5a6e6c70027d77f3e9ead4b3c6b00fc74f7"
 }

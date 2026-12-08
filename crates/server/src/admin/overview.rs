@@ -507,8 +507,8 @@ mod tests {
             let bot = Uuid::new_v4();
             sqlx::query!(
                 "INSERT INTO bots
-                   (id, owner_id, application_id, name, token_nonce, token_ciphertext, enabled)
-                 VALUES ($1, $2, $3, 'bot', '\\x00', '\\x00', $4)",
+                   (id, owner_id, application_id, name, enabled)
+                 VALUES ($1, $2, $3, 'bot', $4)",
                 bot,
                 owner,
                 bot.to_string(),

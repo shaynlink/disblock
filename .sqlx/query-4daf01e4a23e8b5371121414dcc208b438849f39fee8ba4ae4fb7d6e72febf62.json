@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE bots\n         SET presence_status = $3,\n             presence_activity_type = $4,\n             presence_activity_text = $5,\n             updated_at = now()\n         WHERE id = $1 AND owner_id = $2\n         RETURNING id, application_id, name, avatar, enabled, status, status_detail,\n                   presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
+  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\"\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE b.id = $1 AND b.owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -64,7 +64,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status"
           }
         }
@@ -75,7 +75,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status_detail"
           }
         }
@@ -167,15 +167,34 @@
             "name": "suspension_note"
           }
         }
+      },
+      {
+        "ordinal": 15,
+        "name": "workspace",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "workspace"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "program?: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "program"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -193,8 +212,10 @@
       true,
       true,
       true,
+      true,
+      false,
       true
     ]
   },
-  "hash": "10143cf696c8a5b9263a33e4a648a4b01d5ee359b7d0aa60510f83f0c2bd4204"
+  "hash": "4daf01e4a23e8b5371121414dcc208b438849f39fee8ba4ae4fb7d6e72febf62"
 }

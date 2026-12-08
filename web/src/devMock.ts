@@ -22,6 +22,7 @@ import type {
   ExecutionEntry,
   Program,
   RestoredProgram,
+  SavedProgram,
   SetWebhookSecretResponse,
   User,
 } from "./types.ts";
@@ -481,7 +482,8 @@ export function createDevMockHandler(
             program: structuredClone(payload.program),
           },
         });
-        return undefined as T;
+        const saved: SavedProgram = { environment: "production" };
+        return saved as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/versions`) {
         return versions.map((item) => summaryOf(item.detail)) as T;
@@ -517,6 +519,7 @@ export function createDevMockHandler(
             workspace: structuredClone(created.workspace),
             program: structuredClone(created.program),
             version: summaryOf(created),
+            environment: "production",
           };
           return response as T;
         }

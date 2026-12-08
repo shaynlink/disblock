@@ -547,7 +547,7 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
     .await?;
 
     let bot_rows = sqlx::query!(
-        r#"SELECT b.id, b.application_id, b.name, b.enabled, b.status, b.status_detail,
+        r#"SELECT b.id, b.application_id, b.name, b.enabled, pe.status, pe.status_detail,
                   b.approximate_guild_count, b.interactions_verified_at, b.source_template,
                   b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,
                   s.plan AS "sub_plan?", s.status AS "sub_status?",
@@ -559,6 +559,7 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
                   COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days'), 0) AS "runs_30d!",
                   COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days' AND NOT e.success), 0) AS "errors_30d!"
            FROM bots b
+           JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
            LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
            LEFT JOIN bot_execution_usage u
              ON u.bot_id = b.id

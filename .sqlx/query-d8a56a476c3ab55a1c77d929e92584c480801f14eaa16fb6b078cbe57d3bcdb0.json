@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments\n         SET token_nonce = $2, token_ciphertext = $3, interaction_public_key = $4,\n             updated_at = now()\n         WHERE id = $1 AND slug = 'production'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d8a56a476c3ab55a1c77d929e92584c480801f14eaa16fb6b078cbe57d3bcdb0"
+}

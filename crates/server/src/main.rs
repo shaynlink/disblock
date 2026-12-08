@@ -361,7 +361,7 @@ mod tests {
     use crate::runtime::Runtime;
     use crate::runtime::log::ExecutionLog;
 
-    fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
+    pub(crate) fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, log_writer) = ExecutionLog::spawn(db.clone());
         let cipher = TokenCipher::new(&[7_u8; 32]);

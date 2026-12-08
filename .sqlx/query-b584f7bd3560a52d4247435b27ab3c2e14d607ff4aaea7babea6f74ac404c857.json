@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n                 count(*) FILTER (WHERE enabled) AS \"enabled!\",\n                 count(*) FILTER (WHERE status = 'online') AS \"online!\",\n                 count(*) FILTER (WHERE status = 'error') AS \"errored!\",\n                 count(*) FILTER (WHERE interactions_verified_at IS NOT NULL) AS \"http_verified!\"\n               FROM bots",
+  "query": "SELECT\n                 count(*) FILTER (WHERE b.enabled) AS \"enabled!\",\n                 count(*) FILTER (WHERE e.status = 'online') AS \"online!\",\n                 count(*) FILTER (WHERE e.status = 'error') AS \"errored!\",\n                 count(*) FILTER (WHERE b.interactions_verified_at IS NOT NULL) AS \"http_verified!\"\n               FROM bots b\n               LEFT JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'",
   "describe": {
     "columns": [
       {
@@ -38,5 +38,5 @@
       null
     ]
   },
-  "hash": "d2c3d88f1c73a3db76f5852deaa5ec5a82047b1938494725ee8270bc074f2fcf"
+  "hash": "b584f7bd3560a52d4247435b27ab3c2e14d607ff4aaea7babea6f74ac404c857"
 }

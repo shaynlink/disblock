@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments SET token_ciphertext = '\\x00' WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ee4bb2a75e3a4fe819ad5985bff238a14800c8f14092a4ed31257210b84c8ccc"
+}

@@ -1165,10 +1165,18 @@ export interface EnvironmentCommand {
   updated_at: string;
 }
 
+/** Where a save or a restore went live: test once the bot has one, production otherwise. */
+export type DeployedEnvironment = "production" | "test";
+
+export interface SavedProgram {
+  environment: DeployedEnvironment;
+}
+
 export interface RestoredProgram {
   workspace: object;
   program: Program;
   version: BotVersionSummary;
+  environment: DeployedEnvironment;
 }
 
 export interface DailyUsagePoint {

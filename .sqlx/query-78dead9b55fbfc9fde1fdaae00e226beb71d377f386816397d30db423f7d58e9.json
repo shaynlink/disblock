@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n                 count(*)::int8 AS \"total!\",\n                 count(*) FILTER (WHERE enabled)::int8 AS \"enabled!\",\n                 count(*) FILTER (WHERE status = 'online')::int8 AS \"online!\",\n                 count(*) FILTER (WHERE status = 'starting')::int8 AS \"starting!\",\n                 count(*) FILTER (WHERE status = 'error')::int8 AS \"error!\",\n                 count(*) FILTER (WHERE status = 'stopped')::int8 AS \"stopped!\",\n                 count(*) FILTER (WHERE suspended_at IS NOT NULL)::int8 AS \"suspended!\",\n                 count(*) FILTER (WHERE interactions_verified_at IS NOT NULL)::int8 AS \"verified_http!\"\n               FROM bots",
+  "query": "SELECT\n                 count(*)::int8 AS \"total!\",\n                 count(*) FILTER (WHERE b.enabled)::int8 AS \"enabled!\",\n                 count(*) FILTER (WHERE e.status = 'online')::int8 AS \"online!\",\n                 count(*) FILTER (WHERE e.status = 'starting')::int8 AS \"starting!\",\n                 count(*) FILTER (WHERE e.status = 'error')::int8 AS \"error!\",\n                 count(*) FILTER (WHERE e.status = 'stopped')::int8 AS \"stopped!\",\n                 count(*) FILTER (WHERE b.suspended_at IS NOT NULL)::int8 AS \"suspended!\",\n                 count(*) FILTER (WHERE b.interactions_verified_at IS NOT NULL)::int8 AS \"verified_http!\"\n               FROM bots b\n               LEFT JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'",
   "describe": {
     "columns": [
       {
@@ -66,5 +66,5 @@
       null
     ]
   },
-  "hash": "9714c721a9c93e954c95bb787f052921522008f5cba68e0fc2892f3054d73c03"
+  "hash": "78dead9b55fbfc9fde1fdaae00e226beb71d377f386816397d30db423f7d58e9"
 }

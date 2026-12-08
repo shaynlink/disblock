@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT token_nonce, token_ciphertext FROM bots WHERE id = $1",
+  "query": "SELECT token_nonce, token_ciphertext FROM bot_environments WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Bytea",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "token_nonce"
           }
         }
@@ -20,7 +20,7 @@
         "type_info": "Bytea",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "token_ciphertext"
           }
         }
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "9015e2e63fe4573b39d152d1bdad12bdfe5cd1d822222761bed98bb815a761f6"
+  "hash": "7c70a65af01ce031a39c5cf913cdb647edb405c53f26ac786d6b201bc09507fe"
 }

@@ -247,14 +247,15 @@ async fn get_monitoring(
             BotsHealthSummary,
             r#"SELECT
                  count(*)::int8 AS "total!",
-                 count(*) FILTER (WHERE enabled)::int8 AS "enabled!",
-                 count(*) FILTER (WHERE status = 'online')::int8 AS "online!",
-                 count(*) FILTER (WHERE status = 'starting')::int8 AS "starting!",
-                 count(*) FILTER (WHERE status = 'error')::int8 AS "error!",
-                 count(*) FILTER (WHERE status = 'stopped')::int8 AS "stopped!",
-                 count(*) FILTER (WHERE suspended_at IS NOT NULL)::int8 AS "suspended!",
-                 count(*) FILTER (WHERE interactions_verified_at IS NOT NULL)::int8 AS "verified_http!"
-               FROM bots"#,
+                 count(*) FILTER (WHERE b.enabled)::int8 AS "enabled!",
+                 count(*) FILTER (WHERE e.status = 'online')::int8 AS "online!",
+                 count(*) FILTER (WHERE e.status = 'starting')::int8 AS "starting!",
+                 count(*) FILTER (WHERE e.status = 'error')::int8 AS "error!",
+                 count(*) FILTER (WHERE e.status = 'stopped')::int8 AS "stopped!",
+                 count(*) FILTER (WHERE b.suspended_at IS NOT NULL)::int8 AS "suspended!",
+                 count(*) FILTER (WHERE b.interactions_verified_at IS NOT NULL)::int8 AS "verified_http!"
+               FROM bots b
+               LEFT JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'"#,
         )
         .fetch_one(&state.db),
         providers::load_or_refresh(&state, force_refresh),

@@ -9,7 +9,7 @@ use disblock_program::{
 };
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json as DbJson;
-use sqlx::{PgPool, Row};
+use sqlx::{PgExecutor, PgPool, Postgres, Row, Transaction};
 use time::{
     Duration, OffsetDateTime, format_description::BorrowedFormatItem, macros::format_description,
 };
@@ -155,8 +155,10 @@ impl From<BotSummaryRow> for BotSummary {
 struct BotDetail {
     #[serde(flatten)]
     summary: BotSummary,
+    /// The draft the editor saved last.
     workspace: serde_json::Value,
     program_version: u8,
+    /// The program production runs.
     program: Program,
 }
 
@@ -166,15 +168,41 @@ async fn list(
 ) -> Result<Json<Vec<BotSummary>>, ApiError> {
     let bots = sqlx::query_as!(
         BotSummaryRow,
-        "SELECT id, application_id, name, avatar, enabled, status, status_detail,
-                presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at, suspended_at, suspension_reason, suspension_note
-         FROM bots WHERE owner_id = $1 ORDER BY created_at",
+        "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                b.presence_status, b.presence_activity_type, b.presence_activity_text,
+                b.created_at, b.interactions_verified_at, b.suspended_at,
+                b.suspension_reason, b.suspension_note
+         FROM bots b
+         JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
+         WHERE b.owner_id = $1 ORDER BY b.created_at",
         user.id,
     )
     .fetch_all(&state.db)
     .await?;
     Ok(Json(bots.into_iter().map(BotSummary::from).collect()))
+}
+
+/// A bot as the dashboard lists it: the status is its production
+/// environment's.
+async fn bot_summary(
+    db: impl PgExecutor<'_>,
+    id: Uuid,
+    owner_id: Uuid,
+) -> Result<Option<BotSummaryRow>, sqlx::Error> {
+    sqlx::query_as!(
+        BotSummaryRow,
+        "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                b.presence_status, b.presence_activity_type, b.presence_activity_text,
+                b.created_at, b.interactions_verified_at, b.suspended_at,
+                b.suspension_reason, b.suspension_note
+         FROM bots b
+         JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
+         WHERE b.id = $1 AND b.owner_id = $2",
+        id,
+        owner_id,
+    )
+    .fetch_optional(db)
+    .await
 }
 
 async fn get(
@@ -183,11 +211,15 @@ async fn get(
     Path(id): Path<Uuid>,
 ) -> Result<Json<BotDetail>, ApiError> {
     let row = sqlx::query!(
-        r#"SELECT id, application_id, name, avatar, enabled, status, status_detail,
-                  presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at, suspended_at, suspension_reason, suspension_note,
-                  workspace, program AS "program: DbJson<Program>"
-           FROM bots WHERE id = $1 AND owner_id = $2"#,
+        r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                  b.presence_status, b.presence_activity_type, b.presence_activity_text,
+                  b.created_at, b.interactions_verified_at, b.suspended_at,
+                  b.suspension_reason, b.suspension_note, b.workspace,
+                  v.program AS "program?: DbJson<Program>"
+           FROM bots b
+           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
+           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id
+           WHERE b.id = $1 AND b.owner_id = $2"#,
         id,
         user.id,
     )
@@ -219,7 +251,7 @@ async fn get(
         },
         workspace: row.workspace,
         program_version: PROGRAM_VERSION,
-        program: row.program.0,
+        program: row.program.map(|program| program.0).unwrap_or_default(),
     }))
 }
 
@@ -321,8 +353,8 @@ async fn create(
 }
 
 /// Store a new bot, its initial version and its production environment in one
-/// transaction: the runtime runs environments, so a bot without one could
-/// never go live.
+/// transaction: the runtime runs environments, which hold the token, the
+/// interaction key and the status, so a bot without one could never go live.
 ///
 /// The environment reuses the bot's id, so the token sealed for the bot opens
 /// for the environment too.
@@ -334,23 +366,16 @@ async fn insert_bot(
     sealed: &Sealed,
 ) -> Result<BotSummaryRow, ApiError> {
     let mut tx = db.begin().await?;
-    let inserted = sqlx::query_as!(
-        BotSummaryRow,
-        "INSERT INTO bots (id, owner_id, application_id, interaction_public_key, name, avatar, token_nonce, token_ciphertext)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
+    sqlx::query!(
+        "INSERT INTO bots (id, owner_id, application_id, name, avatar)
+         VALUES ($1, $2, $3, $4, $5)",
         id,
         owner_id,
         verified.application_id,
-        verified.interaction_public_key,
         verified.name,
         verified.avatar,
-        sealed.nonce,
-        sealed.ciphertext,
     )
-    .fetch_one(&mut *tx)
+    .execute(&mut *tx)
     .await
     .map_err(|error| match &error {
         sqlx::Error::Database(db) if db.is_unique_violation() => {
@@ -362,10 +387,11 @@ async fn insert_bot(
     // production snapshot the migration creates for existing bots.
     let version_id = sqlx::query_scalar!(
         "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
-         SELECT id, 1, 'Initial production snapshot', 0, 0, workspace, program
+         SELECT id, 1, 'Initial production snapshot', 0, 0, workspace, $2
          FROM bots WHERE id = $1
          RETURNING id",
         id,
+        DbJson(Program::default()) as _,
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -383,6 +409,9 @@ async fn insert_bot(
     )
     .execute(&mut *tx)
     .await?;
+    let inserted = bot_summary(&mut *tx, id, owner_id)
+        .await?
+        .expect("the bot was inserted in this transaction");
     tx.commit().await?;
     Ok(inserted)
 }
@@ -410,26 +439,36 @@ async fn replace_token(
         ));
     }
 
+    // The production environment shares the bot's id, so the token is sealed
+    // for both.
     let sealed = state.cipher.seal(id, &verified.token)?;
-    let updated = sqlx::query_as!(
-        BotSummaryRow,
-        "UPDATE bots
-         SET name = $3, avatar = $4, token_nonce = $5, token_ciphertext = $6,
-             interaction_public_key = $7, updated_at = now()
-         WHERE id = $1 AND owner_id = $2
-         RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
+    let mut tx = state.db.begin().await?;
+    sqlx::query!(
+        "UPDATE bots SET name = $3, avatar = $4, updated_at = now()
+         WHERE id = $1 AND owner_id = $2",
         id,
         user.id,
         verified.name,
         verified.avatar,
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE bot_environments
+         SET token_nonce = $2, token_ciphertext = $3, interaction_public_key = $4,
+             updated_at = now()
+         WHERE id = $1 AND slug = 'production'",
+        id,
         sealed.nonce,
         sealed.ciphertext,
         verified.interaction_public_key,
     )
-    .fetch_one(&state.db)
+    .execute(&mut *tx)
     .await?;
+    let updated = bot_summary(&mut *tx, id, user.id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    tx.commit().await?;
 
     if existing.enabled {
         state.runtime.start(id, true).await.map_err(runtime_error)?;
@@ -449,26 +488,24 @@ async fn update_presence(
         .await?
         .ok_or(ApiError::NotFound)?
         .check_presence()?;
-    let updated = sqlx::query_as!(
-        BotSummaryRow,
+    sqlx::query!(
         "UPDATE bots
          SET presence_status = $3,
              presence_activity_type = $4,
              presence_activity_text = $5,
              updated_at = now()
-         WHERE id = $1 AND owner_id = $2
-         RETURNING id, application_id, name, avatar, enabled, status, status_detail,
-                   presence_status, presence_activity_type, presence_activity_text, created_at,
-                interactions_verified_at, suspended_at, suspension_reason, suspension_note",
+         WHERE id = $1 AND owner_id = $2",
         id,
         user.id,
         presence.status,
         presence.activity_type,
         presence.activity_text,
     )
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or(ApiError::NotFound)?;
+    .execute(&state.db)
+    .await?;
+    let updated = bot_summary(&state.db, id, user.id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
 
     state.runtime.update_presence(id, presence).await;
     Ok(Json(BotSummary::from(updated)))
@@ -706,6 +743,14 @@ struct RestoredProgram {
     workspace: serde_json::Value,
     program: Program,
     version: BotVersionSummary,
+    /// The environment the restored version was deployed to.
+    environment: &'static str,
+}
+
+#[derive(Serialize)]
+struct SavedProgram {
+    /// The environment the saved version was deployed to.
+    environment: &'static str,
 }
 
 #[derive(Deserialize)]
@@ -963,6 +1008,15 @@ async fn promote_test(
     deploy_version_id(&state, user.id, bot_id, "production", version_id).await
 }
 
+/// Deploy a version to one environment.
+///
+/// The environment's advisory lock queues deployments instead of letting
+/// them interleave. The runtime applies the version first; only then does one
+/// transaction record it as deployed together with its deployment, so the
+/// recorded version is always the one that runs. A version the runtime refuses
+/// leaves the environment as it was and records a failed deployment. A row
+/// lock would deadlock here: the runtime writes the environment's status while
+/// it applies the version.
 async fn deploy_version_id(
     state: &AppState,
     owner_id: Uuid,
@@ -971,87 +1025,123 @@ async fn deploy_version_id(
     version_id: i64,
 ) -> Result<StatusCode, ApiError> {
     let environment_id = environment_id(&state.db, bot_id, owner_id, slug).await?;
-    let row = sqlx::query("SELECT program FROM bot_versions WHERE id = $1 AND bot_id = $2")
-        .bind(version_id)
-        .bind(bot_id)
-        .fetch_optional(&state.db)
-        .await?
-        .ok_or(ApiError::NotFound)?;
-    let program: Program = serde_json::from_value(row.get("program"))
-        .map_err(|error| ApiError::BadRequest(format!("stored version is invalid: {error}")))?;
+    let mut tx = state.db.begin().await?;
+    lock_environment(&mut tx, environment_id).await?;
+    // Holding the version keeps history retention from pruning it mid-deploy.
+    let program = sqlx::query_scalar!(
+        r#"SELECT program AS "program: DbJson<Program>" FROM bot_versions
+           WHERE id = $1 AND bot_id = $2 FOR SHARE"#,
+        version_id,
+        bot_id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?
+    .0;
     validate_program_for_bot(state, bot_id, owner_id, &program).await?;
     let payload = state
         .runtime
         .command_payload(&program)
         .map_err(runtime_error)?;
-
-    let old_program: Option<serde_json::Value> = if slug == "production" {
-        Some(
-            sqlx::query_scalar("SELECT program FROM bots WHERE id = $1 AND owner_id = $2")
-                .bind(bot_id)
-                .bind(owner_id)
-                .fetch_optional(&state.db)
-                .await?
-                .ok_or(ApiError::NotFound)?,
-        )
-    } else {
-        None
-    };
-    let enabled: bool = sqlx::query_scalar("SELECT enabled FROM bots WHERE id = $1")
-        .bind(bot_id)
-        .fetch_one(&state.db)
+    let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", bot_id)
+        .fetch_one(&mut *tx)
         .await?;
-    let old_version: Option<i64> =
-        sqlx::query_scalar("SELECT deployed_version_id FROM bot_environments WHERE id = $1")
-            .bind(environment_id)
-            .fetch_one(&state.db)
-            .await?;
 
-    if slug == "production" {
-        sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
-            .bind(bot_id)
-            .bind(serde_json::to_value(&program).expect("program is serializable"))
-            .execute(&state.db)
-            .await?;
+    if let Err(error) = state
+        .runtime
+        .apply_version(environment_id, enabled, version_id)
+        .await
+    {
+        record_deployment(
+            &mut tx,
+            environment_id,
+            version_id,
+            owner_id,
+            Err(&error.to_string()),
+            &payload,
+        )
+        .await?;
+        tx.commit().await?;
+        return Err(runtime_error(error));
     }
-    sqlx::query(
-        "UPDATE bot_environments SET deployed_version_id = $2, updated_at = now() WHERE id = $1",
+
+    let recorded = async {
+        sqlx::query!(
+            "UPDATE bot_environments SET deployed_version_id = $2, updated_at = now()
+             WHERE id = $1",
+            environment_id,
+            version_id,
+        )
+        .execute(&mut *tx)
+        .await?;
+        record_deployment(
+            &mut tx,
+            environment_id,
+            version_id,
+            owner_id,
+            Ok(()),
+            &payload,
+        )
+        .await?;
+        tx.commit().await
+    }
+    .await;
+    if let Err(error) = recorded {
+        // The runtime runs a version the database does not record: put the
+        // recorded one back.
+        if let Err(restore) = state.runtime.apply_program(environment_id, enabled).await {
+            tracing::error!(
+                environment = %environment_id,
+                error = %restore,
+                "could not restore the deployed version after a failed deployment record"
+            );
+        }
+        return Err(error.into());
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Serialize the changes to an environment's runtime with the rest of the
+/// transaction.
+async fn lock_environment(
+    tx: &mut Transaction<'_, Postgres>,
+    environment_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+        environment_id.to_string(),
     )
-    .bind(environment_id)
-    .bind(version_id)
-    .execute(&state.db)
-    .await?;
+    .execute(&mut **tx)
+    .await
+    .map(drop)
+}
 
-    match state.runtime.apply_program(environment_id, enabled).await {
-        Ok(()) => {
-            sqlx::query(
-                "INSERT INTO bot_deployments (environment_id, version_id, deployed_by, outcome, discord_payload)
-                 VALUES ($1, $2, $3, 'succeeded', $4)",
-            )
-            .bind(environment_id).bind(version_id).bind(owner_id).bind(payload)
-            .execute(&state.db).await?;
-            Ok(StatusCode::NO_CONTENT)
-        }
-        Err(error) => {
-            let detail = error.to_string();
-            if let Some(old_program) = old_program {
-                sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
-                    .bind(bot_id)
-                    .bind(old_program)
-                    .execute(&state.db)
-                    .await?;
-            }
-            sqlx::query("UPDATE bot_environments SET deployed_version_id = $2, updated_at = now() WHERE id = $1")
-                .bind(environment_id).bind(old_version).execute(&state.db).await?;
-            sqlx::query(
-                "INSERT INTO bot_deployments (environment_id, version_id, deployed_by, outcome, detail, discord_payload)
-                 VALUES ($1, $2, $3, 'failed', $4, $5)",
-            )
-            .bind(environment_id).bind(version_id).bind(owner_id).bind(&detail).bind(payload)
-            .execute(&state.db).await?;
-            Err(runtime_error(error))
-        }
-    }
+async fn record_deployment(
+    tx: &mut Transaction<'_, Postgres>,
+    environment_id: Uuid,
+    version_id: i64,
+    deployed_by: Uuid,
+    outcome: Result<(), &str>,
+    payload: &serde_json::Value,
+) -> Result<(), sqlx::Error> {
+    let (outcome, detail) = match outcome {
+        Ok(()) => ("succeeded", None),
+        Err(detail) => ("failed", Some(detail)),
+    };
+    sqlx::query!(
+        "INSERT INTO bot_deployments
+            (environment_id, version_id, deployed_by, outcome, detail, discord_payload)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+        environment_id,
+        version_id,
+        deployed_by,
+        outcome,
+        detail,
+        payload,
+    )
+    .execute(&mut **tx)
+    .await
+    .map(drop)
 }
 
 fn summarize_program(program: &Program) -> String {
@@ -1220,7 +1310,7 @@ async fn save_program(
     user: CurrentUser,
     Path(id): Path<Uuid>,
     Json(body): Json<SaveProgram>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<Json<SavedProgram>, ApiError> {
     if body.version != PROGRAM_VERSION {
         return Err(ApiError::BadRequest(format!(
             "this editor requires program version {PROGRAM_VERSION}; reset the workspace before saving"
@@ -1253,16 +1343,23 @@ async fn save_program(
             "source_template": source_template,
         }),
     );
-    let target = sqlx::query_scalar::<_, String>(
-        "SELECT slug FROM bot_environments WHERE bot_id = $1 AND slug = 'test'
-         UNION ALL SELECT 'production' WHERE NOT EXISTS
-           (SELECT 1 FROM bot_environments WHERE bot_id = $1 AND slug = 'test')
-         LIMIT 1",
+    let environment = save_target(&state.db, id).await?;
+    deploy_version_id(&state, user.id, id, environment, version.id).await?;
+    Ok(Json(SavedProgram { environment }))
+}
+
+/// Where the editor's saves go: the test environment once the owner set one
+/// up, so production changes only through a deliberate promotion.
+async fn save_target(db: &PgPool, bot_id: Uuid) -> Result<&'static str, sqlx::Error> {
+    let has_test = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+             SELECT 1 FROM bot_environments WHERE bot_id = $1 AND slug = 'test'
+           ) AS "exists!""#,
+        bot_id,
     )
-    .bind(id)
-    .fetch_one(&state.db)
+    .fetch_one(db)
     .await?;
-    deploy_version_id(&state, user.id, id, &target, version.id).await
+    Ok(if has_test { "test" } else { "production" })
 }
 
 async fn list_versions(
@@ -1357,11 +1454,15 @@ async fn restore_version(
         },
     )
     .await?;
+    // A restore is a save of an older version: it goes live the same way.
+    let environment = save_target(&state.db, id).await?;
+    deploy_version_id(&state, user.id, id, environment, version.id).await?;
 
     Ok(Json(RestoredProgram {
         workspace: target.workspace,
         program,
         version,
+        environment,
     }))
 }
 
@@ -1641,13 +1742,22 @@ async fn list_webhooks(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<BotWebhookSummary>>, ApiError> {
-    let program: DbJson<Program> =
-        sqlx::query_scalar("SELECT program FROM bots WHERE id = $1 AND owner_id = $2")
-            .bind(id)
-            .bind(user.id)
-            .fetch_optional(&state.db)
-            .await?
-            .ok_or(ApiError::NotFound)?;
+    // Production receives the webhooks, so its deployed program declares them.
+    let program = sqlx::query!(
+        r#"SELECT v.program AS "program?: DbJson<Program>"
+           FROM bots b
+           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
+           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id
+           WHERE b.id = $1 AND b.owner_id = $2"#,
+        id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?
+    .program
+    .map(|program| program.0)
+    .unwrap_or_default();
 
     let secret_names: std::collections::HashSet<String> =
         sqlx::query_scalar("SELECT webhook_name FROM bot_webhook_secrets WHERE bot_id = $1")
@@ -1660,7 +1770,7 @@ async fn list_webhooks(
     let url = |name: &str| format!("{}/webhooks/{id}/{name}", state.config.webhook.url);
     let mut webhooks = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    for handler in &program.0.handlers {
+    for handler in &program.handlers {
         if let Trigger::WebhookReceived {
             name,
             signature_algorithm,
@@ -2001,8 +2111,8 @@ mod tests {
         .await
         .expect("user");
         sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, $3, 'bot', '\\x00'::bytea, '\\x00'::bytea)",
+            "INSERT INTO bots (id, owner_id, application_id, name)
+             VALUES ($1, $2, $3, 'bot')",
             bot,
             owner,
             bot.to_string(),
@@ -2132,8 +2242,8 @@ mod tests {
         .await
         .expect("user");
         sqlx::query(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, $3, 'environment_bot', '\\x00'::bytea, '\\x00'::bytea)",
+            "INSERT INTO bots (id, owner_id, application_id, name)
+             VALUES ($1, $2, $3, 'environment_bot')",
         )
         .bind(bot)
         .bind(owner)
@@ -2246,7 +2356,7 @@ mod tests {
     }
 
     /// Record a successful deployment the way `deploy_version_id` does.
-    async fn record_deployment(db: &PgPool, environment: Uuid, version: i64) {
+    async fn record_deployed(db: &PgPool, environment: Uuid, version: i64) {
         sqlx::query!(
             "UPDATE bot_environments SET deployed_version_id = $2 WHERE id = $1",
             environment,
@@ -2323,9 +2433,9 @@ mod tests {
         );
 
         let v2 = save_version(&db, bot, owner, 2).await;
-        record_deployment(&db, environment.id, v2.id).await;
+        record_deployed(&db, environment.id, v2.id).await;
         let v3 = save_version(&db, bot, owner, 3).await;
-        record_deployment(&db, environment.id, v3.id).await;
+        record_deployed(&db, environment.id, v3.id).await;
 
         // v1 and v2 are neither live nor within retention: saving prunes them,
         // and v2's deployment record stays without a version to roll back to.
@@ -2362,6 +2472,113 @@ mod tests {
         assert_eq!(left, Some(0));
     }
 
+    /// An owner with a bot added the way `create` adds one, its token sealed
+    /// with `cipher`.
+    async fn insert_owned_bot(db: &PgPool, cipher: &crate::crypto::TokenCipher) -> (Uuid, Uuid) {
+        let owner = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')",
+            owner,
+            owner.to_string(),
+        )
+        .execute(db)
+        .await
+        .expect("user");
+        let bot = Uuid::new_v4();
+        let verified = VerifiedBotToken {
+            token: "bot-token".to_owned(),
+            application_id: "200000000000000002".to_owned(),
+            interaction_public_key: "cd".repeat(32),
+            name: "bot".to_owned(),
+            avatar: None,
+        };
+        let sealed = cipher.seal(bot, &verified.token).expect("seal");
+        insert_bot(db, bot, owner, &verified, &sealed)
+            .await
+            .expect("bot");
+        (owner, bot)
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn bots_report_their_production_status(db: PgPool) {
+        let cipher = crate::crypto::TokenCipher::new(&[7; 32]);
+        let (owner, bot) = insert_owned_bot(&db, &cipher).await;
+        let summary = bot_summary(&db, bot, owner)
+            .await
+            .expect("summary")
+            .expect("owned bot");
+        assert_eq!(summary.status, "stopped");
+
+        // The runtime writes the environment only: the dashboard follows it.
+        sqlx::query!(
+            "UPDATE bot_environments SET status = 'error', status_detail = 'token reset'
+             WHERE bot_id = $1 AND slug = 'production'",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("status");
+        let summary = bot_summary(&db, bot, owner)
+            .await
+            .expect("summary")
+            .expect("owned bot");
+        assert_eq!(summary.status, "error");
+        assert_eq!(summary.status_detail.as_deref(), Some("token reset"));
+        assert!(
+            bot_summary(&db, bot, Uuid::new_v4())
+                .await
+                .expect("summary")
+                .is_none(),
+            "another account does not see the bot"
+        );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_refused_deployment_keeps_the_deployed_version(db: PgPool) {
+        let (state, _log_writer) = crate::tests::test_state(db.clone());
+        let (owner, bot) = insert_owned_bot(&db, &state.cipher).await;
+        let initial = sqlx::query_scalar!(
+            "SELECT deployed_version_id FROM bot_environments WHERE id = $1",
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("initial deployment");
+        let next = save_version(&db, bot, owner, 2).await;
+        // A token that no longer opens makes the runtime refuse the version
+        // before Discord is reached.
+        sqlx::query!(
+            "UPDATE bot_environments SET token_ciphertext = '\\x00' WHERE id = $1",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("broken token");
+
+        let refused = deploy_version_id(&state, owner, bot, "production", next.id).await;
+        assert!(refused.is_err());
+
+        let deployed = sqlx::query_scalar!(
+            "SELECT deployed_version_id FROM bot_environments WHERE id = $1",
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("deployed version");
+        assert_eq!(deployed, initial);
+        let deployments = sqlx::query!(
+            "SELECT version_id, outcome, detail FROM bot_deployments WHERE environment_id = $1",
+            bot,
+        )
+        .fetch_all(&db)
+        .await
+        .expect("deployments");
+        assert_eq!(deployments.len(), 1);
+        assert_eq!(deployments[0].version_id, Some(next.id));
+        assert_eq!(deployments[0].outcome, "failed");
+        assert!(deployments[0].detail.is_some());
+    }
+
     #[test]
     fn sanitizes_bot_tokens_cleanly() {
         assert_eq!(
@@ -2394,8 +2611,8 @@ mod tests {
             .await
             .expect("user");
         sqlx::query(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, $3, 'secret_bot', '\\x00'::bytea, '\\x00'::bytea)",
+            "INSERT INTO bots (id, owner_id, application_id, name)
+             VALUES ($1, $2, $3, 'secret_bot')",
         )
         .bind(bot)
         .bind(owner)
@@ -2464,8 +2681,8 @@ mod tests {
         .await
         .expect("user");
         sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, $3, 'stats_bot', '\\x00'::bytea, '\\x00'::bytea)",
+            "INSERT INTO bots (id, owner_id, application_id, name)
+             VALUES ($1, $2, $3, 'stats_bot')",
             bot,
             owner,
             bot.to_string(),

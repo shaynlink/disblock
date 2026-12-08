@@ -213,13 +213,11 @@ mod tests {
         .await
         .expect("user");
         sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext,
-                               interaction_public_key, enabled)
-             VALUES ($1, $2, $3, 'bot', '\\x00'::bytea, '\\x00'::bytea, $4, $5)",
+            "INSERT INTO bots (id, owner_id, application_id, name, enabled)
+             VALUES ($1, $2, $3, 'bot', $4)",
             bot,
             owner,
             bot.to_string(),
-            public_key,
             enabled,
         )
         .execute(db)

@@ -666,15 +666,12 @@ mod tests {
         .await
         .expect("user");
         sqlx::query(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext, program, enabled)
-             VALUES ($1, $2, $3, 'webhook-bot', $4, $5, $6, true)",
+            "INSERT INTO bots (id, owner_id, application_id, name, enabled)
+             VALUES ($1, $2, $3, 'webhook-bot', true)",
         )
         .bind(bot_id)
         .bind(owner)
         .bind("100000000000000001")
-        .bind(&sealed_token.nonce)
-        .bind(&sealed_token.ciphertext)
-        .bind(&program)
         .execute(&db)
         .await
         .expect("bot");

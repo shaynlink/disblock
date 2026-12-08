@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.application_id, b.name, b.enabled, b.status, b.status_detail,\n                  b.approximate_guild_count, b.interactions_verified_at, b.source_template,\n                  b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,\n                  s.plan AS \"sub_plan?\", s.status AS \"sub_status?\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  s.current_period_end,\n                  COALESCE(u.executions, 0) AS \"executions_this_month!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '1 hour'), 0) AS \"runs_1h!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days'), 0) AS \"runs_30d!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days' AND NOT e.success), 0) AS \"errors_30d!\"\n           FROM bots b\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.owner_id = $1\n           ORDER BY b.created_at DESC",
+  "query": "SELECT b.id, b.application_id, b.name, b.enabled, pe.status, pe.status_detail,\n                  b.approximate_guild_count, b.interactions_verified_at, b.source_template,\n                  b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,\n                  s.plan AS \"sub_plan?\", s.status AS \"sub_status?\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  s.current_period_end,\n                  COALESCE(u.executions, 0) AS \"executions_this_month!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '1 hour'), 0) AS \"runs_1h!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days'), 0) AS \"runs_30d!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days' AND NOT e.success), 0) AS \"errors_30d!\"\n           FROM bots b\n           JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.owner_id = $1\n           ORDER BY b.created_at DESC",
   "describe": {
     "columns": [
       {
@@ -53,7 +53,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status"
           }
         }
@@ -64,7 +64,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status_detail"
           }
         }
@@ -246,5 +246,5 @@
       null
     ]
   },
-  "hash": "0eed7610c134395a0057378a62a60d82f9d0485ebf12181f005476fc21ffb063"
+  "hash": "b567a515f0faacf5637c7dfdaeb3f5bad57f8ebb0b85a14b87e443bdc40d8ed9"
 }

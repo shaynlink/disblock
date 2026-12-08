@@ -13,6 +13,7 @@ import type {
   BotVersionSummary,
   Program,
   RestoredProgram,
+  SavedProgram,
 } from "../types.ts";
 import { ActivityList } from "./ActivityList.tsx";
 import { BlockDocsDialog } from "./BlockDocsDialog.tsx";
@@ -276,6 +277,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
       `/bots/${botId}/versions/1/restore`,
     );
     expect(restored.version.summary).toBe("Restored v1");
+    expect(restored.environment).toBe("production");
     expect(restored.program.handlers[0]?.trigger.type).toBe("slash_command");
   });
 
@@ -619,12 +621,12 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
       mock.request<void>("PATCH", `/bots/${MOCK_BOT.id}`, { enabled: false }),
     ).resolves.toBeUndefined();
     await expect(
-      mock.request<void>("PUT", `/bots/${MOCK_BOT.id}/program`, {
+      mock.request<SavedProgram>("PUT", `/bots/${MOCK_BOT.id}/program`, {
         version: 2,
         workspace: {},
         program: { handlers: [] },
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ environment: "production" });
 
     const versions = await mock.request<BotVersionSummary[]>(
       "GET",

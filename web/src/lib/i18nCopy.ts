@@ -407,7 +407,12 @@ export interface AppCopy {
     };
     /** Save state, sync and the errors shown next to the Save button. */
     status: {
+      /** Saved and deployed to production. */
       savedLive: string;
+      /** Saved and deployed to the test environment, production unchanged. */
+      savedTest: string;
+      /** Link to the Environments page, where test is promoted to production. */
+      promote: string;
       unsaved: string;
       checkingIntents: string;
       saving: string;
@@ -1102,6 +1107,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
       status: {
         savedLive: "Saved and live",
+        savedTest: "Saved and live in test",
+        promote: "Promote to production",
         unsaved: "Unsaved changes",
         checkingIntents: "Checking intents…",
         saving: "Saving…",
@@ -1831,6 +1838,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
       status: {
         savedLive: "Enregistré et en ligne",
+        savedTest: "Enregistré et en ligne en test",
+        promote: "Promouvoir en production",
         unsaved: "Modifications non enregistrées",
         checkingIntents: "Vérification des intents…",
         saving: "Enregistrement…",

@@ -8,7 +8,8 @@ schedules and incoming webhooks as triggers; replies, messages, reactions,
 roles, moderation and server settings as actions; conditions, loops and
 variables saved per member or per server. Saving pushes the slash commands to
 Discord and swaps the new program into the running bot, without reconnecting
-it.
+it. Once a bot has a test environment, saves go live there, and production
+changes only when test is promoted.
 
 ![The block editor: a /ping command on the canvas and its Discord preview](docs/images/editor.png)
 
@@ -262,6 +263,27 @@ cd web && pnpm exec vp check && pnpm exec vp test
 
 After changing a SQL query, refresh the offline query data used by Docker
 builds: `cargo sqlx prepare --workspace`.
+
+### One database per worktree
+
+Every worktree shares the Docker PostgreSQL. Give each branch its own
+database: one migrated by another branch records migrations this branch does
+not have, or the same versions with other contents, and `migrate` then refuses
+to run (`different checksum`). For a branch named `my-branch`:
+
+```bash
+docker compose exec postgres createdb -U disblock disblock_my_branch
+```
+
+Then point `DATABASE_URL`, `MIGRATION_DATABASE_URL` and
+`ADMIN_TOKEN_DATABASE_URL` in that worktree's `.env` at
+`postgres://disblock:disblock@localhost:5433/disblock_my_branch`, and apply the
+migrations. Drop the database with the worktree:
+`docker compose exec postgres dropdb -U disblock disblock_my_branch`.
+
+Migrations are append-only: never edit or renumber one that is on `main`, and
+give a new one a version after `main`'s latest. CI enforces both with
+`scripts/check-migrations.sh`, which you can run before pushing.
 
 ## Deploy
 

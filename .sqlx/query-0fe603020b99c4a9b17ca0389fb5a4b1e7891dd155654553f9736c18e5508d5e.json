@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, name, avatar, enabled, status, status_detail,\n                presence_status, presence_activity_type, presence_activity_text, created_at,\n                interactions_verified_at, suspended_at, suspension_reason, suspension_note\n         FROM bots WHERE owner_id = $1 ORDER BY created_at",
+  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                b.created_at, b.interactions_verified_at, b.suspended_at,\n                b.suspension_reason, b.suspension_note\n         FROM bots b\n         JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n         WHERE b.id = $1 AND b.owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -64,7 +64,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status"
           }
         }
@@ -75,7 +75,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_environments",
             "name": "status_detail"
           }
         }
@@ -171,6 +171,7 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid"
       ]
     },
@@ -192,5 +193,5 @@
       true
     ]
   },
-  "hash": "40b5f807d6a370e33e85e2fdab31be0cb96544cc1ce2bd0a51a73c84f81553e9"
+  "hash": "0fe603020b99c4a9b17ca0389fb5a4b1e7891dd155654553f9736c18e5508d5e"
 }

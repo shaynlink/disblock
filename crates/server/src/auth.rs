@@ -104,8 +104,8 @@ async fn export_account(
              'bots', COALESCE((
                 SELECT jsonb_agg(jsonb_build_object(
                    'id', b.id, 'application_id', b.application_id, 'name', b.name,
-                   'avatar', b.avatar, 'enabled', b.enabled, 'status', b.status,
-                   'status_detail', b.status_detail, 'workspace', b.workspace, 'program', b.program,
+                   'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,
+                   'status_detail', pe.status_detail, 'workspace', b.workspace, 'program', pv.program,
                    'created_at', b.created_at, 'updated_at', b.updated_at,
                    'executions', COALESCE((
                      SELECT jsonb_agg(jsonb_build_object(
@@ -122,7 +122,10 @@ async fn export_account(
                      FROM bot_variables v WHERE v.bot_id = b.id
                    ), '[]'::jsonb)
                 ) ORDER BY b.created_at)
-                FROM bots b WHERE b.owner_id = u.id
+                FROM bots b
+                LEFT JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
+                LEFT JOIN bot_versions pv ON pv.id = pe.deployed_version_id
+                WHERE b.owner_id = u.id
              ), '[]'::jsonb),
              'credits', jsonb_build_object(
                 'balance_cents', COALESCE((

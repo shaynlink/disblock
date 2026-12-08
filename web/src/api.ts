@@ -19,6 +19,7 @@ import type {
   EnvironmentCommand,
   Program,
   RestoredProgram,
+  SavedProgram,
   SetWebhookSecretResponse,
   User,
 } from "./types.ts";
@@ -264,7 +265,7 @@ export const api = {
   botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
   botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
   saveProgram: (id: string, workspace: object, program: Program, sourceTemplate?: string | null) =>
-    request<void>("PUT", `/bots/${id}/program`, {
+    request<SavedProgram>("PUT", `/bots/${id}/program`, {
       version: 2,
       workspace,
       program,

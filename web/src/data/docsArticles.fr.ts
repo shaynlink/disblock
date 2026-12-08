@@ -102,6 +102,12 @@ export const DOCS_FR: DocArticles = {
             title: "Disblock gère les commandes slash du bot",
             text: "Désormais, les commandes enregistrées pour cette application sont celles de vos blocs. Les commandes créées ailleurs pour la même application sont remplacées à l'enregistrement.",
           },
+          {
+            type: "callout",
+            tone: "tip",
+            title: "Avec un environnement de test",
+            text: "Dès que le bot a un environnement de test, l'enregistrement le met en ligne en test uniquement : l'éditeur affiche **Enregistré et en ligne en test**, et la production garde sa version jusqu'à ce que vous promouviez le test depuis la page **Environments** du bot. Restaurer une ancienne version depuis l'historique la met en ligne de la même façon.",
+          },
         ],
       },
       {

@@ -9,6 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  migrations:
+    name: Append-only migrations
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # A pull request is checked as merged into its base; a push to main
+      # against the main it replaced.
+      - env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "no previous commit to compare with"
+          else
+            scripts/check-migrations.sh "$BASE"
+          fi
+
   server:
     name: Rust server
     runs-on: ubuntu-24.04

@@ -223,6 +223,25 @@ tagged release yet: everything below ships with the V1 described in
   deployed, and saving no longer fails when history retention prunes a
   version an earlier deployment shipped: that deployment record keeps its
   outcome without the version.
+- A bot's environments are the only record of its token, interaction key,
+  status and running program; `bots` no longer keeps copies. Replacing a
+  token updated only the copy, so production kept the old one after a
+  restart, and the dashboard showed a status the runtime no longer wrote.
+  The migration moves the latest token and key to production first.
+- Deployments queue per environment instead of interleaving, and the
+  environment records a version, with its deployment, only once the runtime
+  runs it: a version Discord refuses leaves production as it was and is
+  logged as a failed deployment.
+- An environment's Registered commands list what Discord returned at the
+  last synchronization; it was always empty.
+- Restoring a version from the history goes live like a save: it used to
+  create the version without deploying it while the editor said "Saved and
+  live". A save or restore in a bot with a test environment now reads "Saved
+  and live in test", with a link to promote it, and no longer shows test's
+  program as production's on the overview and settings pages.
+- CI refuses a pull request that edits or renumbers a migration already on
+  `main`, or adds one that does not sort after `main`'s latest
+  (`scripts/check-migrations.sh`).
 - serde_json 1.0.157 (RUSTSEC-2026-0649, 0650 and 0659): a deeply nested
   webhook body could overflow the stack of the process hosting every bot.
 - Checkout (PR #42): a Stripe customer that Stripe no longer knows is

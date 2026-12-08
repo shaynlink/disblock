@@ -8,7 +8,7 @@ import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
 import { Avatar, Button, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
-import type { Bot, BotDetail, Program } from "../../types.ts";
+import type { Bot, BotDetail, DeployedEnvironment, Program } from "../../types.ts";
 import { usePolling } from "../../usePolling.ts";
 import type { BotOutlet } from "./context.ts";
 
@@ -112,9 +112,20 @@ export function BotLayout() {
     }
   }, [id]);
 
-  const onProgramSaved = useCallback((workspace: object, program: Program) => {
-    setLoaded((current) => current && { ...current, workspace, program });
-  }, []);
+  const onProgramSaved = useCallback(
+    (workspace: object, program: Program, environment: DeployedEnvironment) => {
+      // `program` is what production runs: a save that went live in test leaves it.
+      setLoaded(
+        (current) =>
+          current && {
+            ...current,
+            workspace,
+            ...(environment === "production" ? { program } : {}),
+          },
+      );
+    },
+    [],
+  );
 
   const onBotUpdated = useCallback((summary: Bot) => {
     setBot(summary);

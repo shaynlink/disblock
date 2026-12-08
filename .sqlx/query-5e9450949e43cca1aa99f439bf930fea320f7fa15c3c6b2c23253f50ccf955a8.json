@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)\n         SELECT id, 1, 'Initial production snapshot', 0, 0, workspace, program\n         FROM bots WHERE id = $1\n         RETURNING id",
+  "query": "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)\n         SELECT id, 1, 'Initial production snapshot', 0, 0, workspace, $2\n         FROM bots WHERE id = $1\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -17,12 +17,13 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Jsonb"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "0f09aa20e3765b5118e9af822a4a98cc32cd6eab0fe844dfd48d469550b39a34"
+  "hash": "5e9450949e43cca1aa99f439bf930fea320f7fa15c3c6b2c23253f50ccf955a8"
 }
