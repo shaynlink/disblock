@@ -12,6 +12,10 @@ test.describe("Free tools", () => {
       "/tools/discord-permissions-calculator",
       "/tools/discord-timestamp-generator",
       "/tools/discord-text-formatting",
+      "/tools/discord-components-builder",
+      "/tools/discord-snowflake-decoder",
+      "/tools/discord-color-picker",
+      "/tools/discord-slash-command-builder",
     ]) {
       await expect(page.locator(`main a[href="${path}"]`).first()).toBeVisible();
     }
@@ -119,6 +123,170 @@ test.describe("Free tools", () => {
 
     await expect(page).toHaveURL(/\/blocks$/);
     await expect(page.locator(".blocklyText", { hasText: /Server.rules/ }).first()).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("the components builder validates, round-trips JSON, and opens in Disblock", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/tools/discord-components-builder");
+    const json = page.locator("section[aria-labelledby='components-json-heading'] pre");
+    await expect(json).toContainText('"custom_id": "ticket_open"');
+
+    const roundTrip = [
+      {
+        type: 1,
+        components: [
+          {
+            type: 2,
+            style: 3,
+            custom_id: "approve_user",
+            label: "Approve",
+          },
+          {
+            type: 2,
+            style: 5,
+            url: "https://disblock.org",
+            label: "Website",
+          },
+        ],
+      },
+      {
+        type: 1,
+        components: [
+          {
+            type: 8,
+            custom_id: "pick_channel",
+            channel_types: [0, 15],
+          },
+        ],
+      },
+    ];
+    await page
+      .getByLabel("Paste a components array, action row, or message JSON")
+      .fill(JSON.stringify(roundTrip));
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByText("Imported into the builder.")).toBeVisible();
+    await expect(json).toContainText('"custom_id": "approve_user"');
+    await expect(json).toContainText('"custom_id": "pick_channel"');
+    await expect(
+      page.getByText("Valid: all Discord limits and unique custom IDs pass."),
+    ).toBeVisible();
+
+    await page.addInitScript(
+      `localStorage.setItem("disblock_signed_in", "1"); sessionStorage.setItem("disblock_dev_mock", "1");`,
+    );
+    await page.goto("/tools/discord-components-builder");
+    await page.getByRole("button", { name: "Open in Disblock" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Add the components from the components builder")).toBeVisible();
+    await page.getByRole("link", { name: "Edit blocks" }).first().click();
+    await expect(page).toHaveURL(/\/blocks$/);
+    await expect(page.locator(".blocklyText", { hasText: /ticket_open/ }).first()).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("the snowflake decoder decodes Discord's test vector and converts dates", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/tools/discord-snowflake-decoder");
+    await expect(page.getByText("2016-04-30 11:18:25.796 UTC")).toBeVisible();
+    await expect(page.getByText("<t:1462015105:F>")).toBeVisible();
+
+    const decodeSection = page.locator("section[aria-labelledby='decode-heading']");
+    await decodeSection
+      .getByLabel("Snowflake ID, mention, or message link")
+      .fill(
+        "https://discord.com/channels/175928847299117063/175928847299117063/175928847299117063",
+      );
+    await expect(decodeSection.getByText("Server", { exact: true })).toBeVisible();
+    await expect(decodeSection.getByText("Channel", { exact: true })).toBeVisible();
+    await expect(decodeSection.getByText("Message", { exact: true })).toBeVisible();
+
+    const reverseSection = page.locator("section[aria-labelledby='reverse-heading']");
+    await reverseSection.getByLabel("Date", { exact: true }).fill("2016-04-30");
+    await reverseSection.getByLabel("Time", { exact: true }).fill("12:00");
+    await expect(reverseSection.locator("code")).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("the colour picker converts values and links to the embed builder", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/tools/discord-color-picker");
+    const intInput = page.getByLabel("Discord integer (0–16777215)");
+    await expect(intInput).toHaveValue("5793266");
+
+    await page.getByRole("button", { name: /Teal \(#1ABC9C, 1752220\)/ }).click();
+    await expect(intInput).toHaveValue("1752220");
+    await expect(page.getByLabel("Hex (#RRGGBB)")).toHaveValue("#1ABC9C");
+
+    await page.getByRole("link", { name: "Use in the embed builder" }).click();
+    await expect(page).toHaveURL(/\/tools\/discord-embed-builder\?color=1abc9c$/);
+    await expect(page.locator("section[aria-labelledby='embed-json-heading'] pre")).toContainText(
+      '"color": 1752220',
+    );
+
+    errors.assertClean();
+  });
+
+  test("the slash command builder validates, round-trips JSON, and opens in Disblock", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/tools/discord-slash-command-builder");
+    const json = page.locator("section[aria-labelledby='cmd-json-heading'] pre");
+    await expect(json).toContainText('"name": "warn"');
+
+    const roundTrip = [
+      {
+        type: 1,
+        name: "ban",
+        description: "Ban a member",
+        default_member_permissions: "4",
+        options: [
+          {
+            type: 6,
+            name: "target",
+            description: "Member to ban",
+            required: true,
+          },
+          {
+            type: 3,
+            name: "reason",
+            description: "Reason",
+            min_length: 3,
+            max_length: 120,
+          },
+        ],
+      },
+    ];
+    await page
+      .getByLabel("Paste a command JSON object or PUT array")
+      .fill(JSON.stringify(roundTrip));
+    await page.getByRole("button", { name: "Validate & load", exact: true }).click();
+    await expect(page.getByText("Loaded JSON into the builder.")).toBeVisible();
+    await expect(json).toContainText('"name": "ban"');
+    await expect(page.getByText("Valid: passes every Discord CHAT_INPUT rule.")).toBeVisible();
+
+    await page.addInitScript(
+      `localStorage.setItem("disblock_signed_in", "1"); sessionStorage.setItem("disblock_dev_mock", "1");`,
+    );
+    await page.goto("/tools/discord-slash-command-builder");
+    await page.getByRole("button", { name: "Open in Disblock" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Add the slash command from the command builder")).toBeVisible();
+    await page.getByRole("link", { name: "Edit blocks" }).first().click();
+    await expect(page).toHaveURL(/\/blocks$/);
+    await expect(page.locator(".blocklyText", { hasText: /warn/ }).first()).toBeVisible();
 
     errors.assertClean();
   });

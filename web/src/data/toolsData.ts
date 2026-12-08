@@ -1,7 +1,26 @@
 import type { PermissionGroup } from "../discord/permissions.ts";
 import type { DiscordJsonError } from "../discord/discordJson.ts";
+import type {
+  ComponentEditorAdjustment,
+  ComponentErrorCode,
+  ComponentsJsonReadReason,
+} from "../discord/components.ts";
+import type {
+  DroppedCommandEditorField,
+  SlashCommandDraft,
+  SlashCommandErrorCode,
+  SlashCommandJsonReadReason,
+  SlashOptionNodeKind,
+} from "../discord/slashCommand.ts";
+import type { SnowflakeSourceKind } from "../discord/snowflake.ts";
 import type { EmbedDraftSpec, DiscordTimestampStyle } from "../blocks/embedBuilder.ts";
-import type { ButtonStyle } from "../types.ts";
+import type {
+  ButtonStyle,
+  ChannelFilter,
+  CommandPermission,
+  ComponentRow,
+  EntitySelectKind,
+} from "../types.ts";
 import type { DocArticleSection } from "./docsData.ts";
 import type { DocSlug } from "./docsMeta.ts";
 import type { FaqItem } from "./landingData.ts";
@@ -144,12 +163,197 @@ export interface FormattingToolUi {
   length: (used: number, limit: number) => string;
 }
 
+export interface ComponentsToolUi {
+  editorHeading: string;
+  previewHeading: string;
+  botName: string;
+  reset: string;
+  contentLabel: string;
+  contentHint: string;
+  rowsCount: (used: number, limit: number) => string;
+  addButtonRow: string;
+  addSelectRow: string;
+  addEntitySelectRow: string;
+  rowTitle: (index: number) => string;
+  buttonsRowLabel: string;
+  selectRowLabel: string;
+  entitySelectRowLabel: string;
+  removeRow: (index: number) => string;
+  addButton: string;
+  removeButton: (index: number) => string;
+  buttonKindLabel: string;
+  buttonKinds: { action: string; link: string };
+  buttonLabel: string;
+  buttonStyle: string;
+  buttonStyles: Record<ButtonStyle, string>;
+  buttonId: string;
+  buttonUrl: string;
+  buttonEmoji: string;
+  disabledLabel: string;
+  menuId: string;
+  placeholderLabel: string;
+  minValuesLabel: string;
+  maxValuesLabel: string;
+  optionsLabel: string;
+  addOption: string;
+  removeOption: (index: number) => string;
+  optionLabel: string;
+  optionValue: string;
+  optionDescription: string;
+  optionEmoji: string;
+  optionDefault: string;
+  entityKindLabel: string;
+  entityKinds: Record<EntitySelectKind, string>;
+  channelTypesLabel: string;
+  channelTypes: Record<ChannelFilter, string>;
+  validationHeading: string;
+  validationOk: string;
+  errors: Record<ComponentErrorCode, (value?: string | number) => string>;
+  jsonHeading: string;
+  jsonHint: string;
+  copyJson: string;
+  downloadJson: string;
+  importHeading: string;
+  importLabel: string;
+  importButton: string;
+  imported: string;
+  importErrors: Record<ComponentsJsonReadReason, string>;
+  openHeading: string;
+  openText: string;
+  openButton: string;
+  adjustmentsNote: string;
+  adjustments: Record<ComponentEditorAdjustment, string>;
+  sampleContent: string;
+  sampleRows: ComponentRow[];
+}
+
+export interface SnowflakeToolUi {
+  decodeHeading: string;
+  inputLabel: string;
+  inputHint: string;
+  loadExample: string;
+  clear: string;
+  emptyState: string;
+  invalidInput: string;
+  kinds: Record<SnowflakeSourceKind, string>;
+  localDateLabel: string;
+  utcDateLabel: string;
+  ageLabel: string;
+  timestampCodeLabel: string;
+  workerLabel: string;
+  processLabel: string;
+  incrementLabel: string;
+  timeZone: (zone: string) => string;
+  reverseHeading: string;
+  reverseHint: string;
+  dateLabel: string;
+  timeLabel: string;
+  now: string;
+  reverseResultLabel: string;
+  beforeEpochError: string;
+  sampleInput: string;
+}
+
+export interface ColorPickerToolUi {
+  pickerHeading: string;
+  colorInputLabel: string;
+  hexLabel: string;
+  intLabel: string;
+  rgbLabel: string;
+  hslLabel: string;
+  invalidHex: string;
+  invalidInt: string;
+  invalidRgb: string;
+  invalidHsl: string;
+  roleZeroNote: string;
+  brandHeading: string;
+  roleHeading: string;
+  swatchLabel: (name: string, hex: string, int: number) => string;
+  swatchNames: Record<string, string>;
+  previewHeading: string;
+  darkThemeLabel: string;
+  lightThemeLabel: string;
+  roleNameLabel: string;
+  roleSampleName: string;
+  embedSampleAuthor: string;
+  embedSampleTitle: string;
+  embedSampleBody: string;
+  contrastLabel: (ratio: string) => string;
+  contrastPass: string;
+  contrastLargeOnly: string;
+  contrastFail: string;
+  useInEmbedBuilder: string;
+}
+
+export interface SlashCommandToolUi {
+  editorHeading: string;
+  reset: string;
+  nameLabel: string;
+  nameHint: string;
+  descriptionLabel: string;
+  permissionsLabel: string;
+  permissions: Record<CommandPermission, string>;
+  contextsLabel: string;
+  contexts: Record<"guild" | "botDm" | "privateChannel", string>;
+  nsfwLabel: string;
+  optionsHeading: string;
+  optionsCount: (used: number, limit: number) => string;
+  totalChars: (used: number, limit: number) => string;
+  addOption: string;
+  addSubcommand: string;
+  addGroup: string;
+  removeNode: (index: number) => string;
+  optionNameLabel: string;
+  optionTypeLabel: string;
+  optionTypes: Record<SlashOptionNodeKind, string>;
+  optionDescriptionLabel: string;
+  requiredLabel: string;
+  autocompleteLabel: string;
+  minValueLabel: string;
+  maxValueLabel: string;
+  minLengthLabel: string;
+  maxLengthLabel: string;
+  channelTypesLabel: string;
+  channelTypeNames: Record<number, string>;
+  choicesLabel: string;
+  addChoice: string;
+  removeChoice: (index: number) => string;
+  choiceNameLabel: string;
+  choiceValueLabel: string;
+  subcommandsLabel: string;
+  validationHeading: string;
+  validationOk: string;
+  errors: Record<SlashCommandErrorCode, (value?: string | number) => string>;
+  jsonHeading: string;
+  jsonHint: string;
+  copyJson: string;
+  downloadJson: string;
+  curlHeading: string;
+  applicationIdLabel: string;
+  copyCurl: string;
+  importHeading: string;
+  importLabel: string;
+  importButton: string;
+  imported: string;
+  importErrors: Record<SlashCommandJsonReadReason, string>;
+  openHeading: string;
+  openText: string;
+  openButton: string;
+  droppedFieldsHeading: string;
+  droppedFields: Record<DroppedCommandEditorField, string>;
+  sample: SlashCommandDraft;
+}
+
 /** Each tool's own controls. */
 export interface ToolUis {
   "discord-embed-builder": EmbedToolUi;
   "discord-permissions-calculator": PermissionsToolUi;
   "discord-timestamp-generator": TimestampToolUi;
   "discord-text-formatting": FormattingToolUi;
+  "discord-components-builder": ComponentsToolUi;
+  "discord-snowflake-decoder": SnowflakeToolUi;
+  "discord-color-picker": ColorPickerToolUi;
+  "discord-slash-command-builder": SlashCommandToolUi;
 }
 
 export interface ToolsCopy {

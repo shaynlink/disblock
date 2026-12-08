@@ -151,6 +151,10 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
       "discord-permissions-calculator": "Permissions calculator",
       "discord-timestamp-generator": "Timestamp generator",
       "discord-text-formatting": "Text formatting preview",
+      "discord-components-builder": "Components builder",
+      "discord-snowflake-decoder": "Snowflake decoder",
+      "discord-color-picker": "Colour picker",
+      "discord-slash-command-builder": "Slash command builder",
     },
     pageTitles: {
       pricing: "Plans and pricing",
@@ -246,6 +250,10 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
       "discord-permissions-calculator": "Calculateur de permissions",
       "discord-timestamp-generator": "Générateur de timestamps",
       "discord-text-formatting": "Aperçu de mise en forme",
+      "discord-components-builder": "Créateur de composants",
+      "discord-snowflake-decoder": "Décodeur de Snowflake",
+      "discord-color-picker": "Sélecteur de couleur",
+      "discord-slash-command-builder": "Générateur de commandes slash",
     },
     pageTitles: {
       pricing: "Tarifs et offres",

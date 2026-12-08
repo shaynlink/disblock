@@ -102,7 +102,7 @@ describe("Discord JSON", () => {
       ],
     });
     expect(json[2]?.components[0]).toEqual({ type: 8, custom_id: "where", channel_types: [0, 15] });
-    expect(componentRowsFromJson(json).slice(0, 2)).toEqual([
+    expect(componentRowsFromJson(json)).toEqual([
       rows[0],
       {
         type: "select_menu",
@@ -114,6 +114,16 @@ describe("Discord JSON", () => {
         options: [
           { label: "Red", value: "red", description: undefined, emoji: undefined, default: true },
         ],
+      },
+      {
+        type: "entity_select_menu",
+        id: "where",
+        kind: "channel",
+        placeholder: undefined,
+        min_values: undefined,
+        max_values: undefined,
+        disabled: false,
+        channel_types: ["text", "forum"],
       },
     ]);
   });

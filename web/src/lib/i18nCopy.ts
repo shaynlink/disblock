@@ -83,8 +83,8 @@ export interface AppCopy {
     pendingTemplateTitle: (name: string) => string;
     pendingTemplateText: string;
     pendingTemplateDismiss: string;
-    pendingEmbedTitle: string;
-    pendingEmbedText: string;
+    pendingImportTitle: Record<"embed" | "components" | "command", string>;
+    pendingImportText: Record<"embed" | "components" | "command", string>;
   };
   connectBot: {
     title: string;
@@ -725,9 +725,19 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       pendingTemplateText:
         "Click Edit blocks on the bot that should get it: the template opens in its editor.",
       pendingTemplateDismiss: "Not now",
-      pendingEmbedTitle: "Add the message from the embed builder",
-      pendingEmbedText:
-        "Click Edit blocks on the bot that should send it: the message is added to its editor as a block.",
+      pendingImportTitle: {
+        embed: "Add the message from the embed builder",
+        components: "Add the components from the components builder",
+        command: "Add the slash command from the command builder",
+      },
+      pendingImportText: {
+        embed:
+          "Click Edit blocks on the bot that should send it: the message is added to its editor as a block.",
+        components:
+          "Click Edit blocks on the bot that should send them: the message is added to its editor as a block.",
+        command:
+          "Click Edit blocks on the bot that should run it: the command trigger is added to its editor.",
+      },
     },
     connectBot: {
       title: "Connect a bot",
@@ -1440,9 +1450,19 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       pendingTemplateText:
         "Cliquez sur Éditer les blocs du bot qui doit le recevoir : le modèle s'ouvre dans son éditeur.",
       pendingTemplateDismiss: "Plus tard",
-      pendingEmbedTitle: "Ajouter le message du créateur d'embeds",
-      pendingEmbedText:
-        "Cliquez sur Éditer les blocs du bot qui doit l'envoyer : le message est ajouté à son éditeur sous forme de bloc.",
+      pendingImportTitle: {
+        embed: "Ajouter le message du créateur d'embeds",
+        components: "Ajouter les composants du créateur de composants",
+        command: "Ajouter la commande slash du générateur de commandes",
+      },
+      pendingImportText: {
+        embed:
+          "Cliquez sur Éditer les blocs du bot qui doit l'envoyer : le message est ajouté à son éditeur sous forme de bloc.",
+        components:
+          "Cliquez sur Éditer les blocs du bot qui doit les envoyer : le message est ajouté à son éditeur sous forme de bloc.",
+        command:
+          "Cliquez sur Éditer les blocs du bot qui doit l'exécuter : le déclencheur est ajouté à son éditeur.",
+      },
     },
     connectBot: {
       title: "Connecter un bot",
