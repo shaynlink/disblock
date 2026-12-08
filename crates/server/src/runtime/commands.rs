@@ -6,6 +6,7 @@ use twilight_model::application::command::{
     Command, CommandOption as TwilightCommandOption, CommandType,
 };
 use twilight_model::application::interaction::InteractionContextType;
+use twilight_model::oauth::ApplicationIntegrationType;
 use twilight_model::channel::ChannelType;
 use twilight_model::guild::Permissions;
 use twilight_util::builder::command::{
@@ -27,14 +28,12 @@ fn apply_default_permissions(
 }
 
 /// Discord command payloads for a program's slash and context menu commands.
-/// Commands only work inside servers, since actions target a server member or channel.
 pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -> Vec<Command> {
     let mut commands: Vec<Command> = specs
         .iter()
         .map(|spec| {
             let mut builder = apply_default_permissions(
-                CommandBuilder::new(&spec.name, &spec.description, CommandType::ChatInput)
-                    .contexts([InteractionContextType::Guild]),
+                command_builder(CommandBuilder::new(&spec.name, &spec.description, CommandType::ChatInput), &spec.availability),
                 spec.default_permission,
             );
 
@@ -63,13 +62,34 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
             ContextCommandKind::Message => CommandType::Message,
         };
         let builder = apply_default_permissions(
-            CommandBuilder::new(&spec.name, "", kind).contexts([InteractionContextType::Guild]),
+            command_builder(CommandBuilder::new(&spec.name, "", kind), &spec.availability),
             spec.default_permission,
         );
         commands.push(builder.build());
     }
 
     commands
+}
+
+fn command_builder(
+    builder: CommandBuilder,
+    availability: &disblock_program::CommandAvailability,
+) -> CommandBuilder {
+    let contexts = availability.contexts.iter().map(|context| match context {
+        disblock_program::CommandContext::Guild => InteractionContextType::Guild,
+        disblock_program::CommandContext::BotDm => InteractionContextType::BotDm,
+        disblock_program::CommandContext::PrivateChannel => InteractionContextType::PrivateChannel,
+    });
+    let integration_types = availability.integration_types.iter().map(|kind| match kind {
+        disblock_program::CommandIntegrationType::GuildInstall => ApplicationIntegrationType::GuildInstall,
+        disblock_program::CommandIntegrationType::UserInstall => ApplicationIntegrationType::UserInstall,
+    });
+    builder
+        .contexts(contexts)
+        .integration_types(integration_types)
+        .nsfw(availability.nsfw)
+        .name_localizations(availability.name_localizations.clone())
+        .description_localizations(availability.description_localizations.clone())
 }
 
 fn build_subcommand(spec: &SlashSubcommandSpec) -> SubCommandBuilder {
@@ -229,6 +249,37 @@ mod tests {
     use super::*;
     use disblock_program::{CommandOption, CommandOptionChoiceSpec, SlashSubcommandGroupSpec};
     use twilight_model::application::command::{CommandOptionType, CommandOptionValue};
+
+    #[test]
+    fn preserves_discord_command_availability_payload() {
+        let availability = disblock_program::CommandAvailability {
+            contexts: vec![
+                disblock_program::CommandContext::BotDm,
+                disblock_program::CommandContext::PrivateChannel,
+            ],
+            integration_types: vec![disblock_program::CommandIntegrationType::UserInstall],
+            nsfw: true,
+            name_localizations: [("fr".to_owned(), "Ouvrir".to_owned())].into_iter().collect(),
+            description_localizations: [("fr".to_owned(), "Ouvre ceci".to_owned())]
+                .into_iter()
+                .collect(),
+        };
+        let specs = [SlashCommandSpec {
+            name: "open".to_owned(),
+            description: "Open this".to_owned(),
+            options: Vec::new(),
+            subcommands: Vec::new(),
+            groups: Vec::new(),
+            default_permission: CommandPermission::Everyone,
+            availability,
+        }];
+
+        let command = build(&specs, &[]).pop().expect("command");
+        assert_eq!(command.contexts, Some(vec![InteractionContextType::BotDm, InteractionContextType::PrivateChannel]));
+        assert_eq!(command.integration_types, Some(vec![ApplicationIntegrationType::UserInstall]));
+        assert_eq!(command.nsfw, Some(true));
+        assert_eq!(command.name_localizations.as_ref().and_then(|values| values.get("fr")), Some(&"Ouvrir".to_owned()));
+    }
 
     #[test]
     fn registers_every_supported_discord_option_kind() {

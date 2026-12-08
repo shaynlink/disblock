@@ -1,4 +1,60 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
+
+/// A Discord interaction surface on which a global application command may run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandContext {
+    Guild,
+    BotDm,
+    PrivateChannel,
+}
+
+/// An installation context supported by a global application command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandIntegrationType {
+    GuildInstall,
+    UserInstall,
+}
+
+fn default_command_contexts() -> Vec<CommandContext> {
+    vec![CommandContext::Guild]
+}
+
+fn default_command_integration_types() -> Vec<CommandIntegrationType> {
+    vec![CommandIntegrationType::GuildInstall]
+}
+
+/// Discord-owned registration metadata, persisted with a command version.
+/// Defaults preserve every existing program's guild-only, guild-install behavior.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CommandAvailability {
+    #[serde(default = "default_command_contexts")]
+    pub contexts: Vec<CommandContext>,
+    #[serde(default = "default_command_integration_types")]
+    pub integration_types: Vec<CommandIntegrationType>,
+    #[serde(default)]
+    pub nsfw: bool,
+    #[serde(default)]
+    pub name_localizations: BTreeMap<String, String>,
+    #[serde(default)]
+    pub description_localizations: BTreeMap<String, String>,
+}
+
+impl Default for CommandAvailability {
+    fn default() -> Self {
+        Self {
+            contexts: default_command_contexts(),
+            integration_types: default_command_integration_types(),
+            nsfw: false,
+            name_localizations: BTreeMap::new(),
+            description_localizations: BTreeMap::new(),
+        }
+    }
+}
 
 /// A bot program as sent by the block editor.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +95,8 @@ pub enum Trigger {
         options: Vec<CommandOption>,
         #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
         default_permission: CommandPermission,
+        #[serde(flatten, default)]
+        availability: CommandAvailability,
     },
     /// A slash subcommand (optionally inside a group), merged into its parent command.
     SlashSubcommand {
@@ -55,12 +113,16 @@ pub enum Trigger {
         name: String,
         #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
         default_permission: CommandPermission,
+        #[serde(flatten, default)]
+        availability: CommandAvailability,
     },
     /// Right-click context menu command on a Discord message.
     MessageCommand {
         name: String,
         #[serde(default, skip_serializing_if = "CommandPermission::is_everyone")]
         default_permission: CommandPermission,
+        #[serde(flatten, default)]
+        availability: CommandAvailability,
     },
     /// A modal dialog submitted by a user.
     ModalSubmit { id: String },

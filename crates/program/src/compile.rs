@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
+    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandAvailability,
+    CommandOption,
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
     DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr,
     ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, HttpPagination,
@@ -24,8 +25,8 @@ const MAX_SUBFLOW_PARAMETERS: usize = 3;
 const MAX_SUBFLOW_DEPTH: usize = 8;
 /// Discord allows 100 global chat input commands per application.
 const MAX_COMMANDS: usize = 100;
-/// Discord allows 5 global user and 5 global message context commands each.
-const MAX_CONTEXT_COMMANDS: usize = 5;
+/// Discord allows 15 global user and 15 global message context commands each.
+const MAX_CONTEXT_COMMANDS: usize = 15;
 const MAX_SCHEDULES: usize = 20;
 const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
@@ -595,6 +596,7 @@ pub struct SlashCommandSpec {
     pub subcommands: Vec<SlashSubcommandSpec>,
     pub groups: Vec<SlashSubcommandGroupSpec>,
     pub default_permission: CommandPermission,
+    pub availability: CommandAvailability,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -622,6 +624,7 @@ pub struct ContextCommandSpec {
     pub name: String,
     pub kind: ContextCommandKind,
     pub default_permission: CommandPermission,
+    pub availability: CommandAvailability,
 }
 
 /// A scheduled trigger to tick periodically while the bot is online.
@@ -2215,6 +2218,7 @@ fn compile_trigger<'a>(
             description,
             options,
             default_permission,
+            availability,
         } => {
             compile_slash_trigger(
                 compiled,
@@ -2223,6 +2227,7 @@ fn compile_trigger<'a>(
                 description,
                 options,
                 *default_permission,
+                availability.clone(),
             )?;
             (TriggerKind::Slash, format!("/{name}"), options.as_slice())
         }
@@ -2247,6 +2252,7 @@ fn compile_trigger<'a>(
         Trigger::UserCommand {
             name,
             default_permission,
+            availability,
         } => {
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
@@ -2266,6 +2272,7 @@ fn compile_trigger<'a>(
                 name: trimmed.to_owned(),
                 kind: ContextCommandKind::User,
                 default_permission: *default_permission,
+                availability: availability.clone(),
             });
             (
                 TriggerKind::UserCommand,
@@ -2276,6 +2283,7 @@ fn compile_trigger<'a>(
         Trigger::MessageCommand {
             name,
             default_permission,
+            availability,
         } => {
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
@@ -2295,6 +2303,7 @@ fn compile_trigger<'a>(
                 name: trimmed.to_owned(),
                 kind: ContextCommandKind::Message,
                 default_permission: *default_permission,
+                availability: availability.clone(),
             });
             (
                 TriggerKind::MessageCommand,
@@ -2621,6 +2630,7 @@ fn compile_slash_trigger(
     description: &str,
     options: &[CommandOption],
     default_permission: CommandPermission,
+    availability: CommandAvailability,
 ) -> Result<(), CompileFailure> {
     let at_trigger = |reason| handler_failure(index, None, reason);
     check_name(name).map_err(at_trigger)?;
@@ -2643,6 +2653,7 @@ fn compile_slash_trigger(
         subcommands: Vec::new(),
         groups: Vec::new(),
         default_permission,
+        availability,
     });
     Ok(())
 }
@@ -2697,6 +2708,7 @@ fn compile_subcommand_trigger(
                 subcommands: Vec::new(),
                 groups: Vec::new(),
                 default_permission: CommandPermission::Everyone,
+                availability: CommandAvailability::default(),
             });
             compiled
                 .commands
@@ -7170,6 +7182,7 @@ mod tests {
                 description: "A command".to_owned(),
                 options: Vec::new(),
                 default_permission: CommandPermission::Everyone,
+                availability: CommandAvailability::default(),
             },
             actions,
         }
@@ -7523,6 +7536,7 @@ mod tests {
                     description: "Say something".to_owned(),
                     options: vec![option("a", false), option("b", true)],
                     default_permission: CommandPermission::Everyone,
+                    availability: CommandAvailability::default(),
                 },
                 actions: vec![reply("{option.a}")],
             }],
@@ -8089,6 +8103,7 @@ mod tests {
                     trigger: Trigger::UserCommand {
                         name: "Inspect Member".to_owned(),
                         default_permission: CommandPermission::Everyone,
+                        availability: CommandAvailability::default(),
                     },
                     actions: vec![reply("User {target} ({target.id})")],
                 },
@@ -8096,6 +8111,7 @@ mod tests {
                     trigger: Trigger::MessageCommand {
                         name: "Create Poll Thread".to_owned(),
                         default_permission: CommandPermission::Everyone,
+                        availability: CommandAvailability::default(),
                     },
                     actions: vec![
                         Statement::CreateThreadFromMessage {
