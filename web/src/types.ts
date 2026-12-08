@@ -40,14 +40,27 @@ export type CommandPermission =
   | "manage_guild"
   | "administrator";
 
+/** Discord's global interaction surfaces. */
+export type CommandContext = "guild" | "bot_dm" | "private_channel";
+/** Discord installation contexts for a global command. */
+export type CommandIntegrationType = "guild_install" | "user_install";
+
+type CommandTrigger = {
+  default_permission?: CommandPermission;
+  contexts?: CommandContext[];
+  integration_types?: CommandIntegrationType[];
+  nsfw?: boolean;
+  name_localizations?: Record<string, string>;
+  description_localizations?: Record<string, string>;
+};
+
 export type Trigger =
-  | {
+  | (CommandTrigger & {
       type: "slash_command";
       name: string;
       description: string;
       options: CommandOption[];
-      default_permission?: CommandPermission;
-    }
+    })
   | {
       type: "slash_subcommand";
       command: string;
@@ -56,8 +69,8 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     }
-  | { type: "user_command"; name: string; default_permission?: CommandPermission }
-  | { type: "message_command"; name: string; default_permission?: CommandPermission }
+  | (CommandTrigger & { type: "user_command"; name: string })
+  | (CommandTrigger & { type: "message_command"; name: string })
   | { type: "modal_submit"; id: string }
   | { type: "member_join" }
   | { type: "member_leave" }

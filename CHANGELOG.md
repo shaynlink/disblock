@@ -9,6 +9,49 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Free Discord tools under `/tools` (workstream G1, PR #43), prerendered in
+  English and French and usable without signing in: an embed builder with
+  live preview, Discord JSON export and import, and "Open in Disblock", which
+  adds the message to a bot's editor as a block; a permissions calculator
+  with presets and an invite link generator; a timestamp generator for the
+  seven `<t:…>` styles; and a Discord Markdown formatting preview. Discord's
+  limits are shared between the web app and `crates/program` through
+  `crates/program/fixtures/discord_limits.json`.
+- Triggers for a message being created, a channel being updated and a role
+  being updated (PR #45).
+- Encrypted per-bot secrets (PR #45): set from Bot Settings, encrypted like a
+  bot token and bound to the bot and the secret's name, never returned once
+  saved. `{secret:NAME}` expands only in outbound HTTP headers, bodies and
+  Bearer or Basic authentication, immediately before the request is sent.
+- Flow blocks (PR #45): `for each` over a list with a bounded number of
+  iterations, independent actions run in parallel, retry with exponential
+  backoff, a timeout around a safe action, and debounce, which keeps only the
+  latest delayed custom event per key.
+- Primitive block foundation (PR #19), which takes the editor to 324 blocks:
+  - incoming webhooks at `/api/webhooks/{bot}/{name}`, with optional
+    HMAC-SHA256 signatures, payload, header and query placeholders, and a
+    custom status or JSON response;
+  - custom events with JSON payloads, a trigger at a precise timestamp, and
+    durable one-shot tasks scheduled, awaited and cancelled from blocks,
+    which survive restarts;
+  - atomic storage transactions, mutexes, and per-participant scores with
+    leaderboards;
+  - run duration and custom metrics, sampling, and a DM to the bot owner;
+  - interaction follow-ups and an explicit defer, editing the original
+    response, temporary messages, and quoting, copying or forwarding a
+    message to another channel;
+  - server settings (name, icon, widget, system, rules and public updates
+    channels), emojis and stickers, role positions, and updates to roles,
+    webhooks, scheduled events and AutoMod rules;
+  - more context: user and member age, avatars, tags, bot flags, timeout
+    state, message author, embeds and attachments, channel metadata,
+    reaction emoji, and the IDs of created resources;
+  - HTTP requests with JSON bodies, Bearer and Basic auth, timeouts and retry
+    policies; exact decimal math, text sanitisation, Discord length clamps,
+    CSV conversion, and `xor`;
+  - editor comments and collapsible regions (kept out of the runtime
+    program), a library of reusable helpers, value previews, and a cost
+    estimate of external calls per flow.
 - Editor search, checks and refactoring on LiliaDB (ROADMAP #20–22):
   - Cmd+K searches blocks, snippets, templates, placeholders and help
     articles at once, in the interface's language. Results are grouped: a
@@ -167,6 +210,14 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Checkout (PR #42): a Stripe customer that Stripe no longer knows is
+  replaced instead of failing every checkout; Stripe's error is logged and
+  malformed Stripe IDs are refused at startup; a checkout Stripe refused is
+  no longer replayed for 24 hours.
+- `llms.txt` and `llms-full.txt` are served as UTF-8, and block labels no
+  longer show a literal `%%` in the block reference and search.
+- Secrets inside HTTP requests wrapped in retry, timeout, parallel or
+  duration blocks are resolved before sending.
 - Discord could not verify the Interactions Endpoint URL: the web origin now
   forwards `/interactions/*` to the API like `/api/*` (it answered 405), and
   these signed webhooks no longer count against a per-client rate limit

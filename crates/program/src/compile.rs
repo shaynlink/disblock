@@ -5,15 +5,15 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandOption,
-    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr,
-    ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, HttpPagination,
-    HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, ModalInputSpec, NumberBinaryOp,
-    NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
-    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
-    SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
-    VoiceModAction, WebhookSignatureAlgorithm,
+    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset,
+    CommandAvailability, CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp,
+    ComponentRow, DateFormat, DatePart, DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec,
+    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod,
+    HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, ModalInputSpec,
+    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program,
+    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
+    Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle,
+    Trigger, VoiceModAction, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -24,8 +24,8 @@ const MAX_SUBFLOW_PARAMETERS: usize = 3;
 const MAX_SUBFLOW_DEPTH: usize = 8;
 /// Discord allows 100 global chat input commands per application.
 const MAX_COMMANDS: usize = 100;
-/// Discord allows 5 global user and 5 global message context commands each.
-const MAX_CONTEXT_COMMANDS: usize = 5;
+/// Discord allows 15 global user and 15 global message context commands each.
+const MAX_CONTEXT_COMMANDS: usize = 15;
 const MAX_SCHEDULES: usize = 20;
 const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
@@ -271,6 +271,12 @@ pub enum HandlerError {
     InvalidName(String),
     #[error("menu command name must be 1-32 non-empty characters")]
     InvalidContextName,
+    #[error("a command needs at least one Discord context")]
+    EmptyCommandContexts,
+    #[error("a command needs at least one Discord installation type")]
+    EmptyCommandIntegrationTypes,
+    #[error("PRIVATE_CHANNEL commands require USER_INSTALL")]
+    PrivateChannelRequiresUserInstall,
     #[error("command `/{0}` is defined twice")]
     DuplicateCommand(String),
     #[error("subcommand `/{0}` is defined twice")]
@@ -595,6 +601,7 @@ pub struct SlashCommandSpec {
     pub subcommands: Vec<SlashSubcommandSpec>,
     pub groups: Vec<SlashSubcommandGroupSpec>,
     pub default_permission: CommandPermission,
+    pub availability: CommandAvailability,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -622,6 +629,7 @@ pub struct ContextCommandSpec {
     pub name: String,
     pub kind: ContextCommandKind,
     pub default_permission: CommandPermission,
+    pub availability: CommandAvailability,
 }
 
 /// A scheduled trigger to tick periodically while the bot is online.
@@ -1794,9 +1802,12 @@ impl CompiledProgram {
 #[derive(Clone, Copy)]
 enum TriggerKind {
     Slash,
+    SlashWithoutGuild,
     SlashSubcommand,
     UserCommand,
+    UserCommandWithoutGuild,
     MessageCommand,
+    MessageCommandWithoutGuild,
     ModalSubmit,
     MemberJoin,
     MemberLeave,
@@ -1839,9 +1850,9 @@ enum TriggerKind {
 impl TriggerKind {
     const fn name(self) -> &'static str {
         match self {
-            Self::Slash | Self::SlashSubcommand => "slash command",
-            Self::UserCommand => "user menu command",
-            Self::MessageCommand => "message menu command",
+            Self::Slash | Self::SlashWithoutGuild | Self::SlashSubcommand => "slash command",
+            Self::UserCommand | Self::UserCommandWithoutGuild => "user menu command",
+            Self::MessageCommand | Self::MessageCommandWithoutGuild => "message menu command",
             Self::ModalSubmit => "modal submit",
             Self::MemberJoin => "member join",
             Self::MemberLeave => "member leave",
@@ -1886,9 +1897,12 @@ impl TriggerKind {
         matches!(
             self,
             Self::Slash
+                | Self::SlashWithoutGuild
                 | Self::SlashSubcommand
                 | Self::UserCommand
+                | Self::UserCommandWithoutGuild
                 | Self::MessageCommand
+                | Self::MessageCommandWithoutGuild
                 | Self::ModalSubmit
                 | Self::ButtonClick
                 | Self::SelectMenu
@@ -1915,6 +1929,7 @@ impl TriggerKind {
                 | Self::MessageCreate
                 | Self::MessageEdit
                 | Self::MessageCommand
+                | Self::MessageCommandWithoutGuild
                 | Self::ReactionAdd
                 | Self::ReactionRemove
                 | Self::SubflowStandalone
@@ -1945,7 +1960,24 @@ impl TriggerKind {
     }
 
     const fn has_guild(self) -> bool {
-        !matches!(self, Self::Schedule | Self::AtTime | Self::WebhookReceived)
+        !matches!(
+            self,
+            Self::SlashWithoutGuild
+                | Self::UserCommandWithoutGuild
+                | Self::MessageCommandWithoutGuild
+                | Self::Schedule
+                | Self::AtTime
+                | Self::WebhookReceived
+        )
+    }
+
+    const fn is_command_without_guild(self) -> bool {
+        matches!(
+            self,
+            Self::SlashWithoutGuild
+                | Self::UserCommandWithoutGuild
+                | Self::MessageCommandWithoutGuild
+        )
     }
 
     const fn supports_variable_scope(self, scope: Scope) -> bool {
@@ -2215,7 +2247,9 @@ fn compile_trigger<'a>(
             description,
             options,
             default_permission,
+            availability,
         } => {
+            validate_command_availability(availability).map_err(at_trigger)?;
             compile_slash_trigger(
                 compiled,
                 index,
@@ -2223,8 +2257,13 @@ fn compile_trigger<'a>(
                 description,
                 options,
                 *default_permission,
+                availability.clone(),
             )?;
-            (TriggerKind::Slash, format!("/{name}"), options.as_slice())
+            (
+                command_trigger_kind(TriggerKind::Slash, availability),
+                format!("/{name}"),
+                options.as_slice(),
+            )
         }
         Trigger::SlashSubcommand {
             command,
@@ -2247,7 +2286,9 @@ fn compile_trigger<'a>(
         Trigger::UserCommand {
             name,
             default_permission,
+            availability,
         } => {
+            validate_command_availability(availability).map_err(at_trigger)?;
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
                 return Err(at_trigger(HandlerError::InvalidContextName));
@@ -2266,9 +2307,10 @@ fn compile_trigger<'a>(
                 name: trimmed.to_owned(),
                 kind: ContextCommandKind::User,
                 default_permission: *default_permission,
+                availability: availability.clone(),
             });
             (
-                TriggerKind::UserCommand,
+                command_trigger_kind(TriggerKind::UserCommand, availability),
                 format!("user menu \"{trimmed}\""),
                 &[],
             )
@@ -2276,7 +2318,9 @@ fn compile_trigger<'a>(
         Trigger::MessageCommand {
             name,
             default_permission,
+            availability,
         } => {
+            validate_command_availability(availability).map_err(at_trigger)?;
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
                 return Err(at_trigger(HandlerError::InvalidContextName));
@@ -2295,9 +2339,10 @@ fn compile_trigger<'a>(
                 name: trimmed.to_owned(),
                 kind: ContextCommandKind::Message,
                 default_permission: *default_permission,
+                availability: availability.clone(),
             });
             (
-                TriggerKind::MessageCommand,
+                command_trigger_kind(TriggerKind::MessageCommand, availability),
                 format!("message menu \"{trimmed}\""),
                 &[],
             )
@@ -2621,6 +2666,7 @@ fn compile_slash_trigger(
     description: &str,
     options: &[CommandOption],
     default_permission: CommandPermission,
+    availability: CommandAvailability,
 ) -> Result<(), CompileFailure> {
     let at_trigger = |reason| handler_failure(index, None, reason);
     check_name(name).map_err(at_trigger)?;
@@ -2643,8 +2689,46 @@ fn compile_slash_trigger(
         subcommands: Vec::new(),
         groups: Vec::new(),
         default_permission,
+        availability,
     });
     Ok(())
+}
+
+fn validate_command_availability(availability: &CommandAvailability) -> Result<(), HandlerError> {
+    if availability.contexts.is_empty() {
+        return Err(HandlerError::EmptyCommandContexts);
+    }
+    if availability.integration_types.is_empty() {
+        return Err(HandlerError::EmptyCommandIntegrationTypes);
+    }
+    if availability
+        .contexts
+        .contains(&crate::CommandContext::PrivateChannel)
+        && !availability
+            .integration_types
+            .contains(&crate::CommandIntegrationType::UserInstall)
+    {
+        return Err(HandlerError::PrivateChannelRequiresUserInstall);
+    }
+    Ok(())
+}
+
+fn command_trigger_kind(kind: TriggerKind, availability: &CommandAvailability) -> TriggerKind {
+    let guild_safe = availability
+        .contexts
+        .contains(&crate::CommandContext::Guild)
+        && !availability
+            .integration_types
+            .contains(&crate::CommandIntegrationType::UserInstall);
+    if guild_safe {
+        return kind;
+    }
+    match kind {
+        TriggerKind::Slash => TriggerKind::SlashWithoutGuild,
+        TriggerKind::UserCommand => TriggerKind::UserCommandWithoutGuild,
+        TriggerKind::MessageCommand => TriggerKind::MessageCommandWithoutGuild,
+        _ => kind,
+    }
 }
 
 fn compile_subcommand_trigger(
@@ -2697,6 +2781,7 @@ fn compile_subcommand_trigger(
                 subcommands: Vec::new(),
                 groups: Vec::new(),
                 default_permission: CommandPermission::Everyone,
+                availability: CommandAvailability::default(),
             });
             compiled
                 .commands
@@ -2897,6 +2982,12 @@ impl Checker<'_> {
 
     fn statement(&mut self, statement: &Statement, nesting: usize) -> Result<Step, CompileFailure> {
         let trigger = self.trigger;
+        if trigger.is_command_without_guild() && statement_requires_guild_context(statement) {
+            return Err(self.fail(StepError::NotAvailable {
+                action: "server action",
+                trigger: trigger.name(),
+            }));
+        }
         Ok(match statement {
             Statement::Reply {
                 content,
@@ -5632,6 +5723,55 @@ impl Checker<'_> {
     }
 }
 
+fn statement_requires_guild_context(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::CreateChannel { .. }
+            | Statement::DeleteChannel { .. }
+            | Statement::SetChannelPermission { .. }
+            | Statement::UpdateChannel { .. }
+            | Statement::AddRole { .. }
+            | Statement::RemoveRole { .. }
+            | Statement::SetMemberRole { .. }
+            | Statement::SetNickname { .. }
+            | Statement::Timeout { .. }
+            | Statement::RemoveTimeout { .. }
+            | Statement::Kick { .. }
+            | Statement::Ban { .. }
+            | Statement::Unban { .. }
+            | Statement::ModerateVoice { .. }
+            | Statement::CreateRole { .. }
+            | Statement::UpdateRole { .. }
+            | Statement::SetRolePosition { .. }
+            | Statement::DeleteRole { .. }
+            | Statement::UpdateGuild { .. }
+            | Statement::UpdateGuildWidget { .. }
+            | Statement::UpdateGuildRulesChannel { .. }
+            | Statement::UpdateGuildPublicUpdatesChannel { .. }
+            | Statement::UpdateGuildSystemChannel { .. }
+            | Statement::CreateGuildSticker { .. }
+            | Statement::UpdateGuildSticker { .. }
+            | Statement::DeleteGuildSticker { .. }
+            | Statement::CreateGuildEmoji { .. }
+            | Statement::UpdateGuildEmoji { .. }
+            | Statement::DeleteGuildEmoji { .. }
+            | Statement::CreateAutoModRule { .. }
+            | Statement::UpdateAutoModRule { .. }
+            | Statement::DeleteAutoModRule { .. }
+            | Statement::CreateInvite { .. }
+            | Statement::DeleteInvite { .. }
+            | Statement::CreateScheduledEvent { .. }
+            | Statement::UpdateScheduledEvent { .. }
+            | Statement::DeleteScheduledEvent { .. }
+            | Statement::CreateStageInstance { .. }
+            | Statement::UpdateStageInstance { .. }
+            | Statement::DeleteStageInstance { .. }
+            | Statement::CreateWebhook { .. }
+            | Statement::UpdateWebhook { .. }
+            | Statement::DeleteWebhook { .. }
+    )
+}
+
 fn check_separator(separator: &str) -> Result<(), StepError> {
     if separator.is_empty() || separator.chars().count() > 16 {
         return Err(StepError::InvalidSeparator);
@@ -7170,6 +7310,7 @@ mod tests {
                 description: "A command".to_owned(),
                 options: Vec::new(),
                 default_permission: CommandPermission::Everyone,
+                availability: CommandAvailability::default(),
             },
             actions,
         }
@@ -7190,6 +7331,36 @@ mod tests {
         serde_json::from_str::<Program>(json)
             .expect("valid json")
             .compile()
+    }
+
+    #[test]
+    fn validates_discord_command_availability() {
+        for (availability, expected) in [
+            (r#""contexts":[]"#, "at least one Discord context"),
+            (
+                r#""integration_types":[]"#,
+                "at least one Discord installation type",
+            ),
+            (
+                r#""contexts":["private_channel"]"#,
+                "PRIVATE_CHANNEL commands require USER_INSTALL",
+            ),
+        ] {
+            let json = format!(
+                r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"open","description":"Open",{availability}}},"actions":[{{"type":"reply","content":"ok"}}]}}]}}"#
+            );
+            assert!(program(&json).unwrap_err().to_string().contains(expected));
+        }
+    }
+
+    #[test]
+    fn rejects_server_actions_from_dm_or_user_installed_commands() {
+        let program = program(
+            r#"{"handlers":[{"trigger":{"type":"slash_command","name":"role","description":"Role","contexts":["bot_dm"],"integration_types":["user_install"]},"actions":[{"type":"add_role","role_id":"123456789012345678"}]}]}"#,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(program.contains("`server action` cannot be used with a `slash command` trigger"));
     }
 
     #[test]
@@ -7523,6 +7694,7 @@ mod tests {
                     description: "Say something".to_owned(),
                     options: vec![option("a", false), option("b", true)],
                     default_permission: CommandPermission::Everyone,
+                    availability: CommandAvailability::default(),
                 },
                 actions: vec![reply("{option.a}")],
             }],
@@ -8089,6 +8261,7 @@ mod tests {
                     trigger: Trigger::UserCommand {
                         name: "Inspect Member".to_owned(),
                         default_permission: CommandPermission::Everyone,
+                        availability: CommandAvailability::default(),
                     },
                     actions: vec![reply("User {target} ({target.id})")],
                 },
@@ -8096,6 +8269,7 @@ mod tests {
                     trigger: Trigger::MessageCommand {
                         name: "Create Poll Thread".to_owned(),
                         default_permission: CommandPermission::Everyone,
+                        availability: CommandAvailability::default(),
                     },
                     actions: vec![
                         Statement::CreateThreadFromMessage {

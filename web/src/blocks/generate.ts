@@ -451,6 +451,63 @@ function readCommandPermission(block: Blockly.Block): CommandPermission {
   }
 }
 
+function readCommandAvailability(
+  block: Blockly.Block,
+): Pick<
+  Extract<Trigger, { type: "slash_command" }>,
+  "contexts" | "integration_types" | "nsfw" | "name_localizations" | "description_localizations"
+> {
+  const contexts = String(block.getFieldValue("CONTEXTS") ?? "guild")
+    .split("_")
+    .reduce<NonNullable<Extract<Trigger, { type: "slash_command" }>["contexts"]>>(
+      (values, part, index, parts) => {
+        if (part === "guild") values.push("guild");
+        if (part === "bot" && parts[index + 1] === "dm") values.push("bot_dm");
+        if (part === "private" && parts[index + 1] === "channel") values.push("private_channel");
+        return values;
+      },
+      [],
+    );
+  const integration_types = String(block.getFieldValue("INSTALLATION") ?? "guild_install")
+    .split("_")
+    .reduce<NonNullable<Extract<Trigger, { type: "slash_command" }>["integration_types"]>>(
+      (values, part, index, parts) => {
+        if (part === "guild" && parts[index + 1] === "install") values.push("guild_install");
+        if (part === "user" && parts[index + 1] === "install") values.push("user_install");
+        return values;
+      },
+      [],
+    );
+  const nsfw = String(block.getFieldValue("NSFW") ?? "FALSE") === "TRUE";
+  const parseLocalizations = (field: string): Record<string, string> | undefined => {
+    try {
+      const value: unknown = JSON.parse(String(block.getFieldValue(field) ?? "{}"));
+      if (
+        value &&
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        Object.values(value).every((entry) => typeof entry === "string")
+      ) {
+        return Object.keys(value).length ? (value as Record<string, string>) : undefined;
+      }
+    } catch {
+      // The workspace validator reports malformed localization JSON.
+    }
+    return undefined;
+  };
+  const name_localizations = parseLocalizations("NAME_LOCALIZATIONS");
+  const description_localizations = parseLocalizations("DESCRIPTION_LOCALIZATIONS");
+  return {
+    ...(contexts.length === 1 && contexts[0] === "guild" ? {} : { contexts }),
+    ...(integration_types.length === 1 && integration_types[0] === "guild_install"
+      ? {}
+      : { integration_types }),
+    ...(nsfw ? { nsfw: true } : {}),
+    ...(name_localizations ? { name_localizations } : {}),
+    ...(description_localizations ? { description_localizations } : {}),
+  };
+}
+
 function readTriggerWithMap(
   block: Blockly.Block,
 ): { trigger: Trigger; optionBlockIds: string[] } | null {
@@ -458,6 +515,7 @@ function readTriggerWithMap(
     case "slash_command": {
       const { options, optionBlockIds } = readOptions(block);
       const default_permission = readCommandPermission(block);
+      const availability = readCommandAvailability(block);
       return {
         trigger: {
           type: "slash_command",
@@ -465,6 +523,7 @@ function readTriggerWithMap(
           description: text(block, "DESCRIPTION"),
           options,
           ...(default_permission !== "everyone" ? { default_permission } : {}),
+          ...availability,
         },
         optionBlockIds,
       };
@@ -486,22 +545,26 @@ function readTriggerWithMap(
     }
     case "user_command": {
       const default_permission = readCommandPermission(block);
+      const availability = readCommandAvailability(block);
       return {
         trigger: {
           type: "user_command",
           name: text(block, "NAME").trim(),
           ...(default_permission !== "everyone" ? { default_permission } : {}),
+          ...availability,
         },
         optionBlockIds: [],
       };
     }
     case "message_command": {
       const default_permission = readCommandPermission(block);
+      const availability = readCommandAvailability(block);
       return {
         trigger: {
           type: "message_command",
           name: text(block, "NAME").trim(),
           ...(default_permission !== "everyone" ? { default_permission } : {}),
+          ...availability,
         },
         optionBlockIds: [],
       };

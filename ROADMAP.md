@@ -1,12 +1,14 @@
 # Disblock roadmap
 
-Today: Discord login, hosting for up to 5 bots per account, a block editor
-covering the Discord platform (program v2: 105 Discord blocks over 16
-interaction, gateway, REST and runtime capabilities; 149 blocks in all with
-logic, variables, cooldowns and external HTTPS calls), an in-editor simulator
-with saved test scenarios, version history, usage stats, Stripe billing, and an
-English and French interface. P0 is done and P1 is done except the support
-channels (18).
+Today: Discord login, bot hosting over HTTP interactions with a gateway
+session sized to each program's intents, a block editor covering the Discord
+platform (program v2: 324 blocks with logic, scoped variables, scores, storage
+transactions, custom events, durable tasks, loops, retries, external HTTPS
+calls, incoming webhooks and encrypted secrets), an in-editor simulator with
+saved test scenarios, version history, usage stats, Free, Pro, Ultra and Max
+plans with prepaid credits on Stripe, a public site with free Discord tools,
+and an English and French interface. P0 is done and P1 is done except the
+support channels (18).
 
 ## Defaults until decided otherwise
 
@@ -52,9 +54,9 @@ which bots need the gateway.
 
 | # | Feature | Status |
 | --- | --- | --- |
-| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in progress: part 1 merged (PR #21), part 2 merged (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status); staging validation left |
+| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | done: part 1 (PR #21), part 2 (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status), endpoint verification fix (PR #39); staging validation left |
 | 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | done: every limit of the grid enforced by the server, with the editor hints (PR #26) |
-| 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | in review: every template tagged and checked against the Free limits; Role Menu, Levels with commands, Verification Gate and Moderation Commands; paid templates locked on Free bots after their grace |
+| 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | done (PR #32): every template tagged and checked against the Free limits; Role Menu, Levels with commands, Verification Gate and Moderation Commands; paid templates locked on Free bots after their grace |
 | 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | done (PR #27); Stripe test-mode validation left |
 | 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | done: settings and waiting list (PR #29), per-minute limit and emergency stop (PR #30) |
 | 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
@@ -141,19 +143,16 @@ Before shipping them:
 
 ## Order
 
-Current V1 workstream: B's last item, Free and Pro templates (30), is in
-review. The limits (29), the Stripe tiers and credits wallet (31), the cost
-guards (32) and the embed footer watermark are merged; 28, the HTTP
-interactions runtime, is merged too. Their staging validation is left (see
-docs/v1-blueprint.md, workstreams A to D). The public site (workstream E:
-pricing, template and comparison pages, `llms.txt`) and the docs and help
-center (workstream F: a block reference generated from the catalog) are in
-review, and so are the editor's LiliaDB features 20 to 22 (workstream F2,
-brought forward by the owner on 4 December 2026). The developer tools
-(workstream G) are under way: G1 (the `/tools` pages with the embed builder,
-permissions calculator, timestamp generator and formatting preview) is in
-review. Next, in parallel: G2 (the other four tools) and the blog
-(workstream H).
+Merged for V1: the HTTP interactions runtime (28), the limits (29), the Free
+and Pro templates (30), the Stripe tiers and credits wallet (31), the cost
+guards (32) and the embed footer watermark (workstreams A to D); the public
+site (workstream E: pricing, template and comparison pages, `llms.txt`); the
+docs and help center (workstream F: a block reference generated from the
+catalog); the editor's LiliaDB features 20 to 22 (workstream F2, brought
+forward by the owner on 4 December 2026); and G1, the `/tools` pages with the
+embed builder, permissions calculator, timestamp generator and formatting
+preview. Their staging validation is left (see docs/v1-blueprint.md). Next,
+in parallel: G2 (the other four tools) and the blog (workstream H).
 Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
 23 (the simulator) and the other LiliaDB features remain parallel P2 work after
 the V1 foundation.
