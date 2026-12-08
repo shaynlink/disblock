@@ -26,6 +26,7 @@ import {
 } from "../data/publicRoutes.ts";
 import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
+import { clearPendingImport, pendingImport, rememberPendingImport } from "../lib/pendingImport.ts";
 import {
   clearPendingTemplate,
   pendingTemplate,
@@ -62,6 +63,10 @@ const NEW_PAGES = [
   blogPostPageKind("welcome-bot-without-code"),
   blogPostPageKind("botghost-alternatives"),
   blogTagPageKind("hosting"),
+  toolPageKind("discord-components-builder"),
+  toolPageKind("discord-snowflake-decoder"),
+  toolPageKind("discord-color-picker"),
+  toolPageKind("discord-slash-command-builder"),
 ] as const;
 
 /** Prices with any kind of space ("6 €", "6\u00a0€", "6\u202f€") compared alike. */
@@ -128,7 +133,7 @@ describe("public pages", () => {
     expect(html).toMatch(/<header\b/);
     expect(html).toMatch(/<main\b/);
     expect(html).toMatch(/<footer\b/);
-    const internal = [...html.matchAll(/href="(\/[^"#]*)/g)].map((match) => match[1]!);
+    const internal = [...html.matchAll(/href="(\/[^"#?]*)/g)].map((match) => match[1]!);
     for (const href of internal) {
       const known =
         href === "/" ||
@@ -289,6 +294,19 @@ describe("document head", () => {
       "noindex",
     );
     expect(seoHead(SITE, "fr", "blog")).toContain(`type="application/rss+xml"`);
+    for (const slug of [
+      "discord-components-builder",
+      "discord-snowflake-decoder",
+      "discord-color-picker",
+      "discord-slash-command-builder",
+    ] as const) {
+      for (const locale of SUPPORTED_LOCALES) {
+        const types = jsonLdTypes(buildJsonLd(SITE, locale, toolPageKind(slug)));
+        expect(types).toContain("WebApplication");
+        expect(types).toContain("FAQPage");
+        expect(types).toContain("BreadcrumbList");
+      }
+    }
 
     const tool = buildJsonLd(SITE, "en", toolPageKind("discord-embed-builder"))["@graph"] as Array<{
       isAccessibleForFree?: boolean;
@@ -500,5 +518,45 @@ describe("pending template", () => {
     expect(pendingTemplate()).toBeNull();
     store.set("disblock.pendingTemplate", "not_a_template");
     expect(pendingTemplate()).toBeNull();
+  });
+
+  it("keeps a pending tool import tagged by kind and checks each guard", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+    });
+    expect(pendingImport()).toBeNull();
+
+    rememberPendingImport({
+      kind: "components",
+      spec: {
+        content: "Pick one",
+        rows: [
+          {
+            type: "buttons",
+            buttons: [{ type: "action", id: "ok", label: "OK", style: "primary", disabled: false }],
+          },
+        ],
+      },
+    });
+    expect(pendingImport()?.kind).toBe("components");
+    clearPendingImport();
+    expect(pendingImport()).toBeNull();
+
+    rememberPendingImport({
+      kind: "command",
+      spec: {
+        kind: "slash_command",
+        name: "ping",
+        description: "Ping",
+        options: [],
+      },
+    });
+    expect(pendingImport()?.kind).toBe("command");
+
+    store.set("disblock.pendingImport", JSON.stringify({ kind: "command", spec: { nope: true } }));
+    expect(pendingImport()).toBeNull();
   });
 });

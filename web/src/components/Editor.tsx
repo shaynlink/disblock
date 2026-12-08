@@ -35,8 +35,8 @@ import {
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
-import { clearPendingEmbed, pendingEmbed } from "../lib/pendingEmbed.ts";
 import { trackEvent } from "../lib/analytics.ts";
+import { clearPendingImport, pendingImport } from "../lib/pendingImport.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
@@ -68,7 +68,11 @@ import type { BlockSnippet } from "../blocks/snippets.ts";
 import { extractChainToSubflow } from "../blocks/subflowRefactor.ts";
 import { previewStaticValue } from "../blocks/valuePreview.ts";
 import { isTemplateId } from "../blocks/templateCatalog.ts";
-import { buildRichMessageBlockState } from "../blocks/embedBuilder.ts";
+import {
+  buildComponentsMessageBlockState,
+  buildRichMessageBlockState,
+  buildSlashCommandBlockStates,
+} from "../blocks/embedBuilder.ts";
 import type { BotTemplate } from "../blocks/templates.ts";
 import {
   type MissingTargetKind,
@@ -280,12 +284,14 @@ export function Editor({
   const [issues, setIssues] = useState<EditorIssue[]>([]);
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  // The message a visitor built with the public embed builder, read once when the
-  // editor opens on `?import=embed`, and the workspace it was added to.
-  const [importedEmbed] = useState(() =>
-    searchParams.get("import") === "embed" ? pendingEmbed() : null,
-  );
-  const embedImportedInto = useRef<Blockly.WorkspaceSvg | null>(null);
+  // An item a visitor built with one of the public Discord tools, read once when the
+  // editor opens on `?import=<kind>`, and the workspace it was added to.
+  const [importedEntry] = useState(() => {
+    const kind = searchParams.get("import");
+    const pending = pendingImport();
+    return pending && kind === pending.kind ? pending : null;
+  });
+  const entryImportedInto = useRef<Blockly.WorkspaceSvg | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(() => searchParams.has("templates"));
   // `?templates=<id>` opens the dialog on that template, as a public template page asks.
   const [requestedTemplate, setRequestedTemplate] = useState(() => {
@@ -773,20 +779,28 @@ export function Editor({
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  // `?import=embed` adds that message to the workspace, once per workspace: a workspace
-  // built again (Strict Mode mounts the editor twice) gets it too.
+  // `?import=<kind>` adds that tool's blocks to the workspace, once per workspace: a
+  // workspace built again (Strict Mode mounts the editor twice) gets it too.
   useEffect(() => {
     const editor = workspace.current;
-    if (!editor || !importedEmbed || embedImportedInto.current === editor) {
+    if (!editor || !importedEntry || entryImportedInto.current === editor) {
       return;
     }
-    insertBlockState(editor, buildRichMessageBlockState(importedEmbed));
-    embedImportedInto.current = editor;
-    clearPendingEmbed();
-  }, [importedEmbed]);
+    if (importedEntry.kind === "embed") {
+      insertBlockState(editor, buildRichMessageBlockState(importedEntry.spec));
+    } else if (importedEntry.kind === "components") {
+      insertBlockState(editor, buildComponentsMessageBlockState(importedEntry.spec));
+    } else if (importedEntry.kind === "command") {
+      for (const state of buildSlashCommandBlockStates(importedEntry.spec)) {
+        insertBlockState(editor, state, null);
+      }
+    }
+    entryImportedInto.current = editor;
+    clearPendingImport();
+  }, [importedEntry]);
 
   useEffect(() => {
-    if (searchParams.get("import") !== "embed") {
+    if (!searchParams.has("import")) {
       return;
     }
     const next = new URLSearchParams(searchParams);

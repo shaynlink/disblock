@@ -1200,8 +1200,9 @@ async fn register_commands(
     program: &CompiledProgram,
 ) -> Result<(), RuntimeError> {
     let commands = commands::build(program.commands(), program.context_commands());
+    let registration = commands::partition(commands, &HashMap::new());
     http.interaction(application_id)
-        .set_global_commands(&commands)
+        .set_global_commands(&registration.global)
         .await
         .map(drop)
         .map_err(|error| {

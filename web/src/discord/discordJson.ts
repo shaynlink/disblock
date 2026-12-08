@@ -328,6 +328,23 @@ const BUTTON_STYLES_BY_CODE: Record<number, ButtonStyle> = {
   4: "danger",
 };
 
+const ENTITY_SELECT_BY_CODE: Record<number, EntitySelectKind> = {
+  5: "user",
+  6: "role",
+  7: "mentionable",
+  8: "channel",
+};
+
+const CHANNEL_TYPES_BY_CODE: Record<number, ChannelFilter> = {
+  0: "text",
+  2: "voice",
+  4: "category",
+  5: "announcement",
+  13: "stage",
+  15: "forum",
+  16: "media",
+};
+
 function buttonFromJson(json: JsonObject): ButtonSpec | null {
   const label = text(json.label);
   const common = {
@@ -377,6 +394,32 @@ export function componentRowsFromJson(json: unknown): ComponentRow[] {
               default: option.default === true,
             }))
           : [],
+      });
+      continue;
+    }
+    const entitySelect = components.find(
+      (component) => typeof component.type === "number" && component.type in ENTITY_SELECT_BY_CODE,
+    );
+    const entityId = entitySelect ? text(entitySelect.custom_id) : undefined;
+    if (entitySelect && entityId) {
+      const kind = ENTITY_SELECT_BY_CODE[entitySelect.type as number]!;
+      const channelTypes =
+        kind === "channel" && Array.isArray(entitySelect.channel_types)
+          ? entitySelect.channel_types
+              .map((code) => (typeof code === "number" ? CHANNEL_TYPES_BY_CODE[code] : undefined))
+              .filter((value): value is ChannelFilter => value !== undefined)
+          : undefined;
+      rows.push({
+        type: "entity_select_menu",
+        id: entityId,
+        kind,
+        placeholder: text(entitySelect.placeholder),
+        min_values:
+          typeof entitySelect.min_values === "number" ? entitySelect.min_values : undefined,
+        max_values:
+          typeof entitySelect.max_values === "number" ? entitySelect.max_values : undefined,
+        disabled: entitySelect.disabled === true,
+        ...(channelTypes?.length ? { channel_types: channelTypes } : {}),
       });
       continue;
     }
