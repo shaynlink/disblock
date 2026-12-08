@@ -20,8 +20,7 @@ use disblock_program::{
     apply_watermark,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
-use sqlx::types::Json;
+use sqlx::{PgPool, Row};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 use time::OffsetDateTime;
@@ -98,7 +97,11 @@ pub enum RuntimeError {
 
 /// What a running bot shares with its event handlers.
 pub struct BotContext {
+    /// Stable owner for plans, quotas, execution history and (until the data
+    /// isolation migration) persistent values.
     pub id: Uuid,
+    /// The Discord application and gateway worker currently handling this run.
+    pub environment_id: Uuid,
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
     pub http: Arc<Client>,
@@ -396,6 +399,8 @@ pub fn intents_from_flags(flags: Option<ApplicationFlags>) -> BotIntents {
 
 /// A bot's credentials and program, loaded from the database.
 struct Loaded {
+    environment_id: Uuid,
+    bot_id: Uuid,
     application_id: Id<ApplicationMarker>,
     token: String,
     program: CompiledProgram,
@@ -467,14 +472,18 @@ impl Runtime {
     pub async fn start_enabled(&self) -> Result<(), RuntimeError> {
         self.refresh_settings().await?;
         self.backfill_public_keys().await?;
-        let ids = sqlx::query_scalar!("SELECT id FROM bots WHERE enabled ORDER BY created_at")
-            .fetch_all(&self.inner.db)
-            .await?;
+        let ids = sqlx::query_scalar::<_, Uuid>(
+            "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id
+             WHERE b.enabled AND e.deployed_version_id IS NOT NULL ORDER BY e.created_at",
+        )
+        .fetch_all(&self.inner.db)
+        .await?;
         tracing::info!(count = ids.len(), "starting bots");
         for id in ids {
             if let Err(error) = self.start(id, false).await {
                 tracing::warn!(bot = %id, %error, "bot failed to start");
-                self.set_status(id, "error", Some(&error.to_string())).await;
+                self.set_environment_status(id, "error", Some(&error.to_string()))
+                    .await;
             }
         }
         Ok(())
@@ -524,10 +533,11 @@ impl Runtime {
 
     /// Start the enabled bots of an account let in from the waiting list.
     pub async fn start_bots_of(&self, owner_id: Uuid) {
-        let ids = match sqlx::query_scalar!(
-            "SELECT id FROM bots WHERE owner_id = $1 AND enabled ORDER BY created_at",
-            owner_id,
+        let ids = match sqlx::query_scalar::<_, Uuid>(
+            "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id
+             WHERE b.owner_id = $1 AND b.enabled AND e.deployed_version_id IS NOT NULL ORDER BY e.created_at",
         )
+        .bind(owner_id)
         .fetch_all(&self.inner.db)
         .await
         {
@@ -540,7 +550,8 @@ impl Runtime {
         for id in ids {
             if let Err(error) = self.start(id, true).await {
                 tracing::warn!(bot = %id, %error, "bot failed to start");
-                self.set_status(id, "error", Some(&error.to_string())).await;
+                self.set_environment_status(id, "error", Some(&error.to_string()))
+                    .await;
             }
         }
     }
@@ -575,11 +586,12 @@ impl Runtime {
             && !loaded.program.uses_dynamic_tasks()
         {
             drop(bots);
-            self.set_status(id, "online", None).await;
+            self.set_environment_status(id, "online", None).await;
             return Ok(());
         }
         let context = Arc::new(BotContext {
-            id,
+            id: loaded.bot_id,
+            environment_id: loaded.environment_id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
             http: Arc::new(http),
@@ -629,7 +641,7 @@ impl Runtime {
         match running {
             Some(running) => stop_session(running.gateway).await,
             // A bot that is not running has no gateway task to record it.
-            None => self.set_status(id, "stopped", None).await,
+            None => self.set_environment_status(id, "stopped", None).await,
         }
     }
 
@@ -797,7 +809,8 @@ impl Runtime {
         }
         let loaded = self.load(id).await?;
         let context = Arc::new(BotContext {
-            id,
+            id: loaded.bot_id,
+            environment_id: loaded.environment_id,
             application_id: loaded.application_id,
             bot_user_id: OnceLock::new(),
             http: Arc::new(bot_client(&loaded.token)),
@@ -908,50 +921,61 @@ impl Runtime {
     }
 
     async fn load(&self, id: Uuid) -> Result<Loaded, RuntimeError> {
-        let row = sqlx::query!(
-            r#"SELECT application_id, token_nonce, token_ciphertext,
-                      presence_status, presence_activity_type, presence_activity_text,
-                      approximate_guild_count, program AS "program: Json<Program>"
-               FROM bots WHERE id = $1"#,
-            id,
+        let row = sqlx::query(
+            "SELECT e.id AS environment_id, e.bot_id, e.application_id, e.token_nonce, e.token_ciphertext,
+                    b.presence_status, b.presence_activity_type, b.presence_activity_text,
+                    b.approximate_guild_count, v.program
+             FROM bot_environments e
+             JOIN bots b ON b.id = e.bot_id
+             JOIN bot_versions v ON v.id = e.deployed_version_id
+             WHERE e.id = $1",
         )
+        .bind(id)
         .fetch_optional(&self.inner.db)
         .await?
         .ok_or(RuntimeError::NotFound)?;
 
-        let application_id = row
-            .application_id
+        let application_id: String = row.get("application_id");
+        let application_id = application_id
             .parse()
             .ok()
             .and_then(Id::new_checked)
             .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))?;
         // A customer can cancel or lose payment while a bot is running. Keep the
         // saved program intact, but only run the triggers the current plan allows.
-        let bot_plan = BotPlan::load(&self.inner.db, id, None)
+        let bot_id: Uuid = row.get("bot_id");
+        let bot_plan = BotPlan::load(&self.inner.db, bot_id, None)
             .await?
             .ok_or(RuntimeError::NotFound)?;
-        let mut program = row.program.0;
+        let mut program: Program = serde_json::from_value(row.get("program")).map_err(|error| {
+            RuntimeError::Discord(format!("stored deployed program is invalid: {error}"))
+        })?;
         bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
         let limits = bot_plan.plan.limits();
-        let held = guards::run_block(&self.inner.db, id).await?;
+        let held = guards::run_block(&self.inner.db, bot_id).await?;
 
         Ok(Loaded {
+            environment_id: row.get("environment_id"),
+            bot_id,
             application_id,
-            token: self
-                .inner
-                .cipher
-                .open(id, &row.token_nonce, &row.token_ciphertext)?,
+            token: self.inner.cipher.open(
+                id,
+                &row.get::<Vec<u8>, _>("token_nonce"),
+                &row.get::<Vec<u8>, _>("token_ciphertext"),
+            )?,
             program: program.compile()?,
             presence: if limits.presence {
                 BotPresence {
-                    status: row.presence_status,
-                    activity_type: row.presence_activity_type,
-                    activity_text: row.presence_activity_text,
+                    status: row.get("presence_status"),
+                    activity_type: row.get("presence_activity_type"),
+                    activity_text: row.get("presence_activity_text"),
                 }
             } else {
                 BotPresence::default()
             },
-            over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
+            over_server_limit: bot_plan
+                .plan
+                .exceeds_guilds(row.get("approximate_guild_count")),
             paid: bot_plan.plan != Plan::Free,
             watermark: limits.watermark,
             held,
@@ -1049,18 +1073,26 @@ impl Runtime {
         self.apply_program(id, enabled).await
     }
 
-    async fn set_status(&self, id: Uuid, status: &str, detail: Option<&str>) {
-        let result = sqlx::query!(
-            "UPDATE bots SET status = $2, status_detail = $3 WHERE id = $1",
-            id,
-            status,
-            detail,
+    async fn set_environment_status(&self, id: Uuid, status: &str, detail: Option<&str>) {
+        let result = sqlx::query(
+            "UPDATE bot_environments SET status = $2, status_detail = $3, updated_at = now() WHERE id = $1",
         )
+        .bind(id)
+        .bind(status)
+        .bind(detail)
         .execute(&self.inner.db)
         .await;
         if let Err(error) = result {
             tracing::error!(bot = %id, %error, "failed to save bot status");
         }
+    }
+
+    /// Gateway workers report their state through their environment. This
+    /// wrapper keeps call sites concise while preventing a test application's
+    /// lifecycle from overwriting production state.
+    async fn set_status(&self, environment_id: Uuid, status: &str, detail: Option<&str>) {
+        self.set_environment_status(environment_id, status, detail)
+            .await;
     }
 }
 

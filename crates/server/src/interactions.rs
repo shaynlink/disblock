@@ -59,7 +59,7 @@ async fn handle(
     }
 }
 
-/// Check that the request comes from Discord for this enabled bot: the
+/// Check that the request comes from Discord for this enabled environment: the
 /// Ed25519 signature over the timestamp and body, with the application's
 /// public key, and a timestamp within 5 minutes of `now`.
 async fn authenticate(
@@ -69,11 +69,14 @@ async fn authenticate(
     body: &[u8],
     now: i64,
 ) -> Result<(), ApiError> {
-    let public_key: Option<String> =
-        sqlx::query_scalar("SELECT interaction_public_key FROM bots WHERE id = $1 AND enabled")
-            .bind(id)
-            .fetch_optional(db)
-            .await?;
+    let public_key: Option<String> = sqlx::query_scalar(
+        "SELECT e.interaction_public_key FROM bot_environments e
+         JOIN bots b ON b.id = e.bot_id
+         WHERE e.id = $1 AND b.enabled",
+    )
+    .bind(id)
+    .fetch_optional(db)
+    .await?;
     let public_key = public_key
         .filter(|key| !key.is_empty())
         .ok_or(ApiError::Unauthorized)?;

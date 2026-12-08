@@ -292,6 +292,8 @@ export const api = {
     request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/deploy`, {
       version_id: versionId,
     }),
+  promoteTestEnvironment: (id: string) =>
+    request<void>("POST", `/bots/${id}/environments/test/promote`),
   rollbackEnvironmentDeployment: (id: string, slug: string, deploymentId: number) =>
     request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/rollback`, {
       deployment_id: deploymentId,

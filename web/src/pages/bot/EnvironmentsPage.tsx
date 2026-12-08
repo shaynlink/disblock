@@ -91,6 +91,21 @@ function EnvironmentCard({
     }
   };
 
+  const promote = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.promoteTestEnvironment(bot.id);
+      onChanged();
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "Could not promote test to production.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const latest = versions[0];
   const previous = deployments.find(
     (deployment) =>
@@ -156,6 +171,15 @@ function EnvironmentCard({
           >
             <ArrowLeft /> Roll back
           </Button>
+          {environment.slug === "test" && (
+            <Button
+              variant="outline"
+              onClick={() => void promote()}
+              disabled={busy || !environment.deployed_version_id}
+            >
+              <Rocket /> Promote to production
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
