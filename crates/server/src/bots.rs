@@ -329,6 +329,32 @@ async fn create(
         _ => ApiError::Database(error),
     })?;
 
+    // Environments are the runtime unit. New bots therefore receive the same
+    // production snapshot the migration creates for existing bots.
+    let version_id: i64 = sqlx::query_scalar(
+        "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+         SELECT id, 1, 'Initial production snapshot', 0, 0, workspace, program
+         FROM bots WHERE id = $1
+         RETURNING id",
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+    sqlx::query(
+        "INSERT INTO bot_environments
+            (id, bot_id, slug, application_id, token_nonce, token_ciphertext,
+             interaction_public_key, deployed_version_id, status, status_detail)
+         VALUES ($1, $1, 'production', $2, $3, $4, $5, $6, 'stopped', NULL)",
+    )
+    .bind(id)
+    .bind(&inserted.application_id)
+    .bind(sealed.nonce)
+    .bind(sealed.ciphertext)
+    .bind(&verified.interaction_public_key)
+    .bind(version_id)
+    .execute(&state.db)
+    .await?;
+
     // Disblock owns the bot's slash commands from now on.
     state.runtime.start(id, true).await.map_err(runtime_error)?;
     state.posthog.capture(
