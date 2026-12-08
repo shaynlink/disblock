@@ -149,6 +149,7 @@ export function BotLayout() {
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,
     activity: copy.nav.activity,
+    environments: "Environments",
     billing: copy.nav.billing,
     settings: copy.nav.settings,
   };
@@ -213,14 +214,19 @@ export function BotLayout() {
           ...(pageName ? [{ label: pageName }] : []),
         ]}
         actions={
-          <Switch
-            checked={bot.enabled}
-            onChange={setEnabled}
-            disabled={busy || Boolean(suspension)}
-            label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
-          >
-            {copy.nav.running}
-          </Switch>
+          <div className="flex items-center gap-2">
+            <Link to={`/bots/${bot.id}/environments`} className={appButtonClass("outline", "sm")}>
+              Environments
+            </Link>
+            <Switch
+              checked={bot.enabled}
+              onChange={setEnabled}
+              disabled={busy || Boolean(suspension)}
+              label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
+            >
+              {copy.nav.running}
+            </Switch>
+          </div>
         }
       />
       <SidebarBot name={bot.name} avatar={avatar} />

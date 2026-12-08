@@ -1131,6 +1131,39 @@ export interface BotVersionDetail extends BotVersionSummary {
   program: Program;
 }
 
+/** A Discord application and its independently deployed bot version. */
+export interface BotEnvironment {
+  id: string;
+  slug: string;
+  application_id: string;
+  deployed_version_id: number | null;
+  status: string;
+  status_detail: string | null;
+  updated_at: string;
+}
+
+/** Immutable result of one deployment attempt. */
+export interface BotDeployment {
+  id: number;
+  version_id: number;
+  deployed_by: string | null;
+  outcome: string;
+  detail: string | null;
+  discord_payload: unknown;
+  created_at: string;
+}
+
+/** A command that Discord reports as registered for an environment. */
+export interface EnvironmentCommand {
+  discord_command_id: string;
+  guild_id: string | null;
+  name: string;
+  kind: string;
+  scope: string;
+  command_payload: unknown;
+  updated_at: string;
+}
+
 export interface RestoredProgram {
   workspace: object;
   program: Program;

@@ -3,7 +3,9 @@ import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./disco
 import type {
   Bot,
   BotCapabilities,
+  BotDeployment,
   BotDetail,
+  BotEnvironment,
   BotIntents,
   BotPresence,
   BotResources,
@@ -14,6 +16,7 @@ import type {
   BotWebhookSummary,
   ErrorLocation,
   ExecutionEntry,
+  EnvironmentCommand,
   Program,
   RestoredProgram,
   SetWebhookSecretResponse,
@@ -272,6 +275,25 @@ export const api = {
     request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),
   restoreBotVersion: (id: string, versionId: number) =>
     request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
+  botEnvironments: (id: string) => request<BotEnvironment[]>("GET", `/bots/${id}/environments`),
+  environmentDeployments: (id: string, slug: string) =>
+    request<BotDeployment[]>(
+      "GET",
+      `/bots/${id}/environments/${encodeURIComponent(slug)}/deployments`,
+    ),
+  environmentCommands: (id: string, slug: string) =>
+    request<EnvironmentCommand[]>(
+      "GET",
+      `/bots/${id}/environments/${encodeURIComponent(slug)}/commands`,
+    ),
+  deployEnvironmentVersion: (id: string, slug: string, versionId: number) =>
+    request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/deploy`, {
+      version_id: versionId,
+    }),
+  rollbackEnvironmentDeployment: (id: string, slug: string, deploymentId: number) =>
+    request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/rollback`, {
+      deployment_id: deploymentId,
+    }),
   executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
   botStats: (id: string, days = 14) =>
     request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
