@@ -6,9 +6,9 @@ use twilight_model::application::command::{
     Command, CommandOption as TwilightCommandOption, CommandType,
 };
 use twilight_model::application::interaction::InteractionContextType;
-use twilight_model::oauth::ApplicationIntegrationType;
 use twilight_model::channel::ChannelType;
 use twilight_model::guild::Permissions;
+use twilight_model::oauth::ApplicationIntegrationType;
 use twilight_util::builder::command::{
     AttachmentBuilder, BooleanBuilder, ChannelBuilder, CommandBuilder, IntegerBuilder,
     MentionableBuilder, NumberBuilder, RoleBuilder, StringBuilder, SubCommandBuilder,
@@ -33,7 +33,10 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
         .iter()
         .map(|spec| {
             let mut builder = apply_default_permissions(
-                command_builder(CommandBuilder::new(&spec.name, &spec.description, CommandType::ChatInput), &spec.availability),
+                command_builder(
+                    CommandBuilder::new(&spec.name, &spec.description, CommandType::ChatInput),
+                    &spec.availability,
+                ),
                 spec.default_permission,
             );
 
@@ -62,7 +65,10 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
             ContextCommandKind::Message => CommandType::Message,
         };
         let builder = apply_default_permissions(
-            command_builder(CommandBuilder::new(&spec.name, "", kind), &spec.availability),
+            command_builder(
+                CommandBuilder::new(&spec.name, "", kind),
+                &spec.availability,
+            ),
             spec.default_permission,
         );
         commands.push(builder.build());
@@ -80,10 +86,17 @@ fn command_builder(
         disblock_program::CommandContext::BotDm => InteractionContextType::BotDm,
         disblock_program::CommandContext::PrivateChannel => InteractionContextType::PrivateChannel,
     });
-    let integration_types = availability.integration_types.iter().map(|kind| match kind {
-        disblock_program::CommandIntegrationType::GuildInstall => ApplicationIntegrationType::GuildInstall,
-        disblock_program::CommandIntegrationType::UserInstall => ApplicationIntegrationType::UserInstall,
-    });
+    let integration_types = availability
+        .integration_types
+        .iter()
+        .map(|kind| match kind {
+            disblock_program::CommandIntegrationType::GuildInstall => {
+                ApplicationIntegrationType::GuildInstall
+            }
+            disblock_program::CommandIntegrationType::UserInstall => {
+                ApplicationIntegrationType::UserInstall
+            }
+        });
     let builder = builder
         .contexts(contexts)
         .integration_types(integration_types)
@@ -267,7 +280,9 @@ mod tests {
             ],
             integration_types: vec![disblock_program::CommandIntegrationType::UserInstall],
             nsfw: true,
-            name_localizations: [("fr".to_owned(), "Ouvrir".to_owned())].into_iter().collect(),
+            name_localizations: [("fr".to_owned(), "Ouvrir".to_owned())]
+                .into_iter()
+                .collect(),
             description_localizations: [("fr".to_owned(), "Ouvre ceci".to_owned())]
                 .into_iter()
                 .collect(),
@@ -283,10 +298,25 @@ mod tests {
         }];
 
         let command = build(&specs, &[]).pop().expect("command");
-        assert_eq!(command.contexts, Some(vec![InteractionContextType::BotDm, InteractionContextType::PrivateChannel]));
-        assert_eq!(command.integration_types, Some(vec![ApplicationIntegrationType::UserInstall]));
+        assert_eq!(
+            command.contexts,
+            Some(vec![
+                InteractionContextType::BotDm,
+                InteractionContextType::PrivateChannel
+            ])
+        );
+        assert_eq!(
+            command.integration_types,
+            Some(vec![ApplicationIntegrationType::UserInstall])
+        );
         assert_eq!(command.nsfw, Some(true));
-        assert_eq!(command.name_localizations.as_ref().and_then(|values| values.get("fr")), Some(&"Ouvrir".to_owned()));
+        assert_eq!(
+            command
+                .name_localizations
+                .as_ref()
+                .and_then(|values| values.get("fr")),
+            Some(&"Ouvrir".to_owned())
+        );
     }
 
     #[test]

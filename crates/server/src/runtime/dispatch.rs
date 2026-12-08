@@ -51,12 +51,12 @@ use twilight_model::guild::{Member, Permissions, RolePosition};
 use twilight_model::http::attachment::Attachment;
 use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
-use twilight_model::id::{AnonymizableId, Id};
 use twilight_model::id::marker::{
     AutoModerationRuleMarker, ChannelMarker, EmojiMarker, GenericMarker, GuildMarker,
     InteractionMarker, MessageMarker, RoleMarker, ScheduledEventMarker, StickerMarker, UserMarker,
     WebhookMarker,
 };
+use twilight_model::id::{AnonymizableId, Id};
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
 use twilight_model::util::Timestamp;
@@ -256,16 +256,15 @@ fn apply_interaction_install_context(context: &mut Context<'_>, interaction: &In
         twilight_model::application::interaction::InteractionContextType::PrivateChannel => {
             "private_channel"
         }
-        twilight_model::application::interaction::InteractionContextType::Unknown(_) | _ => "unknown",
+        twilight_model::application::interaction::InteractionContextType::Unknown(_) | _ => {
+            "unknown"
+        }
     });
     context.authorizing_guild_id = match interaction.authorizing_integration_owners.guild {
         Some(AnonymizableId::Id(id)) => Some(id.get()),
         Some(AnonymizableId::Anonymized) | None => None,
     };
-    context.authorizing_user_id = interaction
-        .authorizing_integration_owners
-        .user
-        .map(Id::get);
+    context.authorizing_user_id = interaction.authorizing_integration_owners.user.map(Id::get);
     context.bot_in_guild = Some(context.authorizing_guild_id.is_some());
     context.interaction_install = match (
         context.authorizing_guild_id.is_some(),

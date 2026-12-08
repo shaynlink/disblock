@@ -5,16 +5,15 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandAvailability,
-    CommandOption,
-    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec, EntitySelectKind, Expr,
-    ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod, HttpPagination,
-    HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, ModalInputSpec, NumberBinaryOp,
-    NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program, RoleChangeAction,
-    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow,
-    SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Trigger,
-    VoiceModAction, WebhookSignatureAlgorithm,
+    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset,
+    CommandAvailability, CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp,
+    ComponentRow, DateFormat, DatePart, DateUnit, DiscordReadKind, EmbedFieldSpec, EmbedSpec,
+    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod,
+    HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, ModalInputSpec,
+    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollSpec, Program,
+    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
+    Statement, Subflow, SwitchCase, TargetField, TextInputStyle, TextTransformOp, TimestampStyle,
+    Trigger, VoiceModAction, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 use crate::template::MAX_MESSAGE_LEN;
@@ -2715,7 +2714,9 @@ fn validate_command_availability(availability: &CommandAvailability) -> Result<(
 }
 
 fn command_trigger_kind(kind: TriggerKind, availability: &CommandAvailability) -> TriggerKind {
-    let guild_safe = availability.contexts.contains(&crate::CommandContext::Guild)
+    let guild_safe = availability
+        .contexts
+        .contains(&crate::CommandContext::Guild)
         && !availability
             .integration_types
             .contains(&crate::CommandIntegrationType::UserInstall);
