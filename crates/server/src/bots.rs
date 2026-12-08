@@ -745,18 +745,22 @@ async fn persist_program_version(
     .fetch_one(&mut *tx)
     .await?;
 
-    sqlx::query!(
+    sqlx::query(
         "DELETE FROM bot_versions
          WHERE bot_id = $1
+           AND NOT EXISTS (
+             SELECT 1 FROM bot_environments
+             WHERE deployed_version_id = bot_versions.id
+           )
            AND id NOT IN (
              SELECT id FROM bot_versions
              WHERE bot_id = $1
              ORDER BY version DESC
              LIMIT $2
            )",
-        bot_id,
-        max_versions,
     )
+    .bind(bot_id)
+    .bind(max_versions)
     .execute(&mut *tx)
     .await?;
 
