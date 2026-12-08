@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router";
-import { LOGIN_URL } from "../api.ts";
+import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import {
   TEMPLATE_CATALOG,
   type TemplateInfo,
@@ -161,11 +161,12 @@ export function TemplatePage({
   }, [locale, page, copy, template]);
 
   const startWithTemplate = () => {
+    trackEvent("template_cta_clicked", { template_id: template.id, locale, signed_in: signedIn });
     rememberPendingTemplate(template.id);
     if (signedIn) {
       void navigate("/");
     } else {
-      window.location.assign(LOGIN_URL);
+      window.location.assign(loginUrl());
     }
   };
 

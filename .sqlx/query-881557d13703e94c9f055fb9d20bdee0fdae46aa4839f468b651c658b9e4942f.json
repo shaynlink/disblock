@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             count(*) FILTER (WHERE created_at > now() - interval '1 hour') AS \"runs_1h!\",\n             count(*) FILTER (WHERE created_at > now() - interval '1 hour' AND NOT success) AS \"errors_1h!\",\n             count(*) AS \"runs_24h!\",\n             count(*) FILTER (WHERE NOT success) AS \"errors_24h!\",\n             COALESCE(percentile_cont(0.50) WITHIN GROUP (ORDER BY duration_ms), 0.0)::float8 AS \"p50!\",\n             COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms), 0.0)::float8 AS \"p95!\"\n           FROM executions\n           WHERE created_at > now() - interval '24 hours'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "runs_1h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "errors_1h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "runs_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "errors_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "p50!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "p95!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "881557d13703e94c9f055fb9d20bdee0fdae46aa4839f468b651c658b9e4942f"
+}

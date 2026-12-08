@@ -4,6 +4,8 @@ import {
   type Locale,
   type PublicPageKind,
   blockCategoryOf,
+  blogSlugOf,
+  blogTagOf,
   docSlugOf,
   isLegalPageKind,
   templateSlugOf,
@@ -44,6 +46,12 @@ const DocsArticlePage = lazy(() =>
 );
 const ToolsIndexPage = lazy(() =>
   PUBLIC_PAGE_MODULES.tools().then((mod) => ({ default: mod.ToolsIndexPage })),
+);
+const BlogIndexPage = lazy(() =>
+  PUBLIC_PAGE_MODULES.blog().then((mod) => ({ default: mod.BlogIndexPage })),
+);
+const BlogPostPage = lazy(() =>
+  PUBLIC_PAGE_MODULES["blog/post"]().then((mod) => ({ default: mod.BlogPostPage })),
 );
 
 function toolPage(slug: ToolSlug) {
@@ -107,6 +115,17 @@ function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: 
   if (tool) {
     const ToolPage = TOOL_PAGES[tool];
     return <ToolPage key={tool} locale={locale} signedIn={signedIn} />;
+  }
+  if (page === "blog") {
+    return <BlogIndexPage locale={locale} signedIn={signedIn} />;
+  }
+  const blogTag = blogTagOf(page);
+  if (blogTag) {
+    return <BlogIndexPage key={blogTag} locale={locale} tag={blogTag} signedIn={signedIn} />;
+  }
+  const blogSlug = blogSlugOf(page);
+  if (blogSlug) {
+    return <BlogPostPage key={blogSlug} locale={locale} slug={blogSlug} signedIn={signedIn} />;
   }
   const templateSlug = templateSlugOf(page);
   if (templateSlug) {

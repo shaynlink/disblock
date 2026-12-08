@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"events!\", max(received_at) AS last_received\n               FROM stripe_webhook_events",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "last_received",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "dd885cf52cdc6dc85c942b72b48146cda68590075a80355a2a036a880195f866"
+}

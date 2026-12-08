@@ -153,14 +153,60 @@ Zone settings to check once in the Cloudflare dashboard, for each zone:
 
 ## Cost guards
 
-The Free plan's capacity is set from the admin page (`/admin`), without a
-deploy; changes apply within a minute and are recorded in `admin_audit`.
-Defaults and their meaning are in docs/v1-blueprint.md, section 3.
+The Free plan's capacity is set from the local admin app (`admin/`), which reaches
+the API's private `:8081` listener (`fly-local-6pn` on Fly, `127.0.0.1` locally)
+through a WireGuard `fly proxy` tunnel. Public `/api/admin/*` routes do not exist
+(`404`), and port `8081` is never listed in `[http_service]`. Changes apply within
+a minute and are recorded in `admin_audit`. Defaults and their meaning are in
+docs/v1-blueprint.md, section 3.
 
-- **Admins**: granted with SQL only, never from the app. In Neon's SQL
-  editor (or `psql` with `DATABASE_URL`), run
-  `UPDATE users SET is_admin = true WHERE discord_id = '<Discord user ID>';`
-  (set it back to `false` to revoke). The account must have signed in once.
+- **Admin tokens (CLI only)**: admin access uses per-user Bearer tokens stored as
+  SHA-256 hashes in `admin_tokens`. There is no HTTP endpoint and no database
+  flag (`users.is_admin`) to grant or revoke admin access; tokens are managed
+  strictly through the `disblock-server admin-token` CLI using the ultra-limited
+  `disblock_token_admin` PostgreSQL role (while the runtime `disblock_app` role
+  can only read `admin_tokens` and stamp `last_used_at`). Each admin must have
+  signed in once via Discord.
+
+  One-time Neon setup (run as `neondb_owner`):
+
+  ```sql
+  CREATE ROLE disblock_token_admin LOGIN PASSWORD '<generated>' CONNECTION LIMIT 5;
+  GRANT CONNECT ON DATABASE neondb TO disblock_token_admin;
+  GRANT USAGE ON SCHEMA public TO disblock_token_admin;
+  GRANT SELECT (id, discord_id, username) ON TABLE users TO disblock_token_admin;
+  GRANT SELECT (id, user_id, label, created_at, last_used_at, revoked_at)
+    ON TABLE admin_tokens TO disblock_token_admin;
+  GRANT INSERT (id, user_id, label, token_hash) ON TABLE admin_tokens TO disblock_token_admin;
+  GRANT UPDATE (revoked_at) ON TABLE admin_tokens TO disblock_token_admin;
+  GRANT DELETE ON TABLE admin_tokens TO disblock_token_admin;
+  ALTER ROLE disblock_token_admin SET statement_timeout = '10s';
+  ALTER ROLE disblock_token_admin SET idle_in_transaction_session_timeout = '30s';
+  ```
+
+  Store the resulting connection string in `admin/.env.local` (never committed),
+  e.g. `ADMIN_TOKEN_DATABASE_URL_STAGING=…`, then provision or revoke tokens
+  without restarting Fly machines:
+
+  ```bash
+  pnpm admin-token staging add --discord-id '<Discord user ID>' --label 'laptop'
+  pnpm admin-token staging list
+  pnpm admin-token staging revoke '<token UUID>'
+  pnpm admin-token staging delete --discord-id '<Discord user ID>'
+  ```
+
+- **Opening the admin UI**: save the printed personal token in `admin/.env.local`
+  (`ADMIN_TOKEN_LOCAL=…`, `ADMIN_TOKEN_STAGING=…`, `ADMIN_TOKEN_PRODUCTION=…`),
+  then run one command:
+
+  ```bash
+  node scripts/admin.mjs staging      # or `production`, or omit for local dev
+  ```
+
+  This opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
+  Vite server (`127.0.0.1:5174`), injects `Authorization: Bearer <token>` on
+  proxied `/admin/*` requests (never exposed to the browser), and closes the
+  tunnel when you quit.
 - **Waiting list**: an account signing up while Free sign-ups are closed, the
   cap on active Free bots is reached, or others are already waiting is
   created with `admitted_at` unset. It can build and simulate bots, which do
@@ -246,3 +292,35 @@ review the users/bots counts from the job log. The workflow runs `pg_restore
 3. For data loss, first create a Neon branch from the relevant restore point.
    Use the restore drill workflow on that branch; do not restore directly over
    production. Validate row counts and application health before any cutover.
+
+## Admin monitoring, marketing & user dossiers (6PN)
+
+The private admin UI served on `ADMIN_PORT` (`127.0.0.1` locally, `fly-local-6pn` on
+Fly) exposes five sections:
+
+- **Overview**: Free capacity guardrails, per-plan counts, waitlist batch admission,
+  busiest/suspended bots, high-level KPIs, and provider health badges.
+- **Monitoring & Providers**: Internal server/PostgreSQL/Discord Gateway telemetry,
+  24h latency percentiles and error breakdown, plus live concurrent aggregation across
+  8 external services cached for 60s in `provider_snapshots`:
+  Fly (`FLY_API_TOKEN`, `FLY_APP`, `FLY_ORG_SLUG`),
+  Neon (`NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_ORG_ID`),
+  Cloudflare (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_WORKER_NAME`),
+  Sentry (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_SERVER_PROJECT`, `SENTRY_WEB_PROJECT`, `SENTRY_BASE_URL`),
+  GitHub Actions (`GITHUB_TOKEN`, `GITHUB_REPO`),
+  Stripe (`STRIPE_SECRET_KEY`),
+  PostHog (`POSTHOG_PROJECT_API_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`, `POSTHOG_HOST`, `POSTHOG_APP_HOST`),
+  and Discord Status.
+- **Marketing & Growth**: PostHog EU product analytics via HogQL, conversion funnel,
+  UTM & template attribution, campaign/promo code management, referral program
+  review (`STRIPE_REFERRAL_COUPON_ID`), and unit-economics Free capacity simulator.
+- **Users & Dossiers ("Relevé")**: Searchable/filterable user directory, CSV
+  directory export, per-user JSON/CSV dossier export, internal notes, waitlist
+  admission, account ban/unban, and audited credit adjustments.
+- **Audit Log**: Searchable global `admin_audit` history.
+
+For the web client (`web`), set `POSTHOG_PROJECT_API_KEY` (and optionally
+`POSTHOG_HOST`, defaulting to `https://eu.i.posthog.com`) in the GitHub
+environment variables so the deploy workflow passes `VITE_POSTHOG_KEY` during the
+Cloudflare Worker build. Keep admin tokens provisioned only via the restricted
+`ADMIN_TOKEN_DATABASE_URL` role and the private 6PN WireGuard tunnel (`node scripts/admin.mjs`).

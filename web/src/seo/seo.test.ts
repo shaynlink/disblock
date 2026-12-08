@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   TEMPLATE_CATALOG,
@@ -6,6 +7,8 @@ import {
   templateSlug,
 } from "../blocks/templateCatalog.ts";
 import { BOT_TEMPLATES } from "../blocks/templates.ts";
+import { BLOG_SLUGS, BLOG_TAGS, isBlogTagIndexable } from "../data/blogMeta.ts";
+import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
@@ -13,6 +16,8 @@ import {
   LOCALE_META,
   PUBLIC_PAGE_KINDS,
   SUPPORTED_LOCALES,
+  blogPostPageKind,
+  blogTagPageKind,
   docPageKind,
   localeUrl,
   publicRouteFromPath,
@@ -30,9 +35,12 @@ import { formatEuros } from "../lib/plan.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import {
   generatedOgImagePath,
+  isIndexablePage,
   ogImageFilePath,
   pageDocument,
   publicPageEntries,
+  rssFilePath,
+  rssXml,
   seoHead,
   sitemapXml,
 } from "./build.ts";
@@ -50,6 +58,10 @@ const NEW_PAGES = [
   "tools",
   toolPageKind("discord-embed-builder"),
   toolPageKind("discord-timestamp-generator"),
+  "blog",
+  blogPostPageKind("welcome-bot-without-code"),
+  blogPostPageKind("botghost-alternatives"),
+  blogTagPageKind("hosting"),
 ] as const;
 
 /** Prices with any kind of space ("6 €", "6\u00a0€", "6\u202f€") compared alike. */
@@ -78,6 +90,18 @@ describe("public routes", () => {
     expect(publicRouteFromPath("/templates/role_menu")).toBeNull();
     expect(publicRouteFromPath("/templates/unknown")).toBeNull();
     expect(publicRouteFromPath("/compare")).toBeNull();
+    expect(publicRouteFromPath("/blog")).toEqual({ page: "blog", locale: "en" });
+    expect(publicRouteFromPath("/fr/blog/")).toEqual({ page: "blog", locale: "fr" });
+    expect(publicRouteFromPath("/blog/welcome-bot-without-code")).toEqual({
+      page: "blog/welcome-bot-without-code",
+      locale: "en",
+    });
+    expect(publicRouteFromPath("/fr/blog/tag/hosting/")).toEqual({
+      page: "blog/tag/hosting",
+      locale: "fr",
+    });
+    expect(publicRouteFromPath("/blog/unknown")).toBeNull();
+    expect(publicRouteFromPath("/blog/tag/unknown")).toBeNull();
   });
 
   it("gives every template one page with a unique slug", async () => {
@@ -106,7 +130,12 @@ describe("public pages", () => {
     expect(html).toMatch(/<footer\b/);
     const internal = [...html.matchAll(/href="(\/[^"#]*)/g)].map((match) => match[1]!);
     for (const href of internal) {
-      const known = href === "/" || href.startsWith("/api/auth/") || publicRouteFromPath(href);
+      const known =
+        href === "/" ||
+        href.startsWith("/api/auth/") ||
+        href === "/blog/rss.xml" ||
+        href === "/fr/blog/rss.xml" ||
+        publicRouteFromPath(href);
       expect(known, `${page} (${locale}) links to ${href}`).toBeTruthy();
     }
   });
@@ -234,6 +263,32 @@ describe("document head", () => {
     expect(
       jsonLdTypes(buildJsonLd(SITE, "fr", toolPageKind("discord-timestamp-generator"))),
     ).toEqual(["WebApplication", "FAQPage", "BreadcrumbList"]);
+    expect(jsonLdTypes(buildJsonLd(SITE, "en", "blog"))).toEqual(["Blog", "BreadcrumbList"]);
+    expect(jsonLdTypes(buildJsonLd(SITE, "fr", blogTagPageKind("hosting")))).toEqual([
+      "CollectionPage",
+      "BreadcrumbList",
+    ]);
+    expect(
+      jsonLdTypes(buildJsonLd(SITE, "en", blogPostPageKind("welcome-bot-without-code"))),
+    ).toEqual(["BlogPosting", "HowTo", "FAQPage", "BreadcrumbList"]);
+    expect(jsonLdTypes(buildJsonLd(SITE, "fr", blogPostPageKind("botghost-alternatives")))).toEqual(
+      ["BlogPosting", "FAQPage", "BreadcrumbList"],
+    );
+
+    const blogPosting = buildJsonLd(SITE, "en", blogPostPageKind("welcome-bot-without-code"))[
+      "@graph"
+    ] as Array<Record<string, unknown>>;
+    expect(blogPosting[0]!.author).toMatchObject({ "@type": "Organization", name: "Disblock" });
+    expect(blogPosting[0]!.publisher).toMatchObject({ "@type": "Organization", name: "Disblock" });
+    expect(blogPosting[0]!.image).toBe(`${SITE}/og/en/blog/welcome-bot-without-code.png`);
+
+    expect(seoHead(SITE, "en", blogTagPageKind("hosting"))).toContain(
+      '<meta name="robots" content="noindex, follow" />',
+    );
+    expect(seoHead(SITE, "en", blogPostPageKind("welcome-bot-without-code"))).not.toContain(
+      "noindex",
+    );
+    expect(seoHead(SITE, "fr", "blog")).toContain(`type="application/rss+xml"`);
 
     const tool = buildJsonLd(SITE, "en", toolPageKind("discord-embed-builder"))["@graph"] as Array<{
       isAccessibleForFree?: boolean;
@@ -275,6 +330,17 @@ describe("document head", () => {
 
     const landing = await pageDocument(INDEX_HTML, SITE, "en", "landing", assets);
     expect(landing).toContain('"appForSignedIn":true');
+
+    const blogPost = await pageDocument(
+      INDEX_HTML,
+      SITE,
+      "fr",
+      blogPostPageKind("welcome-bot-without-code"),
+      assets,
+    );
+    expect(blogPost).toContain(
+      '"pagePreloads":["/assets/src/pages/BlogPostPage.tsx.js","/assets/src/data/blogPosts.fr.ts.js"]',
+    );
   });
 
   it("preloads the fonts the page draws with, ahead of the stylesheet", async () => {
@@ -293,15 +359,23 @@ describe("document head", () => {
 });
 
 describe("sitemap", () => {
-  it("lists every page in every language with its last change", () => {
+  it("lists every indexable page in every language with its last change and excludes noindex tags", () => {
     const xml = sitemapXml(SITE);
     const urls = [...xml.matchAll(/<url>[\s\S]*?<\/url>/g)].map((match) => match[0]);
-    expect(urls).toHaveLength(publicPageEntries().length);
-    for (const { page, locale } of publicPageEntries()) {
+    const indexable = publicPageEntries().filter(({ page }) => isIndexablePage(page));
+    expect(urls).toHaveLength(indexable.length);
+    for (const { page, locale } of indexable) {
       const entry = urls.find((url) => url.includes(`<loc>${localeUrl(SITE, locale, page)}</loc>`));
       expect(entry, `${page} (${locale})`).toBeDefined();
       expect(entry).toContain(`<lastmod>${publicPageLastModified(page)}</lastmod>`);
       expect(publicPageLastModified(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    for (const tag of BLOG_TAGS) {
+      expect(isBlogTagIndexable(tag)).toBe(false);
+      expect(xml).not.toContain(localeUrl(SITE, "en", blogTagPageKind(tag)));
+    }
+    for (const slug of BLOG_SLUGS) {
+      expect(xml).toContain(`<loc>${localeUrl(SITE, "en", blogPostPageKind(slug))}</loc>`);
     }
   });
 
@@ -322,6 +396,8 @@ describe("llms.txt", () => {
       "compare/botghost",
       "tools",
       ...TOOL_SLUGS.map(toolPageKind),
+      "blog",
+      ...BLOG_SLUGS.map(blogPostPageKind),
       ...DOC_SLUGS.map(docPageKind),
       ...TEMPLATE_CATALOG.map((template) => templatePageKind(templateSlug(template.id))),
     ] as const;
@@ -339,6 +415,10 @@ describe("llms.txt", () => {
       for (const section of article.sections) {
         expect(text).toContain(`### ${section.heading}`);
       }
+    }
+    for (const slug of BLOG_SLUGS) {
+      const post = BLOG_POSTS.en[slug];
+      expect(text).toContain(`### ${post.title}`);
     }
     expect(text).not.toMatch(/\[\[[a-z]+:/);
   });
@@ -372,6 +452,32 @@ describe("social cards", () => {
     expect(html).toContain("A &amp; B");
     expect(html).toContain("&lt;b&gt;");
     expect(html).toContain("&quot;x&quot;");
+  });
+});
+
+describe("RSS feeds", () => {
+  it.each(SUPPORTED_LOCALES)("generates valid RSS 2.0 with 8 items for %s", (locale) => {
+    const xml = rssXml(SITE, locale);
+    const doc = new DOMParser().parseFromString(xml, "text/xml");
+    expect(doc.querySelector("parsererror")).toBeNull();
+    const channel = doc.querySelector("rss > channel");
+    expect(channel).not.toBeNull();
+    expect(channel!.getAttribute("xmlns:atom")).toBeNull();
+    expect(doc.querySelector("rss")!.getAttribute("version")).toBe("2.0");
+
+    const selfLink = channel!.querySelector('link[rel="self"]');
+    expect(selfLink?.getAttribute("href")).toBe(`${SITE}/${rssFilePath(locale)}`);
+
+    const items = [...channel!.querySelectorAll("item")];
+    expect(items).toHaveLength(8);
+    for (const item of items) {
+      const link = item.querySelector("link")?.textContent ?? "";
+      const guid = item.querySelector("guid")?.textContent ?? "";
+      const pubDate = item.querySelector("pubDate")?.textContent ?? "";
+      expect(link.startsWith(`${SITE}/`)).toBe(true);
+      expect(guid).toBe(link);
+      expect(Number.isNaN(Date.parse(pubDate))).toBe(false);
+    }
   });
 });
 

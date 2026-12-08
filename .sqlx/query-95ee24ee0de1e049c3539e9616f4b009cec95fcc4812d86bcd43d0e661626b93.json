@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ru.username, rr.status, rr.reward_cents, rr.created_at, rr.rewarded_at\n           FROM referral_rewards rr\n           JOIN users ru ON ru.id = rr.referred_id\n           WHERE rr.referrer_id = $1\n           ORDER BY rr.created_at DESC\n           LIMIT 50",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reward_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "reward_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "rewarded_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "referral_rewards",
+            "name": "rewarded_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "95ee24ee0de1e049c3539e9616f4b009cec95fcc4812d86bcd43d0e661626b93"
+}

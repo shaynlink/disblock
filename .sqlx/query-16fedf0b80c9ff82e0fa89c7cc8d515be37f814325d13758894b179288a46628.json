@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users\n         SET banned_at = NULL, ban_reason = NULL, banned_by = NULL, updated_at = now()\n         WHERE id = $1 AND banned_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "16fedf0b80c9ff82e0fa89c7cc8d515be37f814325d13758894b179288a46628"
+}

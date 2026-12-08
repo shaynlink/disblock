@@ -30,6 +30,14 @@ pub struct Config {
     /// Shared with the Cloudflare Worker, which then vouches for client IPs.
     pub origin_secret: Option<String>,
     pub port: u16,
+    /// Bind address for the private admin listener (`fly-local-6pn` on Fly, `127.0.0.1` locally).
+    pub admin_host: String,
+    /// Private admin listener port (`8081` by default; `None` when `ADMIN_PORT=0`).
+    pub admin_port: Option<u16>,
+    /// PostHog event capture and HogQL query configuration.
+    pub posthog: Option<PosthogConfig>,
+    /// External infrastructure/platform provider credentials for the private admin monitor.
+    pub providers: ProvidersConfig,
 }
 
 /// Server-only Stripe credentials and the Prices to sell.
@@ -42,6 +50,64 @@ pub struct StripeConfig {
     /// One-time Prices of the credit top-ups, in the order of
     /// `plans::CREDIT_TOP_UPS_CENTS`.
     pub credits: [String; 3],
+    /// Optional Stripe Coupon ID granting the referred-user first-month discount (#33).
+    pub referral_coupon_id: Option<String>,
+}
+
+/// Optional PostHog ingestion and HogQL Query API configuration.
+#[derive(Debug, Clone)]
+pub struct PosthogConfig {
+    pub project_api_key: String,
+    pub personal_api_key: Option<String>,
+    pub project_id: Option<String>,
+    pub ingest_host: String,
+    pub app_host: String,
+}
+
+/// Optional read-only provider credentials used exclusively by the private admin listener.
+#[derive(Debug, Clone)]
+pub struct ProvidersConfig {
+    pub fly_api_token: Option<String>,
+    pub fly_app_name: Option<String>,
+    pub fly_org_slug: Option<String>,
+    pub neon_api_key: Option<String>,
+    pub neon_project_id: Option<String>,
+    pub neon_org_id: Option<String>,
+    pub cloudflare_api_token: Option<String>,
+    pub cloudflare_account_id: Option<String>,
+    pub cloudflare_zone_id: Option<String>,
+    pub cloudflare_worker_name: String,
+    pub sentry_auth_token: Option<String>,
+    pub sentry_org: String,
+    pub sentry_server_project: String,
+    pub sentry_web_project: String,
+    pub sentry_base_url: String,
+    pub github_token: Option<String>,
+    pub github_repo: String,
+}
+
+impl Default for ProvidersConfig {
+    fn default() -> Self {
+        Self {
+            fly_api_token: None,
+            fly_app_name: None,
+            fly_org_slug: None,
+            neon_api_key: None,
+            neon_project_id: None,
+            neon_org_id: None,
+            cloudflare_api_token: None,
+            cloudflare_account_id: None,
+            cloudflare_zone_id: None,
+            cloudflare_worker_name: "disblock".to_owned(),
+            sentry_auth_token: None,
+            sentry_org: "nvbes".to_owned(),
+            sentry_server_project: "disblock-server".to_owned(),
+            sentry_web_project: "disblock-web".to_owned(),
+            sentry_base_url: "https://sentry.io".to_owned(),
+            github_token: None,
+            github_repo: "shaynlink/disblock".to_owned(),
+        }
+    }
 }
 
 /// The recurring Prices of one paid plan.
@@ -100,6 +166,10 @@ impl Config {
             });
         }
 
+        let (admin_host, admin_port) = admin_from_env()?;
+        let posthog = posthog_from_env();
+        let providers = providers_from_env();
+
         Ok(Self {
             database_url: required("DATABASE_URL")?,
             public_url,
@@ -110,6 +180,10 @@ impl Config {
             sentry,
             origin_secret,
             port,
+            admin_host,
+            admin_port,
+            posthog,
+            providers,
         })
     }
 
@@ -236,6 +310,9 @@ fn stripe_from(
             year: max_year,
         },
         credits: [credits_5, credits_10, credits_20],
+        referral_coupon_id: lookup("STRIPE_REFERRAL_COUPON_ID")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty()),
     }))
 }
 
@@ -255,6 +332,124 @@ fn stripe_prefixes(name: &str) -> (&'static [&'static str], &'static str) {
     }
 }
 
+fn admin_from_env() -> Result<(String, Option<u16>), ConfigError> {
+    admin_from(|name| env::var(name).ok())
+}
+
+fn admin_from(
+    lookup: impl Fn(&str) -> Option<String>,
+) -> Result<(String, Option<u16>), ConfigError> {
+    let port = match lookup("ADMIN_PORT").filter(|value| !value.trim().is_empty()) {
+        Some(value) => match value.trim().parse::<u16>() {
+            Ok(0) => None,
+            Ok(port) => Some(port),
+            Err(_) => {
+                return Err(ConfigError::Invalid {
+                    name: "ADMIN_PORT",
+                    reason: "must be a port number (or 0 to disable)",
+                });
+            }
+        },
+        None => Some(8081),
+    };
+    let on_fly = lookup("FLY_APP_NAME")
+        .or_else(|| lookup("FLY_MACHINE_ID"))
+        .is_some_and(|value| !value.trim().is_empty());
+    let host = lookup("ADMIN_HOST")
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| {
+            if on_fly {
+                "fly-local-6pn".to_owned()
+            } else {
+                "127.0.0.1".to_owned()
+            }
+        });
+    Ok((host, port))
+}
+
+fn non_empty(lookup: impl Fn(&str) -> Option<String>, name: &str) -> Option<String> {
+    lookup(name)
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
+fn env_non_empty(name: &str) -> Option<String> {
+    non_empty(|key| env::var(key).ok(), name)
+}
+
+fn posthog_from_env() -> Option<PosthogConfig> {
+    posthog_from(|key| env::var(key).ok())
+}
+
+fn posthog_from(lookup: impl Fn(&str) -> Option<String>) -> Option<PosthogConfig> {
+    let project_api_key = non_empty(&lookup, "POSTHOG_PROJECT_API_KEY")
+        .or_else(|| non_empty(&lookup, "VITE_POSTHOG_KEY"));
+    let personal_api_key = non_empty(&lookup, "POSTHOG_PERSONAL_API_KEY");
+    let project_id = non_empty(&lookup, "POSTHOG_PROJECT_ID");
+
+    if project_api_key.is_none() && personal_api_key.is_none() && project_id.is_none() {
+        return None;
+    }
+
+    let ingest_host = non_empty(&lookup, "POSTHOG_HOST")
+        .or_else(|| non_empty(&lookup, "VITE_POSTHOG_HOST"))
+        .unwrap_or_else(|| "https://eu.i.posthog.com".to_owned())
+        .trim_end_matches('/')
+        .to_owned();
+    let app_host = non_empty(&lookup, "POSTHOG_APP_HOST")
+        .unwrap_or_else(|| derive_posthog_app_host(&ingest_host))
+        .trim_end_matches('/')
+        .to_owned();
+
+    Some(PosthogConfig {
+        project_api_key: project_api_key.unwrap_or_default(),
+        personal_api_key,
+        project_id,
+        ingest_host,
+        app_host,
+    })
+}
+
+fn derive_posthog_app_host(ingest_host: &str) -> String {
+    if ingest_host.contains(".i.posthog.com") {
+        ingest_host.replace(".i.posthog.com", ".posthog.com")
+    } else if ingest_host.contains("i.posthog.com") {
+        ingest_host.replace("i.posthog.com", "us.posthog.com")
+    } else {
+        ingest_host.to_owned()
+    }
+}
+
+fn providers_from_env() -> ProvidersConfig {
+    ProvidersConfig {
+        fly_api_token: env_non_empty("FLY_API_TOKEN"),
+        fly_app_name: env_non_empty("FLY_APP").or_else(|| env_non_empty("FLY_APP_NAME")),
+        fly_org_slug: env_non_empty("FLY_ORG_SLUG"),
+        neon_api_key: env_non_empty("NEON_API_KEY"),
+        neon_project_id: env_non_empty("NEON_PROJECT_ID"),
+        neon_org_id: env_non_empty("NEON_ORG_ID"),
+        cloudflare_api_token: env_non_empty("CLOUDFLARE_API_TOKEN"),
+        cloudflare_account_id: env_non_empty("CLOUDFLARE_ACCOUNT_ID"),
+        cloudflare_zone_id: env_non_empty("CLOUDFLARE_ZONE_ID"),
+        cloudflare_worker_name: env_non_empty("CLOUDFLARE_WORKER_NAME")
+            .unwrap_or_else(|| "disblock".to_owned()),
+        sentry_auth_token: env_non_empty("SENTRY_AUTH_TOKEN"),
+        sentry_org: env_non_empty("SENTRY_ORG").unwrap_or_else(|| "nvbes".to_owned()),
+        sentry_server_project: env_non_empty("SENTRY_SERVER_PROJECT")
+            .unwrap_or_else(|| "disblock-server".to_owned()),
+        sentry_web_project: env_non_empty("SENTRY_WEB_PROJECT")
+            .unwrap_or_else(|| "disblock-web".to_owned()),
+        sentry_base_url: env_non_empty("SENTRY_BASE_URL")
+            .unwrap_or_else(|| "https://sentry.io".to_owned())
+            .trim_end_matches('/')
+            .to_owned(),
+        github_token: env_non_empty("GITHUB_TOKEN"),
+        github_repo: env_non_empty("GITHUB_REPO")
+            .unwrap_or_else(|| "shaynlink/disblock".to_owned()),
+    }
+}
+
 fn required(name: &'static str) -> Result<String, ConfigError> {
     match env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(value),
@@ -264,7 +459,53 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{STRIPE_VARIABLES, stripe_from, stripe_prefixes};
+    use super::{STRIPE_VARIABLES, admin_from, posthog_from, stripe_from, stripe_prefixes};
+
+    #[test]
+    fn derives_posthog_hosts_safely() {
+        assert!(posthog_from(|_| None).is_none());
+        let eu =
+            posthog_from(|name| (name == "POSTHOG_PROJECT_API_KEY").then(|| "phc_test".to_owned()))
+                .expect("configured");
+        assert_eq!(eu.ingest_host, "https://eu.i.posthog.com");
+        assert_eq!(eu.app_host, "https://eu.posthog.com");
+
+        let us = posthog_from(|name| match name {
+            "POSTHOG_PERSONAL_API_KEY" => Some("phx_key".to_owned()),
+            "POSTHOG_HOST" => Some("https://us.i.posthog.com/".to_owned()),
+            _ => None,
+        })
+        .expect("us");
+        assert_eq!(us.ingest_host, "https://us.i.posthog.com");
+        assert_eq!(us.app_host, "https://us.posthog.com");
+    }
+
+    #[test]
+    fn defaults_admin_listener_for_local_and_fly() {
+        assert_eq!(
+            admin_from(|_| None).expect("local defaults"),
+            ("127.0.0.1".to_owned(), Some(8081))
+        );
+        assert_eq!(
+            admin_from(|name| (name == "FLY_APP_NAME").then(|| "disblock-api".to_owned()))
+                .expect("fly defaults"),
+            ("fly-local-6pn".to_owned(), Some(8081))
+        );
+        assert_eq!(
+            admin_from(|name| match name {
+                "ADMIN_HOST" => Some(" ::1 ".to_owned()),
+                "ADMIN_PORT" => Some("9091".to_owned()),
+                _ => None,
+            })
+            .expect("explicit override"),
+            ("::1".to_owned(), Some(9091))
+        );
+        assert_eq!(
+            admin_from(|name| (name == "ADMIN_PORT").then(|| "0".to_owned())).expect("disabled"),
+            ("127.0.0.1".to_owned(), None)
+        );
+        assert!(admin_from(|name| (name == "ADMIN_PORT").then(|| "abc".to_owned())).is_err());
+    }
 
     /// A well-formed value for each Stripe variable.
     fn valid(name: &str) -> Option<String> {

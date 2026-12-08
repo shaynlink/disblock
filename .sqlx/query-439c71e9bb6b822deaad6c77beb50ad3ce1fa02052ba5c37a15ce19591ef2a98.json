@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.delta_cents, l.reason, b.name AS \"bot_name?\", l.executions,\n                  l.note, adm.username AS \"admin_username?\", l.created_at\n           FROM credit_ledger l\n           LEFT JOIN bots b ON b.id = l.bot_id\n           LEFT JOIN users adm ON adm.id = l.admin_id\n           WHERE l.user_id = $1\n           ORDER BY l.created_at DESC, l.id DESC\n           LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "delta_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "delta_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "bot_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "executions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "executions"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "admin_username?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "439c71e9bb6b822deaad6c77beb50ad3ce1fa02052ba5c37a15ce19591ef2a98"
+}

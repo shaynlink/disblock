@@ -7,6 +7,16 @@ import { arch, platform } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { loadAdminEnv } from "./lib/adminEnv.mjs";
+import {
+  ensureAdminDependencies,
+  ensureLocalAdminToken,
+  openBrowser,
+  pickFreePort,
+  signalChild,
+  spawnAdminVite,
+  waitForTcp,
+} from "./lib/adminRuntime.mjs";
 
 const execFileAsync = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,6 +27,8 @@ const profileEnabled = args.has("--profile");
 const noDocker = args.has("--no-docker");
 const noMigrate = args.has("--no-migrate");
 const noTunnel = args.has("--no-tunnel");
+const noStripe = args.has("--no-stripe");
+const withAdmin = args.has("--admin");
 const verbose = args.has("--verbose");
 const reportIntervalMs = 5_000;
 const profileIntervalMs = 60_000;
@@ -32,6 +44,8 @@ Options:
   --no-docker     Do not start the local Postgres container.
   --no-migrate    Do not apply database migrations before launching the API.
   --no-tunnel     Do not start the configured Cloudflare tunnel.
+  --no-stripe     Do not start the Stripe CLI webhook listener in test mode.
+  --admin         Auto-configure local admin token and launch the private admin UI.
   -h, --help      Show this help.
 
 The report is written to .dev/disblock-dev.jsonl and is never committed.`);
@@ -39,7 +53,7 @@ The report is written to .dev/disblock-dev.jsonl and is never committed.`);
 }
 
 for (const arg of args) {
-  if (!new Set(["--profile", "--verbose", "--no-docker", "--no-migrate", "--no-tunnel"]).has(arg)) {
+  if (!new Set(["--profile", "--verbose", "--no-docker", "--no-migrate", "--no-tunnel", "--no-stripe", "--admin"]).has(arg)) {
     console.error(`Unknown option: ${arg}`);
     process.exit(2);
   }
@@ -77,14 +91,9 @@ function event(kind, fields = {}) {
   }
 }
 
-function start(name, command, commandArgs, extraEnv = {}) {
-  const child = spawn(command, commandArgs, {
-    cwd: root,
-    env: { ...process.env, ...extraEnv },
-    stdio: ["inherit", "pipe", "pipe"],
-  });
+function attachChildStreams(name, child, onOutputLine) {
   children.set(name, child);
-  event("process_started", { name, pid: child.pid, command: [command, ...commandArgs] });
+  event("process_started", { name, pid: child.pid });
 
   for (const [stream, output] of [
     [child.stdout, process.stdout],
@@ -98,8 +107,14 @@ function start(name, command, commandArgs, extraEnv = {}) {
       remainder = lines.pop() ?? "";
       for (const line of lines) {
         if (!line) continue;
+        onOutputLine?.(line);
         output.write(`[${name}] ${line}\n`);
-        if (profileEnabled) event("log", { name, line });
+        if (profileEnabled && !/\bwhsec_[A-Za-z0-9_]+\b/.test(line)) {
+          event("log", { name, line });
+        }
+      }
+      if (remainder && onOutputLine && /\bwhsec_[A-Za-z0-9_]+[\s)]/.test(remainder)) {
+        onOutputLine(remainder);
       }
     });
   }
@@ -112,6 +127,16 @@ function start(name, command, commandArgs, extraEnv = {}) {
   });
   child.on("error", (error) => event("process_error", { name, message: error.message }));
   return child;
+}
+
+function start(name, command, commandArgs, extraEnv = {}, onOutputLine) {
+  const child = spawn(command, commandArgs, {
+    cwd: root,
+    detached: platform() !== "win32",
+    env: { ...process.env, ...extraEnv },
+    stdio: ["inherit", "pipe", "pipe"],
+  });
+  return attachChildStreams(name, child, onOutputLine);
 }
 
 async function command(command, commandArgs) {
@@ -297,20 +322,69 @@ function shutdown(exitCode = 0) {
   shuttingDown = true;
   event("shutdown", {});
   for (const child of children.values()) {
-    child.kill("SIGTERM");
+    signalChild(child, "SIGTERM");
   }
-  setTimeout(() => process.exit(exitCode), 1_000).unref();
+  setTimeout(() => {
+    for (const child of children.values()) {
+      signalChild(child, "SIGKILL");
+    }
+    process.exit(exitCode);
+  }, 1_000).unref();
+}
+
+function startStripeWebhookListener(apiPort, stripeKey) {
+  return new Promise((resolveSecret) => {
+    let settled = false;
+    const finish = (secret) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolveSecret(secret);
+      }
+    };
+
+    const child = start(
+      "stripe",
+      "stripe",
+      ["listen", "--forward-to", `http://127.0.0.1:${apiPort}/api/stripe/webhook`],
+      { STRIPE_API_KEY: stripeKey },
+      (line) => {
+        const match = /\b(whsec_[A-Za-z0-9_]+)\b/.exec(line);
+        if (match) {
+          finish(match[1]);
+        }
+      },
+    );
+
+    child.once("error", () => finish(null));
+    child.once("exit", () => finish(null));
+    const timer = setTimeout(() => {
+      console.warn("[dev] Timed out waiting for Stripe CLI signing secret; starting API anyway.");
+      finish(null);
+    }, 10_000);
+    timer.unref();
+  });
 }
 
 process.on("SIGINT", () => shutdown());
 process.on("SIGTERM", () => shutdown());
+process.on("SIGHUP", () => shutdown());
+process.on("exit", () => {
+  for (const child of children.values()) {
+    signalChild(child, "SIGTERM");
+  }
+});
 
 if (!noDocker) await command("docker", ["compose", "up", "-d", "postgres"]);
 if (!noMigrate) await command("cargo", ["run", "-p", "disblock-server", "--", "migrate"]);
 
 const apiPort = process.env.PORT ?? "8080";
+const adminPort = process.env.ADMIN_PORT ?? "8081";
 const tunnelToken = process.env.CLOUDFLARE_TUNNEL_TOKEN?.trim();
 const tunnelName = process.env.CLOUDFLARE_TUNNEL_NAME?.trim();
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
+const stripeTestMode =
+  !noStripe && (stripeSecretKey.startsWith("sk_test_") || stripeSecretKey.startsWith("rk_test_"));
 const interactionsOrigin = process.env.DEV_INTERACTIONS_URL?.trim().replace(/\/+$/, "");
 const tunnelMode = noTunnel
   ? null
@@ -324,17 +398,50 @@ if (interactionsOrigin && !process.env.VITE_INTERACTIONS_ORIGIN) {
   process.env.VITE_INTERACTIONS_ORIGIN = interactionsOrigin;
 }
 
+const detectedWebhookSecret = stripeTestMode
+  ? await startStripeWebhookListener(apiPort, stripeSecretKey)
+  : null;
+const apiExtraEnv = detectedWebhookSecret
+  ? { STRIPE_WEBHOOK_SECRET: detectedWebhookSecret }
+  : {};
+
+let adminSession = null;
+if (withAdmin) {
+  if (adminPort === "0") {
+    console.error("[dev] --admin requires ADMIN_PORT > 0 (currently ADMIN_PORT=0).");
+    process.exit(1);
+  }
+  await ensureAdminDependencies();
+  const { token, source } = await ensureLocalAdminToken(process.env);
+  if (!token) {
+    console.warn(
+      source === "no-users"
+        ? "[dev] No users in local DB yet: sign in once with Discord on http://localhost:5173, then run `pnpm dev --admin` (or `pnpm admin-token local add --discord-id <ID>`) to auto-provision ADMIN_TOKEN_LOCAL."
+        : "[dev] Missing ADMIN_TOKEN_LOCAL in admin/.env.local or admin/.env; starting remaining services without the admin UI.",
+    );
+  } else {
+    const adminEnv = await loadAdminEnv();
+    const uiPort = await pickFreePort(
+      Number(adminEnv.ADMIN_UI_PORT || process.env.ADMIN_UI_PORT || 5174),
+    );
+    adminSession = { token, uiPort, url: `http://127.0.0.1:${uiPort}` };
+  }
+}
+
 event("ready", {
   web: "http://localhost:5173",
   api: `http://localhost:${apiPort}`,
+  admin: adminPort === "0" ? null : `http://127.0.0.1:${adminPort}`,
+  adminUi: adminSession ? adminSession.url : null,
   interactions: interactionsOrigin || null,
   tunnel: tunnelMode,
+  stripeWebhook: detectedWebhookSecret ? `http://127.0.0.1:${apiPort}/api/stripe/webhook` : null,
   hotReload: { web: "Vite HMR", api: "cargo-watch" },
   debug: { rustBacktrace: process.env.RUST_BACKTRACE, rustLog: process.env.RUST_LOG },
   report: profileEnabled ? relative(root, reportPath) : null,
 });
 
-start("api", "cargo", [
+const apiChild = start("api", "cargo", [
   "watch",
   "--watch",
   "crates/server",
@@ -349,8 +456,34 @@ start("api", "cargo", [
   ...(verbose ? ["--why"] : []),
   "--exec",
   "run -p disblock-server",
-]);
+], apiExtraEnv);
 start("web", "pnpm", ["--dir", "web", "dev"]);
+if (adminSession) {
+  const adminVite = spawnAdminVite({
+    adminToken: adminSession.token,
+    proxyTarget: `http://127.0.0.1:${adminPort}`,
+    uiPort: adminSession.uiPort,
+    target: "local",
+  });
+  attachChildStreams("admin-ui", adminVite);
+  void Promise.all([
+    waitForTcp(adminSession.uiPort, adminVite, "admin Vite server", 60_000),
+    waitForTcp(Number(adminPort), apiChild, "admin API listener", 180_000),
+  ])
+    .then(() => {
+      if (!shuttingDown) {
+        console.log(`[dev] Admin UI ready: ${adminSession.url}`);
+        openBrowser(adminSession.url);
+      }
+    })
+    .catch((error) => {
+      if (!shuttingDown) {
+        console.warn(
+          `[dev] Admin UI wait notice: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    });
+}
 if (!noTunnel) {
   if (tunnelToken) {
     start("tunnel", "cloudflared", ["tunnel", "run"], { TUNNEL_TOKEN: tunnelToken });

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE referral_rewards\n                 SET status = 'rewarded', rewarded_at = now(), stripe_event_id = 'admin_review'\n                 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "830147de65cb5230d5f6f08886cf9e8e7a955b8dbdb99abba2bc2fc4fa7eb995"
+}

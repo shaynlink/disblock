@@ -7,6 +7,14 @@ import {
 import { BLOCK_CATEGORY_SLUG_LIST, BLOCK_REFERENCE_UPDATED } from "../data/blockCategories.ts";
 import { blockReferenceSeo } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
+import { BLOG_COPY } from "../data/blogData.ts";
+import {
+  BLOG_META,
+  BLOG_SLUGS_BY_DATE,
+  blogLatestModified,
+  blogPostsForTag,
+} from "../data/blogMeta.ts";
+import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { COMPARE_CHECKED_ON, COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { type DocArticle, HELP_COPY, stripInline } from "../data/docsData.ts";
@@ -20,6 +28,9 @@ import {
   type PublicPageKind,
   blockCategoryOf,
   blockCategoryPageKind,
+  blogPostPageKind,
+  blogSlugOf,
+  blogTagOf,
   docPageKind,
   docSlugOf,
   isBlockReferencePageKind,
@@ -35,6 +46,7 @@ import { PRICING_COPY, PRICING_UPDATED } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY, TEMPLATES_UPDATED } from "../data/templatePagesData.ts";
 import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS, TOOL_UPDATED } from "../data/toolsMeta.ts";
+import { ogImageFilePath } from "./build.ts";
 
 type JsonLd = Record<string, unknown>;
 
@@ -80,6 +92,23 @@ export function publicPageSeo(
   if (tool) {
     const text = TOOLS_COPY[locale].tools[tool];
     return withAlt({ title: text.seoTitle, description: text.seoDescription });
+  }
+  const blogCopy = BLOG_COPY[locale];
+  if (page === "blog") {
+    return withAlt(blogCopy.index.seo);
+  }
+  const blogTag = blogTagOf(page);
+  if (blogTag) {
+    const tagName = blogCopy.tags[blogTag];
+    return withAlt({
+      title: blogCopy.tagPage.seoTitle(tagName),
+      description: blogCopy.tagPage.seoDescription(tagName),
+    });
+  }
+  const blogSlug = blogSlugOf(page);
+  if (blogSlug) {
+    const post = BLOG_POSTS[locale][blogSlug];
+    return withAlt({ title: post.seoTitle, description: post.seoDescription });
   }
   const templates = TEMPLATE_PAGES_COPY[locale].seo;
   if (page === "templates") {
@@ -133,6 +162,20 @@ export function publicPageLastModified(page: PublicPageKind): string {
   const tool = toolSlugOf(page);
   if (tool) {
     return TOOL_UPDATED[tool];
+  }
+  if (page === "blog") {
+    return blogLatestModified();
+  }
+  const blogTag = blogTagOf(page);
+  if (blogTag) {
+    const posts = blogPostsForTag(blogTag);
+    return posts.length > 0
+      ? posts.map((slug) => BLOG_META[slug].updated).reduce((a, b) => (b > a ? b : a))
+      : blogLatestModified();
+  }
+  const blogSlug = blogSlugOf(page);
+  if (blogSlug) {
+    return BLOG_META[blogSlug].updated;
   }
   if (page === "templates" || templateSlugOf(page)) {
     return TEMPLATES_UPDATED;
@@ -385,6 +428,96 @@ export function buildJsonLd(
         ...articleHowTo(text, inLanguage, url),
         faqPage(locale, text.faq),
         breadcrumbs([home, toolsIndex, { name: text.name, url }]),
+      ],
+    };
+  }
+
+  const blogCopy = BLOG_COPY[locale];
+  const blogIndex = { name: blogCopy.breadcrumb, url: localeUrl(siteUrl, locale, "blog") };
+  const blogPublisher = { "@type": "Organization", name: blogCopy.author, url: home.url };
+
+  if (page === "blog") {
+    const posts = BLOG_POSTS[locale];
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Blog",
+          name: blogCopy.index.seo.title,
+          description: blogCopy.index.seo.description,
+          inLanguage,
+          url,
+          dateModified,
+          publisher: blogPublisher,
+          blogPost: BLOG_SLUGS_BY_DATE.map((slug) => ({
+            "@type": "BlogPosting",
+            headline: posts[slug].title,
+            description: posts[slug].seoDescription,
+            url: localeUrl(siteUrl, locale, blogPostPageKind(slug)),
+            datePublished: BLOG_META[slug].published,
+            dateModified: BLOG_META[slug].updated,
+            author: blogPublisher,
+          })),
+        },
+        breadcrumbs([home, blogIndex]),
+      ],
+    };
+  }
+
+  const blogTag = blogTagOf(page);
+  if (blogTag) {
+    const tagName = blogCopy.tags[blogTag];
+    const posts = BLOG_POSTS[locale];
+    const tagged = blogPostsForTag(blogTag);
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: blogCopy.tagPage.seoTitle(tagName),
+          description: blogCopy.tagPage.seoDescription(tagName),
+          inLanguage,
+          url,
+          dateModified,
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: tagged.map((slug, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: posts[slug].title,
+              url: localeUrl(siteUrl, locale, blogPostPageKind(slug)),
+            })),
+          },
+        },
+        breadcrumbs([home, blogIndex, { name: tagName, url }]),
+      ],
+    };
+  }
+
+  const blogSlug = blogSlugOf(page);
+  if (blogSlug) {
+    const post = BLOG_POSTS[locale][blogSlug];
+    const meta = BLOG_META[blogSlug];
+    const imageUrl = `${siteUrl.replace(/\/+$/, "")}/${ogImageFilePath(locale, page)}`;
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BlogPosting",
+          headline: post.title,
+          description: post.seoDescription,
+          datePublished: meta.published,
+          dateModified: meta.updated,
+          inLanguage,
+          url,
+          image: imageUrl,
+          author: blogPublisher,
+          publisher: blogPublisher,
+          keywords: meta.tags.map((tag) => blogCopy.tags[tag]),
+        },
+        ...articleHowTo(post, inLanguage, url),
+        ...articleFaq(locale, post),
+        breadcrumbs([home, blogIndex, { name: post.title, url }]),
       ],
     };
   }

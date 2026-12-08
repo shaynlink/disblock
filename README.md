@@ -266,7 +266,8 @@ Use **direct** connection strings (not the
 
 - the owner (`neondb_owner`) for `MIGRATION_DATABASE_URL`: only
   `disblock-server migrate` uses it, run by Fly before each deploy;
-- `disblock_app` for `DATABASE_URL`: rows only, no schema changes.
+- `disblock_app` for `DATABASE_URL`: rows only, no schema changes (and read-only + `last_used_at` on `admin_tokens`);
+- `disblock_token_admin` for `ADMIN_TOKEN_DATABASE_URL`: CLI-only provisioning of `admin_tokens` (see `docs/operations.md`).
 
 ```sql
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

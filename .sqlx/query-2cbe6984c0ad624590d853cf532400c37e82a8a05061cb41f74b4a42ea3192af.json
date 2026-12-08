@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_settings\n         SET monthly_infra_cost_cents = $1,\n             free_bot_monthly_cost_cents = $2,\n             target_gross_margin_pct = $3,\n             updated_at = now(),\n             updated_by = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2cbe6984c0ad624590d853cf532400c37e82a8a05061cb41f74b4a42ea3192af"
+}

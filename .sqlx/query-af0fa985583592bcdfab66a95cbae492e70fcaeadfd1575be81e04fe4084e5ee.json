@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             count(*) FILTER (WHERE status = 'pending') AS \"pending!\",\n             count(*) FILTER (WHERE status = 'rewarded') AS \"rewarded!\",\n             count(*) FILTER (\n               WHERE status = 'rewarded'\n                 AND rewarded_at >= date_trunc('year', now() AT TIME ZONE 'UTC')\n             ) AS \"rewarded_this_year!\",\n             COALESCE(sum(reward_cents) FILTER (WHERE status = 'rewarded'), 0)::int8 AS \"earned_cents!\"\n           FROM referral_rewards\n           WHERE referrer_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "rewarded!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "rewarded_this_year!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "earned_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "af0fa985583592bcdfab66a95cbae492e70fcaeadfd1575be81e04fe4084e5ee"
+}

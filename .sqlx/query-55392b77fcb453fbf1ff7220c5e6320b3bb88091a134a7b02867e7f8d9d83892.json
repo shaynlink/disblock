@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_tokens (id, user_id, label, token_hash) VALUES ($1, $2, 'mac', $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "55392b77fcb453fbf1ff7220c5e6320b3bb88091a134a7b02867e7f8d9d83892"
+}

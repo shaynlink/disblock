@@ -11,7 +11,6 @@ const admitted: User = {
   discord_id: "1",
   username: "user",
   avatar: null,
-  is_admin: false,
   admitted: true,
   waitlist_position: null,
 };

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO referral_rewards (id, referrer_id, referred_id, status, reward_cents)\n             VALUES ($1, $2, $3, 'pending', $4)\n             ON CONFLICT (referred_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3627068da896f7b043a440b494ce24e2ba75817c6421685682b1971f722c5ed5"
+}
