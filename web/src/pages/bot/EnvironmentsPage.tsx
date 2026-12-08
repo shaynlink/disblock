@@ -236,6 +236,8 @@ export function EnvironmentsPage() {
   const [versions, setVersions] = useState<BotVersionSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [testToken, setTestToken] = useState("");
+  const [configuringTest, setConfiguringTest] = useState(false);
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -256,6 +258,21 @@ export function EnvironmentsPage() {
     const timer = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(timer);
   }, [refresh]);
+  const configureTest = async () => {
+    if (!testToken.trim()) return;
+    setConfiguringTest(true);
+    setError(null);
+    try {
+      await api.configureTestEnvironment(bot.id, testToken);
+      setTestToken("");
+      await refresh();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not configure the test app.");
+    } finally {
+      setConfiguringTest(false);
+    }
+  };
+  const hasTest = environments.some((environment) => environment.slug === "test");
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -270,6 +287,37 @@ export function EnvironmentsPage() {
         </Button>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
+      {!hasTest && !loading && (
+        <Panel>
+          <PanelHeader title="Set up isolated test application" />
+          <PanelBody className="space-y-3">
+            <Notice tone="warning">
+              Use a separate Discord application. Its commands, gateway presence and interactions
+              stay isolated from production. A production application cannot be reused here.
+            </Notice>
+            <label className="block text-sm font-medium" htmlFor="test-bot-token">
+              Test application bot token
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <input
+                id="test-bot-token"
+                value={testToken}
+                onChange={(event) => setTestToken(event.target.value)}
+                type="password"
+                autoComplete="off"
+                placeholder="Paste the token from Discord Developer Portal"
+                className="min-w-64 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+              />
+              <Button
+                onClick={() => void configureTest()}
+                disabled={configuringTest || !testToken.trim()}
+              >
+                {configuringTest ? <Loader2 className="animate-spin" /> : <Rocket />} Configure test
+              </Button>
+            </div>
+          </PanelBody>
+        </Panel>
+      )}
       {loading && environments.length === 0 ? (
         <div className="flex justify-center py-12">
           <Loader2 className="animate-spin" />

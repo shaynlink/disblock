@@ -41,6 +41,10 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/program", routing::put(save_program))
         .route("/bots/{id}/environments", routing::get(list_environments))
         .route(
+            "/bots/{id}/environments/test/token",
+            routing::put(configure_test_environment),
+        )
+        .route(
             "/bots/{id}/environments/{slug}/deploy",
             routing::post(deploy_version),
         )
@@ -675,6 +679,67 @@ struct EnvironmentSummary {
     status_detail: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
+}
+
+async fn configure_test_environment(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
+    Json(body): Json<TokenBody>,
+) -> Result<Json<EnvironmentSummary>, ApiError> {
+    let production_application_id: String = sqlx::query_scalar(
+        "SELECT application_id FROM bots WHERE id = $1 AND owner_id = $2",
+    )
+    .bind(bot_id)
+    .bind(user.id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    let verified = verify_bot_token(&body.token).await?;
+    if verified.application_id == production_application_id {
+        return Err(ApiError::BadRequest(
+            "Use a dedicated Discord application for test. The production application cannot also be the isolated test environment."
+                .to_owned(),
+        ));
+    }
+
+    let environment_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM bot_environments WHERE bot_id = $1 AND slug = 'test'",
+    )
+    .bind(bot_id)
+    .fetch_optional(&state.db)
+    .await?
+    .unwrap_or_else(Uuid::new_v4);
+    let sealed = state.cipher.seal(environment_id, &verified.token)?;
+    let row = sqlx::query(
+        "INSERT INTO bot_environments
+            (id, bot_id, slug, application_id, token_nonce, token_ciphertext, interaction_public_key)
+         VALUES ($1, $2, 'test', $3, $4, $5, $6)
+         ON CONFLICT (bot_id, slug) DO UPDATE
+         SET application_id = EXCLUDED.application_id,
+             token_nonce = EXCLUDED.token_nonce,
+             token_ciphertext = EXCLUDED.token_ciphertext,
+             interaction_public_key = EXCLUDED.interaction_public_key,
+             status = 'stopped', status_detail = NULL, updated_at = now()
+         RETURNING id, slug, application_id, deployed_version_id, status, status_detail, updated_at",
+    )
+    .bind(environment_id)
+    .bind(bot_id)
+    .bind(verified.application_id)
+    .bind(sealed.nonce)
+    .bind(sealed.ciphertext)
+    .bind(verified.interaction_public_key)
+    .fetch_one(&state.db)
+    .await?;
+    Ok(Json(EnvironmentSummary {
+        id: row.get("id"),
+        slug: row.get("slug"),
+        application_id: row.get("application_id"),
+        deployed_version_id: row.get("deployed_version_id"),
+        status: row.get("status"),
+        status_detail: row.get("status_detail"),
+        updated_at: row.get("updated_at"),
+    }))
 }
 
 #[derive(Serialize)]

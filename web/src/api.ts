@@ -276,6 +276,8 @@ export const api = {
   restoreBotVersion: (id: string, versionId: number) =>
     request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
   botEnvironments: (id: string) => request<BotEnvironment[]>("GET", `/bots/${id}/environments`),
+  configureTestEnvironment: (id: string, token: string) =>
+    request<BotEnvironment>("PUT", `/bots/${id}/environments/test/token`, { token }),
   environmentDeployments: (id: string, slug: string) =>
     request<BotDeployment[]>(
       "GET",
