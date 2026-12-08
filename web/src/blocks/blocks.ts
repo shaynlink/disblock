@@ -594,7 +594,7 @@ const definitions = [
     colour: TRIGGER_COLOUR,
     extensions: [NAME_EXTENSION],
     tooltip:
-      "Runs when an HTTP POST arrives at /api/webhooks/{bot_id}/{name}. Configure signing secrets in Bot Settings. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or native webhook blocks.",
+      "Runs when an HTTP POST arrives at the webhook URL shown in Bot Settings, where signing secrets are configured. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or native webhook blocks.",
   },
   {
     type: "command_option",

@@ -490,7 +490,7 @@ export function SettingsPage() {
           ) : (
             <div className="grid gap-3">
               {webhooks.map((hook) => {
-                const url = `${window.location.origin}/api/webhooks/${bot.id}/${hook.name}`;
+                const url = hook.url;
                 const generated = generatedSecrets[hook.name];
                 const requiresSecret = hook.signature_algorithm !== "none";
                 const draftSecret = webhookSecrets[hook.name] ?? "";

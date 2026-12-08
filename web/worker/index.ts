@@ -3,6 +3,8 @@
  * browser sees a single origin: session cookies stay first-party and no CORS
  * is needed. Discord's outgoing interaction webhooks (/interactions/:botId)
  * are forwarded too, so the endpoint URL bots register lives on this origin.
+ * Incoming webhooks (/webhooks/:botId/:name) are deliberately not: bot programs
+ * write their responses, so they are served from WEBHOOK_URL, another host.
  *
  * With the `ORIGIN_SECRET` secret set (`wrangler secret put ORIGIN_SECRET`),
  * it also tells the server the browser's IP, for per-client rate limits.

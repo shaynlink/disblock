@@ -110,6 +110,7 @@ function EnvironmentCard({
   const previous = deployments.find(
     (deployment) =>
       deployment.outcome === "succeeded" &&
+      deployment.version_id !== null &&
       deployment.version_id !== environment.deployed_version_id,
   );
 
@@ -239,7 +240,10 @@ function EnvironmentCard({
                   className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-sm"
                 >
                   <span>
-                    Version {deployment.version_id} · {timestamp(deployment.created_at)}
+                    {deployment.version_id === null
+                      ? "Pruned version"
+                      : `Version ${deployment.version_id}`}{" "}
+                    · {timestamp(deployment.created_at)}
                   </span>
                   <Tag tone={deployment.outcome === "succeeded" ? "accent" : "danger"}>
                     {deployment.outcome}

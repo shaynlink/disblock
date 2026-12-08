@@ -1,26 +1,28 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM bots WHERE enabled ORDER BY created_at",
+  "query": "SELECT id FROM bot_versions WHERE bot_id = $1 ORDER BY version",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
         "name": "id",
-        "type_info": "Uuid",
+        "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "bots",
+            "table": "bot_versions",
             "name": "id"
           }
         }
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid"
+      ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "720812c2a74791a8293f9093a640263e3972d1d190ab6b9a12cac91ee758532c"
+  "hash": "06f67cc2be8bdc62ec83846c53cb4d44bd5c29f49a2a219fa983ba61fbe29b46"
 }

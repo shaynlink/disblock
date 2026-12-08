@@ -1145,7 +1145,8 @@ export interface BotEnvironment {
 /** Immutable result of one deployment attempt. */
 export interface BotDeployment {
   id: number;
-  version_id: number;
+  /** `null` once history retention pruned the version this deployment shipped. */
+  version_id: number | null;
   deployed_by: string | null;
   outcome: string;
   detail: string | null;
@@ -1199,6 +1200,8 @@ export interface BotUsageStats {
 
 export interface BotWebhookSummary {
   name: string;
+  /** The endpoint to give the sender, on the webhook origin rather than the app's. */
+  url: string;
   signature_algorithm: WebhookSignatureAlgorithm;
   signature_header: string;
   timestamp_header: string;

@@ -224,10 +224,11 @@ fn build_public_app(state: AppState) -> Router {
         .merge(billing::routes())
         .merge(referrals::routes())
         .merge(bots::routes())
-        .merge(webhooks::routes())
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())
+        // Outside /api: the Worker never forwards these from the app's host.
+        .merge(webhooks::routes())
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -369,6 +370,10 @@ mod tests {
         let config = Arc::new(Config {
             database_url: String::new(),
             public_url,
+            webhook: crate::config::WebhookOrigin {
+                url: "http://127.0.0.1:8080".to_owned(),
+                authority: "127.0.0.1:8080".to_owned(),
+            },
             discord_client_id: "client".to_owned(),
             discord_client_secret: "secret".to_owned(),
             encryption_key: [7_u8; 32],

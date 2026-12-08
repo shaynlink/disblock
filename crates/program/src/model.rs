@@ -211,7 +211,7 @@ pub enum Trigger {
     AtTime { timestamp: i64 },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
-    /// Runs when an external HTTP webhook request arrives at `/api/webhooks/{bot_id}/{name}`.
+    /// Runs when an external HTTP webhook request arrives at `{WEBHOOK_URL}/webhooks/{bot_id}/{name}`.
     WebhookReceived {
         name: String,
         #[serde(default)]

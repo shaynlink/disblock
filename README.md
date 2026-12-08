@@ -29,7 +29,7 @@ it.
   tasks scheduled and cancelled from blocks.
 - **The outside world**: HTTPS requests with JSON bodies, Bearer or Basic
   auth, timeouts and retry policies; incoming webhooks at
-  `/api/webhooks/{bot}/{name}` with optional HMAC-SHA256 signatures and a
+  `{WEBHOOK_URL}/webhooks/{bot}/{name}` with optional HMAC-SHA256 signatures and a
   custom response; encrypted per-bot secrets (`{secret:NAME}`) that only
   reach outbound requests.
 - **Editor**: live Discord preview, a simulator with saved test scenarios,
@@ -136,7 +136,8 @@ database.
 Cloudflare Worker  ──  web app (React + Blockly), prerendered public pages,
                        /api/* and /interactions/* proxied to Fly.io
 Fly.io             ──  crates/server: Axum API, signed Discord interactions,
-                       incoming webhooks, durable tasks, and every bot's
+                       incoming webhooks (served directly on their own
+                       origin, WEBHOOK_URL), durable tasks, and every bot's
                        gateway connection
 Neon               ──  Postgres
 ```
@@ -160,6 +161,9 @@ Notes on the runtime:
 - Bot tokens and secrets are encrypted with AES-256-GCM, bound to the bot's
   id (and to the secret's name).
 - User content can only mention users, never `@everyone` or roles.
+- Incoming webhooks answer only on `WEBHOOK_URL`, a host that never receives
+  the app's session cookie, and their responses, written by bot programs, are
+  sandboxed (`Content-Security-Policy: sandbox`, `nosniff`, no `Set-Cookie`).
 - Run **one** Fly machine: a second one would answer every event twice.
 
 Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shaynlink/liliadb)
@@ -313,9 +317,14 @@ fly secrets set \
   STRIPE_PRICE_MAX_MONTH='price_…' STRIPE_PRICE_MAX_YEAR='price_…' \
   STRIPE_PRICE_CREDITS_5='price_…' STRIPE_PRICE_CREDITS_10='price_…' \
   STRIPE_PRICE_CREDITS_20='price_…'
+fly certs add hooks.your-domain
 fly deploy
 fly scale count 1
 ```
+
+Set `WEBHOOK_URL` in `fly.toml` to `https://hooks.your-domain`, and point that
+name at the Fly app (a DNS-only `CNAME` to `disblock-api.fly.dev`, not
+proxied by Cloudflare). It must not be the app's own host.
 
 Keep `ENCRYPTION_KEY` somewhere safe: losing it makes every stored bot token
 unreadable.

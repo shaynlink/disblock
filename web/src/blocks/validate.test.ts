@@ -1309,4 +1309,43 @@ describe("validateWorkspace", () => {
     expect(issues.some((i) => i.blockId === "wh_bad_headers")).toBe(true);
     expect(issues.some((i) => i.blockId === "wh_resp_outside")).toBe(true);
   });
+
+  it("refuses webhook response headers the server reserves", () => {
+    for (const header of ["Set-Cookie", "content-security-policy", "X-Content-Type-Options"]) {
+      const workspace = workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "webhook_received",
+              id: "wh_trigger",
+              fields: {
+                NAME: "orders",
+                SIGNATURE_ALGORITHM: "none",
+                SIGNATURE_HEADER: "",
+                TIMESTAMP_HEADER: "",
+              },
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "flow_webhook_response",
+                    id: "wh_reserved",
+                    fields: {
+                      STATUS: 200,
+                      HEADERS: `X-Source: disblock\n${header}: x`,
+                      BODY: "ok",
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      });
+      const issues = validateWorkspace(workspace).filter((i) => i.blockId === "wh_reserved");
+      expect(issues.map((i) => i.message)).toEqual([
+        `Header "${header}" cannot be set on a webhook response.`,
+      ]);
+    }
+  });
 });

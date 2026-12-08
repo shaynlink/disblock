@@ -652,7 +652,7 @@ pub async fn on_dynamic_task(
     .await;
 }
 
-/// Incoming HTTP webhook request forwarded from `/api/webhooks/{bot_id}/{name}`.
+/// Incoming HTTP webhook request received at `{WEBHOOK_URL}/webhooks/{bot_id}/{name}`.
 #[derive(Debug, Clone)]
 pub struct IncomingWebhookRequest {
     pub name: String,

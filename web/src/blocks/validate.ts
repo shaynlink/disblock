@@ -5405,7 +5405,8 @@ function validateStatementList(
           );
         }
         if (stmt.headers) {
-          const headerErr = validateHttpHeaders(stmt.headers);
+          const headerErr =
+            validateHttpHeaders(stmt.headers) ?? reservedWebhookResponseHeader(stmt.headers);
           if (headerErr) {
             v.push("error", "discord_limit", blockId, triggerLabel, headerErr);
           }
@@ -5493,6 +5494,26 @@ function validateHttpUrlTemplate(raw: string): string | null {
     return null;
   }
   return "HTTP request URL must start with https:// or a template placeholder.";
+}
+
+/**
+ * Headers the server sets on every webhook reply (`RESERVED_WEBHOOK_RESPONSE_HEADERS` in
+ * crates/program): a program cannot set cookies or loosen the sandbox its reply is served in.
+ */
+const RESERVED_WEBHOOK_RESPONSE_HEADERS = new Set([
+  "set-cookie",
+  "content-security-policy",
+  "x-content-type-options",
+]);
+
+function reservedWebhookResponseHeader(raw: string): string | null {
+  for (const line of raw.split(/\r?\n/)) {
+    const name = line.slice(0, line.indexOf(":")).trim();
+    if (RESERVED_WEBHOOK_RESPONSE_HEADERS.has(name.toLowerCase())) {
+      return `Header "${name}" cannot be set on a webhook response.`;
+    }
+  }
+  return null;
 }
 
 function validateHttpHeaders(raw: string): string | null {

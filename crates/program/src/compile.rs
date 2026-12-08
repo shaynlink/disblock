@@ -133,6 +133,13 @@ const MAX_HTTP_HEADERS: usize = 10;
 const MAX_HTTP_QUERY_PARAMETERS: usize = 20;
 pub(crate) const MAX_HTTP_QUERY_VALUE_LEN: usize = 256;
 pub(crate) const MAX_HTTP_BODY_LEN: usize = 4_000;
+/// Response headers the server sets on every incoming webhook reply: a bot's
+/// program cannot set cookies, nor loosen the sandbox its reply is served in.
+pub const RESERVED_WEBHOOK_RESPONSE_HEADERS: [&str; 3] = [
+    "set-cookie",
+    "content-security-policy",
+    "x-content-type-options",
+];
 pub(crate) const MAX_HTTP_REQUESTS_PER_RUN: usize = 3;
 pub(crate) const MAX_DEBUG_LOG_LEN: usize = 1_000;
 
@@ -4706,6 +4713,13 @@ impl Checker<'_> {
                 }
                 let parsed_headers =
                     parse_http_headers(headers).map_err(|reason| self.fail(reason))?;
+                if let Some((name, _)) = parsed_headers.iter().find(|(name, _)| {
+                    RESERVED_WEBHOOK_RESPONSE_HEADERS.contains(&name.to_ascii_lowercase().as_str())
+                }) {
+                    return Err(self.fail(StepError::InvalidHttpHeader(format!(
+                        "header `{name}` cannot be set on a webhook response"
+                    ))));
+                }
                 let text_body = body.trim().to_owned();
                 if text_body.chars().count() > MAX_HTTP_BODY_LEN {
                     return Err(self.fail(StepError::TextTooLong));
@@ -9629,6 +9643,36 @@ mod tests {
                 ..
             })
         ));
+
+        for header in [
+            "Set-Cookie",
+            "content-security-policy",
+            "X-Content-Type-Options",
+        ] {
+            let reserved = program(&format!(
+                r#"{{
+                    "handlers": [
+                        {{
+                            "trigger": {{"type": "webhook_received", "name": "orders"}},
+                            "actions": [{{"type": "webhook_response", "status": 200, "headers": "{header}: x", "body": "ok"}}]
+                        }}
+                    ]
+                }}"#
+            ));
+            assert!(
+                matches!(
+                    reserved,
+                    Err(CompileError::Handler {
+                        reason: HandlerError::Step {
+                            reason: StepError::InvalidHttpHeader(_),
+                            ..
+                        },
+                        ..
+                    })
+                ),
+                "{header} must be refused on a webhook response"
+            );
+        }
     }
 }
 

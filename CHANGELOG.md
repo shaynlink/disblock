@@ -28,7 +28,7 @@ tagged release yet: everything below ships with the V1 described in
   backoff, a timeout around a safe action, and debounce, which keeps only the
   latest delayed custom event per key.
 - Primitive block foundation (PR #19), which takes the editor to 324 blocks:
-  - incoming webhooks at `/api/webhooks/{bot}/{name}`, with optional
+  - incoming webhooks at `{WEBHOOK_URL}/webhooks/{bot}/{name}`, with optional
     HMAC-SHA256 signatures, payload, header and query placeholders, and a
     custom status or JSON response;
   - custom events with JSON payloads, a trigger at a precise timestamp, and
@@ -210,6 +210,21 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Incoming webhooks moved from `/api/webhooks/…` on the app's origin to
+  `/webhooks/…` on their own origin, `WEBHOOK_URL` (`hooks.disblock.org`): a
+  bot could answer with HTML and a script that ran with a visitor's session,
+  or set the session cookie. Responses are now sandboxed, and programs cannot
+  set `Set-Cookie`, `Content-Security-Policy` or `X-Content-Type-Options`.
+  Bot Settings shows the new URL, which senders must be given again.
+- Creating a bot stores the bot, its initial snapshot and its production
+  environment in one transaction: a failure can no longer leave a bot that
+  no environment runs.
+- Deleting a bot or an account no longer fails once a version has been
+  deployed, and saving no longer fails when history retention prunes a
+  version an earlier deployment shipped: that deployment record keeps its
+  outcome without the version.
+- serde_json 1.0.157 (RUSTSEC-2026-0649, 0650 and 0659): a deeply nested
+  webhook body could overflow the stack of the process hosting every bot.
 - Checkout (PR #42): a Stripe customer that Stripe no longer knows is
   replaced instead of failing every checkout; Stripe's error is logged and
   malformed Stripe IDs are refused at startup; a checkout Stripe refused is

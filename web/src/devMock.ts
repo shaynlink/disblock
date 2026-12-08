@@ -85,6 +85,11 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
 };
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
 
+/** Webhooks have their own origin; locally the API serves it on the loopback address. */
+function mockWebhookUrl(botId: string, name: string): string {
+  return `http://127.0.0.1:8080/webhooks/${botId}/${name}`;
+}
+
 const INITIAL_PROGRAM: Program = {
   handlers: [
     {
@@ -527,6 +532,7 @@ export function createDevMockHandler(
             seen.add(handler.trigger.name);
             list.push({
               name: handler.trigger.name,
+              url: mockWebhookUrl(bot.id, handler.trigger.name),
               signature_algorithm: handler.trigger.signature_algorithm ?? "none",
               signature_header: handler.trigger.signature_header ?? "",
               timestamp_header: handler.trigger.timestamp_header ?? "",
@@ -539,6 +545,7 @@ export function createDevMockHandler(
           if (!seen.has(name)) {
             list.push({
               name,
+              url: mockWebhookUrl(bot.id, name),
               signature_algorithm: "none",
               signature_header: "",
               timestamp_header: "",

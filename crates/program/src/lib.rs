@@ -22,8 +22,8 @@ pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
     AtTimeSpec, Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation,
     ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds,
-    HandlerError, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec,
-    StepError, StepRef, WebhookSpec,
+    HandlerError, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec,
+    SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset,

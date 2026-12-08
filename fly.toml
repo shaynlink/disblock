@@ -9,6 +9,9 @@ kill_timeout = "30s"
 
 [env]
   PORT = "8080"
+  # Incoming webhooks have their own origin, served by this app directly
+  # (`fly certs add hooks.disblock.org`): never the app's host.
+  WEBHOOK_URL = "https://hooks.disblock.org"
   RUST_LOG = "info"
   SENTRY_ENVIRONMENT = "production"
   # Sample production traffic; errors are always sent.
