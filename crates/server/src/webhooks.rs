@@ -560,6 +560,30 @@ mod tests {
         .execute(&db)
         .await
         .expect("bot");
+        let version_id: i64 = sqlx::query_scalar(
+            "INSERT INTO bot_versions
+                (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+             VALUES ($1, 1, 'webhook test', 1, 0, '{}'::jsonb, $2)
+             RETURNING id",
+        )
+        .bind(bot_id)
+        .bind(&program)
+        .fetch_one(&db)
+        .await
+        .expect("version");
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $1, 'production', $2, $3, $4, $5)",
+        )
+        .bind(bot_id)
+        .bind("100000000000000001")
+        .bind(&sealed_token.nonce)
+        .bind(&sealed_token.ciphertext)
+        .bind(version_id)
+        .execute(&db)
+        .await
+        .expect("production environment");
         sqlx::query(
             "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
              VALUES ($1, 'orders', $2, $3)",

@@ -2110,7 +2110,7 @@ mod tests {
              VALUES ($1, $2, $3, 'environment_bot', '\\x00'::bytea, '\\x00'::bytea)",
         )
         .bind(bot)
-        .bind(bot.to_string())
+        .bind(owner)
         .bind(bot.to_string())
         .execute(&db)
         .await
@@ -2130,6 +2130,18 @@ mod tests {
         )
         .await
         .expect("production version");
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
+        )
+        .bind(Uuid::new_v4())
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(production_version.id)
+        .execute(&db)
+        .await
+        .expect("production environment");
         let (_, test_version) = persist_program_version(
             &db,
             bot,
@@ -2144,24 +2156,18 @@ mod tests {
         )
         .await
         .expect("test version");
-        for (slug, version) in [
-            ("production", production_version.id),
-            ("test", test_version.id),
-        ] {
-            sqlx::query(
-                "INSERT INTO bot_environments
-                    (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
-                 VALUES ($1, $2, $3, $4, '\\x00'::bytea, '\\x00'::bytea, $5)",
-            )
-            .bind(Uuid::new_v4())
-            .bind(bot)
-            .bind(slug)
-            .bind(bot.to_string())
-            .bind(version)
-            .execute(&db)
-            .await
-            .expect("environment");
-        }
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $2, 'test', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
+        )
+        .bind(Uuid::new_v4())
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(test_version.id)
+        .execute(&db)
+        .await
+        .expect("test environment");
         let (_, newest) = persist_program_version(
             &db,
             bot,

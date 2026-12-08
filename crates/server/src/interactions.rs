@@ -225,6 +225,17 @@ mod tests {
         .execute(db)
         .await
         .expect("bot");
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, interaction_public_key)
+             VALUES ($1, $1, 'production', $2, '\\x00'::bytea, '\\x00'::bytea, $3)",
+        )
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(public_key)
+        .execute(db)
+        .await
+        .expect("production environment");
         bot
     }
 
