@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id\n             WHERE b.enabled AND e.deployed_version_id IS NOT NULL ORDER BY e.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "255f23faee8965501a72bca23e4a60128a62363ef7a5b23aae2c3ee560e3ce36"
+}

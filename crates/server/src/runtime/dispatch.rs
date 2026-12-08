@@ -2325,13 +2325,14 @@ impl SecretResolver {
             return Ok(Self::default());
         }
 
-        let rows: Vec<(String, Vec<u8>, Vec<u8>)> = sqlx::query_as(
+        let names: Vec<String> = names.into_iter().collect();
+        let rows = sqlx::query!(
             "SELECT name, secret_nonce, secret_ciphertext
              FROM bot_secrets
              WHERE bot_id = $1 AND name = ANY($2)",
+            bot.id,
+            &names,
         )
-        .bind(bot.id)
-        .bind(names.into_iter().collect::<Vec<_>>())
         .fetch_all(&bot.db)
         .await
         .map_err(|error| {
@@ -2340,7 +2341,8 @@ impl SecretResolver {
         })?;
 
         let mut values = BTreeMap::new();
-        for (name, nonce, ciphertext) in rows {
+        for row in rows {
+            let (name, nonce, ciphertext) = (row.name, row.secret_nonce, row.secret_ciphertext);
             let secret = bot
                 .cipher
                 .open_bot_secret(bot.id, &name, &nonce, &ciphertext)
@@ -2827,10 +2829,10 @@ async fn perform(
             .await
             .map_err(|error| format!("could not increment metric: {error}")),
         Effect::NotifyOwner { message } => {
-            let owner_id: Option<String> = sqlx::query_scalar(
+            let owner_id = sqlx::query_scalar!(
                 "SELECT u.discord_id FROM users u JOIN bots b ON b.owner_id = u.id WHERE b.id = $1",
+                bot.id,
             )
-            .bind(bot.id)
             .fetch_optional(&bot.db)
             .await
             .map_err(|error| format!("could not find bot owner: {error}"))?;

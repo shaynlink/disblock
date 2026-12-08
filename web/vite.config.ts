@@ -28,6 +28,12 @@ interface SeoModules {
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
   OG_FONT_FILES: readonly string[];
+  appLoaderScript: () => string;
+  securityHeadersRule: (sources: {
+    appLoaderScript: string;
+    posthogHost?: string;
+    sentryDsn?: string;
+  }) => Promise<string>;
   createOgRenderer: (
     fonts: Uint8Array[],
   ) => Promise<(locale: string, page: string) => Promise<Uint8Array>>;
@@ -46,6 +52,26 @@ const EDITOR_ONLY_MODULES: ReadonlyArray<{ name: string; test: RegExp }> = [
   { name: "@liliadb/wasm", test: /\/node_modules\/@liliadb\/wasm\// },
 ];
 
+/** The headers a `_headers` file gives every path: the lines under its `/*` rules. */
+function headersForEveryPath(rules: string): Array<[string, string]> {
+  const headers: Array<[string, string]> = [];
+  let everyPath = false;
+  for (const line of rules.split("\n")) {
+    if (line.trim() === "" || line.trimStart().startsWith("#")) {
+      continue;
+    }
+    if (!/^\s/.test(line)) {
+      everyPath = line.trim() === "/*";
+      continue;
+    }
+    const separator = line.indexOf(":");
+    if (everyPath && separator > 0) {
+      headers.push([line.slice(0, separator).trim(), line.slice(separator + 1).trim()]);
+    }
+  }
+  return headers;
+}
+
 function disblockSeoPlugin(): Plugin {
   let isBuild = false;
   let rootDir = process.cwd();
@@ -56,6 +82,8 @@ function disblockSeoPlugin(): Plugin {
   /** The file names of the bundle's other files: stylesheets, fonts, images. */
   const assetFiles: string[] = [];
   const siteUrl = (process.env.VITE_SITE_URL || "https://disblock.org").replace(/\/+$/, "");
+  /** The `VITE_` variables the app is built with, from the environment and `.env` files. */
+  let appEnv: Record<string, string | undefined> = {};
 
   return {
     name: "disblock-seo-prerender",
@@ -64,6 +92,7 @@ function disblockSeoPlugin(): Plugin {
       rootDir = config.root;
       outDir = path.resolve(config.root, config.build.outDir);
       base = config.base;
+      appEnv = config.env;
     },
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
@@ -78,8 +107,21 @@ function disblockSeoPlugin(): Plugin {
       }
     },
     // `vp preview` answers `.txt` files without a charset, like Cloudflare's static
-    // assets: say they are UTF-8, as the Worker does in production.
+    // assets: say they are UTF-8, as the Worker does in production. It also sends the
+    // headers `dist/_headers` gives every path, so the built site runs under its
+    // Content-Security-Policy.
     configurePreviewServer(server) {
+      server.middlewares.use((_request, response, next) => {
+        fs.readFile(path.join(outDir, "_headers"), "utf8").then(
+          (rules) => {
+            for (const [name, value] of headersForEveryPath(rules)) {
+              response.setHeader(name, value);
+            }
+            next();
+          },
+          () => next(),
+        );
+      });
       server.middlewares.use((request, response, next) => {
         const pathname = decodeURIComponent(request.url?.split("?")[0] ?? "");
         const file = path.resolve(outDir, `.${pathname}`);
@@ -119,6 +161,7 @@ function disblockSeoPlugin(): Plugin {
           ...(await server.ssrLoadModule("/src/seo/llms.ts")),
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
+          ...(await server.ssrLoadModule("/src/seo/securityHeaders.ts")),
         } as SeoModules;
         const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         /** The URLs of the chunk holding `source` and of every chunk it imports statically. */
@@ -187,6 +230,29 @@ function disblockSeoPlugin(): Plugin {
         }
         await write("llms.txt", seo.llmsTxt(siteUrl));
         await write("llms-full.txt", seo.llmsFullTxt(siteUrl));
+
+        // Every page starts the app with the one script the policy allows by hash.
+        const appLoaderScript = seo.appLoaderScript();
+        for (const { page, locale } of seo.publicPageEntries()) {
+          const html = await fs.readFile(path.join(outDir, seo.pageFilePath(locale, page)), "utf8");
+          if (!html.includes(`<script>${appLoaderScript}</script>`)) {
+            throw new Error(
+              `${seo.pageFilePath(locale, page)} does not start the app with the hashed loader`,
+            );
+          }
+        }
+        const posthogKey = appEnv.VITE_POSTHOG_KEY?.trim();
+        const headers = await fs.readFile(path.join(outDir, "_headers"), "utf8");
+        await write(
+          "_headers",
+          `${headers.trimEnd()}\n\n${await seo.securityHeadersRule({
+            appLoaderScript,
+            posthogHost: posthogKey
+              ? appEnv.VITE_POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"
+              : undefined,
+            sentryDsn: appEnv.VITE_SENTRY_DSN?.trim() || undefined,
+          })}`,
+        );
       } finally {
         await server.close();
       }

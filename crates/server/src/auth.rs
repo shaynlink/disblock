@@ -93,8 +93,8 @@ async fn export_account(
     State(state): State<AppState>,
     user: CurrentUser,
 ) -> Result<Response, ApiError> {
-    let data: serde_json::Value = sqlx::query_scalar(
-        r"SELECT jsonb_build_object(
+    let data = sqlx::query_scalar!(
+        r#"SELECT jsonb_build_object(
              'format', 'disblock-account-export-v1',
              'exported_at', now(),
              'account', jsonb_build_object(
@@ -139,9 +139,9 @@ async fn export_account(
                   FROM credit_ledger l WHERE l.user_id = u.id
                 ), '[]'::jsonb)
              )
-           ) FROM users u WHERE u.id = $1",
+           ) AS "data!" FROM users u WHERE u.id = $1"#,
+        user.id,
     )
-    .bind(user.id)
     .fetch_one(&state.db)
     .await?;
     let mut response = Json(data).into_response();
@@ -169,8 +169,7 @@ async fn delete_account(
         ));
     }
 
-    let bot_ids = sqlx::query_scalar::<_, Uuid>("SELECT id FROM bots WHERE owner_id = $1")
-        .bind(user.id)
+    let bot_ids = sqlx::query_scalar!("SELECT id FROM bots WHERE owner_id = $1", user.id)
         .fetch_all(&state.db)
         .await?;
     for bot_id in bot_ids {
@@ -184,6 +183,7 @@ async fn delete_account(
     sqlx::query!("DELETE FROM users WHERE id = $1", user.id)
         .execute(&state.db)
         .await?;
+    state.runtime.interaction_keys().invalidate();
     let jar = jar.remove(Cookie::build(SESSION_COOKIE).path("/"));
     Ok((jar, StatusCode::NO_CONTENT).into_response())
 }

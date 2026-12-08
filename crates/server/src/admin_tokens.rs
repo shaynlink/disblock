@@ -461,7 +461,7 @@ mod tests {
         let password = "test_role_password_32chars_minimum";
 
         let base_url = std::env::var("DATABASE_URL").expect("DATABASE_URL");
-        let db_name: String = sqlx::query_scalar("SELECT current_database()")
+        let db_name: String = sqlx::query_scalar!(r#"SELECT current_database() AS "name!""#)
             .fetch_one(&db)
             .await
             .expect("db name");
@@ -511,28 +511,28 @@ mod tests {
 
         // 2. CLI role cannot read token_hash, cannot read unrelated tables, and cannot update user_id.
         assert!(
-            sqlx::query("SELECT token_hash FROM admin_tokens")
+            sqlx::query!("SELECT token_hash FROM admin_tokens")
                 .fetch_all(&cli_db)
                 .await
                 .is_err(),
             "CLI role must not read token_hash"
         );
         assert!(
-            sqlx::query("SELECT id FROM bots")
+            sqlx::query!("SELECT id FROM bots")
                 .fetch_all(&cli_db)
                 .await
                 .is_err(),
             "CLI role must not read bots"
         );
         assert!(
-            sqlx::query("SELECT id FROM sessions")
+            sqlx::query!("SELECT user_id FROM sessions")
                 .fetch_all(&cli_db)
                 .await
                 .is_err(),
             "CLI role must not read sessions"
         );
         assert!(
-            sqlx::query("UPDATE admin_tokens SET label = 'hacked'")
+            sqlx::query!("UPDATE admin_tokens SET label = 'hacked'")
                 .execute(&cli_db)
                 .await
                 .is_err(),
@@ -540,44 +540,47 @@ mod tests {
         );
 
         // 3. App role can verify and stamp last_used_at, but cannot insert, revoke, or delete.
-        let found: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM admin_tokens WHERE id = $1 AND revoked_at IS NULL",
+        let found: i64 = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM admin_tokens WHERE id = $1 AND revoked_at IS NULL"#,
+            created.id
         )
-        .bind(created.id)
         .fetch_one(&app_db)
         .await
         .expect("app select");
         assert_eq!(found, 1);
 
-        sqlx::query("UPDATE admin_tokens SET last_used_at = now() WHERE id = $1")
-            .bind(created.id)
-            .execute(&app_db)
-            .await
-            .expect("app stamp last_used_at");
+        sqlx::query!(
+            "UPDATE admin_tokens SET last_used_at = now() WHERE id = $1",
+            created.id
+        )
+        .execute(&app_db)
+        .await
+        .expect("app stamp last_used_at");
 
         assert!(
-            sqlx::query(
+            sqlx::query!(
                 "INSERT INTO admin_tokens (id, user_id, label, token_hash)
-                 VALUES ($1, $2, 'x', '\\x00')"
+                 VALUES ($1, $2, 'x', '\\x00')",
+                Uuid::new_v4(),
+                created.user_id
             )
-            .bind(Uuid::new_v4())
-            .bind(created.user_id)
             .execute(&app_db)
             .await
             .is_err(),
             "App role must not insert admin tokens"
         );
         assert!(
-            sqlx::query("UPDATE admin_tokens SET revoked_at = now() WHERE id = $1")
-                .bind(created.id)
-                .execute(&app_db)
-                .await
-                .is_err(),
+            sqlx::query!(
+                "UPDATE admin_tokens SET revoked_at = now() WHERE id = $1",
+                created.id
+            )
+            .execute(&app_db)
+            .await
+            .is_err(),
             "App role must not revoke admin tokens"
         );
         assert!(
-            sqlx::query("DELETE FROM admin_tokens WHERE id = $1")
-                .bind(created.id)
+            sqlx::query!("DELETE FROM admin_tokens WHERE id = $1", created.id)
                 .execute(&app_db)
                 .await
                 .is_err(),

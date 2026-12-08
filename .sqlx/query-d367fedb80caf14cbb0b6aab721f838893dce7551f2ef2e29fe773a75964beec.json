@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM gateway_sessions WHERE environment_id = $1 AND shard_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d367fedb80caf14cbb0b6aab721f838893dce7551f2ef2e29fe773a75964beec"
+}

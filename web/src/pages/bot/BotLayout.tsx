@@ -160,7 +160,7 @@ export function BotLayout() {
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,
     activity: copy.nav.activity,
-    environments: "Environments",
+    environments: copy.nav.environments,
     billing: copy.nav.billing,
     settings: copy.nav.settings,
   };
@@ -227,7 +227,7 @@ export function BotLayout() {
         actions={
           <div className="flex items-center gap-2">
             <Link to={`/bots/${bot.id}/environments`} className={appButtonClass("outline", "sm")}>
-              Environments
+              {copy.nav.environments}
             </Link>
             <Switch
               checked={bot.enabled}

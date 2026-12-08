@@ -18,6 +18,8 @@ pub enum ConfigError {
 
 pub struct Config {
     pub database_url: String,
+    /// Connections the pool opens at most, shared by the API and every bot.
+    pub database_max_connections: u32,
     /// Origin the app is served from, without trailing slash.
     pub public_url: String,
     /// Origin incoming webhooks are served from, without trailing slash.
@@ -181,12 +183,15 @@ impl Config {
             });
         }
 
+        let database_max_connections =
+            database_max_connections(env::var("DATABASE_MAX_CONNECTIONS").ok().as_deref())?;
         let (admin_host, admin_port) = admin_from_env()?;
         let posthog = posthog_from_env();
         let providers = providers_from_env();
 
         Ok(Self {
             database_url: required("DATABASE_URL")?,
+            database_max_connections,
             public_url,
             webhook,
             discord_client_id: required("DISCORD_CLIENT_ID")?,
@@ -512,6 +517,21 @@ fn providers_from_env() -> ProvidersConfig {
     }
 }
 
+/// Ten connections unless set: enough for one machine on Neon's pooler.
+fn database_max_connections(raw: Option<&str>) -> Result<u32, ConfigError> {
+    match raw.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Ok(10),
+        Some(value) => value
+            .parse::<u32>()
+            .ok()
+            .filter(|count| (2..=500).contains(count))
+            .ok_or(ConfigError::Invalid {
+                name: "DATABASE_MAX_CONNECTIONS",
+                reason: "must be a number of connections between 2 and 500",
+            }),
+    }
+}
+
 fn required(name: &'static str) -> Result<String, ConfigError> {
     match env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(value),
@@ -522,8 +542,22 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        STRIPE_VARIABLES, admin_from, posthog_from, stripe_from, stripe_prefixes, webhook_origin,
+        STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, stripe_from,
+        stripe_prefixes, webhook_origin,
     };
+
+    #[test]
+    fn sizes_the_database_pool() {
+        assert_eq!(database_max_connections(None).expect("default"), 10);
+        assert_eq!(database_max_connections(Some(" ")).expect("blank"), 10);
+        assert_eq!(database_max_connections(Some("40")).expect("set"), 40);
+        for invalid in ["1", "501", "many"] {
+            assert!(
+                database_max_connections(Some(invalid)).is_err(),
+                "{invalid}"
+            );
+        }
+    }
 
     #[test]
     fn derives_posthog_hosts_safely() {

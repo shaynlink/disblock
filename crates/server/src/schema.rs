@@ -54,18 +54,17 @@ pub async fn migrate() -> Result<(), SchemaError> {
 
 /// Refuse to serve on a schema older than this build expects.
 pub async fn ensure_up_to_date(db: &PgPool) -> Result<(), SchemaError> {
-    let applied: Vec<i64> =
-        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success")
-            .fetch_all(db)
-            .await
-            .map_err(|error| match &error {
-                sqlx::Error::Database(database)
-                    if database.code().as_deref() == Some(UNDEFINED_TABLE) =>
-                {
-                    SchemaError::NotMigrated
-                }
-                _ => SchemaError::Database(error),
-            })?;
+    let applied = sqlx::query_scalar!("SELECT version FROM _sqlx_migrations WHERE success")
+        .fetch_all(db)
+        .await
+        .map_err(|error| match &error {
+            sqlx::Error::Database(database)
+                if database.code().as_deref() == Some(UNDEFINED_TABLE) =>
+            {
+                SchemaError::NotMigrated
+            }
+            _ => SchemaError::Database(error),
+        })?;
     let pending = MIGRATOR
         .iter()
         .filter(|migration| migration.migration_type.is_up_migration())

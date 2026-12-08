@@ -9,7 +9,7 @@ use disblock_program::{
 };
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json as DbJson;
-use sqlx::{PgExecutor, PgPool, Postgres, Row, Transaction};
+use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::{
     Duration, OffsetDateTime, format_description::BorrowedFormatItem, macros::format_description,
 };
@@ -619,6 +619,7 @@ async fn remove(
     sqlx::query!("DELETE FROM bots WHERE id = $1", id)
         .execute(&state.db)
         .await?;
+    state.runtime.interaction_keys().invalidate();
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -777,6 +778,8 @@ struct EnvironmentSummary {
     slug: String,
     application_id: String,
     deployed_version_id: Option<i64>,
+    /// The number the owner sees for `deployed_version_id`.
+    deployed_version: Option<i32>,
     status: String,
     status_detail: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
@@ -789,13 +792,14 @@ async fn configure_test_environment(
     Path(bot_id): Path<Uuid>,
     Json(body): Json<TokenBody>,
 ) -> Result<Json<EnvironmentSummary>, ApiError> {
-    let production_application_id: String =
-        sqlx::query_scalar("SELECT application_id FROM bots WHERE id = $1 AND owner_id = $2")
-            .bind(bot_id)
-            .bind(user.id)
-            .fetch_optional(&state.db)
-            .await?
-            .ok_or(ApiError::NotFound)?;
+    let production_application_id = sqlx::query_scalar!(
+        "SELECT application_id FROM bots WHERE id = $1 AND owner_id = $2",
+        bot_id,
+        user.id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(ApiError::NotFound)?;
     let verified = verify_bot_token(&body.token).await?;
     if verified.application_id == production_application_id {
         return Err(ApiError::BadRequest(
@@ -804,42 +808,59 @@ async fn configure_test_environment(
         ));
     }
 
-    let environment_id: Uuid =
-        sqlx::query_scalar("SELECT id FROM bot_environments WHERE bot_id = $1 AND slug = 'test'")
-            .bind(bot_id)
-            .fetch_optional(&state.db)
-            .await?
-            .unwrap_or_else(Uuid::new_v4);
-    let sealed = state.cipher.seal(environment_id, &verified.token)?;
-    let row = sqlx::query(
-        "INSERT INTO bot_environments
-            (id, bot_id, slug, application_id, token_nonce, token_ciphertext, interaction_public_key)
-         VALUES ($1, $2, 'test', $3, $4, $5, $6)
-         ON CONFLICT (bot_id, slug) DO UPDATE
-         SET application_id = EXCLUDED.application_id,
-             token_nonce = EXCLUDED.token_nonce,
-             token_ciphertext = EXCLUDED.token_ciphertext,
-             interaction_public_key = EXCLUDED.interaction_public_key,
-             status = 'stopped', status_detail = NULL, updated_at = now()
-         RETURNING id, slug, application_id, deployed_version_id, status, status_detail, updated_at",
+    let environment_id = sqlx::query_scalar!(
+        "SELECT id FROM bot_environments WHERE bot_id = $1 AND slug = 'test'",
+        bot_id,
     )
-    .bind(environment_id)
-    .bind(bot_id)
-    .bind(verified.application_id)
-    .bind(sealed.nonce)
-    .bind(sealed.ciphertext)
-    .bind(verified.interaction_public_key)
+    .fetch_optional(&state.db)
+    .await?
+    .unwrap_or_else(Uuid::new_v4);
+    let sealed = state.cipher.seal(environment_id, &verified.token)?;
+    let environment = sqlx::query_as!(
+        EnvironmentSummary,
+        r#"WITH upserted AS (
+             INSERT INTO bot_environments
+                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext,
+                  interaction_public_key)
+             VALUES ($1, $2, 'test', $3, $4, $5, $6)
+             ON CONFLICT (bot_id, slug) DO UPDATE
+             SET application_id = EXCLUDED.application_id,
+                 token_nonce = EXCLUDED.token_nonce,
+                 token_ciphertext = EXCLUDED.token_ciphertext,
+                 interaction_public_key = EXCLUDED.interaction_public_key,
+                 status = 'stopped', status_detail = NULL, updated_at = now()
+             RETURNING id, slug, application_id, deployed_version_id, status, status_detail,
+                       updated_at
+           )
+           SELECT u.id AS "id!", u.slug AS "slug!", u.application_id AS "application_id!",
+                  u.deployed_version_id, v.version AS "deployed_version?",
+                  u.status AS "status!", u.status_detail, u.updated_at AS "updated_at!"
+           FROM upserted u LEFT JOIN bot_versions v ON v.id = u.deployed_version_id"#,
+        environment_id,
+        bot_id,
+        verified.application_id,
+        sealed.nonce,
+        sealed.ciphertext,
+        verified.interaction_public_key,
+    )
     .fetch_one(&state.db)
     .await?;
-    Ok(Json(EnvironmentSummary {
-        id: row.get("id"),
-        slug: row.get("slug"),
-        application_id: row.get("application_id"),
-        deployed_version_id: row.get("deployed_version_id"),
-        status: row.get("status"),
-        status_detail: row.get("status_detail"),
-        updated_at: row.get("updated_at"),
-    }))
+    // A running test environment still holds the previous application's
+    // token: run the new one, or stop it.
+    let runs = environment.deployed_version_id.is_some()
+        && sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", bot_id)
+            .fetch_one(&state.db)
+            .await?;
+    if runs {
+        state
+            .runtime
+            .start(environment.id, true)
+            .await
+            .map_err(runtime_error)?;
+    } else {
+        state.runtime.stop(environment.id).await;
+    }
+    Ok(Json(environment))
 }
 
 #[derive(Serialize)]
@@ -847,6 +868,8 @@ struct DeploymentSummary {
     id: i64,
     /// `None` once history retention pruned the version this deployment shipped.
     version_id: Option<i64>,
+    /// The number the owner sees for `version_id`.
+    version: Option<i32>,
     deployed_by: Option<Uuid>,
     outcome: String,
     detail: Option<String>,
@@ -872,29 +895,20 @@ async fn list_environments(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<EnvironmentSummary>>, ApiError> {
-    let rows = sqlx::query(
-        "SELECT e.id, e.slug, e.application_id, e.deployed_version_id, e.status,
-                e.status_detail, e.updated_at
-         FROM bot_environments e JOIN bots b ON b.id = e.bot_id
-         WHERE e.bot_id = $1 AND b.owner_id = $2 ORDER BY e.slug",
+    let environments = sqlx::query_as!(
+        EnvironmentSummary,
+        r#"SELECT e.id, e.slug, e.application_id, e.deployed_version_id,
+                  v.version AS "deployed_version?", e.status, e.status_detail, e.updated_at
+           FROM bot_environments e
+           JOIN bots b ON b.id = e.bot_id
+           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id
+           WHERE e.bot_id = $1 AND b.owner_id = $2 ORDER BY e.slug"#,
+        id,
+        user.id,
     )
-    .bind(id)
-    .bind(user.id)
     .fetch_all(&state.db)
     .await?;
-    Ok(Json(
-        rows.into_iter()
-            .map(|row| EnvironmentSummary {
-                id: row.get("id"),
-                slug: row.get("slug"),
-                application_id: row.get("application_id"),
-                deployed_version_id: row.get("deployed_version_id"),
-                status: row.get("status"),
-                status_detail: row.get("status_detail"),
-                updated_at: row.get("updated_at"),
-            })
-            .collect(),
-    ))
+    Ok(Json(environments))
 }
 
 async fn environment_id(
@@ -903,13 +917,13 @@ async fn environment_id(
     owner_id: Uuid,
     slug: &str,
 ) -> Result<Uuid, ApiError> {
-    sqlx::query_scalar(
+    sqlx::query_scalar!(
         "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id
          WHERE e.bot_id = $1 AND b.owner_id = $2 AND e.slug = $3",
+        bot_id,
+        owner_id,
+        slug,
     )
-    .bind(bot_id)
-    .bind(owner_id)
-    .bind(slug)
     .fetch_optional(db)
     .await?
     .ok_or(ApiError::NotFound)
@@ -921,26 +935,17 @@ async fn list_deployments(
     Path((id, slug)): Path<(Uuid, String)>,
 ) -> Result<Json<Vec<DeploymentSummary>>, ApiError> {
     let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
-    let rows = sqlx::query(
-        "SELECT id, version_id, deployed_by, outcome, detail, discord_payload, created_at
-         FROM bot_deployments WHERE environment_id = $1 ORDER BY created_at DESC",
+    let deployments = sqlx::query_as!(
+        DeploymentSummary,
+        r#"SELECT d.id, d.version_id, v.version AS "version?", d.deployed_by, d.outcome,
+                  d.detail, d.discord_payload, d.created_at
+           FROM bot_deployments d LEFT JOIN bot_versions v ON v.id = d.version_id
+           WHERE d.environment_id = $1 ORDER BY d.created_at DESC"#,
+        environment_id,
     )
-    .bind(environment_id)
     .fetch_all(&state.db)
     .await?;
-    Ok(Json(
-        rows.into_iter()
-            .map(|row| DeploymentSummary {
-                id: row.get("id"),
-                version_id: row.get("version_id"),
-                deployed_by: row.get("deployed_by"),
-                outcome: row.get("outcome"),
-                detail: row.get("detail"),
-                discord_payload: row.get("discord_payload"),
-                created_at: row.get("created_at"),
-            })
-            .collect(),
-    ))
+    Ok(Json(deployments))
 }
 
 async fn list_environment_commands(
@@ -949,26 +954,15 @@ async fn list_environment_commands(
     Path((id, slug)): Path<(Uuid, String)>,
 ) -> Result<Json<Vec<EnvironmentCommand>>, ApiError> {
     let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
-    let rows = sqlx::query(
+    let commands = sqlx::query_as!(
+        EnvironmentCommand,
         "SELECT discord_command_id, guild_id, name, kind, scope, command_payload, updated_at
          FROM environment_commands WHERE environment_id = $1 ORDER BY scope, guild_id, name",
+        environment_id,
     )
-    .bind(environment_id)
     .fetch_all(&state.db)
     .await?;
-    Ok(Json(
-        rows.into_iter()
-            .map(|row| EnvironmentCommand {
-                discord_command_id: row.get("discord_command_id"),
-                guild_id: row.get("guild_id"),
-                name: row.get("name"),
-                kind: row.get("kind"),
-                scope: row.get("scope"),
-                command_payload: row.get("command_payload"),
-                updated_at: row.get("updated_at"),
-            })
-            .collect(),
-    ))
+    Ok(Json(commands))
 }
 
 async fn deploy_version(
@@ -987,13 +981,13 @@ async fn rollback_deployment(
     Json(body): Json<RollbackDeployment>,
 ) -> Result<StatusCode, ApiError> {
     let environment_id = environment_id(&state.db, bot_id, user.id, &slug).await?;
-    let version_id = sqlx::query_scalar(
-        "SELECT version_id FROM bot_deployments
-         WHERE id = $1 AND environment_id = $2 AND outcome = 'succeeded'
-           AND version_id IS NOT NULL",
+    let version_id = sqlx::query_scalar!(
+        r#"SELECT version_id AS "version_id!" FROM bot_deployments
+           WHERE id = $1 AND environment_id = $2 AND outcome = 'succeeded'
+             AND version_id IS NOT NULL"#,
+        body.deployment_id,
+        environment_id,
     )
-    .bind(body.deployment_id)
-    .bind(environment_id)
     .fetch_optional(&state.db)
     .await?
     .ok_or(ApiError::NotFound)?;
@@ -1006,13 +1000,13 @@ async fn promote_test(
     Path(bot_id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let test_id = environment_id(&state.db, bot_id, user.id, "test").await?;
-    let version_id: Option<i64> =
-        sqlx::query_scalar("SELECT deployed_version_id FROM bot_environments WHERE id = $1")
-            .bind(test_id)
-            .fetch_one(&state.db)
-            .await?;
-    let version_id = version_id
-        .ok_or_else(|| ApiError::Conflict("test has no deployed version to promote".to_owned()))?;
+    let version_id = sqlx::query_scalar!(
+        "SELECT deployed_version_id FROM bot_environments WHERE id = $1",
+        test_id,
+    )
+    .fetch_one(&state.db)
+    .await?
+    .ok_or_else(|| ApiError::Conflict("test has no deployed version to promote".to_owned()))?;
     deploy_version_id(&state, user.id, bot_id, "production", version_id).await
 }
 
@@ -1254,18 +1248,18 @@ async fn persist_program_version(
 ) -> Result<(bool, BotVersionSummary), ApiError> {
     let mut tx = db.begin().await?;
 
-    let enabled = sqlx::query_scalar(
+    let enabled = sqlx::query_scalar!(
         "UPDATE bots
          SET workspace = $3,
              source_template = COALESCE($4, source_template),
              updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING enabled",
+        bot_id,
+        owner_id,
+        snapshot.workspace,
+        snapshot.source_template,
     )
-    .bind(bot_id)
-    .bind(owner_id)
-    .bind(snapshot.workspace)
-    .bind(snapshot.source_template)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(ApiError::NotFound)?;
@@ -1290,7 +1284,7 @@ async fn persist_program_version(
     .fetch_one(&mut *tx)
     .await?;
 
-    sqlx::query(
+    sqlx::query!(
         "DELETE FROM bot_versions
          WHERE bot_id = $1
            AND NOT EXISTS (
@@ -1303,9 +1297,9 @@ async fn persist_program_version(
              ORDER BY version DESC
              LIMIT $2
            )",
+        bot_id,
+        snapshot.max_versions,
     )
-    .bind(bot_id)
-    .bind(snapshot.max_versions)
     .execute(&mut *tx)
     .await?;
 
@@ -1653,13 +1647,15 @@ fn is_valid_secret_name(name: &str) -> bool {
 }
 
 async fn require_owned_bot(db: &PgPool, id: Uuid, owner_id: Uuid) -> Result<(), ApiError> {
-    let owned: Option<Uuid> =
-        sqlx::query_scalar("SELECT id FROM bots WHERE id = $1 AND owner_id = $2")
-            .bind(id)
-            .bind(owner_id)
-            .fetch_optional(db)
-            .await?;
-    owned.ok_or(ApiError::NotFound).map(drop)
+    sqlx::query_scalar!(
+        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
+        id,
+        owner_id,
+    )
+    .fetch_optional(db)
+    .await?
+    .ok_or(ApiError::NotFound)
+    .map(drop)
 }
 
 #[derive(Serialize)]
@@ -1680,17 +1676,14 @@ async fn list_secrets(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<BotSecretSummary>>, ApiError> {
     require_owned_bot(&state.db, id, user.id).await?;
-    let rows: Vec<(String, OffsetDateTime)> = sqlx::query_as(
+    let secrets = sqlx::query_as!(
+        BotSecretSummary,
         "SELECT name, updated_at FROM bot_secrets WHERE bot_id = $1 ORDER BY name ASC",
+        id,
     )
-    .bind(id)
     .fetch_all(&state.db)
     .await?;
-    Ok(Json(
-        rows.into_iter()
-            .map(|(name, updated_at)| BotSecretSummary { name, updated_at })
-            .collect(),
-    ))
+    Ok(Json(secrets))
 }
 
 async fn set_secret(
@@ -1713,7 +1706,7 @@ async fn set_secret(
     require_owned_bot(&state.db, id, user.id).await?;
 
     let sealed = state.cipher.seal_bot_secret(id, &name, &body.secret)?;
-    let updated_at: OffsetDateTime = sqlx::query_scalar(
+    let updated_at = sqlx::query_scalar!(
         "INSERT INTO bot_secrets (bot_id, name, secret_nonce, secret_ciphertext)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (bot_id, name) DO UPDATE
@@ -1721,11 +1714,11 @@ async fn set_secret(
              secret_ciphertext = EXCLUDED.secret_ciphertext,
              updated_at = now()
          RETURNING updated_at",
+        id,
+        name,
+        sealed.nonce,
+        sealed.ciphertext,
     )
-    .bind(id)
-    .bind(&name)
-    .bind(&sealed.nonce)
-    .bind(&sealed.ciphertext)
     .fetch_one(&state.db)
     .await?;
     Ok(Json(BotSecretSummary { name, updated_at }))
@@ -1737,11 +1730,13 @@ async fn delete_secret(
     Path((id, name)): Path<(Uuid, String)>,
 ) -> Result<StatusCode, ApiError> {
     require_owned_bot(&state.db, id, user.id).await?;
-    sqlx::query("DELETE FROM bot_secrets WHERE bot_id = $1 AND name = $2")
-        .bind(id)
-        .bind(name)
-        .execute(&state.db)
-        .await?;
+    sqlx::query!(
+        "DELETE FROM bot_secrets WHERE bot_id = $1 AND name = $2",
+        id,
+        name,
+    )
+    .execute(&state.db)
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1767,13 +1762,14 @@ async fn list_webhooks(
     .map(|program| program.0)
     .unwrap_or_default();
 
-    let secret_names: std::collections::HashSet<String> =
-        sqlx::query_scalar("SELECT webhook_name FROM bot_webhook_secrets WHERE bot_id = $1")
-            .bind(id)
-            .fetch_all(&state.db)
-            .await?
-            .into_iter()
-            .collect();
+    let secret_names: std::collections::HashSet<String> = sqlx::query_scalar!(
+        "SELECT webhook_name FROM bot_webhook_secrets WHERE bot_id = $1",
+        id,
+    )
+    .fetch_all(&state.db)
+    .await?
+    .into_iter()
+    .collect();
 
     let url = |name: &str| format!("{}/webhooks/{id}/{name}", state.config.webhook.url);
     let mut webhooks = Vec::new();
@@ -1829,15 +1825,7 @@ async fn set_webhook_secret(
             "webhook name must use 1-32 lowercase letters, digits, `-`, or `_`".to_owned(),
         ));
     }
-    let owned: Option<Uuid> =
-        sqlx::query_scalar("SELECT id FROM bots WHERE id = $1 AND owner_id = $2")
-            .bind(id)
-            .bind(user.id)
-            .fetch_optional(&state.db)
-            .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
+    require_owned_bot(&state.db, id, user.id).await?;
 
     let (secret, generated_secret) = if body.generate || body.secret.is_none() {
         let random_bytes: [u8; 32] = rand::random();
@@ -1854,18 +1842,18 @@ async fn set_webhook_secret(
     };
 
     let sealed = state.cipher.seal_webhook_secret(id, &name, &secret)?;
-    sqlx::query(
+    sqlx::query!(
         "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (bot_id, webhook_name) DO UPDATE
          SET secret_nonce = EXCLUDED.secret_nonce,
              secret_ciphertext = EXCLUDED.secret_ciphertext,
              updated_at = now()",
+        id,
+        name,
+        sealed.nonce,
+        sealed.ciphertext,
     )
-    .bind(id)
-    .bind(&name)
-    .bind(&sealed.nonce)
-    .bind(&sealed.ciphertext)
     .execute(&state.db)
     .await?;
 
@@ -1881,21 +1869,14 @@ async fn delete_webhook_secret(
     user: CurrentUser,
     Path((id, name)): Path<(Uuid, String)>,
 ) -> Result<StatusCode, ApiError> {
-    let owned: Option<Uuid> =
-        sqlx::query_scalar("SELECT id FROM bots WHERE id = $1 AND owner_id = $2")
-            .bind(id)
-            .bind(user.id)
-            .fetch_optional(&state.db)
-            .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
-
-    sqlx::query("DELETE FROM bot_webhook_secrets WHERE bot_id = $1 AND webhook_name = $2")
-        .bind(id)
-        .bind(&name)
-        .execute(&state.db)
-        .await?;
+    require_owned_bot(&state.db, id, user.id).await?;
+    sqlx::query!(
+        "DELETE FROM bot_webhook_secrets WHERE bot_id = $1 AND webhook_name = $2",
+        id,
+        name,
+    )
+    .execute(&state.db)
+    .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -2159,15 +2140,9 @@ mod tests {
         assert_eq!(v1.version, 1);
 
         // A deployed version is never evicted by normal history retention.
-        sqlx::query(
-            "INSERT INTO bot_environments
+        sqlx::query!("INSERT INTO bot_environments
                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
-             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
-        )
-        .bind(Uuid::new_v4())
-        .bind(bot)
-        .bind(bot.to_string())
-        .bind(v1.id)
+             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)", Uuid::new_v4(), bot, bot.to_string(), v1.id)
         .execute(&db)
         .await
         .expect("production environment");
@@ -2241,21 +2216,21 @@ mod tests {
     async fn deployed_versions_are_retained_for_production_and_test(db: PgPool) {
         let owner = Uuid::new_v4();
         let bot = Uuid::new_v4();
-        sqlx::query(
+        sqlx::query!(
             "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'environment_owner')",
+            owner,
+            owner.to_string()
         )
-        .bind(owner)
-        .bind(owner.to_string())
         .execute(&db)
         .await
         .expect("user");
-        sqlx::query(
+        sqlx::query!(
             "INSERT INTO bots (id, owner_id, application_id, name)
              VALUES ($1, $2, $3, 'environment_bot')",
+            bot,
+            owner,
+            bot.to_string()
         )
-        .bind(bot)
-        .bind(owner)
-        .bind(bot.to_string())
         .execute(&db)
         .await
         .expect("bot");
@@ -2274,15 +2249,9 @@ mod tests {
         )
         .await
         .expect("production version");
-        sqlx::query(
-            "INSERT INTO bot_environments
+        sqlx::query!("INSERT INTO bot_environments
                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
-             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
-        )
-        .bind(Uuid::new_v4())
-        .bind(bot)
-        .bind(bot.to_string())
-        .bind(production_version.id)
+             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)", Uuid::new_v4(), bot, bot.to_string(), production_version.id)
         .execute(&db)
         .await
         .expect("production environment");
@@ -2300,15 +2269,9 @@ mod tests {
         )
         .await
         .expect("test version");
-        sqlx::query(
-            "INSERT INTO bot_environments
+        sqlx::query!("INSERT INTO bot_environments
                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
-             VALUES ($1, $2, 'test', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
-        )
-        .bind(Uuid::new_v4())
-        .bind(bot)
-        .bind(bot.to_string())
-        .bind(test_version.id)
+             VALUES ($1, $2, 'test', $3, '\\x00'::bytea, '\\x00'::bytea, $4)", Uuid::new_v4(), bot, bot.to_string(), test_version.id)
         .execute(&db)
         .await
         .expect("test environment");
@@ -2326,10 +2289,10 @@ mod tests {
         )
         .await
         .expect("newest version");
-        let versions: Vec<i32> = sqlx::query_scalar(
+        let versions: Vec<i32> = sqlx::query_scalar!(
             "SELECT version FROM bot_versions WHERE bot_id = $1 ORDER BY version",
+            bot
         )
-        .bind(bot)
         .fetch_all(&db)
         .await
         .expect("versions");
@@ -2612,19 +2575,21 @@ mod tests {
     async fn stores_bot_secrets_encrypted_and_cascades_on_bot_delete(db: PgPool) {
         let owner = Uuid::new_v4();
         let bot = Uuid::new_v4();
-        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'secret_owner')")
-            .bind(owner)
-            .bind(owner.to_string())
-            .execute(&db)
-            .await
-            .expect("user");
-        sqlx::query(
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'secret_owner')",
+            owner,
+            owner.to_string()
+        )
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query!(
             "INSERT INTO bots (id, owner_id, application_id, name)
              VALUES ($1, $2, $3, 'secret_bot')",
+            bot,
+            owner,
+            bot.to_string()
         )
-        .bind(bot)
-        .bind(owner)
-        .bind(bot.to_string())
         .execute(&db)
         .await
         .expect("bot");
@@ -2634,45 +2599,50 @@ mod tests {
         let sealed = cipher
             .seal_bot_secret(bot, "weather_api", plaintext)
             .expect("seal secret");
-        sqlx::query(
+        sqlx::query!(
             "INSERT INTO bot_secrets (bot_id, name, secret_nonce, secret_ciphertext)
              VALUES ($1, 'weather_api', $2, $3)",
+            bot,
+            sealed.nonce,
+            sealed.ciphertext
         )
-        .bind(bot)
-        .bind(&sealed.nonce)
-        .bind(&sealed.ciphertext)
         .execute(&db)
         .await
         .expect("stored secret");
 
-        let (nonce, ciphertext): (Vec<u8>, Vec<u8>) = sqlx::query_as(
+        let stored = sqlx::query!(
             "SELECT secret_nonce, secret_ciphertext FROM bot_secrets
              WHERE bot_id = $1 AND name = ANY($2)",
+            bot,
+            &["weather_api".to_owned()],
         )
-        .bind(bot)
-        .bind(vec!["weather_api".to_owned()])
         .fetch_one(&db)
         .await
         .expect("stored encrypted row");
-        assert_ne!(ciphertext.as_slice(), plaintext.as_bytes());
+        assert_ne!(stored.secret_ciphertext.as_slice(), plaintext.as_bytes());
         assert_eq!(
             cipher
-                .open_bot_secret(bot, "weather_api", &nonce, &ciphertext)
+                .open_bot_secret(
+                    bot,
+                    "weather_api",
+                    &stored.secret_nonce,
+                    &stored.secret_ciphertext
+                )
                 .expect("decrypt stored secret"),
             plaintext
         );
 
-        sqlx::query("DELETE FROM bots WHERE id = $1")
-            .bind(bot)
+        sqlx::query!("DELETE FROM bots WHERE id = $1", bot)
             .execute(&db)
             .await
             .expect("delete bot");
-        let remaining: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM bot_secrets WHERE bot_id = $1")
-                .bind(bot)
-                .fetch_one(&db)
-                .await
-                .expect("remaining secrets");
+        let remaining: i64 = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM bot_secrets WHERE bot_id = $1"#,
+            bot
+        )
+        .fetch_one(&db)
+        .await
+        .expect("remaining secrets");
         assert_eq!(remaining, 0);
     }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SESSION_HINT_KEY, SIGNED_IN_PARAM } from "../lib/session.ts";
-import { type AppLoad, loadApp, withAppLoader } from "./appLoader.ts";
+import { APP_LOAD_ID, type AppLoad, appLoaderScript, loadApp, withAppLoader } from "./appLoader.ts";
 
 const BUILT_HTML = `<!doctype html>
 <html lang="en">
@@ -88,14 +88,21 @@ describe("withAppLoader", () => {
     expect(html).not.toContain('<script type="module"');
     expect(html).not.toContain("modulepreload crossorigin");
     expect(html).toContain('<link rel="stylesheet" crossorigin href="/assets/index-jkl.css">');
-    expect(html).toMatch(
-      /<script>\(function loadApp\([\s\S]*\}\)\(\{[^<]*\}\);<\/script>\n {2}<\/body>/,
-    );
+    expect(html).toContain(`  <script>${appLoaderScript()}</script>\n  </body>`);
+  });
+
+  it("runs the same script on every page, whatever the page loads", () => {
+    const other = withAppLoader(BUILT_HTML, { preloads: [], appForSignedIn: false });
+    const scripts = (html: string) =>
+      [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+    expect(scripts(other)).toEqual(scripts(withAppLoader(BUILT_HTML, page)));
   });
 
   it("writes the app's chunks, then the page's own", () => {
-    const call = /\}\)\((\{[^<]*\})\);<\/script>/.exec(withAppLoader(BUILT_HTML, page))?.[1];
-    expect(JSON.parse(call ?? "null")).toEqual({
+    const data = new RegExp(
+      `<script type="application/json" id="${APP_LOAD_ID}">([^<]*)</script>`,
+    ).exec(withAppLoader(BUILT_HTML, page))?.[1];
+    expect(JSON.parse(data ?? "null")).toEqual({
       entry: "/assets/index-abc.js",
       preloads: ["/assets/rolldown-runtime-def.js", "/assets/react-vendor-ghi.js"],
       pagePreloads: ["/assets/LandingPage-mno.js"],
@@ -127,6 +134,21 @@ describe("loadApp", () => {
     }
     vi.unstubAllGlobals();
     window.localStorage.clear();
+  });
+
+  it("starts from the page's data block when run as the inline script", () => {
+    renderRoot(null);
+    const data = document.createElement("script");
+    data.type = "application/json";
+    data.id = APP_LOAD_ID;
+    data.textContent = JSON.stringify(load());
+    document.body.append(data);
+    // jsdom runs inline scripts, as the page does.
+    const script = document.createElement("script");
+    script.textContent = appLoaderScript();
+    document.body.append(script);
+    expect(startedScripts()).toEqual(["/assets/index.js"]);
+    expect(preloads()).toEqual(["/assets/vendor.js"]);
   });
 
   it("waits for the first paint of the page prerendered for this URL", () => {

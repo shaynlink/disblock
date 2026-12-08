@@ -130,7 +130,7 @@ fn install_tls_provider() {
 
 async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     let db = PgPoolOptions::new()
-        .max_connections(10)
+        .max_connections(config.database_max_connections)
         .acquire_timeout(Duration::from_secs(10))
         .connect(&config.database_url)
         .await?;
@@ -369,6 +369,7 @@ mod tests {
         let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url);
         let config = Arc::new(Config {
             database_url: String::new(),
+            database_max_connections: 2,
             public_url,
             webhook: crate::config::WebhookOrigin {
                 url: "http://127.0.0.1:8080".to_owned(),

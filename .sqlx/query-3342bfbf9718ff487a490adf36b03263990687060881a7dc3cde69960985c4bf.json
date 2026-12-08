@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_tokens SET label = 'hacked'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "3342bfbf9718ff487a490adf36b03263990687060881a7dc3cde69960985c4bf"
+}

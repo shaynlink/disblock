@@ -250,6 +250,32 @@ tagged release yet: everything below ships with the V1 described in
   (`scripts/check-migrations.sh`).
 - serde_json 1.0.157 (RUSTSEC-2026-0649, 0650 and 0659): a deeply nested
   webhook body could overflow the stack of the process hosting every bot.
+- A gateway shard saves its resume session every 10 seconds, and only when
+  it changed, instead of writing it on every Discord event. Sessions are kept
+  per environment: production and test overwrote each other's, so a restart
+  resumed one with the other's session.
+- Gateway events are handled with at most 16 at a time per bot and 128 in
+  all, so one busy bot can no longer use every database connection. The pool
+  size is set with `DATABASE_MAX_CONNECTIONS` (10 by default).
+- `/interactions` checks the request's headers and age, then reads the
+  interaction key from memory (reloaded every 30 seconds, and when a bot
+  starts, stops or is deleted) before it touches the database: unsigned
+  requests no longer cost a query each.
+- Reconfiguring the test application restarts test with the new token, or
+  stops it; the previous application's gateway kept running.
+- The Environments page is in English and French, shows version numbers
+  instead of database ids, and names the version a deploy would send. Its
+  deploy button is off when the latest version is already live.
+- The Increment Metric block failed on every run: its SQL was missing a space
+  (`DO UPDATESET`). Every server query is now checked against the schema at
+  compile time (`query!`), except the admin user search, whose filters vary.
+- The web app sends a Content Security Policy, HSTS, `nosniff`, a frame
+  ban, a referrer policy and a permissions policy on every page. The page
+  loader is one inline script, allowed by its hash.
+- CI checks the SQLx query cache, runs `cargo audit` and `pnpm audit`, and
+  pins every GitHub Action to a commit, which Dependabot updates. Deploy
+  secrets reach only the step that uses them. pnpm 11.29.0, with patched
+  `ws` and `minimatch`; `sha2` and `pin-project-lite` leave yanked versions.
 - Checkout (PR #42): a Stripe customer that Stripe no longer knows is
   replaced instead of failing every checkout; Stripe's error is logged and
   malformed Stripe IDs are refused at startup; a checkout Stripe refused is

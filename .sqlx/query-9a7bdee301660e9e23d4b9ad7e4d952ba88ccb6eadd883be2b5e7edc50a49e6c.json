@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_tokens (id, user_id, label, token_hash)\n                 VALUES ($1, $2, 'x', '\\x00')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9a7bdee301660e9e23d4b9ad7e4d952ba88ccb6eadd883be2b5e7edc50a49e6c"
+}

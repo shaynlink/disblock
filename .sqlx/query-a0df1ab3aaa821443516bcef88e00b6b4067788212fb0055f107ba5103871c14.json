@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n             'format', 'disblock-account-export-v1',\n             'exported_at', now(),\n             'account', jsonb_build_object(\n                'discord_id', u.discord_id, 'username', u.username, 'avatar', u.avatar,\n                'created_at', u.created_at, 'updated_at', u.updated_at\n             ),\n             'bots', COALESCE((\n                SELECT jsonb_agg(jsonb_build_object(\n                   'id', b.id, 'application_id', b.application_id, 'name', b.name,\n                   'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,\n                   'status_detail', pe.status_detail, 'workspace', b.workspace, 'program', pv.program,\n                   'created_at', b.created_at, 'updated_at', b.updated_at,\n                   'executions', COALESCE((\n                     SELECT jsonb_agg(jsonb_build_object(\n                       'trigger', e.trigger, 'success', e.success, 'error', e.error,\n                       'duration_ms', e.duration_ms, 'created_at', e.created_at\n                     ) ORDER BY e.created_at)\n                     FROM executions e WHERE e.bot_id = b.id\n                   ), '[]'::jsonb),\n                   'variables', COALESCE((\n                     SELECT jsonb_agg(jsonb_build_object(\n                       'guild_id', v.guild_id, 'user_id', v.user_id, 'scope', v.scope, 'name', v.name,\n                       'value', v.value, 'expires_at', v.expires_at, 'updated_at', v.updated_at\n                     ) ORDER BY v.guild_id, v.user_id, v.name)\n                     FROM bot_variables v WHERE v.bot_id = b.id\n                   ), '[]'::jsonb)\n                ) ORDER BY b.created_at)\n                FROM bots b\n                LEFT JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'\n                LEFT JOIN bot_versions pv ON pv.id = pe.deployed_version_id\n                WHERE b.owner_id = u.id\n             ), '[]'::jsonb),\n             'credits', jsonb_build_object(\n                'balance_cents', COALESCE((\n                  SELECT w.balance_cents FROM credit_wallets w WHERE w.user_id = u.id\n                ), 0),\n                'ledger', COALESCE((\n                  SELECT jsonb_agg(jsonb_build_object(\n                    'delta_cents', l.delta_cents, 'reason', l.reason, 'bot_id', l.bot_id,\n                    'executions', l.executions, 'created_at', l.created_at\n                  ) ORDER BY l.created_at, l.id)\n                  FROM credit_ledger l WHERE l.user_id = u.id\n                ), '[]'::jsonb)\n             )\n           ) AS \"data!\" FROM users u WHERE u.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "data!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a0df1ab3aaa821443516bcef88e00b6b4067788212fb0055f107ba5103871c14"
+}

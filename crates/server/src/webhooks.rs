@@ -61,13 +61,13 @@ async fn handle(
     let spec = program.webhook(&name).ok_or(ApiError::NotFound)?;
 
     if spec.signature_algorithm != WebhookSignatureAlgorithm::None {
-        let (secret_nonce, secret_ciphertext): (Vec<u8>, Vec<u8>) = sqlx::query_as(
+        let sealed = sqlx::query!(
             "SELECT secret_nonce, secret_ciphertext
              FROM bot_webhook_secrets
              WHERE bot_id = $1 AND webhook_name = $2",
+            bot_id,
+            name,
         )
-        .bind(bot_id)
-        .bind(&name)
         .fetch_optional(&state.db)
         .await?
         .ok_or_else(|| {
@@ -79,10 +79,12 @@ async fn handle(
             ApiError::Unauthorized
         })?;
 
-        let secret =
-            state
-                .cipher
-                .open_webhook_secret(bot_id, &name, &secret_nonce, &secret_ciphertext)?;
+        let secret = state.cipher.open_webhook_secret(
+            bot_id,
+            &name,
+            &sealed.secret_nonce,
+            &sealed.secret_ciphertext,
+        )?;
         let now = OffsetDateTime::now_utc().unix_timestamp();
         if !verify_webhook_signature(
             spec.signature_algorithm,
@@ -656,56 +658,44 @@ mod tests {
         });
 
         // An admitted owner: a waiting-list owner's bot is held and runs nothing.
-        sqlx::query(
+        sqlx::query!(
             "INSERT INTO users (id, discord_id, username, admitted_at)
              VALUES ($1, $2, 'tester', now())",
+            owner,
+            owner.to_string()
         )
-        .bind(owner)
-        .bind(owner.to_string())
         .execute(&db)
         .await
         .expect("user");
-        sqlx::query(
+        sqlx::query!(
             "INSERT INTO bots (id, owner_id, application_id, name, enabled)
              VALUES ($1, $2, $3, 'webhook-bot', true)",
+            bot_id,
+            owner,
+            "100000000000000001"
         )
-        .bind(bot_id)
-        .bind(owner)
-        .bind("100000000000000001")
         .execute(&db)
         .await
         .expect("bot");
-        let version_id: i64 = sqlx::query_scalar(
+        let version_id: i64 = sqlx::query_scalar!(
             "INSERT INTO bot_versions
                 (bot_id, version, summary, handler_count, subflow_count, workspace, program)
              VALUES ($1, 1, 'webhook test', 1, 0, '{}'::jsonb, $2)
              RETURNING id",
+            bot_id,
+            program
         )
-        .bind(bot_id)
-        .bind(&program)
         .fetch_one(&db)
         .await
         .expect("version");
-        sqlx::query(
-            "INSERT INTO bot_environments
+        sqlx::query!("INSERT INTO bot_environments
                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
-             VALUES ($1, $1, 'production', $2, $3, $4, $5)",
-        )
-        .bind(bot_id)
-        .bind("100000000000000001")
-        .bind(&sealed_token.nonce)
-        .bind(&sealed_token.ciphertext)
-        .bind(version_id)
+             VALUES ($1, $1, 'production', $2, $3, $4, $5)", bot_id, "100000000000000001", sealed_token.nonce, sealed_token.ciphertext, version_id)
         .execute(&db)
         .await
         .expect("production environment");
-        sqlx::query(
-            "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
-             VALUES ($1, 'orders', $2, $3)",
-        )
-        .bind(bot_id)
-        .bind(&sealed_secret.nonce)
-        .bind(&sealed_secret.ciphertext)
+        sqlx::query!("INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
+             VALUES ($1, 'orders', $2, $3)", bot_id, sealed_secret.nonce, sealed_secret.ciphertext)
         .execute(&db)
         .await
         .expect("secret");
@@ -718,6 +708,7 @@ mod tests {
             db: db.clone(),
             config: Arc::new(Config {
                 database_url: String::new(),
+                database_max_connections: 2,
                 public_url: public_url.to_owned(),
                 webhook: WebhookOrigin {
                     url: "http://127.0.0.1:8080".to_owned(),
@@ -822,10 +813,7 @@ mod tests {
             serde_json::from_slice(&body_bytes).expect("json response");
         assert_eq!(json_resp, serde_json::json!({ "received": "ord_99" }));
 
-        let saved_val: serde_json::Value = sqlx::query_scalar(
-            "SELECT value FROM bot_variables WHERE bot_id = $1 AND scope = 'bot' AND name = 'last_order'",
-        )
-        .bind(bot_id)
+        let saved_val: serde_json::Value = sqlx::query_scalar!("SELECT value FROM bot_variables WHERE bot_id = $1 AND scope = 'bot' AND name = 'last_order'", bot_id)
         .fetch_one(&db)
         .await
         .expect("saved bot var");

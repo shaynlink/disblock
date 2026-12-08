@@ -1137,6 +1137,8 @@ export interface BotEnvironment {
   slug: string;
   application_id: string;
   deployed_version_id: number | null;
+  /** The number the owner sees for `deployed_version_id`. */
+  deployed_version: number | null;
   status: string;
   status_detail: string | null;
   updated_at: string;
@@ -1147,6 +1149,8 @@ export interface BotDeployment {
   id: number;
   /** `null` once history retention pruned the version this deployment shipped. */
   version_id: number | null;
+  /** The number the owner sees for `version_id`. */
+  version: number | null;
   deployed_by: string | null;
   outcome: string;
   detail: string | null;

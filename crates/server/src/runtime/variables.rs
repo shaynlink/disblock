@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use disblock_program::{Execution, SavedVariables, Scope, Value, VariableWrite};
-use sqlx::{PgPool, Postgres, Row, Transaction};
+use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -134,7 +134,7 @@ pub async fn load_with_context(
 ) -> Result<SavedVariables, sqlx::Error> {
     let keys = read_keys(context)?;
     let rows = query_saved(db, bot_id, &keys).await?;
-    saved_from_rows(rows)
+    Ok(saved_from_rows(rows))
 }
 
 pub async fn save(
@@ -181,7 +181,7 @@ pub async fn plan_and_save(
     let mut transaction = db.begin().await?;
     lock(&mut transaction, bot_id).await?;
     let keys = read_keys(context)?;
-    let saved = saved_from_rows(query_saved_tx(&mut transaction, bot_id, &keys).await?)?;
+    let saved = saved_from_rows(query_saved(&mut *transaction, bot_id, &keys).await?);
     let mut executions = plan(&saved);
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
@@ -204,10 +204,12 @@ async fn lock(
     transaction: &mut Transaction<'_, Postgres>,
     bot_id: Uuid,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(bot_id.to_string())
-        .execute(&mut **transaction)
-        .await?;
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        bot_id.to_string(),
+    )
+    .execute(&mut **transaction)
+    .await?;
     Ok(())
 }
 
@@ -219,49 +221,40 @@ fn key_arrays(keys: &[StorageKey]) -> (Vec<i64>, Vec<i64>, Vec<&str>) {
     )
 }
 
-const LOAD_SQL: &str = "SELECT value.scope, value.name, value.value
-    FROM bot_variables AS value
-    JOIN UNNEST($2::int8[], $3::int8[], $4::text[]) AS requested (guild_id, user_id, scope)
-      ON value.guild_id = requested.guild_id AND value.user_id = requested.user_id AND value.scope = requested.scope
-    WHERE value.bot_id = $1
-      AND (value.expires_at IS NULL OR value.expires_at > now())";
+/// One stored variable of the keys a flow reads.
+struct SavedRow {
+    scope: String,
+    name: String,
+    value: serde_json::Value,
+}
 
 async fn query_saved(
-    db: &PgPool,
+    executor: impl PgExecutor<'_>,
     bot_id: Uuid,
     keys: &[StorageKey],
-) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
+) -> Result<Vec<SavedRow>, sqlx::Error> {
     let (guilds, owners, scopes) = key_arrays(keys);
-    sqlx::query(LOAD_SQL)
-        .bind(bot_id)
-        .bind(guilds)
-        .bind(owners)
-        .bind(scopes)
-        .fetch_all(db)
-        .await
+    sqlx::query_as!(
+        SavedRow,
+        "SELECT value.scope, value.name, value.value
+         FROM bot_variables AS value
+         JOIN UNNEST($2::int8[], $3::int8[], $4::text[]) AS requested (guild_id, user_id, scope)
+           ON value.guild_id = requested.guild_id AND value.user_id = requested.user_id
+          AND value.scope = requested.scope
+         WHERE value.bot_id = $1
+           AND (value.expires_at IS NULL OR value.expires_at > now())",
+        bot_id,
+        &guilds,
+        &owners,
+        &scopes as &[&str],
+    )
+    .fetch_all(executor)
+    .await
 }
 
-async fn query_saved_tx(
-    transaction: &mut Transaction<'_, Postgres>,
-    bot_id: Uuid,
-    keys: &[StorageKey],
-) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
-    let (guilds, owners, scopes) = key_arrays(keys);
-    sqlx::query(LOAD_SQL)
-        .bind(bot_id)
-        .bind(guilds)
-        .bind(owners)
-        .bind(scopes)
-        .fetch_all(&mut **transaction)
-        .await
-}
-
-fn saved_from_rows(rows: Vec<sqlx::postgres::PgRow>) -> Result<SavedVariables, sqlx::Error> {
+fn saved_from_rows(rows: Vec<SavedRow>) -> SavedVariables {
     let mut saved = SavedVariables::default();
-    for row in rows {
-        let scope: String = row.try_get("scope")?;
-        let name: String = row.try_get("name")?;
-        let value: serde_json::Value = row.try_get("value")?;
+    for SavedRow { scope, name, value } in rows {
         let Ok(value) = serde_json::from_value::<Value>(value) else {
             continue;
         };
@@ -288,7 +281,7 @@ fn saved_from_rows(rows: Vec<sqlx::postgres::PgRow>) -> Result<SavedVariables, s
             _ => {}
         }
     }
-    Ok(saved)
+    saved
 }
 
 async fn save_tx(
@@ -341,14 +334,43 @@ async fn save_tx(
         }
     }
     if !delete_names.is_empty() {
-        sqlx::query("DELETE FROM bot_variables AS value USING UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[]) AS deleted (guild_id, user_id, scope, name) WHERE value.bot_id = $1 AND value.guild_id = deleted.guild_id AND value.user_id = deleted.user_id AND value.scope = deleted.scope AND value.name = deleted.name")
-            .bind(bot_id).bind(delete_guilds).bind(delete_owners).bind(delete_scopes).bind(delete_names).execute(&mut **transaction).await?;
+        sqlx::query!(
+            "DELETE FROM bot_variables AS value
+             USING UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[])
+                   AS deleted (guild_id, user_id, scope, name)
+             WHERE value.bot_id = $1 AND value.guild_id = deleted.guild_id
+               AND value.user_id = deleted.user_id AND value.scope = deleted.scope
+               AND value.name = deleted.name",
+            bot_id,
+            &delete_guilds,
+            &delete_owners,
+            &delete_scopes as &[&str],
+            &delete_names,
+        )
+        .execute(&mut **transaction)
+        .await?;
     }
     if write_names.is_empty() {
         return Ok(());
     }
-    sqlx::query("INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value, expires_at) SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value, w.expires_at FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[], $7::timestamptz[]) AS w (guild_id, user_id, scope, name, value, expires_at) ON CONFLICT (bot_id, guild_id, user_id, scope, name) DO UPDATE SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at, updated_at = now()")
-        .bind(bot_id).bind(write_guilds).bind(write_owners).bind(write_scopes).bind(write_names).bind(values).bind(expirations).execute(&mut **transaction).await?;
+    sqlx::query!(
+        "INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value, expires_at)
+         SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value, w.expires_at
+         FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[],
+                     $7::timestamptz[])
+              AS w (guild_id, user_id, scope, name, value, expires_at)
+         ON CONFLICT (bot_id, guild_id, user_id, scope, name) DO UPDATE
+         SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at, updated_at = now()",
+        bot_id,
+        &write_guilds,
+        &write_owners,
+        &write_scopes as &[&str],
+        &write_names,
+        &values,
+        &expirations as &[Option<OffsetDateTime>],
+    )
+    .execute(&mut **transaction)
+    .await?;
     Ok(())
 }
 

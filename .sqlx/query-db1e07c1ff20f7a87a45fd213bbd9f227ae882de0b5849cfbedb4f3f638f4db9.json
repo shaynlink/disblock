@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO gateway_sessions (environment_id, shard_id, session_id, sequence, resume_url)\n         VALUES ($1, $2, $3, $4, $5)\n         ON CONFLICT (environment_id, shard_id) DO UPDATE SET\n           session_id = EXCLUDED.session_id, sequence = EXCLUDED.sequence,\n           resume_url = EXCLUDED.resume_url, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "db1e07c1ff20f7a87a45fd213bbd9f227ae882de0b5849cfbedb4f3f638f4db9"
+}

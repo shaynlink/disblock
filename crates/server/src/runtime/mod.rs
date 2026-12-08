@@ -4,8 +4,10 @@
 mod commands;
 pub(crate) mod dispatch;
 pub(crate) mod interaction_ack;
+pub mod interaction_keys;
 pub mod log;
 mod metrics;
+mod permits;
 mod quota;
 mod sessions;
 mod tasks;
@@ -20,7 +22,7 @@ use disblock_program::{
     apply_watermark,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Row};
+use sqlx::PgPool;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 use time::OffsetDateTime;
@@ -321,6 +323,9 @@ struct Inner {
     cipher: TokenCipher,
     log: ExecutionLog,
     bots: Mutex<HashMap<Uuid, RunningBot>>,
+    /// Bounds the event and interaction handlers running at once.
+    events: Arc<permits::EventPermits>,
+    interaction_keys: interaction_keys::InteractionKeys,
     guards: Arc<GuardShared>,
     watermark_icon: Option<Arc<str>>,
 }
@@ -432,6 +437,11 @@ impl Runtime {
                 cipher,
                 log,
                 bots: Mutex::new(HashMap::new()),
+                interaction_keys: interaction_keys::InteractionKeys::default(),
+                events: Arc::new(permits::EventPermits::new(
+                    permits::GLOBAL_HANDLERS,
+                    permits::HANDLERS_PER_BOT,
+                )),
                 guards: Arc::new(GuardShared {
                     settings: RwLock::new(Settings::DEFAULT),
                     suspensions,
@@ -473,7 +483,7 @@ impl Runtime {
     pub async fn start_enabled(&self) -> Result<(), RuntimeError> {
         self.refresh_settings().await?;
         self.backfill_public_keys().await?;
-        let ids = sqlx::query_scalar::<_, Uuid>(
+        let ids = sqlx::query_scalar!(
             "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id
              WHERE b.enabled AND e.deployed_version_id IS NOT NULL ORDER BY e.created_at",
         )
@@ -535,11 +545,12 @@ impl Runtime {
 
     /// Start the enabled bots of an account let in from the waiting list.
     pub async fn start_bots_of(&self, owner_id: Uuid) {
-        let ids = match sqlx::query_scalar::<_, Uuid>(
+        let ids = match sqlx::query_scalar!(
             "SELECT e.id FROM bot_environments e JOIN bots b ON b.id = e.bot_id
-             WHERE b.owner_id = $1 AND b.enabled AND e.deployed_version_id IS NOT NULL ORDER BY e.created_at",
+             WHERE b.owner_id = $1 AND b.enabled AND e.deployed_version_id IS NOT NULL
+             ORDER BY e.created_at",
+            owner_id,
         )
-        .bind(owner_id)
         .fetch_all(&self.inner.db)
         .await
         {
@@ -562,6 +573,8 @@ impl Runtime {
     /// Discord first, which is needed when they may have changed. A bot
     /// Disblock holds (`guards::run_block`) is stopped instead.
     pub async fn start(&self, id: Uuid, register: bool) -> Result<(), RuntimeError> {
+        // Enabling a bot or replacing its token comes through here.
+        self.inner.interaction_keys.invalidate();
         let loaded = self.load(id, None).await?;
         self.start_loaded(id, loaded, register).await
     }
@@ -647,7 +660,9 @@ impl Runtime {
         Ok(())
     }
 
-    async fn stop(&self, id: Uuid) {
+    pub async fn stop(&self, id: Uuid) {
+        // Disabling or deleting a bot comes through here.
+        self.inner.interaction_keys.invalidate();
         let running = self.inner.bots.lock().await.remove(&id);
         match running {
             Some(running) => stop_session(running.gateway).await,
@@ -898,6 +913,11 @@ impl Runtime {
         }
     }
 
+    /// The keys Discord's interaction requests are verified with.
+    pub fn interaction_keys(&self) -> &interaction_keys::InteractionKeys {
+        &self.inner.interaction_keys
+    }
+
     /// Run a verified interaction delivered by Discord without requiring a
     /// gateway connection. Its first response comes back through the
     /// returned receiver, for the HTTP route to send in its body.
@@ -908,12 +928,11 @@ impl Runtime {
     ) -> Result<AckReceiver, RuntimeError> {
         let (context, program) = self.interaction_target(id).await?;
         let (ack, receiver) = dispatch::http_ack(&interaction);
-        tokio::spawn(dispatch::handle_http_interaction(
-            context,
-            program,
-            interaction,
-            ack,
-        ));
+        let permits = Arc::clone(&self.inner.events);
+        tokio::spawn(async move {
+            let _permit = permits.acquire(context.id).await;
+            dispatch::handle_http_interaction(context, program, interaction, ack).await;
+        });
         Ok(receiver)
     }
 
@@ -1059,30 +1078,30 @@ impl Runtime {
     /// Load an environment with the program of `version_id`, or of its
     /// deployed version when `None`.
     async fn load(&self, id: Uuid, version_id: Option<i64>) -> Result<Loaded, RuntimeError> {
-        let row = sqlx::query(
-            "SELECT e.id AS environment_id, e.bot_id, e.application_id, e.token_nonce, e.token_ciphertext,
-                    b.presence_status, b.presence_activity_type, b.presence_activity_text,
-                    b.approximate_guild_count, v.program
+        let row = sqlx::query!(
+            "SELECT e.id AS environment_id, e.bot_id, e.application_id, e.token_nonce,
+                    e.token_ciphertext, b.presence_status, b.presence_activity_type,
+                    b.presence_activity_text, b.approximate_guild_count, v.program
              FROM bot_environments e
              JOIN bots b ON b.id = e.bot_id
              JOIN bot_versions v
                ON v.id = COALESCE($2, e.deployed_version_id) AND v.bot_id = e.bot_id
              WHERE e.id = $1",
+            id,
+            version_id,
         )
-        .bind(id)
-        .bind(version_id)
         .fetch_optional(&self.inner.db)
         .await?
         .ok_or(RuntimeError::NotFound)?;
 
-        let application_id = parse_application_id(row.get("application_id"))?;
+        let application_id = parse_application_id(&row.application_id)?;
         // A customer can cancel or lose payment while a bot is running. Keep the
         // saved program intact, but only run the triggers the current plan allows.
-        let bot_id: Uuid = row.get("bot_id");
+        let bot_id = row.bot_id;
         let bot_plan = BotPlan::load(&self.inner.db, bot_id, None)
             .await?
             .ok_or(RuntimeError::NotFound)?;
-        let mut program: Program = serde_json::from_value(row.get("program")).map_err(|error| {
+        let mut program: Program = serde_json::from_value(row.program).map_err(|error| {
             RuntimeError::Discord(format!("stored deployed program is invalid: {error}"))
         })?;
         bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
@@ -1090,27 +1109,24 @@ impl Runtime {
         let held = guards::run_block(&self.inner.db, bot_id).await?;
 
         Ok(Loaded {
-            environment_id: row.get("environment_id"),
+            environment_id: row.environment_id,
             bot_id,
             application_id,
-            token: self.inner.cipher.open(
-                id,
-                &row.get::<Vec<u8>, _>("token_nonce"),
-                &row.get::<Vec<u8>, _>("token_ciphertext"),
-            )?,
+            token: self
+                .inner
+                .cipher
+                .open(id, &row.token_nonce, &row.token_ciphertext)?,
             program: program.compile()?,
             presence: if limits.presence {
                 BotPresence {
-                    status: row.get("presence_status"),
-                    activity_type: row.get("presence_activity_type"),
-                    activity_text: row.get("presence_activity_text"),
+                    status: row.presence_status,
+                    activity_type: row.presence_activity_type,
+                    activity_text: row.presence_activity_text,
                 }
             } else {
                 BotPresence::default()
             },
-            over_server_limit: bot_plan
-                .plan
-                .exceeds_guilds(row.get("approximate_guild_count")),
+            over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
             paid: bot_plan.plan != Plan::Free,
             watermark: limits.watermark,
             held,
@@ -1227,12 +1243,13 @@ impl Runtime {
     }
 
     async fn set_environment_status(&self, id: Uuid, status: &str, detail: Option<&str>) {
-        let result = sqlx::query(
-            "UPDATE bot_environments SET status = $2, status_detail = $3, updated_at = now() WHERE id = $1",
+        let result = sqlx::query!(
+            "UPDATE bot_environments SET status = $2, status_detail = $3, updated_at = now()
+             WHERE id = $1",
+            id,
+            status,
+            detail,
         )
-        .bind(id)
-        .bind(status)
-        .bind(detail)
         .execute(&self.inner.db)
         .await;
         if let Err(error) = result {
@@ -1543,7 +1560,7 @@ async fn run_bot(
         Duration::from_millis(limit.reset_after),
         limit.total,
     );
-    let saved_sessions = match sessions::load(&bot.db, bot.id).await {
+    let mut saved_sessions = match sessions::load(&bot.db, bot.environment_id).await {
         Ok(sessions) => sessions,
         Err(error) => {
             tracing::warn!(bot = %bot.id, %error, "could not load gateway resume sessions");
@@ -1557,7 +1574,8 @@ async fn run_bot(
         let builder = ConfigBuilder::new(token.clone(), intents(needs))
             .queue(queue.clone())
             .presence(initial_presence.clone());
-        let config = if let Some(saved) = saved_sessions.get(&shard_id.number()) {
+        let saved = saved_sessions.remove(&shard_id.number());
+        let config = if let Some(saved) = &saved {
             builder
                 .session(Session::new(saved.sequence, saved.session_id.clone()))
                 .resume_url(saved.resume_url.clone())
@@ -1566,10 +1584,12 @@ async fn run_bot(
             builder.build()
         };
         let shard = Shard::with_config(shard_id, config);
+        let stored = sessions::ShardSession::new(bot.environment_id, shard_id.number(), saved);
         shard_tasks.spawn(run_shard(
             runtime.clone(),
             bot.clone(),
             shard,
+            stored,
             program.clone(),
             presence.clone(),
             cancel.clone(),
@@ -1770,17 +1790,25 @@ async fn run_shard(
     runtime: Runtime,
     bot: Arc<BotContext>,
     mut shard: Shard,
+    mut stored: sessions::ShardSession,
     program: watch::Receiver<Arc<CompiledProgram>>,
     mut presence: watch::Receiver<BotPresence>,
     cancel: CancellationToken,
 ) -> Option<String> {
     let mut last_close = None;
     let _ = presence.borrow_and_update();
+    let mut flush = tokio::time::interval(sessions::FLUSH_INTERVAL);
+    flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         let item = tokio::select! {
             () = cancel.cancelled() => {
+                flush_session(&bot, &shard, &mut stored).await;
                 shard.close(CloseFrame::NORMAL);
                 return None;
+            }
+            _ = flush.tick() => {
+                flush_session(&bot, &shard, &mut stored).await;
+                continue;
             }
             changed = presence.changed() => {
                 if changed.is_ok() {
@@ -1793,43 +1821,56 @@ async fn run_shard(
         };
 
         match item {
-            None => return Some(close_reason(last_close)),
-            Some(Ok(event)) => {
-                let invalidate = matches!(&event, Event::GatewayInvalidateSession(false));
-                let persisted = if invalidate {
-                    sessions::clear(&bot.db, bot.id, shard.id().number()).await
-                } else {
-                    sessions::save(
-                        &bot.db,
-                        bot.id,
-                        shard.id().number(),
-                        shard.session(),
-                        shard.resume_url(),
-                    )
-                    .await
-                };
-                if let Err(error) = persisted {
-                    tracing::warn!(bot = %bot.id, shard = %shard.id(), %error, "could not persist gateway resume session");
-                }
-
-                match event {
-                    Event::Ready(ready) => {
-                        let _ = bot.bot_user_id.set(ready.user.id);
-                        tracing::info!(bot = %bot.id, shard = %shard.id(), "shard ready");
-                        runtime.set_status(bot.environment_id, "online", None).await;
-                    }
-                    Event::Resumed => {
-                        tracing::info!(bot = %bot.id, shard = %shard.id(), "shard session resumed");
-                        runtime.set_status(bot.environment_id, "online", None).await;
-                    }
-                    Event::GatewayClose(frame) => last_close = frame.map(|frame| frame.code),
-                    event => {
-                        let program = program.borrow().clone();
-                        tokio::spawn(dispatch::handle(bot.clone(), program, event));
-                    }
-                }
+            None => {
+                flush_session(&bot, &shard, &mut stored).await;
+                return Some(close_reason(last_close));
             }
+            Some(Ok(event)) => match event {
+                Event::GatewayInvalidateSession(false) => {
+                    if let Err(error) = stored.invalidate(&bot.db).await {
+                        tracing::warn!(bot = %bot.id, shard = %shard.id(), %error, "could not forget the gateway resume session");
+                    }
+                }
+                Event::Ready(ready) => {
+                    let _ = bot.bot_user_id.set(ready.user.id);
+                    tracing::info!(bot = %bot.id, shard = %shard.id(), "shard ready");
+                    flush_session(&bot, &shard, &mut stored).await;
+                    runtime.set_status(bot.environment_id, "online", None).await;
+                }
+                Event::Resumed => {
+                    tracing::info!(bot = %bot.id, shard = %shard.id(), "shard session resumed");
+                    flush_session(&bot, &shard, &mut stored).await;
+                    runtime.set_status(bot.environment_id, "online", None).await;
+                }
+                Event::GatewayClose(frame) => last_close = frame.map(|frame| frame.code),
+                event => {
+                    let program = program.borrow().clone();
+                    let permits = Arc::clone(&runtime.inner.events);
+                    let bot = bot.clone();
+                    tokio::spawn(async move {
+                        let _permit = permits.acquire(bot.id).await;
+                        dispatch::handle(bot, program, event).await;
+                    });
+                }
+            },
             Some(Err(error)) => tracing::warn!(bot = %bot.id, %error, "gateway error"),
+        }
+    }
+}
+
+/// Write the shard's resume state if it moved; a failure only costs a replay
+/// from an older sequence after a restart.
+fn flush_session<'a>(
+    bot: &'a BotContext,
+    shard: &Shard,
+    stored: &'a mut sessions::ShardSession,
+) -> impl Future<Output = ()> + Send + 'a {
+    // Read the shard before awaiting: a shard is not shared across threads.
+    let current = sessions::snapshot(shard.session(), shard.resume_url());
+    let shard_id = shard.id();
+    async move {
+        if let Err(error) = stored.flush(&bot.db, current).await {
+            tracing::warn!(bot = %bot.id, shard = %shard_id, %error, "could not persist gateway resume session");
         }
     }
 }
