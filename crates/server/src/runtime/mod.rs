@@ -7,6 +7,7 @@ pub(crate) mod interaction_ack;
 pub mod interaction_keys;
 pub mod log;
 mod metrics;
+mod outbound;
 mod permits;
 mod quota;
 mod sessions;
@@ -108,6 +109,8 @@ pub struct BotContext {
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
     pub http: Arc<Client>,
+    /// Sends the "HTTP request" blocks; shared by every bot.
+    outbound: reqwest::Client,
     /// The bot is in more servers than its plan allows: it answers
     /// interactions with an upgrade notice and ignores gateway events.
     pub over_server_limit: AtomicBool,
@@ -328,6 +331,7 @@ struct Inner {
     interaction_keys: interaction_keys::InteractionKeys,
     guards: Arc<GuardShared>,
     watermark_icon: Option<Arc<str>>,
+    outbound: reqwest::Client,
 }
 
 #[derive(Clone)]
@@ -429,7 +433,13 @@ pub struct RuntimeSnapshot {
 impl Runtime {
     /// `public_url` is where the web app, and so the Disblock icon of the
     /// watermark, is served.
-    pub fn new(db: PgPool, cipher: TokenCipher, log: ExecutionLog, public_url: &str) -> Self {
+    pub fn new(
+        db: PgPool,
+        cipher: TokenCipher,
+        log: ExecutionLog,
+        public_url: &str,
+    ) -> reqwest::Result<Self> {
+        let outbound = outbound::client()?;
         let (suspensions, requested) = mpsc::unbounded_channel();
         let runtime = Self {
             inner: Arc::new(Inner {
@@ -447,10 +457,11 @@ impl Runtime {
                     suspensions,
                 }),
                 watermark_icon: watermark_icon(public_url),
+                outbound,
             }),
         };
         tokio::spawn(runtime.clone().suspend_requested(requested));
-        runtime
+        Ok(runtime)
     }
 
     /// Read the cost guards again, after an admin changed them.
@@ -626,6 +637,7 @@ impl Runtime {
             watermark_icon: self.inner.watermark_icon.clone(),
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
+            outbound: self.inner.outbound.clone(),
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
@@ -976,6 +988,7 @@ impl Runtime {
             watermark_icon: self.inner.watermark_icon.clone(),
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
+            outbound: self.inner.outbound.clone(),
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
@@ -2051,13 +2064,15 @@ mod tests {
             .await
             .expect("environment");
         }
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
         let runtime = Runtime::new(
             db.clone(),
             TokenCipher::new(&[7; 32]),
             log,
             "http://localhost",
-        );
+        )
+        .expect("runtime");
         let statuses = || async {
             sqlx::query!("SELECT id, status FROM bot_environments ORDER BY slug, application_id")
                 .fetch_all(&db)

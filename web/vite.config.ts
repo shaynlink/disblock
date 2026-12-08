@@ -314,8 +314,9 @@ export default defineConfig({
   // The editor's word vectors (`src/search/wordVectors.bin`), fetched as a hashed asset.
   assetsInclude: ["**/*.bin"],
   build: {
-    // Uploaded to Sentry then deleted, so production never serves them.
-    sourcemap: "hidden",
+    // Only built when they go to Sentry, which deletes them once uploaded:
+    // a build without the token never writes maps that could be served.
+    sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
     // Blockly alone weighs ~900 kB and is only loaded by the editor page.
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {

@@ -703,7 +703,7 @@ mod tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
         let public_url = "http://localhost:5173";
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, public_url);
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log, public_url).expect("runtime");
         let state = AppState {
             db: db.clone(),
             config: Arc::new(Config {

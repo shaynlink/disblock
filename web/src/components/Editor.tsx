@@ -46,8 +46,8 @@ import {
   registerBlocks,
   sanitizeName,
   starterWorkspace,
-  toolbox,
 } from "../blocks/blocks.ts";
+import { toolbox } from "../blocks/toolbox.ts";
 import {
   type BlockCatalogEntry,
   describeWorkspaceBlock,

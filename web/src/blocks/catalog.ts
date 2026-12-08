@@ -1,5 +1,6 @@
 import * as Blockly from "blockly";
-import { blockDefinitions, starterWorkspace, toolbox } from "./blocks.ts";
+import { blockDefinitions, starterWorkspace } from "./blocks.ts";
+import { toolbox } from "./toolbox.ts";
 
 export interface BlockCatalogEntry {
   type: string;

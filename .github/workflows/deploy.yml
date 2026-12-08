@@ -96,6 +96,14 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT: disblock-web
         run: pnpm run build
+      - name: Source maps stay out of the deployed assets
+        working-directory: web
+        run: |
+          maps=$(find dist -name '*.map')
+          if [ -n "$maps" ]; then
+            echo "::error::source maps left in dist: $maps"
+            exit 1
+          fi
       - name: Deploy web worker
         working-directory: web
         env:

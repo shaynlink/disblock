@@ -21,6 +21,7 @@ pub struct VariableContext {
 }
 
 impl VariableContext {
+    #[cfg(test)]
     #[must_use]
     pub const fn member(guild_id: u64, user_id: u64) -> Self {
         Self {
@@ -114,27 +115,6 @@ fn read_keys(context: VariableContext) -> Result<Vec<StorageKey>, sqlx::Error> {
         keys.push(key(Scope::User, context)?);
     }
     Ok(keys)
-}
-
-/// Load the legacy member/server contexts, retained for diagnostic callers.
-#[allow(dead_code)]
-pub async fn load(
-    db: &PgPool,
-    bot_id: Uuid,
-    guild_id: u64,
-    user_id: u64,
-) -> Result<SavedVariables, sqlx::Error> {
-    load_with_context(db, bot_id, VariableContext::member(guild_id, user_id)).await
-}
-
-pub async fn load_with_context(
-    db: &PgPool,
-    bot_id: Uuid,
-    context: VariableContext,
-) -> Result<SavedVariables, sqlx::Error> {
-    let keys = read_keys(context)?;
-    let rows = query_saved(db, bot_id, &keys).await?;
-    Ok(saved_from_rows(rows))
 }
 
 pub async fn save(
@@ -377,6 +357,17 @@ async fn save_tx(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    async fn load(
+        db: &PgPool,
+        bot_id: Uuid,
+        context: VariableContext,
+    ) -> Result<SavedVariables, sqlx::Error> {
+        let keys = read_keys(context)?;
+        let rows = query_saved(db, bot_id, &keys).await?;
+        Ok(saved_from_rows(rows))
+    }
+
     async fn bot(db: &PgPool) -> Uuid {
         let owner = Uuid::new_v4();
         let bot = Uuid::new_v4();
@@ -429,7 +420,7 @@ mod tests {
         )
         .await
         .expect("save");
-        let saved = load_with_context(&db, bot, context).await.expect("load");
+        let saved = load(&db, bot, context).await.expect("load");
         assert_eq!(saved.bot.get("maintenance"), Some(&Value::Bool(true)));
         assert_eq!(saved.guild.get("joins"), Some(&Value::Number(1)));
         assert_eq!(
@@ -473,7 +464,9 @@ mod tests {
         )
         .await
         .expect("delete");
-        let saved = load(&db, bot, 10, 20).await.expect("load");
+        let saved = load(&db, bot, VariableContext::member(10, 20))
+            .await
+            .expect("load");
         assert!(!saved.member.contains_key("remove"));
         assert_eq!(saved.member.get("keep_null"), Some(&Value::Null(())));
     }
@@ -489,7 +482,7 @@ mod tests {
         )
         .await
         .expect("save");
-        let saved = load_with_context(&db, bot, VariableContext::bot_only())
+        let saved = load(&db, bot, VariableContext::bot_only())
             .await
             .expect("load");
         assert_eq!(saved.bot.get("webhook_count"), Some(&Value::Number(7)));
@@ -506,7 +499,9 @@ mod tests {
             .await
             .expect("save");
 
-        let saved = load(&db, bot, 10, 20).await.expect("load");
+        let saved = load(&db, bot, VariableContext::member(10, 20))
+            .await
+            .expect("load");
         assert!(!saved.member.contains_key("code"));
         assert_eq!(
             saved.member.get("session"),

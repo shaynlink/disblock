@@ -308,36 +308,46 @@ async fn callback(
     // A new account is let in straight away only while the Free capacity has
     // room; otherwise it joins the waiting list. Existing accounts keep their
     // place, and banned accounts cannot sign back in.
+    let display_name = discord_user
+        .global_name
+        .unwrap_or_else(|| discord_user.username.clone());
+    let mut transaction = state.db.begin().await?;
     let existing = sqlx::query!(
-        "SELECT id, banned_at FROM users WHERE discord_id = $1",
+        "SELECT banned_at FROM users WHERE discord_id = $1 FOR UPDATE",
         discord_user.id,
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&mut *transaction)
     .await?;
     if existing.as_ref().is_some_and(|row| row.banned_at.is_some()) {
         return Err(ApiError::Forbidden(
             "this account has been suspended by Disblock".to_owned(),
         ));
     }
-    let is_new_user = existing.is_none();
-    let admit = is_new_user && guards::admits_new_account(&state.db).await?;
-    let display_name = discord_user
-        .global_name
-        .unwrap_or_else(|| discord_user.username.clone());
-    let user_id: Uuid = sqlx::query_scalar!(
+    let admit = if existing.is_none() {
+        guards::lock_admissions(&mut transaction).await?;
+        guards::admits_new_account(&mut transaction).await?
+    } else {
+        false
+    };
+    // `xmax = 0` holds for a row this statement inserted, not for one it
+    // updated: a concurrent first sign-in of the same account counts once.
+    let account = sqlx::query!(
         r#"INSERT INTO users (id, discord_id, username, avatar, admitted_at)
            VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)
            ON CONFLICT (discord_id) DO UPDATE
            SET username = EXCLUDED.username, avatar = EXCLUDED.avatar, updated_at = now()
-           RETURNING id"#,
+           RETURNING id, (xmax = 0) AS "created!""#,
         Uuid::new_v4(),
         discord_user.id,
         display_name,
         discord_user.avatar,
         admit,
     )
-    .fetch_one(&state.db)
+    .fetch_one(&mut *transaction)
     .await?;
+    transaction.commit().await?;
+    let user_id = account.id;
+    let is_new_user = account.created;
 
     if is_new_user {
         if attribution.has_any()

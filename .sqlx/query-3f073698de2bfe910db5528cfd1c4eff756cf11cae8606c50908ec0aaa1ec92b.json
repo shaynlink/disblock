@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (id, discord_id, username, avatar, admitted_at)\n           VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)\n           ON CONFLICT (discord_id) DO UPDATE\n           SET username = EXCLUDED.username, avatar = EXCLUDED.avatar, updated_at = now()\n           RETURNING id, (xmax = 0) AS \"created!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "3f073698de2bfe910db5528cfd1c4eff756cf11cae8606c50908ec0aaa1ec92b"
+}

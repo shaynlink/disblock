@@ -138,7 +138,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
-    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url);
+    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url)?;
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
@@ -366,7 +366,7 @@ mod tests {
         let (log, log_writer) = ExecutionLog::spawn(db.clone());
         let cipher = TokenCipher::new(&[7_u8; 32]);
         let public_url = "http://localhost:5173".to_owned();
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url);
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url).expect("runtime");
         let config = Arc::new(Config {
             database_url: String::new(),
             database_max_connections: 2,

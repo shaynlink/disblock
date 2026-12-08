@@ -5,7 +5,7 @@
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -60,14 +60,14 @@ impl Settings {
             .max(1)
     }
 
-    pub async fn load(db: &PgPool) -> Result<Self, sqlx::Error> {
+    pub async fn load(executor: impl PgExecutor<'_>) -> Result<Self, sqlx::Error> {
         sqlx::query_as!(
             Self,
             "SELECT free_signups_open, max_active_free_bots, free_executions_per_minute,
                     paid_executions_per_minute, suspend_after_minutes
              FROM admin_settings",
         )
-        .fetch_one(db)
+        .fetch_one(executor)
         .await
     }
 
@@ -149,7 +149,7 @@ pub async fn audit(
 
 /// Enabled Free bots of admitted accounts that are not suspended: the bots the
 /// Free capacity is spent on.
-pub async fn active_free_bots(db: &PgPool) -> Result<i64, sqlx::Error> {
+pub async fn active_free_bots(executor: impl PgExecutor<'_>) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM bots b
            JOIN users u ON u.id = b.owner_id
@@ -159,24 +159,35 @@ pub async fn active_free_bots(db: &PgPool) -> Result<i64, sqlx::Error> {
                WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
              )"#,
     )
-    .fetch_one(db)
+    .fetch_one(executor)
     .await
+}
+
+/// Holds, until the transaction ends, the lock every admission decision takes:
+/// otherwise a newcomer could be let in past an account a concurrent sign-in
+/// or admission pass just left on the waiting list.
+pub async fn lock_admissions(conn: &mut PgConnection) -> Result<(), sqlx::Error> {
+    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended('user_admissions', 0))")
+        .execute(conn)
+        .await?;
+    Ok(())
 }
 
 /// Whether an account signing up now is let in straight away: Free sign-ups
 /// are open, the Free capacity has room, and nobody is already waiting (first
 /// come, first in).
-pub async fn admits_new_account(db: &PgPool) -> Result<bool, sqlx::Error> {
-    let settings = Settings::load(db).await?;
+/// Call it under [`lock_admissions`], in the transaction that creates the account.
+pub async fn admits_new_account(conn: &mut PgConnection) -> Result<bool, sqlx::Error> {
+    let settings = Settings::load(&mut *conn).await?;
     if !settings.free_signups_open {
         return Ok(false);
     }
     let waiting = sqlx::query_scalar!(
         r#"SELECT EXISTS (SELECT 1 FROM users WHERE admitted_at IS NULL) AS "waiting!""#
     )
-    .fetch_one(db)
+    .fetch_one(&mut *conn)
     .await?;
-    Ok(!waiting && active_free_bots(db).await? < i64::from(settings.max_active_free_bots))
+    Ok(!waiting && active_free_bots(&mut *conn).await? < i64::from(settings.max_active_free_bots))
 }
 
 /// Who an admission pass lets in.
@@ -192,6 +203,17 @@ pub enum Admission {
 /// Let waiting accounts in by order of arrival. Returns the accounts admitted,
 /// whose enabled bots can now start.
 pub async fn admit_waiting(db: &PgPool, admission: Admission) -> Result<Vec<Uuid>, sqlx::Error> {
+    let mut transaction = db.begin().await?;
+    lock_admissions(&mut transaction).await?;
+    let admitted = admit_waiting_locked(&mut transaction, admission).await?;
+    transaction.commit().await?;
+    Ok(admitted)
+}
+
+async fn admit_waiting_locked(
+    conn: &mut PgConnection,
+    admission: Admission,
+) -> Result<Vec<Uuid>, sqlx::Error> {
     match admission {
         Admission::Next(count) => {
             sqlx::query_scalar!(
@@ -203,15 +225,15 @@ pub async fn admit_waiting(db: &PgPool, admission: Admission) -> Result<Vec<Uuid
                  RETURNING id",
                 count.clamp(0, MAX_ADMISSIONS_PER_PASS),
             )
-            .fetch_all(db)
+            .fetch_all(&mut *conn)
             .await
         }
         Admission::UpToCap => {
-            let settings = Settings::load(db).await?;
+            let settings = Settings::load(&mut *conn).await?;
             if !settings.free_signups_open {
                 return Ok(Vec::new());
             }
-            let mut active = active_free_bots(db).await?;
+            let mut active = active_free_bots(&mut *conn).await?;
             let mut admitted = Vec::new();
             while i64::try_from(admitted.len()).unwrap_or(i64::MAX) < MAX_ADMISSIONS_PER_PASS {
                 let Some(next) = sqlx::query!(
@@ -226,7 +248,7 @@ pub async fn admit_waiting(db: &PgPool, admission: Admission) -> Result<Vec<Uuid
                        FROM users u WHERE u.admitted_at IS NULL
                        ORDER BY u.created_at, u.id LIMIT 1"#,
                 )
-                .fetch_optional(db)
+                .fetch_optional(&mut *conn)
                 .await?
                 else {
                     break;
@@ -242,7 +264,7 @@ pub async fn admit_waiting(db: &PgPool, admission: Admission) -> Result<Vec<Uuid
                      WHERE id = $1 AND admitted_at IS NULL",
                     next.id,
                 )
-                .execute(db)
+                .execute(&mut *conn)
                 .await?;
                 active += needed;
                 admitted.push(next.id);
@@ -664,9 +686,17 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn closing_sign_ups_puts_new_accounts_on_the_waiting_list(db: PgPool) {
-        assert!(admits_new_account(&db).await.expect("open"));
+        assert!(
+            admits_new_account(&mut db.acquire().await.expect("connection"))
+                .await
+                .expect("open")
+        );
         set_cap(&db, 500, false).await;
-        assert!(!admits_new_account(&db).await.expect("closed"));
+        assert!(
+            !admits_new_account(&mut db.acquire().await.expect("connection"))
+                .await
+                .expect("closed")
+        );
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -674,13 +704,23 @@ mod tests {
         let admitted = user(&db, 10, true).await;
         bot(&db, admitted, false).await;
         set_cap(&db, 1, true).await;
-        assert!(!admits_new_account(&db).await.expect("cap reached"));
+        assert!(
+            !admits_new_account(&mut db.acquire().await.expect("connection"))
+                .await
+                .expect("cap reached")
+        );
 
         set_cap(&db, 10, true).await;
-        assert!(admits_new_account(&db).await.expect("room"));
+        assert!(
+            admits_new_account(&mut db.acquire().await.expect("connection"))
+                .await
+                .expect("room")
+        );
         user(&db, 5, false).await;
         assert!(
-            !admits_new_account(&db).await.expect("queue"),
+            !admits_new_account(&mut db.acquire().await.expect("connection"))
+                .await
+                .expect("queue"),
             "a newcomer does not pass someone already waiting"
         );
     }
