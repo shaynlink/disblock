@@ -3,13 +3,51 @@
 Build Discord bots with blocks. Disblock hosts them.
 
 A user signs in with Discord, pastes a bot token, and assembles the bot's
-behaviour in a block editor: slash commands, member joins and message triggers,
-with replies, messages, reactions and roles as actions, conditions, and
-variables saved per member or per server. Saving pushes the slash
-commands to Discord and swaps the new program into the running bot, without
-reconnecting it.
+behaviour in a block editor: slash commands, buttons, modals, server events,
+schedules and incoming webhooks as triggers; replies, messages, reactions,
+roles, moderation and server settings as actions; conditions, loops and
+variables saved per member or per server. Saving pushes the slash commands to
+Discord and swaps the new program into the running bot, without reconnecting
+it.
 
 ![The block editor: a /ping command on the canvas and its Discord preview](docs/images/editor.png)
+
+## Features
+
+- **324 blocks** over the Discord platform: slash, user and message commands,
+  buttons, select menus and modals; member, message, reaction, channel, role,
+  thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
+  scheduled events, webhooks and server settings.
+- **Logic and state**: conditions, exact decimal math, text and CSV helpers,
+  variables per run, bot, server, channel, member, user or message with
+  expiry, scores and leaderboards, atomic storage transactions and mutexes,
+  cooldowns.
+- **Flow control**: subflows, custom events with payloads, bounded `for each`
+  loops, parallel branches, retries with exponential backoff, timeouts,
+  debounce, try/catch, and sampling.
+- **Time**: triggers on a fixed interval or at a precise timestamp, and durable
+  tasks scheduled and cancelled from blocks.
+- **The outside world**: HTTPS requests with JSON bodies, Bearer or Basic
+  auth, timeouts and retry policies; incoming webhooks at
+  `/api/webhooks/{bot}/{name}` with optional HMAC-SHA256 signatures and a
+  custom response; encrypted per-bot secrets (`{secret:NAME}`) that only
+  reach outbound requests.
+- **Editor**: live Discord preview, a simulator with saved test scenarios,
+  validation on the faulty block, missing intents detected before saving,
+  version history with one-click restore, comments and collapsible regions,
+  a library of reusable helpers, Cmd+K search by name or meaning, variable
+  rename everywhere, and an English and French interface.
+- **Hosting**: commands, buttons and modals run over Discord's HTTP
+  interactions; each enabled bot also keeps a gateway session for its
+  presence, with only the intents its event triggers need. Each bot's activity page shows its runs, errors and
+  top triggers; blocks can also count custom metrics and DM the owner on
+  failure.
+- **Plans**: Free, Pro, Ultra and Max per bot, with prepaid credits once a
+  bot passes its monthly runs (see [docs/v1-blueprint.md](docs/v1-blueprint.md#3-decisions-single-source-of-truth)).
+- **Public site**: pricing, templates, a block reference generated from the
+  editor's catalog, a help center, and free Discord tools under `/tools`
+  (embed builder, permissions calculator, timestamp generator, formatting
+  preview), prerendered in English and French.
 
 ## Examples
 
@@ -50,8 +88,33 @@ when a message is sent
     reply "{user.mention} gained a level!"
 ```
 
+**Webhook relay**: post a signed external event in a channel.
+
+```
+when webhook "deploys" is received          signature: HMAC-SHA256
+  send message in #releases: "Deployed {webhook.json.version}"
+  respond to webhook with status 204
+```
+
+**Reminder**: schedule a durable task from a command.
+
+```
+when /remind is used
+  schedule custom event "remind" at Unix timestamp {option.when}
+    with payload { "text": "{option.text}" }
+    store task ID in member's variable "reminder_task"
+  reply "I'll remind you."                 only visible to them: yes
+
+when custom event "remind" is emitted
+  send message in #general: custom event payload at "text"
+```
+
+The task is stored in Postgres, so it still fires after a restart or a
+deploy.
+
 The editor's **Templates** button inserts ready-made versions of these bots
-(welcome, moderation, reaction roles, tickets, levels).
+(welcome, moderation, reaction roles, tickets, levels, verification), each
+marked Free or Pro.
 
 ## Screenshots
 
@@ -70,24 +133,32 @@ database.
 ## Architecture
 
 ```
-Cloudflare Worker  ──  web app (React + Blockly), and /api/* proxied to Fly.io
-Fly.io             ──  crates/server: Axum API + every bot's gateway connection
+Cloudflare Worker  ──  web app (React + Blockly), prerendered public pages,
+                       /api/* and /interactions/* proxied to Fly.io
+Fly.io             ──  crates/server: Axum API, signed Discord interactions,
+                       incoming webhooks, durable tasks, and every bot's
+                       gateway connection
 Neon               ──  Postgres
 ```
 
 | Path | What it is |
 | --- | --- |
-| `crates/program` | Program format, validation against Discord's limits, and a pure interpreter that plans effects and variable writes. No I/O. |
-| `crates/server` | API, Discord login, encrypted bot tokens, bot runtime (twilight), batched execution history. |
-| `migrations` | SQL schema, applied at startup. |
-| `web` | Vite+ React app, the Blockly editor, and `worker/` for Cloudflare. |
+| `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
+| `crates/server` | API, Discord login, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
+| `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
+| `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
+| `discord-capabilities.json` | Registry of the Discord platform capabilities each block relies on. |
+| `plan-grid.json` | The plan limits shown on the public site, checked against the server's by a test. |
 
 Notes on the runtime:
 
-- One process hosts every bot. Each bot gets the gateway intents its program
-  needs and nothing more; events nobody uses are skipped before parsing.
-- Bot tokens are encrypted with AES-256-GCM, bound to the bot's id.
+- One process hosts every bot. Interactions arrive over HTTP, verified with
+  the application's Ed25519 key. Each enabled bot holds a gateway session
+  with the intents its program needs and nothing more (the base intents when
+  it has no event trigger); events nobody uses are skipped before parsing.
+- Bot tokens and secrets are encrypted with AES-256-GCM, bound to the bot's
+  id (and to the secret's name).
 - User content can only mention users, never `@everyone` or roles.
 - Run **one** Fly machine: a second one would answer every event twice.
 
@@ -108,6 +179,15 @@ Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shay
 The OPFS database belongs to one tab at a time: a second editor tab falls back to
 memory, without the first tab's drafts and preferences. Nothing in it is sent to
 the server.
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the order of the work. |
+| [CHANGELOG.md](CHANGELOG.md) | Notable changes, in the Keep a Changelog format. |
+| [docs/v1-blueprint.md](docs/v1-blueprint.md) | The V1 definition, plans and prices, workstreams A to I and their status, and the release checklist. |
+| [docs/operations.md](docs/operations.md) | CI/CD, staging, billing setup, public site delivery, cost guards, Sentry, backups, restore drills and incidents. |
 
 ## Local development
 
