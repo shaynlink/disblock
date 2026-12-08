@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO provider_snapshots (provider, configured, status, latency_ms, summary, error, fetched_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)\n             ON CONFLICT (provider) DO UPDATE SET\n                 configured = EXCLUDED.configured,\n                 status = EXCLUDED.status,\n                 latency_ms = EXCLUDED.latency_ms,\n                 summary = EXCLUDED.summary,\n                 error = EXCLUDED.error,\n                 fetched_at = EXCLUDED.fetched_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool",
+        "Text",
+        "Int4",
+        "Jsonb",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d9bf464f2018a897ff6927eb666bc23b431607f73b9c4fcec70f27fae6dd892d"
+}

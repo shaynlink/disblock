@@ -12,6 +12,7 @@ import { Button, Notice, Panel, PanelBody, PanelHeader, Segmented } from "../../
 import { Tag } from "../../components/Tag.tsx";
 import { formatCount, formatEuros, planFeatures } from "../../lib/plan.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
+import { trackEvent } from "../../lib/analytics.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
 
@@ -50,6 +51,9 @@ export function BillingPage() {
   const redirect = async (next: NonNullable<Busy>) => {
     setBusy(next);
     setError(null);
+    if (next.kind === "checkout") {
+      trackEvent("checkout_clicked", { bot_id: bot.id, plan: next.plan, interval });
+    }
     try {
       const result =
         next.kind === "checkout"

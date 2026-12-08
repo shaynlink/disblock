@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, slug, channel, utm_source, utm_medium, utm_campaign, promo_code, bonus_credits_cents\n             FROM marketing_campaigns\n             WHERE slug = $1 AND active = true",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "channel",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "channel"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "utm_source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "utm_source"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "utm_medium",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "utm_medium"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "utm_campaign",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "utm_campaign"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "promo_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "promo_code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "bonus_credits_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "marketing_campaigns",
+            "name": "bonus_credits_cents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "5d5b94f919a4d9f8a3086ada6b0752eee24f2fc4dca6569b056a34f64dad0220"
+}

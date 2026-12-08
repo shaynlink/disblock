@@ -407,6 +407,14 @@ struct Loaded {
     held: Option<RunBlock>,
 }
 
+/// Live gateway/runtime summary for the private monitoring panel.
+#[derive(Debug, Clone, Serialize)]
+pub struct RuntimeSnapshot {
+    pub gateway_sessions: usize,
+    pub gateway_held: usize,
+    pub gateway_over_server_limit: usize,
+}
+
 impl Runtime {
     /// `public_url` is where the web app, and so the Disblock icon of the
     /// watermark, is served.
@@ -690,6 +698,26 @@ impl Runtime {
             .await
             .map(drop)
             .map_err(|error| RuntimeError::Discord(error.to_string()))
+    }
+
+    /// Return live in-memory gateway worker counters without exposing bot tokens.
+    pub async fn monitoring_snapshot(&self) -> RuntimeSnapshot {
+        let bots = self.inner.bots.lock().await;
+        let mut gateway_held = 0;
+        let mut gateway_over_server_limit = 0;
+        for running in bots.values() {
+            if running.context.held.load(Ordering::Relaxed) {
+                gateway_held += 1;
+            }
+            if running.context.over_server_limit.load(Ordering::Relaxed) {
+                gateway_over_server_limit += 1;
+            }
+        }
+        RuntimeSnapshot {
+            gateway_sessions: bots.len(),
+            gateway_held,
+            gateway_over_server_limit,
+        }
     }
 
     pub async fn shutdown(&self) {

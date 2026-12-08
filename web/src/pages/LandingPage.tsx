@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { LOGIN_URL } from "../api.ts";
+import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
 import { Logo } from "../components/Logo.tsx";
@@ -217,7 +217,11 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     }
 
     return (
-      <a href={LOGIN_URL} className={className}>
+      <a
+        href={loginUrl()}
+        onClick={() => trackEvent("login_started", { source: "landing", locale })}
+        className={className}
+      >
         <DiscordIcon />
         {label}
       </a>

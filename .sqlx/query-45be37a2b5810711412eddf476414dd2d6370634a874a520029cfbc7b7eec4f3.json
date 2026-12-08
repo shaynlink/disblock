@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\"\n           FROM admin_audit a\n           LEFT JOIN users adm ON adm.id = a.admin_id\n           LEFT JOIN users tu ON tu.id = a.target\n           LEFT JOIN bots tb ON tb.id = a.target\n           WHERE ($1::text IS NULL OR a.action = $1)\n             AND (\n               $2::text IS NULL\n               OR a.action ILIKE $2\n               OR COALESCE(adm.username, '') ILIKE $2\n               OR COALESCE(tu.username, '') ILIKE $2\n               OR COALESCE(tb.name, '') ILIKE $2\n               OR COALESCE(a.target::text, '') ILIKE $2\n               OR a.detail::text ILIKE $2\n             )",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "45be37a2b5810711412eddf476414dd2d6370634a874a520029cfbc7b7eec4f3"
+}

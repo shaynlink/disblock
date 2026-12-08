@@ -950,8 +950,6 @@ export interface User {
   discord_id: string;
   username: string;
   avatar: string | null;
-  /** Granted with SQL only: opens the admin page. */
-  is_admin: boolean;
   /** False while the account is on the waiting list. */
   admitted: boolean;
   /** 1 for the next account let in; null once admitted. */

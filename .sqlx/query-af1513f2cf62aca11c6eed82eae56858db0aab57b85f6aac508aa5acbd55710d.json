@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             count(*) FILTER (WHERE status = 'pending')::int8 AS \"pending!\",\n             count(*) FILTER (WHERE status = 'rewarded')::int8 AS \"rewarded!\",\n             count(*) FILTER (WHERE status = 'rejected')::int8 AS \"rejected!\",\n             COALESCE(sum(reward_cents) FILTER (WHERE status = 'rewarded'), 0)::int8 AS \"total_rewarded!\"\n           FROM referral_rewards",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "rewarded!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "rejected!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "total_rewarded!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "af1513f2cf62aca11c6eed82eae56858db0aab57b85f6aac508aa5acbd55710d"
+}

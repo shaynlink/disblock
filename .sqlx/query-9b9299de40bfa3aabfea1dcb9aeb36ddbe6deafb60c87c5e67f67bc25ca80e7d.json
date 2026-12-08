@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_char(gs::date, 'YYYY-MM-DD') AS \"date!\",\n                  COALESCE((SELECT count(*) FROM users u WHERE u.created_at >= gs AND u.created_at < gs + interval '1 day'), 0)::int8 AS \"signups!\",\n                  COALESCE((SELECT count(*) FROM bots b WHERE b.created_at >= gs AND b.created_at < gs + interval '1 day'), 0)::int8 AS \"bots!\",\n                  COALESCE((SELECT sum(l.delta_cents) FROM credit_ledger l WHERE l.reason = 'top_up' AND l.created_at >= gs AND l.created_at < gs + interval '1 day'), 0)::int8 AS \"top_ups!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.created_at >= gs AND e.created_at < gs + interval '1 day'), 0)::int8 AS \"executions!\"\n           FROM generate_series(\n             date_trunc('day', now() AT TIME ZONE 'UTC') - make_interval(days => $1 - 1),\n             date_trunc('day', now() AT TIME ZONE 'UTC'),\n             interval '1 day'\n           ) AS gs\n           ORDER BY gs",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "signups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "bots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "top_ups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "executions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9b9299de40bfa3aabfea1dcb9aeb36ddbe6deafb60c87c5e67f67bc25ca80e7d"
+}

@@ -1,0 +1,63 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             COALESCE(NULLIF(u.signup_source, ''), 'direct') AS \"source!\",\n             COALESCE(NULLIF(u.signup_campaign, ''), COALESCE(u.campaign_code, '—')) AS \"campaign!\",\n             count(DISTINCT u.id)::int8 AS \"users!\",\n             count(DISTINCT u.id) FILTER (WHERE u.admitted_at IS NOT NULL)::int8 AS \"admitted!\",\n             count(DISTINCT b.id)::int8 AS \"bots!\",\n             count(DISTINCT u.id) FILTER (\n               WHERE s.status IN ('active', 'trialing')\n                  OR EXISTS (SELECT 1 FROM credit_ledger l WHERE l.user_id = u.id AND l.reason = 'top_up')\n             )::int8 AS \"paying_users!\",\n             COALESCE(sum(DISTINCT CASE\n               WHEN s.status IN ('active', 'trialing') AND s.plan = 'pro' THEN 600\n               WHEN s.status IN ('active', 'trialing') AND s.plan = 'ultra' THEN 2000\n               WHEN s.status IN ('active', 'trialing') AND s.plan = 'max' THEN 5000\n               ELSE 0\n             END), 0)::int8 AS \"mrr_cents!\"\n           FROM users u\n           LEFT JOIN bots b ON b.owner_id = u.id\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           GROUP BY 1, 2\n           ORDER BY count(DISTINCT u.id) DESC\n           LIMIT 25",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "source!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "campaign!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "admitted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "bots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "paying_users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "mrr_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "75010c44e70f6b3adc23f6e79f55c53e743bd18ca01b47decd5b13125910245b"
+}

@@ -306,6 +306,14 @@ async fn create(
 
     // Disblock owns the bot's slash commands from now on.
     state.runtime.start(id, true).await.map_err(runtime_error)?;
+    state.posthog.capture(
+        "bot_created",
+        user.id,
+        serde_json::json!({
+            "bot_id": id,
+            "application_id": verified.application_id,
+        }),
+    );
     Ok((StatusCode::CREATED, Json(BotSummary::from(inserted))))
 }
 
@@ -587,6 +595,21 @@ struct SaveProgram {
     version: u8,
     workspace: serde_json::Value,
     program: Program,
+    #[serde(default)]
+    source_template: Option<String>,
+}
+
+fn sanitize_template_slug(raw: Option<&str>) -> Option<String> {
+    let trimmed = raw?.trim().to_ascii_lowercase();
+    if trimmed.is_empty()
+        || trimmed.len() > 64
+        || !trimmed.bytes().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_' || byte == b'-'
+        })
+    {
+        return None;
+    }
+    Some(trimmed)
 }
 
 #[derive(Serialize)]
@@ -701,32 +724,42 @@ async fn validate_program_for_bot(
     Ok(bot_plan)
 }
 
+struct ProgramSnapshot<'a> {
+    workspace: &'a serde_json::Value,
+    program: &'a Program,
+    summary: &'a str,
+    max_versions: Option<i64>,
+    source_template: Option<&'a str>,
+}
+
 async fn persist_program_version(
     db: &PgPool,
     bot_id: Uuid,
     owner_id: Uuid,
-    workspace: &serde_json::Value,
-    program: &Program,
-    summary: &str,
-    max_versions: Option<i64>,
+    snapshot: ProgramSnapshot<'_>,
 ) -> Result<(bool, BotVersionSummary), ApiError> {
     let mut tx = db.begin().await?;
 
     let enabled = sqlx::query_scalar!(
-        "UPDATE bots SET workspace = $3, program = $4, updated_at = now()
+        "UPDATE bots
+         SET workspace = $3,
+             program = $4,
+             source_template = COALESCE($5, source_template),
+             updated_at = now()
          WHERE id = $1 AND owner_id = $2
          RETURNING enabled",
         bot_id,
         owner_id,
-        workspace,
-        DbJson(program) as _,
+        snapshot.workspace,
+        DbJson(snapshot.program) as _,
+        snapshot.source_template,
     )
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    let handler_count = i32::try_from(program.handlers.len()).unwrap_or(i32::MAX);
-    let subflow_count = i32::try_from(program.subflows.len()).unwrap_or(i32::MAX);
+    let handler_count = i32::try_from(snapshot.program.handlers.len()).unwrap_or(i32::MAX);
+    let subflow_count = i32::try_from(snapshot.program.subflows.len()).unwrap_or(i32::MAX);
 
     let version = sqlx::query_as!(
         BotVersionSummary,
@@ -736,11 +769,11 @@ async fn persist_program_version(
            WHERE bot_id = $1
            RETURNING id, version, summary, handler_count, subflow_count, created_at"#,
         bot_id,
-        summary,
+        snapshot.summary,
         handler_count,
         subflow_count,
-        workspace,
-        DbJson(program) as _,
+        snapshot.workspace,
+        DbJson(snapshot.program) as _,
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -755,7 +788,7 @@ async fn persist_program_version(
              LIMIT $2
            )",
         bot_id,
-        max_versions,
+        snapshot.max_versions,
     )
     .execute(&mut *tx)
     .await?;
@@ -777,14 +810,18 @@ async fn save_program(
     }
     let bot_plan = validate_program_for_bot(&state, id, user.id, &body.program).await?;
     let summary = summarize_program(&body.program);
-    let (enabled, _) = persist_program_version(
+    let source_template = sanitize_template_slug(body.source_template.as_deref());
+    let (enabled, version) = persist_program_version(
         &state.db,
         id,
         user.id,
-        &body.workspace,
-        &body.program,
-        &summary,
-        bot_plan.plan.limits().versions,
+        ProgramSnapshot {
+            workspace: &body.workspace,
+            program: &body.program,
+            summary: &summary,
+            max_versions: bot_plan.plan.limits().versions,
+            source_template: source_template.as_deref(),
+        },
     )
     .await?;
 
@@ -793,6 +830,16 @@ async fn save_program(
         .apply_program(id, enabled)
         .await
         .map_err(runtime_error)?;
+    state.posthog.capture(
+        "program_saved",
+        user.id,
+        serde_json::json!({
+            "bot_id": id,
+            "version": version.version,
+            "handler_count": version.handler_count,
+            "source_template": source_template,
+        }),
+    );
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -879,10 +926,13 @@ async fn restore_version(
         &state.db,
         id,
         user.id,
-        &target.workspace,
-        &program,
-        &summary,
-        bot_plan.plan.limits().versions,
+        ProgramSnapshot {
+            workspace: &target.workspace,
+            program: &program,
+            summary: &summary,
+            max_versions: bot_plan.plan.limits().versions,
+            source_template: None,
+        },
     )
     .await?;
 
@@ -1557,10 +1607,13 @@ mod tests {
             &db,
             bot,
             owner,
-            &serde_json::json!({"v": 1}),
-            &p1,
-            &summarize_program(&p1),
-            Some(2),
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"v": 1}),
+                program: &p1,
+                summary: &summarize_program(&p1),
+                max_versions: Some(2),
+                source_template: None,
+            },
         )
         .await
         .expect("v1");
@@ -1570,10 +1623,13 @@ mod tests {
             &db,
             bot,
             owner,
-            &serde_json::json!({"v": 2}),
-            &p2,
-            &summarize_program(&p2),
-            Some(2),
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"v": 2}),
+                program: &p2,
+                summary: &summarize_program(&p2),
+                max_versions: Some(2),
+                source_template: None,
+            },
         )
         .await
         .expect("v2");
@@ -1584,10 +1640,13 @@ mod tests {
             &db,
             bot,
             owner,
-            &serde_json::json!({"v": 3}),
-            &p3,
-            &summarize_program(&p3),
-            Some(2),
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"v": 3}),
+                program: &p3,
+                summary: &summarize_program(&p3),
+                max_versions: Some(2),
+                source_template: None,
+            },
         )
         .await
         .expect("v3");
@@ -1607,10 +1666,13 @@ mod tests {
             &db,
             bot,
             owner,
-            &serde_json::json!({"v": 4}),
-            &p1,
-            &summarize_program(&p1),
-            None,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"v": 4}),
+                program: &p1,
+                summary: &summarize_program(&p1),
+                max_versions: None,
+                source_template: None,
+            },
         )
         .await
         .expect("v4");

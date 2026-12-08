@@ -7,4 +7,6 @@ interface ImportMetaEnv {
   readonly VITE_INTERACTIONS_ORIGIN?: string;
   readonly VITE_SUPPORT_DISCORD_URL?: string;
   readonly VITE_STATUS_PAGE_URL?: string;
+  readonly VITE_POSTHOG_KEY?: string;
+  readonly VITE_POSTHOG_HOST?: string;
 }

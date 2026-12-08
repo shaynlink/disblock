@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                 count(*) FILTER (WHERE enabled) AS \"enabled!\",\n                 count(*) FILTER (WHERE status = 'online') AS \"online!\",\n                 count(*) FILTER (WHERE status = 'error') AS \"errored!\",\n                 count(*) FILTER (WHERE interactions_verified_at IS NOT NULL) AS \"http_verified!\"\n               FROM bots",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enabled!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "online!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "errored!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "http_verified!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "d2c3d88f1c73a3db76f5852deaa5ec5a82047b1938494725ee8270bc074f2fcf"
+}

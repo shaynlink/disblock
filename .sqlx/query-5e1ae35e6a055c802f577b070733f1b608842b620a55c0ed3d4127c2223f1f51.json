@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             count(*) AS \"total_users!\",\n             count(*) FILTER (WHERE admitted_at IS NULL AND banned_at IS NULL) AS \"waiting!\",\n             count(*) FILTER (WHERE banned_at IS NOT NULL) AS \"banned!\",\n             min(created_at) FILTER (WHERE admitted_at IS NULL AND banned_at IS NULL) AS oldest\n           FROM users",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total_users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "waiting!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "banned!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "oldest",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5e1ae35e6a055c802f577b070733f1b608842b620a55c0ed3d4127c2223f1f51"
+}
