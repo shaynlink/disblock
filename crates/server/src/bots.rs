@@ -2093,6 +2093,106 @@ mod tests {
         assert_eq!(kept, Some(4));
     }
 
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn deployed_versions_are_retained_for_production_and_test(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'environment_owner')",
+        )
+        .bind(owner)
+        .bind(owner.to_string())
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
+             VALUES ($1, $2, $3, 'environment_bot', '\\x00'::bytea, '\\x00'::bytea)",
+        )
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(bot.to_string())
+        .execute(&db)
+        .await
+        .expect("bot");
+        let program: Program = serde_json::from_str(r#"{"handlers":[]}"#).expect("program");
+        let (_, production_version) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({}),
+                program: &program,
+                summary: "production",
+                max_versions: Some(1),
+                source_template: None,
+            },
+        )
+        .await
+        .expect("production version");
+        let (_, test_version) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"test": true}),
+                program: &program,
+                summary: "test",
+                max_versions: Some(1),
+                source_template: None,
+            },
+        )
+        .await
+        .expect("test version");
+        for (slug, version) in [
+            ("production", production_version.id),
+            ("test", test_version.id),
+        ] {
+            sqlx::query(
+                "INSERT INTO bot_environments
+                    (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+                 VALUES ($1, $2, $3, $4, '\\x00'::bytea, '\\x00'::bytea, $5)",
+            )
+            .bind(Uuid::new_v4())
+            .bind(bot)
+            .bind(slug)
+            .bind(bot.to_string())
+            .bind(version)
+            .execute(&db)
+            .await
+            .expect("environment");
+        }
+        let (_, newest) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"next": true}),
+                program: &program,
+                summary: "next",
+                max_versions: Some(1),
+                source_template: None,
+            },
+        )
+        .await
+        .expect("newest version");
+        let versions: Vec<i32> = sqlx::query_scalar(
+            "SELECT version FROM bot_versions WHERE bot_id = $1 ORDER BY version",
+        )
+        .bind(bot)
+        .fetch_all(&db)
+        .await
+        .expect("versions");
+        assert_eq!(
+            versions,
+            vec![
+                production_version.version,
+                test_version.version,
+                newest.version
+            ]
+        );
+    }
+
     #[test]
     fn sanitizes_bot_tokens_cleanly() {
         assert_eq!(
