@@ -689,6 +689,16 @@ impl Runtime {
         self.start(id, true).await
     }
 
+    /// Serialize the exact global-command body that a production deployment sends to Discord.
+    pub fn command_payload(&self, program: &Program) -> Result<serde_json::Value, RuntimeError> {
+        let compiled = program.compile()?;
+        serde_json::to_value(commands::build(
+            compiled.commands(),
+            compiled.context_commands(),
+        ))
+        .map_err(|error| RuntimeError::Discord(format!("serialize command payload: {error}")))
+    }
+
     /// Remove the bot's slash commands from Discord, once it leaves Disblock.
     pub async fn clear_commands(&self, id: Uuid) -> Result<(), RuntimeError> {
         let loaded = self.load(id).await?;
