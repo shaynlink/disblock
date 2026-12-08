@@ -51,12 +51,12 @@ use twilight_model::guild::{Member, Permissions, RolePosition};
 use twilight_model::http::attachment::Attachment;
 use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::http::permission_overwrite::{PermissionOverwrite, PermissionOverwriteType};
-use twilight_model::id::Id;
 use twilight_model::id::marker::{
     AutoModerationRuleMarker, ChannelMarker, EmojiMarker, GenericMarker, GuildMarker,
     InteractionMarker, MessageMarker, RoleMarker, ScheduledEventMarker, StickerMarker, UserMarker,
     WebhookMarker,
 };
+use twilight_model::id::{AnonymizableId, Id};
 use twilight_model::poll::{PartialPollMediaEmoji, Poll, PollAnswer, PollLayoutType, PollMedia};
 use twilight_model::user::User;
 use twilight_model::util::Timestamp;
@@ -247,6 +247,34 @@ fn apply_interaction_channel_context<'a>(context: &mut Context<'a>, channel: Opt
     context.channel_topic = channel.topic.as_deref();
     context.channel_parent_id = channel.parent_id.map(Id::get);
     context.channel_nsfw = channel.nsfw;
+}
+
+fn apply_interaction_install_context(context: &mut Context<'_>, interaction: &Interaction) {
+    context.interaction_context = interaction.context.map(|value| match value {
+        twilight_model::application::interaction::InteractionContextType::Guild => "guild",
+        twilight_model::application::interaction::InteractionContextType::BotDm => "bot_dm",
+        twilight_model::application::interaction::InteractionContextType::PrivateChannel => {
+            "private_channel"
+        }
+        twilight_model::application::interaction::InteractionContextType::Unknown(_) | _ => {
+            "unknown"
+        }
+    });
+    context.authorizing_guild_id = match interaction.authorizing_integration_owners.guild {
+        Some(AnonymizableId::Id(id)) => Some(id.get()),
+        Some(AnonymizableId::Anonymized) | None => None,
+    };
+    context.authorizing_user_id = interaction.authorizing_integration_owners.user.map(Id::get);
+    context.bot_in_guild = Some(context.authorizing_guild_id.is_some());
+    context.interaction_install = match (
+        context.authorizing_guild_id.is_some(),
+        context.authorizing_user_id.is_some(),
+    ) {
+        (true, false) => Some("guild_install"),
+        (false, true) => Some("user_install"),
+        (true, true) => Some("guild_and_user_install"),
+        (false, false) => None,
+    };
 }
 
 fn apply_message_author_context<'a>(context: &mut Context<'a>, author: &'a User) {
@@ -838,6 +866,7 @@ async fn on_interaction(
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
+                    apply_interaction_install_context(&mut context, &interaction);
                     apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
                     if let Some(author) = message_author {
                         apply_message_author_context(&mut context, author);
@@ -895,6 +924,7 @@ async fn on_interaction(
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
+                    apply_interaction_install_context(&mut context, &interaction);
                     apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
                     if let Some(author) = message_author {
                         apply_message_author_context(&mut context, author);
@@ -943,6 +973,7 @@ async fn on_interaction(
                     context.member_joined_at = member_joined_at;
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
+                    apply_interaction_install_context(&mut context, &interaction);
                     apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
                     if let Some(author) = message_author {
                         apply_message_author_context(&mut context, author);

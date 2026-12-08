@@ -119,6 +119,45 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "webhook_received",
 ]);
 
+const SERVER_ACTION_TYPES = new Set([
+  "create_channel",
+  "delete_channel",
+  "update_channel",
+  "set_channel_permission",
+  "add_role",
+  "remove_role",
+  "set_member_role",
+  "set_nickname",
+  "timeout",
+  "remove_timeout",
+  "kick",
+  "ban",
+  "unban",
+  "moderate_voice",
+  "create_role",
+  "update_role",
+  "set_role_position",
+  "delete_role",
+  "update_guild",
+  "update_guild_widget",
+  "update_guild_rules_channel",
+  "update_guild_public_updates_channel",
+  "update_guild_system_channel",
+  "create_automod_rule",
+  "update_automod_rule",
+  "delete_automod_rule",
+]);
+
+function actionsUseServerFeature(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(actionsUseServerFeature);
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return (
+    (typeof record.type === "string" && SERVER_ACTION_TYPES.has(record.type)) ||
+    Object.values(record).some(actionsUseServerFeature)
+  );
+}
+
 const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "webhook_received"]);
 
 function supportsVariableScope(trigger: Trigger | null, scope: Scope): boolean {
@@ -5509,8 +5548,55 @@ function validateTrigger(
   const blockId = node.triggerBlockId;
   const label = triggerSummary(trigger);
 
+  const validateCommandAvailability = (
+    command: Extract<Trigger, { type: "slash_command" | "user_command" | "message_command" }>,
+  ): void => {
+    const contexts = command.contexts ?? ["guild"];
+    const integrationTypes = command.integration_types ?? ["guild_install"];
+    if (contexts.length === 0) {
+      v.push(
+        "error",
+        "compatibility",
+        blockId,
+        label,
+        "A command needs at least one Discord context.",
+      );
+    }
+    if (integrationTypes.length === 0) {
+      v.push(
+        "error",
+        "compatibility",
+        blockId,
+        label,
+        "A command needs at least one Discord installation type.",
+      );
+    }
+    if (contexts.includes("private_channel") && !integrationTypes.includes("user_install")) {
+      v.push(
+        "error",
+        "compatibility",
+        blockId,
+        label,
+        "PRIVATE_CHANNEL requires a user-installable Discord application.",
+      );
+    }
+    if (
+      (!contexts.includes("guild") || integrationTypes.includes("user_install")) &&
+      actionsUseServerFeature(handler.actions)
+    ) {
+      v.push(
+        "error",
+        "compatibility",
+        blockId,
+        label,
+        "Server-only actions require a guild-only command until the flow proves the bot is in the server.",
+      );
+    }
+  };
+
   switch (trigger.type) {
     case "slash_command": {
+      validateCommandAvailability(trigger);
       if (!isValidDiscordName(trigger.name)) {
         v.push(
           "error",
@@ -5673,6 +5759,7 @@ function validateTrigger(
       break;
     }
     case "user_command": {
+      validateCommandAvailability(trigger);
       const trimmed = trigger.name.trim();
       if (!trimmed || charLen(trimmed) > DISCORD_LIMITS.MAX_NAME_LEN) {
         v.push(
@@ -5705,6 +5792,7 @@ function validateTrigger(
       break;
     }
     case "message_command": {
+      validateCommandAvailability(trigger);
       const trimmed = trigger.name.trim();
       if (!trimmed || charLen(trimmed) > DISCORD_LIMITS.MAX_NAME_LEN) {
         v.push(

@@ -112,6 +112,19 @@ const COMMAND_PERMISSION_OPTIONS = [
   ["Administrator", "ADMINISTRATOR"],
 ] as const;
 
+const COMMAND_CONTEXT_OPTIONS = [
+  ["Server only", "guild"],
+  ["DM only", "bot_dm"],
+  ["Server + DM", "guild_bot_dm"],
+  ["Everywhere", "guild_bot_dm_private_channel"],
+] as const;
+
+const COMMAND_INSTALLATION_OPTIONS = [
+  ["Server install", "guild_install"],
+  ["User install", "user_install"],
+  ["Both installs", "guild_install_user_install"],
+] as const;
+
 const definitions = [
   {
     type: "slash_command",
@@ -121,10 +134,21 @@ const definitions = [
     args1: [{ type: "field_input", name: "DESCRIPTION", text: "Say hello" }],
     message2: "who can run %1",
     args2: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],
-    message3: "options %1",
-    args3: [{ type: "input_statement", name: "OPTIONS", check: "option" }],
-    message4: "do %1",
-    args4: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message3: "available in %1 via %2 %3",
+    args3: [
+      { type: "field_dropdown", name: "CONTEXTS", options: COMMAND_CONTEXT_OPTIONS },
+      { type: "field_dropdown", name: "INSTALLATION", options: COMMAND_INSTALLATION_OPTIONS },
+      { type: "field_checkbox", name: "NSFW", checked: false },
+    ],
+    message4: "translations (JSON) name %1 description %2",
+    args4: [
+      { type: "field_input", name: "NAME_LOCALIZATIONS", text: "{}" },
+      { type: "field_input", name: "DESCRIPTION_LOCALIZATIONS", text: "{}" },
+    ],
+    message5: "options %1",
+    args5: [{ type: "input_statement", name: "OPTIONS", check: "option" }],
+    message6: "do %1",
+    args6: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     extensions: [NAME_EXTENSION],
     tooltip:
@@ -155,8 +179,14 @@ const definitions = [
     args0: [{ type: "field_input", name: "NAME", text: "Inspect User" }],
     message1: "who can run %1",
     args1: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],
-    message2: "do %1",
-    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message2: "available in %1 via %2 %3",
+    args2: [
+      { type: "field_dropdown", name: "CONTEXTS", options: COMMAND_CONTEXT_OPTIONS },
+      { type: "field_dropdown", name: "INSTALLATION", options: COMMAND_INSTALLATION_OPTIONS },
+      { type: "field_checkbox", name: "NSFW", checked: false },
+    ],
+    message3: "do %1",
+    args3: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip:
       "Appears when right-clicking a user → Apps. Use {target}, {target.id}, or {target.name}.",
@@ -167,8 +197,14 @@ const definitions = [
     args0: [{ type: "field_input", name: "NAME", text: "Bookmark Message" }],
     message1: "who can run %1",
     args1: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],
-    message2: "do %1",
-    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    message2: "available in %1 via %2 %3",
+    args2: [
+      { type: "field_dropdown", name: "CONTEXTS", options: COMMAND_CONTEXT_OPTIONS },
+      { type: "field_dropdown", name: "INSTALLATION", options: COMMAND_INSTALLATION_OPTIONS },
+      { type: "field_checkbox", name: "NSFW", checked: false },
+    ],
+    message3: "do %1",
+    args3: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     colour: TRIGGER_COLOUR,
     tooltip:
       "Appears when right-clicking a message → Apps. Use {target.id}, {target.content}, {target.author}, or {target.author.id}.",
@@ -5683,6 +5719,11 @@ export const starterWorkspace = {
           NAME: "ping",
           DESCRIPTION: "Check that the bot is alive",
           PERMISSION: "EVERYONE",
+          CONTEXTS: "guild",
+          INSTALLATION: "guild_install",
+          NSFW: "FALSE",
+          NAME_LOCALIZATIONS: "{}",
+          DESCRIPTION_LOCALIZATIONS: "{}",
         },
         inputs: {
           ACTIONS: {

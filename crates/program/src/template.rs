@@ -33,6 +33,14 @@ pub struct Context<'a> {
     pub member_joined_at: Option<i64>,
     /// Member guild permissions bitset reported by Discord interactions.
     pub permissions: u64,
+    /// Discord interaction surface: `guild`, `bot_dm`, or `private_channel`.
+    pub interaction_context: Option<&'a str>,
+    /// How the app was installed for this interaction.
+    pub interaction_install: Option<&'a str>,
+    /// Whether the interaction was authorized through a guild installation.
+    pub bot_in_guild: Option<bool>,
+    pub authorizing_guild_id: Option<u64>,
+    pub authorizing_user_id: Option<u64>,
     pub guild_id: Option<u64>,
     pub channel_id: Option<u64>,
     /// Discord channel kind (for example `GuildText` or `GuildForum`) when supplied by the event.
@@ -141,6 +149,11 @@ impl Context<'_> {
             "user.created_timestamp" => self
                 .user_id
                 .map(|id| discord_snowflake_timestamp(id).to_string()),
+            "interaction.context" => self.interaction_context.map(str::to_owned),
+            "interaction.install" => self.interaction_install.map(str::to_owned),
+            "interaction.bot_in_guild" => self.bot_in_guild.map(|value| value.to_string()),
+            "interaction.authorizing_guild" => self.authorizing_guild_id.map(|id| id.to_string()),
+            "interaction.authorizing_user" => self.authorizing_user_id.map(|id| id.to_string()),
             "server.id" => self.guild_id.map(|id| id.to_string()),
             "channel" => self.channel_id.map(|id| format!("<#{id}>")),
             "channel.id" => self.channel_id.map(|id| id.to_string()),
@@ -380,6 +393,22 @@ mod tests {
         assert_eq!(
             render("{event.timestamp}", |key| ctx.builtin(key)),
             "1735689600"
+        );
+    }
+
+    #[test]
+    fn renders_interaction_installation_context() {
+        let mut ctx = context(&[]);
+        ctx.interaction_context = Some("private_channel");
+        ctx.interaction_install = Some("user_install");
+        ctx.bot_in_guild = Some(false);
+        ctx.authorizing_user_id = Some(42);
+        assert_eq!(
+            render(
+                "{interaction.context}|{interaction.install}|{interaction.bot_in_guild}|{interaction.authorizing_user}",
+                |key| ctx.builtin(key),
+            ),
+            "private_channel|user_install|false|42"
         );
     }
 

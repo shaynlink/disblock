@@ -15,6 +15,32 @@ function workspaceFrom(state: object): Blockly.Workspace {
 }
 
 describe("validateWorkspace", () => {
+  it("rejects invalid Discord command availability combinations", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            id: "availability",
+            fields: {
+              NAME: "open",
+              DESCRIPTION: "Open",
+              CONTEXTS: "guild_bot_dm_private_channel",
+              INSTALLATION: "guild_install",
+            },
+            inputs: {
+              ACTIONS: { block: { type: "reply", fields: { CONTENT: "ok" } } },
+            },
+          },
+        ],
+      },
+    });
+    expect(validateWorkspace(workspace).map((issue) => issue.message)).toContain(
+      "PRIVATE_CHANNEL requires a user-installable Discord application.",
+    );
+  });
+
   it("reports zero issues on the starter workspace", () => {
     expect(validateWorkspace(workspaceFrom(starterWorkspace))).toEqual([]);
   });
