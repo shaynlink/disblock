@@ -241,6 +241,13 @@ exposes it, and periodic native API samples in `.dev/profiles/`. Add `--verbose`
 watcher diagnostics and trace-level server logs. Use `pnpm dev -- --help` for the full
 option list.
 
+To start only the disposable local PostgreSQL container and print the connection
+string for SQLx tests (without requiring a `.env` or starting the web/API stack), run:
+
+```bash
+pnpm dev -- --database-only
+```
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash

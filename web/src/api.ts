@@ -276,6 +276,8 @@ export const api = {
   restoreBotVersion: (id: string, versionId: number) =>
     request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
   botEnvironments: (id: string) => request<BotEnvironment[]>("GET", `/bots/${id}/environments`),
+  configureTestEnvironment: (id: string, token: string) =>
+    request<BotEnvironment>("PUT", `/bots/${id}/environments/test/token`, { token }),
   environmentDeployments: (id: string, slug: string) =>
     request<BotDeployment[]>(
       "GET",
@@ -290,6 +292,8 @@ export const api = {
     request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/deploy`, {
       version_id: versionId,
     }),
+  promoteTestEnvironment: (id: string) =>
+    request<void>("POST", `/bots/${id}/environments/test/promote`),
   rollbackEnvironmentDeployment: (id: string, slug: string, deploymentId: number) =>
     request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/rollback`, {
       deployment_id: deploymentId,

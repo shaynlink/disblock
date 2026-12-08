@@ -41,12 +41,20 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/program", routing::put(save_program))
         .route("/bots/{id}/environments", routing::get(list_environments))
         .route(
+            "/bots/{id}/environments/test/token",
+            routing::put(configure_test_environment),
+        )
+        .route(
             "/bots/{id}/environments/{slug}/deploy",
             routing::post(deploy_version),
         )
         .route(
             "/bots/{id}/environments/{slug}/rollback",
             routing::post(rollback_deployment),
+        )
+        .route(
+            "/bots/{id}/environments/test/promote",
+            routing::post(promote_test),
         )
         .route(
             "/bots/{id}/environments/{slug}/deployments",
@@ -320,6 +328,32 @@ async fn create(
         }
         _ => ApiError::Database(error),
     })?;
+
+    // Environments are the runtime unit. New bots therefore receive the same
+    // production snapshot the migration creates for existing bots.
+    let version_id: i64 = sqlx::query_scalar(
+        "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+         SELECT id, 1, 'Initial production snapshot', 0, 0, workspace, program
+         FROM bots WHERE id = $1
+         RETURNING id",
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+    sqlx::query(
+        "INSERT INTO bot_environments
+            (id, bot_id, slug, application_id, token_nonce, token_ciphertext,
+             interaction_public_key, deployed_version_id, status, status_detail)
+         VALUES ($1, $1, 'production', $2, $3, $4, $5, $6, 'stopped', NULL)",
+    )
+    .bind(id)
+    .bind(&inserted.application_id)
+    .bind(sealed.nonce)
+    .bind(sealed.ciphertext)
+    .bind(&verified.interaction_public_key)
+    .bind(version_id)
+    .execute(&state.db)
+    .await?;
 
     // Disblock owns the bot's slash commands from now on.
     state.runtime.start(id, true).await.map_err(runtime_error)?;
@@ -677,6 +711,65 @@ struct EnvironmentSummary {
     updated_at: OffsetDateTime,
 }
 
+async fn configure_test_environment(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
+    Json(body): Json<TokenBody>,
+) -> Result<Json<EnvironmentSummary>, ApiError> {
+    let production_application_id: String =
+        sqlx::query_scalar("SELECT application_id FROM bots WHERE id = $1 AND owner_id = $2")
+            .bind(bot_id)
+            .bind(user.id)
+            .fetch_optional(&state.db)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+    let verified = verify_bot_token(&body.token).await?;
+    if verified.application_id == production_application_id {
+        return Err(ApiError::BadRequest(
+            "Use a dedicated Discord application for test. The production application cannot also be the isolated test environment."
+                .to_owned(),
+        ));
+    }
+
+    let environment_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM bot_environments WHERE bot_id = $1 AND slug = 'test'")
+            .bind(bot_id)
+            .fetch_optional(&state.db)
+            .await?
+            .unwrap_or_else(Uuid::new_v4);
+    let sealed = state.cipher.seal(environment_id, &verified.token)?;
+    let row = sqlx::query(
+        "INSERT INTO bot_environments
+            (id, bot_id, slug, application_id, token_nonce, token_ciphertext, interaction_public_key)
+         VALUES ($1, $2, 'test', $3, $4, $5, $6)
+         ON CONFLICT (bot_id, slug) DO UPDATE
+         SET application_id = EXCLUDED.application_id,
+             token_nonce = EXCLUDED.token_nonce,
+             token_ciphertext = EXCLUDED.token_ciphertext,
+             interaction_public_key = EXCLUDED.interaction_public_key,
+             status = 'stopped', status_detail = NULL, updated_at = now()
+         RETURNING id, slug, application_id, deployed_version_id, status, status_detail, updated_at",
+    )
+    .bind(environment_id)
+    .bind(bot_id)
+    .bind(verified.application_id)
+    .bind(sealed.nonce)
+    .bind(sealed.ciphertext)
+    .bind(verified.interaction_public_key)
+    .fetch_one(&state.db)
+    .await?;
+    Ok(Json(EnvironmentSummary {
+        id: row.get("id"),
+        slug: row.get("slug"),
+        application_id: row.get("application_id"),
+        deployed_version_id: row.get("deployed_version_id"),
+        status: row.get("status"),
+        status_detail: row.get("status_detail"),
+        updated_at: row.get("updated_at"),
+    }))
+}
+
 #[derive(Serialize)]
 struct DeploymentSummary {
     id: i64,
@@ -833,6 +926,22 @@ async fn rollback_deployment(
     deploy_version_id(&state, user.id, bot_id, &slug, version_id).await
 }
 
+async fn promote_test(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    let test_id = environment_id(&state.db, bot_id, user.id, "test").await?;
+    let version_id: Option<i64> =
+        sqlx::query_scalar("SELECT deployed_version_id FROM bot_environments WHERE id = $1")
+            .bind(test_id)
+            .fetch_one(&state.db)
+            .await?;
+    let version_id = version_id
+        .ok_or_else(|| ApiError::Conflict("test has no deployed version to promote".to_owned()))?;
+    deploy_version_id(&state, user.id, bot_id, "production", version_id).await
+}
+
 async fn deploy_version_id(
     state: &AppState,
     owner_id: Uuid,
@@ -840,12 +949,6 @@ async fn deploy_version_id(
     slug: &str,
     version_id: i64,
 ) -> Result<StatusCode, ApiError> {
-    // Test applications acquire their own runtime in the next environment PR.
-    if slug != "production" {
-        return Err(ApiError::Conflict(
-            "test deployments require the isolated environment runtime".to_owned(),
-        ));
-    }
     let environment_id = environment_id(&state.db, bot_id, owner_id, slug).await?;
     let row = sqlx::query("SELECT program FROM bot_versions WHERE id = $1 AND bot_id = $2")
         .bind(version_id)
@@ -861,13 +964,18 @@ async fn deploy_version_id(
         .command_payload(&program)
         .map_err(runtime_error)?;
 
-    let old_program: serde_json::Value =
-        sqlx::query_scalar("SELECT program FROM bots WHERE id = $1 AND owner_id = $2")
-            .bind(bot_id)
-            .bind(owner_id)
-            .fetch_optional(&state.db)
-            .await?
-            .ok_or(ApiError::NotFound)?;
+    let old_program: Option<serde_json::Value> = if slug == "production" {
+        Some(
+            sqlx::query_scalar("SELECT program FROM bots WHERE id = $1 AND owner_id = $2")
+                .bind(bot_id)
+                .bind(owner_id)
+                .fetch_optional(&state.db)
+                .await?
+                .ok_or(ApiError::NotFound)?,
+        )
+    } else {
+        None
+    };
     let enabled: bool = sqlx::query_scalar("SELECT enabled FROM bots WHERE id = $1")
         .bind(bot_id)
         .fetch_one(&state.db)
@@ -878,11 +986,13 @@ async fn deploy_version_id(
             .fetch_one(&state.db)
             .await?;
 
-    sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
-        .bind(bot_id)
-        .bind(serde_json::to_value(&program).expect("program is serializable"))
-        .execute(&state.db)
-        .await?;
+    if slug == "production" {
+        sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
+            .bind(bot_id)
+            .bind(serde_json::to_value(&program).expect("program is serializable"))
+            .execute(&state.db)
+            .await?;
+    }
     sqlx::query(
         "UPDATE bot_environments SET deployed_version_id = $2, updated_at = now() WHERE id = $1",
     )
@@ -891,7 +1001,7 @@ async fn deploy_version_id(
     .execute(&state.db)
     .await?;
 
-    match state.runtime.apply_program(bot_id, enabled).await {
+    match state.runtime.apply_program(environment_id, enabled).await {
         Ok(()) => {
             sqlx::query(
                 "INSERT INTO bot_deployments (environment_id, version_id, deployed_by, outcome, discord_payload)
@@ -903,11 +1013,13 @@ async fn deploy_version_id(
         }
         Err(error) => {
             let detail = error.to_string();
-            sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
-                .bind(bot_id)
-                .bind(old_program)
-                .execute(&state.db)
-                .await?;
+            if let Some(old_program) = old_program {
+                sqlx::query("UPDATE bots SET program = $2, updated_at = now() WHERE id = $1")
+                    .bind(bot_id)
+                    .bind(old_program)
+                    .execute(&state.db)
+                    .await?;
+            }
             sqlx::query("UPDATE bot_environments SET deployed_version_id = $2, updated_at = now() WHERE id = $1")
                 .bind(environment_id).bind(old_version).execute(&state.db).await?;
             sqlx::query(
@@ -1120,7 +1232,16 @@ async fn save_program(
             "source_template": source_template,
         }),
     );
-    Ok(StatusCode::NO_CONTENT)
+    let target = sqlx::query_scalar::<_, String>(
+        "SELECT slug FROM bot_environments WHERE bot_id = $1 AND slug = 'test'
+         UNION ALL SELECT 'production' WHERE NOT EXISTS
+           (SELECT 1 FROM bot_environments WHERE bot_id = $1 AND slug = 'test')
+         LIMIT 1",
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+    deploy_version_id(&state, user.id, id, &target, version.id).await
 }
 
 async fn list_versions(
@@ -1970,6 +2091,112 @@ mod tests {
                 .await
                 .expect("count");
         assert_eq!(kept, Some(4));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn deployed_versions_are_retained_for_production_and_test(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'environment_owner')",
+        )
+        .bind(owner)
+        .bind(owner.to_string())
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query(
+            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
+             VALUES ($1, $2, $3, 'environment_bot', '\\x00'::bytea, '\\x00'::bytea)",
+        )
+        .bind(bot)
+        .bind(owner)
+        .bind(bot.to_string())
+        .execute(&db)
+        .await
+        .expect("bot");
+        let program: Program = serde_json::from_str(r#"{"handlers":[]}"#).expect("program");
+        let (_, production_version) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({}),
+                program: &program,
+                summary: "production",
+                max_versions: Some(1),
+                source_template: None,
+            },
+        )
+        .await
+        .expect("production version");
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $2, 'production', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
+        )
+        .bind(Uuid::new_v4())
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(production_version.id)
+        .execute(&db)
+        .await
+        .expect("production environment");
+        let (_, test_version) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"test": true}),
+                program: &program,
+                summary: "test",
+                max_versions: Some(1),
+                source_template: None,
+            },
+        )
+        .await
+        .expect("test version");
+        sqlx::query(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $2, 'test', $3, '\\x00'::bytea, '\\x00'::bytea, $4)",
+        )
+        .bind(Uuid::new_v4())
+        .bind(bot)
+        .bind(bot.to_string())
+        .bind(test_version.id)
+        .execute(&db)
+        .await
+        .expect("test environment");
+        let (_, newest) = persist_program_version(
+            &db,
+            bot,
+            owner,
+            ProgramSnapshot {
+                workspace: &serde_json::json!({"next": true}),
+                program: &program,
+                summary: "next",
+                max_versions: Some(1),
+                source_template: None,
+            },
+        )
+        .await
+        .expect("newest version");
+        let versions: Vec<i32> = sqlx::query_scalar(
+            "SELECT version FROM bot_versions WHERE bot_id = $1 ORDER BY version",
+        )
+        .bind(bot)
+        .fetch_all(&db)
+        .await
+        .expect("versions");
+        assert_eq!(
+            versions,
+            vec![
+                production_version.version,
+                test_version.version,
+                newest.version
+            ]
+        );
     }
 
     #[test]

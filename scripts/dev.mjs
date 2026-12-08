@@ -22,7 +22,10 @@ const execFileAsync = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const reportPath = resolve(root, ".dev/disblock-dev.jsonl");
 const profileDir = resolve(root, ".dev/profiles");
-const args = new Set(process.argv.slice(2));
+// pnpm may forward its option separator as a literal argument; accepting both
+// `pnpm dev -- --profile` and `pnpm dev --profile` keeps the documented form
+// portable across pnpm releases.
+const args = new Set(process.argv.slice(2).filter((arg) => arg !== "--"));
 const profileEnabled = args.has("--profile");
 const noDocker = args.has("--no-docker");
 const noMigrate = args.has("--no-migrate");
@@ -30,6 +33,8 @@ const noTunnel = args.has("--no-tunnel");
 const noStripe = args.has("--no-stripe");
 const withAdmin = args.has("--admin");
 const verbose = args.has("--verbose");
+const databaseOnly = args.has("--database-only");
+const localDatabaseUrl = "postgres://disblock:disblock@localhost:5433/disblock";
 const reportIntervalMs = 5_000;
 const profileIntervalMs = 60_000;
 
@@ -46,6 +51,7 @@ Options:
   --no-tunnel     Do not start the configured Cloudflare tunnel.
   --no-stripe     Do not start the Stripe CLI webhook listener in test mode.
   --admin         Auto-configure local admin token and launch the private admin UI.
+  --database-only Start local Postgres, verify it is ready, print DATABASE_URL, then exit.
   -h, --help      Show this help.
 
 The report is written to .dev/disblock-dev.jsonl and is never committed.`);
@@ -53,18 +59,18 @@ The report is written to .dev/disblock-dev.jsonl and is never committed.`);
 }
 
 for (const arg of args) {
-  if (!new Set(["--profile", "--verbose", "--no-docker", "--no-migrate", "--no-tunnel", "--no-stripe", "--admin"]).has(arg)) {
+  if (!new Set(["--profile", "--verbose", "--no-docker", "--no-migrate", "--no-tunnel", "--no-stripe", "--admin", "--database-only"]).has(arg)) {
     console.error(`Unknown option: ${arg}`);
     process.exit(2);
   }
 }
 
-if (!existsSync(resolve(root, ".env"))) {
+if (!databaseOnly && !existsSync(resolve(root, ".env"))) {
   console.error("Missing .env. Copy .env.example to .env and configure Discord credentials first.");
   process.exit(1);
 }
 
-await loadEnv(resolve(root, ".env"));
+if (!databaseOnly) await loadEnv(resolve(root, ".env"));
 process.env.RUST_BACKTRACE ??= "1";
 process.env.RUST_LOG ??= verbose
   ? "trace,disblock_server=trace,tower_http=debug"
@@ -376,6 +382,15 @@ process.on("exit", () => {
 });
 
 if (!noDocker) await command("docker", ["compose", "up", "-d", "postgres"]);
+if (databaseOnly) {
+  if (noDocker) {
+    console.error("--database-only requires Docker; remove --no-docker.");
+    process.exit(2);
+  }
+  await command("docker", ["compose", "exec", "-T", "postgres", "pg_isready", "-U", "disblock"]);
+  console.log(`\nLocal PostgreSQL is ready.\n\nDATABASE_URL=${localDatabaseUrl} cargo test -p disblock-server\n`);
+  process.exit(0);
+}
 if (!noMigrate) await command("cargo", ["run", "-p", "disblock-server", "--", "migrate"]);
 
 const apiPort = process.env.PORT ?? "8080";
