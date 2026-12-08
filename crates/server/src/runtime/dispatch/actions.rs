@@ -45,7 +45,7 @@ pub(super) fn finish_message<'a>(
     message
 }
 
-pub(super) fn apply_created_placeholders<'a>(
+fn apply_created_placeholders<'a>(
     message: &'a MessagePayload,
     created: &RunCreatedState,
 ) -> Cow<'a, MessagePayload> {

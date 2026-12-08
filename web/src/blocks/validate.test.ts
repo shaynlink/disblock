@@ -41,6 +41,82 @@ describe("validateWorkspace", () => {
     );
   });
 
+  it("checks command translations against Discord's locales and name rules", () => {
+    const messages = (nameLocalizations: string, descriptionLocalizations = "{}") =>
+      validateWorkspace(
+        workspaceFrom({
+          blocks: {
+            languageVersion: 0,
+            blocks: [
+              {
+                type: "slash_command",
+                id: "translated",
+                fields: {
+                  NAME: "open",
+                  DESCRIPTION: "Open",
+                  NAME_LOCALIZATIONS: nameLocalizations,
+                  DESCRIPTION_LOCALIZATIONS: descriptionLocalizations,
+                },
+                inputs: {
+                  ACTIONS: { block: { type: "reply", fields: { CONTENT: "ok" } } },
+                },
+              },
+            ],
+          },
+        }),
+      ).map((issue) => issue.message);
+
+    expect(messages('{"fr": "ouvrir", "hi": "खोलें"}', '{"fr": "Ouvrir"}')).toEqual([]);
+    expect(messages('{"fr-FR": "ouvrir"}')).toContain(
+      '"fr-FR" is not a locale Discord translates commands into.',
+    );
+    expect(messages('{"fr": "Ouvrir la porte"}')).toContain(
+      'The "fr" name translation must be 1–32 lowercase letters, digits, "-", "_" or "\'".',
+    );
+    expect(messages("{}", '{"de": "   "}')).toContain(
+      'The "de" description translation must be 1–100 characters.',
+    );
+    expect(messages('{"fr": 1}')).toContain(
+      'Translations must be a JSON object of locale to text, like {"fr": "bonjour"}.',
+    );
+  });
+
+  it("requires every subcommand of a command to share its availability", () => {
+    const subcommand = (id: string, name: string, contexts: string) => ({
+      type: "slash_subcommand",
+      id,
+      fields: {
+        COMMAND: "admin",
+        GROUP: "",
+        SUBCOMMAND: name,
+        DESCRIPTION: "Run",
+        CONTEXTS: contexts,
+        INSTALLATION: "guild_install",
+      },
+      inputs: { ACTIONS: { block: { type: "reply", fields: { CONTENT: "ok" } } } },
+    });
+    const issues = (second: string) =>
+      validateWorkspace(
+        workspaceFrom({
+          blocks: {
+            languageVersion: 0,
+            blocks: [
+              subcommand("warn", "warn", "guild_bot_dm"),
+              subcommand("kick", "kick", second),
+            ],
+          },
+        }),
+      );
+
+    expect(issues("guild_bot_dm")).toEqual([]);
+    expect(issues("guild")).toEqual([
+      expect.objectContaining({
+        blockId: "kick",
+        message: 'Every subcommand of "/admin" must be available in the same places.',
+      }),
+    ]);
+  });
+
   it("reports zero issues on the starter workspace", () => {
     expect(validateWorkspace(workspaceFrom(starterWorkspace))).toEqual([]);
   });

@@ -299,12 +299,14 @@ impl BotPresence {
 }
 
 /// An enabled bot: what its interactions run with, and its gateway session.
-/// Every enabled bot holds one, so Discord shows it online with its presence;
-/// a program without gateway triggers connects with the base intents only.
+/// A program with no gateway event and no scheduled task gets no session: its
+/// commands, components and modal submissions arrive through Discord's
+/// outgoing-interaction webhook. It stays here all the same, so its rate
+/// window, hold and server count persist between those requests.
 struct RunningBot {
     context: Arc<BotContext>,
     program: watch::Sender<Arc<CompiledProgram>>,
-    gateway: GatewaySession,
+    gateway: Option<GatewaySession>,
 }
 
 struct GatewaySession {
@@ -319,6 +321,15 @@ struct GatewaySession {
 /// submissions arrive through Discord's outgoing-interaction webhook.
 fn uses_gateway_features(program: &CompiledProgram) -> bool {
     program.gateway_needs() != GatewayNeeds::default() || !program.schedules().is_empty()
+}
+
+/// Whether the program needs the gateway worker: a gateway event to receive,
+/// or a scheduled task for the worker's scheduler to run.
+fn needs_gateway_worker(program: &CompiledProgram) -> bool {
+    program.gateway_needs() != GatewayNeeds::default()
+        || !program.schedules().is_empty()
+        || !program.at_times().is_empty()
+        || program.uses_dynamic_tasks()
 }
 
 struct Inner {
@@ -607,23 +618,10 @@ impl Runtime {
         }
 
         let mut bots = self.inner.bots.lock().await;
-        if let Some(previous) = bots.remove(&id) {
-            stop_session(previous.gateway).await;
+        if let Some(gateway) = bots.remove(&id).and_then(|previous| previous.gateway) {
+            stop_session(gateway).await;
         }
 
-        let needs = loaded.program.gateway_needs();
-        // Commands, components, and modal submissions arrive through Discord's
-        // outgoing-interaction webhook. Keep the old gateway worker only for
-        // programs that actually subscribe to a gateway event.
-        if needs == GatewayNeeds::default()
-            && loaded.program.schedules().is_empty()
-            && loaded.program.at_times().is_empty()
-            && !loaded.program.uses_dynamic_tasks()
-        {
-            drop(bots);
-            self.set_environment_status(id, "online", None).await;
-            return Ok(());
-        }
         let context = Arc::new(BotContext {
             id: loaded.bot_id,
             environment_id: loaded.environment_id,
@@ -642,6 +640,20 @@ impl Runtime {
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
         });
+        if !needs_gateway_worker(&loaded.program) {
+            let (program, _) = watch::channel(Arc::new(loaded.program));
+            bots.insert(
+                id,
+                RunningBot {
+                    context,
+                    program,
+                    gateway: None,
+                },
+            );
+            drop(bots);
+            self.set_environment_status(id, "online", None).await;
+            return Ok(());
+        }
         let needs = loaded.program.gateway_needs();
         let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
         let (presence_tx, presence_rx) = watch::channel(loaded.presence);
@@ -666,7 +678,7 @@ impl Runtime {
             RunningBot {
                 context,
                 program: program_tx,
-                gateway: session,
+                gateway: Some(session),
             },
         );
         Ok(())
@@ -675,10 +687,16 @@ impl Runtime {
     pub async fn stop(&self, id: Uuid) {
         // Disabling or deleting a bot comes through here.
         self.inner.interaction_keys.invalidate();
-        let running = self.inner.bots.lock().await.remove(&id);
-        match running {
-            Some(running) => stop_session(running.gateway).await,
-            // A bot that is not running has no gateway task to record it.
+        let gateway = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .remove(&id)
+            .and_then(|running| running.gateway);
+        match gateway {
+            Some(gateway) => stop_session(gateway).await,
+            // Without a gateway task, nothing else records the stop.
             None => self.set_environment_status(id, "stopped", None).await,
         }
     }
@@ -756,7 +774,9 @@ impl Runtime {
     pub async fn update_presence(&self, bot_id: Uuid, presence: BotPresence) {
         let bots = self.inner.bots.lock().await;
         for running in bots.values().filter(|running| running.context.id == bot_id) {
-            running.gateway.presence.send_replace(presence.clone());
+            if let Some(gateway) = &running.gateway {
+                gateway.presence.send_replace(presence.clone());
+            }
         }
     }
 
@@ -797,9 +817,13 @@ impl Runtime {
             return Ok(());
         }
         let bots = self.inner.bots.lock().await;
-        let swappable = bots.get(&id).is_some_and(|running| {
-            running.gateway.needs == loaded.program.gateway_needs()
-                && !running.gateway.task.is_finished()
+        let swappable = bots.get(&id).is_some_and(|running| match &running.gateway {
+            Some(gateway) => {
+                needs_gateway_worker(&loaded.program)
+                    && gateway.needs == loaded.program.gateway_needs()
+                    && !gateway.task.is_finished()
+            }
+            None => !needs_gateway_worker(&loaded.program),
         });
         if swappable {
             self.sync_commands(&bot_client(&loaded.token), &loaded)
@@ -888,9 +912,11 @@ impl Runtime {
     /// Return live in-memory gateway worker counters without exposing bot tokens.
     pub async fn monitoring_snapshot(&self) -> RuntimeSnapshot {
         let bots = self.inner.bots.lock().await;
+        let mut gateway_sessions = 0;
         let mut gateway_held = 0;
         let mut gateway_over_server_limit = 0;
-        for running in bots.values() {
+        for running in bots.values().filter(|running| running.gateway.is_some()) {
+            gateway_sessions += 1;
             if running.context.held.load(Ordering::Relaxed) {
                 gateway_held += 1;
             }
@@ -899,7 +925,7 @@ impl Runtime {
             }
         }
         RuntimeSnapshot {
-            gateway_sessions: bots.len(),
+            gateway_sessions,
             gateway_held,
             gateway_over_server_limit,
         }
@@ -912,7 +938,7 @@ impl Runtime {
             .lock()
             .await
             .drain()
-            .map(|(_, bot)| bot.gateway)
+            .filter_map(|(_, bot)| bot.gateway)
             .collect();
         tracing::info!(count = sessions.len(), "stopping gateway sessions");
         for session in &sessions {
@@ -959,8 +985,9 @@ impl Runtime {
     }
 
     /// The running bot's client and current program, so a webhook request
-    /// neither decrypts the token nor compiles the program again. A bot that
-    /// failed to start is loaded from the database.
+    /// neither decrypts the token nor compiles the program again, and its runs
+    /// count against the bot's own rate window. A bot that failed to start is
+    /// loaded from the database.
     async fn interaction_target(
         &self,
         id: Uuid,
@@ -2104,6 +2131,77 @@ mod tests {
             ]
         );
         assert!(runtime.clear_commands(bot).await.is_err());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn keeps_a_bot_without_gateway_triggers_between_interactions(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username, admitted_at) VALUES ($1, $2, 'tester', now())",
+            owner,
+            owner.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name) VALUES ($1, $2, '1', 'bot')",
+            bot,
+            owner,
+        )
+        .execute(&db)
+        .await
+        .expect("bot");
+        let version = sqlx::query_scalar!(
+            "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+             VALUES ($1, 1, 'v1', 0, 0, '{}', '{\"handlers\": []}') RETURNING id",
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("version");
+        let cipher = TokenCipher::new(&[7; 32]);
+        let token = cipher.seal(bot, "token").expect("seal");
+        sqlx::query!(
+            "INSERT INTO bot_environments
+                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, deployed_version_id)
+             VALUES ($1, $1, 'production', '1', $2, $3, $4)",
+            bot,
+            token.nonce,
+            token.ciphertext,
+            version,
+        )
+        .execute(&db)
+        .await
+        .expect("environment");
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let status = || async {
+            sqlx::query_scalar!("SELECT status FROM bot_environments WHERE id = $1", bot)
+                .fetch_one(&db)
+                .await
+                .expect("status")
+        };
+
+        runtime.start(bot, false).await.expect("start");
+        assert_eq!(status().await, "online");
+        assert_eq!(runtime.monitoring_snapshot().await.gateway_sessions, 0);
+        let (first, _) = runtime.interaction_target(bot).await.expect("target");
+        let (second, _) = runtime.interaction_target(bot).await.expect("target");
+        assert!(
+            Arc::ptr_eq(&first, &second),
+            "every interaction runs against the same context, and so the same rate window"
+        );
+
+        runtime.stop(bot).await;
+        assert_eq!(status().await, "stopped");
+        let (after, _) = runtime.interaction_target(bot).await.expect("target");
+        assert!(
+            !Arc::ptr_eq(&first, &after),
+            "a stopped bot is no longer held"
+        );
     }
 
     #[test]

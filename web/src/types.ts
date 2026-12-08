@@ -61,14 +61,14 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     })
-  | {
+  | (Pick<CommandTrigger, "contexts" | "integration_types" | "nsfw"> & {
       type: "slash_subcommand";
       command: string;
       group?: string;
       subcommand: string;
       description: string;
       options: CommandOption[];
-    }
+    })
   | (CommandTrigger & { type: "user_command"; name: string })
   | (CommandTrigger & { type: "message_command"; name: string })
   | { type: "modal_submit"; id: string }

@@ -107,6 +107,10 @@ pub enum Trigger {
         description: String,
         #[serde(default)]
         options: Vec<CommandOption>,
+        /// Where the parent command is available. Every subcommand of a
+        /// command carries the same; translations are not offered here.
+        #[serde(flatten, default)]
+        availability: CommandAvailability,
     },
     /// Right-click context menu command on a Discord user.
     UserCommand {

@@ -62,6 +62,13 @@ const MAX_EXPR_DEPTH: usize = 16;
 const MAX_PATTERN_LEN: usize = 200;
 const MAX_NAME_LEN: usize = 32;
 const MAX_DESCRIPTION_LEN: usize = 100;
+/// The locales Discord accepts as keys of a command's translations:
+/// <https://discord.com/developers/docs/reference#locales>.
+const DISCORD_LOCALES: [&str; 32] = [
+    "id", "da", "de", "en-GB", "en-US", "es-ES", "es-419", "fr", "hr", "it", "lt", "hu", "nl",
+    "no", "pl", "pt-BR", "ro", "fi", "sv-SE", "vi", "tr", "cs", "el", "bg", "ru", "uk", "hi", "th",
+    "zh-CN", "ja", "zh-TW", "ko",
+];
 pub(crate) const MAX_WAIT_SECONDS: u32 = 300;
 /// A mutex is a short recovery-safe lease, not a long-lived workflow lock.
 pub(crate) const MAX_MUTEX_TTL_SECONDS: i64 = 300;
@@ -304,6 +311,18 @@ pub enum HandlerError {
     EmptyCommandIntegrationTypes,
     #[error("PRIVATE_CHANNEL commands require USER_INSTALL")]
     PrivateChannelRequiresUserInstall,
+    #[error("`{0}` is not a locale Discord translates commands into")]
+    UnknownLocale(String),
+    #[error("the `{0}` translation of the name is not a valid command name")]
+    InvalidNameLocalization(String),
+    #[error("the `{0}` translation of the description must be 1-100 characters")]
+    InvalidDescriptionLocalization(String),
+    #[error("menu commands have no description to translate")]
+    MenuDescriptionLocalization,
+    #[error("subcommands cannot carry translations")]
+    SubcommandLocalization,
+    #[error("every subcommand of `/{0}` must be available in the same places")]
+    ConflictingSubcommandAvailability(String),
     #[error("command `/{0}` is defined twice")]
     DuplicateCommand(String),
     #[error("subcommand `/{0}` is defined twice")]
@@ -3773,6 +3792,14 @@ mod discord_limits_fixture {
         .map(|(name, value)| (name.to_owned(), value))
         .collect();
         assert_eq!(fixture, compiler);
+    }
+
+    #[test]
+    fn web_locales_match_the_compiler() {
+        let fixture: Vec<String> =
+            serde_json::from_str(include_str!("../fixtures/discord_locales.json"))
+                .expect("discord_locales.json is a list of locales");
+        assert_eq!(fixture, DISCORD_LOCALES);
     }
 }
 

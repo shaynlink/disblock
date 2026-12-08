@@ -1,12 +1,17 @@
 //! Limits on slash command names, descriptions, options and choices.
 
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
-use crate::model::{CommandOption, CommandOptionChoiceSpec, OptionKind, Subflow};
+use regex::Regex;
+
+use crate::model::{
+    CommandAvailability, CommandOption, CommandOptionChoiceSpec, OptionKind, Subflow,
+};
 
 use super::{
-    HandlerError, MAX_ATTACHMENT_FILE_TYPES, MAX_CHOICE_NAME_LEN, MAX_CHOICE_VALUE_LEN,
-    MAX_CHOICES, MAX_DESCRIPTION_LEN, MAX_INTEGER_OPTION_VALUE, MAX_NAME_LEN,
+    DISCORD_LOCALES, HandlerError, MAX_ATTACHMENT_FILE_TYPES, MAX_CHOICE_NAME_LEN,
+    MAX_CHOICE_VALUE_LEN, MAX_CHOICES, MAX_DESCRIPTION_LEN, MAX_INTEGER_OPTION_VALUE, MAX_NAME_LEN,
     MAX_NUMBER_OPTION_VALUE, MAX_OPTION_STRING_LENGTH, MAX_OPTIONS, MAX_SUBFLOW_PARAMETERS,
     MIN_INTEGER_OPTION_VALUE, SlashCommandSpec, SlashSubcommandSpec,
 };
@@ -22,6 +27,62 @@ pub(super) fn check_name(name: &str) -> Result<(), HandlerError> {
     } else {
         Err(HandlerError::InvalidName(name.to_owned()))
     }
+}
+
+/// The characters Discord accepts in a translated slash command name.
+static LOCALIZED_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}$")
+        .expect("the localized name pattern compiles")
+});
+
+/// The kind of command a set of translations belongs to.
+#[derive(Clone, Copy)]
+pub(super) enum CommandShape {
+    Slash,
+    Menu,
+    Subcommand,
+}
+
+/// Discord refuses the whole command list over one bad translation, so each
+/// is checked here: a known locale, and a name and description Discord takes.
+pub(super) fn check_localizations(
+    availability: &CommandAvailability,
+    shape: CommandShape,
+) -> Result<(), HandlerError> {
+    let names = &availability.name_localizations;
+    let descriptions = &availability.description_localizations;
+    match shape {
+        CommandShape::Subcommand if !names.is_empty() || !descriptions.is_empty() => {
+            return Err(HandlerError::SubcommandLocalization);
+        }
+        CommandShape::Menu if !descriptions.is_empty() => {
+            return Err(HandlerError::MenuDescriptionLocalization);
+        }
+        _ => {}
+    }
+    for locale in names.keys().chain(descriptions.keys()) {
+        if !DISCORD_LOCALES.contains(&locale.as_str()) {
+            return Err(HandlerError::UnknownLocale(locale.clone()));
+        }
+    }
+    for (locale, name) in names {
+        let valid = match shape {
+            // A letter with a lowercase form must be written in it.
+            CommandShape::Slash | CommandShape::Subcommand => {
+                LOCALIZED_NAME.is_match(name) && name.to_lowercase() == *name
+            }
+            CommandShape::Menu => !name.trim().is_empty() && name.chars().count() <= MAX_NAME_LEN,
+        };
+        if !valid {
+            return Err(HandlerError::InvalidNameLocalization(locale.clone()));
+        }
+    }
+    for (locale, description) in descriptions {
+        if check_description(description).is_err() {
+            return Err(HandlerError::InvalidDescriptionLocalization(locale.clone()));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn check_subflow_parameters(subflow: &Subflow) -> Result<(), HandlerError> {

@@ -1,8 +1,8 @@
 use base64::Engine;
 
 use crate::model::{
-    ChannelFilter, CommandOptionChoiceSpec, EntitySelectKind, Handler, ModalInputSpec, OptionKind,
-    PollAnswerSpec, Program, TextInputStyle, Trigger,
+    ChannelFilter, CommandContext, CommandOptionChoiceSpec, EntitySelectKind, Handler,
+    ModalInputSpec, OptionKind, PollAnswerSpec, Program, TextInputStyle, Trigger,
 };
 use crate::run::EmojiRef;
 
@@ -56,6 +56,107 @@ fn validates_discord_command_availability() {
             r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"open","description":"Open",{availability}}},"actions":[{{"type":"reply","content":"ok"}}]}}]}}"#
         );
         assert!(program(&json).unwrap_err().to_string().contains(expected));
+    }
+}
+
+#[test]
+fn validates_command_translations() {
+    let slash = |translations: &str| {
+        program(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"open","description":"Open",{translations}}},"actions":[{{"type":"reply","content":"ok"}}]}}]}}"#
+        ))
+    };
+    slash(r#""name_localizations":{"fr":"ouvrir","hi":"खोलें","ja":"開く"},"description_localizations":{"fr":"Ouvrir"}"#)
+        .expect("valid translations");
+    for (translations, expected) in [
+        (
+            r#""name_localizations":{"fr-FR":"ouvrir"}"#,
+            HandlerError::UnknownLocale("fr-FR".to_owned()),
+        ),
+        (
+            r#""name_localizations":{"fr":"Ouvrir"}"#,
+            HandlerError::InvalidNameLocalization("fr".to_owned()),
+        ),
+        (
+            r#""name_localizations":{"fr":"ouvrir la porte"}"#,
+            HandlerError::InvalidNameLocalization("fr".to_owned()),
+        ),
+        (
+            r#""name_localizations":{"fr":""}"#,
+            HandlerError::InvalidNameLocalization("fr".to_owned()),
+        ),
+        (
+            r#""description_localizations":{"de":"   "}"#,
+            HandlerError::InvalidDescriptionLocalization("de".to_owned()),
+        ),
+    ] {
+        assert!(
+            matches!(slash(translations), Err(CompileError::Handler { reason, .. }) if reason == expected),
+            "{translations}"
+        );
+    }
+
+    let menu = |translations: &str| {
+        program(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"user_command","name":"Inspect User",{translations}}},"actions":[{{"type":"reply","content":"ok"}}]}}]}}"#
+        ))
+    };
+    menu(r#""name_localizations":{"fr":"Inspecter le membre"}"#).expect("menu names keep spaces");
+    assert!(matches!(
+        menu(r#""description_localizations":{"fr":"Inspecter"}"#),
+        Err(CompileError::Handler { reason, .. }) if reason == HandlerError::MenuDescriptionLocalization
+    ));
+}
+
+#[test]
+fn shares_availability_across_a_commands_subcommands() {
+    let subcommand = |name: &str, availability: &str| {
+        format!(
+            r#"{{"trigger":{{"type":"slash_subcommand","command":"admin","subcommand":"{name}","description":"Run"{availability}}},"actions":[{{"type":"reply","content":"ok"}}]}}"#
+        )
+    };
+    let dm = r#","contexts":["guild","bot_dm"]"#;
+    let compiled = program(&format!(
+        r#"{{"handlers":[{},{}]}}"#,
+        subcommand("warn", dm),
+        subcommand("kick", dm)
+    ))
+    .expect("matching availability");
+    assert_eq!(
+        compiled.commands()[0].availability.contexts,
+        vec![CommandContext::Guild, CommandContext::BotDm]
+    );
+
+    assert!(matches!(
+        program(&format!(
+            r#"{{"handlers":[{},{}]}}"#,
+            subcommand("warn", dm),
+            subcommand("kick", "")
+        )),
+        Err(CompileError::Handler { reason, .. })
+            if reason == HandlerError::ConflictingSubcommandAvailability("admin".to_owned())
+    ));
+    assert!(matches!(
+        program(&format!(
+            r#"{{"handlers":[{}]}}"#,
+            subcommand("warn", r#","name_localizations":{"fr":"avertir"}"#)
+        )),
+        Err(CompileError::Handler { reason, .. }) if reason == HandlerError::SubcommandLocalization
+    ));
+}
+
+#[test]
+fn reads_options_in_commands_available_outside_servers() {
+    for trigger in [
+        r#""type":"slash_command","name":"say","description":"Say""#,
+        r#""type":"slash_subcommand","command":"say","subcommand":"it","description":"Say""#,
+    ] {
+        program(&format!(
+            r#"{{"handlers":[{{"trigger":{{{trigger},"contexts":["bot_dm"],"integration_types":["user_install"],
+                "options":[{{"name":"text","description":"Text","kind":"string","required":true}}]}},
+                "actions":[{{"type":"set_variable","scope":"local","name":"x","value":{{"type":"option","name":"text"}}}}]}}]}}"#
+        ))
+        .expect(trigger);
     }
 }
 
@@ -1046,6 +1147,7 @@ fn compiles_subcommands_context_commands_modals_polls_and_threads() {
                         channel_types: Vec::new(),
                         file_types: Vec::new(),
                     }],
+                    availability: CommandAvailability::default(),
                 },
                 actions: vec![Statement::ShowModal {
                     id: "warn_modal".to_owned(),

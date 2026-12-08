@@ -220,6 +220,19 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- A bot with no gateway trigger and no scheduled task, the case of every Free
+  bot once its grace period ends, is now kept by the runtime between
+  interactions. Each command or webhook used to load, decrypt and compile it
+  again with a fresh rate window, so the per-minute limit and the automatic
+  suspension never applied to it, and its server count was never refreshed.
+- Interaction follow-ups, temporary messages and edits of the original
+  response carry the Free plan's watermark, like every other message.
+- Command translations are checked before Discord sees them: a known locale,
+  a name Discord accepts and a 1-100 character description. The editor
+  reports malformed translation JSON instead of dropping it.
+- Subcommands can be made available in DMs or to user installs: every
+  subcommand of a command must state the same availability. Commands
+  available outside servers can read their options.
 - Incoming webhooks moved from `/api/webhooks/…` on the app's origin to
   `/webhooks/…` on their own origin, `WEBHOOK_URL` (`hooks.disblock.org`): a
   bot could answer with HTML and a script that ran with a visitor's session,

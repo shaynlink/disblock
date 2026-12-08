@@ -10,8 +10,8 @@ use crate::model::{
 use crate::run::EmojiRef;
 
 use super::commands::{
-    check_description, check_name, check_options, check_subflow_parameters,
-    slash_command_char_count,
+    CommandShape, check_description, check_localizations, check_name, check_options,
+    check_subflow_parameters, slash_command_char_count,
 };
 use super::messages::check_component_id;
 use super::parse::{
@@ -293,7 +293,7 @@ pub(super) fn compile_trigger<'a>(
             default_permission,
             availability,
         } => {
-            validate_command_availability(availability).map_err(at_trigger)?;
+            validate_command_availability(availability, CommandShape::Slash).map_err(at_trigger)?;
             compile_slash_trigger(
                 compiled,
                 index,
@@ -315,24 +315,34 @@ pub(super) fn compile_trigger<'a>(
             subcommand,
             description,
             options,
+            availability,
         } => {
+            validate_command_availability(availability, CommandShape::Subcommand)
+                .map_err(at_trigger)?;
             let label = compile_subcommand_trigger(
                 compiled,
                 index,
-                command,
-                group.as_deref(),
-                subcommand,
-                description,
-                options,
+                SubcommandTrigger {
+                    command,
+                    group: group.as_deref(),
+                    subcommand,
+                    description,
+                    options,
+                    availability,
+                },
             )?;
-            (TriggerKind::SlashSubcommand, label, options.as_slice())
+            (
+                command_trigger_kind(TriggerKind::SlashSubcommand, availability),
+                label,
+                options.as_slice(),
+            )
         }
         Trigger::UserCommand {
             name,
             default_permission,
             availability,
         } => {
-            validate_command_availability(availability).map_err(at_trigger)?;
+            validate_command_availability(availability, CommandShape::Menu).map_err(at_trigger)?;
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
                 return Err(at_trigger(HandlerError::InvalidContextName));
@@ -364,7 +374,7 @@ pub(super) fn compile_trigger<'a>(
             default_permission,
             availability,
         } => {
-            validate_command_availability(availability).map_err(at_trigger)?;
+            validate_command_availability(availability, CommandShape::Menu).map_err(at_trigger)?;
             let trimmed = name.trim();
             if trimmed.is_empty() || trimmed.chars().count() > MAX_NAME_LEN {
                 return Err(at_trigger(HandlerError::InvalidContextName));
@@ -740,6 +750,7 @@ pub(super) fn compile_slash_trigger(
 
 pub(super) fn validate_command_availability(
     availability: &CommandAvailability,
+    shape: CommandShape,
 ) -> Result<(), HandlerError> {
     if availability.contexts.is_empty() {
         return Err(HandlerError::EmptyCommandContexts);
@@ -756,7 +767,7 @@ pub(super) fn validate_command_availability(
     {
         return Err(HandlerError::PrivateChannelRequiresUserInstall);
     }
-    Ok(())
+    check_localizations(availability, shape)
 }
 
 pub(super) fn command_trigger_kind(
@@ -773,22 +784,37 @@ pub(super) fn command_trigger_kind(
         return kind;
     }
     match kind {
-        TriggerKind::Slash => TriggerKind::SlashWithoutGuild,
+        // A subcommand reads its options as a top-level command does.
+        TriggerKind::Slash | TriggerKind::SlashSubcommand => TriggerKind::SlashWithoutGuild,
         TriggerKind::UserCommand => TriggerKind::UserCommandWithoutGuild,
         TriggerKind::MessageCommand => TriggerKind::MessageCommandWithoutGuild,
         _ => kind,
     }
 }
 
-pub(super) fn compile_subcommand_trigger(
+/// A subcommand trigger's fields, as the program states them.
+struct SubcommandTrigger<'a> {
+    command: &'a str,
+    group: Option<&'a str>,
+    subcommand: &'a str,
+    description: &'a str,
+    options: &'a [CommandOption],
+    availability: &'a CommandAvailability,
+}
+
+fn compile_subcommand_trigger(
     compiled: &mut CompiledProgram,
     index: usize,
-    command: &str,
-    group: Option<&str>,
-    subcommand: &str,
-    description: &str,
-    options: &[CommandOption],
+    trigger: SubcommandTrigger<'_>,
 ) -> Result<String, CompileFailure> {
+    let SubcommandTrigger {
+        command,
+        group,
+        subcommand,
+        description,
+        options,
+        availability,
+    } = trigger;
     let at_trigger = |reason| handler_failure(index, None, reason);
     check_name(command).map_err(at_trigger)?;
     let group = group.map(str::trim).filter(|s| !s.is_empty());
@@ -821,6 +847,11 @@ pub(super) fn compile_subcommand_trigger(
     }
 
     let cmd = match compiled.commands.iter_mut().find(|c| c.name == command) {
+        Some(existing) if existing.availability != *availability => {
+            return Err(at_trigger(HandlerError::ConflictingSubcommandAvailability(
+                command.to_owned(),
+            )));
+        }
         Some(existing) => existing,
         None => {
             compiled.commands.push(SlashCommandSpec {
@@ -830,7 +861,7 @@ pub(super) fn compile_subcommand_trigger(
                 subcommands: Vec::new(),
                 groups: Vec::new(),
                 default_permission: CommandPermission::Everyone,
-                availability: CommandAvailability::default(),
+                availability: availability.clone(),
             });
             compiled
                 .commands

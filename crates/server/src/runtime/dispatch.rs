@@ -42,11 +42,11 @@ use super::log::Record;
 use super::{BotContext, metrics, tasks, variables};
 
 use self::actions::{
-    RoleUpdate, WebhookExecution, apply_created_placeholders, finish_message,
-    perform_clear_reactions, perform_create_automod_rule, perform_create_channel,
-    perform_create_invite, perform_create_role, perform_create_scheduled_event,
-    perform_create_webhook, perform_delete_webhook, perform_dm, perform_edit_message,
-    perform_execute_webhook, perform_moderate_voice, perform_react, perform_remove_user_reaction,
+    RoleUpdate, WebhookExecution, finish_message, perform_clear_reactions,
+    perform_create_automod_rule, perform_create_channel, perform_create_invite,
+    perform_create_role, perform_create_scheduled_event, perform_create_webhook,
+    perform_delete_webhook, perform_dm, perform_edit_message, perform_execute_webhook,
+    perform_moderate_voice, perform_react, perform_remove_user_reaction,
     perform_set_channel_permission, perform_set_member_role, perform_set_role_position,
     perform_timeout, perform_update_automod_rule, perform_update_channel, perform_update_role,
     perform_update_scheduled_event, perform_update_thread, perform_update_webhook,
@@ -1076,7 +1076,7 @@ async fn perform(
             reply.send(bot, &message, *ephemeral).await
         }
         Effect::FollowupInteraction { message, ephemeral } => {
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             reply.followup(bot, &message, *ephemeral).await
         }
         Effect::ScheduleTask {
@@ -1253,7 +1253,7 @@ async fn perform(
             delete_after_seconds,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             send_temporary_channel_message(&bot.http, channel_id, &message, *delete_after_seconds)
                 .await
         }
@@ -1282,7 +1282,7 @@ async fn perform(
             reply.update(bot, &message).await
         }
         Effect::EditOriginalInteractionResponse { message } => {
-            let message = apply_created_placeholders(message, created_state);
+            let message = finish_message(bot, message, created_state);
             reply.edit_original(bot, &message).await
         }
         Effect::DeleteOriginalInteractionResponse => reply.delete_original(bot).await,

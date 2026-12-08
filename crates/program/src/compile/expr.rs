@@ -103,6 +103,7 @@ impl Checker<'_> {
                 if !matches!(
                     self.trigger,
                     TriggerKind::Slash
+                        | TriggerKind::SlashWithoutGuild
                         | TriggerKind::SlashSubcommand
                         | TriggerKind::SubflowStandalone
                 ) {
