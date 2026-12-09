@@ -79,6 +79,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 26
+          # Nothing is installed here, so there is no pnpm store to cache.
+          package-manager-cache: false
       # Reads the lockfiles only: nothing is installed or run.
       - run: |
           for project in . web admin; do
