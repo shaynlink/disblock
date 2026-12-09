@@ -13,6 +13,9 @@ use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::{
     Duration, OffsetDateTime, format_description::BorrowedFormatItem, macros::format_description,
 };
+use twilight_model::application::command::Command;
+use twilight_model::id::Id;
+use twilight_model::id::marker::GuildMarker;
 use uuid::Uuid;
 
 use crate::AppState;
@@ -21,8 +24,10 @@ use crate::crypto::Sealed;
 use crate::error::ApiError;
 use crate::guards::{self, Suspension};
 use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
+use crate::runtime::commands::{self, CommandKey, GuildTargets};
 use crate::runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
+    load_guild_targets, program_commands,
 };
 
 const MAX_EXECUTIONS: i64 = 100;
@@ -64,6 +69,10 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/bots/{id}/environments/{slug}/commands",
             routing::get(list_environment_commands),
+        )
+        .route(
+            "/bots/{id}/environments/{slug}/targets",
+            routing::get(list_command_targets).put(set_command_targets),
         )
         .route("/bots/{id}/versions", routing::get(list_versions))
         .route(
@@ -650,20 +659,12 @@ async fn resources(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Query(query): Query<EnvironmentQuery>,
 ) -> Result<Json<BotResources>, ApiError> {
-    let owned = sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        id,
-        user.id,
-    )
-    .fetch_optional(&state.db)
-    .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
     let resources = state
         .runtime
-        .fetch_resources(id)
+        .fetch_resources(environment_id)
         .await
         .map_err(runtime_error)?;
     Ok(Json(resources))
@@ -1054,10 +1055,27 @@ async fn deploy_version_id(
     .ok_or(ApiError::NotFound)?
     .0;
     validate_program_for_bot(state, bot_id, owner_id, &program).await?;
-    let payload = state
+    let payload = match state
         .runtime
-        .command_payload(&program)
-        .map_err(runtime_error)?;
+        .command_payload(environment_id, &program)
+        .await
+    {
+        Ok(payload) => payload,
+        // Commands the version cannot register where they are targeted.
+        Err(error) => {
+            record_deployment(
+                &mut tx,
+                environment_id,
+                version_id,
+                owner_id,
+                Err(&error.to_string()),
+                &serde_json::json!({}),
+            )
+            .await?;
+            tx.commit().await?;
+            return Err(runtime_error(error));
+        }
+    };
     let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", bot_id)
         .fetch_one(&mut *tx)
         .await?;
@@ -1114,6 +1132,219 @@ async fn deploy_version_id(
         return Err(error.into());
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Where one command of the deployed version is registered.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+struct CommandTargets {
+    kind: &'static str,
+    name: String,
+    /// Whether Discord accepts the command as a server command: only commands
+    /// limited to servers and to server installations can target servers.
+    targetable: bool,
+    /// Servers the command is registered in; empty when it is global.
+    guild_ids: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct CommandTargetsBody {
+    targets: Vec<CommandTargetsInput>,
+}
+
+#[derive(Deserialize)]
+struct CommandTargetsInput {
+    kind: String,
+    name: String,
+    guild_ids: Vec<String>,
+}
+
+/// The program an environment runs, if it has deployed one.
+async fn deployed_program(
+    executor: impl PgExecutor<'_>,
+    environment_id: Uuid,
+) -> Result<Option<Program>, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT v.program AS "program: DbJson<Program>"
+           FROM bot_environments e JOIN bot_versions v ON v.id = e.deployed_version_id
+           WHERE e.id = $1"#,
+        environment_id,
+    )
+    .fetch_optional(executor)
+    .await
+    .map(|program| program.map(|program| program.0))
+}
+
+/// Each command of the deployed version with the servers it targets.
+fn describe_targets(registered: &[Command], targets: &GuildTargets) -> Vec<CommandTargets> {
+    registered
+        .iter()
+        .map(|command| CommandTargets {
+            kind: commands::kind_slug(command.kind),
+            name: command.name.clone(),
+            targetable: commands::is_guild_only(command),
+            guild_ids: targets
+                .get(&CommandKey::from_command(command))
+                .map(|guilds| guilds.iter().map(ToString::to_string).collect())
+                .unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// A Discord server id, as the targets table admits it.
+fn parse_snowflake(raw: &str) -> Option<Id<GuildMarker>> {
+    let raw = raw.trim();
+    if !(17..=20).contains(&raw.len())
+        || raw.starts_with('0')
+        || !raw.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    raw.parse().ok().and_then(Id::new_checked)
+}
+
+/// Check requested targets against the deployed commands: every command must
+/// exist, be listed once, and be one Discord accepts as a server command.
+fn parse_targets(
+    inputs: &[CommandTargetsInput],
+    registered: &[Command],
+) -> Result<GuildTargets, ApiError> {
+    let mut targets = GuildTargets::new();
+    for input in inputs {
+        let kind = commands::parse_kind(&input.kind).ok_or_else(|| {
+            ApiError::BadRequest(format!("`{}` is not a command type", input.kind))
+        })?;
+        let key = CommandKey {
+            kind,
+            name: input.name.clone(),
+        };
+        if !registered
+            .iter()
+            .any(|command| CommandKey::from_command(command) == key)
+        {
+            return Err(ApiError::BadRequest(format!(
+                "`{}` is not a command of the deployed version",
+                input.name
+            )));
+        }
+        let mut guilds = input
+            .guild_ids
+            .iter()
+            .map(|raw| {
+                parse_snowflake(raw).ok_or_else(|| {
+                    ApiError::BadRequest(format!("`{raw}` is not a Discord server id"))
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        guilds.sort_unstable();
+        guilds.dedup();
+        if targets.insert(key, guilds).is_some() {
+            return Err(ApiError::BadRequest(format!(
+                "`{}` is listed more than once",
+                input.name
+            )));
+        }
+    }
+    targets.retain(|_, guilds| !guilds.is_empty());
+    commands::partition(registered.to_vec(), &targets)
+        .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+    Ok(targets)
+}
+
+async fn list_command_targets(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, slug)): Path<(Uuid, String)>,
+) -> Result<Json<Vec<CommandTargets>>, ApiError> {
+    let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
+    let Some(program) = deployed_program(&state.db, environment_id).await? else {
+        return Ok(Json(Vec::new()));
+    };
+    let registered = program_commands(&program).map_err(runtime_error)?;
+    let targets = load_guild_targets(&state.db, environment_id).await?;
+    Ok(Json(describe_targets(&registered, &targets)))
+}
+
+/// Replace the servers the deployed commands target, then register them.
+///
+/// Like a deployment, the runtime registers the commands first and the
+/// targets are stored only once Discord accepted them, under the
+/// environment's lock. Targets of commands the deployed version does not have
+/// are kept, so they apply again if a later version brings the command back.
+async fn set_command_targets(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((bot_id, slug)): Path<(Uuid, String)>,
+    Json(body): Json<CommandTargetsBody>,
+) -> Result<Json<Vec<CommandTargets>>, ApiError> {
+    let environment_id = environment_id(&state.db, bot_id, user.id, &slug).await?;
+    let mut tx = state.db.begin().await?;
+    lock_environment(&mut tx, environment_id).await?;
+    let program = deployed_program(&mut *tx, environment_id)
+        .await?
+        .ok_or_else(|| {
+            ApiError::Conflict(
+                "deploy a version to this environment before targeting servers".to_owned(),
+            )
+        })?;
+    let registered = program_commands(&program).map_err(runtime_error)?;
+    let targets = parse_targets(&body.targets, &registered)?;
+    let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", bot_id)
+        .fetch_one(&mut *tx)
+        .await?;
+
+    state
+        .runtime
+        .apply_guild_targets(environment_id, enabled, targets.clone())
+        .await
+        .map_err(runtime_error)?;
+
+    let stored = async {
+        let (kinds, names): (Vec<&str>, Vec<String>) = registered
+            .iter()
+            .map(|command| (commands::kind_slug(command.kind), command.name.clone()))
+            .unzip();
+        sqlx::query!(
+            "DELETE FROM environment_command_guild_targets
+             WHERE environment_id = $1
+               AND (command_kind, command_name) IN (
+                 SELECT * FROM unnest($2::text[], $3::text[])
+               )",
+            environment_id,
+            &kinds as &[&str],
+            &names,
+        )
+        .execute(&mut *tx)
+        .await?;
+        for (key, guilds) in &targets {
+            let guild_ids: Vec<String> = guilds.iter().map(ToString::to_string).collect();
+            sqlx::query!(
+                "INSERT INTO environment_command_guild_targets
+                    (environment_id, command_kind, command_name, guild_id)
+                 SELECT $1, $2, $3, unnest($4::text[])",
+                environment_id,
+                commands::kind_slug(key.kind),
+                key.name,
+                &guild_ids,
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await
+    }
+    .await;
+    if let Err(error) = stored {
+        // Discord has targets the database does not record: put the recorded
+        // ones back.
+        if let Err(restore) = state.runtime.apply_program(environment_id, enabled).await {
+            tracing::error!(
+                environment = %environment_id,
+                error = %restore,
+                "could not restore the recorded command targets"
+            );
+        }
+        return Err(error.into());
+    }
+    Ok(Json(describe_targets(&registered, &targets)))
 }
 
 /// Serialize the changes to an environment's runtime with the rest of the
@@ -2025,6 +2256,158 @@ mod tests {
     use super::*;
     use crate::runtime::intents_from_flags;
     use twilight_model::oauth::ApplicationFlags;
+
+    fn deployed_commands() -> Vec<Command> {
+        serde_json::from_value(serde_json::json!([
+            {
+                "application_id": "200000000000000001",
+                "type": 1,
+                "name": "admin",
+                "description": "Admin tools",
+                "contexts": [0],
+                "integration_types": [0],
+                "version": "1"
+            },
+            {
+                "application_id": "200000000000000001",
+                "type": 1,
+                "name": "help",
+                "description": "Help anywhere",
+                "contexts": [0, 1],
+                "integration_types": [0],
+                "version": "1"
+            },
+            {
+                "application_id": "200000000000000001",
+                "type": 2,
+                "name": "Report",
+                "description": "",
+                "contexts": [0],
+                "integration_types": [0],
+                "version": "1"
+            }
+        ]))
+        .expect("commands")
+    }
+
+    fn target(kind: &str, name: &str, guild_ids: &[&str]) -> CommandTargetsInput {
+        CommandTargetsInput {
+            kind: kind.to_owned(),
+            name: name.to_owned(),
+            guild_ids: guild_ids.iter().map(|&id| id.to_owned()).collect(),
+        }
+    }
+
+    fn refusal(inputs: &[CommandTargetsInput]) -> String {
+        match parse_targets(inputs, &deployed_commands()) {
+            Err(ApiError::BadRequest(message)) => message,
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn accepts_server_targets_of_server_only_commands() {
+        let targets = parse_targets(
+            &[
+                target(
+                    "chat_input",
+                    "admin",
+                    &[
+                        "400000000000000002",
+                        " 400000000000000001",
+                        "400000000000000002",
+                    ],
+                ),
+                target("user", "Report", &[]),
+            ],
+            &deployed_commands(),
+        )
+        .expect("targets");
+        assert_eq!(targets.len(), 1, "a command without servers stays global");
+        assert_eq!(
+            targets[&CommandKey {
+                kind: twilight_model::application::command::CommandType::ChatInput,
+                name: "admin".to_owned(),
+            }],
+            vec![
+                Id::new(400_000_000_000_000_001),
+                Id::new(400_000_000_000_000_002)
+            ]
+        );
+
+        let commands = deployed_commands();
+        let described = describe_targets(&commands, &targets);
+        assert_eq!(
+            described,
+            vec![
+                CommandTargets {
+                    kind: "chat_input",
+                    name: "admin".to_owned(),
+                    targetable: true,
+                    guild_ids: vec![
+                        "400000000000000001".to_owned(),
+                        "400000000000000002".to_owned()
+                    ],
+                },
+                CommandTargets {
+                    kind: "chat_input",
+                    name: "help".to_owned(),
+                    targetable: false,
+                    guild_ids: Vec::new(),
+                },
+                CommandTargets {
+                    kind: "user",
+                    name: "Report".to_owned(),
+                    targetable: true,
+                    guild_ids: Vec::new(),
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn refuses_targets_discord_would_not_register() {
+        assert!(
+            refusal(&[target("chat_input", "help", &["400000000000000001"])])
+                .contains("server commands only run inside those servers")
+        );
+        assert!(
+            refusal(&[target("chat_input", "missing", &["400000000000000001"])])
+                .contains("not a command of the deployed version")
+        );
+        // A user command named like a slash command is another command.
+        assert!(
+            refusal(&[target("user", "admin", &["400000000000000001"])])
+                .contains("not a command of the deployed version")
+        );
+        assert!(refusal(&[target("autocomplete", "admin", &[])]).contains("not a command type"));
+        for invalid in [
+            "12345",
+            "040000000000000001",
+            "4000000000000000a1",
+            "999999999999999999999",
+        ] {
+            assert!(
+                refusal(&[target("chat_input", "admin", &[invalid])])
+                    .contains("is not a Discord server id"),
+                "{invalid}"
+            );
+        }
+        assert!(
+            refusal(&[
+                target("chat_input", "admin", &["400000000000000001"]),
+                target("chat_input", "admin", &[]),
+            ])
+            .contains("listed more than once")
+        );
+        let too_many: Vec<String> = (1..=commands::MAX_TARGET_GUILDS as u64 + 1)
+            .map(|index| (400_000_000_000_000_000 + index).to_string())
+            .collect();
+        let too_many: Vec<&str> = too_many.iter().map(String::as_str).collect();
+        assert!(
+            refusal(&[target("chat_input", "admin", &too_many)]).contains("at most 25 servers")
+        );
+    }
 
     #[test]
     fn an_owner_resumes_only_a_rate_limit_suspension() {

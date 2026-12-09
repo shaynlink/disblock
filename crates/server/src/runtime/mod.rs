@@ -1,7 +1,7 @@
 //! Hosts the bots: one gateway connection set per enabled bot, all in this
 //! process, with programs swapped in place when their owner saves them.
 
-mod commands;
+pub mod commands;
 pub(crate) mod dispatch;
 pub(crate) mod interaction_ack;
 pub mod interaction_keys;
@@ -35,9 +35,10 @@ use twilight_gateway::queue::InMemoryQueue;
 use twilight_gateway::{
     CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, StreamExt as _,
 };
-use twilight_http::Client;
 use twilight_http::error::ErrorType;
-use twilight_model::application::command::{Command, CommandType};
+use twilight_http::response::marker::ListBody;
+use twilight_http::{Client, Response};
+use twilight_model::application::command::Command;
 use twilight_model::application::interaction::Interaction;
 use twilight_model::channel::ChannelType;
 use twilight_model::channel::message::{AllowedMentions, MentionType};
@@ -54,6 +55,7 @@ use uuid::Uuid;
 use crate::crypto::{CryptoError, TokenCipher};
 use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
 use crate::plans::{BotPlan, Plan};
+use commands::{CommandKey, GuildTargets};
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
@@ -427,6 +429,8 @@ struct Loaded {
     application_id: Id<ApplicationMarker>,
     token: String,
     program: CompiledProgram,
+    /// Servers the environment registers commands in instead of globally.
+    guild_targets: GuildTargets,
     presence: BotPresence,
     over_server_limit: bool,
     paid: bool,
@@ -803,6 +807,20 @@ impl Runtime {
         self.apply_loaded(id, enabled, loaded).await
     }
 
+    /// Register the environment's deployed commands with guild targets it has
+    /// not recorded yet. Like a deployment, the targets are stored only once
+    /// Discord accepted them.
+    pub async fn apply_guild_targets(
+        &self,
+        id: Uuid,
+        enabled: bool,
+        guild_targets: GuildTargets,
+    ) -> Result<(), RuntimeError> {
+        let mut loaded = self.load(id, None).await?;
+        loaded.guild_targets = guild_targets;
+        self.apply_loaded(id, enabled, loaded).await
+    }
+
     async fn apply_loaded(
         &self,
         id: Uuid,
@@ -848,13 +866,27 @@ impl Runtime {
         self.start_loaded(id, loaded, true).await
     }
 
-    /// Push an environment's commands to Discord, then keep the copy Discord
-    /// returned. That copy only informs the dashboard: failing to store it is
+    /// Push an environment's commands to Discord, globally and in each server
+    /// they target, then keep the copy Discord returned. That copy tells the
+    /// next synchronization which servers to clean up; failing to store it is
     /// logged, since the commands are live either way.
     async fn sync_commands(&self, http: &Client, loaded: &Loaded) -> Result<(), RuntimeError> {
-        let registered = register_commands(http, loaded.application_id, &loaded.program).await?;
-        if let Err(error) =
-            record_commands(&self.inner.db, loaded.environment_id, &registered).await
+        let previous_guilds = registered_guilds(&self.inner.db, loaded.environment_id).await?;
+        let synchronized = register_commands(
+            http,
+            loaded.application_id,
+            &loaded.program,
+            &loaded.guild_targets,
+            &previous_guilds,
+        )
+        .await?;
+        if let Err(error) = record_commands(
+            &self.inner.db,
+            loaded.environment_id,
+            &synchronized.registered,
+            &synchronized.unchanged,
+        )
+        .await
         {
             tracing::error!(
                 environment = %loaded.environment_id,
@@ -862,17 +894,24 @@ impl Runtime {
                 "could not record the registered commands"
             );
         }
-        Ok(())
+        synchronized.error.map_or(Ok(()), Err)
     }
 
-    /// Serialize the exact global-command body that a production deployment sends to Discord.
-    pub fn command_payload(&self, program: &Program) -> Result<serde_json::Value, RuntimeError> {
-        let compiled = program.compile()?;
-        serde_json::to_value(commands::build(
-            compiled.commands(),
-            compiled.context_commands(),
-        ))
-        .map_err(|error| RuntimeError::Discord(format!("serialize command payload: {error}")))
+    /// Serialize the exact command bodies a deployment of `program` to the
+    /// environment sends to Discord: the global list, then each targeted
+    /// server's list.
+    pub async fn command_payload(
+        &self,
+        environment_id: Uuid,
+        program: &Program,
+    ) -> Result<serde_json::Value, RuntimeError> {
+        let guild_targets = load_guild_targets(&self.inner.db, environment_id).await?;
+        let registration = commands::partition(program_commands(program)?, &guild_targets)
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        Ok(serde_json::json!({
+            "global": registration.global,
+            "guilds": registration.per_guild,
+        }))
     }
 
     /// Remove the slash commands of every environment of a bot from Discord,
@@ -894,13 +933,29 @@ impl Runtime {
                     &environment.token_nonce,
                     &environment.token_ciphertext,
                 )?;
-                bot_client(&token)
-                    .interaction(parse_application_id(&environment.application_id)?)
+                let http = bot_client(&token);
+                let interaction =
+                    http.interaction(parse_application_id(&environment.application_id)?);
+                interaction
                     .set_global_commands(&[])
                     .await
                     .map_err(|error| RuntimeError::Discord(error.to_string()))?;
-                record_commands(&self.inner.db, environment.id, &[]).await?;
-                Ok::<(), RuntimeError>(())
+                let mut unchanged = Vec::new();
+                for guild_id in registered_guilds(&self.inner.db, environment.id).await? {
+                    if let Err(error) = interaction.set_guild_commands(guild_id, &[]).await
+                        && !is_missing_access(&error)
+                    {
+                        tracing::warn!(guild = %guild_id, %error, "could not remove a server's commands");
+                        unchanged.push(guild_id);
+                    }
+                }
+                record_commands(&self.inner.db, environment.id, &[], &unchanged).await?;
+                match unchanged.first() {
+                    Some(guild_id) => Err(RuntimeError::Discord(format!(
+                        "Discord kept the commands of server {guild_id}"
+                    ))),
+                    None => Ok::<(), RuntimeError>(()),
+                }
             }
             .await;
             if let Err(error) = cleared {
@@ -1164,6 +1219,7 @@ impl Runtime {
                 .cipher
                 .open(id, &row.token_nonce, &row.token_ciphertext)?,
             program: program.compile()?,
+            guild_targets: load_guild_targets(&self.inner.db, id).await?,
             presence: if limits.presence {
                 BotPresence {
                     status: row.presence_status,
@@ -1443,39 +1499,185 @@ pub fn bot_client(token: &str) -> Client {
         .build()
 }
 
+/// The commands a program registers, as Discord receives them.
+pub fn program_commands(program: &Program) -> Result<Vec<Command>, RuntimeError> {
+    let compiled = program.compile()?;
+    Ok(commands::build(
+        compiled.commands(),
+        compiled.context_commands(),
+    ))
+}
+
+/// What one synchronization left on Discord.
+struct Synchronized {
+    /// The commands Discord returned, global and per server.
+    registered: Vec<Command>,
+    /// Servers whose commands Discord did not replace: they keep what they had.
+    unchanged: Vec<Id<GuildMarker>>,
+    /// The first refusal of a targeted server's commands.
+    error: Option<RuntimeError>,
+}
+
+/// Overwrite the global commands, then each targeted server's commands, then
+/// empty the servers the environment no longer targets. A refused global list
+/// changes nothing; a refused server keeps its previous commands while the
+/// other servers still get theirs.
 async fn register_commands(
     http: &Client,
     application_id: Id<ApplicationMarker>,
     program: &CompiledProgram,
-) -> Result<Vec<Command>, RuntimeError> {
+    guild_targets: &GuildTargets,
+    previous_guilds: &[Id<GuildMarker>],
+) -> Result<Synchronized, RuntimeError> {
     let commands = commands::build(program.commands(), program.context_commands());
-    let registration = commands::partition(commands, &HashMap::new());
-    http.interaction(application_id)
-        .set_global_commands(&registration.global)
+    let registration = commands::partition(commands, guild_targets)
+        .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+    let interaction = http.interaction(application_id);
+    let mut registered = read_registered(
+        interaction.set_global_commands(&registration.global).await,
+        None,
+    )
+    .await?;
+
+    let mut unchanged = Vec::new();
+    let mut error = None;
+    for (guild_id, guild_commands) in &registration.per_guild {
+        match read_registered(
+            interaction
+                .set_guild_commands(*guild_id, guild_commands)
+                .await,
+            Some(*guild_id),
+        )
         .await
-        .map_err(|error| {
-            RuntimeError::Discord(if is_unauthorized(&error) {
-                "Discord rejected the bot token: it was probably reset".to_owned()
-            } else {
-                format!("Discord refused the slash commands: {error}")
-            })
-        })?
+        {
+            Ok(commands) => registered.extend(commands),
+            Err(refusal) => {
+                unchanged.push(*guild_id);
+                error.get_or_insert(refusal);
+            }
+        }
+    }
+    for guild_id in previous_guilds
+        .iter()
+        .filter(|guild_id| !registration.per_guild.contains_key(guild_id))
+    {
+        // Without access to the server, Disblock cannot reach its commands
+        // anymore: forget them rather than retrying on every deployment.
+        if let Err(cleanup) = interaction.set_guild_commands(*guild_id, &[]).await
+            && !is_missing_access(&cleanup)
+        {
+            tracing::warn!(guild = %guild_id, error = %cleanup, "could not remove the commands of a server no longer targeted");
+            unchanged.push(*guild_id);
+        }
+    }
+    Ok(Synchronized {
+        registered,
+        unchanged,
+        error,
+    })
+}
+
+async fn read_registered(
+    response: Result<Response<ListBody<Command>>, twilight_http::Error>,
+    guild_id: Option<Id<GuildMarker>>,
+) -> Result<Vec<Command>, RuntimeError> {
+    response
+        .map_err(|error| commands_refused(&error, guild_id))?
         .models()
         .await
         .map_err(|error| RuntimeError::Discord(format!("read the registered commands: {error}")))
 }
 
+fn commands_refused(
+    error: &twilight_http::Error,
+    guild_id: Option<Id<GuildMarker>>,
+) -> RuntimeError {
+    RuntimeError::Discord(match guild_id {
+        _ if is_unauthorized(error) => {
+            "Discord rejected the bot token: it was probably reset".to_owned()
+        }
+        Some(guild_id) if is_missing_access(error) => format!(
+            "Discord refused the commands of server {guild_id}: the bot is not in that server, \
+             or was added without the applications.commands scope"
+        ),
+        Some(guild_id) => format!("Discord refused the commands of server {guild_id}: {error}"),
+        None => format!("Discord refused the slash commands: {error}"),
+    })
+}
+
+/// Whether Discord refused because the application cannot reach the server.
+fn is_missing_access(error: &twilight_http::Error) -> bool {
+    matches!(error.kind(), ErrorType::Response { status, .. } if matches!(status.get(), 403 | 404))
+}
+
+/// The servers an environment's recorded commands were registered in.
+async fn registered_guilds(
+    db: &PgPool,
+    environment_id: Uuid,
+) -> Result<Vec<Id<GuildMarker>>, sqlx::Error> {
+    let rows = sqlx::query_scalar!(
+        r#"SELECT DISTINCT guild_id AS "guild_id!" FROM environment_commands
+           WHERE environment_id = $1 AND guild_id IS NOT NULL
+           ORDER BY 1"#,
+        environment_id,
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.iter().filter_map(|raw| parse_guild_id(raw)).collect())
+}
+
+/// The servers each command of the environment targets.
+pub async fn load_guild_targets(
+    db: &PgPool,
+    environment_id: Uuid,
+) -> Result<GuildTargets, sqlx::Error> {
+    let rows = sqlx::query!(
+        "SELECT command_kind, command_name, guild_id FROM environment_command_guild_targets
+         WHERE environment_id = $1 ORDER BY command_kind, command_name, guild_id",
+        environment_id,
+    )
+    .fetch_all(db)
+    .await?;
+    let mut targets = GuildTargets::new();
+    for row in rows {
+        // The table only admits kinds Disblock registers and Discord ids.
+        let (Some(kind), Some(guild_id)) = (
+            commands::parse_kind(&row.command_kind),
+            parse_guild_id(&row.guild_id),
+        ) else {
+            continue;
+        };
+        targets
+            .entry(CommandKey {
+                kind,
+                name: row.command_name,
+            })
+            .or_default()
+            .push(guild_id);
+    }
+    Ok(targets)
+}
+
+fn parse_guild_id(raw: &str) -> Option<Id<GuildMarker>> {
+    raw.parse().ok().and_then(Id::new_checked)
+}
+
 /// Replace an environment's copy of its registered commands with what Discord
-/// returned at the last synchronization.
+/// returned at the last synchronization. The commands of `unchanged` servers
+/// were not replaced on Discord, so their copy stays.
 async fn record_commands(
     db: &PgPool,
     environment_id: Uuid,
     registered: &[Command],
+    unchanged: &[Id<GuildMarker>],
 ) -> Result<(), sqlx::Error> {
+    let unchanged: Vec<String> = unchanged.iter().map(ToString::to_string).collect();
     let mut tx = db.begin().await?;
     sqlx::query!(
-        "DELETE FROM environment_commands WHERE environment_id = $1",
+        "DELETE FROM environment_commands
+         WHERE environment_id = $1 AND (guild_id IS NULL OR guild_id <> ALL($2))",
         environment_id,
+        &unchanged,
     )
     .execute(&mut *tx)
     .await?;
@@ -1493,7 +1695,7 @@ async fn record_commands(
             command_id.to_string(),
             command.guild_id.map(|guild_id| guild_id.to_string()),
             command.name,
-            command_kind(command.kind),
+            commands::kind_slug(command.kind),
             if command.guild_id.is_some() {
                 "guild"
             } else {
@@ -1512,15 +1714,6 @@ fn parse_application_id(raw: &str) -> Result<Id<ApplicationMarker>, RuntimeError
         .ok()
         .and_then(Id::new_checked)
         .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))
-}
-
-fn command_kind(kind: CommandType) -> &'static str {
-    match kind {
-        CommandType::ChatInput => "chat_input",
-        CommandType::User => "user",
-        CommandType::Message => "message",
-        _ => "other",
-    }
 }
 
 async fn stop_session(session: GatewaySession) {
@@ -1936,6 +2129,7 @@ fn close_reason(code: Option<u16>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use twilight_model::application::command::CommandType;
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn keeps_the_commands_discord_registered(db: PgPool) {
@@ -1987,7 +2181,7 @@ mod tests {
         ]))
         .expect("commands");
 
-        record_commands(&db, bot, &registered)
+        record_commands(&db, bot, &registered, &[])
             .await
             .expect("record");
         let rows = sqlx::query!(
@@ -2030,11 +2224,43 @@ mod tests {
             ]
         );
 
-        // A later synchronization replaces the copy; clearing empties it.
-        record_commands(&db, bot, &registered[1..])
+        // A server whose commands Discord did not replace keeps its copy, while
+        // the rest is replaced.
+        let in_server: Vec<Command> = serde_json::from_value(serde_json::json!([
+            {
+                "id": "300000000000000003",
+                "application_id": "200000000000000001",
+                "guild_id": "400000000000000001",
+                "type": 1,
+                "name": "ping",
+                "description": "Ping the bot",
+                "version": "1"
+            }
+        ]))
+        .expect("server commands");
+        record_commands(&db, bot, &in_server, &[])
+            .await
+            .expect("record a server");
+        let server = Id::new(400_000_000_000_000_001);
+        record_commands(&db, bot, &registered[1..], &[server])
             .await
             .expect("record again");
-        record_commands(&db, bot, &[]).await.expect("clear");
+        assert_eq!(
+            registered_guilds(&db, bot).await.expect("servers"),
+            vec![server]
+        );
+        let scopes = sqlx::query_scalar!(
+            r#"SELECT scope AS "scope!" FROM environment_commands
+               WHERE environment_id = $1 ORDER BY scope"#,
+            bot,
+        )
+        .fetch_all(&db)
+        .await
+        .expect("scopes");
+        assert_eq!(scopes, vec!["global", "guild"]);
+
+        // Clearing empties it once every server was emptied too.
+        record_commands(&db, bot, &[], &[]).await.expect("clear");
         let left = sqlx::query_scalar!(
             r#"SELECT count(*) AS "count!" FROM environment_commands WHERE environment_id = $1"#,
             bot,
@@ -2043,6 +2269,85 @@ mod tests {
         .await
         .expect("count");
         assert_eq!(left, 0);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn reads_the_servers_each_command_targets(db: PgPool) {
+        let owner = Uuid::new_v4();
+        let bot = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')",
+            owner,
+            owner.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name) VALUES ($1, $2, $3, 'bot')",
+            bot,
+            owner,
+            bot.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("bot");
+        sqlx::query!(
+            "INSERT INTO bot_environments (id, bot_id, slug, application_id, token_nonce, token_ciphertext)
+             VALUES ($1, $1, 'production', $2, '\\x00', '\\x00')",
+            bot,
+            bot.to_string(),
+        )
+        .execute(&db)
+        .await
+        .expect("environment");
+        sqlx::query!(
+            "INSERT INTO environment_command_guild_targets
+                (environment_id, command_kind, command_name, guild_id)
+             VALUES ($1, 'chat_input', 'admin', '400000000000000002'),
+                    ($1, 'chat_input', 'admin', '400000000000000001'),
+                    ($1, 'user', 'Report', '400000000000000001')",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("targets");
+
+        let targets = load_guild_targets(&db, bot).await.expect("load");
+        assert_eq!(
+            targets[&CommandKey {
+                kind: CommandType::ChatInput,
+                name: "admin".to_owned(),
+            }],
+            vec![
+                Id::new(400_000_000_000_000_001),
+                Id::new(400_000_000_000_000_002)
+            ]
+        );
+        assert_eq!(
+            targets[&CommandKey {
+                kind: CommandType::User,
+                name: "Report".to_owned(),
+            }],
+            vec![Id::new(400_000_000_000_000_001)]
+        );
+
+        // The table only admits Discord ids and the kinds Disblock registers.
+        for (kind, guild_id) in [("chat_input", "12"), ("other", "400000000000000001")] {
+            assert!(
+                sqlx::query!(
+                    "INSERT INTO environment_command_guild_targets
+                        (environment_id, command_kind, command_name, guild_id)
+                     VALUES ($1, $2, 'admin', $3)",
+                    bot,
+                    kind,
+                    guild_id,
+                )
+                .execute(&db)
+                .await
+                .is_err()
+            );
+        }
     }
 
     #[sqlx::test(migrations = "../../migrations")]

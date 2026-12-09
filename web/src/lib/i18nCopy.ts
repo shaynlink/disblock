@@ -699,6 +699,25 @@ export interface AppCopy {
     globalScope: string;
     serverScope: (guildId: string) => string;
     commandKind: (kind: string) => string;
+    targetsTitle: string;
+    targetsIntro: string;
+    targetsEmpty: string;
+    targetsLoading: string;
+    targetModeLabel: (name: string) => string;
+    targetGlobal: string;
+    targetServers: string;
+    notTargetable: string;
+    serversUnavailable: string;
+    serverIdLabel: (name: string) => string;
+    serverIdPlaceholder: string;
+    addServer: string;
+    removeServer: (name: string) => string;
+    invalidServerId: string;
+    noServerSelected: (names: string) => string;
+    targetsLimit: (count: number, max: number) => string;
+    saveTargets: string;
+    targetsSaved: string;
+    targetsFailed: string;
     historyTitle: string;
     historyEmpty: string;
     outcome: (outcome: string) => string;
@@ -1464,6 +1483,27 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       commandsLoading: "Loading commands…",
       commandsEmpty: "Discord has not reported any command for this environment yet.",
       commandsNote: "Discord registers these commands each time a version goes live.",
+      targetsTitle: "Servers per command",
+      targetsIntro:
+        "A command is global by default. Limit it to chosen servers: Discord updates server commands instantly, and nobody sees them anywhere else.",
+      targetsEmpty: "Deploy a version to choose where its commands are registered.",
+      targetsLoading: "Loading commands…",
+      targetModeLabel: (name) => `Where ${name} is registered`,
+      targetGlobal: "Global",
+      targetServers: "Servers",
+      notTargetable:
+        "Global only: it runs in DMs or for users who installed the app, which a server command cannot do.",
+      serversUnavailable: "Could not list the bot's servers: enter their IDs.",
+      serverIdLabel: (name) => `Server ID for ${name}`,
+      serverIdPlaceholder: "Server ID",
+      addServer: "Add",
+      removeServer: (name) => `Remove ${name}`,
+      invalidServerId: "Enter a Discord server ID: 17 to 20 digits.",
+      noServerSelected: (names) => `Pick at least one server for ${names}, or keep it global.`,
+      targetsLimit: (count, max) => `${count} of ${max} servers used in this environment.`,
+      saveTargets: "Save and register",
+      targetsSaved: "Discord registered the commands where you chose.",
+      targetsFailed: "Could not register the commands.",
       globalScope: "Global",
       serverScope: (guildId) => `Server ${guildId}`,
       commandKind: (kind) =>
@@ -2262,6 +2302,28 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       commandsLoading: "Chargement des commandes…",
       commandsEmpty: "Discord n'a encore signalé aucune commande pour cet environnement.",
       commandsNote: "Discord enregistre ces commandes à chaque mise en ligne d'une version.",
+      targetsTitle: "Serveurs par commande",
+      targetsIntro:
+        "Une commande est globale par défaut. Limitez-la à des serveurs choisis : Discord met à jour les commandes de serveur instantanément, et personne ne les voit ailleurs.",
+      targetsEmpty: "Déployez une version pour choisir où ses commandes sont enregistrées.",
+      targetsLoading: "Chargement des commandes…",
+      targetModeLabel: (name) => `Où ${name} est enregistrée`,
+      targetGlobal: "Globale",
+      targetServers: "Serveurs",
+      notTargetable:
+        "Globale uniquement : elle fonctionne en DM ou pour les utilisateurs qui ont installé l'app, ce qu'une commande de serveur ne peut pas faire.",
+      serversUnavailable: "Impossible de lister les serveurs du bot : saisissez leurs ID.",
+      serverIdLabel: (name) => `ID de serveur pour ${name}`,
+      serverIdPlaceholder: "ID du serveur",
+      addServer: "Ajouter",
+      removeServer: (name) => `Retirer ${name}`,
+      invalidServerId: "Saisissez un ID de serveur Discord : 17 à 20 chiffres.",
+      noServerSelected: (names) =>
+        `Choisissez au moins un serveur pour ${names}, ou gardez-la globale.`,
+      targetsLimit: (count, max) => `${count} serveurs utilisés sur ${max} dans cet environnement.`,
+      saveTargets: "Enregistrer et synchroniser",
+      targetsSaved: "Discord a enregistré les commandes aux endroits choisis.",
+      targetsFailed: "Impossible d'enregistrer les commandes.",
       globalScope: "Globale",
       serverScope: (guildId) => `Serveur ${guildId}`,
       commandKind: (kind) =>

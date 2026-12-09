@@ -9,6 +9,16 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Servers per command, for each environment: a command stays global, or is
+  registered only in chosen servers (up to 25 per environment), where Discord
+  updates it instantly and nobody sees it elsewhere. Targets belong to the
+  environment, not to a version, so production and test can target different
+  servers. Only commands limited to the server context and the server
+  installation can target servers, as Discord requires. Every deployment
+  overwrites the global list, then each targeted server's list, then empties
+  the servers no longer targeted; deleting a bot empties them too. The
+  Environments page edits the targets with a picker of the bot's servers or a
+  server ID, and deployment records keep the global and per-server bodies.
 - Free Discord tools under `/tools` (workstream G1, PR #43), prerendered in
   English and French and usable without signing in: an embed builder with
   live preview, Discord JSON export and import, and "Open in Disblock", which

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.program AS \"program: DbJson<Program>\"\n           FROM bot_environments e JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE e.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "program: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "program"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ac717569959a9d83652c23ddf3570b05cbc479fde105c0efbc358c0b13c1ae97"
+}

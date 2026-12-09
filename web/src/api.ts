@@ -6,6 +6,8 @@ import type {
   BotDeployment,
   BotDetail,
   BotEnvironment,
+  CommandTarget,
+  CommandTargetInput,
   BotIntents,
   BotPresence,
   BotResources,
@@ -274,7 +276,8 @@ export const api = {
   deleteBot: (id: string) => request<void>("DELETE", `/bots/${id}`),
   botIntents: (id: string) => request<BotIntents>("GET", `/bots/${id}/intents`),
   botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
-  botResources: (id: string) => request<BotResources>("GET", `/bots/${id}/resources`),
+  botResources: (id: string, environment = "production") =>
+    request<BotResources>("GET", inEnvironment(`/bots/${id}/resources`, environment)),
   saveProgram: (id: string, workspace: object, program: Program, sourceTemplate?: string | null) =>
     request<SavedProgram>("PUT", `/bots/${id}/program`, {
       version: 2,
@@ -299,6 +302,14 @@ export const api = {
     request<EnvironmentCommand[]>(
       "GET",
       `/bots/${id}/environments/${encodeURIComponent(slug)}/commands`,
+    ),
+  environmentTargets: (id: string, slug: string) =>
+    request<CommandTarget[]>("GET", `/bots/${id}/environments/${encodeURIComponent(slug)}/targets`),
+  setEnvironmentTargets: (id: string, slug: string, targets: CommandTargetInput[]) =>
+    request<CommandTarget[]>(
+      "PUT",
+      `/bots/${id}/environments/${encodeURIComponent(slug)}/targets`,
+      { targets },
     ),
   deployEnvironmentVersion: (id: string, slug: string, versionId: number) =>
     request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/deploy`, {

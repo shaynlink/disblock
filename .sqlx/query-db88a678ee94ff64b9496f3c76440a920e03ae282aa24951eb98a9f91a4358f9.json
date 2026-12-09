@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO environment_command_guild_targets\n                    (environment_id, command_kind, command_name, guild_id)\n                 SELECT $1, $2, $3, unnest($4::text[])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "db88a678ee94ff64b9496f3c76440a920e03ae282aa24951eb98a9f91a4358f9"
+}

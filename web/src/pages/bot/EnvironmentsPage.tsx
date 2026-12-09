@@ -11,6 +11,7 @@ import type {
   BotVersionSummary,
   EnvironmentCommand,
 } from "../../types.ts";
+import { CommandTargetsSection } from "./CommandTargetsSection.tsx";
 import { useBot } from "./context.ts";
 
 function timestamp(value: string, locale: string): string {
@@ -234,6 +235,12 @@ function EnvironmentCard({
           )}
           <p className="text-xs text-muted-foreground">{copy.commandsNote}</p>
         </section>
+        <CommandTargetsSection
+          botId={bot.id}
+          slug={environment.slug}
+          deployedVersionId={environment.deployed_version_id}
+          onSaved={() => void refresh()}
+        />
         <section className="space-y-2 border-t pt-4">
           <div className="flex items-center gap-2">
             <History className="size-4 text-muted-foreground" />
