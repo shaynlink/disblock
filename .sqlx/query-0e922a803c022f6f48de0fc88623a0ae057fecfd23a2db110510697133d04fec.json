@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.created_at, jsonb_build_object(\n                 'delta_cents', l.delta_cents, 'reason', l.reason, 'bot_id', l.bot_id,\n                 'executions', l.executions, 'created_at', l.created_at\n               ) AS \"row!\"\n               FROM credit_ledger l\n               WHERE l.user_id = $1 AND (l.created_at, l.id) > ($2, $3)\n               ORDER BY l.created_at, l.id\n               LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "credit_ledger",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "row!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "0e922a803c022f6f48de0fc88623a0ae057fecfd23a2db110510697133d04fec"
+}

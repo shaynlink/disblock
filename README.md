@@ -404,6 +404,12 @@ Before publishing the service, set these build-time variables for the web app:
 `VITE_LEGAL_CONSUMER_MEDIATOR`. They populate `/legal` and deliberately show a
 visible placeholder when absent; do not publish with placeholders.
 
+The deploy workflow builds the site with the GitHub variables of its
+environment, named without the `VITE_` prefix (`LEGAL_PUBLISHER`, …, plus
+`SITE_URL`, `SUPPORT_DISCORD_URL` and `STATUS_PAGE_URL`);
+`scripts/configure-secrets.sh` sets them. A production deploy fails before
+anything ships while `SITE_URL` or one of the legal variables is empty.
+
 ### Sentry
 
 Errors, traces, logs, metrics and Session Replay go to the `disblock-server`

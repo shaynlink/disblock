@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO credit_wallets (user_id, balance_cents) VALUES ($1, 250)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "34a29416349be0cc6309b66f8f9792908c1652925363b4c00862948fac2c469b"
+}

@@ -21,15 +21,19 @@ const PROXIED_PREFIXES = ["/api/", "/interactions/"];
 /**
  * Static assets answer `.txt` files as `text/plain` without a charset, so a browser
  * reads `llms.txt` as Windows-1252 and garbles every "—", "€" and "…". These files
- * go through the Worker (`run_worker_first`) to say they are UTF-8.
+ * go through the Worker (`run_worker_first`) to say they are UTF-8, and that they
+ * are text only: the security headers of `_headers` cover what assets serve directly.
  */
 async function withTextCharset(response: Response): Promise<Response> {
   const type = response.headers.get("content-type");
-  if (!type?.startsWith("text/plain") || /charset=/i.test(type)) {
+  if (!type?.startsWith("text/plain")) {
     return response;
   }
   const declared = new Response(response.body, response);
-  declared.headers.set("content-type", "text/plain; charset=utf-8");
+  if (!/charset=/i.test(type)) {
+    declared.headers.set("content-type", "text/plain; charset=utf-8");
+  }
+  declared.headers.set("x-content-type-options", "nosniff");
   return declared;
 }
 

@@ -1,8 +1,8 @@
 //! "Sign in with Discord" (`OAuth2` authorization code flow) and cookie sessions.
 
 use axum::extract::{FromRequestParts, Query, State};
+use axum::http::StatusCode;
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::{Json, Router, routing};
 use axum_extra::extract::CookieJar;
@@ -30,7 +30,10 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/login", routing::get(login))
         .route("/auth/callback", routing::get(callback))
         .route("/auth/logout", routing::post(logout))
-        .route("/account/export", routing::get(export_account))
+        .route(
+            "/account/export",
+            routing::get(crate::account_export::export_account),
+        )
         .route("/account", routing::delete(delete_account))
         .route("/me", routing::get(me))
 }
@@ -85,71 +88,6 @@ async fn me(State(state): State<AppState>, user: CurrentUser) -> Result<Json<Me>
         admitted: waitlist_position.is_none(),
         waitlist_position,
     }))
-}
-
-/// Data portability export. Deliberately excludes encrypted bot tokens and reusable secrets:
-/// they are credentials, never returned to browsers, and cannot be safely exported.
-async fn export_account(
-    State(state): State<AppState>,
-    user: CurrentUser,
-) -> Result<Response, ApiError> {
-    let data = sqlx::query_scalar!(
-        r#"SELECT jsonb_build_object(
-             'format', 'disblock-account-export-v1',
-             'exported_at', now(),
-             'account', jsonb_build_object(
-                'discord_id', u.discord_id, 'username', u.username, 'avatar', u.avatar,
-                'created_at', u.created_at, 'updated_at', u.updated_at
-             ),
-             'bots', COALESCE((
-                SELECT jsonb_agg(jsonb_build_object(
-                   'id', b.id, 'application_id', b.application_id, 'name', b.name,
-                   'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,
-                   'status_detail', pe.status_detail, 'workspace', b.workspace, 'program', pv.program,
-                   'created_at', b.created_at, 'updated_at', b.updated_at,
-                   'executions', COALESCE((
-                     SELECT jsonb_agg(jsonb_build_object(
-                       'trigger', e.trigger, 'success', e.success, 'error', e.error,
-                       'duration_ms', e.duration_ms, 'created_at', e.created_at
-                     ) ORDER BY e.created_at)
-                     FROM executions e WHERE e.bot_id = b.id
-                   ), '[]'::jsonb),
-                   'variables', COALESCE((
-                     SELECT jsonb_agg(jsonb_build_object(
-                       'guild_id', v.guild_id, 'user_id', v.user_id, 'scope', v.scope, 'name', v.name,
-                       'value', v.value, 'expires_at', v.expires_at, 'updated_at', v.updated_at
-                     ) ORDER BY v.guild_id, v.user_id, v.name)
-                     FROM bot_variables v WHERE v.bot_id = b.id
-                   ), '[]'::jsonb)
-                ) ORDER BY b.created_at)
-                FROM bots b
-                LEFT JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
-                LEFT JOIN bot_versions pv ON pv.id = pe.deployed_version_id
-                WHERE b.owner_id = u.id
-             ), '[]'::jsonb),
-             'credits', jsonb_build_object(
-                'balance_cents', COALESCE((
-                  SELECT w.balance_cents FROM credit_wallets w WHERE w.user_id = u.id
-                ), 0),
-                'ledger', COALESCE((
-                  SELECT jsonb_agg(jsonb_build_object(
-                    'delta_cents', l.delta_cents, 'reason', l.reason, 'bot_id', l.bot_id,
-                    'executions', l.executions, 'created_at', l.created_at
-                  ) ORDER BY l.created_at, l.id)
-                  FROM credit_ledger l WHERE l.user_id = u.id
-                ), '[]'::jsonb)
-             )
-           ) AS "data!" FROM users u WHERE u.id = $1"#,
-        user.id,
-    )
-    .fetch_one(&state.db)
-    .await?;
-    let mut response = Json(data).into_response();
-    response.headers_mut().insert(
-        header::CONTENT_DISPOSITION,
-        HeaderValue::from_static("attachment; filename=disblock-account-export.json"),
-    );
-    Ok(response)
 }
 
 #[derive(Deserialize)]

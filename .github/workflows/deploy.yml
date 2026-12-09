@@ -57,6 +57,34 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           echo "sentry=${SENTRY_AUTH_TOKEN:+true}" >> "$GITHUB_OUTPUT"
           echo "alerts=${OPS_ALERT_WEBHOOK_URL:+true}" >> "$GITHUB_OUTPUT"
+      # The public pages are built with these: a production site without them
+      # shows "À compléter avant mise en production" in its legal notice.
+      - name: Public site identity is configured
+        if: ${{ env.TARGET == 'production' }}
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          LEGAL_PUBLISHER: ${{ vars.LEGAL_PUBLISHER }}
+          LEGAL_FORM: ${{ vars.LEGAL_FORM }}
+          LEGAL_ADDRESS: ${{ vars.LEGAL_ADDRESS }}
+          LEGAL_REGISTRATION: ${{ vars.LEGAL_REGISTRATION }}
+          LEGAL_VAT: ${{ vars.LEGAL_VAT }}
+          LEGAL_EMAIL: ${{ vars.LEGAL_EMAIL }}
+          LEGAL_PHONE: ${{ vars.LEGAL_PHONE }}
+          LEGAL_PUBLICATION_DIRECTOR: ${{ vars.LEGAL_PUBLICATION_DIRECTOR }}
+          LEGAL_CONSUMER_MEDIATOR: ${{ vars.LEGAL_CONSUMER_MEDIATOR }}
+        run: |
+          missing=""
+          for name in SITE_URL LEGAL_PUBLISHER LEGAL_FORM LEGAL_ADDRESS \
+            LEGAL_REGISTRATION LEGAL_VAT LEGAL_EMAIL LEGAL_PHONE \
+            LEGAL_PUBLICATION_DIRECTOR LEGAL_CONSUMER_MEDIATOR; do
+            if [ -z "$(printf '%s' "${!name}" | tr -d '[:space:]')" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::GitHub variables missing for production:$missing (scripts/configure-secrets.sh production sets them)"
+            exit 1
+          fi
       - name: Deploy API
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
@@ -92,6 +120,20 @@ jobs:
           VITE_SENTRY_ENVIRONMENT: ${{ env.TARGET }}
           VITE_POSTHOG_KEY: ${{ vars.POSTHOG_PROJECT_API_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+          # Canonical links, the sitemap and the public help links.
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
+          VITE_SUPPORT_DISCORD_URL: ${{ vars.SUPPORT_DISCORD_URL }}
+          VITE_STATUS_PAGE_URL: ${{ vars.STATUS_PAGE_URL }}
+          # The publisher's identity in the legal notice, privacy policy and terms.
+          VITE_LEGAL_PUBLISHER: ${{ vars.LEGAL_PUBLISHER }}
+          VITE_LEGAL_FORM: ${{ vars.LEGAL_FORM }}
+          VITE_LEGAL_ADDRESS: ${{ vars.LEGAL_ADDRESS }}
+          VITE_LEGAL_REGISTRATION: ${{ vars.LEGAL_REGISTRATION }}
+          VITE_LEGAL_VAT: ${{ vars.LEGAL_VAT }}
+          VITE_LEGAL_EMAIL: ${{ vars.LEGAL_EMAIL }}
+          VITE_LEGAL_PHONE: ${{ vars.LEGAL_PHONE }}
+          VITE_LEGAL_PUBLICATION_DIRECTOR: ${{ vars.LEGAL_PUBLICATION_DIRECTOR }}
+          VITE_LEGAL_CONSUMER_MEDIATOR: ${{ vars.LEGAL_CONSUMER_MEDIATOR }}
           # The build uploads its source maps to Sentry.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT: disblock-web

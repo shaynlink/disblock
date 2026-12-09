@@ -220,6 +220,18 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The account export is written to the response as it is read, a thousand
+  rows per query, instead of being built whole in one Postgres statement and
+  held in memory: a long execution history no longer risks the statement
+  timeout or the server's memory. The document's format is unchanged.
+- The deploy workflow builds the site with its legal identity, canonical URL
+  and help links, read from the environment's GitHub variables; a production
+  deploy fails before shipping while one of them is missing.
+  `scripts/configure-secrets.sh` asks for them, and reads secret lists whole
+  so a failed listing can no longer replace `ENCRYPTION_KEY`.
+- API responses carry `nosniff`, `X-Frame-Options: DENY`, `no-referrer` and a
+  policy that loads nothing, unless a route sets its own; the text files the
+  Worker serves are marked `nosniff`.
 - A bot with no gateway trigger and no scheduled task, the case of every Free
   bot once its grace period ends, is now kept by the runtime between
   interactions. Each command or webhook used to load, decrypt and compile it

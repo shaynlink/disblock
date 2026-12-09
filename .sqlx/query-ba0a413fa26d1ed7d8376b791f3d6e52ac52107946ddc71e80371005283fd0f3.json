@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, jsonb_build_object(\n             'id', b.id, 'application_id', b.application_id, 'name', b.name,\n             'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,\n             'status_detail', pe.status_detail, 'workspace', b.workspace, 'program', pv.program,\n             'created_at', b.created_at, 'updated_at', b.updated_at\n           ) AS \"bot!: Json<Map<String, Value>>\"\n           FROM bots b\n           LEFT JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'\n           LEFT JOIN bot_versions pv ON pv.id = pe.deployed_version_id\n           WHERE b.owner_id = $1\n           ORDER BY b.created_at, b.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "bot!: Json<Map<String, Value>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "ba0a413fa26d1ed7d8376b791f3d6e52ac52107946ddc71e80371005283fd0f3"
+}

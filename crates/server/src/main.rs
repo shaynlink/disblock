@@ -1,3 +1,4 @@
+mod account_export;
 mod admin;
 mod admin_tokens;
 mod analytics;
@@ -23,12 +24,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::DefaultBodyLimit;
+use axum::http::{HeaderValue, header};
 use axum::{Router, routing};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use thiserror::Error;
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
+use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use config::Config;
@@ -218,6 +221,11 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     Ok(())
 }
 
+/// The policy of every public response that sets none: the API answers JSON
+/// and redirects, which load nothing and are never framed. Incoming webhook
+/// replies set their own sandbox policy, which this leaves in place.
+const API_RESPONSE_POLICY: &str = "default-src 'none'; frame-ancestors 'none'";
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
@@ -233,6 +241,22 @@ fn build_public_app(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ratelimit::limit,
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(API_RESPONSE_POLICY),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::X_FRAME_OPTIONS,
+            HeaderValue::from_static("DENY"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("no-referrer"),
         ))
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         .layer(TraceLayer::new_for_http())
@@ -477,6 +501,21 @@ mod tests {
             .await
             .expect("public health");
         assert_eq!(public_health.status(), StatusCode::OK);
+        for (name, value) in [
+            ("content-security-policy", super::API_RESPONSE_POLICY),
+            ("x-content-type-options", "nosniff"),
+            ("x-frame-options", "DENY"),
+            ("referrer-policy", "no-referrer"),
+        ] {
+            assert_eq!(
+                public_health
+                    .headers()
+                    .get(name)
+                    .map(|value| value.as_bytes()),
+                Some(value.as_bytes()),
+                "{name}"
+            );
+        }
 
         let public_admin = client
             .get(format!("http://{public_addr}/api/admin/overview"))

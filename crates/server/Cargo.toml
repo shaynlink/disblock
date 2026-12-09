@@ -24,9 +24,10 @@ governor = "0.10.4"
 sha2.workspace = true
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "macros", "migrate", "uuid", "time", "json"] }
 time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
+tokio-stream = "0.1.19"
 tokio-util = "0.7"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
-tower-http = { version = "0.7.1", features = ["trace", "limit"] }
+tower-http = { version = "0.7.1", features = ["trace", "limit", "set-header"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 twilight-gateway = { version = "0.18.0", default-features = false, features = ["rustls-webpki-roots", "zstd", "twilight-http"] }
