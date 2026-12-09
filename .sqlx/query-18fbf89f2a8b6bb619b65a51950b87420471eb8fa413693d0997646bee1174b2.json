@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT secret_nonce, secret_ciphertext\n             FROM bot_webhook_secrets\n             WHERE environment_id = $1 AND webhook_name = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "secret_nonce",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "bot_webhook_secrets",
+            "name": "secret_nonce"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "secret_ciphertext",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "bot_webhook_secrets",
+            "name": "secret_ciphertext"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "18fbf89f2a8b6bb619b65a51950b87420471eb8fa413693d0997646bee1174b2"
+}

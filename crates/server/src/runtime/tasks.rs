@@ -21,7 +21,7 @@ struct DebounceIdentity {
 
 /// Inputs needed to replace one delayed custom event for a scoped debounce key.
 pub(crate) struct DebounceRequest<'a> {
-    pub(crate) bot_id: Uuid,
+    pub(crate) environment_id: Uuid,
     pub(crate) scope: Scope,
     pub(crate) scope_id: &'a str,
     pub(crate) key: &'a str,
@@ -43,24 +43,24 @@ fn scope_name(scope: Scope) -> &'static str {
     }
 }
 
-fn debounce_identity(bot_id: Uuid, scope: &str, scope_id: &str, key: &str) -> String {
-    format!("{bot_id}:{scope}:{scope_id}:{key}")
+fn debounce_identity(environment_id: Uuid, scope: &str, scope_id: &str, key: &str) -> String {
+    format!("{environment_id}:{scope}:{scope_id}:{key}")
 }
 
-/// Store a task to be claimed by the owning bot's runtime at or after `timestamp`.
+/// Store a task to be claimed by the owning environment's runtime at or after `timestamp`.
 pub(crate) async fn schedule(
     db: &PgPool,
-    bot_id: Uuid,
+    environment_id: Uuid,
     timestamp: i64,
     event_name: &str,
     payload: Value,
 ) -> Result<Uuid, sqlx::Error> {
     let id = Uuid::new_v4();
     sqlx::query!(
-        "INSERT INTO bot_scheduled_tasks (id, bot_id, event_name, payload, run_at) \
+        "INSERT INTO bot_scheduled_tasks (id, environment_id, event_name, payload, run_at) \
          VALUES ($1, $2, $3, $4, to_timestamp($5::double precision))",
         id,
-        bot_id,
+        environment_id,
         event_name,
         Json(payload) as _,
         timestamp as f64,
@@ -71,26 +71,26 @@ pub(crate) async fn schedule(
 }
 
 /// Cancel one still-pending task. It is intentionally idempotent.
-pub(crate) async fn cancel(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<(), sqlx::Error> {
+pub(crate) async fn cancel(db: &PgPool, environment_id: Uuid, id: Uuid) -> Result<(), sqlx::Error> {
     let mut tx = db.begin().await?;
-    cancel_pending(&mut tx, bot_id, id).await?;
+    cancel_pending(&mut tx, environment_id, id).await?;
     // Keep the replacement mapping accurate even when the caller cancels a debounce task
     // explicitly. The predicate cannot remove a newer replacement for the same scoped key.
-    forget_debounce(&mut tx, bot_id, id).await?;
+    forget_debounce(&mut tx, environment_id, id).await?;
     tx.commit().await
 }
 
 /// Cancel `id` unless it already ran or was cancelled.
 async fn cancel_pending(
     tx: &mut Transaction<'_, Postgres>,
-    bot_id: Uuid,
+    environment_id: Uuid,
     id: Uuid,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
         "UPDATE bot_scheduled_tasks SET cancelled_at = now() \
-         WHERE id = $1 AND bot_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
+         WHERE id = $1 AND environment_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
         id,
-        bot_id,
+        environment_id,
     )
     .execute(&mut **tx)
     .await
@@ -100,12 +100,12 @@ async fn cancel_pending(
 /// Drop the debounce mapping that still points at `task_id`.
 async fn forget_debounce(
     tx: &mut Transaction<'_, Postgres>,
-    bot_id: Uuid,
+    environment_id: Uuid,
     task_id: Uuid,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
-        "DELETE FROM bot_debounces WHERE bot_id = $1 AND task_id = $2",
-        bot_id,
+        "DELETE FROM bot_debounces WHERE environment_id = $1 AND task_id = $2",
+        environment_id,
         task_id,
     )
     .execute(&mut **tx)
@@ -131,7 +131,7 @@ async fn lock_debounce(
 /// makes two gateway deliveries for the same debounce key deterministic even with many workers.
 pub(crate) async fn debounce(db: &PgPool, request: DebounceRequest<'_>) -> Result<(), sqlx::Error> {
     let DebounceRequest {
-        bot_id,
+        environment_id,
         scope,
         scope_id,
         key,
@@ -140,13 +140,13 @@ pub(crate) async fn debounce(db: &PgPool, request: DebounceRequest<'_>) -> Resul
         payload,
     } = request;
     let scope = scope_name(scope);
-    let identity = debounce_identity(bot_id, scope, scope_id, key);
+    let identity = debounce_identity(environment_id, scope, scope_id, key);
     let mut tx = db.begin().await?;
     lock_debounce(&mut tx, &identity).await?;
     let prior = sqlx::query_scalar!(
         "SELECT task_id FROM bot_debounces \
-         WHERE bot_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4",
-        bot_id,
+         WHERE environment_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4",
+        environment_id,
         scope,
         scope_id,
         key,
@@ -154,14 +154,14 @@ pub(crate) async fn debounce(db: &PgPool, request: DebounceRequest<'_>) -> Resul
     .fetch_optional(&mut *tx)
     .await?;
     if let Some(id) = prior {
-        cancel_pending(&mut tx, bot_id, id).await?;
+        cancel_pending(&mut tx, environment_id, id).await?;
     }
     let id = Uuid::new_v4();
     sqlx::query!(
-        "INSERT INTO bot_scheduled_tasks (id, bot_id, event_name, payload, run_at) \
+        "INSERT INTO bot_scheduled_tasks (id, environment_id, event_name, payload, run_at) \
          VALUES ($1, $2, $3, $4, now() + ($5::bigint * interval '1 second'))",
         id,
-        bot_id,
+        environment_id,
         event_name,
         Json(payload) as _,
         i64::from(seconds),
@@ -169,11 +169,11 @@ pub(crate) async fn debounce(db: &PgPool, request: DebounceRequest<'_>) -> Resul
     .execute(&mut *tx)
     .await?;
     sqlx::query!(
-        "INSERT INTO bot_debounces (bot_id, scope, scope_id, key, task_id) \
+        "INSERT INTO bot_debounces (environment_id, scope, scope_id, key, task_id) \
          VALUES ($1, $2, $3, $4, $5) \
-         ON CONFLICT (bot_id, scope, scope_id, key) DO UPDATE \
+         ON CONFLICT (environment_id, scope, scope_id, key) DO UPDATE \
          SET task_id = EXCLUDED.task_id, updated_at = now()",
-        bot_id,
+        environment_id,
         scope,
         scope_id,
         key,
@@ -188,7 +188,7 @@ pub(crate) async fn debounce(db: &PgPool, request: DebounceRequest<'_>) -> Resul
 /// multi-worker runtime without executing the same task twice.
 pub(crate) async fn claim_due(
     db: &PgPool,
-    bot_id: Uuid,
+    environment_id: Uuid,
     limit: i64,
 ) -> Result<Vec<DueTask>, sqlx::Error> {
     // Read candidates first, then serialize every mapped debounce claim with the same advisory
@@ -196,11 +196,11 @@ pub(crate) async fn claim_due(
     // acquires that lock first wins. A newer debounce always prevents an older task from running.
     let candidates = sqlx::query_scalar!(
         "SELECT id FROM bot_scheduled_tasks \
-         WHERE bot_id = $1 AND run_at <= now() \
+         WHERE environment_id = $1 AND run_at <= now() \
            AND cancelled_at IS NULL AND executed_at IS NULL \
          ORDER BY run_at, id \
          LIMIT $2",
-        bot_id,
+        environment_id,
         limit,
     )
     .fetch_all(db)
@@ -208,38 +208,47 @@ pub(crate) async fn claim_due(
 
     let mut due = Vec::with_capacity(candidates.len());
     for id in candidates {
-        if let Some(task) = claim_one(db, bot_id, id).await? {
+        if let Some(task) = claim_one(db, environment_id, id).await? {
             due.push(task);
         }
     }
     Ok(due)
 }
 
-async fn claim_one(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<Option<DueTask>, sqlx::Error> {
+async fn claim_one(
+    db: &PgPool,
+    environment_id: Uuid,
+    id: Uuid,
+) -> Result<Option<DueTask>, sqlx::Error> {
     let mut tx = db.begin().await?;
     let mapping = sqlx::query_as!(
         DebounceIdentity,
         "SELECT scope, scope_id, key FROM bot_debounces \
-         WHERE bot_id = $1 AND task_id = $2",
-        bot_id,
+         WHERE environment_id = $1 AND task_id = $2",
+        environment_id,
         id,
     )
     .fetch_optional(&mut *tx)
     .await?;
 
     if let Some(mapping) = &mapping {
-        let identity = debounce_identity(bot_id, &mapping.scope, &mapping.scope_id, &mapping.key);
+        let identity = debounce_identity(
+            environment_id,
+            &mapping.scope,
+            &mapping.scope_id,
+            &mapping.key,
+        );
         lock_debounce(&mut tx, &identity).await?;
     }
 
     let task = sqlx::query_as!(
         DueTask,
         r#"SELECT id, event_name, payload AS "payload: Json<Value>" FROM bot_scheduled_tasks
-           WHERE id = $1 AND bot_id = $2 AND run_at <= now()
+           WHERE id = $1 AND environment_id = $2 AND run_at <= now()
              AND cancelled_at IS NULL AND executed_at IS NULL
            FOR UPDATE SKIP LOCKED"#,
         id,
-        bot_id,
+        environment_id,
     )
     .fetch_optional(&mut *tx)
     .await?;
@@ -251,9 +260,9 @@ async fn claim_one(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<Option<DueTask
     if let Some(mapping) = &mapping {
         let still_current = sqlx::query_scalar!(
             r#"SELECT EXISTS (SELECT 1 FROM bot_debounces
-               WHERE bot_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4 AND task_id = $5)
+               WHERE environment_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4 AND task_id = $5)
                AS "still_current!""#,
-            bot_id,
+            environment_id,
             mapping.scope,
             mapping.scope_id,
             mapping.key,
@@ -266,9 +275,9 @@ async fn claim_one(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<Option<DueTask
             // obsolete task canceled as a defensive cleanup; it must never emit its old event.
             sqlx::query!(
                 "UPDATE bot_scheduled_tasks SET cancelled_at = now() \
-                 WHERE id = $1 AND bot_id = $2 AND executed_at IS NULL",
+                 WHERE id = $1 AND environment_id = $2 AND executed_at IS NULL",
                 id,
-                bot_id,
+                environment_id,
             )
             .execute(&mut *tx)
             .await?;
@@ -279,13 +288,80 @@ async fn claim_one(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<Option<DueTask
 
     sqlx::query!(
         "UPDATE bot_scheduled_tasks SET executed_at = now() \
-         WHERE id = $1 AND bot_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
+         WHERE id = $1 AND environment_id = $2 AND cancelled_at IS NULL AND executed_at IS NULL",
         id,
-        bot_id,
+        environment_id,
     )
     .execute(&mut *tx)
     .await?;
-    forget_debounce(&mut tx, bot_id, task.id).await?;
+    forget_debounce(&mut tx, environment_id, task.id).await?;
     tx.commit().await?;
     Ok(Some(task))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::bot_with_environments;
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn only_the_scheduling_environment_claims_its_tasks(db: PgPool) {
+        let fixture = bot_with_environments(&db).await;
+        let due = time::OffsetDateTime::now_utc().unix_timestamp() - 1;
+        let task = schedule(&db, fixture.test, due, "remind", Value::Null(()))
+            .await
+            .expect("schedule");
+
+        cancel(&db, fixture.production, task)
+            .await
+            .expect("cancel from production");
+        assert!(
+            claim_due(&db, fixture.production, 25)
+                .await
+                .expect("production claim")
+                .is_empty(),
+            "production must not run a test task"
+        );
+
+        let claimed = claim_due(&db, fixture.test, 25).await.expect("test claim");
+        assert_eq!(
+            claimed.iter().map(|task| task.id).collect::<Vec<_>>(),
+            vec![task],
+            "production's cancel must not reach a test task"
+        );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn debounces_each_environment_apart(db: PgPool) {
+        let fixture = bot_with_environments(&db).await;
+        for environment_id in [fixture.production, fixture.test] {
+            debounce(
+                &db,
+                DebounceRequest {
+                    environment_id,
+                    scope: Scope::Bot,
+                    scope_id: "0",
+                    key: "sync",
+                    seconds: 60,
+                    event_name: "sync",
+                    payload: Value::Null(()),
+                },
+            )
+            .await
+            .expect("debounce");
+        }
+
+        let pending: i64 = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM bot_scheduled_tasks
+               WHERE cancelled_at IS NULL AND environment_id = ANY($1)"#,
+            &[fixture.production, fixture.test],
+        )
+        .fetch_one(&db)
+        .await
+        .expect("pending tasks");
+        assert_eq!(
+            pending, 2,
+            "a test debounce must not replace production's pending event"
+        );
+    }
 }

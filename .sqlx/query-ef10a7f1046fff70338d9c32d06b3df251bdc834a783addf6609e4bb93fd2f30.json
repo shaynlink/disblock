@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_custom_metrics (environment_id, name, value)\n         VALUES ($1, $2, $3)\n         ON CONFLICT (environment_id, name) DO UPDATE\n         SET value = bot_custom_metrics.value + EXCLUDED.value, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ef10a7f1046fff70338d9c32d06b3df251bdc834a783addf6609e4bb93fd2f30"
+}

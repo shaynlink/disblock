@@ -911,6 +911,19 @@ async fn list_environments(
     Ok(Json(environments))
 }
 
+/// The environment whose data a request reads or changes: production unless
+/// the query names another.
+#[derive(Deserialize)]
+struct EnvironmentQuery {
+    environment: Option<String>,
+}
+
+impl EnvironmentQuery {
+    fn slug(&self) -> &str {
+        self.environment.as_deref().unwrap_or("production")
+    }
+}
+
 async fn environment_id(
     db: &PgPool,
     bot_id: Uuid,
@@ -1527,16 +1540,17 @@ async fn executions(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Query(query): Query<EnvironmentQuery>,
 ) -> Result<Json<Vec<ExecutionEntry>>, ApiError> {
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
     let entries = sqlx::query_as!(
         ExecutionEntry,
-        "SELECT e.id, e.trigger, e.success, e.error, e.duration_ms, e.created_at
-         FROM executions e JOIN bots b ON b.id = e.bot_id
-         WHERE e.bot_id = $1 AND b.owner_id = $2
-         ORDER BY e.created_at DESC
-         LIMIT $3",
-        id,
-        user.id,
+        "SELECT id, trigger, success, error, duration_ms, created_at
+         FROM executions
+         WHERE environment_id = $1
+         ORDER BY created_at DESC
+         LIMIT $2",
+        environment_id,
         MAX_EXECUTIONS,
     )
     .fetch_all(&state.db)
@@ -1547,6 +1561,7 @@ async fn executions(
 #[derive(Deserialize)]
 struct StatsQuery {
     days: Option<i32>,
+    environment: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1585,19 +1600,11 @@ async fn usage_stats(
     Path(id): Path<Uuid>,
     Query(query): Query<StatsQuery>,
 ) -> Result<Json<BotUsageStats>, ApiError> {
-    let owned = sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        id,
-        user.id,
-    )
-    .fetch_optional(&state.db)
-    .await?;
-    if owned.is_none() {
-        return Err(ApiError::NotFound);
-    }
+    let slug = query.environment.as_deref().unwrap_or("production");
+    let environment_id = environment_id(&state.db, id, user.id, slug).await?;
 
     let days = query.days.unwrap_or(14).clamp(7, 30);
-    let stats = compute_bot_usage_stats(&state.db, id, days).await?;
+    let stats = compute_bot_usage_stats(&state.db, environment_id, days).await?;
     Ok(Json(stats))
 }
 
@@ -1646,18 +1653,6 @@ fn is_valid_secret_name(name: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
-async fn require_owned_bot(db: &PgPool, id: Uuid, owner_id: Uuid) -> Result<(), ApiError> {
-    sqlx::query_scalar!(
-        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
-        id,
-        owner_id,
-    )
-    .fetch_optional(db)
-    .await?
-    .ok_or(ApiError::NotFound)
-    .map(drop)
-}
-
 #[derive(Serialize)]
 struct BotSecretSummary {
     name: String,
@@ -1674,12 +1669,13 @@ async fn list_secrets(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Query(query): Query<EnvironmentQuery>,
 ) -> Result<Json<Vec<BotSecretSummary>>, ApiError> {
-    require_owned_bot(&state.db, id, user.id).await?;
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
     let secrets = sqlx::query_as!(
         BotSecretSummary,
-        "SELECT name, updated_at FROM bot_secrets WHERE bot_id = $1 ORDER BY name ASC",
-        id,
+        "SELECT name, updated_at FROM bot_secrets WHERE environment_id = $1 ORDER BY name ASC",
+        environment_id,
     )
     .fetch_all(&state.db)
     .await?;
@@ -1690,6 +1686,7 @@ async fn set_secret(
     State(state): State<AppState>,
     user: CurrentUser,
     Path((id, name)): Path<(Uuid, String)>,
+    Query(query): Query<EnvironmentQuery>,
     Json(body): Json<SetSecretRequest>,
 ) -> Result<Json<BotSecretSummary>, ApiError> {
     if !is_valid_secret_name(&name) {
@@ -1703,18 +1700,20 @@ async fn set_secret(
             "secret must be between 1 and 4096 characters".to_owned(),
         ));
     }
-    require_owned_bot(&state.db, id, user.id).await?;
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
 
-    let sealed = state.cipher.seal_bot_secret(id, &name, &body.secret)?;
+    let sealed = state
+        .cipher
+        .seal_bot_secret(environment_id, &name, &body.secret)?;
     let updated_at = sqlx::query_scalar!(
-        "INSERT INTO bot_secrets (bot_id, name, secret_nonce, secret_ciphertext)
+        "INSERT INTO bot_secrets (environment_id, name, secret_nonce, secret_ciphertext)
          VALUES ($1, $2, $3, $4)
-         ON CONFLICT (bot_id, name) DO UPDATE
+         ON CONFLICT (environment_id, name) DO UPDATE
          SET secret_nonce = EXCLUDED.secret_nonce,
              secret_ciphertext = EXCLUDED.secret_ciphertext,
              updated_at = now()
          RETURNING updated_at",
-        id,
+        environment_id,
         name,
         sealed.nonce,
         sealed.ciphertext,
@@ -1728,11 +1727,12 @@ async fn delete_secret(
     State(state): State<AppState>,
     user: CurrentUser,
     Path((id, name)): Path<(Uuid, String)>,
+    Query(query): Query<EnvironmentQuery>,
 ) -> Result<StatusCode, ApiError> {
-    require_owned_bot(&state.db, id, user.id).await?;
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
     sqlx::query!(
-        "DELETE FROM bot_secrets WHERE bot_id = $1 AND name = $2",
-        id,
+        "DELETE FROM bot_secrets WHERE environment_id = $1 AND name = $2",
+        environment_id,
         name,
     )
     .execute(&state.db)
@@ -1744,34 +1744,44 @@ async fn list_webhooks(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Query(query): Query<EnvironmentQuery>,
 ) -> Result<Json<Vec<BotWebhookSummary>>, ApiError> {
-    // Production receives the webhooks, so its deployed program declares them.
-    let program = sqlx::query!(
-        r#"SELECT v.program AS "program?: DbJson<Program>"
+    // Each environment receives the webhooks its deployed program declares,
+    // on its own URL.
+    let environment = sqlx::query!(
+        r#"SELECT e.id, v.program AS "program?: DbJson<Program>"
            FROM bots b
-           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
+           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = $3
            LEFT JOIN bot_versions v ON v.id = e.deployed_version_id
            WHERE b.id = $1 AND b.owner_id = $2"#,
         id,
         user.id,
+        query.slug(),
     )
     .fetch_optional(&state.db)
     .await?
-    .ok_or(ApiError::NotFound)?
-    .program
-    .map(|program| program.0)
-    .unwrap_or_default();
+    .ok_or(ApiError::NotFound)?;
+    let environment_id = environment.id;
+    let program = environment
+        .program
+        .map(|program| program.0)
+        .unwrap_or_default();
 
     let secret_names: std::collections::HashSet<String> = sqlx::query_scalar!(
-        "SELECT webhook_name FROM bot_webhook_secrets WHERE bot_id = $1",
-        id,
+        "SELECT webhook_name FROM bot_webhook_secrets WHERE environment_id = $1",
+        environment_id,
     )
     .fetch_all(&state.db)
     .await?
     .into_iter()
     .collect();
 
-    let url = |name: &str| format!("{}/webhooks/{id}/{name}", state.config.webhook.url);
+    let url = |name: &str| {
+        format!(
+            "{}/webhooks/{environment_id}/{name}",
+            state.config.webhook.url
+        )
+    };
     let mut webhooks = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for handler in &program.handlers {
@@ -1818,6 +1828,7 @@ async fn set_webhook_secret(
     State(state): State<AppState>,
     user: CurrentUser,
     Path((id, name)): Path<(Uuid, String)>,
+    Query(query): Query<EnvironmentQuery>,
     Json(body): Json<SetWebhookSecretRequest>,
 ) -> Result<Json<SetWebhookSecretResponse>, ApiError> {
     if !is_valid_webhook_name(&name) {
@@ -1825,7 +1836,7 @@ async fn set_webhook_secret(
             "webhook name must use 1-32 lowercase letters, digits, `-`, or `_`".to_owned(),
         ));
     }
-    require_owned_bot(&state.db, id, user.id).await?;
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
 
     let (secret, generated_secret) = if body.generate || body.secret.is_none() {
         let random_bytes: [u8; 32] = rand::random();
@@ -1841,15 +1852,17 @@ async fn set_webhook_secret(
         (raw.to_owned(), None)
     };
 
-    let sealed = state.cipher.seal_webhook_secret(id, &name, &secret)?;
+    let sealed = state
+        .cipher
+        .seal_webhook_secret(environment_id, &name, &secret)?;
     sqlx::query!(
-        "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
+        "INSERT INTO bot_webhook_secrets (environment_id, webhook_name, secret_nonce, secret_ciphertext)
          VALUES ($1, $2, $3, $4)
-         ON CONFLICT (bot_id, webhook_name) DO UPDATE
+         ON CONFLICT (environment_id, webhook_name) DO UPDATE
          SET secret_nonce = EXCLUDED.secret_nonce,
              secret_ciphertext = EXCLUDED.secret_ciphertext,
              updated_at = now()",
-        id,
+        environment_id,
         name,
         sealed.nonce,
         sealed.ciphertext,
@@ -1868,11 +1881,12 @@ async fn delete_webhook_secret(
     State(state): State<AppState>,
     user: CurrentUser,
     Path((id, name)): Path<(Uuid, String)>,
+    Query(query): Query<EnvironmentQuery>,
 ) -> Result<StatusCode, ApiError> {
-    require_owned_bot(&state.db, id, user.id).await?;
+    let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
     sqlx::query!(
-        "DELETE FROM bot_webhook_secrets WHERE bot_id = $1 AND webhook_name = $2",
-        id,
+        "DELETE FROM bot_webhook_secrets WHERE environment_id = $1 AND webhook_name = $2",
+        environment_id,
         name,
     )
     .execute(&state.db)
@@ -1883,7 +1897,7 @@ async fn delete_webhook_secret(
 
 async fn compute_bot_usage_stats(
     db: &PgPool,
-    bot_id: Uuid,
+    environment_id: Uuid,
     days: i32,
 ) -> Result<BotUsageStats, ApiError> {
     let today = OffsetDateTime::now_utc().date();
@@ -1897,10 +1911,10 @@ async fn compute_bot_usage_stats(
                   count(*) FILTER (WHERE NOT success)::bigint AS "failed_runs!",
                   COALESCE(round(avg(duration_ms))::int4, 0) AS "avg_duration_ms!"
            FROM executions
-           WHERE bot_id = $1 AND created_at >= $2
+           WHERE environment_id = $1 AND created_at >= $2
            GROUP BY 1
            ORDER BY 1 ASC"#,
-        bot_id,
+        environment_id,
         since,
     )
     .fetch_all(db)
@@ -1950,11 +1964,11 @@ async fn compute_bot_usage_stats(
                   count(*) FILTER (WHERE NOT success)::bigint AS "failed_runs!",
                   COALESCE(round(avg(duration_ms))::int4, 0) AS "avg_duration_ms!"
            FROM executions
-           WHERE bot_id = $1 AND created_at >= $2
+           WHERE environment_id = $1 AND created_at >= $2
            GROUP BY trigger
            ORDER BY 2 DESC, trigger ASC
            LIMIT 12"#,
-        bot_id,
+        environment_id,
         since,
     )
     .fetch_all(db)
@@ -2572,37 +2586,18 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
-    async fn stores_bot_secrets_encrypted_and_cascades_on_bot_delete(db: PgPool) {
-        let owner = Uuid::new_v4();
-        let bot = Uuid::new_v4();
-        sqlx::query!(
-            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'secret_owner')",
-            owner,
-            owner.to_string()
-        )
-        .execute(&db)
-        .await
-        .expect("user");
-        sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name)
-             VALUES ($1, $2, $3, 'secret_bot')",
-            bot,
-            owner,
-            bot.to_string()
-        )
-        .execute(&db)
-        .await
-        .expect("bot");
+    async fn stores_secrets_encrypted_per_environment_and_cascades_on_bot_delete(db: PgPool) {
+        let fixture = crate::test_support::bot_with_environments(&db).await;
 
         let plaintext = "never-store-this-plaintext";
         let cipher = crate::crypto::TokenCipher::new(&[9; 32]);
         let sealed = cipher
-            .seal_bot_secret(bot, "weather_api", plaintext)
+            .seal_bot_secret(fixture.test, "weather_api", plaintext)
             .expect("seal secret");
         sqlx::query!(
-            "INSERT INTO bot_secrets (bot_id, name, secret_nonce, secret_ciphertext)
+            "INSERT INTO bot_secrets (environment_id, name, secret_nonce, secret_ciphertext)
              VALUES ($1, 'weather_api', $2, $3)",
-            bot,
+            fixture.test,
             sealed.nonce,
             sealed.ciphertext
         )
@@ -2610,10 +2605,19 @@ mod tests {
         .await
         .expect("stored secret");
 
+        let production: i64 = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM bot_secrets WHERE environment_id = $1"#,
+            fixture.production
+        )
+        .fetch_one(&db)
+        .await
+        .expect("production secrets");
+        assert_eq!(production, 0, "a test secret must not reach production");
+
         let stored = sqlx::query!(
             "SELECT secret_nonce, secret_ciphertext FROM bot_secrets
-             WHERE bot_id = $1 AND name = ANY($2)",
-            bot,
+             WHERE environment_id = $1 AND name = ANY($2)",
+            fixture.test,
             &["weather_api".to_owned()],
         )
         .fetch_one(&db)
@@ -2623,7 +2627,7 @@ mod tests {
         assert_eq!(
             cipher
                 .open_bot_secret(
-                    bot,
+                    fixture.test,
                     "weather_api",
                     &stored.secret_nonce,
                     &stored.secret_ciphertext
@@ -2631,14 +2635,25 @@ mod tests {
                 .expect("decrypt stored secret"),
             plaintext
         );
+        assert!(
+            cipher
+                .open_bot_secret(
+                    fixture.production,
+                    "weather_api",
+                    &stored.secret_nonce,
+                    &stored.secret_ciphertext
+                )
+                .is_err(),
+            "a test ciphertext copied to production must not open"
+        );
 
-        sqlx::query!("DELETE FROM bots WHERE id = $1", bot)
+        sqlx::query!("DELETE FROM bots WHERE id = $1", fixture.bot)
             .execute(&db)
             .await
             .expect("delete bot");
         let remaining: i64 = sqlx::query_scalar!(
-            r#"SELECT count(*) AS "count!" FROM bot_secrets WHERE bot_id = $1"#,
-            bot
+            r#"SELECT count(*) AS "count!" FROM bot_secrets WHERE environment_id = $1"#,
+            fixture.test
         )
         .fetch_one(&db)
         .await
@@ -2648,40 +2663,26 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn aggregates_usage_stats_by_day_and_trigger(db: PgPool) {
-        let owner = Uuid::new_v4();
-        let bot = Uuid::new_v4();
-        sqlx::query!(
-            "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'stats_tester')",
-            owner,
-            owner.to_string(),
-        )
-        .execute(&db)
-        .await
-        .expect("user");
-        sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name)
-             VALUES ($1, $2, $3, 'stats_bot')",
-            bot,
-            owner,
-            bot.to_string(),
-        )
-        .execute(&db)
-        .await
-        .expect("bot");
+        let fixture = crate::test_support::bot_with_environments(&db).await;
 
         sqlx::query!(
-            "INSERT INTO executions (bot_id, trigger, success, error, duration_ms, created_at)
+            "INSERT INTO executions (bot_id, environment_id, trigger, success, error, duration_ms, created_at)
              VALUES
-                ($1, '/ping', true, NULL, 20, now()),
-                ($1, '/ping', false, 'Missing permission', 40, now()),
-                ($1, '/daily', true, NULL, 60, now() - interval '2 days')",
-            bot,
+                ($1, $2, '/ping', true, NULL, 20, now()),
+                ($1, $2, '/ping', false, 'Missing permission', 40, now()),
+                ($1, $2, '/daily', true, NULL, 60, now() - interval '2 days'),
+                ($1, $3, '/ping', false, 'test run', 500, now())",
+            fixture.bot,
+            fixture.production,
+            fixture.test,
         )
         .execute(&db)
         .await
         .expect("executions");
 
-        let stats = compute_bot_usage_stats(&db, bot, 7).await.expect("stats");
+        let stats = compute_bot_usage_stats(&db, fixture.production, 7)
+            .await
+            .expect("stats");
         assert_eq!(stats.days, 7);
         assert_eq!(stats.total_runs, 3);
         assert_eq!(stats.success_runs, 2);
@@ -2694,5 +2695,27 @@ mod tests {
         assert_eq!(stats.by_trigger[0].total_runs, 2);
         assert_eq!(stats.by_trigger[0].failed_runs, 1);
         assert_eq!(stats.by_trigger[0].error_rate, 50);
+
+        let test = compute_bot_usage_stats(&db, fixture.test, 7)
+            .await
+            .expect("test stats");
+        assert_eq!(test.total_runs, 1);
+        assert_eq!(test.failed_runs, 1);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn refuses_an_execution_filed_under_another_bot_s_environment(db: PgPool) {
+        let first = crate::test_support::bot_with_environments(&db).await;
+        let second = crate::test_support::bot_with_environments(&db).await;
+
+        let refused = sqlx::query!(
+            "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms)
+             VALUES ($1, $2, '/ping', true, 1)",
+            first.bot,
+            second.test,
+        )
+        .execute(&db)
+        .await;
+        assert!(refused.is_err());
     }
 }

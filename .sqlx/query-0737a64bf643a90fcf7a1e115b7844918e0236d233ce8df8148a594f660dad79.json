@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_secrets (environment_id, name, secret_nonce, secret_ciphertext)\n             VALUES ($1, 'weather_api', $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0737a64bf643a90fcf7a1e115b7844918e0236d233ce8df8148a594f660dad79"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_webhook_secrets (environment_id, webhook_name, secret_nonce, secret_ciphertext)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (environment_id, webhook_name) DO UPDATE\n         SET secret_nonce = EXCLUDED.secret_nonce,\n             secret_ciphertext = EXCLUDED.secret_ciphertext,\n             updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9d769275934d943f849f60a6f815a6aed69101dd5600c7e34cae93f5550ee0a1"
+}

@@ -193,6 +193,17 @@ export function routesToDevMock(): boolean {
   return param === "1" || param === "0" || hasSessionMock;
 }
 
+/**
+ * Address an environment's runs, secrets or webhooks. The server reads
+ * production when no environment is named, so production paths stay as they
+ * were before environments existed.
+ */
+export function inEnvironment(path: string, environment: string): string {
+  if (environment === "production") return path;
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}environment=${encodeURIComponent(environment)}`;
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   if (routesToDevMock()) {
     const { tryDevMockRequest } = await import("./devMock.ts");
@@ -299,19 +310,38 @@ export const api = {
     request<void>("POST", `/bots/${id}/environments/${encodeURIComponent(slug)}/rollback`, {
       deployment_id: deploymentId,
     }),
-  executions: (id: string) => request<ExecutionEntry[]>("GET", `/bots/${id}/executions`),
-  botStats: (id: string, days = 14) =>
-    request<BotUsageStats>("GET", `/bots/${id}/stats?days=${days}`),
-  botWebhooks: (id: string) => request<BotWebhookSummary[]>("GET", `/bots/${id}/webhooks`),
-  setWebhookSecret: (id: string, name: string, payload: { secret?: string; generate?: boolean }) =>
-    request<SetWebhookSecretResponse>("PUT", `/bots/${id}/webhooks/${name}/secret`, payload),
-  deleteWebhookSecret: (id: string, name: string) =>
-    request<void>("DELETE", `/bots/${id}/webhooks/${name}/secret`),
-  botSecrets: (id: string) => request<BotSecretSummary[]>("GET", `/bots/${id}/secrets`),
-  setBotSecret: (id: string, name: string, secret: string) =>
-    request<BotSecretSummary>("PUT", `/bots/${id}/secrets/${encodeURIComponent(name)}`, { secret }),
-  deleteBotSecret: (id: string, name: string) =>
-    request<void>("DELETE", `/bots/${id}/secrets/${encodeURIComponent(name)}`),
+  executions: (id: string, environment: string) =>
+    request<ExecutionEntry[]>("GET", inEnvironment(`/bots/${id}/executions`, environment)),
+  botStats: (id: string, environment: string, days = 14) =>
+    request<BotUsageStats>("GET", inEnvironment(`/bots/${id}/stats?days=${days}`, environment)),
+  botWebhooks: (id: string, environment: string) =>
+    request<BotWebhookSummary[]>("GET", inEnvironment(`/bots/${id}/webhooks`, environment)),
+  setWebhookSecret: (
+    id: string,
+    environment: string,
+    name: string,
+    payload: { secret?: string; generate?: boolean },
+  ) =>
+    request<SetWebhookSecretResponse>(
+      "PUT",
+      inEnvironment(`/bots/${id}/webhooks/${name}/secret`, environment),
+      payload,
+    ),
+  deleteWebhookSecret: (id: string, environment: string, name: string) =>
+    request<void>("DELETE", inEnvironment(`/bots/${id}/webhooks/${name}/secret`, environment)),
+  botSecrets: (id: string, environment: string) =>
+    request<BotSecretSummary[]>("GET", inEnvironment(`/bots/${id}/secrets`, environment)),
+  setBotSecret: (id: string, environment: string, name: string, secret: string) =>
+    request<BotSecretSummary>(
+      "PUT",
+      inEnvironment(`/bots/${id}/secrets/${encodeURIComponent(name)}`, environment),
+      { secret },
+    ),
+  deleteBotSecret: (id: string, environment: string, name: string) =>
+    request<void>(
+      "DELETE",
+      inEnvironment(`/bots/${id}/secrets/${encodeURIComponent(name)}`, environment),
+    ),
   plans: () => request<PlanOffer[]>("GET", "/billing/plans"),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
   checkout: (botId: string, plan: Plan, interval: BillingInterval) =>

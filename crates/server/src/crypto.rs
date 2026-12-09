@@ -47,48 +47,51 @@ impl TokenCipher {
         self.open_aad(bot_id.as_bytes(), nonce, ciphertext)
     }
 
+    /// Seal an incoming webhook's signing secret, bound to the environment that receives it.
     pub fn seal_webhook_secret(
         &self,
-        bot_id: Uuid,
+        environment_id: Uuid,
         webhook_name: &str,
         secret: &str,
     ) -> Result<Sealed, CryptoError> {
-        let aad = webhook_aad(bot_id, webhook_name);
+        let aad = webhook_aad(environment_id, webhook_name);
         self.seal_aad(&aad, secret)
     }
 
     pub fn open_webhook_secret(
         &self,
-        bot_id: Uuid,
+        environment_id: Uuid,
         webhook_name: &str,
         nonce: &[u8],
         ciphertext: &[u8],
     ) -> Result<String, CryptoError> {
-        let aad = webhook_aad(bot_id, webhook_name);
+        let aad = webhook_aad(environment_id, webhook_name);
         self.open_aad(&aad, nonce, ciphertext)
     }
 
-    /// Seal a reusable bot secret. The secret name is authenticated with the bot ID so a
-    /// ciphertext cannot be copied to another bot or renamed to another secret.
+    /// Seal a reusable bot secret. The secret name is authenticated with the environment ID
+    /// so a ciphertext cannot be copied to another environment or renamed to another secret.
+    /// A production environment shares its bot's ID, so secrets sealed before environments
+    /// existed still open.
     pub fn seal_bot_secret(
         &self,
-        bot_id: Uuid,
+        environment_id: Uuid,
         name: &str,
         secret: &str,
     ) -> Result<Sealed, CryptoError> {
-        let aad = bot_secret_aad(bot_id, name);
+        let aad = bot_secret_aad(environment_id, name);
         self.seal_aad(&aad, secret)
     }
 
     /// Open a reusable bot secret previously sealed by [`Self::seal_bot_secret`].
     pub fn open_bot_secret(
         &self,
-        bot_id: Uuid,
+        environment_id: Uuid,
         name: &str,
         nonce: &[u8],
         ciphertext: &[u8],
     ) -> Result<String, CryptoError> {
-        let aad = bot_secret_aad(bot_id, name);
+        let aad = bot_secret_aad(environment_id, name);
         self.open_aad(&aad, nonce, ciphertext)
     }
 
@@ -126,12 +129,12 @@ impl TokenCipher {
     }
 }
 
-fn webhook_aad(bot_id: Uuid, webhook_name: &str) -> Vec<u8> {
-    format!("webhook:{bot_id}:{webhook_name}").into_bytes()
+fn webhook_aad(environment_id: Uuid, webhook_name: &str) -> Vec<u8> {
+    format!("webhook:{environment_id}:{webhook_name}").into_bytes()
 }
 
-fn bot_secret_aad(bot_id: Uuid, name: &str) -> Vec<u8> {
-    format!("bot-secret:{bot_id}:{name}").into_bytes()
+fn bot_secret_aad(environment_id: Uuid, name: &str) -> Vec<u8> {
+    format!("bot-secret:{environment_id}:{name}").into_bytes()
 }
 
 #[cfg(test)]

@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT trigger,\n                  count(*)::bigint AS \"total_runs!\",\n                  count(*) FILTER (WHERE NOT success)::bigint AS \"failed_runs!\",\n                  COALESCE(round(avg(duration_ms))::int4, 0) AS \"avg_duration_ms!\"\n           FROM executions\n           WHERE environment_id = $1 AND created_at >= $2\n           GROUP BY trigger\n           ORDER BY 2 DESC, trigger ASC\n           LIMIT 12",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trigger",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "trigger"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "total_runs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "failed_runs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "avg_duration_ms!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ec84d54b78aa24c81111311791da41d303968a7260c3aae2e7d2447f9dd0019b"
+}

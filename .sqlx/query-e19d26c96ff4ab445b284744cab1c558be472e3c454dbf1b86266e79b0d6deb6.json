@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms)\n             VALUES ($1, $2, '/ping', true, 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e19d26c96ff4ab445b284744cab1c558be472e3c454dbf1b86266e79b0d6deb6"
+}

@@ -204,10 +204,11 @@ async fn write_executions(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result
     loop {
         let page = sqlx::query!(
             r#"SELECT e.id, e.created_at, jsonb_build_object(
-                 'trigger', e.trigger, 'success', e.success, 'error', e.error,
-                 'duration_ms', e.duration_ms, 'created_at', e.created_at
+                 'environment', env.slug, 'trigger', e.trigger, 'success', e.success,
+                 'error', e.error, 'duration_ms', e.duration_ms, 'created_at', e.created_at
                ) AS "row!"
                FROM executions e
+               JOIN bot_environments env ON env.id = e.environment_id
                WHERE e.bot_id = $1 AND (e.created_at, e.id) > ($2, $3)
                ORDER BY e.created_at, e.id
                LIMIT $4"#,
@@ -229,23 +230,33 @@ async fn write_executions(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result
 }
 
 async fn write_variables(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<(), Stopped> {
-    let mut after = (i64::MIN, i64::MIN, String::new(), String::new());
+    let mut after = (
+        String::new(),
+        i64::MIN,
+        i64::MIN,
+        String::new(),
+        String::new(),
+    );
     let mut first = true;
     loop {
         let page = sqlx::query!(
-            r#"SELECT v.guild_id, v.user_id, v.scope, v.name, jsonb_build_object(
-                 'guild_id', v.guild_id, 'user_id', v.user_id, 'scope', v.scope, 'name', v.name,
-                 'value', v.value, 'expires_at', v.expires_at, 'updated_at', v.updated_at
+            r#"SELECT env.slug, v.guild_id, v.user_id, v.scope, v.name, jsonb_build_object(
+                 'environment', env.slug, 'guild_id', v.guild_id, 'user_id', v.user_id,
+                 'scope', v.scope, 'name', v.name, 'value', v.value,
+                 'expires_at', v.expires_at, 'updated_at', v.updated_at
                ) AS "row!"
                FROM bot_variables v
-               WHERE v.bot_id = $1 AND (v.guild_id, v.user_id, v.scope, v.name) > ($2, $3, $4, $5)
-               ORDER BY v.guild_id, v.user_id, v.scope, v.name
-               LIMIT $6"#,
+               JOIN bot_environments env ON env.id = v.environment_id
+               WHERE env.bot_id = $1
+                 AND (env.slug, v.guild_id, v.user_id, v.scope, v.name) > ($2, $3, $4, $5, $6)
+               ORDER BY env.slug, v.guild_id, v.user_id, v.scope, v.name
+               LIMIT $7"#,
             bot_id,
             after.0,
             after.1,
             after.2,
             after.3,
+            after.4,
             PAGE,
         )
         .fetch_all(db)
@@ -255,7 +266,15 @@ async fn write_variables(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<
         }
         let full = is_full(page.len());
         match page.into_iter().last() {
-            Some(last) if full => after = (last.guild_id, last.user_id, last.scope, last.name),
+            Some(last) if full => {
+                after = (
+                    last.slug,
+                    last.guild_id,
+                    last.user_id,
+                    last.scope,
+                    last.name,
+                );
+            }
             _ => return Ok(()),
         }
     }
@@ -353,10 +372,23 @@ mod tests {
         .execute(&db)
         .await
         .expect("bots");
+        let test = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO bot_environments (id, bot_id, slug, application_id, token_nonce, token_ciphertext)
+             VALUES ($1, $1, 'production', '1', '\\x00', '\\x00'),
+                    ($2, $2, 'production', '2', '\\x00', '\\x00'),
+                    ($3, $1, 'test', '3', '\\x00', '\\x00')",
+            bot,
+            quiet,
+            test,
+        )
+        .execute(&db)
+        .await
+        .expect("environments");
         // Two and a half pages, some sharing a timestamp across a page boundary.
         sqlx::query!(
-            "INSERT INTO executions (bot_id, trigger, success, duration_ms, created_at)
-             SELECT $1, 'run ' || n, true, n, timestamptz '2026-01-01' + (n / 3) * interval '1 second'
+            "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms, created_at)
+             SELECT $1, $1, 'run ' || n, true, n, timestamptz '2026-01-01' + (n / 3) * interval '1 second'
              FROM generate_series(1, 2500) AS n",
             bot,
         )
@@ -364,10 +396,11 @@ mod tests {
         .await
         .expect("executions");
         sqlx::query!(
-            "INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value)
-             SELECT $1, n % 2, n, 'user', 'v' || n, to_jsonb(n)
+            "INSERT INTO bot_variables (environment_id, guild_id, user_id, scope, name, value)
+             SELECT CASE WHEN n % 3 = 0 THEN $2::uuid ELSE $1::uuid END, n % 2, n, 'user', 'v' || n, to_jsonb(n)
              FROM generate_series(1, 1500) AS n",
             bot,
+            test,
         )
         .execute(&db)
         .await
@@ -403,9 +436,18 @@ mod tests {
             .collect();
         let expected: Vec<String> = (1..=2500).map(|n| format!("run {n}")).collect();
         assert_eq!(triggers, expected, "every execution once, oldest first");
+        let variables = bots[0]["variables"].as_array().expect("variables");
         assert_eq!(
-            bots[0]["variables"].as_array().expect("variables").len(),
-            1500
+            variables.len(),
+            1500,
+            "every variable of every environment once"
+        );
+        assert_eq!(
+            variables
+                .iter()
+                .filter(|variable| variable["environment"] == "test")
+                .count(),
+            500
         );
         assert_eq!(bots[1]["executions"], Value::Array(Vec::new()));
         assert_eq!(bots[1]["variables"], Value::Array(Vec::new()));

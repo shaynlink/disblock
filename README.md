@@ -30,8 +30,8 @@ changes only when test is promoted.
   tasks scheduled and cancelled from blocks.
 - **The outside world**: HTTPS requests with JSON bodies, Bearer or Basic
   auth, timeouts and retry policies; incoming webhooks at
-  `{WEBHOOK_URL}/webhooks/{bot}/{name}` with optional HMAC-SHA256 signatures and a
-  custom response; encrypted per-bot secrets (`{secret:NAME}`) that only
+  `{WEBHOOK_URL}/webhooks/{environment}/{name}` with optional HMAC-SHA256 signatures and a
+  custom response; encrypted per-environment secrets (`{secret:NAME}`) that only
   reach outbound requests.
 - **Editor**: live Discord preview, a simulator with saved test scenarios,
   validation on the faulty block, missing intents detected before saving,
