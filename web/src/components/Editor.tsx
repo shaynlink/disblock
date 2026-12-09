@@ -46,8 +46,8 @@ import {
   registerBlocks,
   sanitizeName,
   starterWorkspace,
-  toolbox,
 } from "../blocks/blocks.ts";
+import { toolbox } from "../blocks/toolbox.ts";
 import {
   type BlockCatalogEntry,
   describeWorkspaceBlock,
@@ -102,6 +102,7 @@ import type {
   BotDetail,
   BotIntents,
   BotResources,
+  DeployedEnvironment,
   Program,
   RestoredProgram,
   Scope,
@@ -149,7 +150,7 @@ type SaveState =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "saving" }
-  | { kind: "saved" }
+  | { kind: "saved"; environment: DeployedEnvironment }
   /** `upgrade`: the server refused the save because the bot's plan doesn't allow it. */
   | { kind: "error"; message: string; upgrade?: boolean };
 
@@ -248,7 +249,8 @@ export function Editor({
   plan?: Plan | null;
   /** The bot can save gateway triggers: a paid plan, or Free within its grace. */
   allowsGateway?: boolean;
-  onSaved: (workspace: object, program: Program) => void;
+  /** A save or a restore went live in `environment`. */
+  onSaved: (workspace: object, program: Program, environment: DeployedEnvironment) => void;
 }) {
   const { copy } = useI18n();
   const navigate = useNavigate();
@@ -916,7 +918,12 @@ export function Editor({
     const state = Blockly.serialization.workspaces.save(editor);
     const versionedWorkspace = { schema_version: 2, ...state };
     try {
-      await api.saveProgram(bot.id, versionedWorkspace, program, appliedTemplateRef.current);
+      const saved = await api.saveProgram(
+        bot.id,
+        versionedWorkspace,
+        program,
+        appliedTemplateRef.current,
+      );
       trackEvent("program_saved", {
         bot_id: bot.id,
         handlers: program.handlers.length,
@@ -926,8 +933,8 @@ export function Editor({
       void draftAutosave.clear();
       setPendingDraft(null);
       setDirty(false);
-      setSave({ kind: "saved" });
-      onSaved(versionedWorkspace, program);
+      setSave({ kind: "saved", environment: saved.environment });
+      onSaved(versionedWorkspace, program, saved.environment);
     } catch (error) {
       const message = error instanceof Error ? error.message : editorCopy.current.status.saveFailed;
       const upgrade = error instanceof ApiError && error.planRequired;
@@ -1222,7 +1229,7 @@ export function Editor({
   );
 
   const loadWorkspaceIntoEditor = useCallback(
-    (nextWorkspace: object, markSaved: boolean, program?: Program) => {
+    (nextWorkspace: object, saved?: { program: Program; environment: DeployedEnvironment }) => {
       const editor = workspace.current;
       if (!editor) {
         return;
@@ -1231,11 +1238,11 @@ export function Editor({
       Blockly.serialization.workspaces.load(nextWorkspace, editor);
       Blockly.svgResize(editor);
       const serialized = Blockly.serialization.workspaces.save(editor);
-      if (markSaved && program) {
+      if (saved) {
         savedSnapshot.current = JSON.stringify(serialized);
         setDirty(false);
-        setSave({ kind: "saved" });
-        onSaved(serialized, program);
+        setSave({ kind: "saved", environment: saved.environment });
+        onSaved(serialized, saved.program, saved.environment);
       } else {
         setDirty(JSON.stringify(serialized) !== savedSnapshot.current);
         setSave({ kind: "idle" });
@@ -1253,7 +1260,7 @@ export function Editor({
 
   const handleLoadDraftVersion = useCallback(
     (draftWorkspace: object) => {
-      loadWorkspaceIntoEditor(draftWorkspace, false);
+      loadWorkspaceIntoEditor(draftWorkspace);
     },
     [loadWorkspaceIntoEditor],
   );
@@ -1262,7 +1269,10 @@ export function Editor({
     (restored: RestoredProgram) => {
       void draftAutosave.clear();
       setPendingDraft(null);
-      loadWorkspaceIntoEditor(restored.workspace, true, restored.program);
+      loadWorkspaceIntoEditor(restored.workspace, {
+        program: restored.program,
+        environment: restored.environment,
+      });
     },
     [draftAutosave, loadWorkspaceIntoEditor],
   );
@@ -1274,7 +1284,7 @@ export function Editor({
         return;
       }
       if (mode === "replace") {
-        loadWorkspaceIntoEditor(imported, false);
+        loadWorkspaceIntoEditor(imported);
         return;
       }
       const importedBlocks = (
@@ -1334,7 +1344,7 @@ export function Editor({
     }
     const draftWorkspace = pendingDraft.workspace;
     setPendingDraft(null);
-    loadWorkspaceIntoEditor(draftWorkspace, false);
+    loadWorkspaceIntoEditor(draftWorkspace);
   }, [loadWorkspaceIntoEditor, pendingDraft]);
 
   const handleDiscardDraft = useCallback(() => {
@@ -1582,10 +1592,23 @@ export function Editor({
         )}
       </>
     ) : save.kind === "saved" && !dirty ? (
-      <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
-        <Check className="size-3.5" aria-hidden="true" />
-        {copy.editor.status.savedLive}
-      </span>
+      save.environment === "test" ? (
+        <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
+          <Check className="size-3.5" aria-hidden="true" />
+          {copy.editor.status.savedTest}
+          <Link
+            to={`/bots/${bot.id}/environments`}
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            {copy.editor.status.promote}
+          </Link>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-spark-ink">
+          <Check className="size-3.5" aria-hidden="true" />
+          {copy.editor.status.savedLive}
+        </span>
+      )
     ) : dirty && !busy ? (
       <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-warning">
         <AlertCircle className="size-3.5" aria-hidden="true" />

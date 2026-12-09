@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_environments\n                (id, bot_id, slug, application_id, token_nonce, token_ciphertext, interaction_public_key)\n             VALUES ($1, $1, 'production', $2, '\\x00'::bytea, '\\x00'::bytea, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce0ec00855f8bba15e6032ad27bd0083cc83687dd1e101611948af3b3e4d4fa7"
+}

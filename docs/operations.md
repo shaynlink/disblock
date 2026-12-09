@@ -35,6 +35,13 @@ Never copy production tokens or `ENCRYPTION_KEY` to staging. Configure all Fly
 secrets in each app before the first deployment; `fly.staging.toml` only holds
 non-secret runtime settings.
 
+Incoming webhooks are served from `WEBHOOK_URL` (in `fly.toml` and
+`fly.staging.toml`), never from the app's host: bot programs write those
+responses, so they must not run where the session cookie is sent. Production
+uses `hooks.disblock.org`, a DNS-only `CNAME` to `disblock-api.fly.dev` with
+its certificate from `fly certs add hooks.disblock.org`; staging uses its Fly
+origin directly. The server refuses webhook requests under any other host.
+
 At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
 the scheduled probes. They should be the direct Fly origins so an unhealthy
 worker cannot mask a failed API.

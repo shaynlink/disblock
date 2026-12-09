@@ -12,16 +12,20 @@ import { starterWorkspace } from "./blocks/blocks.ts";
 import type {
   Bot,
   BotSuspension,
+  BotDeployment,
   BotDetail,
+  BotEnvironment,
   BotIntents,
   BotPresence,
   BotResources,
   BotVersionDetail,
   BotVersionSummary,
   BotWebhookSummary,
+  EnvironmentCommand,
   ExecutionEntry,
   Program,
   RestoredProgram,
+  SavedProgram,
   SetWebhookSecretResponse,
   User,
 } from "./types.ts";
@@ -84,6 +88,11 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   },
 };
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
+
+/** Webhooks have their own origin; locally the API serves it on the loopback address. */
+function mockWebhookUrl(botId: string, name: string): string {
+  return `http://127.0.0.1:8080/webhooks/${botId}/${name}`;
+}
 
 const INITIAL_PROGRAM: Program = {
   handlers: [
@@ -338,6 +347,64 @@ export function createDevMockHandler(
 
   let connectedAt: number | null = null;
 
+  // Production runs the latest saved version, as after a save without a test environment.
+  let deployedVersionId = versions[0].detail.id;
+  let nextDeploymentId = 3;
+  const deployments: BotDeployment[] = [2, 1].map((versionId, index) => ({
+    id: versionId,
+    version_id: versionId,
+    version: versionId,
+    deployed_by: user.id,
+    outcome: "succeeded",
+    detail: null,
+    discord_payload: {},
+    created_at: hoursAgo(24 * (index + 1)),
+  }));
+  const deployVersion = (versionId: number): void => {
+    const version = versions.find((item) => item.detail.id === versionId)?.detail;
+    if (!version) {
+      throw new Error("version not found");
+    }
+    deployedVersionId = versionId;
+    deployments.unshift({
+      id: nextDeploymentId++,
+      version_id: versionId,
+      version: version.version,
+      deployed_by: user.id,
+      outcome: "succeeded",
+      detail: null,
+      discord_payload: {},
+      created_at: new Date().toISOString(),
+    });
+  };
+  const productionEnvironment = (): BotEnvironment => ({
+    id: bot.id,
+    slug: "production",
+    application_id: bot.application_id,
+    deployed_version_id: deployedVersionId,
+    deployed_version:
+      versions.find((item) => item.detail.id === deployedVersionId)?.detail.version ?? null,
+    status: bot.status,
+    status_detail: bot.status_detail,
+    updated_at: deployments[0]?.created_at ?? bot.created_at,
+  });
+  const productionCommands = (): EnvironmentCommand[] =>
+    bot.program.handlers.flatMap((handler) =>
+      handler.trigger.type === "slash_command"
+        ? [
+            {
+              discord_command_id: `mock-${handler.trigger.name}`,
+              guild_id: null,
+              name: handler.trigger.name,
+              kind: "chat_input",
+              scope: "global",
+              command_payload: {},
+              updated_at: deployments[0]?.created_at ?? bot.created_at,
+            },
+          ]
+        : [],
+    );
+
   const botSummary = (): Bot => ({
     id: bot.id,
     application_id: bot.application_id,
@@ -476,7 +543,9 @@ export function createDevMockHandler(
             program: structuredClone(payload.program),
           },
         });
-        return undefined as T;
+        deployVersion(versionNum);
+        const saved: SavedProgram = { environment: "production" };
+        return saved as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/versions`) {
         return versions.map((item) => summaryOf(item.detail)) as T;
@@ -508,13 +577,39 @@ export function createDevMockHandler(
             created_at: new Date().toISOString(),
           };
           versions.unshift({ detail: created });
+          deployVersion(created.id);
           const response: RestoredProgram = {
             workspace: structuredClone(created.workspace),
             program: structuredClone(created.program),
             version: summaryOf(created),
+            environment: "production",
           };
           return response as T;
         }
+      }
+      const environmentsPath = `/bots/${bot.id}/environments`;
+      if (method === "GET" && path === environmentsPath) {
+        return [productionEnvironment()] as T;
+      }
+      if (method === "GET" && path === `${environmentsPath}/production/deployments`) {
+        return structuredClone(deployments) as T;
+      }
+      if (method === "GET" && path === `${environmentsPath}/production/commands`) {
+        return productionCommands() as T;
+      }
+      if (method === "POST" && path === `${environmentsPath}/production/deploy`) {
+        deployVersion((body as { version_id: number }).version_id);
+        return undefined as T;
+      }
+      if (method === "POST" && path === `${environmentsPath}/production/rollback`) {
+        const target = deployments.find(
+          (deployment) => deployment.id === (body as { deployment_id: number }).deployment_id,
+        );
+        if (!target?.version_id) {
+          throw new Error("deployment not found");
+        }
+        deployVersion(target.version_id);
+        return undefined as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/executions`) {
         return executions as T;
@@ -527,6 +622,7 @@ export function createDevMockHandler(
             seen.add(handler.trigger.name);
             list.push({
               name: handler.trigger.name,
+              url: mockWebhookUrl(bot.id, handler.trigger.name),
               signature_algorithm: handler.trigger.signature_algorithm ?? "none",
               signature_header: handler.trigger.signature_header ?? "",
               timestamp_header: handler.trigger.timestamp_header ?? "",
@@ -539,6 +635,7 @@ export function createDevMockHandler(
           if (!seen.has(name)) {
             list.push({
               name,
+              url: mockWebhookUrl(bot.id, name),
               signature_algorithm: "none",
               signature_header: "",
               timestamp_header: "",

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bots (id, owner_id, application_id, name)\n             VALUES ($1, $2, '2', 'bot')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "362783fdd4d40f67a0b44c49c2dd2c226146e87cb87edaa82230089672c76c9c"
+}

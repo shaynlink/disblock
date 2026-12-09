@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_versions\n                (bot_id, version, summary, handler_count, subflow_count, workspace, program)\n             VALUES ($1, 1, 'webhook test', 1, 0, '{}'::jsonb, $2)\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c22782839be2328734f4e67db2dbdaa4c03a0a09f0186c74e8525b28e435c77b"
+}

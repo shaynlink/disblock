@@ -76,13 +76,20 @@ if [ "$target" = development ]; then
   exit 0
 fi
 
+# The list is read whole before searching it: `grep -q` in a pipe can stop the
+# lister early, and a failed listing would read as "not set" and replace a
+# secret such as ENCRYPTION_KEY. A listing that fails stops the script.
 # flyctl's JSON field case differs between versions: match "Name" and "name".
 has_fly_secret() {
-  flyctl secrets list --app "$app" --json | grep -qiE "\"name\"[[:space:]]*:[[:space:]]*\"$1\""
+  local secrets
+  secrets="$(flyctl secrets list --app "$app" --json)" || exit 1
+  grep -qiE "\"name\"[[:space:]]*:[[:space:]]*\"$1\"" <<<"$secrets"
 }
 
 has_github_secret() {
-  gh secret list --env "$target" --repo "$REPO" --json name --jq '.[].name' | grep -qx "$1"
+  local secrets
+  secrets="$(gh secret list --env "$target" --repo "$REPO" --json name --jq '.[].name')" || exit 1
+  grep -qx "$1" <<<"$secrets"
 }
 
 echo "== $target: GitHub Actions secrets"
@@ -174,6 +181,29 @@ else
     printf '%s' "$sentry_token" | gh secret set SENTRY_AUTH_TOKEN --env "$target" --repo "$REPO"
   fi
 fi
+
+echo "== $target: public site (GitHub variables of the web build)"
+# Public values: they ship in the pages. Enter keeps the current one.
+set_github_variable() {
+  local value
+  value="$(ask_visible "$1 ($2, Enter to keep the current value)")"
+  if [ -n "$value" ]; then
+    gh variable set "$1" --env "$target" --repo "$REPO" --body "$value"
+  fi
+}
+set_github_variable SITE_URL "the site's https origin, for canonical links and the sitemap"
+set_github_variable SUPPORT_DISCORD_URL "https invite to the community server, optional"
+set_github_variable STATUS_PAGE_URL "https status page, optional"
+# Production deploys fail while one of these is empty (README "Legal identity").
+set_github_variable LEGAL_PUBLISHER "publisher's name"
+set_github_variable LEGAL_FORM "legal form and share capital"
+set_github_variable LEGAL_ADDRESS "registered address"
+set_github_variable LEGAL_REGISTRATION "registration number (RCS or SIRET)"
+set_github_variable LEGAL_VAT "intra-community VAT number, or why there is none"
+set_github_variable LEGAL_EMAIL "contact and support e-mail"
+set_github_variable LEGAL_PHONE "contact phone number"
+set_github_variable LEGAL_PUBLICATION_DIRECTOR "director of publication"
+set_github_variable LEGAL_CONSUMER_MEDIATOR "consumer mediator's name and website"
 
 # Staged: applied on the next deploy instead of restarting machines now.
 flyctl secrets import --app "$app" --stage <"$env_file"

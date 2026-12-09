@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)\n             VALUES ($1, 'orders', $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "47bb8846b33d1efae3649b23ed7936a0bbec0afea8561b4223851fbc9eef204d"
+}

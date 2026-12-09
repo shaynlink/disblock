@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (id, discord_id, username, admitted_at) VALUES ($1, $2, 'tester', now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8423cc7e6c6871272c1d6263dbfb3538a4d1c55066b461158df07051d74699bd"
+}

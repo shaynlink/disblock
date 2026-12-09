@@ -15,6 +15,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::ApiError;
 use crate::runtime::interaction_ack::ACK_TIMEOUT;
+use crate::runtime::interaction_keys::InteractionKeys;
 
 const SIGNATURE_HEADER: &str = "x-signature-ed25519";
 const TIMESTAMP_HEADER: &str = "x-signature-timestamp";
@@ -31,7 +32,15 @@ async fn handle(
     body: Bytes,
 ) -> Result<Json<InteractionResponse>, ApiError> {
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    authenticate(&state.db, id, &headers, &body, now).await?;
+    authenticate(
+        state.runtime.interaction_keys(),
+        &state.db,
+        id,
+        &headers,
+        &body,
+        now,
+    )
+    .await?;
     if interaction_kind(&body)? == InteractionType::Ping {
         return Ok(Json(pong(&state.db, id).await?));
     }
@@ -61,26 +70,17 @@ async fn handle(
 
 /// Check that the request comes from Discord for this enabled environment: the
 /// Ed25519 signature over the timestamp and body, with the application's
-/// public key, and a timestamp within 5 minutes of `now`.
+/// public key, and a timestamp within 5 minutes of `now`. The headers are
+/// checked first, and the key comes from memory: a forged request costs no
+/// database query.
 async fn authenticate(
+    keys: &InteractionKeys,
     db: &PgPool,
     id: Uuid,
     headers: &HeaderMap,
     body: &[u8],
     now: i64,
 ) -> Result<(), ApiError> {
-    let public_key: Option<String> = sqlx::query_scalar(
-        "SELECT e.interaction_public_key FROM bot_environments e
-         JOIN bots b ON b.id = e.bot_id
-         WHERE e.id = $1 AND b.enabled",
-    )
-    .bind(id)
-    .fetch_optional(db)
-    .await?;
-    let public_key = public_key
-        .filter(|key| !key.is_empty())
-        .ok_or(ApiError::Unauthorized)?;
-
     let signature = headers
         .get(SIGNATURE_HEADER)
         .and_then(|value| value.to_str().ok())
@@ -89,9 +89,11 @@ async fn authenticate(
         .get(TIMESTAMP_HEADER)
         .and_then(|value| value.to_str().ok())
         .ok_or(ApiError::Unauthorized)?;
-    if !is_fresh_timestamp(timestamp, now)
-        || !verify_signature(&public_key, timestamp, body, signature)
-    {
+    if !is_fresh_timestamp(timestamp, now) {
+        return Err(ApiError::Unauthorized);
+    }
+    let public_key = keys.get(db, id).await?.ok_or(ApiError::Unauthorized)?;
+    if !verify_signature(&public_key, timestamp, body, signature) {
         return Err(ApiError::Unauthorized);
     }
     Ok(())
@@ -176,6 +178,7 @@ mod tests {
         pong, verify_signature,
     };
     use crate::error::ApiError;
+    use crate::runtime::interaction_keys::InteractionKeys;
 
     const NOW: i64 = 1_800_000_000;
     const PING: &str = r#"{"id":"1","application_id":"2","type":1,"token":"token","version":1}"#;
@@ -213,26 +216,19 @@ mod tests {
         .await
         .expect("user");
         sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext,
-                               interaction_public_key, enabled)
-             VALUES ($1, $2, $3, 'bot', '\\x00'::bytea, '\\x00'::bytea, $4, $5)",
+            "INSERT INTO bots (id, owner_id, application_id, name, enabled)
+             VALUES ($1, $2, $3, 'bot', $4)",
             bot,
             owner,
             bot.to_string(),
-            public_key,
             enabled,
         )
         .execute(db)
         .await
         .expect("bot");
-        sqlx::query(
-            "INSERT INTO bot_environments
+        sqlx::query!("INSERT INTO bot_environments
                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext, interaction_public_key)
-             VALUES ($1, $1, 'production', $2, '\\x00'::bytea, '\\x00'::bytea, $3)",
-        )
-        .bind(bot)
-        .bind(bot.to_string())
-        .bind(public_key)
+             VALUES ($1, $1, 'production', $2, '\\x00'::bytea, '\\x00'::bytea, $3)", bot, bot.to_string(), public_key)
         .execute(db)
         .await
         .expect("production environment");
@@ -245,6 +241,7 @@ mod tests {
         let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
 
         authenticate(
+            &InteractionKeys::default(),
             &db,
             bot,
             &signed_headers(&key, NOW, PING),
@@ -271,11 +268,39 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn reads_the_keys_from_memory_until_invalidated(db: PgPool) {
+        let key = key_pair();
+        let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
+        let keys = InteractionKeys::default();
+        let headers = signed_headers(&key, NOW, PING);
+        authenticate(&keys, &db, bot, &headers, PING.as_bytes(), NOW)
+            .await
+            .expect("authenticated");
+
+        // Unknown ids and later requests are answered from memory.
+        sqlx::query!("UPDATE bots SET enabled = false WHERE id = $1", bot)
+            .execute(&db)
+            .await
+            .expect("disable");
+        let unknown =
+            authenticate(&keys, &db, Uuid::new_v4(), &headers, PING.as_bytes(), NOW).await;
+        assert!(matches!(unknown, Err(ApiError::Unauthorized)));
+        authenticate(&keys, &db, bot, &headers, PING.as_bytes(), NOW)
+            .await
+            .expect("still in memory");
+
+        keys.invalidate();
+        let disabled = authenticate(&keys, &db, bot, &headers, PING.as_bytes(), NOW).await;
+        assert!(matches!(disabled, Err(ApiError::Unauthorized)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn rejects_a_tampered_body(db: PgPool) {
         let key = key_pair();
         let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
         let tampered = PING.replace(r#""token":"token""#, r#""token":"other""#);
         let result = authenticate(
+            &InteractionKeys::default(),
             &db,
             bot,
             &signed_headers(&key, NOW, PING),
@@ -292,6 +317,7 @@ mod tests {
         let bot = insert_bot(&db, &hex::encode(key.public_key()), true).await;
         let sent = NOW - 301;
         let result = authenticate(
+            &InteractionKeys::default(),
             &db,
             bot,
             &signed_headers(&key, sent, PING),
@@ -307,6 +333,7 @@ mod tests {
         let key = key_pair();
         let bot = insert_bot(&db, &hex::encode(key.public_key()), false).await;
         let result = authenticate(
+            &InteractionKeys::default(),
             &db,
             bot,
             &signed_headers(&key, NOW, PING),
@@ -322,6 +349,7 @@ mod tests {
         let key = key_pair();
         let bot = insert_bot(&db, "", true).await;
         let result = authenticate(
+            &InteractionKeys::default(),
             &db,
             bot,
             &signed_headers(&key, NOW, PING),

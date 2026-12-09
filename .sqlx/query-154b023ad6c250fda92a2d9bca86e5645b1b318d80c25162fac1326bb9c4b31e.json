@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT version_id FROM bot_deployments WHERE environment_id = $1 ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "version_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "154b023ad6c250fda92a2d9bca86e5645b1b318d80c25162fac1326bb9c4b31e"
+}

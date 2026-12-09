@@ -36,6 +36,39 @@ describe("generateProgram", () => {
     });
   });
 
+  it("writes where a subcommand's command is available", () => {
+    const workspace = workspaceFrom({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_subcommand",
+            fields: {
+              COMMAND: "admin",
+              GROUP: "",
+              SUBCOMMAND: "warn",
+              DESCRIPTION: "Warn",
+              CONTEXTS: "guild_bot_dm",
+              INSTALLATION: "guild_install_user_install",
+              NSFW: true,
+            },
+            inputs: { ACTIONS: { block: { type: "reply", fields: { CONTENT: "ok" } } } },
+          },
+        ],
+      },
+    });
+    expect(generateProgram(workspace).handlers[0]?.trigger).toEqual({
+      type: "slash_subcommand",
+      command: "admin",
+      subcommand: "warn",
+      description: "Warn",
+      options: [],
+      contexts: ["guild", "bot_dm"],
+      integration_types: ["guild_install", "user_install"],
+      nsfw: true,
+    });
+  });
+
   it("keeps editor comments and regions in the saved workspace but out of the runtime program", () => {
     const workspace = workspaceFrom({
       blocks: {

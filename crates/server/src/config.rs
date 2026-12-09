@@ -18,8 +18,12 @@ pub enum ConfigError {
 
 pub struct Config {
     pub database_url: String,
+    /// Connections the pool opens at most, shared by the API and every bot.
+    pub database_max_connections: u32,
     /// Origin the app is served from, without trailing slash.
     pub public_url: String,
+    /// Origin incoming webhooks are served from, without trailing slash.
+    pub webhook: WebhookOrigin,
     pub discord_client_id: String,
     pub discord_client_secret: String,
     pub encryption_key: [u8; 32],
@@ -38,6 +42,17 @@ pub struct Config {
     pub posthog: Option<PosthogConfig>,
     /// External infrastructure/platform provider credentials for the private admin monitor.
     pub providers: ProvidersConfig,
+}
+
+/// Where incoming webhooks are served. Bot programs write their responses, so
+/// they never share a host with the app: the session cookie, set without a
+/// `Domain`, is not sent there.
+pub struct WebhookOrigin {
+    /// The origin, without trailing slash: `https://hooks.disblock.org`.
+    pub url: String,
+    /// `host[:port]` as clients send it in `Host`, to refuse webhook requests
+    /// that reach the server under any other name.
+    pub authority: String,
 }
 
 /// Server-only Stripe credentials and the Prices to sell.
@@ -134,6 +149,8 @@ impl Config {
             });
         }
 
+        let webhook = webhook_origin(&public_url, &required("WEBHOOK_URL")?)?;
+
         let encryption_key = STANDARD
             .decode(required("ENCRYPTION_KEY")?.trim())
             .ok()
@@ -166,13 +183,17 @@ impl Config {
             });
         }
 
+        let database_max_connections =
+            database_max_connections(env::var("DATABASE_MAX_CONNECTIONS").ok().as_deref())?;
         let (admin_host, admin_port) = admin_from_env()?;
         let posthog = posthog_from_env();
         let providers = providers_from_env();
 
         Ok(Self {
             database_url: required("DATABASE_URL")?,
+            database_max_connections,
             public_url,
+            webhook,
             discord_client_id: required("DISCORD_CLIENT_ID")?,
             discord_client_secret: required("DISCORD_CLIENT_SECRET")?,
             encryption_key,
@@ -195,6 +216,52 @@ impl Config {
     pub fn oauth_redirect_uri(&self) -> String {
         format!("{}/api/auth/callback", self.public_url)
     }
+}
+
+/// Read `WEBHOOK_URL`: a bare https origin (http only on a loopback address)
+/// whose host differs from the app's.
+fn webhook_origin(public_url: &str, raw: &str) -> Result<WebhookOrigin, ConfigError> {
+    let invalid = |reason| ConfigError::Invalid {
+        name: "WEBHOOK_URL",
+        reason,
+    };
+    let url = reqwest::Url::parse(raw.trim())
+        .map_err(|_| invalid("must be an origin such as https://hooks.disblock.org"))?;
+    let host = url
+        .host_str()
+        .ok_or_else(|| invalid("must be an origin such as https://hooks.disblock.org"))?;
+    let loopback = matches!(host, "localhost" | "127.0.0.1" | "[::1]");
+    if !(url.scheme() == "https" || (url.scheme() == "http" && loopback)) {
+        return Err(invalid("must use https outside of a loopback address"));
+    }
+    if url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return Err(invalid(
+            "must be a bare origin, without path, query or credentials",
+        ));
+    }
+    let app_host = reqwest::Url::parse(public_url)
+        .ok()
+        .and_then(|app| app.host_str().map(str::to_owned));
+    // Cookies ignore ports: another port on the app's host would still
+    // receive the session cookie.
+    if app_host.as_deref() == Some(host) {
+        return Err(invalid(
+            "must use another host than PUBLIC_URL, so webhook responses never run where the session cookie is sent",
+        ));
+    }
+    let authority = match url.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
+    };
+    Ok(WebhookOrigin {
+        url: url.as_str().trim_end_matches('/').to_owned(),
+        authority,
+    })
 }
 
 fn sentry_from_env() -> Result<Option<SentryConfig>, ConfigError> {
@@ -450,6 +517,21 @@ fn providers_from_env() -> ProvidersConfig {
     }
 }
 
+/// Ten connections unless set: enough for one machine on Neon's pooler.
+fn database_max_connections(raw: Option<&str>) -> Result<u32, ConfigError> {
+    match raw.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Ok(10),
+        Some(value) => value
+            .parse::<u32>()
+            .ok()
+            .filter(|count| (2..=500).contains(count))
+            .ok_or(ConfigError::Invalid {
+                name: "DATABASE_MAX_CONNECTIONS",
+                reason: "must be a number of connections between 2 and 500",
+            }),
+    }
+}
+
 fn required(name: &'static str) -> Result<String, ConfigError> {
     match env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(value),
@@ -459,7 +541,23 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{STRIPE_VARIABLES, admin_from, posthog_from, stripe_from, stripe_prefixes};
+    use super::{
+        STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, stripe_from,
+        stripe_prefixes, webhook_origin,
+    };
+
+    #[test]
+    fn sizes_the_database_pool() {
+        assert_eq!(database_max_connections(None).expect("default"), 10);
+        assert_eq!(database_max_connections(Some(" ")).expect("blank"), 10);
+        assert_eq!(database_max_connections(Some("40")).expect("set"), 40);
+        for invalid in ["1", "501", "many"] {
+            assert!(
+                database_max_connections(Some(invalid)).is_err(),
+                "{invalid}"
+            );
+        }
+    }
 
     #[test]
     fn derives_posthog_hosts_safely() {
@@ -505,6 +603,36 @@ mod tests {
             ("127.0.0.1".to_owned(), None)
         );
         assert!(admin_from(|name| (name == "ADMIN_PORT").then(|| "abc".to_owned())).is_err());
+    }
+
+    #[test]
+    fn serves_webhooks_from_another_host_than_the_app() {
+        let origin = webhook_origin("https://disblock.org", "https://hooks.disblock.org/")
+            .expect("dedicated subdomain");
+        assert_eq!(origin.url, "https://hooks.disblock.org");
+        assert_eq!(origin.authority, "hooks.disblock.org");
+
+        let local = webhook_origin("http://localhost:5173", "http://127.0.0.1:8080")
+            .expect("loopback in development");
+        assert_eq!(local.url, "http://127.0.0.1:8080");
+        assert_eq!(local.authority, "127.0.0.1:8080");
+
+        for refused in [
+            // The app's own host, on any port, receives the session cookie.
+            "https://disblock.org",
+            "https://disblock.org:8443",
+            "http://hooks.disblock.org",
+            "https://hooks.disblock.org/api",
+            "https://hooks.disblock.org/?bot=1",
+            "https://user:pass@hooks.disblock.org",
+            "hooks.disblock.org",
+        ] {
+            assert!(
+                webhook_origin("https://disblock.org", refused).is_err(),
+                "{refused} was accepted"
+            );
+        }
+        assert!(webhook_origin("http://localhost:5173", "http://localhost:8080").is_err());
     }
 
     /// A well-formed value for each Stripe variable.

@@ -8,3 +8,6 @@ catalog:
   vite-plus: 1.8.0
 overrides:
   vite@*: "catalog:"
+  # Miniflare pins ws 8.21.0, open to an unbounded pong memory exhaustion
+  # (GHSA-3924-r96c-gp9w); 8.23.0 fixes it within the same major.
+  miniflare>ws: 8.23.0

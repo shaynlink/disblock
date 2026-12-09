@@ -8,7 +8,8 @@ schedules and incoming webhooks as triggers; replies, messages, reactions,
 roles, moderation and server settings as actions; conditions, loops and
 variables saved per member or per server. Saving pushes the slash commands to
 Discord and swaps the new program into the running bot, without reconnecting
-it.
+it. Once a bot has a test environment, saves go live there, and production
+changes only when test is promoted.
 
 ![The block editor: a /ping command on the canvas and its Discord preview](docs/images/editor.png)
 
@@ -29,7 +30,7 @@ it.
   tasks scheduled and cancelled from blocks.
 - **The outside world**: HTTPS requests with JSON bodies, Bearer or Basic
   auth, timeouts and retry policies; incoming webhooks at
-  `/api/webhooks/{bot}/{name}` with optional HMAC-SHA256 signatures and a
+  `{WEBHOOK_URL}/webhooks/{bot}/{name}` with optional HMAC-SHA256 signatures and a
   custom response; encrypted per-bot secrets (`{secret:NAME}`) that only
   reach outbound requests.
 - **Editor**: live Discord preview, a simulator with saved test scenarios,
@@ -136,7 +137,8 @@ database.
 Cloudflare Worker  ──  web app (React + Blockly), prerendered public pages,
                        /api/* and /interactions/* proxied to Fly.io
 Fly.io             ──  crates/server: Axum API, signed Discord interactions,
-                       incoming webhooks, durable tasks, and every bot's
+                       incoming webhooks (served directly on their own
+                       origin, WEBHOOK_URL), durable tasks, and every bot's
                        gateway connection
 Neon               ──  Postgres
 ```
@@ -160,6 +162,9 @@ Notes on the runtime:
 - Bot tokens and secrets are encrypted with AES-256-GCM, bound to the bot's
   id (and to the secret's name).
 - User content can only mention users, never `@everyone` or roles.
+- Incoming webhooks answer only on `WEBHOOK_URL`, a host that never receives
+  the app's session cookie, and their responses, written by bot programs, are
+  sandboxed (`Content-Security-Policy: sandbox`, `nosniff`, no `Set-Cookie`).
 - Run **one** Fly machine: a second one would answer every event twice.
 
 Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shaynlink/liliadb)
@@ -259,6 +264,27 @@ cd web && pnpm exec vp check && pnpm exec vp test
 After changing a SQL query, refresh the offline query data used by Docker
 builds: `cargo sqlx prepare --workspace`.
 
+### One database per worktree
+
+Every worktree shares the Docker PostgreSQL. Give each branch its own
+database: one migrated by another branch records migrations this branch does
+not have, or the same versions with other contents, and `migrate` then refuses
+to run (`different checksum`). For a branch named `my-branch`:
+
+```bash
+docker compose exec postgres createdb -U disblock disblock_my_branch
+```
+
+Then point `DATABASE_URL`, `MIGRATION_DATABASE_URL` and
+`ADMIN_TOKEN_DATABASE_URL` in that worktree's `.env` at
+`postgres://disblock:disblock@localhost:5433/disblock_my_branch`, and apply the
+migrations. Drop the database with the worktree:
+`docker compose exec postgres dropdb -U disblock disblock_my_branch`.
+
+Migrations are append-only: never edit or renumber one that is on `main`, and
+give a new one a version after `main`'s latest. CI enforces both with
+`scripts/check-migrations.sh`, which you can run before pushing.
+
 ## Deploy
 
 For CI/CD, staging, Sentry, health alerts, encrypted backups and restoration
@@ -313,9 +339,14 @@ fly secrets set \
   STRIPE_PRICE_MAX_MONTH='price_…' STRIPE_PRICE_MAX_YEAR='price_…' \
   STRIPE_PRICE_CREDITS_5='price_…' STRIPE_PRICE_CREDITS_10='price_…' \
   STRIPE_PRICE_CREDITS_20='price_…'
+fly certs add hooks.your-domain
 fly deploy
 fly scale count 1
 ```
+
+Set `WEBHOOK_URL` in `fly.toml` to `https://hooks.your-domain`, and point that
+name at the Fly app (a DNS-only `CNAME` to `disblock-api.fly.dev`, not
+proxied by Cloudflare). It must not be the app's own host.
 
 Keep `ENCRYPTION_KEY` somewhere safe: losing it makes every stored bot token
 unreadable.
@@ -372,6 +403,12 @@ Before publishing the service, set these build-time variables for the web app:
 `VITE_LEGAL_PHONE`, `VITE_LEGAL_PUBLICATION_DIRECTOR`, and
 `VITE_LEGAL_CONSUMER_MEDIATOR`. They populate `/legal` and deliberately show a
 visible placeholder when absent; do not publish with placeholders.
+
+The deploy workflow builds the site with the GitHub variables of its
+environment, named without the `VITE_` prefix (`LEGAL_PUBLISHER`, …, plus
+`SITE_URL`, `SUPPORT_DISCORD_URL` and `STATUS_PAGE_URL`);
+`scripts/configure-secrets.sh` sets them. A production deploy fails before
+anything ships while `SITE_URL` or one of the legal variables is empty.
 
 ### Sentry
 

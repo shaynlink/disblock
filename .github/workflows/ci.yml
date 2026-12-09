@@ -9,6 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  migrations:
+    name: Append-only migrations
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      # A pull request is checked as merged into its base; a push to main
+      # against the main it replaced.
+      - env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "no previous commit to compare with"
+          else
+            scripts/check-migrations.sh "$BASE"
+          fi
+
   server:
     name: Rust server
     runs-on: ubuntu-24.04
@@ -28,15 +46,46 @@ jobs:
       DATABASE_URL: postgres://disblock:disblock@localhost:5432/disblock
       SQLX_OFFLINE: "true"
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       - run: cargo build --release --locked -p disblock-server
+      - run: cargo install --locked sqlx-cli --version 0.9.1 --no-default-features --features postgres,rustls
+      # The offline query data must match the queries and the migrated schema.
+      - name: Offline query data is up to date
+        env:
+          SQLX_OFFLINE: "false"
+        run: |
+          sqlx migrate run
+          cargo sqlx prepare --workspace --check -- --all-targets
+
+  audit:
+    name: Dependency advisories
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo install --locked cargo-audit
+      - run: cargo audit --deny warnings
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 11.29.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 26
+          # Nothing is installed here, so there is no pnpm store to cache.
+          package-manager-cache: false
+      # Reads the lockfiles only: nothing is installed or run.
+      - run: |
+          for project in . web admin; do
+            (cd "$project" && pnpm audit --audit-level moderate)
+          done
 
   web:
     name: Web application
@@ -45,11 +94,11 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 11.5.2
-      - uses: actions/setup-node@v5
+          version: 11.29.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 26
           cache: pnpm
@@ -68,11 +117,11 @@ jobs:
       run:
         working-directory: admin
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 11.5.2
-      - uses: actions/setup-node@v5
+          version: 11.29.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 26
           cache: pnpm

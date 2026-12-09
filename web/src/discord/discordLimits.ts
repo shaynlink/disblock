@@ -98,3 +98,43 @@ export const DISCORD_LIMITS = {
   MAX_FLOW_TIMEOUT_SECONDS: 30,
   MAX_WEBHOOKS: 50,
 } as const;
+
+/**
+ * The locales Discord accepts as keys of a command's name and description translations, as
+ * `crates/program/src/compile.rs` checks them. Both sides are tested against
+ * `crates/program/fixtures/discord_locales.json`.
+ */
+export const DISCORD_LOCALES: readonly string[] = [
+  "id",
+  "da",
+  "de",
+  "en-GB",
+  "en-US",
+  "es-ES",
+  "es-419",
+  "fr",
+  "hr",
+  "it",
+  "lt",
+  "hu",
+  "nl",
+  "no",
+  "pl",
+  "pt-BR",
+  "ro",
+  "fi",
+  "sv-SE",
+  "vi",
+  "tr",
+  "cs",
+  "el",
+  "bg",
+  "ru",
+  "uk",
+  "hi",
+  "th",
+  "zh-CN",
+  "ja",
+  "zh-TW",
+  "ko",
+];

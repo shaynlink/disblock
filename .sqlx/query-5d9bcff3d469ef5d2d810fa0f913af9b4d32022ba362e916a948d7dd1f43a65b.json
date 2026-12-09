@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments SET status = 'error', status_detail = 'token reset'\n             WHERE bot_id = $1 AND slug = 'production'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5d9bcff3d469ef5d2d810fa0f913af9b4d32022ba362e916a948d7dd1f43a65b"
+}

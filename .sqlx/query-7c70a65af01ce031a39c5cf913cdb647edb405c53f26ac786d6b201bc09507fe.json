@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT token_nonce, token_ciphertext FROM bot_environments WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "token_nonce",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "token_nonce"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "token_ciphertext",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "token_ciphertext"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "7c70a65af01ce031a39c5cf913cdb647edb405c53f26ac786d6b201bc09507fe"
+}

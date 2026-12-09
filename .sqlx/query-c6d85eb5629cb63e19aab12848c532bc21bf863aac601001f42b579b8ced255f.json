@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.slug, e.application_id, e.deployed_version_id,\n                  v.version AS \"deployed_version?\", e.status, e.status_detail, e.updated_at\n           FROM bot_environments e\n           JOIN bots b ON b.id = e.bot_id\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE e.bot_id = $1 AND b.owner_id = $2 ORDER BY e.slug",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "application_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "application_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "deployed_version_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "deployed_version_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "deployed_version?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status_detail",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "status_detail"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "c6d85eb5629cb63e19aab12848c532bc21bf863aac601001f42b579b8ced255f"
+}

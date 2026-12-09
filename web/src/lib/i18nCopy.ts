@@ -41,6 +41,7 @@ export interface AppCopy {
     overview: string;
     blocks: string;
     activity: string;
+    environments: string;
     billing: string;
     settings: string;
     main: string;
@@ -407,7 +408,12 @@ export interface AppCopy {
     };
     /** Save state, sync and the errors shown next to the Save button. */
     status: {
+      /** Saved and deployed to production. */
       savedLive: string;
+      /** Saved and deployed to the test environment, production unchanged. */
+      savedTest: string;
+      /** Link to the Environments page, where test is promoted to production. */
+      promote: string;
       unsaved: string;
       checkingIntents: string;
       saving: string;
@@ -664,6 +670,44 @@ export interface AppCopy {
     title: string;
     body: (position: string) => string;
   };
+  environments: {
+    title: string;
+    intro: string;
+    refresh: string;
+    loadFailed: string;
+    loadEnvironmentFailed: string;
+    deployFailed: string;
+    rollbackFailed: string;
+    promoteFailed: string;
+    configureFailed: string;
+    name: (slug: string) => string;
+    application: (applicationId: string) => string;
+    liveVersion: string;
+    notDeployed: string;
+    version: (version: number) => string;
+    prunedVersion: string;
+    lastSync: string;
+    deployVersion: (version: number) => string;
+    latestLive: string;
+    noSavedVersion: string;
+    rollBack: string;
+    promote: string;
+    commandsTitle: string;
+    commandsLoading: string;
+    commandsEmpty: string;
+    commandsNote: string;
+    globalScope: string;
+    serverScope: (guildId: string) => string;
+    commandKind: (kind: string) => string;
+    historyTitle: string;
+    historyEmpty: string;
+    outcome: (outcome: string) => string;
+    setupTitle: string;
+    setupNotice: string;
+    tokenLabel: string;
+    tokenPlaceholder: string;
+    configure: string;
+  };
   suspension: {
     title: string;
     rateLimit: string;
@@ -682,6 +726,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       overview: "Overview",
       blocks: "Blocks",
       activity: "Activity",
+      environments: "Environments",
       billing: "Billing",
       settings: "Settings",
       main: "Main",
@@ -1102,6 +1147,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
       status: {
         savedLive: "Saved and live",
+        savedTest: "Saved and live in test",
+        promote: "Promote to production",
         unsaved: "Unsaved changes",
         checkingIntents: "Checking intents…",
         saving: "Saving…",
@@ -1389,6 +1436,53 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       body: (position) =>
         `Free hosting is full for now. You are number ${position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.`,
     },
+    environments: {
+      title: "Environments",
+      intro: "Deploy a saved version to each environment and see what Discord has registered.",
+      refresh: "Refresh",
+      loadFailed: "Could not load environments.",
+      loadEnvironmentFailed: "Could not load this environment.",
+      deployFailed: "Could not deploy this version.",
+      rollbackFailed: "Could not roll back this deployment.",
+      promoteFailed: "Could not promote test to production.",
+      configureFailed: "Could not configure the test application.",
+      name: (slug) => (slug === "production" ? "Production" : slug === "test" ? "Test" : slug),
+      application: (applicationId) => `Application ${applicationId}`,
+      liveVersion: "Live version",
+      notDeployed: "Not deployed",
+      version: (version) => `Version ${version}`,
+      prunedVersion: "Deleted version",
+      lastSync: "Last synchronization",
+      deployVersion: (version) => `Deploy version ${version}`,
+      latestLive: "Latest version is live",
+      noSavedVersion: "No saved version",
+      rollBack: "Roll back",
+      promote: "Promote to production",
+      commandsTitle: "Registered commands",
+      commandsLoading: "Loading commands…",
+      commandsEmpty: "Discord has not reported any command for this environment yet.",
+      commandsNote: "Discord registers these commands each time a version goes live.",
+      globalScope: "Global",
+      serverScope: (guildId) => `Server ${guildId}`,
+      commandKind: (kind) =>
+        kind === "chat_input"
+          ? "Slash command"
+          : kind === "user"
+            ? "User menu"
+            : kind === "message"
+              ? "Message menu"
+              : kind,
+      historyTitle: "Deployment history",
+      historyEmpty: "No deployment has been recorded.",
+      outcome: (outcome) =>
+        outcome === "succeeded" ? "Succeeded" : outcome === "failed" ? "Failed" : outcome,
+      setupTitle: "Set up an isolated test application",
+      setupNotice:
+        "Use a separate Discord application. Its commands, gateway presence and interactions stay isolated from production. The production application cannot be reused here.",
+      tokenLabel: "Test application bot token",
+      tokenPlaceholder: "Paste the token from the Discord Developer Portal",
+      configure: "Configure test",
+    },
     suspension: {
       title: "Disblock suspended this bot",
       rateLimit:
@@ -1407,6 +1501,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       overview: "Aperçu",
       blocks: "Blocs",
       activity: "Activité",
+      environments: "Environnements",
       billing: "Facturation",
       settings: "Paramètres",
       main: "Principal",
@@ -1831,6 +1926,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
       status: {
         savedLive: "Enregistré et en ligne",
+        savedTest: "Enregistré et en ligne en test",
+        promote: "Promouvoir en production",
         unsaved: "Modifications non enregistrées",
         checkingIntents: "Vérification des intents…",
         saving: "Enregistrement…",
@@ -2132,6 +2229,54 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       title: "Vous êtes sur la liste d'attente",
       body: (position) =>
         `L'hébergement Free est complet pour le moment. Vous êtes en position ${position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.`,
+    },
+    environments: {
+      title: "Environnements",
+      intro:
+        "Déployez une version enregistrée dans chaque environnement et voyez ce que Discord a enregistré.",
+      refresh: "Actualiser",
+      loadFailed: "Impossible de charger les environnements.",
+      loadEnvironmentFailed: "Impossible de charger cet environnement.",
+      deployFailed: "Impossible de déployer cette version.",
+      rollbackFailed: "Impossible de revenir à ce déploiement.",
+      promoteFailed: "Impossible de promouvoir le test en production.",
+      configureFailed: "Impossible de configurer l'application de test.",
+      name: (slug) => (slug === "production" ? "Production" : slug === "test" ? "Test" : slug),
+      application: (applicationId) => `Application ${applicationId}`,
+      liveVersion: "Version en ligne",
+      notDeployed: "Non déployé",
+      version: (version) => `Version ${version}`,
+      prunedVersion: "Version supprimée",
+      lastSync: "Dernière synchronisation",
+      deployVersion: (version) => `Déployer la version ${version}`,
+      latestLive: "Dernière version en ligne",
+      noSavedVersion: "Aucune version enregistrée",
+      rollBack: "Revenir en arrière",
+      promote: "Promouvoir en production",
+      commandsTitle: "Commandes enregistrées",
+      commandsLoading: "Chargement des commandes…",
+      commandsEmpty: "Discord n'a encore signalé aucune commande pour cet environnement.",
+      commandsNote: "Discord enregistre ces commandes à chaque mise en ligne d'une version.",
+      globalScope: "Globale",
+      serverScope: (guildId) => `Serveur ${guildId}`,
+      commandKind: (kind) =>
+        kind === "chat_input"
+          ? "Commande slash"
+          : kind === "user"
+            ? "Menu utilisateur"
+            : kind === "message"
+              ? "Menu message"
+              : kind,
+      historyTitle: "Historique des déploiements",
+      historyEmpty: "Aucun déploiement enregistré.",
+      outcome: (outcome) =>
+        outcome === "succeeded" ? "Réussi" : outcome === "failed" ? "Échoué" : outcome,
+      setupTitle: "Configurer une application de test isolée",
+      setupNotice:
+        "Utilisez une application Discord distincte. Ses commandes, sa présence et ses interactions restent isolées de la production. L'application de production ne peut pas être réutilisée ici.",
+      tokenLabel: "Token du bot de l'application de test",
+      tokenPlaceholder: "Collez le token du Discord Developer Portal",
+      configure: "Configurer le test",
     },
     suspension: {
       title: "Disblock a suspendu ce bot",

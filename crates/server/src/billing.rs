@@ -14,7 +14,7 @@ use axum::{Json, Router, routing};
 use ring::hmac;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -508,10 +508,10 @@ async fn webhook(
         .map_err(|_| ApiError::BadRequest("invalid Stripe webhook body".to_owned()))?;
 
     let mut transaction = state.db.begin().await?;
-    let inserted = sqlx::query(
+    let inserted = sqlx::query!(
         "INSERT INTO stripe_webhook_events (stripe_event_id) VALUES ($1) ON CONFLICT DO NOTHING",
+        event.id,
     )
-    .bind(&event.id)
     .execute(&mut *transaction)
     .await?;
     if inserted.rows_affected() == 0 {
@@ -678,12 +678,31 @@ async fn post_for_customer<T: DeserializeOwned>(
 }
 
 async fn stored_customer(db: &PgPool, user_id: Uuid) -> Result<Option<String>, sqlx::Error> {
-    sqlx::query_scalar::<_, String>(
+    sqlx::query_scalar!(
         "SELECT stripe_customer_id FROM stripe_customers WHERE user_id = $1",
+        user_id,
     )
-    .bind(user_id)
     .fetch_optional(db)
     .await
+}
+
+/// Remember `customer_id` as the Stripe Customer of `user_id`.
+async fn store_customer(
+    executor: impl PgExecutor<'_>,
+    user_id: Uuid,
+    customer_id: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO stripe_customers (user_id, stripe_customer_id)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id,
+             updated_at = now()",
+        user_id,
+        customer_id,
+    )
+    .execute(executor)
+    .await?;
+    Ok(())
 }
 
 /// Create the user's Stripe Customer and store it, in place of `replacing`
@@ -716,16 +735,7 @@ async fn create_customer(
         Some(idempotency_key),
     )
     .await?;
-    sqlx::query(
-        "INSERT INTO stripe_customers (user_id, stripe_customer_id)
-         VALUES ($1, $2)
-         ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id,
-             updated_at = now()",
-    )
-    .bind(user.id)
-    .bind(&customer.id)
-    .execute(&state.db)
-    .await?;
+    store_customer(&state.db, user.id, &customer.id).await?;
     Ok(customer.id)
 }
 
@@ -945,8 +955,7 @@ async fn upsert_subscription(
     else {
         return Ok(None);
     };
-    let owner_id = sqlx::query_scalar::<_, Uuid>("SELECT owner_id FROM bots WHERE id = $1")
-        .bind(bot_id)
+    let owner_id = sqlx::query_scalar!("SELECT owner_id FROM bots WHERE id = $1", bot_id)
         .fetch_optional(&mut **transaction)
         .await?;
     let Some(owner_id) = owner_id else {
@@ -972,17 +981,8 @@ async fn upsert_subscription(
     });
     let plan_value = plan.subscription_value().unwrap_or("pro");
 
-    sqlx::query(
-        "INSERT INTO stripe_customers (user_id, stripe_customer_id)
-         VALUES ($1, $2)
-         ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id,
-             updated_at = now()",
-    )
-    .bind(owner_id)
-    .bind(&subscription.customer)
-    .execute(&mut **transaction)
-    .await?;
-    sqlx::query(
+    store_customer(&mut **transaction, owner_id, &subscription.customer).await?;
+    sqlx::query!(
         "INSERT INTO bot_subscriptions
              (bot_id, stripe_subscription_id, stripe_customer_id, status, current_period_end,
               cancel_at_period_end, source_event_created_at, plan)
@@ -997,15 +997,15 @@ async fn upsert_subscription(
              source_event_created_at = EXCLUDED.source_event_created_at,
              updated_at = now()
          WHERE bot_subscriptions.source_event_created_at <= EXCLUDED.source_event_created_at",
+        bot_id,
+        subscription.id,
+        subscription.customer,
+        subscription.status,
+        period_end,
+        subscription.cancel_at_period_end,
+        created_at,
+        plan_value,
     )
-    .bind(bot_id)
-    .bind(&subscription.id)
-    .bind(&subscription.customer)
-    .bind(&subscription.status)
-    .bind(period_end)
-    .bind(subscription.cancel_at_period_end)
-    .bind(created_at)
-    .bind(plan_value)
     .execute(&mut **transaction)
     .await?;
     Ok(Some(UpsertedSubscription {
@@ -1047,23 +1047,13 @@ async fn complete_checkout(
     let Some(customer) = checkout.customer else {
         return Ok(CheckoutOutcome::default());
     };
-    let owner_id = sqlx::query_scalar::<_, Uuid>("SELECT owner_id FROM bots WHERE id = $1")
-        .bind(bot_id)
+    let owner_id = sqlx::query_scalar!("SELECT owner_id FROM bots WHERE id = $1", bot_id)
         .fetch_optional(&mut **transaction)
         .await?;
     let Some(owner_id) = owner_id else {
         return Ok(CheckoutOutcome::default());
     };
-    sqlx::query(
-        "INSERT INTO stripe_customers (user_id, stripe_customer_id)
-         VALUES ($1, $2)
-         ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id,
-             updated_at = now()",
-    )
-    .bind(owner_id)
-    .bind(customer)
-    .execute(&mut **transaction)
-    .await?;
+    store_customer(&mut **transaction, owner_id, &customer).await?;
     Ok(CheckoutOutcome::default())
 }
 
@@ -1296,17 +1286,19 @@ mod status_tests {
 
     async fn bot(db: &PgPool) -> (Uuid, Uuid) {
         let (owner, bot) = (Uuid::new_v4(), Uuid::new_v4());
-        sqlx::query("INSERT INTO users (id, discord_id, username) VALUES ($1, '1', 'owner')")
-            .bind(owner)
-            .execute(db)
-            .await
-            .expect("user");
-        sqlx::query(
-            "INSERT INTO bots (id, owner_id, application_id, name, token_nonce, token_ciphertext)
-             VALUES ($1, $2, '2', 'bot', '\\x00', '\\x00')",
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, '1', 'owner')",
+            owner
         )
-        .bind(bot)
-        .bind(owner)
+        .execute(db)
+        .await
+        .expect("user");
+        sqlx::query!(
+            "INSERT INTO bots (id, owner_id, application_id, name)
+             VALUES ($1, $2, '2', 'bot')",
+            bot,
+            owner
+        )
         .execute(db)
         .await
         .expect("bot");
@@ -1449,12 +1441,9 @@ mod status_tests {
         assert_eq!(free.status, None);
         assert!(!free.cancel_at_period_end);
 
-        sqlx::query(
-            "INSERT INTO bot_subscriptions
+        sqlx::query!("INSERT INTO bot_subscriptions
                (bot_id, stripe_subscription_id, stripe_customer_id, status, cancel_at_period_end, source_event_created_at)
-             VALUES ($1, 'sub_1', 'cus_1', 'active', true, now())",
-        )
-        .bind(bot)
+             VALUES ($1, 'sub_1', 'cus_1', 'active', true, now())", bot)
         .execute(&db)
         .await
         .expect("subscription");
@@ -1465,10 +1454,10 @@ mod status_tests {
         assert_eq!(pro.plan, Plan::Pro);
         assert!(pro.cancel_at_period_end);
 
-        sqlx::query(
+        sqlx::query!(
             "UPDATE bot_subscriptions SET plan = 'ultra', status = 'past_due' WHERE bot_id = $1",
+            bot
         )
-        .bind(bot)
         .execute(&db)
         .await
         .expect("past due");

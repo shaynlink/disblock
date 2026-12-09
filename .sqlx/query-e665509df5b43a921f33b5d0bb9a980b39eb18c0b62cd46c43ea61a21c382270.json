@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM bot_environments\n             WHERE bot_id = $1 AND deployed_version_id IS NOT NULL\n             ORDER BY slug = 'production' DESC, slug",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e665509df5b43a921f33b5d0bb9a980b39eb18c0b62cd46c43ea61a21c382270"
+}

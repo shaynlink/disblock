@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bots (id, owner_id, application_id, name, enabled)\n             VALUES ($1, $2, $3, 'webhook-bot', true)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ab7b2a535fb58396b73125b06c827c689b4ded5fca57a7043517a6170678562b"
+}

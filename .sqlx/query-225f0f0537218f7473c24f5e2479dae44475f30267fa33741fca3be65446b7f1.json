@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT version_id AS \"version_id!\" FROM bot_deployments\n           WHERE id = $1 AND environment_id = $2 AND outcome = 'succeeded'\n             AND version_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "version_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "225f0f0537218f7473c24f5e2479dae44475f30267fa33741fca3be65446b7f1"
+}

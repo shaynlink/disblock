@@ -83,7 +83,7 @@ export function loadApp(load: AppLoad): void {
   document.addEventListener("visibilitychange", start);
 }
 
-/** A value written into an inline script: JSON, with `<` escaped so it cannot close the tag. */
+/** A value written into a script element: JSON, with `<` escaped so it cannot close the tag. */
 function scriptValue(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c");
 }
@@ -96,9 +96,21 @@ export interface AppLoaderPage {
   appForSignedIn: boolean;
 }
 
+/** Holds a page's `AppLoad`, as JSON: a data block the browser never runs. */
+export const APP_LOAD_ID = "app-load";
+
 /**
- * The built `index.html` with Vite's entry script and module preloads replaced by an
- * inline `loadApp` call at the end of the body, which also preloads `page`'s chunks.
+ * The inline script that starts the app, the same on every page: it reads the page's
+ * `AppLoad` from the data block, so the Content-Security-Policy allows it by one hash.
+ */
+export function appLoaderScript(): string {
+  return `(${loadApp.toString()})(JSON.parse(document.getElementById(${JSON.stringify(APP_LOAD_ID)}).textContent));`;
+}
+
+/**
+ * The built `index.html` with Vite's entry script and module preloads replaced by the
+ * page's `AppLoad` and the `loadApp` script at the end of the body, which also preloads
+ * `page`'s chunks.
  */
 export function withAppLoader(html: string, page: AppLoaderPage): string {
   const entry = ENTRY_SCRIPT.exec(html)?.[1];
@@ -114,10 +126,9 @@ export function withAppLoader(html: string, page: AppLoaderPage): string {
     sessionHintKey: SESSION_HINT_KEY,
     signedInParam: SIGNED_IN_PARAM,
   };
-  const call = `(${loadApp.toString()})(${scriptValue(load)});`;
+  const scripts =
+    `  <script type="application/json" id="${APP_LOAD_ID}">${scriptValue(load)}</script>\n` +
+    `  <script>${appLoaderScript()}</script>\n  </body>`;
 
-  return html
-    .replace(ENTRY_SCRIPT, "")
-    .replaceAll(MODULE_PRELOAD, "")
-    .replace("</body>", `  <script>${call}</script>\n  </body>`);
+  return html.replace(ENTRY_SCRIPT, "").replaceAll(MODULE_PRELOAD, "").replace("</body>", scripts);
 }

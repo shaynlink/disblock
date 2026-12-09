@@ -348,12 +348,17 @@ async fn overview(
              count(*) FILTER (WHERE EXISTS (
                SELECT 1 FROM bots b
                WHERE b.owner_id = u.id
-                 AND (jsonb_array_length(COALESCE(b.program->'handlers', '[]'::jsonb)) > 0
-                      OR EXISTS (SELECT 1 FROM bot_versions v WHERE v.bot_id = b.id))
+                 AND EXISTS (
+                   -- Every bot starts with an empty version 1: a later version,
+                   -- or one with handlers, was saved by its owner.
+                   SELECT 1 FROM bot_versions v
+                   WHERE v.bot_id = b.id AND (v.version > 1 OR v.handler_count > 0)
+                 )
              ))::int8 AS "saved_program!",
              count(*) FILTER (WHERE EXISTS (
                SELECT 1 FROM bots b
-               WHERE b.owner_id = u.id AND (b.status = 'online' OR b.interactions_verified_at IS NOT NULL)
+               JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
+               WHERE b.owner_id = u.id AND (pe.status = 'online' OR b.interactions_verified_at IS NOT NULL)
              ))::int8 AS "verified_or_online!",
              count(*) FILTER (WHERE EXISTS (
                SELECT 1 FROM bots b JOIN bot_subscriptions s ON s.bot_id = b.id
@@ -430,9 +435,10 @@ async fn overview(
         r#"SELECT
              COALESCE(NULLIF(b.source_template, ''), 'custom_blank') AS "template!",
              count(*)::int8 AS "bots!",
-             count(*) FILTER (WHERE b.status = 'online' OR b.interactions_verified_at IS NOT NULL)::int8 AS "online_or_verified!",
+             count(*) FILTER (WHERE pe.status = 'online' OR b.interactions_verified_at IS NOT NULL)::int8 AS "online_or_verified!",
              count(*) FILTER (WHERE s.status IN ('active', 'trialing'))::int8 AS "paid_bots!"
            FROM bots b
+           LEFT JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
            LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
            GROUP BY 1
            ORDER BY count(*) DESC

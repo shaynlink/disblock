@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, event_name, payload AS \"payload: Json<Value>\" FROM bot_scheduled_tasks\n           WHERE id = $1 AND bot_id = $2 AND run_at <= now()\n             AND cancelled_at IS NULL AND executed_at IS NULL\n           FOR UPDATE SKIP LOCKED",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_scheduled_tasks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "event_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_scheduled_tasks",
+            "name": "event_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "payload: Json<Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bot_scheduled_tasks",
+            "name": "payload"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "bfa4d598109965ae8c9a2277ab65a396c9d3879bdec120d15c8d22816fdb24b9"
+}

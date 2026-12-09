@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.ts";
 import { Button, Notice, Panel, PanelBody, PanelHeader } from "../../components/ui.tsx";
 import { Tag } from "../../components/Tag.tsx";
+import type { AppCopy } from "../../lib/i18nCopy.ts";
+import { useI18n } from "../../lib/useI18n.ts";
 import type {
   BotDeployment,
   BotEnvironment,
@@ -11,18 +13,19 @@ import type {
 } from "../../types.ts";
 import { useBot } from "./context.ts";
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-function timestamp(value: string): string {
+function timestamp(value: string, locale: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-function scopeLabel(command: EnvironmentCommand): string {
-  return command.guild_id ? `Server ${command.guild_id}` : "Global";
+function scopeLabel(command: EnvironmentCommand, copy: AppCopy["environments"]): string {
+  return command.guild_id ? copy.serverScope(command.guild_id) : copy.globalScope;
+}
+
+function statusLabel(status: string, copy: AppCopy["status"]): string {
+  return status in copy ? copy[status as keyof AppCopy["status"]] : status;
 }
 
 function EnvironmentCard({
@@ -35,6 +38,8 @@ function EnvironmentCard({
   onChanged: () => void;
 }) {
   const { bot } = useBot();
+  const { locale, copy: appCopy } = useI18n();
+  const copy = appCopy.environments;
   const [commands, setCommands] = useState<EnvironmentCommand[]>([]);
   const [deployments, setDeployments] = useState<BotDeployment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,11 +57,11 @@ function EnvironmentCard({
       setCommands(nextCommands);
       setDeployments(nextDeployments);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not load this environment.");
+      setError(failure instanceof Error ? failure.message : copy.loadEnvironmentFailed);
     } finally {
       setLoading(false);
     }
-  }, [bot.id, environment.slug]);
+  }, [bot.id, environment.slug, copy.loadEnvironmentFailed]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void refresh(), 0);
@@ -71,7 +76,7 @@ function EnvironmentCard({
       await refresh();
       onChanged();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not deploy this version.");
+      setError(failure instanceof Error ? failure.message : copy.deployFailed);
     } finally {
       setBusy(false);
     }
@@ -85,7 +90,7 @@ function EnvironmentCard({
       await refresh();
       onChanged();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not roll back this deployment.");
+      setError(failure instanceof Error ? failure.message : copy.rollbackFailed);
     } finally {
       setBusy(false);
     }
@@ -98,18 +103,18 @@ function EnvironmentCard({
       await api.promoteTestEnvironment(bot.id);
       onChanged();
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : "Could not promote test to production.",
-      );
+      setError(failure instanceof Error ? failure.message : copy.promoteFailed);
     } finally {
       setBusy(false);
     }
   };
 
   const latest = versions[0];
+  const latestIsLive = latest !== undefined && latest.id === environment.deployed_version_id;
   const previous = deployments.find(
     (deployment) =>
       deployment.outcome === "succeeded" &&
+      deployment.version_id !== null &&
       deployment.version_id !== environment.deployed_version_id,
   );
 
@@ -122,9 +127,9 @@ function EnvironmentCard({
               <Cloud className="size-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-semibold capitalize">{environment.slug}</h2>
+              <h2 className="font-semibold">{copy.name(environment.slug)}</h2>
               <p className="truncate text-xs text-muted-foreground">
-                Application {environment.application_id}
+                {copy.application(environment.application_id)}
               </p>
             </div>
           </div>
@@ -139,7 +144,7 @@ function EnvironmentCard({
                   : "warning"
             }
           >
-            {environment.status}
+            {statusLabel(environment.status, appCopy.status)}
           </Tag>
         }
       />
@@ -148,28 +153,38 @@ function EnvironmentCard({
         {error && <Notice tone="danger">{error}</Notice>}
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-muted-foreground">Live version</dt>
+            <dt className="text-xs text-muted-foreground">{copy.liveVersion}</dt>
             <dd className="mt-1 font-medium">
-              {environment.deployed_version_id
-                ? `Version ${environment.deployed_version_id}`
-                : "Not deployed"}
+              {environment.deployed_version !== null
+                ? copy.version(environment.deployed_version)
+                : environment.deployed_version_id !== null
+                  ? copy.prunedVersion
+                  : copy.notDeployed}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Last synchronization</dt>
-            <dd className="mt-1 font-medium">{timestamp(environment.updated_at)}</dd>
+            <dt className="text-xs text-muted-foreground">{copy.lastSync}</dt>
+            <dd className="mt-1 font-medium">{timestamp(environment.updated_at, locale)}</dd>
           </div>
         </dl>
         <div className="flex flex-wrap gap-2 border-t pt-4">
-          <Button onClick={() => latest && void deploy(latest.id)} disabled={busy || !latest}>
-            {busy ? <Loader2 className="animate-spin" /> : <Rocket />} Deploy latest
+          <Button
+            onClick={() => latest && void deploy(latest.id)}
+            disabled={busy || !latest || latestIsLive}
+          >
+            {busy ? <Loader2 className="animate-spin" /> : <Rocket />}{" "}
+            {!latest
+              ? copy.noSavedVersion
+              : latestIsLive
+                ? copy.latestLive
+                : copy.deployVersion(latest.version)}
           </Button>
           <Button
             variant="outline"
             onClick={() => previous && void rollback(previous.id)}
             disabled={busy || !previous}
           >
-            <ArrowLeft /> Roll back
+            <ArrowLeft /> {copy.rollBack}
           </Button>
           {environment.slug === "test" && (
             <Button
@@ -177,7 +192,7 @@ function EnvironmentCard({
               onClick={() => void promote()}
               disabled={busy || !environment.deployed_version_id}
             >
-              <Rocket /> Promote to production
+              <Rocket /> {copy.promote}
             </Button>
           )}
           <Button
@@ -186,20 +201,18 @@ function EnvironmentCard({
             onClick={() => void refresh()}
             disabled={loading || busy}
           >
-            <RefreshCw className={loading ? "animate-spin" : undefined} /> Refresh
+            <RefreshCw className={loading ? "animate-spin" : undefined} /> {copy.refresh}
           </Button>
         </div>
         <section className="space-y-2 border-t pt-4">
           <div className="flex items-center gap-2">
             <Server className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Registered commands</h3>
+            <h3 className="text-sm font-semibold">{copy.commandsTitle}</h3>
           </div>
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading commands…</p>
+            <p className="text-sm text-muted-foreground">{copy.commandsLoading}</p>
           ) : commands.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Discord has not reported any command for this environment yet.
-            </p>
+            <p className="text-sm text-muted-foreground">{copy.commandsEmpty}</p>
           ) : (
             <ul className="divide-y rounded-md border">
               {commands.map((command) => (
@@ -212,25 +225,22 @@ function EnvironmentCard({
                     {command.name}
                   </span>
                   <div className="flex gap-1">
-                    <Tag>{scopeLabel(command)}</Tag>
-                    <Tag>{command.kind}</Tag>
+                    <Tag>{scopeLabel(command, copy)}</Tag>
+                    <Tag>{copy.commandKind(command.kind)}</Tag>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-          <p className="text-xs text-muted-foreground">
-            Server targeting is read-only until the command-target API lands in the targeting
-            workstream.
-          </p>
+          <p className="text-xs text-muted-foreground">{copy.commandsNote}</p>
         </section>
         <section className="space-y-2 border-t pt-4">
           <div className="flex items-center gap-2">
             <History className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Deployment history</h3>
+            <h3 className="text-sm font-semibold">{copy.historyTitle}</h3>
           </div>
           {loading ? null : deployments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No deployment has been recorded.</p>
+            <p className="text-sm text-muted-foreground">{copy.historyEmpty}</p>
           ) : (
             <ul className="space-y-2">
               {deployments.slice(0, 5).map((deployment) => (
@@ -239,10 +249,13 @@ function EnvironmentCard({
                   className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-sm"
                 >
                   <span>
-                    Version {deployment.version_id} · {timestamp(deployment.created_at)}
+                    {deployment.version === null
+                      ? copy.prunedVersion
+                      : copy.version(deployment.version)}{" "}
+                    · {timestamp(deployment.created_at, locale)}
                   </span>
                   <Tag tone={deployment.outcome === "succeeded" ? "accent" : "danger"}>
-                    {deployment.outcome}
+                    {copy.outcome(deployment.outcome)}
                   </Tag>
                 </li>
               ))}
@@ -256,6 +269,8 @@ function EnvironmentCard({
 
 export function EnvironmentsPage() {
   const { bot } = useBot();
+  const { copy: appCopy } = useI18n();
+  const copy = appCopy.environments;
   const [environments, setEnvironments] = useState<BotEnvironment[]>([]);
   const [versions, setVersions] = useState<BotVersionSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -273,11 +288,11 @@ export function EnvironmentsPage() {
       setEnvironments(nextEnvironments);
       setVersions(nextVersions);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not load environments.");
+      setError(failure instanceof Error ? failure.message : copy.loadFailed);
     } finally {
       setLoading(false);
     }
-  }, [bot.id]);
+  }, [bot.id, copy.loadFailed]);
   useEffect(() => {
     const timer = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(timer);
@@ -291,7 +306,7 @@ export function EnvironmentsPage() {
       setTestToken("");
       await refresh();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not configure the test app.");
+      setError(failure instanceof Error ? failure.message : copy.configureFailed);
     } finally {
       setConfiguringTest(false);
     }
@@ -301,26 +316,21 @@ export function EnvironmentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Environments</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Deploy a saved version independently and inspect what Discord has registered.
-          </p>
+          <h1 className="text-2xl font-bold">{copy.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{copy.intro}</p>
         </div>
         <Button variant="outline" onClick={() => void refresh()} disabled={loading}>
-          <RefreshCw className={loading ? "animate-spin" : undefined} /> Refresh
+          <RefreshCw className={loading ? "animate-spin" : undefined} /> {copy.refresh}
         </Button>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {!hasTest && !loading && (
         <Panel>
-          <PanelHeader title="Set up isolated test application" />
+          <PanelHeader title={copy.setupTitle} />
           <PanelBody className="space-y-3">
-            <Notice tone="warning">
-              Use a separate Discord application. Its commands, gateway presence and interactions
-              stay isolated from production. A production application cannot be reused here.
-            </Notice>
+            <Notice tone="warning">{copy.setupNotice}</Notice>
             <label className="block text-sm font-medium" htmlFor="test-bot-token">
-              Test application bot token
+              {copy.tokenLabel}
             </label>
             <div className="flex flex-wrap gap-2">
               <input
@@ -329,14 +339,15 @@ export function EnvironmentsPage() {
                 onChange={(event) => setTestToken(event.target.value)}
                 type="password"
                 autoComplete="off"
-                placeholder="Paste the token from Discord Developer Portal"
+                placeholder={copy.tokenPlaceholder}
                 className="min-w-64 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
               />
               <Button
                 onClick={() => void configureTest()}
                 disabled={configuringTest || !testToken.trim()}
               >
-                {configuringTest ? <Loader2 className="animate-spin" /> : <Rocket />} Configure test
+                {configuringTest ? <Loader2 className="animate-spin" /> : <Rocket />}{" "}
+                {copy.configure}
               </Button>
             </div>
           </PanelBody>

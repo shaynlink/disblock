@@ -102,6 +102,12 @@ export const DOCS_EN: DocArticles = {
             title: "Disblock owns the bot's slash commands",
             text: "From now on, the commands registered for this application are the ones in your blocks. Commands you created elsewhere for the same application are replaced on save.",
           },
+          {
+            type: "callout",
+            tone: "tip",
+            title: "With a test environment",
+            text: "Once the bot has a test environment, saving goes live in test only: the editor shows **Saved and live in test**, and production keeps running its version until you promote test from the bot's **Environments** page. Restoring an older version from the history goes live the same way.",
+          },
         ],
       },
       {

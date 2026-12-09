@@ -8,6 +8,9 @@ kill_timeout = "30s"
 
 [env]
   PORT = "8080"
+  # Incoming webhooks are served from this app's own Fly origin, which never
+  # receives the staging app's session cookie.
+  WEBHOOK_URL = "https://disblock-api-staging.fly.dev"
   RUST_LOG = "info"
   SENTRY_ENVIRONMENT = "staging"
   # Staging traffic is low: keep every trace to debug releases before production.

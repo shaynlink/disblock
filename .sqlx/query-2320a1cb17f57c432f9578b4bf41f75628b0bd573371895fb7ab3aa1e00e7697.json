@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT shard_id, session_id, sequence, resume_url FROM gateway_sessions\n         WHERE environment_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "shard_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gateway_sessions",
+            "name": "shard_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "session_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "gateway_sessions",
+            "name": "session_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sequence",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "gateway_sessions",
+            "name": "sequence"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "resume_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "gateway_sessions",
+            "name": "resume_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2320a1cb17f57c432f9578b4bf41f75628b0bd573371895fb7ab3aa1e00e7697"
+}

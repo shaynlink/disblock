@@ -28,7 +28,7 @@ tagged release yet: everything below ships with the V1 described in
   backoff, a timeout around a safe action, and debounce, which keeps only the
   latest delayed custom event per key.
 - Primitive block foundation (PR #19), which takes the editor to 324 blocks:
-  - incoming webhooks at `/api/webhooks/{bot}/{name}`, with optional
+  - incoming webhooks at `{WEBHOOK_URL}/webhooks/{bot}/{name}`, with optional
     HMAC-SHA256 signatures, payload, header and query placeholders, and a
     custom status or JSON response;
   - custom events with JSON payloads, a trigger at a precise timestamp, and
@@ -175,6 +175,16 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- The largest modules are split by family: `run.rs` (values, text, dates,
+  rendering), `compile.rs` (compiled program, triggers, expressions,
+  messages, command options, value parsers), the runtime's `dispatch.rs`
+  (interactions, gateway events, secrets, Discord reads, HTTP requests,
+  actions, payloads, replies) and the editor's `blocks.ts` (block definitions
+  per family and the toolbox). Tests live in their own files.
+- Modal text inputs use Discord's `Label` component instead of the deprecated
+  label of a text input in an action row.
+- Source maps are only built when they are uploaded to Sentry, and a deploy
+  fails if any is left in the web assets.
 - Pricing on the landing page, the terms of sale (§1 and §5), the FAQ and the
   "Plans, limits and billing" help article describe the four plans and
   credits, in English and French.
@@ -210,6 +220,97 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The account export is written to the response as it is read, a thousand
+  rows per query, instead of being built whole in one Postgres statement and
+  held in memory: a long execution history no longer risks the statement
+  timeout or the server's memory. The document's format is unchanged.
+- The deploy workflow builds the site with its legal identity, canonical URL
+  and help links, read from the environment's GitHub variables; a production
+  deploy fails before shipping while one of them is missing.
+  `scripts/configure-secrets.sh` asks for them, and reads secret lists whole
+  so a failed listing can no longer replace `ENCRYPTION_KEY`.
+- API responses carry `nosniff`, `X-Frame-Options: DENY`, `no-referrer` and a
+  policy that loads nothing, unless a route sets its own; the text files the
+  Worker serves are marked `nosniff`.
+- A bot with no gateway trigger and no scheduled task, the case of every Free
+  bot once its grace period ends, is now kept by the runtime between
+  interactions. Each command or webhook used to load, decrypt and compile it
+  again with a fresh rate window, so the per-minute limit and the automatic
+  suspension never applied to it, and its server count was never refreshed.
+- Interaction follow-ups, temporary messages and edits of the original
+  response carry the Free plan's watermark, like every other message.
+- Command translations are checked before Discord sees them: a known locale,
+  a name Discord accepts and a 1-100 character description. The editor
+  reports malformed translation JSON instead of dropping it.
+- Subcommands can be made available in DMs or to user installs: every
+  subcommand of a command must state the same availability. Commands
+  available outside servers can read their options.
+- Incoming webhooks moved from `/api/webhooks/…` on the app's origin to
+  `/webhooks/…` on their own origin, `WEBHOOK_URL` (`hooks.disblock.org`): a
+  bot could answer with HTML and a script that ran with a visitor's session,
+  or set the session cookie. Responses are now sandboxed, and programs cannot
+  set `Set-Cookie`, `Content-Security-Policy` or `X-Content-Type-Options`.
+  Bot Settings shows the new URL, which senders must be given again.
+- Creating a bot stores the bot, its initial snapshot and its production
+  environment in one transaction: a failure can no longer leave a bot that
+  no environment runs.
+- Deleting a bot or an account no longer fails once a version has been
+  deployed, and saving no longer fails when history retention prunes a
+  version an earlier deployment shipped: that deployment record keeps its
+  outcome without the version.
+- A bot's environments are the only record of its token, interaction key,
+  status and running program; `bots` no longer keeps copies. Replacing a
+  token updated only the copy, so production kept the old one after a
+  restart, and the dashboard showed a status the runtime no longer wrote.
+  The migration moves the latest token and key to production first.
+- Deployments queue per environment instead of interleaving, and the
+  environment records a version, with its deployment, only once the runtime
+  runs it: a version Discord refuses leaves production as it was and is
+  logged as a failed deployment.
+- Turning a bot off, deleting it or its account, and an admin or rate-limit
+  suspension stop its test environment too; it kept its gateway session and
+  token in memory until the next restart. Deleting a bot removes the test
+  application's commands from Discord, and turning it on, a resume, a plan
+  change, the end of the gateway grace period and presence changes reach
+  test as well as production.
+- An environment's Registered commands list what Discord returned at the
+  last synchronization; it was always empty.
+- Restoring a version from the history goes live like a save: it used to
+  create the version without deploying it while the editor said "Saved and
+  live". A save or restore in a bot with a test environment now reads "Saved
+  and live in test", with a link to promote it, and no longer shows test's
+  program as production's on the overview and settings pages.
+- CI refuses a pull request that edits or renumbers a migration already on
+  `main`, or adds one that does not sort after `main`'s latest
+  (`scripts/check-migrations.sh`).
+- serde_json 1.0.157 (RUSTSEC-2026-0649, 0650 and 0659): a deeply nested
+  webhook body could overflow the stack of the process hosting every bot.
+- A gateway shard saves its resume session every 10 seconds, and only when
+  it changed, instead of writing it on every Discord event. Sessions are kept
+  per environment: production and test overwrote each other's, so a restart
+  resumed one with the other's session.
+- Gateway events are handled with at most 16 at a time per bot and 128 in
+  all, so one busy bot can no longer use every database connection. The pool
+  size is set with `DATABASE_MAX_CONNECTIONS` (10 by default).
+- `/interactions` checks the request's headers and age, then reads the
+  interaction key from memory (reloaded every 30 seconds, and when a bot
+  starts, stops or is deleted) before it touches the database: unsigned
+  requests no longer cost a query each.
+- Reconfiguring the test application restarts test with the new token, or
+  stops it; the previous application's gateway kept running.
+- The Environments page is in English and French, shows version numbers
+  instead of database ids, and names the version a deploy would send. Its
+  deploy button is off when the latest version is already live.
+- The Increment Metric block failed on every run: its SQL was missing a space
+  (`DO UPDATESET`). Every server query is now checked against the schema at
+  compile time (`query!`), except the admin user search, whose filters vary.
+- The web app sends a Content Security Policy, HSTS, `nosniff`, a frame
+  ban, a referrer policy and a permissions policy on every page. The page
+  loader is one inline script, allowed by its hash.
+- CI checks the SQLx query cache, runs `cargo audit` and `pnpm audit`, and
+  pins every GitHub Action to a commit, which Dependabot updates. Deploy
+  secrets reach only the step that uses them. pnpm 11.29.0, with patched
+  `ws` and `minimatch`; `sha2` and `pin-project-lite` leave yanked versions.
 - Checkout (PR #42): a Stripe customer that Stripe no longer knows is
   replaced instead of failing every checkout; Stripe's error is logged and
   malformed Stripe IDs are refused at startup; a checkout Stripe refused is
@@ -230,6 +331,18 @@ tagged release yet: everything below ships with the V1 described in
 - The Docker build copies the Discord capability registry (PR #20).
 - The Blockly flyout keeps a fixed size and the canvas outlines are clean.
 - The editor page heading is restored.
+- The HTTP request block checks the IPv4 address inside NAT64 (`64:ff9b::/96`)
+  and 6to4 (`2002::/16`) addresses, and refuses local-use NAT64 and Teredo.
+  One client with a resolver that only returns public addresses now serves
+  every bot, so connections and TLS sessions are reused.
+- Sign-in decides a new account's admission in one transaction, under the
+  lock the waiting-list pass takes: a newcomer can no longer be let in past an
+  account a concurrent sign-in just put on the waiting list, and two
+  simultaneous first sign-ins of one account count one sign-up.
+- Foreign keys that are set to null on delete are indexed, so deleting a
+  user, bot or campaign no longer scans the referencing tables; the duplicate
+  `bot_environments_bot_id_idx` is dropped.
+- `sha2` has a single version across the workspace.
 
 ### Known issues
 

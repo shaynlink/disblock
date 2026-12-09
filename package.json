@@ -7,5 +7,5 @@
     "admin": "node ./scripts/admin.mjs",
     "admin-token": "node ./scripts/admin-token.mjs"
   },
-  "packageManager": "pnpm@11.5.2"
+  "packageManager": "pnpm@11.29.0"
 }

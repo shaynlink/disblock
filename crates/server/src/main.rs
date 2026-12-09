@@ -1,3 +1,4 @@
+mod account_export;
 mod admin;
 mod admin_tokens;
 mod analytics;
@@ -23,12 +24,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::DefaultBodyLimit;
+use axum::http::{HeaderValue, header};
 use axum::{Router, routing};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use thiserror::Error;
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
+use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use config::Config;
@@ -130,7 +133,7 @@ fn install_tls_provider() {
 
 async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     let db = PgPoolOptions::new()
-        .max_connections(10)
+        .max_connections(config.database_max_connections)
         .acquire_timeout(Duration::from_secs(10))
         .connect(&config.database_url)
         .await?;
@@ -138,7 +141,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
-    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url);
+    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url)?;
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
@@ -218,20 +221,42 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     Ok(())
 }
 
+/// The policy of every public response that sets none: the API answers JSON
+/// and redirects, which load nothing and are never framed. Incoming webhook
+/// replies set their own sandbox policy, which this leaves in place.
+const API_RESPONSE_POLICY: &str = "default-src 'none'; frame-ancestors 'none'";
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
         .merge(billing::routes())
         .merge(referrals::routes())
         .merge(bots::routes())
-        .merge(webhooks::routes())
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())
+        // Outside /api: the Worker never forwards these from the app's host.
+        .merge(webhooks::routes())
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ratelimit::limit,
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(API_RESPONSE_POLICY),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::X_FRAME_OPTIONS,
+            HeaderValue::from_static("DENY"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("no-referrer"),
         ))
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         .layer(TraceLayer::new_for_http())
@@ -360,15 +385,20 @@ mod tests {
     use crate::runtime::Runtime;
     use crate::runtime::log::ExecutionLog;
 
-    fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
+    pub(crate) fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, log_writer) = ExecutionLog::spawn(db.clone());
         let cipher = TokenCipher::new(&[7_u8; 32]);
         let public_url = "http://localhost:5173".to_owned();
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url);
+        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url).expect("runtime");
         let config = Arc::new(Config {
             database_url: String::new(),
+            database_max_connections: 2,
             public_url,
+            webhook: crate::config::WebhookOrigin {
+                url: "http://127.0.0.1:8080".to_owned(),
+                authority: "127.0.0.1:8080".to_owned(),
+            },
             discord_client_id: "client".to_owned(),
             discord_client_secret: "secret".to_owned(),
             encryption_key: [7_u8; 32],
@@ -471,6 +501,21 @@ mod tests {
             .await
             .expect("public health");
         assert_eq!(public_health.status(), StatusCode::OK);
+        for (name, value) in [
+            ("content-security-policy", super::API_RESPONSE_POLICY),
+            ("x-content-type-options", "nosniff"),
+            ("x-frame-options", "DENY"),
+            ("referrer-policy", "no-referrer"),
+        ] {
+            assert_eq!(
+                public_health
+                    .headers()
+                    .get(name)
+                    .map(|value| value.as_bytes()),
+                Some(value.as_bytes()),
+                "{name}"
+            );
+        }
 
         let public_admin = client
             .get(format!("http://{public_addr}/api/admin/overview"))

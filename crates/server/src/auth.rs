@@ -1,8 +1,8 @@
 //! "Sign in with Discord" (`OAuth2` authorization code flow) and cookie sessions.
 
 use axum::extract::{FromRequestParts, Query, State};
+use axum::http::StatusCode;
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::{Json, Router, routing};
 use axum_extra::extract::CookieJar;
@@ -30,7 +30,10 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/login", routing::get(login))
         .route("/auth/callback", routing::get(callback))
         .route("/auth/logout", routing::post(logout))
-        .route("/account/export", routing::get(export_account))
+        .route(
+            "/account/export",
+            routing::get(crate::account_export::export_account),
+        )
         .route("/account", routing::delete(delete_account))
         .route("/me", routing::get(me))
 }
@@ -87,68 +90,6 @@ async fn me(State(state): State<AppState>, user: CurrentUser) -> Result<Json<Me>
     }))
 }
 
-/// Data portability export. Deliberately excludes encrypted bot tokens and reusable secrets:
-/// they are credentials, never returned to browsers, and cannot be safely exported.
-async fn export_account(
-    State(state): State<AppState>,
-    user: CurrentUser,
-) -> Result<Response, ApiError> {
-    let data: serde_json::Value = sqlx::query_scalar(
-        r"SELECT jsonb_build_object(
-             'format', 'disblock-account-export-v1',
-             'exported_at', now(),
-             'account', jsonb_build_object(
-                'discord_id', u.discord_id, 'username', u.username, 'avatar', u.avatar,
-                'created_at', u.created_at, 'updated_at', u.updated_at
-             ),
-             'bots', COALESCE((
-                SELECT jsonb_agg(jsonb_build_object(
-                   'id', b.id, 'application_id', b.application_id, 'name', b.name,
-                   'avatar', b.avatar, 'enabled', b.enabled, 'status', b.status,
-                   'status_detail', b.status_detail, 'workspace', b.workspace, 'program', b.program,
-                   'created_at', b.created_at, 'updated_at', b.updated_at,
-                   'executions', COALESCE((
-                     SELECT jsonb_agg(jsonb_build_object(
-                       'trigger', e.trigger, 'success', e.success, 'error', e.error,
-                       'duration_ms', e.duration_ms, 'created_at', e.created_at
-                     ) ORDER BY e.created_at)
-                     FROM executions e WHERE e.bot_id = b.id
-                   ), '[]'::jsonb),
-                   'variables', COALESCE((
-                     SELECT jsonb_agg(jsonb_build_object(
-                       'guild_id', v.guild_id, 'user_id', v.user_id, 'scope', v.scope, 'name', v.name,
-                       'value', v.value, 'expires_at', v.expires_at, 'updated_at', v.updated_at
-                     ) ORDER BY v.guild_id, v.user_id, v.name)
-                     FROM bot_variables v WHERE v.bot_id = b.id
-                   ), '[]'::jsonb)
-                ) ORDER BY b.created_at)
-                FROM bots b WHERE b.owner_id = u.id
-             ), '[]'::jsonb),
-             'credits', jsonb_build_object(
-                'balance_cents', COALESCE((
-                  SELECT w.balance_cents FROM credit_wallets w WHERE w.user_id = u.id
-                ), 0),
-                'ledger', COALESCE((
-                  SELECT jsonb_agg(jsonb_build_object(
-                    'delta_cents', l.delta_cents, 'reason', l.reason, 'bot_id', l.bot_id,
-                    'executions', l.executions, 'created_at', l.created_at
-                  ) ORDER BY l.created_at, l.id)
-                  FROM credit_ledger l WHERE l.user_id = u.id
-                ), '[]'::jsonb)
-             )
-           ) FROM users u WHERE u.id = $1",
-    )
-    .bind(user.id)
-    .fetch_one(&state.db)
-    .await?;
-    let mut response = Json(data).into_response();
-    response.headers_mut().insert(
-        header::CONTENT_DISPOSITION,
-        HeaderValue::from_static("attachment; filename=disblock-account-export.json"),
-    );
-    Ok(response)
-}
-
 #[derive(Deserialize)]
 struct DeleteAccount {
     confirmation: String,
@@ -166,12 +107,11 @@ async fn delete_account(
         ));
     }
 
-    let bot_ids = sqlx::query_scalar::<_, Uuid>("SELECT id FROM bots WHERE owner_id = $1")
-        .bind(user.id)
+    let bot_ids = sqlx::query_scalar!("SELECT id FROM bots WHERE owner_id = $1", user.id)
         .fetch_all(&state.db)
         .await?;
     for bot_id in bot_ids {
-        state.runtime.stop(bot_id).await;
+        state.runtime.stop_bot(bot_id).await;
         if let Err(error) = state.runtime.clear_commands(bot_id).await {
             tracing::warn!(bot = %bot_id, %error, "could not remove commands during account deletion");
         }
@@ -181,6 +121,7 @@ async fn delete_account(
     sqlx::query!("DELETE FROM users WHERE id = $1", user.id)
         .execute(&state.db)
         .await?;
+    state.runtime.interaction_keys().invalidate();
     let jar = jar.remove(Cookie::build(SESSION_COOKIE).path("/"));
     Ok((jar, StatusCode::NO_CONTENT).into_response())
 }
@@ -305,36 +246,46 @@ async fn callback(
     // A new account is let in straight away only while the Free capacity has
     // room; otherwise it joins the waiting list. Existing accounts keep their
     // place, and banned accounts cannot sign back in.
+    let display_name = discord_user
+        .global_name
+        .unwrap_or_else(|| discord_user.username.clone());
+    let mut transaction = state.db.begin().await?;
     let existing = sqlx::query!(
-        "SELECT id, banned_at FROM users WHERE discord_id = $1",
+        "SELECT banned_at FROM users WHERE discord_id = $1 FOR UPDATE",
         discord_user.id,
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&mut *transaction)
     .await?;
     if existing.as_ref().is_some_and(|row| row.banned_at.is_some()) {
         return Err(ApiError::Forbidden(
             "this account has been suspended by Disblock".to_owned(),
         ));
     }
-    let is_new_user = existing.is_none();
-    let admit = is_new_user && guards::admits_new_account(&state.db).await?;
-    let display_name = discord_user
-        .global_name
-        .unwrap_or_else(|| discord_user.username.clone());
-    let user_id: Uuid = sqlx::query_scalar!(
+    let admit = if existing.is_none() {
+        guards::lock_admissions(&mut transaction).await?;
+        guards::admits_new_account(&mut transaction).await?
+    } else {
+        false
+    };
+    // `xmax = 0` holds for a row this statement inserted, not for one it
+    // updated: a concurrent first sign-in of the same account counts once.
+    let account = sqlx::query!(
         r#"INSERT INTO users (id, discord_id, username, avatar, admitted_at)
            VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)
            ON CONFLICT (discord_id) DO UPDATE
            SET username = EXCLUDED.username, avatar = EXCLUDED.avatar, updated_at = now()
-           RETURNING id"#,
+           RETURNING id, (xmax = 0) AS "created!""#,
         Uuid::new_v4(),
         discord_user.id,
         display_name,
         discord_user.avatar,
         admit,
     )
-    .fetch_one(&state.db)
+    .fetch_one(&mut *transaction)
     .await?;
+    transaction.commit().await?;
+    let user_id = account.id;
+    let is_new_user = account.created;
 
     if is_new_user {
         if attribution.has_any()

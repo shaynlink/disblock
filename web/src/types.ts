@@ -61,14 +61,14 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     })
-  | {
+  | (Pick<CommandTrigger, "contexts" | "integration_types" | "nsfw"> & {
       type: "slash_subcommand";
       command: string;
       group?: string;
       subcommand: string;
       description: string;
       options: CommandOption[];
-    }
+    })
   | (CommandTrigger & { type: "user_command"; name: string })
   | (CommandTrigger & { type: "message_command"; name: string })
   | { type: "modal_submit"; id: string }
@@ -1137,6 +1137,8 @@ export interface BotEnvironment {
   slug: string;
   application_id: string;
   deployed_version_id: number | null;
+  /** The number the owner sees for `deployed_version_id`. */
+  deployed_version: number | null;
   status: string;
   status_detail: string | null;
   updated_at: string;
@@ -1145,7 +1147,10 @@ export interface BotEnvironment {
 /** Immutable result of one deployment attempt. */
 export interface BotDeployment {
   id: number;
-  version_id: number;
+  /** `null` once history retention pruned the version this deployment shipped. */
+  version_id: number | null;
+  /** The number the owner sees for `version_id`. */
+  version: number | null;
   deployed_by: string | null;
   outcome: string;
   detail: string | null;
@@ -1164,10 +1169,18 @@ export interface EnvironmentCommand {
   updated_at: string;
 }
 
+/** Where a save or a restore went live: test once the bot has one, production otherwise. */
+export type DeployedEnvironment = "production" | "test";
+
+export interface SavedProgram {
+  environment: DeployedEnvironment;
+}
+
 export interface RestoredProgram {
   workspace: object;
   program: Program;
   version: BotVersionSummary;
+  environment: DeployedEnvironment;
 }
 
 export interface DailyUsagePoint {
@@ -1199,6 +1212,8 @@ export interface BotUsageStats {
 
 export interface BotWebhookSummary {
   name: string;
+  /** The endpoint to give the sender, on the webhook origin rather than the app's. */
+  url: string;
   signature_algorithm: WebhookSignatureAlgorithm;
   signature_header: string;
   timestamp_header: string;

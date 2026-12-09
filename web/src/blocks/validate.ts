@@ -24,7 +24,7 @@ import {
   generateProgramWithMap,
 } from "./generate.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
-import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
+import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
 
 export type IssueSeverity = "error" | "warning";
 export type IssueCategory =
@@ -362,6 +362,28 @@ function triggerSummary(trigger: Trigger): string {
 function isValidDescription(value: string): boolean {
   const len = charLen(value);
   return len > 0 && len <= DISCORD_LIMITS.MAX_DESCRIPTION_LEN && value.trim().length > 0;
+}
+
+/** The characters Discord accepts in a translated slash command name. */
+const LOCALIZED_COMMAND_NAME = /^[-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}$/u;
+
+/** Whether Discord accepts `name` as a slash command name translation. */
+export function isValidLocalizedCommandName(name: string): boolean {
+  return LOCALIZED_COMMAND_NAME.test(name) && name.toLowerCase() === name;
+}
+
+/** Where a command is available, in the form two subcommands are compared in. */
+function commandPlacementKey(
+  command: Pick<
+    Extract<Trigger, { type: "slash_subcommand" }>,
+    "contexts" | "integration_types" | "nsfw"
+  >,
+): string {
+  return JSON.stringify([
+    command.contexts ?? ["guild"],
+    command.integration_types ?? ["guild_install"],
+    command.nsfw ?? false,
+  ]);
 }
 
 class Validator {
@@ -5405,7 +5427,8 @@ function validateStatementList(
           );
         }
         if (stmt.headers) {
-          const headerErr = validateHttpHeaders(stmt.headers);
+          const headerErr =
+            validateHttpHeaders(stmt.headers) ?? reservedWebhookResponseHeader(stmt.headers);
           if (headerErr) {
             v.push("error", "discord_limit", blockId, triggerLabel, headerErr);
           }
@@ -5495,6 +5518,26 @@ function validateHttpUrlTemplate(raw: string): string | null {
   return "HTTP request URL must start with https:// or a template placeholder.";
 }
 
+/**
+ * Headers the server sets on every webhook reply (`RESERVED_WEBHOOK_RESPONSE_HEADERS` in
+ * crates/program): a program cannot set cookies or loosen the sandbox its reply is served in.
+ */
+const RESERVED_WEBHOOK_RESPONSE_HEADERS = new Set([
+  "set-cookie",
+  "content-security-policy",
+  "x-content-type-options",
+]);
+
+function reservedWebhookResponseHeader(raw: string): string | null {
+  for (const line of raw.split(/\r?\n/)) {
+    const name = line.slice(0, line.indexOf(":")).trim();
+    if (RESERVED_WEBHOOK_RESPONSE_HEADERS.has(name.toLowerCase())) {
+      return `Header "${name}" cannot be set on a webhook response.`;
+    }
+  }
+  return null;
+}
+
 function validateHttpHeaders(raw: string): string | null {
   const lines = raw
     .split(/\r?\n/)
@@ -5533,7 +5576,12 @@ function validateTrigger(
     subcommands: Set<string>;
     subcommandNamesByCmd: Map<
       string,
-      { subs: Set<string>; groups: Set<string>; groupSubs: Map<string, number> }
+      {
+        subs: Set<string>;
+        groups: Set<string>;
+        groupSubs: Map<string, number>;
+        availability: string;
+      }
     >;
     userCommands: Set<string>;
     messageCommands: Set<string>;
@@ -5549,7 +5597,10 @@ function validateTrigger(
   const label = triggerSummary(trigger);
 
   const validateCommandAvailability = (
-    command: Extract<Trigger, { type: "slash_command" | "user_command" | "message_command" }>,
+    command: Extract<
+      Trigger,
+      { type: "slash_command" | "slash_subcommand" | "user_command" | "message_command" }
+    >,
   ): void => {
     const contexts = command.contexts ?? ["guild"];
     const integrationTypes = command.integration_types ?? ["guild_install"];
@@ -5591,6 +5642,57 @@ function validateTrigger(
         label,
         "Server-only actions require a guild-only command until the flow proves the bot is in the server.",
       );
+    }
+    if (command.type === "slash_subcommand") return;
+    const names = command.name_localizations ?? {};
+    const descriptions = command.description_localizations ?? {};
+    for (const locale of new Set([...Object.keys(names), ...Object.keys(descriptions)])) {
+      if (!DISCORD_LOCALES.includes(locale)) {
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          label,
+          `"${locale}" is not a locale Discord translates commands into.`,
+        );
+      }
+    }
+    for (const [locale, name] of Object.entries(names)) {
+      const valid =
+        command.type === "slash_command"
+          ? isValidLocalizedCommandName(name)
+          : name.trim().length > 0 && charLen(name) <= DISCORD_LIMITS.MAX_NAME_LEN;
+      if (!valid) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          command.type === "slash_command"
+            ? `The "${locale}" name translation must be 1–32 lowercase letters, digits, "-", "_" or "'".`
+            : `The "${locale}" name translation must be 1–32 characters.`,
+        );
+      }
+    }
+    if (command.type !== "slash_command" && Object.keys(descriptions).length > 0) {
+      v.push(
+        "error",
+        "structure",
+        blockId,
+        label,
+        "Menu commands have no description to translate.",
+      );
+    }
+    for (const [locale, description] of Object.entries(descriptions)) {
+      if (!isValidDescription(description)) {
+        v.push(
+          "error",
+          "discord_limit",
+          blockId,
+          label,
+          `The "${locale}" description translation must be 1–100 characters.`,
+        );
+      }
     }
   };
 
@@ -5640,6 +5742,7 @@ function validateTrigger(
       break;
     }
     case "slash_subcommand": {
+      validateCommandAvailability(trigger);
       if (!isValidDiscordName(trigger.command)) {
         v.push(
           "error",
@@ -5705,8 +5808,21 @@ function validateTrigger(
         }
         let cmdMeta = state.subcommandNamesByCmd.get(trigger.command);
         if (!cmdMeta) {
-          cmdMeta = { subs: new Set(), groups: new Set(), groupSubs: new Map() };
+          cmdMeta = {
+            subs: new Set(),
+            groups: new Set(),
+            groupSubs: new Map(),
+            availability: commandPlacementKey(trigger),
+          };
           state.subcommandNamesByCmd.set(trigger.command, cmdMeta);
+        } else if (cmdMeta.availability !== commandPlacementKey(trigger)) {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            label,
+            `Every subcommand of "/${trigger.command}" must be available in the same places.`,
+          );
         }
         if (!group) {
           if (cmdMeta.groups.has(trigger.subcommand)) {
@@ -6161,7 +6277,12 @@ export function validateWorkspace(
     subcommands: new Set<string>(),
     subcommandNamesByCmd: new Map<
       string,
-      { subs: Set<string>; groups: Set<string>; groupSubs: Map<string, number> }
+      {
+        subs: Set<string>;
+        groups: Set<string>;
+        groupSubs: Map<string, number>;
+        availability: string;
+      }
     >(),
     userCommands: new Set<string>(),
     messageCommands: new Set<string>(),

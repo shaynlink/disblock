@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_subscriptions SET plan = 'ultra', status = 'past_due' WHERE bot_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "332b8cda9483e0d0af466e1ae2b8df3ffcaa87103e2aa6e3ed9ec872d2158c6a"
+}

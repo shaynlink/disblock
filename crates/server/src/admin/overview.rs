@@ -352,7 +352,7 @@ async fn suspend(
     )
     .await?;
     drop(conn);
-    state.runtime.stop(id).await;
+    state.runtime.stop_bot(id).await;
     tracing::warn!(admin = %admin.id, bot = %id, "bot suspended by an admin");
     Ok(StatusCode::NO_CONTENT)
 }
@@ -372,7 +372,7 @@ async fn resume(
     let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
         .fetch_one(&state.db)
         .await?;
-    if enabled && let Err(error) = state.runtime.start(id, true).await {
+    if enabled && let Err(error) = state.runtime.start_bot(id, true).await {
         tracing::warn!(bot = %id, %error, "resumed bot failed to start");
     }
     Ok(StatusCode::NO_CONTENT)
@@ -507,8 +507,8 @@ mod tests {
             let bot = Uuid::new_v4();
             sqlx::query!(
                 "INSERT INTO bots
-                   (id, owner_id, application_id, name, token_nonce, token_ciphertext, enabled)
-                 VALUES ($1, $2, $3, 'bot', '\\x00', '\\x00', $4)",
+                   (id, owner_id, application_id, name, enabled)
+                 VALUES ($1, $2, $3, 'bot', $4)",
                 bot,
                 owner,
                 bot.to_string(),

@@ -1,0 +1,8 @@
+# Actions are pinned by commit: Dependabot proposes the new commit when an
+# action releases.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

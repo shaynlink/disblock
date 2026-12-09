@@ -12,11 +12,12 @@ pub async fn fetch(state: &AppState) -> ProviderReport {
         state.runtime.monitoring_snapshot(),
         sqlx::query!(
             r#"SELECT
-                 count(*) FILTER (WHERE enabled) AS "enabled!",
-                 count(*) FILTER (WHERE status = 'online') AS "online!",
-                 count(*) FILTER (WHERE status = 'error') AS "errored!",
-                 count(*) FILTER (WHERE interactions_verified_at IS NOT NULL) AS "http_verified!"
-               FROM bots"#,
+                 count(*) FILTER (WHERE b.enabled) AS "enabled!",
+                 count(*) FILTER (WHERE e.status = 'online') AS "online!",
+                 count(*) FILTER (WHERE e.status = 'error') AS "errored!",
+                 count(*) FILTER (WHERE b.interactions_verified_at IS NOT NULL) AS "http_verified!"
+               FROM bots b
+               LEFT JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'"#,
         )
         .fetch_one(&state.db),
     );

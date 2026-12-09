@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments SET interaction_public_key = $2, updated_at = now()\n                         WHERE id = $1 AND interaction_public_key = ''",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b1f05122e79fd60615464ef4c925230d2d14cd6a8fc0a5bb537981fd83b4c6c"
+}
