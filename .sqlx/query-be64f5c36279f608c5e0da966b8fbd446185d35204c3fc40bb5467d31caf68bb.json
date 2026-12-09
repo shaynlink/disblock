@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM environment_command_guild_targets\n             WHERE environment_id = $1\n               AND (command_kind, command_name) IN (\n                 SELECT * FROM unnest($2::text[], $3::text[])\n               )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be64f5c36279f608c5e0da966b8fbd446185d35204c3fc40bb5467d31caf68bb"
+}

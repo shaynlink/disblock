@@ -1,9 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use disblock_program::{
     CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, OptionKind,
     SlashCommandSpec, SlashSubcommandSpec,
 };
+use thiserror::Error;
 use twilight_model::application::command::{
     Command, CommandOption as TwilightCommandOption, CommandType,
 };
@@ -81,6 +82,10 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
     commands
 }
 
+/// Most distinct servers one environment registers commands in: each one is a
+/// separate bulk overwrite on every deployment.
+pub const MAX_TARGET_GUILDS: usize = 25;
+
 /// Identifies an application command independently of Discord's generated ID.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CommandKey {
@@ -98,24 +103,79 @@ impl CommandKey {
     }
 }
 
+/// The servers each command is registered in instead of globally.
+pub type GuildTargets = HashMap<CommandKey, Vec<Id<GuildMarker>>>;
+
+/// How Disblock stores a command type.
+#[must_use]
+pub const fn kind_slug(kind: CommandType) -> &'static str {
+    match kind {
+        CommandType::ChatInput => "chat_input",
+        CommandType::User => "user",
+        CommandType::Message => "message",
+        _ => "other",
+    }
+}
+
+/// The command type a stored slug names, if Disblock registers that type.
+#[must_use]
+pub fn parse_kind(slug: &str) -> Option<CommandType> {
+    match slug {
+        "chat_input" => Some(CommandType::ChatInput),
+        "user" => Some(CommandType::User),
+        "message" => Some(CommandType::Message),
+        _ => None,
+    }
+}
+
+/// Why a command cannot be registered in the servers it targets.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum TargetError {
+    #[error(
+        "`{0}` targets servers, but server commands only run inside those servers: \
+         keep only the server context and the server installation, or make it global again"
+    )]
+    NotGuildOnly(String),
+    #[error("commands can target at most {MAX_TARGET_GUILDS} servers per environment")]
+    TooManyGuilds,
+}
+
+/// Whether Discord accepts the command as a server command: those are never
+/// available in DMs nor installed by a user.
+#[must_use]
+pub fn is_guild_only(command: &Command) -> bool {
+    command
+        .contexts
+        .as_deref()
+        .is_some_and(|contexts| contexts == [InteractionContextType::Guild])
+        && command
+            .integration_types
+            .as_deref()
+            .is_none_or(|types| types == [ApplicationIntegrationType::GuildInstall])
+}
+
 /// Commands ready for Discord's global and guild bulk-overwrite endpoints.
 #[derive(Debug, Default)]
 pub struct CommandRegistration {
     pub global: Vec<Command>,
-    pub per_guild: HashMap<Id<GuildMarker>, Vec<Command>>,
+    pub per_guild: BTreeMap<Id<GuildMarker>, Vec<Command>>,
 }
 
-/// Split commands by their explicit guild targets. Commands with no target stay
-/// global for backwards compatibility; a targeted command is never also global.
-#[must_use]
+/// Split commands by their guild targets. A command with no target stays
+/// global; a targeted command is never also global. Targets of commands the
+/// program no longer has are ignored, so they apply again if it brings the
+/// command back.
 pub fn partition(
     commands: Vec<Command>,
-    targets: &HashMap<CommandKey, Vec<Id<GuildMarker>>>,
-) -> CommandRegistration {
+    targets: &GuildTargets,
+) -> Result<CommandRegistration, TargetError> {
     let mut registration = CommandRegistration::default();
     for command in commands {
         match targets.get(&CommandKey::from_command(&command)) {
             Some(guilds) if !guilds.is_empty() => {
+                if !is_guild_only(&command) {
+                    return Err(TargetError::NotGuildOnly(display_name(&command)));
+                }
                 for guild_id in guilds {
                     registration
                         .per_guild
@@ -127,7 +187,20 @@ pub fn partition(
             _ => registration.global.push(command),
         }
     }
-    registration
+    if registration.per_guild.len() > MAX_TARGET_GUILDS {
+        return Err(TargetError::TooManyGuilds);
+    }
+    Ok(registration)
+}
+
+/// How the dashboard names a command: `/name` for slash commands.
+#[must_use]
+pub fn display_name(command: &Command) -> String {
+    if command.kind == CommandType::ChatInput {
+        format!("/{}", command.name)
+    } else {
+        command.name.clone()
+    }
 }
 
 fn command_builder(
@@ -565,5 +638,133 @@ mod tests {
         assert_eq!(commands[2].kind, CommandType::Message);
         assert_eq!(commands[2].default_member_permissions, None);
         assert_eq!(commands[2].description, "");
+    }
+
+    fn slash(name: &str, availability: disblock_program::CommandAvailability) -> Command {
+        let specs = [SlashCommandSpec {
+            name: name.to_owned(),
+            description: format!("Run {name}"),
+            options: Vec::new(),
+            subcommands: Vec::new(),
+            groups: Vec::new(),
+            default_permission: CommandPermission::Everyone,
+            availability,
+        }];
+        build(&specs, &[]).pop().expect("command")
+    }
+
+    fn key(name: &str) -> CommandKey {
+        CommandKey {
+            kind: CommandType::ChatInput,
+            name: name.to_owned(),
+        }
+    }
+
+    fn guild(id: u64) -> Id<GuildMarker> {
+        Id::new(id)
+    }
+
+    #[test]
+    fn registers_targeted_commands_only_in_their_servers() {
+        let commands = vec![
+            slash("ping", disblock_program::CommandAvailability::default()),
+            slash("admin", disblock_program::CommandAvailability::default()),
+        ];
+        let targets: GuildTargets = [
+            (key("admin"), vec![guild(1), guild(2)]),
+            // The deployed version has no `/gone`: its target waits for it.
+            (key("gone"), vec![guild(3)]),
+        ]
+        .into_iter()
+        .collect();
+
+        let registration = partition(commands, &targets).expect("partition");
+        let global: Vec<&str> = registration
+            .global
+            .iter()
+            .map(|command| command.name.as_str())
+            .collect();
+        assert_eq!(global, vec!["ping"]);
+        assert_eq!(
+            registration.per_guild.keys().copied().collect::<Vec<_>>(),
+            vec![guild(1), guild(2)]
+        );
+        for commands in registration.per_guild.values() {
+            assert_eq!(commands.len(), 1);
+            assert_eq!(commands[0].name, "admin");
+        }
+    }
+
+    #[test]
+    fn refuses_server_targets_on_commands_discord_runs_outside_servers() {
+        let in_dms = disblock_program::CommandAvailability {
+            contexts: vec![
+                disblock_program::CommandContext::Guild,
+                disblock_program::CommandContext::BotDm,
+            ],
+            ..disblock_program::CommandAvailability::default()
+        };
+        let user_installed = disblock_program::CommandAvailability {
+            integration_types: vec![
+                disblock_program::CommandIntegrationType::GuildInstall,
+                disblock_program::CommandIntegrationType::UserInstall,
+            ],
+            ..disblock_program::CommandAvailability::default()
+        };
+        for availability in [in_dms, user_installed] {
+            let command = slash("help", availability);
+            assert!(!is_guild_only(&command));
+            let targets: GuildTargets = [(key("help"), vec![guild(1)])].into_iter().collect();
+            assert_eq!(
+                partition(vec![command.clone()], &targets).err(),
+                Some(TargetError::NotGuildOnly("/help".to_owned()))
+            );
+            // Without targets, the same command stays global.
+            assert_eq!(
+                partition(vec![command], &GuildTargets::new())
+                    .expect("global")
+                    .global
+                    .len(),
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn caps_the_servers_one_environment_targets() {
+        let commands = vec![slash(
+            "admin",
+            disblock_program::CommandAvailability::default(),
+        )];
+        let within: GuildTargets = [(
+            key("admin"),
+            (1..=MAX_TARGET_GUILDS as u64).map(guild).collect(),
+        )]
+        .into_iter()
+        .collect();
+        assert!(partition(commands.clone(), &within).is_ok());
+
+        let beyond: GuildTargets = [(
+            key("admin"),
+            (1..=MAX_TARGET_GUILDS as u64 + 1).map(guild).collect(),
+        )]
+        .into_iter()
+        .collect();
+        assert_eq!(
+            partition(commands, &beyond).err(),
+            Some(TargetError::TooManyGuilds)
+        );
+    }
+
+    #[test]
+    fn stores_command_kinds_as_slugs() {
+        for kind in [
+            CommandType::ChatInput,
+            CommandType::User,
+            CommandType::Message,
+        ] {
+            assert_eq!(parse_kind(kind_slug(kind)), Some(kind));
+        }
+        assert_eq!(parse_kind("other"), None);
     }
 }

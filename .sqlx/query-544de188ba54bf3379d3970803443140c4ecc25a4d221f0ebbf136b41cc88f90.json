@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT scope AS \"scope!\" FROM environment_commands\n               WHERE environment_id = $1 ORDER BY scope",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "scope!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "environment_commands",
+            "name": "scope"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "544de188ba54bf3379d3970803443140c4ecc25a4d221f0ebbf136b41cc88f90"
+}

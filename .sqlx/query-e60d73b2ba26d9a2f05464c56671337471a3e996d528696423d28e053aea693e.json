@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT command_kind, command_name, guild_id FROM environment_command_guild_targets\n         WHERE environment_id = $1 ORDER BY command_kind, command_name, guild_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "command_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "environment_command_guild_targets",
+            "name": "command_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "command_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "environment_command_guild_targets",
+            "name": "command_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "guild_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "environment_command_guild_targets",
+            "name": "guild_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e60d73b2ba26d9a2f05464c56671337471a3e996d528696423d28e053aea693e"
+}

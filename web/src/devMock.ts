@@ -21,6 +21,8 @@ import type {
   BotVersionDetail,
   BotVersionSummary,
   BotWebhookSummary,
+  CommandTarget,
+  CommandTargetInput,
   EnvironmentCommand,
   ExecutionEntry,
   Program,
@@ -388,22 +390,32 @@ export function createDevMockHandler(
     status_detail: bot.status_detail,
     updated_at: deployments[0]?.created_at ?? bot.created_at,
   });
-  const productionCommands = (): EnvironmentCommand[] =>
+  // Servers each production command is registered in, keyed by `kind:name`.
+  const guildTargets = new Map<string, string[]>();
+  const slashCommandNames = (): string[] =>
     bot.program.handlers.flatMap((handler) =>
-      handler.trigger.type === "slash_command"
-        ? [
-            {
-              discord_command_id: `mock-${handler.trigger.name}`,
-              guild_id: null,
-              name: handler.trigger.name,
-              kind: "chat_input",
-              scope: "global",
-              command_payload: {},
-              updated_at: deployments[0]?.created_at ?? bot.created_at,
-            },
-          ]
-        : [],
+      handler.trigger.type === "slash_command" ? [handler.trigger.name] : [],
     );
+  const productionCommands = (): EnvironmentCommand[] =>
+    slashCommandNames().flatMap((name) => {
+      const guilds = guildTargets.get(`chat_input:${name}`) ?? [null];
+      return guilds.map((guildId) => ({
+        discord_command_id: `mock-${name}-${guildId ?? "global"}`,
+        guild_id: guildId,
+        name,
+        kind: "chat_input",
+        scope: guildId ? "guild" : "global",
+        command_payload: {},
+        updated_at: deployments[0]?.created_at ?? bot.created_at,
+      }));
+    });
+  const productionTargets = (): CommandTarget[] =>
+    slashCommandNames().map((name) => ({
+      kind: "chat_input",
+      name,
+      targetable: true,
+      guild_ids: guildTargets.get(`chat_input:${name}`) ?? [],
+    }));
 
   const botSummary = (): Bot => ({
     id: bot.id,
@@ -596,6 +608,19 @@ export function createDevMockHandler(
       }
       if (method === "GET" && path === `${environmentsPath}/production/commands`) {
         return productionCommands() as T;
+      }
+      if (method === "GET" && path === `${environmentsPath}/production/targets`) {
+        return productionTargets() as T;
+      }
+      if (method === "PUT" && path === `${environmentsPath}/production/targets`) {
+        const inputs = (body as { targets: CommandTargetInput[] }).targets;
+        guildTargets.clear();
+        for (const input of inputs) {
+          if (input.guild_ids.length > 0) {
+            guildTargets.set(`${input.kind}:${input.name}`, [...input.guild_ids].sort());
+          }
+        }
+        return productionTargets() as T;
       }
       if (method === "POST" && path === `${environmentsPath}/production/deploy`) {
         deployVersion((body as { version_id: number }).version_id);

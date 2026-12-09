@@ -1169,6 +1169,22 @@ export interface EnvironmentCommand {
   updated_at: string;
 }
 
+/** Where one command of an environment's deployed version is registered. */
+export interface CommandTarget {
+  kind: string;
+  name: string;
+  /** Only commands limited to servers and server installations can target servers. */
+  targetable: boolean;
+  /** Servers the command is registered in; empty when it is global. */
+  guild_ids: string[];
+}
+
+export interface CommandTargetInput {
+  kind: string;
+  name: string;
+  guild_ids: string[];
+}
+
 /** Where a save or a restore went live: test once the bot has one, production otherwise. */
 export type DeployedEnvironment = "production" | "test";
 

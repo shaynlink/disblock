@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM environment_commands\n         WHERE environment_id = $1 AND (guild_id IS NULL OR guild_id <> ALL($2))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9624e1c0d3002af597c2c5e1670afcc4f55640bdee1c6e074e5aeb0c7a3f5cca"
+}
