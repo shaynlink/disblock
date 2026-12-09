@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT webhook_name FROM bot_webhook_secrets WHERE environment_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "webhook_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_webhook_secrets",
+            "name": "webhook_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "502e7173bdc2b25f799d0aa4d6af6a5ffdfd96af9819dd4761e2524d16883379"
+}

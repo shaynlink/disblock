@@ -175,6 +175,17 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- What a program stores belongs to the environment that ran it (roadmap
+  step 6): variables, secrets, scheduled tasks, debounces, incoming webhook
+  secrets, custom metrics and execution history are kept per environment, so
+  a test application never reads or writes production's data. Existing rows
+  stay with production, whose environment shares the bot's id: its webhook
+  URLs and sealed secrets keep working. Each environment receives its
+  webhooks at `{WEBHOOK_URL}/webhooks/{environment}/{name}`. Plans and the
+  monthly execution quota stay per bot, shared by its environments. Activity
+  and the Secrets and Webhooks settings switch between environments with
+  `?environment=test`.
+
 - The largest modules are split by family: `run.rs` (values, text, dates,
   rendering), `compile.rs` (compiled program, triggers, expressions,
   messages, command options, value parsers), the runtime's `dispatch.rs`

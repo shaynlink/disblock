@@ -18,6 +18,8 @@ mod ratelimit;
 mod referrals;
 mod runtime;
 mod schema;
+#[cfg(test)]
+mod test_support;
 mod webhooks;
 
 use std::sync::Arc;

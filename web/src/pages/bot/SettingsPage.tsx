@@ -32,6 +32,7 @@ import {
   PanelHeader,
   Switch,
 } from "../../components/ui.tsx";
+import { EnvironmentPicker, TestDataNotice } from "../../components/EnvironmentPicker.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { permissionFlag } from "../../discord/permissions.ts";
 import { SELECT_CLASS, appButtonClass, cn } from "../../lib/styles.ts";
@@ -45,6 +46,7 @@ import type {
   PresenceStatus,
 } from "../../types.ts";
 import { useBot } from "./context.ts";
+import { useEnvironmentSelection } from "./useEnvironmentSelection.ts";
 
 const PRESENCE_DOT_CLASS: Record<PresenceStatus, string> = {
   online: "bg-status-online",
@@ -115,6 +117,7 @@ export function SettingsPage() {
   const [savingSecret, setSavingSecret] = useState(false);
   const [deletingSecret, setDeletingSecret] = useState<string | null>(null);
 
+  const { environment, slugs, setEnvironment } = useEnvironmentSelection(bot.id);
   const requiredIntents = programRequiredIntents(detail.program);
   const requiredPermissions = programRequiredPermissions(detail.program);
 
@@ -158,7 +161,7 @@ export function SettingsPage() {
   useEffect(() => {
     let active = true;
     api
-      .botWebhooks(bot.id)
+      .botWebhooks(bot.id, environment)
       .then((loaded) => {
         if (!active) return;
         setWebhooks(loaded);
@@ -173,16 +176,16 @@ export function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [bot.id, detail.program]);
+  }, [bot.id, environment, detail.program]);
 
   const refreshSecrets = useCallback(async () => {
-    setSecrets(await api.botSecrets(bot.id));
-  }, [bot.id]);
+    setSecrets(await api.botSecrets(bot.id, environment));
+  }, [bot.id, environment]);
 
   useEffect(() => {
     let active = true;
     api
-      .botSecrets(bot.id)
+      .botSecrets(bot.id, environment)
       .then((loaded) => {
         if (!active) return;
         setSecrets(loaded);
@@ -195,7 +198,18 @@ export function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [bot.id]);
+  }, [bot.id, environment]);
+
+  /** Drop what belongs to the previous environment before the next one loads. */
+  const switchEnvironment = (next: string) => {
+    setEnvironment(next);
+    setSecrets([]);
+    setSecretsError(null);
+    setWebhooks([]);
+    setWebhooksError(null);
+    setWebhookSecrets({});
+    setGeneratedSecrets({});
+  };
 
   const copyAppId = async () => {
     try {
@@ -221,7 +235,7 @@ export function SettingsPage() {
     setSavingWebhook(name);
     setWebhooksError(null);
     try {
-      const result = await api.setWebhookSecret(bot.id, name, {
+      const result = await api.setWebhookSecret(bot.id, environment, name, {
         ...(generate ? { generate: true } : { secret: webhookSecrets[name] ?? "" }),
       });
       setWebhookSecrets((prev) => ({ ...prev, [name]: "" }));
@@ -235,7 +249,7 @@ export function SettingsPage() {
           return next;
         });
       }
-      setWebhooks(await api.botWebhooks(bot.id));
+      setWebhooks(await api.botWebhooks(bot.id, environment));
     } catch (failure) {
       setWebhooksError(
         failure instanceof Error ? failure.message : "Could not save webhook signing secret.",
@@ -249,13 +263,13 @@ export function SettingsPage() {
     setSavingWebhook(name);
     setWebhooksError(null);
     try {
-      await api.deleteWebhookSecret(bot.id, name);
+      await api.deleteWebhookSecret(bot.id, environment, name);
       setGeneratedSecrets((prev) => {
         const next = { ...prev };
         delete next[name];
         return next;
       });
-      setWebhooks(await api.botWebhooks(bot.id));
+      setWebhooks(await api.botWebhooks(bot.id, environment));
     } catch (failure) {
       setWebhooksError(
         failure instanceof Error ? failure.message : "Could not remove webhook signing secret.",
@@ -270,7 +284,7 @@ export function SettingsPage() {
     setSavingSecret(true);
     setSecretsError(null);
     try {
-      await api.setBotSecret(bot.id, secretName.trim(), secretValue);
+      await api.setBotSecret(bot.id, environment, secretName.trim(), secretValue);
       setSecretName("");
       setSecretValue("");
       await refreshSecrets();
@@ -285,7 +299,7 @@ export function SettingsPage() {
     setDeletingSecret(name);
     setSecretsError(null);
     try {
-      await api.deleteBotSecret(bot.id, name);
+      await api.deleteBotSecret(bot.id, environment, name);
       await refreshSecrets();
     } catch (failure) {
       setSecretsError(failure instanceof Error ? failure.message : "Could not remove bot secret.");
@@ -411,8 +425,12 @@ export function SettingsPage() {
         <PanelHeader
           title={copy.settings.secretsTitle}
           description={copy.settings.secretsDescription}
+          action={
+            <EnvironmentPicker slugs={slugs} value={environment} onChange={switchEnvironment} />
+          }
         />
         <PanelBody className="grid gap-4">
+          <TestDataNotice environment={environment} />
           {secretsError && <Notice tone="danger">{secretsError}</Notice>}
           <form
             onSubmit={saveSecret}
@@ -482,8 +500,12 @@ export function SettingsPage() {
         <PanelHeader
           title={copy.settings.webhooksTitle}
           description={copy.settings.webhooksDescription}
+          action={
+            <EnvironmentPicker slugs={slugs} value={environment} onChange={switchEnvironment} />
+          }
         />
         <PanelBody className="grid gap-4">
+          <TestDataNotice environment={environment} />
           {webhooksError && <Notice tone="danger">{webhooksError}</Notice>}
           {webhooks.length === 0 ? (
             <p className="text-sm text-ink-muted">{copy.settings.webhooksEmpty}</p>

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_variables (environment_id, guild_id, user_id, scope, name, value, expires_at)\n         SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value, w.expires_at\n         FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[],\n                     $7::timestamptz[])\n              AS w (guild_id, user_id, scope, name, value, expires_at)\n         ON CONFLICT (environment_id, guild_id, user_id, scope, name) DO UPDATE\n         SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8Array",
+        "Int8Array",
+        "TextArray",
+        "TextArray",
+        "JsonbArray",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "33fee9875a1b612942a5187e8f27773e693b44d5a25be2f726e4da84e170220b"
+}

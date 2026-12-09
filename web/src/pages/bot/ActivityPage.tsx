@@ -8,6 +8,7 @@ import {
   filterExecutions,
 } from "../../blocks/activity.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
+import { EnvironmentPicker, TestDataNotice } from "../../components/EnvironmentPicker.tsx";
 import {
   Button,
   Input,
@@ -25,6 +26,7 @@ import { useI18n } from "../../lib/useI18n.ts";
 import type { BotUsageStats, ExecutionEntry } from "../../types.ts";
 import { useExecutions } from "../../useExecutions.ts";
 import { useBot } from "./context.ts";
+import { useEnvironmentSelection } from "./useEnvironmentSelection.ts";
 
 const STATS_WINDOWS = [7, 14, 30] as const;
 
@@ -41,7 +43,8 @@ function formatShortUtcDay(isoDay: string): string {
 export function ActivityPage() {
   const { locale, copy } = useI18n();
   const { bot, detail } = useBot();
-  const { entries, refresh } = useExecutions(bot.id);
+  const { environment, slugs, setEnvironment } = useEnvironmentSelection(bot.id);
+  const { entries, refresh } = useExecutions(bot.id, environment);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [refreshing, setRefreshing] = useState(false);
@@ -53,11 +56,11 @@ export function ActivityPage() {
   const [triggerFilter, setTriggerFilter] = useState("all");
   const [query, setQuery] = useState("");
 
-  const fetchUsageStats = useCallback(async (botId: string, days: number) => {
+  const fetchUsageStats = useCallback(async (botId: string, scope: string, days: number) => {
     setLoadingStats(true);
     setStatsError(null);
     try {
-      setUsageStats(await api.botStats(botId, days));
+      setUsageStats(await api.botStats(botId, scope, days));
     } catch (failure) {
       setStatsError(
         failure instanceof Error ? failure.message : "Could not load usage statistics.",
@@ -70,7 +73,7 @@ export function ActivityPage() {
   useEffect(() => {
     let active = true;
     api
-      .botStats(bot.id, statsDays)
+      .botStats(bot.id, environment, statsDays)
       .then((loaded) => {
         if (active) {
           setUsageStats(loaded);
@@ -90,7 +93,7 @@ export function ActivityPage() {
     return () => {
       active = false;
     };
-  }, [bot.id, statsDays]);
+  }, [bot.id, environment, statsDays]);
 
   const stats = useMemo(() => computeExecutionStats(entries ?? []), [entries]);
   const filtered = useMemo(
@@ -106,7 +109,7 @@ export function ActivityPage() {
   const reload = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refresh(), fetchUsageStats(bot.id, statsDays)]);
+      await Promise.all([refresh(), fetchUsageStats(bot.id, environment, statsDays)]);
     } finally {
       setRefreshing(false);
     }
@@ -142,22 +145,35 @@ export function ActivityPage() {
               : `Aggregated runs, error rate, and top triggers over the last ${statsDays} days (UTC).`
           }
           action={
-            <Segmented
-              label="Analytics time range"
-              value={String(statsDays)}
-              onChange={(next) => {
-                const days = STATS_WINDOWS.find((window) => String(window) === next);
-                if (days) {
-                  setStatsDays(days);
+            <div className="flex flex-wrap items-center gap-2">
+              <EnvironmentPicker
+                slugs={slugs}
+                value={environment}
+                onChange={(next) => {
+                  setEnvironment(next);
+                  setUsageStats(null);
                   setStatsError(null);
                   setLoadingStats(true);
-                }
-              }}
-              options={STATS_WINDOWS.map((days) => ({ value: String(days), label: `${days}d` }))}
-            />
+                }}
+              />
+              <Segmented
+                label="Analytics time range"
+                value={String(statsDays)}
+                onChange={(next) => {
+                  const days = STATS_WINDOWS.find((window) => String(window) === next);
+                  if (days) {
+                    setStatsDays(days);
+                    setStatsError(null);
+                    setLoadingStats(true);
+                  }
+                }}
+                options={STATS_WINDOWS.map((days) => ({ value: String(days), label: `${days}d` }))}
+              />
+            </div>
           }
         />
         <PanelBody className="space-y-4">
+          <TestDataNotice environment={environment} />
           {statsError ? (
             <Notice tone="danger">{statsError}</Notice>
           ) : loadingStats && !usageStats ? (

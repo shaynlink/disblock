@@ -1,5 +1,5 @@
-//! The bot's encrypted secrets, decrypted only for the effects that reference
-//! them, right before an outbound request.
+//! The environment's encrypted secrets, decrypted only for the effects that
+//! reference them, right before an outbound request.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,14 +28,14 @@ impl SecretResolver {
         let rows = sqlx::query!(
             "SELECT name, secret_nonce, secret_ciphertext
              FROM bot_secrets
-             WHERE bot_id = $1 AND name = ANY($2)",
-            bot.id,
+             WHERE environment_id = $1 AND name = ANY($2)",
+            bot.environment_id,
             &names,
         )
         .fetch_all(&bot.db)
         .await
         .map_err(|error| {
-            tracing::error!(bot = %bot.id, %error, "could not load HTTP secrets");
+            tracing::error!(bot = %bot.id, environment = %bot.environment_id, %error, "could not load HTTP secrets");
             "could not load a configured secret".to_owned()
         })?;
 
@@ -44,7 +44,7 @@ impl SecretResolver {
             let (name, nonce, ciphertext) = (row.name, row.secret_nonce, row.secret_ciphertext);
             let secret = bot
                 .cipher
-                .open_bot_secret(bot.id, &name, &nonce, &ciphertext)
+                .open_bot_secret(bot.environment_id, &name, &nonce, &ciphertext)
                 .map_err(|error| {
                     tracing::error!(bot = %bot.id, secret = %name, %error, "could not decrypt HTTP secret");
                     "could not decrypt a configured secret".to_owned()

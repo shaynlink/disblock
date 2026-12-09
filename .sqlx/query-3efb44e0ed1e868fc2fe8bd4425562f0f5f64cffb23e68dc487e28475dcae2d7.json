@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_variables (environment_id, guild_id, user_id, scope, name, value)\n             SELECT CASE WHEN n % 3 = 0 THEN $2::uuid ELSE $1::uuid END, n % 2, n, 'user', 'v' || n, to_jsonb(n)\n             FROM generate_series(1, 1500) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3efb44e0ed1e868fc2fe8bd4425562f0f5f64cffb23e68dc487e28475dcae2d7"
+}

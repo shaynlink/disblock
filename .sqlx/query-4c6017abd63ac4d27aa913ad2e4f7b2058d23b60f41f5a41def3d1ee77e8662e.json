@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms, created_at)\n             SELECT $1, $1, 'run ' || n, true, n, timestamptz '2026-01-01' + (n / 3) * interval '1 second'\n             FROM generate_series(1, 2500) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c6017abd63ac4d27aa913ad2e4f7b2058d23b60f41f5a41def3d1ee77e8662e"
+}

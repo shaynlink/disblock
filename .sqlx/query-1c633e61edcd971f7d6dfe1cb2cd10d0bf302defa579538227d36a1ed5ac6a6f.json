@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_scheduled_tasks SET cancelled_at = now() WHERE id = $1 AND environment_id = $2 AND executed_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1c633e61edcd971f7d6dfe1cb2cd10d0bf302defa579538227d36a1ed5ac6a6f"
+}

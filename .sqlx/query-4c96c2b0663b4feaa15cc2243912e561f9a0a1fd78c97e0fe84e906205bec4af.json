@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bot_webhook_secrets WHERE environment_id = $1 AND webhook_name = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c96c2b0663b4feaa15cc2243912e561f9a0a1fd78c97e0fe84e906205bec4af"
+}

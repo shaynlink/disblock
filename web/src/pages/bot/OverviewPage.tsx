@@ -28,7 +28,8 @@ export function OverviewPage() {
   const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
     dateStyle: "medium",
   });
-  const { entries } = useExecutions(bot.id);
+  // The overview reports the live bot, which runs in production.
+  const { entries } = useExecutions(bot.id, "production");
   const handlers = detail.program.handlers;
   const subflows = detail.program.subflows ?? [];
 

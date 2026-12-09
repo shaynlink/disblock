@@ -707,6 +707,8 @@ export interface AppCopy {
     tokenLabel: string;
     tokenPlaceholder: string;
     configure: string;
+    pickerLabel: string;
+    testDataNotice: string;
   };
   suspension: {
     title: string;
@@ -1482,6 +1484,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       tokenLabel: "Test application bot token",
       tokenPlaceholder: "Paste the token from the Discord Developer Portal",
       configure: "Configure test",
+      pickerLabel: "Environment",
+      testDataNotice:
+        "Test keeps its own runs, variables, secrets, tasks and webhooks: nothing here reaches production.",
     },
     suspension: {
       title: "Disblock suspended this bot",
@@ -2277,6 +2282,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       tokenLabel: "Token du bot de l'application de test",
       tokenPlaceholder: "Collez le token du Discord Developer Portal",
       configure: "Configurer le test",
+      pickerLabel: "Environnement",
+      testDataNotice:
+        "Le test garde ses propres exécutions, variables, secrets, tâches et webhooks : rien ici n'atteint la production.",
     },
     suspension: {
       title: "Disblock a suspendu ce bot",

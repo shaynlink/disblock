@@ -119,14 +119,14 @@ fn read_keys(context: VariableContext) -> Result<Vec<StorageKey>, sqlx::Error> {
 
 pub async fn save(
     db: &PgPool,
-    bot_id: Uuid,
+    environment_id: Uuid,
     guild_id: Option<u64>,
     user_id: Option<u64>,
     writes: &[VariableWrite],
 ) -> Result<(), sqlx::Error> {
     save_with_context(
         db,
-        bot_id,
+        environment_id,
         VariableContext {
             guild_id,
             user_id,
@@ -140,28 +140,31 @@ pub async fn save(
 
 pub async fn save_with_context(
     db: &PgPool,
-    bot_id: Uuid,
+    environment_id: Uuid,
     context: VariableContext,
     writes: &[VariableWrite],
 ) -> Result<(), sqlx::Error> {
     let mut transaction = db.begin().await?;
-    lock(&mut transaction, bot_id).await?;
-    save_tx(&mut transaction, bot_id, context, writes).await?;
+    lock(&mut transaction, environment_id).await?;
+    save_tx(&mut transaction, environment_id, context, writes).await?;
     transaction.commit().await
 }
 
 /// Read, plan, reserve all matching executions, and persist their writes in one transaction.
-/// The bot-wide advisory lock keeps global, guild, channel, member, user and message values atomic.
+/// The environment-wide advisory lock keeps global, guild, channel, member, user and message
+/// values atomic; the executions are reserved against the bot's quota, which its environments
+/// share.
 pub async fn plan_and_save(
     db: &PgPool,
     bot_id: Uuid,
+    environment_id: Uuid,
     context: VariableContext,
     plan: impl FnOnce(&SavedVariables) -> Vec<Execution>,
 ) -> Result<Option<Vec<Execution>>, sqlx::Error> {
     let mut transaction = db.begin().await?;
-    lock(&mut transaction, bot_id).await?;
+    lock(&mut transaction, environment_id).await?;
     let keys = read_keys(context)?;
-    let saved = saved_from_rows(query_saved(&mut *transaction, bot_id, &keys).await?);
+    let saved = saved_from_rows(query_saved(&mut *transaction, environment_id, &keys).await?);
     let mut executions = plan(&saved);
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
@@ -172,7 +175,7 @@ pub async fn plan_and_save(
         .iter()
         .flat_map(|execution| execution.writes.iter().cloned())
         .collect();
-    save_tx(&mut transaction, bot_id, context, &writes).await?;
+    save_tx(&mut transaction, environment_id, context, &writes).await?;
     for execution in &mut executions {
         execution.writes.clear();
     }
@@ -182,11 +185,11 @@ pub async fn plan_and_save(
 
 async fn lock(
     transaction: &mut Transaction<'_, Postgres>,
-    bot_id: Uuid,
+    environment_id: Uuid,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
         "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
-        bot_id.to_string(),
+        format!("variables:{environment_id}"),
     )
     .execute(&mut **transaction)
     .await?;
@@ -210,7 +213,7 @@ struct SavedRow {
 
 async fn query_saved(
     executor: impl PgExecutor<'_>,
-    bot_id: Uuid,
+    environment_id: Uuid,
     keys: &[StorageKey],
 ) -> Result<Vec<SavedRow>, sqlx::Error> {
     let (guilds, owners, scopes) = key_arrays(keys);
@@ -221,9 +224,9 @@ async fn query_saved(
          JOIN UNNEST($2::int8[], $3::int8[], $4::text[]) AS requested (guild_id, user_id, scope)
            ON value.guild_id = requested.guild_id AND value.user_id = requested.user_id
           AND value.scope = requested.scope
-         WHERE value.bot_id = $1
+         WHERE value.environment_id = $1
            AND (value.expires_at IS NULL OR value.expires_at > now())",
-        bot_id,
+        environment_id,
         &guilds,
         &owners,
         &scopes as &[&str],
@@ -266,7 +269,7 @@ fn saved_from_rows(rows: Vec<SavedRow>) -> SavedVariables {
 
 async fn save_tx(
     transaction: &mut Transaction<'_, Postgres>,
-    bot_id: Uuid,
+    environment_id: Uuid,
     context: VariableContext,
     writes: &[VariableWrite],
 ) -> Result<(), sqlx::Error> {
@@ -318,10 +321,10 @@ async fn save_tx(
             "DELETE FROM bot_variables AS value
              USING UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[])
                    AS deleted (guild_id, user_id, scope, name)
-             WHERE value.bot_id = $1 AND value.guild_id = deleted.guild_id
+             WHERE value.environment_id = $1 AND value.guild_id = deleted.guild_id
                AND value.user_id = deleted.user_id AND value.scope = deleted.scope
                AND value.name = deleted.name",
-            bot_id,
+            environment_id,
             &delete_guilds,
             &delete_owners,
             &delete_scopes as &[&str],
@@ -334,14 +337,14 @@ async fn save_tx(
         return Ok(());
     }
     sqlx::query!(
-        "INSERT INTO bot_variables (bot_id, guild_id, user_id, scope, name, value, expires_at)
+        "INSERT INTO bot_variables (environment_id, guild_id, user_id, scope, name, value, expires_at)
          SELECT $1, w.guild_id, w.user_id, w.scope, w.name, w.value, w.expires_at
          FROM UNNEST($2::int8[], $3::int8[], $4::text[], $5::text[], $6::jsonb[],
                      $7::timestamptz[])
               AS w (guild_id, user_id, scope, name, value, expires_at)
-         ON CONFLICT (bot_id, guild_id, user_id, scope, name) DO UPDATE
+         ON CONFLICT (environment_id, guild_id, user_id, scope, name) DO UPDATE
          SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at, updated_at = now()",
-        bot_id,
+        environment_id,
         &write_guilds,
         &write_owners,
         &write_scopes as &[&str],
@@ -357,37 +360,22 @@ async fn save_tx(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::bot_with_environments;
 
     async fn load(
         db: &PgPool,
-        bot_id: Uuid,
+        environment_id: Uuid,
         context: VariableContext,
     ) -> Result<SavedVariables, sqlx::Error> {
         let keys = read_keys(context)?;
-        let rows = query_saved(db, bot_id, &keys).await?;
+        let rows = query_saved(db, environment_id, &keys).await?;
         Ok(saved_from_rows(rows))
     }
 
-    async fn bot(db: &PgPool) -> Uuid {
-        let owner = Uuid::new_v4();
-        let bot = Uuid::new_v4();
-        sqlx::query!(
-            "INSERT INTO users (id, discord_id, username) VALUES ($1, '1', 'owner')",
-            owner
-        )
-        .execute(db)
-        .await
-        .expect("user");
-        sqlx::query!(
-            "INSERT INTO bots (id, owner_id, application_id, name) VALUES ($1, $2, '2', 'bot')",
-            bot,
-            owner
-        )
-        .execute(db)
-        .await
-        .expect("bot");
-        bot
+    async fn environment(db: &PgPool) -> Uuid {
+        bot_with_environments(db).await.production
     }
+
     fn write(scope: Scope, name: &str, value: Value) -> VariableWrite {
         VariableWrite {
             scope,
@@ -398,7 +386,7 @@ mod tests {
     }
     #[sqlx::test(migrations = "../../migrations")]
     async fn saves_and_loads_each_persistent_scope(db: PgPool) {
-        let bot = bot(&db).await;
+        let bot = environment(&db).await;
         let context = VariableContext {
             guild_id: Some(10),
             user_id: Some(20),
@@ -437,7 +425,7 @@ mod tests {
     }
     #[sqlx::test(migrations = "../../migrations")]
     async fn deletes_a_saved_value_without_conflating_it_with_null(db: PgPool) {
-        let bot = bot(&db).await;
+        let bot = environment(&db).await;
         save(
             &db,
             bot,
@@ -473,7 +461,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn saves_and_loads_bot_scope_without_guild_or_user(db: PgPool) {
-        let bot = bot(&db).await;
+        let bot = environment(&db).await;
         save_with_context(
             &db,
             bot,
@@ -490,7 +478,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn hides_expired_values_when_loading(db: PgPool) {
-        let bot = bot(&db).await;
+        let bot = environment(&db).await;
         let mut expired = write(Scope::Member, "code", Value::Text("old".to_owned()));
         expired.expires_at = Some(OffsetDateTime::now_utc().unix_timestamp() - 1);
         let mut live = write(Scope::Member, "session", Value::Text("active".to_owned()));
@@ -507,5 +495,57 @@ mod tests {
             saved.member.get("session"),
             Some(&Value::Text("active".to_owned()))
         );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn keeps_each_environment_s_values_apart(db: PgPool) {
+        let fixture = bot_with_environments(&db).await;
+        let context = VariableContext::member(10, 20);
+        save_with_context(
+            &db,
+            fixture.test,
+            context,
+            &[write(Scope::Member, "xp", Value::Number(99))],
+        )
+        .await
+        .expect("test write");
+        save_with_context(
+            &db,
+            fixture.production,
+            context,
+            &[write(Scope::Member, "xp", Value::Number(1))],
+        )
+        .await
+        .expect("production write");
+
+        let production = load(&db, fixture.production, context).await.expect("load");
+        let test = load(&db, fixture.test, context).await.expect("load");
+        assert_eq!(production.member.get("xp"), Some(&Value::Number(1)));
+        assert_eq!(test.member.get("xp"), Some(&Value::Number(99)));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn plans_against_the_environment_and_charges_the_bot(db: PgPool) {
+        let fixture = bot_with_environments(&db).await;
+        let context = VariableContext::bot_only();
+        save_with_context(
+            &db,
+            fixture.production,
+            context,
+            &[write(Scope::Bot, "mode", Value::Text("live".to_owned()))],
+        )
+        .await
+        .expect("production write");
+
+        let seen = plan_and_save(&db, fixture.bot, fixture.test, context, |saved| {
+            assert!(
+                !saved.bot.contains_key("mode"),
+                "a test run must not read production's values"
+            );
+            Vec::new()
+        })
+        .await
+        .expect("plan");
+        assert!(seen.is_some());
     }
 }

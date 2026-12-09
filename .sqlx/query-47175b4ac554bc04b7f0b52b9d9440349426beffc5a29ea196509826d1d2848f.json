@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM bot_debounces\n               WHERE environment_id = $1 AND scope = $2 AND scope_id = $3 AND key = $4 AND task_id = $5)\n               AS \"still_current!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "still_current!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "47175b4ac554bc04b7f0b52b9d9440349426beffc5a29ea196509826d1d2848f"
+}

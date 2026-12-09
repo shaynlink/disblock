@@ -646,10 +646,19 @@ mod tests {
         let pro_bot = bot(&db, owner, Some("pro")).await;
         let max_bot = bot(&db, owner, Some("max")).await;
         for bot in [free_bot, pro_bot, max_bot] {
+            sqlx::query!(
+                "INSERT INTO bot_environments (id, bot_id, slug, application_id, token_nonce, token_ciphertext)
+                 VALUES ($1, $1, 'production', $2, '\\x00', '\\x00')",
+                bot,
+                bot.to_string(),
+            )
+            .execute(&db)
+            .await
+            .expect("environment");
             for days in [6, 8, 31, 179, 181] {
                 sqlx::query!(
-                    "INSERT INTO executions (bot_id, trigger, success, duration_ms, created_at)
-                     VALUES ($1, 'test', true, 1, now() - make_interval(days => $2::int4))",
+                    "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms, created_at)
+                     VALUES ($1, $1, 'test', true, 1, now() - make_interval(days => $2::int4))",
                     bot,
                     days,
                 )

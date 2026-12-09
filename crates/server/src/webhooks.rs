@@ -39,7 +39,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn handle(
     State(state): State<AppState>,
-    Path((bot_id, name)): Path<(Uuid, String)>,
+    Path((environment_id, name)): Path<(Uuid, String)>,
     method: Method,
     uri: Uri,
     RawQuery(raw_query): RawQuery,
@@ -51,7 +51,7 @@ async fn handle(
     }
     let Some((bot_context, program)) = state
         .runtime
-        .load_for_webhook(bot_id)
+        .load_for_webhook(environment_id)
         .await
         .map_err(runtime_error)?
     else {
@@ -64,15 +64,15 @@ async fn handle(
         let sealed = sqlx::query!(
             "SELECT secret_nonce, secret_ciphertext
              FROM bot_webhook_secrets
-             WHERE bot_id = $1 AND webhook_name = $2",
-            bot_id,
+             WHERE environment_id = $1 AND webhook_name = $2",
+            environment_id,
             name,
         )
         .fetch_optional(&state.db)
         .await?
         .ok_or_else(|| {
             tracing::warn!(
-                bot = %bot_id,
+                environment = %environment_id,
                 webhook = %name,
                 "incoming webhook requires signature verification but no secret is configured"
             );
@@ -80,7 +80,7 @@ async fn handle(
         })?;
 
         let secret = state.cipher.open_webhook_secret(
-            bot_id,
+            environment_id,
             &name,
             &sealed.secret_nonce,
             &sealed.secret_ciphertext,
@@ -694,7 +694,7 @@ mod tests {
         .execute(&db)
         .await
         .expect("production environment");
-        sqlx::query!("INSERT INTO bot_webhook_secrets (bot_id, webhook_name, secret_nonce, secret_ciphertext)
+        sqlx::query!("INSERT INTO bot_webhook_secrets (environment_id, webhook_name, secret_nonce, secret_ciphertext)
              VALUES ($1, 'orders', $2, $3)", bot_id, sealed_secret.nonce, sealed_secret.ciphertext)
         .execute(&db)
         .await
@@ -813,7 +813,7 @@ mod tests {
             serde_json::from_slice(&body_bytes).expect("json response");
         assert_eq!(json_resp, serde_json::json!({ "received": "ord_99" }));
 
-        let saved_val: serde_json::Value = sqlx::query_scalar!("SELECT value FROM bot_variables WHERE bot_id = $1 AND scope = 'bot' AND name = 'last_order'", bot_id)
+        let saved_val: serde_json::Value = sqlx::query_scalar!("SELECT value FROM bot_variables WHERE environment_id = $1 AND scope = 'bot' AND name = 'last_order'", bot_id)
         .fetch_one(&db)
         .await
         .expect("saved bot var");

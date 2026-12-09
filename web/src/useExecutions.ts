@@ -3,10 +3,18 @@ import { api } from "./api.ts";
 import type { ExecutionEntry } from "./types.ts";
 import { usePolling } from "./usePolling.ts";
 
-/** A bot's execution history, refreshed every few seconds. */
-export function useExecutions(botId: string) {
-  const [entries, setEntries] = useState<ExecutionEntry[] | null>(null);
-  const refresh = useCallback(async () => setEntries(await api.executions(botId)), [botId]);
-  usePolling(refresh, 5000, botId);
-  return { entries, refresh };
+/**
+ * An environment's execution history, refreshed every few seconds. Switching
+ * environments shows nothing until the new one has loaded, never the previous
+ * environment's runs.
+ */
+export function useExecutions(botId: string, environment: string) {
+  const key = `${botId}:${environment}`;
+  const [loaded, setLoaded] = useState<{ key: string; entries: ExecutionEntry[] } | null>(null);
+  const refresh = useCallback(async () => {
+    const entries = await api.executions(botId, environment);
+    setLoaded({ key: `${botId}:${environment}`, entries });
+  }, [botId, environment]);
+  usePolling(refresh, 5000, key);
+  return { entries: loaded?.key === key ? loaded.entries : null, refresh };
 }

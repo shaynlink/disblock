@@ -101,10 +101,12 @@ pub enum RuntimeError {
 
 /// What a running bot shares with its event handlers.
 pub struct BotContext {
-    /// Stable owner for plans, quotas, execution history and (until the data
-    /// isolation migration) persistent values.
+    /// Stable owner for plans and quotas, which every environment of the bot
+    /// shares.
     pub id: Uuid,
     /// The Discord application and gateway worker currently handling this run.
+    /// It owns what the run stores: variables, secrets, tasks, debounces,
+    /// metrics and execution history.
     pub environment_id: Uuid,
     pub application_id: Id<ApplicationMarker>,
     pub bot_user_id: OnceLock<Id<UserMarker>>,
@@ -1100,15 +1102,20 @@ impl Runtime {
         }
     }
 
-    /// Load a bot's runtime context and compiled program when it is enabled,
-    /// for incoming webhook verification and execution.
+    /// Load an environment's runtime context and compiled program when its bot
+    /// is enabled, for incoming webhook verification and execution. Production
+    /// shares the bot's id, so its webhook URLs predate environments.
     pub async fn load_for_webhook(
         &self,
         id: Uuid,
     ) -> Result<Option<(Arc<BotContext>, Arc<CompiledProgram>)>, RuntimeError> {
-        let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", id)
-            .fetch_optional(&self.inner.db)
-            .await?;
+        let enabled = sqlx::query_scalar!(
+            "SELECT b.enabled FROM bot_environments e JOIN bots b ON b.id = e.bot_id
+             WHERE e.id = $1",
+            id,
+        )
+        .fetch_optional(&self.inner.db)
+        .await?;
         if enabled != Some(true) {
             return Ok(None);
         }
@@ -1690,7 +1697,7 @@ async fn run_scheduler(
                 sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
             }
             _ = due_tasks.tick(), if program.borrow().uses_dynamic_tasks() => {
-                match tasks::claim_due(&bot.db, bot.id, 25).await {
+                match tasks::claim_due(&bot.db, bot.environment_id, 25).await {
                     Ok(tasks) => {
                         let current = program.borrow().clone();
                         for task in tasks {

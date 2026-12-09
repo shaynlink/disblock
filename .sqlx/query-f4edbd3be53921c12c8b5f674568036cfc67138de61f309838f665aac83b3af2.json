@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT env.slug, v.guild_id, v.user_id, v.scope, v.name, jsonb_build_object(\n                 'environment', env.slug, 'guild_id', v.guild_id, 'user_id', v.user_id,\n                 'scope', v.scope, 'name', v.name, 'value', v.value,\n                 'expires_at', v.expires_at, 'updated_at', v.updated_at\n               ) AS \"row!\"\n               FROM bot_variables v\n               JOIN bot_environments env ON env.id = v.environment_id\n               WHERE env.bot_id = $1\n                 AND (env.slug, v.guild_id, v.user_id, v.scope, v.name) > ($2, $3, $4, $5, $6)\n               ORDER BY env.slug, v.guild_id, v.user_id, v.scope, v.name\n               LIMIT $7",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "guild_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_variables",
+            "name": "guild_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_variables",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "scope",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_variables",
+            "name": "scope"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_variables",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "row!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "f4edbd3be53921c12c8b5f674568036cfc67138de61f309838f665aac83b3af2"
+}

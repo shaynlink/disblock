@@ -123,6 +123,7 @@ async fn plan_executions(
         variables::plan_and_save(
             &bot.db,
             bot.id,
+            bot.environment_id,
             variables::VariableContext {
                 guild_id: event.context.guild_id,
                 user_id: event.context.user_id,
@@ -159,6 +160,7 @@ async fn plan_executions(
 fn record_failure(bot: &BotContext, trigger: &str, error: String) {
     bot.log.record(Record {
         bot_id: bot.id,
+        environment_id: bot.environment_id,
         trigger: trigger.to_owned(),
         error: Some(error),
         duration: Duration::ZERO,
@@ -987,6 +989,7 @@ async fn run_with_webhook(
 
     bot.log.record(Record {
         bot_id: bot.id,
+        environment_id: bot.environment_id,
         trigger: execution.trigger,
         error: error.clone(),
         duration: started.elapsed(),
@@ -1005,7 +1008,7 @@ async fn save_writes(
     }
     variables::save(
         &bot.db,
-        bot.id,
+        bot.environment_id,
         target.guild_id.map(Id::get),
         target.user_id.map(Id::get),
         &execution.writes,
@@ -1086,9 +1089,15 @@ async fn perform(
             result_scope,
             result_name,
         } => {
-            let task_id = tasks::schedule(&bot.db, bot.id, *timestamp, event_name, payload.clone())
-                .await
-                .map_err(|error| format!("could not schedule task: {error}"))?;
+            let task_id = tasks::schedule(
+                &bot.db,
+                bot.environment_id,
+                *timestamp,
+                event_name,
+                payload.clone(),
+            )
+            .await
+            .map_err(|error| format!("could not schedule task: {error}"))?;
             let write = VariableWrite {
                 scope: *result_scope,
                 name: result_name.clone(),
@@ -1097,14 +1106,14 @@ async fn perform(
             };
             if let Err(error) = variables::save(
                 &bot.db,
-                bot.id,
+                bot.environment_id,
                 target.guild_id.map(Id::get),
                 target.user_id.map(Id::get),
                 &[write],
             )
             .await
             {
-                let _ = tasks::cancel(&bot.db, bot.id, task_id).await;
+                let _ = tasks::cancel(&bot.db, bot.environment_id, task_id).await;
                 return Err(format!("could not save task ID: {error}"));
             }
             created_state.task = Some(task_id);
@@ -1119,7 +1128,7 @@ async fn perform(
                     .task
                     .ok_or_else(|| "no dynamic task was created earlier in this run".to_owned())?,
             };
-            tasks::cancel(&bot.db, bot.id, task_id)
+            tasks::cancel(&bot.db, bot.environment_id, task_id)
                 .await
                 .map_err(|error| format!("could not cancel task: {error}"))
         }
@@ -1144,7 +1153,7 @@ async fn perform(
         } => tasks::debounce(
             &bot.db,
             tasks::DebounceRequest {
-                bot_id: bot.id,
+                environment_id: bot.environment_id,
                 scope: *scope,
                 scope_id,
                 key,
@@ -1217,9 +1226,11 @@ async fn perform(
                 Err(_) => Err(format!("action timed out after {seconds} seconds")),
             }
         }
-        Effect::IncrementMetric { name, by } => metrics::increment(&bot.db, bot.id, name, *by)
-            .await
-            .map_err(|error| format!("could not increment metric: {error}")),
+        Effect::IncrementMetric { name, by } => {
+            metrics::increment(&bot.db, bot.environment_id, name, *by)
+                .await
+                .map_err(|error| format!("could not increment metric: {error}"))
+        }
         Effect::NotifyOwner { message } => {
             let owner_id = sqlx::query_scalar!(
                 "SELECT u.discord_id FROM users u JOIN bots b ON b.owner_id = u.id WHERE b.id = $1",

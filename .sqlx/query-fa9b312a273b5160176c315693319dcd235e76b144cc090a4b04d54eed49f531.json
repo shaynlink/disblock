@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, v.program AS \"program?: DbJson<Program>\"\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = $3\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE b.id = $1 AND b.owner_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "program?: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "program"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "fa9b312a273b5160176c315693319dcd235e76b144cc090a4b04d54eed49f531"
+}
