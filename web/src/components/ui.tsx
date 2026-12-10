@@ -1,5 +1,6 @@
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from "react";
-import { AlertTriangle, CircleCheck, Info, OctagonAlert, X } from "lucide-react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { AlertTriangle, Check, CircleCheck, Copy, Info, OctagonAlert, X } from "lucide-react";
+import { NavLink } from "react-router";
 import { type ButtonSize, type ButtonVariant, appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { BotStatus } from "../types.ts";
@@ -52,7 +53,7 @@ export function PanelHeader({
           <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">{description}</p>
         )}
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
 }
@@ -462,5 +463,81 @@ export function Dialog({
         </div>
       )}
     </dialog>
+  );
+}
+
+/** Copies `value` to the clipboard and says so for a moment. */
+export function CopyButton({
+  value,
+  label,
+  className,
+}: {
+  value: string;
+  /** Visible text before copying; "Copy" when omitted. */
+  label?: string;
+  className?: string;
+}) {
+  const { copy } = useI18n();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const write = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      // The Clipboard API is unavailable in insecure or restricted contexts.
+    }
+  };
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => void write()}
+      className={className}
+    >
+      {copied ? <Check className="text-spark-ink" /> : <Copy />}
+      {copied ? copy.botPages.copied : (label ?? copy.botPages.copy)}
+    </Button>
+  );
+}
+
+/** Links between the sections of one page, drawn as underlined tabs. */
+export function TabNav({
+  label,
+  items,
+}: {
+  label: string;
+  items: ReadonlyArray<{ to: string; label: string; end?: boolean }>;
+}) {
+  return (
+    <nav aria-label={label} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      {items.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          className={({ isActive }) =>
+            cn(
+              "-mb-px inline-flex h-10 shrink-0 items-center border-b-2 px-3 text-[13px] leading-[18px] font-medium whitespace-nowrap transition-colors",
+              isActive
+                ? "border-spark text-ink"
+                : "border-transparent text-ink-muted hover:border-line-strong hover:text-ink",
+            )
+          }
+        >
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

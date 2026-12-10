@@ -8,7 +8,15 @@ import {
   type Plan,
   type PlanOffer,
 } from "../../api.ts";
-import { Button, Notice, Panel, PanelBody, PanelHeader, Segmented } from "../../components/ui.tsx";
+import {
+  Button,
+  Notice,
+  PageHeader,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Segmented,
+} from "../../components/ui.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { formatCount, formatEuros, planFeatures } from "../../lib/plan.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
@@ -83,7 +91,11 @@ export function BillingPage() {
   const servers = billing.approximate_guild_count;
 
   return (
-    <div className="grid max-w-[1040px] gap-6">
+    <div className="grid gap-6">
+      <PageHeader
+        title={copy.botPages.billing.title}
+        description={copy.botPages.billing.description}
+      />
       {returned === "success" && <Notice tone="positive">{copy.billing.checkoutSuccess}</Notice>}
       {returned === "cancelled" && <Notice>{copy.billing.checkoutCancelled}</Notice>}
 

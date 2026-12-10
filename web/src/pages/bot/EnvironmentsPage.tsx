@@ -1,9 +1,19 @@
-import { ArrowLeft, Cloud, History, Loader2, RefreshCw, Rocket, Server } from "lucide-react";
+import { ArrowRight, Check, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.ts";
-import { Button, Notice, Panel, PanelBody, PanelHeader } from "../../components/ui.tsx";
-import { Tag } from "../../components/Tag.tsx";
+import { Tag, type TagTone } from "../../components/Tag.tsx";
+import {
+  Button,
+  Input,
+  Notice,
+  PageHeader,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Segmented,
+} from "../../components/ui.tsx";
 import type { AppCopy } from "../../lib/i18nCopy.ts";
+import { cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type {
   BotDeployment,
@@ -15,6 +25,14 @@ import { CommandTargetsSection } from "./CommandTargetsSection.tsx";
 import { InstallationSection } from "./InstallationSection.tsx";
 import { useBot } from "./context.ts";
 
+const PRODUCTION = "production";
+const TEST = "test";
+
+interface EnvironmentDetails {
+  commands: EnvironmentCommand[];
+  deployments: BotDeployment[];
+}
+
 function timestamp(value: string, locale: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -22,260 +40,224 @@ function timestamp(value: string, locale: string): string {
     : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-function scopeLabel(command: EnvironmentCommand, copy: AppCopy["environments"]): string {
-  return command.guild_id ? copy.serverScope(command.guild_id) : copy.globalScope;
-}
-
 function statusLabel(status: string, copy: AppCopy["status"]): string {
   return status in copy ? copy[status as keyof AppCopy["status"]] : status;
 }
 
-function EnvironmentCard({
-  environment,
-  versions,
-  onChanged,
-}: {
-  environment: BotEnvironment;
-  versions: BotVersionSummary[];
-  onChanged: () => void;
-}) {
-  const { bot } = useBot();
-  const { locale, copy: appCopy } = useI18n();
-  const copy = appCopy.environments;
-  const [commands, setCommands] = useState<EnvironmentCommand[]>([]);
-  const [deployments, setDeployments] = useState<BotDeployment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+function statusTone(status: string): TagTone {
+  return status === "online" ? "accent" : status === "error" ? "danger" : "warning";
+}
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [nextCommands, nextDeployments] = await Promise.all([
-        api.environmentCommands(bot.id, environment.slug),
-        api.environmentDeployments(bot.id, environment.slug),
-      ]);
-      setCommands(nextCommands);
-      setDeployments(nextDeployments);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : copy.loadEnvironmentFailed);
-    } finally {
-      setLoading(false);
-    }
-  }, [bot.id, environment.slug, copy.loadEnvironmentFailed]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void refresh(), 0);
-    return () => window.clearTimeout(timer);
-  }, [refresh]);
-
-  const deploy = async (versionId: number) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.deployEnvironmentVersion(bot.id, environment.slug, versionId);
-      await refresh();
-      onChanged();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : copy.deployFailed);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const rollback = async (deploymentId: number) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.rollbackEnvironmentDeployment(bot.id, environment.slug, deploymentId);
-      await refresh();
-      onChanged();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : copy.rollbackFailed);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const promote = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.promoteTestEnvironment(bot.id);
-      onChanged();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : copy.promoteFailed);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const latest = versions[0];
-  const latestIsLive = latest !== undefined && latest.id === environment.deployed_version_id;
-  const previous = deployments.find(
+/** The last successful deployment before the live one: what a rollback restores. */
+function previousDeployment(
+  environment: BotEnvironment,
+  deployments: readonly BotDeployment[],
+): BotDeployment | undefined {
+  return deployments.find(
     (deployment) =>
       deployment.outcome === "succeeded" &&
       deployment.version_id !== null &&
       deployment.version_id !== environment.deployed_version_id,
   );
+}
+
+function EnvironmentCard({
+  environment,
+  latest,
+  deployments,
+  busy,
+  onDeploy,
+  onRollback,
+}: {
+  environment: BotEnvironment;
+  latest: BotVersionSummary | undefined;
+  deployments: readonly BotDeployment[];
+  busy: boolean;
+  onDeploy: (versionId: number) => void;
+  onRollback: (deploymentId: number) => void;
+}) {
+  const { locale, copy: appCopy } = useI18n();
+  const copy = appCopy.environments;
+  const text = appCopy.botPages.deployments;
+  const latestIsLive = latest !== undefined && latest.id === environment.deployed_version_id;
+  const previous = previousDeployment(environment, deployments);
 
   return (
-    <Panel>
+    <Panel className="flex flex-col">
       <PanelHeader
-        title={
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="rounded-md bg-spark/10 p-2 text-spark">
-              <Cloud className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-semibold">{copy.name(environment.slug)}</h2>
-              <p className="truncate text-xs text-muted-foreground">
-                {copy.application(environment.application_id)}
-              </p>
-            </div>
-          </div>
+        title={copy.name(environment.slug)}
+        description={
+          <span className="font-mono text-xs">{copy.application(environment.application_id)}</span>
         }
         action={
-          <Tag
-            tone={
-              environment.status === "online"
-                ? "accent"
-                : environment.status === "error"
-                  ? "danger"
-                  : "warning"
-            }
-          >
+          <Tag tone={statusTone(environment.status)}>
             {statusLabel(environment.status, appCopy.status)}
           </Tag>
         }
       />
-      <PanelBody className="space-y-5">
+      <PanelBody className="flex flex-1 flex-col gap-4">
         {environment.status_detail && <Notice tone="warning">{environment.status_detail}</Notice>}
-        {error && <Notice tone="danger">{error}</Notice>}
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-muted-foreground">{copy.liveVersion}</dt>
-            <dd className="mt-1 font-medium">
-              {environment.deployed_version !== null
-                ? copy.version(environment.deployed_version)
-                : environment.deployed_version_id !== null
-                  ? copy.prunedVersion
-                  : copy.notDeployed}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">{copy.lastSync}</dt>
-            <dd className="mt-1 font-medium">{timestamp(environment.updated_at, locale)}</dd>
-          </div>
-        </dl>
-        <div className="flex flex-wrap gap-2 border-t pt-4">
-          <Button
-            onClick={() => latest && void deploy(latest.id)}
-            disabled={busy || !latest || latestIsLive}
-          >
-            {busy ? <Loader2 className="animate-spin" /> : <Rocket />}{" "}
-            {!latest
-              ? copy.noSavedVersion
-              : latestIsLive
-                ? copy.latestLive
-                : copy.deployVersion(latest.version)}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => previous && void rollback(previous.id)}
-            disabled={busy || !previous}
-          >
-            <ArrowLeft /> {copy.rollBack}
-          </Button>
-          {environment.slug === "test" && (
+        <div>
+          <p className="text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-ink-muted uppercase">
+            {copy.liveVersion}
+          </p>
+          <p className="mt-1.5 font-display text-[24px] leading-7 font-[650] tracking-[-0.015em]">
+            {environment.deployed_version !== null
+              ? copy.version(environment.deployed_version)
+              : environment.deployed_version_id !== null
+                ? copy.prunedVersion
+                : copy.notDeployed}
+          </p>
+          <p className="mt-1 text-xs text-ink-muted">
+            {text.updated(timestamp(environment.updated_at, locale))}
+          </p>
+        </div>
+        <div className="mt-auto flex flex-wrap gap-2">
+          {latestIsLive ? (
+            <span className="inline-flex h-7 items-center gap-1.5 text-xs font-medium text-spark-ink">
+              <Check className="size-3.5" aria-hidden="true" />
+              {text.upToDate}
+            </span>
+          ) : (
             <Button
-              variant="outline"
-              onClick={() => void promote()}
-              disabled={busy || !environment.deployed_version_id}
+              size="sm"
+              onClick={() => latest && onDeploy(latest.id)}
+              disabled={busy || !latest}
             >
-              <Rocket /> {copy.promote}
+              {latest ? copy.deployVersion(latest.version) : copy.noSavedVersion}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void refresh()}
-            disabled={loading || busy}
-          >
-            <RefreshCw className={loading ? "animate-spin" : undefined} /> {copy.refresh}
+          {previous && previous.version !== null && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onRollback(previous.id)}
+              disabled={busy}
+            >
+              {text.rollBackTo(previous.version)}
+            </Button>
+          )}
+        </div>
+      </PanelBody>
+    </Panel>
+  );
+}
+
+function TestSetupCard({
+  busy,
+  onConfigure,
+}: {
+  busy: boolean;
+  onConfigure: (token: string) => void;
+}) {
+  const { copy: appCopy } = useI18n();
+  const copy = appCopy.environments;
+  const text = appCopy.botPages.deployments;
+  const [token, setToken] = useState("");
+  return (
+    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-dashed border-line-strong p-5">
+      <div>
+        <h3 className="text-sm leading-5 font-semibold text-ink">{text.testTitle}</h3>
+        <p className="mt-1 text-[13px] leading-[18px] text-ink-muted">{text.testBody}</p>
+      </div>
+      <form
+        className="mt-auto grid gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (token.trim()) onConfigure(token);
+        }}
+      >
+        <label className="text-xs font-medium text-ink-muted" htmlFor="test-bot-token">
+          {copy.tokenLabel}
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            id="test-bot-token"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={copy.tokenPlaceholder}
+            className="min-w-48 flex-1"
+          />
+          <Button type="submit" variant="outline" disabled={busy || !token.trim()}>
+            {busy && <Loader2 className="animate-spin" />}
+            {copy.configure}
           </Button>
         </div>
-        <section className="space-y-2 border-t pt-4">
-          <div className="flex items-center gap-2">
-            <Server className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">{copy.commandsTitle}</h3>
-          </div>
-          {loading ? (
-            <p className="text-sm text-muted-foreground">{copy.commandsLoading}</p>
-          ) : commands.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{copy.commandsEmpty}</p>
-          ) : (
-            <ul className="divide-y rounded-md border">
-              {commands.map((command) => (
-                <li
-                  key={command.discord_command_id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
-                >
-                  <span className="font-medium">
-                    {command.kind === "chat_input" ? "/" : ""}
-                    {command.name}
-                  </span>
-                  <div className="flex gap-1">
-                    <Tag>{scopeLabel(command, copy)}</Tag>
-                    <Tag>{copy.commandKind(command.kind)}</Tag>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-xs text-muted-foreground">{copy.commandsNote}</p>
-        </section>
-        <InstallationSection
-          botId={bot.id}
-          slug={environment.slug}
-          deployedVersionId={environment.deployed_version_id}
-        />
-        <CommandTargetsSection
-          botId={bot.id}
-          slug={environment.slug}
-          deployedVersionId={environment.deployed_version_id}
-          onSaved={() => void refresh()}
-        />
-        <section className="space-y-2 border-t pt-4">
-          <div className="flex items-center gap-2">
-            <History className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">{copy.historyTitle}</h3>
-          </div>
-          {loading ? null : deployments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{copy.historyEmpty}</p>
-          ) : (
-            <ul className="space-y-2">
-              {deployments.slice(0, 5).map((deployment) => (
-                <li
-                  key={deployment.id}
-                  className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-sm"
-                >
-                  <span>
-                    {deployment.version === null
-                      ? copy.prunedVersion
-                      : copy.version(deployment.version)}{" "}
-                    · {timestamp(deployment.created_at, locale)}
-                  </span>
-                  <Tag tone={deployment.outcome === "succeeded" ? "accent" : "danger"}>
-                    {copy.outcome(deployment.outcome)}
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </PanelBody>
+        <p className="text-xs text-ink-muted">{copy.setupNotice}</p>
+      </form>
+    </section>
+  );
+}
+
+function RegisteredCommands({ commands }: { commands: readonly EnvironmentCommand[] }) {
+  const { copy: appCopy } = useI18n();
+  const copy = appCopy.environments;
+  const text = appCopy.botPages.deployments;
+  return (
+    <Panel>
+      <PanelHeader title={text.registeredTitle} description={text.registeredDescription} />
+      {commands.length === 0 ? (
+        <PanelBody>
+          <p className="text-sm text-ink-muted">{copy.commandsEmpty}</p>
+        </PanelBody>
+      ) : (
+        <ul className="divide-y divide-line">
+          {commands.map((command) => (
+            <li
+              key={command.discord_command_id}
+              className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5"
+            >
+              <span className="font-mono text-xs font-medium">
+                {command.kind === "chat_input" ? "/" : ""}
+                {command.name}
+              </span>
+              <Tag>{command.guild_id ? copy.serverScope(command.guild_id) : copy.globalScope}</Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function DeploymentHistory({ deployments }: { deployments: readonly BotDeployment[] }) {
+  const { locale, copy: appCopy } = useI18n();
+  const copy = appCopy.environments;
+  return (
+    <Panel>
+      <PanelHeader
+        title={copy.historyTitle}
+        description={appCopy.botPages.deployments.historyDescription}
+      />
+      {deployments.length === 0 ? (
+        <PanelBody>
+          <p className="text-sm text-ink-muted">{copy.historyEmpty}</p>
+        </PanelBody>
+      ) : (
+        <ol className="divide-y divide-line">
+          {deployments.slice(0, 8).map((deployment) => (
+            <li
+              key={deployment.id}
+              className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13px]"
+            >
+              <div className="min-w-0">
+                <p className="font-medium">
+                  {deployment.version === null
+                    ? copy.prunedVersion
+                    : copy.version(deployment.version)}
+                </p>
+                <p className="text-xs text-ink-muted">{timestamp(deployment.created_at, locale)}</p>
+              </div>
+              <Tag tone={deployment.outcome === "succeeded" ? "accent" : "danger"}>
+                {copy.outcome(deployment.outcome)}
+              </Tag>
+            </li>
+          ))}
+        </ol>
+      )}
     </Panel>
   );
 }
@@ -284,12 +266,15 @@ export function EnvironmentsPage() {
   const { bot } = useBot();
   const { copy: appCopy } = useI18n();
   const copy = appCopy.environments;
+  const text = appCopy.botPages.deployments;
   const [environments, setEnvironments] = useState<BotEnvironment[]>([]);
   const [versions, setVersions] = useState<BotVersionSummary[]>([]);
+  const [details, setDetails] = useState<Record<string, EnvironmentDetails>>({});
+  const [selected, setSelected] = useState(PRODUCTION);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [testToken, setTestToken] = useState("");
-  const [configuringTest, setConfiguringTest] = useState(false);
+  const [busy, setBusy] = useState(false);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -298,89 +283,179 @@ export function EnvironmentsPage() {
         api.botEnvironments(bot.id),
         api.botVersions(bot.id),
       ]);
+      const loaded = await Promise.all(
+        nextEnvironments.map(async (environment) => {
+          const [commands, deployments] = await Promise.all([
+            api.environmentCommands(bot.id, environment.slug),
+            api.environmentDeployments(bot.id, environment.slug),
+          ]);
+          return [environment.slug, { commands, deployments }] as const;
+        }),
+      );
       setEnvironments(nextEnvironments);
       setVersions(nextVersions);
+      setDetails(Object.fromEntries(loaded));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : copy.loadFailed);
     } finally {
       setLoading(false);
     }
   }, [bot.id, copy.loadFailed]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(timer);
   }, [refresh]);
-  const configureTest = async () => {
-    if (!testToken.trim()) return;
-    setConfiguringTest(true);
+
+  /** Runs one change, then reloads everything it can have moved. */
+  const run = async (action: () => Promise<unknown>, fallback: string) => {
+    setBusy(true);
     setError(null);
     try {
-      await api.configureTestEnvironment(bot.id, testToken);
-      setTestToken("");
+      await action();
       await refresh();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : copy.configureFailed);
+      setError(failure instanceof Error ? failure.message : fallback);
     } finally {
-      setConfiguringTest(false);
+      setBusy(false);
     }
   };
-  const hasTest = environments.some((environment) => environment.slug === "test");
+
+  const production = environments.find((environment) => environment.slug === PRODUCTION);
+  const test = environments.find((environment) => environment.slug === TEST);
+  const latest = versions[0];
+  const current = environments.find((environment) => environment.slug === selected) ?? production;
+  const currentDetails = current ? details[current.slug] : undefined;
+
+  const card = (environment: BotEnvironment) => (
+    <EnvironmentCard
+      environment={environment}
+      latest={latest}
+      deployments={details[environment.slug]?.deployments ?? []}
+      busy={busy}
+      onDeploy={(versionId) =>
+        void run(
+          () => api.deployEnvironmentVersion(bot.id, environment.slug, versionId),
+          copy.deployFailed,
+        )
+      }
+      onRollback={(deploymentId) =>
+        void run(
+          () => api.rollbackEnvironmentDeployment(bot.id, environment.slug, deploymentId),
+          copy.rollbackFailed,
+        )
+      }
+    />
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{copy.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{copy.intro}</p>
-        </div>
-        <Button variant="outline" onClick={() => void refresh()} disabled={loading}>
-          <RefreshCw className={loading ? "animate-spin" : undefined} /> {copy.refresh}
-        </Button>
-      </div>
+    <div className="grid gap-6">
+      <PageHeader
+        title={text.title}
+        description={text.description}
+        action={
+          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={loading}>
+            <RefreshCw className={loading ? "animate-spin" : undefined} />
+            {appCopy.botPages.refresh}
+          </Button>
+        }
+      />
       {error && <Notice tone="danger">{error}</Notice>}
-      {!hasTest && !loading && (
-        <Panel>
-          <PanelHeader title={copy.setupTitle} />
-          <PanelBody className="space-y-3">
-            <Notice tone="warning">{copy.setupNotice}</Notice>
-            <label className="block text-sm font-medium" htmlFor="test-bot-token">
-              {copy.tokenLabel}
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <input
-                id="test-bot-token"
-                value={testToken}
-                onChange={(event) => setTestToken(event.target.value)}
-                type="password"
-                autoComplete="off"
-                placeholder={copy.tokenPlaceholder}
-                className="min-w-64 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
-              />
-              <Button
-                onClick={() => void configureTest()}
-                disabled={configuringTest || !testToken.trim()}
-              >
-                {configuringTest ? <Loader2 className="animate-spin" /> : <Rocket />}{" "}
-                {copy.configure}
-              </Button>
-            </div>
-          </PanelBody>
-        </Panel>
-      )}
+
       {loading && environments.length === 0 ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="animate-spin" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="h-56 animate-pulse rounded-lg bg-surface-1" />
+          <div className="h-56 animate-pulse rounded-lg bg-surface-1" />
         </div>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-2">
-          {environments.map((environment) => (
-            <EnvironmentCard
-              key={environment.id}
-              environment={environment}
-              versions={versions}
-              onChanged={() => void refresh()}
-            />
-          ))}
-        </div>
+        <>
+          <div
+            className={cn(
+              "grid items-stretch gap-4",
+              test
+                ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,180px)_minmax(0,1fr)]"
+                : "lg:grid-cols-2",
+            )}
+          >
+            {test ? (
+              card(test)
+            ) : (
+              <TestSetupCard
+                busy={busy}
+                onConfigure={(token) =>
+                  void run(() => api.configureTestEnvironment(bot.id, token), copy.configureFailed)
+                }
+              />
+            )}
+            {test && (
+              <div className="flex flex-col items-center justify-center gap-2 p-2 text-center">
+                <ArrowRight
+                  className="size-5 rotate-90 text-ink-faint lg:rotate-0"
+                  aria-hidden="true"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    void run(() => api.promoteTestEnvironment(bot.id), copy.promoteFailed)
+                  }
+                  disabled={busy || !test.deployed_version_id}
+                >
+                  {busy && <Loader2 className="animate-spin" />}
+                  {copy.promote}
+                </Button>
+                <p className="text-xs text-ink-muted">{text.promoteHint}</p>
+              </div>
+            )}
+            {production && card(production)}
+          </div>
+
+          {current && currentDetails && (
+            <section className="grid gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-[19px] leading-6 font-[650] tracking-[-0.01em]">
+                  {text.detailsTitle}
+                </h2>
+                {environments.length > 1 && (
+                  <Segmented
+                    label={copy.pickerLabel}
+                    value={current.slug}
+                    onChange={setSelected}
+                    options={environments.map((environment) => ({
+                      value: environment.slug,
+                      label: copy.name(environment.slug),
+                    }))}
+                  />
+                )}
+              </div>
+              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="grid min-w-0 gap-6">
+                  <CommandTargetsSection
+                    key={`targets:${current.slug}`}
+                    botId={bot.id}
+                    slug={current.slug}
+                    deployedVersionId={current.deployed_version_id}
+                    onSaved={() => void refresh()}
+                  />
+                  <Panel>
+                    <PanelBody className="[&>section]:border-t-0 [&>section]:pt-0">
+                      <InstallationSection
+                        key={`installation:${current.slug}`}
+                        botId={bot.id}
+                        slug={current.slug}
+                        deployedVersionId={current.deployed_version_id}
+                      />
+                    </PanelBody>
+                  </Panel>
+                </div>
+                <div className="grid min-w-0 gap-6">
+                  <RegisteredCommands commands={currentDetails.commands} />
+                  <DeploymentHistory deployments={currentDetails.deployments} />
+                </div>
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

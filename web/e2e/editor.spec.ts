@@ -170,12 +170,37 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await historyDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Discord connection" }).click();
     await expect(page.getByRole("heading", { name: "HTTP interactions" })).toBeVisible();
     await expect(page.getByText("Verified by Discord")).toBeVisible();
     await expect(
       page.getByText(`http://localhost:4173/interactions/${DEMO_BOT_ID}`, { exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Copy URL" }).click();
+
+    await expect(page.getByText("Enabled on Discord").first()).toBeVisible();
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await expect(page.getByText("Enabled on Discord")).toHaveCount(2);
+
+    await page.getByRole("textbox", { name: "Bot token" }).fill("different-app-token");
+    await page.getByRole("button", { name: "Replace token" }).click();
+    await expect(page.getByText(/different Discord application/)).toBeVisible();
+
+    await page.getByRole("textbox", { name: "Bot token" }).fill("Bot mock.valid.token");
+    await page.getByRole("button", { name: "Replace token" }).click();
+    await expect(page.getByText("Token replaced and verified with Discord.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Secrets and webhooks" }).click();
+    await page.getByLabel("Secret name").fill("weather_api");
+    await page.getByLabel("Secret value").fill("never-show-this");
+    await page.getByRole("button", { name: "Save secret" }).click();
+    const secret = page.locator("li").filter({ hasText: "{secret:weather_api}" });
+    await expect(secret).toBeVisible();
+    await expect(page.getByText("never-show-this", { exact: true })).toHaveCount(0);
+    await secret.getByRole("button", { name: "Remove" }).click();
+    await expect(secret).toBeHidden();
+
+    await page.getByRole("link", { name: "General" }).click();
     await expect(page.getByText("Included permissions:")).toBeVisible();
     await expect(page.getByText("Kick Members")).toBeVisible();
     await expect(page.getByText("Manage Messages")).toBeVisible();
@@ -187,43 +212,22 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
       .getAttribute("href");
     expect(inviteHref).toContain("permissions=1099780156482");
 
-    await expect(page.getByText("Enabled on Discord").first()).toBeVisible();
-    await page.getByRole("button", { name: "Refresh status" }).click();
-    await expect(page.getByText("Enabled on Discord")).toHaveCount(2);
-
-    await page.getByLabel("Secret name").fill("weather_api");
-    await page.getByLabel("Secret value").fill("never-show-this");
-    await page.getByRole("button", { name: "Save secret" }).click();
-    const secret = page.locator("li").filter({ hasText: "{secret:weather_api}" });
-    await expect(secret).toBeVisible();
-    await expect(page.getByText("never-show-this", { exact: true })).toHaveCount(0);
-    await secret.getByRole("button", { name: "Remove" }).click();
-    await expect(secret).toBeHidden();
-
-    await page.getByLabel("Bot presence status").selectOption("dnd");
-    await page.getByLabel("Bot activity type").selectOption("custom");
-    await page.getByLabel("Bot activity text").fill("Helping community members");
+    await page.getByLabel("Status", { exact: true }).selectOption("dnd");
+    await page.getByLabel("Activity type").selectOption("custom");
+    await page.getByLabel("Activity text").fill("Helping community members");
     await page.getByRole("button", { name: "Save presence" }).click();
     await expect(page.getByText("Presence saved")).toBeVisible();
     await expect(page.getByText("Helping community members").first()).toBeVisible();
 
-    await page.getByLabel("New bot token").fill("different-app-token");
-    await page.getByRole("button", { name: "Replace token" }).click();
-    await expect(page.getByText(/different Discord application/)).toBeVisible();
-
-    await page.getByLabel("New bot token").fill("Bot mock.valid.token");
-    await page.getByRole("button", { name: "Replace token" }).click();
-    await expect(page.getByText("Token replaced and verified with Discord.")).toBeVisible();
-
     await page.getByRole("button", { name: "Remove" }).click();
-    const removeDialog = page.getByRole("dialog", { name: /Remove Disblock Demo Bot\?/ });
+    const removeDialog = page.getByRole("dialog", { name: /Disblock Demo Bot/ });
     await expect(removeDialog).toBeVisible();
     await removeDialog.getByRole("button", { name: "Cancel" }).click();
     await expect(removeDialog).toBeHidden();
 
     await page.getByRole("button", { name: "Remove" }).click();
     await page
-      .getByRole("dialog", { name: /Remove Disblock Demo Bot\?/ })
+      .getByRole("dialog", { name: /Disblock Demo Bot/ })
       .getByRole("button", { name: "Remove bot" })
       .click();
     await expect(page).toHaveURL(/\/$/);

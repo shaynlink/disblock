@@ -8,23 +8,23 @@ test.describe("Overview & Activity Observability E2E (mock mode)", () => {
     const errors = watchPageErrors(page);
 
     await page.goto(`/bots/${DEMO_BOT_ID}?mock=1`);
-    await expect(page.getByText("1 trigger · 0 subflows")).toBeVisible();
-    await expect(page.getByText("Commands & menus")).toBeVisible();
-    await expect(page.getByText("2 errors in last 6")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What your bot does" })).toBeVisible();
+    await expect(page.locator("dt").filter({ hasText: "Commands" })).toBeVisible();
+    await expect(page.getByText("2 errors in the last 6 runs")).toBeVisible();
     await expect(page.getByRole("link", { name: "/hello" })).toBeVisible();
 
-    await page.getByRole("link", { name: "View all" }).click();
-    await expect(page.getByText("Usage analytics")).toBeVisible();
+    await page.getByRole("link", { name: "All activity" }).click();
+    await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
     await expect(
-      page.getByRole("img", { name: "Daily executions chart over the last 14 days" }),
+      page.getByRole("img", { name: "Runs per day over the last 14 days" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "7d" }).click();
+    await page.getByRole("button", { name: "7 days" }).click();
     await expect(
-      page.getByRole("img", { name: "Daily executions chart over the last 7 days" }),
+      page.getByRole("img", { name: "Runs per day over the last 7 days" }),
     ).toBeVisible();
 
-    await expect(page.getByText("Success rate")).toBeVisible();
-    await expect(page.getByText("Avg latency")).toBeVisible();
+    await expect(page.getByText("Error rate")).toBeVisible();
+    await expect(page.getByText("Avg duration")).toBeVisible();
 
     await page.getByRole("button", { name: /^Failed/ }).click();
     await page.getByRole("button", { name: "Show run details" }).first().click();
@@ -42,14 +42,14 @@ test.describe("Overview & Activity Observability E2E (mock mode)", () => {
     await expect(page.getByRole("tab", { name: "Simuler", selected: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Activité" }).click();
-    await expect(page.getByRole("heading", { name: "Statistiques d'usage" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Activité", exact: true })).toBeVisible();
 
     await page
       .getByRole("group", { name: "Langue de l'interface" })
       .getByRole("button", { name: "en" })
       .click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { name: "Usage analytics" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
 
     errors.assertClean();
   });
