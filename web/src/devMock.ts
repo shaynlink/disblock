@@ -23,6 +23,8 @@ import type {
   BotWebhookSummary,
   CommandTarget,
   CommandTargetInput,
+  EnvironmentInstallation,
+  Installation,
   EnvironmentCommand,
   ExecutionEntry,
   Program,
@@ -390,6 +392,12 @@ export function createDevMockHandler(
     status_detail: bot.status_detail,
     updated_at: deployments[0]?.created_at ?? bot.created_at,
   });
+  // Where the production application can be installed, as its Developer Portal says.
+  let applicationInstallation: Installation = { guild_install: true, user_install: false };
+  const productionInstallation = (): EnvironmentInstallation => ({
+    application: { ...applicationInstallation },
+    required: { guild_install: slashCommandNames().length > 0, user_install: false },
+  });
   // Servers each production command is registered in, keyed by `kind:name`.
   const guildTargets = new Map<string, string[]>();
   const slashCommandNames = (): string[] =>
@@ -608,6 +616,17 @@ export function createDevMockHandler(
       }
       if (method === "GET" && path === `${environmentsPath}/production/commands`) {
         return productionCommands() as T;
+      }
+      if (method === "GET" && path === `${environmentsPath}/production/installation`) {
+        return productionInstallation() as T;
+      }
+      if (method === "PUT" && path === `${environmentsPath}/production/installation`) {
+        const wanted = body as Installation;
+        if (!wanted.guild_install && !wanted.user_install) {
+          throw new Error("a Discord application must allow at least one installation context");
+        }
+        applicationInstallation = { ...wanted };
+        return productionInstallation() as T;
       }
       if (method === "GET" && path === `${environmentsPath}/production/targets`) {
         return productionTargets() as T;

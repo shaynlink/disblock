@@ -4,6 +4,7 @@ use disblock_program::{
     CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, OptionKind,
     SlashCommandSpec, SlashSubcommandSpec,
 };
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use twilight_model::application::command::{
     Command, CommandOption as TwilightCommandOption, CommandType,
@@ -13,7 +14,10 @@ use twilight_model::channel::ChannelType;
 use twilight_model::guild::Permissions;
 use twilight_model::id::Id;
 use twilight_model::id::marker::GuildMarker;
-use twilight_model::oauth::ApplicationIntegrationType;
+use twilight_model::oauth::{
+    Application, ApplicationIntegrationMap, ApplicationIntegrationType,
+    ApplicationIntegrationTypeConfig, InstallParams,
+};
 use twilight_util::builder::command::{
     AttachmentBuilder, BooleanBuilder, ChannelBuilder, CommandBuilder, IntegerBuilder,
     MentionableBuilder, NumberBuilder, RoleBuilder, StringBuilder, SubCommandBuilder,
@@ -191,6 +195,115 @@ pub fn partition(
         return Err(TargetError::TooManyGuilds);
     }
     Ok(registration)
+}
+
+/// Where an application can be installed: its Developer Portal "Installation"
+/// settings, or what a program's commands need from them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Installation {
+    /// Added to servers (`GUILD_INSTALL`).
+    pub guild_install: bool,
+    /// Added by users to their account (`USER_INSTALL`).
+    pub user_install: bool,
+}
+
+impl Installation {
+    /// What the application accepts. One that states nothing accepts server
+    /// installs only, Discord's default for a new application.
+    #[must_use]
+    pub fn of(application: &Application) -> Self {
+        application.integration_types_config.as_ref().map_or(
+            Self {
+                guild_install: true,
+                user_install: false,
+            },
+            |config| Self {
+                guild_install: config.guild.is_some(),
+                user_install: config.user.is_some(),
+            },
+        )
+    }
+
+    /// What `commands` need the application to accept. A command that states
+    /// no installation type is a server command.
+    #[must_use]
+    pub fn required_by(commands: &[Command]) -> Self {
+        commands.iter().fold(Self::default(), |required, command| {
+            let types = command
+                .integration_types
+                .as_deref()
+                .unwrap_or(&[ApplicationIntegrationType::GuildInstall]);
+            Self {
+                guild_install: required.guild_install
+                    || types.contains(&ApplicationIntegrationType::GuildInstall),
+                user_install: required.user_install
+                    || types.contains(&ApplicationIntegrationType::UserInstall),
+            }
+        })
+    }
+}
+
+/// Why Discord would refuse a program's commands for this application.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum InstallationError {
+    #[error(
+        "`{0}` can be installed by users, but this environment's Discord application does not \
+         allow user installation: turn it on in the environment's installation settings"
+    )]
+    UserInstallOff(String),
+    #[error(
+        "`{0}` can be installed in servers, but this environment's Discord application does not \
+         allow server installation: turn it on in the environment's installation settings"
+    )]
+    GuildInstallOff(String),
+}
+
+/// Discord only registers a command whose installation types the
+/// application accepts: name the first one it would refuse.
+pub fn check_installation(
+    commands: &[Command],
+    installation: Installation,
+) -> Result<(), InstallationError> {
+    for command in commands {
+        let required = Installation::required_by(std::slice::from_ref(command));
+        if required.user_install && !installation.user_install {
+            return Err(InstallationError::UserInstallOff(display_name(command)));
+        }
+        if required.guild_install && !installation.guild_install {
+            return Err(InstallationError::GuildInstallOff(display_name(command)));
+        }
+    }
+    Ok(())
+}
+
+/// The `integration_types_config` that makes the application accept
+/// `wanted`. A context it keeps keeps its install settings untouched; a
+/// context it starts accepting gets the settings Discord's own install link
+/// needs, unless the application installs through its own URL.
+#[must_use]
+pub fn installation_config(
+    current: Option<&ApplicationIntegrationMap<ApplicationIntegrationTypeConfig>>,
+    custom_install_url: bool,
+    wanted: Installation,
+) -> ApplicationIntegrationMap<ApplicationIntegrationTypeConfig> {
+    let added = |scopes: &[&str]| ApplicationIntegrationTypeConfig {
+        oauth2_install_params: (!custom_install_url).then(|| InstallParams {
+            permissions: Permissions::empty(),
+            scopes: scopes.iter().map(|&scope| scope.to_owned()).collect(),
+        }),
+    };
+    ApplicationIntegrationMap {
+        guild: wanted.guild_install.then(|| {
+            current
+                .and_then(|config| config.guild.clone())
+                .unwrap_or_else(|| added(&["applications.commands", "bot"]))
+        }),
+        user: wanted.user_install.then(|| {
+            current
+                .and_then(|config| config.user.clone())
+                .unwrap_or_else(|| added(&["applications.commands"]))
+        }),
+    }
 }
 
 /// How the dashboard names a command: `/name` for slash commands.
@@ -766,5 +879,112 @@ mod tests {
             assert_eq!(parse_kind(kind_slug(kind)), Some(kind));
         }
         assert_eq!(parse_kind("other"), None);
+    }
+
+    fn availability(
+        integration_types: Vec<disblock_program::CommandIntegrationType>,
+    ) -> disblock_program::CommandAvailability {
+        disblock_program::CommandAvailability {
+            integration_types,
+            ..disblock_program::CommandAvailability::default()
+        }
+    }
+
+    #[test]
+    fn requires_the_installation_types_the_commands_declare() {
+        use disblock_program::CommandIntegrationType::{GuildInstall, UserInstall};
+        assert_eq!(Installation::required_by(&[]), Installation::default());
+
+        let server = slash("ban", availability(vec![GuildInstall]));
+        let anywhere = slash("roll", availability(vec![GuildInstall, UserInstall]));
+        assert_eq!(
+            Installation::required_by(&[server.clone(), anywhere.clone()]),
+            Installation {
+                guild_install: true,
+                user_install: true,
+            }
+        );
+
+        let servers_only = Installation {
+            guild_install: true,
+            user_install: false,
+        };
+        assert_eq!(
+            check_installation(std::slice::from_ref(&server), servers_only),
+            Ok(())
+        );
+        assert_eq!(
+            check_installation(&[server.clone(), anywhere], servers_only),
+            Err(InstallationError::UserInstallOff("/roll".to_owned()))
+        );
+        let users_only = Installation {
+            guild_install: false,
+            user_install: true,
+        };
+        assert_eq!(
+            check_installation(&[server], users_only),
+            Err(InstallationError::GuildInstallOff("/ban".to_owned()))
+        );
+    }
+
+    #[test]
+    fn keeps_the_install_settings_of_the_contexts_the_application_keeps() {
+        let guild_settings = ApplicationIntegrationTypeConfig {
+            oauth2_install_params: Some(InstallParams {
+                permissions: Permissions::BAN_MEMBERS | Permissions::SEND_MESSAGES,
+                scopes: vec!["applications.commands".to_owned(), "bot".to_owned()],
+            }),
+        };
+        let current = ApplicationIntegrationMap {
+            guild: Some(guild_settings.clone()),
+            user: None,
+        };
+        let both = Installation {
+            guild_install: true,
+            user_install: true,
+        };
+
+        let config = installation_config(Some(&current), false, both);
+        assert_eq!(config.guild, Some(guild_settings.clone()));
+        assert_eq!(
+            config.user,
+            Some(ApplicationIntegrationTypeConfig {
+                oauth2_install_params: Some(InstallParams {
+                    permissions: Permissions::empty(),
+                    scopes: vec!["applications.commands".to_owned()],
+                }),
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(&config).expect("json")["1"],
+            serde_json::json!({
+                "oauth2_install_params": { "permissions": "0", "scopes": ["applications.commands"] }
+            })
+        );
+
+        // An application installed through its own URL takes no link settings.
+        let custom = installation_config(Some(&current), true, both);
+        assert_eq!(
+            custom.user,
+            Some(ApplicationIntegrationTypeConfig {
+                oauth2_install_params: None,
+            })
+        );
+
+        // A context the application stops accepting leaves the map.
+        let servers_only = installation_config(
+            Some(&config),
+            false,
+            Installation {
+                guild_install: true,
+                user_install: false,
+            },
+        );
+        assert_eq!(servers_only.guild, Some(guild_settings));
+        assert_eq!(servers_only.user, None);
+        assert_eq!(
+            serde_json::to_value(&servers_only).expect("json").get("1"),
+            None
+        );
     }
 }

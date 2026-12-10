@@ -699,6 +699,18 @@ export interface AppCopy {
     globalScope: string;
     serverScope: (guildId: string) => string;
     commandKind: (kind: string) => string;
+    installationTitle: string;
+    installationIntro: string;
+    installationLoading: string;
+    loadInstallationFailed: string;
+    installationFailed: string;
+    guildInstallLabel: string;
+    guildInstallHint: string;
+    userInstallLabel: string;
+    userInstallHint: string;
+    installationInUse: string;
+    guildInstallMissing: string;
+    userInstallMissing: string;
     targetsTitle: string;
     targetsIntro: string;
     targetsEmpty: string;
@@ -1483,6 +1495,22 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       commandsLoading: "Loading commands…",
       commandsEmpty: "Discord has not reported any command for this environment yet.",
       commandsNote: "Discord registers these commands each time a version goes live.",
+      installationTitle: "Installation",
+      installationIntro:
+        "Where people can add this environment's Discord application. Discord only registers a command whose installation type the application allows.",
+      installationLoading: "Reading the application's settings…",
+      loadInstallationFailed: "Could not read the application's installation settings.",
+      installationFailed: "Could not change the installation settings.",
+      guildInstallLabel: "Servers",
+      guildInstallHint: "Server admins add the bot to their server.",
+      userInstallLabel: "Users",
+      userInstallHint:
+        "People add the app to their account and use its commands anywhere, even where the bot is not.",
+      installationInUse: "Used by the live version",
+      guildInstallMissing:
+        "The live version has commands installed in servers, but the application does not allow it: turn it on so Discord registers them.",
+      userInstallMissing:
+        "The live version has commands installed by users, but the application does not allow it: turn it on so Discord registers them.",
       targetsTitle: "Servers per command",
       targetsIntro:
         "A command is global by default. Limit it to chosen servers: Discord updates server commands instantly, and nobody sees them anywhere else.",
@@ -2302,6 +2330,22 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       commandsLoading: "Chargement des commandes…",
       commandsEmpty: "Discord n'a encore signalé aucune commande pour cet environnement.",
       commandsNote: "Discord enregistre ces commandes à chaque mise en ligne d'une version.",
+      installationTitle: "Installation",
+      installationIntro:
+        "Où l'application Discord de cet environnement peut être ajoutée. Discord n'enregistre une commande que si l'application autorise son type d'installation.",
+      installationLoading: "Lecture des réglages de l'application…",
+      loadInstallationFailed: "Impossible de lire les réglages d'installation de l'application.",
+      installationFailed: "Impossible de modifier les réglages d'installation.",
+      guildInstallLabel: "Serveurs",
+      guildInstallHint: "Les admins d'un serveur y ajoutent le bot.",
+      userInstallLabel: "Utilisateurs",
+      userInstallHint:
+        "Chacun ajoute l'app à son compte et utilise ses commandes partout, même là où le bot n'est pas.",
+      installationInUse: "Utilisé par la version en ligne",
+      guildInstallMissing:
+        "La version en ligne contient des commandes installées dans les serveurs, mais l'application ne l'autorise pas : activez-la pour que Discord les enregistre.",
+      userInstallMissing:
+        "La version en ligne contient des commandes installées par les utilisateurs, mais l'application ne l'autorise pas : activez-la pour que Discord les enregistre.",
       targetsTitle: "Serveurs par commande",
       targetsIntro:
         "Une commande est globale par défaut. Limitez-la à des serveurs choisis : Discord met à jour les commandes de serveur instantanément, et personne ne les voit ailleurs.",

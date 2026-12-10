@@ -8,6 +8,8 @@ import type {
   BotEnvironment,
   CommandTarget,
   CommandTargetInput,
+  EnvironmentInstallation,
+  Installation,
   BotIntents,
   BotPresence,
   BotResources,
@@ -302,6 +304,17 @@ export const api = {
     request<EnvironmentCommand[]>(
       "GET",
       `/bots/${id}/environments/${encodeURIComponent(slug)}/commands`,
+    ),
+  environmentInstallation: (id: string, slug: string) =>
+    request<EnvironmentInstallation>(
+      "GET",
+      `/bots/${id}/environments/${encodeURIComponent(slug)}/installation`,
+    ),
+  setEnvironmentInstallation: (id: string, slug: string, installation: Installation) =>
+    request<EnvironmentInstallation>(
+      "PUT",
+      `/bots/${id}/environments/${encodeURIComponent(slug)}/installation`,
+      installation,
     ),
   environmentTargets: (id: string, slug: string) =>
     request<CommandTarget[]>("GET", `/bots/${id}/environments/${encodeURIComponent(slug)}/targets`),
