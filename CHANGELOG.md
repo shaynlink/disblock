@@ -9,6 +9,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Installation settings for each environment's Discord application: the
+  Environments page shows whether it can be installed in servers and by
+  users, and switches either one through `PATCH /applications/@me`, keeping
+  the install settings of a context it keeps. Before registering commands,
+  the runtime checks that the application allows their installation types
+  and names the command Discord would refuse. A context the live version
+  needs, or the last one, cannot be turned off.
 - Servers per command, for each environment: a command stays global, or is
   registered only in chosen servers (up to 25 per environment), where Discord
   updates it instantly and nobody sees it elsewhere. Targets belong to the

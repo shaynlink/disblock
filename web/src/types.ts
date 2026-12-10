@@ -1179,6 +1179,18 @@ export interface CommandTarget {
   guild_ids: string[];
 }
 
+/** Where a Discord application can be installed. */
+export interface Installation {
+  guild_install: boolean;
+  user_install: boolean;
+}
+
+/** What an environment's application accepts, next to what its live commands need. */
+export interface EnvironmentInstallation {
+  application: Installation;
+  required: Installation;
+}
+
 export interface CommandTargetInput {
   kind: string;
   name: string;

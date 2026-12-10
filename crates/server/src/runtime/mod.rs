@@ -36,7 +36,9 @@ use twilight_gateway::{
     CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, StreamExt as _,
 };
 use twilight_http::error::ErrorType;
+use twilight_http::request::Request;
 use twilight_http::response::marker::ListBody;
+use twilight_http::routing::Route;
 use twilight_http::{Client, Response};
 use twilight_model::application::command::Command;
 use twilight_model::application::interaction::Interaction;
@@ -49,13 +51,13 @@ use twilight_model::gateway::presence::{Activity, ActivityType, MinimalActivity,
 use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::id::Id;
 use twilight_model::id::marker::{ApplicationMarker, GuildMarker, UserMarker};
-use twilight_model::oauth::ApplicationFlags;
+use twilight_model::oauth::{Application, ApplicationFlags};
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
 use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
 use crate::plans::{BotPlan, Plan};
-use commands::{CommandKey, GuildTargets};
+use commands::{CommandKey, GuildTargets, Installation};
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
@@ -1253,6 +1255,47 @@ impl Runtime {
             .open(id, &row.token_nonce, &row.token_ciphertext)?)
     }
 
+    /// Where the environment's Discord application can be installed.
+    pub async fn fetch_installation(&self, id: Uuid) -> Result<Installation, RuntimeError> {
+        let http = bot_client(&self.load_token(id).await?);
+        Ok(Installation::of(&current_application(&http).await?))
+    }
+
+    /// Make the environment's Discord application accept the installation
+    /// contexts in `wanted`, keeping the install settings of the contexts it
+    /// already accepts.
+    pub async fn set_installation(
+        &self,
+        id: Uuid,
+        wanted: Installation,
+    ) -> Result<Installation, RuntimeError> {
+        let http = bot_client(&self.load_token(id).await?);
+        let application = current_application(&http).await?;
+        let config = commands::installation_config(
+            application.integration_types_config.as_ref(),
+            application.custom_install_url.is_some(),
+            wanted,
+        );
+        let request = Request::builder(&Route::UpdateCurrentUserApplication)
+            .json(&serde_json::json!({ "integration_types_config": config }))
+            .build()
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        let updated = http
+            .request::<Application>(request)
+            .await
+            .map_err(|error| {
+                RuntimeError::Discord(if is_unauthorized(&error) {
+                    "Discord rejected the bot token: it was probably reset".to_owned()
+                } else {
+                    format!("Discord refused the installation settings: {error}")
+                })
+            })?
+            .model()
+            .await
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        Ok(Installation::of(&updated))
+    }
+
     /// Ask Discord which privileged gateway intents are currently enabled on
     /// the bot's application.
     pub async fn fetch_intents(&self, id: Uuid) -> Result<BotIntents, RuntimeError> {
@@ -1508,6 +1551,22 @@ pub fn program_commands(program: &Program) -> Result<Vec<Command>, RuntimeError>
     ))
 }
 
+/// The bot's Discord application, as its owner configured it.
+async fn current_application(http: &Client) -> Result<Application, RuntimeError> {
+    http.current_user_application()
+        .await
+        .map_err(|error| {
+            RuntimeError::Discord(if is_unauthorized(&error) {
+                "Discord rejected the bot token: it was probably reset".to_owned()
+            } else {
+                format!("Discord did not return the application: {error}")
+            })
+        })?
+        .model()
+        .await
+        .map_err(|error| RuntimeError::Discord(error.to_string()))
+}
+
 /// What one synchronization left on Discord.
 struct Synchronized {
     /// The commands Discord returned, global and per server.
@@ -1530,6 +1589,13 @@ async fn register_commands(
     previous_guilds: &[Id<GuildMarker>],
 ) -> Result<Synchronized, RuntimeError> {
     let commands = commands::build(program.commands(), program.context_commands());
+    if !commands.is_empty() {
+        // Discord refuses the whole list for one command whose installation
+        // type the application does not accept: say which one instead.
+        let installation = Installation::of(&current_application(http).await?);
+        commands::check_installation(&commands, installation)
+            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+    }
     let registration = commands::partition(commands, guild_targets)
         .map_err(|error| RuntimeError::Discord(error.to_string()))?;
     let interaction = http.interaction(application_id);

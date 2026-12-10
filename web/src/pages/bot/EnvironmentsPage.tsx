@@ -12,6 +12,7 @@ import type {
   EnvironmentCommand,
 } from "../../types.ts";
 import { CommandTargetsSection } from "./CommandTargetsSection.tsx";
+import { InstallationSection } from "./InstallationSection.tsx";
 import { useBot } from "./context.ts";
 
 function timestamp(value: string, locale: string): string {
@@ -235,6 +236,11 @@ function EnvironmentCard({
           )}
           <p className="text-xs text-muted-foreground">{copy.commandsNote}</p>
         </section>
+        <InstallationSection
+          botId={bot.id}
+          slug={environment.slug}
+          deployedVersionId={environment.deployed_version_id}
+        />
         <CommandTargetsSection
           botId={bot.id}
           slug={environment.slug}

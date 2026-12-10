@@ -24,7 +24,7 @@ use crate::crypto::Sealed;
 use crate::error::ApiError;
 use crate::guards::{self, Suspension};
 use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
-use crate::runtime::commands::{self, CommandKey, GuildTargets};
+use crate::runtime::commands::{self, CommandKey, GuildTargets, Installation};
 use crate::runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
     load_guild_targets, program_commands,
@@ -73,6 +73,10 @@ pub fn routes() -> Router<AppState> {
         .route(
             "/bots/{id}/environments/{slug}/targets",
             routing::get(list_command_targets).put(set_command_targets),
+        )
+        .route(
+            "/bots/{id}/environments/{slug}/installation",
+            routing::get(get_installation).put(set_installation),
         )
         .route("/bots/{id}/versions", routing::get(list_versions))
         .route(
@@ -1347,6 +1351,96 @@ async fn set_command_targets(
     Ok(Json(describe_targets(&registered, &targets)))
 }
 
+/// Where an environment's Discord application can be installed, next to what
+/// its deployed commands need.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+struct EnvironmentInstallation {
+    application: Installation,
+    required: Installation,
+}
+
+/// What the environment's deployed commands need the application to accept.
+async fn required_installation(
+    executor: impl PgExecutor<'_>,
+    environment_id: Uuid,
+) -> Result<Installation, ApiError> {
+    Ok(match deployed_program(executor, environment_id).await? {
+        Some(program) => {
+            Installation::required_by(&program_commands(&program).map_err(runtime_error)?)
+        }
+        None => Installation::default(),
+    })
+}
+
+/// Refuse settings that Discord would reject or that would stop the deployed
+/// commands from registering.
+fn check_wanted_installation(wanted: Installation, required: Installation) -> Result<(), ApiError> {
+    if !wanted.guild_install && !wanted.user_install {
+        return Err(ApiError::BadRequest(
+            "a Discord application must allow at least one installation context".to_owned(),
+        ));
+    }
+    if required.user_install && !wanted.user_install {
+        return Err(ApiError::Conflict(
+            "the live version has commands installed by users: deploy a version without them \
+             before turning user installation off"
+                .to_owned(),
+        ));
+    }
+    if required.guild_install && !wanted.guild_install {
+        return Err(ApiError::Conflict(
+            "the live version has commands installed in servers: deploy a version without them \
+             before turning server installation off"
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+async fn get_installation(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, slug)): Path<(Uuid, String)>,
+) -> Result<Json<EnvironmentInstallation>, ApiError> {
+    let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
+    let required = required_installation(&state.db, environment_id).await?;
+    let application = state
+        .runtime
+        .fetch_installation(environment_id)
+        .await
+        .map_err(runtime_error)?;
+    Ok(Json(EnvironmentInstallation {
+        application,
+        required,
+    }))
+}
+
+/// Change where the environment's Discord application can be installed.
+/// The environment's lock keeps a deployment from checking the settings
+/// while they change.
+async fn set_installation(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, slug)): Path<(Uuid, String)>,
+    Json(wanted): Json<Installation>,
+) -> Result<Json<EnvironmentInstallation>, ApiError> {
+    let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
+    let mut tx = state.db.begin().await?;
+    lock_environment(&mut tx, environment_id).await?;
+    let required = required_installation(&mut *tx, environment_id).await?;
+    check_wanted_installation(wanted, required)?;
+    let application = state
+        .runtime
+        .set_installation(environment_id, wanted)
+        .await
+        .map_err(runtime_error)?;
+    tx.commit().await?;
+    Ok(Json(EnvironmentInstallation {
+        application,
+        required,
+    }))
+}
+
 /// Serialize the changes to an environment's runtime with the rest of the
 /// transaction.
 async fn lock_environment(
@@ -2303,6 +2397,32 @@ mod tests {
             Err(ApiError::BadRequest(message)) => message,
             other => panic!("expected a refusal, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn refuses_installation_settings_the_live_version_cannot_run_with() {
+        let installation = |guild_install, user_install| Installation {
+            guild_install,
+            user_install,
+        };
+        assert!(matches!(
+            check_wanted_installation(installation(false, false), Installation::default()),
+            Err(ApiError::BadRequest(_))
+        ));
+        assert!(matches!(
+            check_wanted_installation(installation(true, false), installation(true, true)),
+            Err(ApiError::Conflict(message)) if message.contains("installed by users")
+        ));
+        assert!(matches!(
+            check_wanted_installation(installation(false, true), installation(true, false)),
+            Err(ApiError::Conflict(message)) if message.contains("installed in servers")
+        ));
+        assert!(
+            check_wanted_installation(installation(true, true), installation(true, false)).is_ok()
+        );
+        assert!(
+            check_wanted_installation(installation(false, true), Installation::default()).is_ok()
+        );
     }
 
     #[test]
