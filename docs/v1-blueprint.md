@@ -198,9 +198,10 @@ to 4 below are done in code and tested; task 5 remains.
    401; a slash command returned an ephemeral HTTP response; its button opened
    a modal and the modal submit returned an ephemeral HTTP response; and a
    program waiting four seconds returned a deferred ephemeral response. These
-   checks use the isolated staging application and server. The test bot is Pro,
-   so the exact Free-plan/no-gateway assertion and the gateway-transition check
-   still remain.
+   checks use the isolated staging application and server. The Fly runtime also
+   recorded zero gateway sessions for the HTTP-only program. The test bot is
+   Pro, so the exact Free-plan/no-gateway assertion and the gateway-transition
+   check still remain.
 
 Done when: a Free bot with a slash command and a button works with its
 gateway session closed, the signature check rejects tampered requests (test),
