@@ -63,7 +63,8 @@ Community and Status links. Do not put an invite with temporary membership
 limits or a private Better Stack administration URL in either variable.
 
 Better Stack owns the public incident timeline and subscribes the operating
-team by e-mail. The intended production configuration has two components:
+team by e-mail. The public page is `https://disblock.betteruptime.com/`; it
+has these two production components:
 
 | Component | Monitor | Incident owner |
 | --- | --- | --- |
@@ -76,6 +77,11 @@ prove Discord gateway delivery. Use `Investigating`, `Identified`,
 GitHub deployment or health-check run in the first update. Test Better Stack's
 notification delivery with its provider test facility; never create a real
 outage to test the page.
+
+If both monitors are down immediately after setup, check DNS for the public
+site and `fly machines list --app disblock-api` before publishing an incident
+update. A monitor is evidence of an outage, not a reason to resolve it or
+pause it without fixing the underlying deployment.
 
 The community server keeps `#bienvenue`, `#annonces`, `#showcase` and
 `#roadmap`; `#help`, `#feature-requests` and `#bug-reports` are member-write
