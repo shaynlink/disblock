@@ -237,6 +237,16 @@ Done when: every limit of section 3 has a server test, a Free bot cannot save
 a gateway trigger, upgrading and downgrading through Stripe test mode updates
 the bot within one webhook, and the credit ledger balances.
 
+Staging evidence, 12 December 2026: a Discord application and bot created
+after the plans migration started on Free, with no migration grace. Discord
+verified its Interactions Endpoint URL and the bot published an HTTP-only
+`/ping` program without a gateway shard. The editor kept the Pro gateway
+templates unavailable on that plan. The same isolated bot was installed only
+in the HTTP staging guild, upgraded to Pro through Stripe sandbox, and then
+saved a program with an invite-deletion gateway trigger; the staging runtime
+logged its shard as ready. The test bot intentionally remains Pro on staging
+as a reusable gateway fixture.
+
 ### C. Cost guards (#32)
 
 Goal: the Free plan can never cost more than the budget allows.
