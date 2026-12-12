@@ -152,7 +152,7 @@ catalog); the editor's LiliaDB features 20 to 22 (workstream F2, brought
 forward by the owner on 4 December 2026); G1 and G2, the eight `/tools` pages;
 and the blog (workstream H: typed EN/FR posts, RSS and SEO). Their staging
 validation is left (see docs/v1-blueprint.md). Workstream I is now in progress
-with support #18: the existing Disblock community, its FAQ bot and a hosted
-status page. The LiliaDB prerequisites,
+with support #18: the existing Disblock community and a hosted status page;
+the FAQ bot still needs its production bot configuration. The LiliaDB prerequisites,
 23 (the simulator) and the other LiliaDB features remain parallel P2 work after
 the V1 foundation.

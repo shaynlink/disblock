@@ -63,7 +63,7 @@ Community and Status links. Do not put an invite with temporary membership
 limits or a private Better Stack administration URL in either variable.
 
 Better Stack owns the public incident timeline and subscribes the operating
-team by e-mail. Configure two production-only components:
+team by e-mail. The intended production configuration has two components:
 
 | Component | Monitor | Incident owner |
 | --- | --- | --- |
@@ -80,10 +80,11 @@ outage to test the page.
 The community server keeps `#bienvenue`, `#annonces`, `#showcase` and
 `#roadmap`; `#help`, `#feature-requests` and `#bug-reports` are member-write
 support channels. Only `Disblock Team` posts in announcements and roadmap.
-The `Disblock Support` bot receives only the permissions to view these
+The `Disblock Support` role receives only the permissions to view these
 channels, respond to application commands, and send embeds; it is never an
-administrator. Its HTTP-only `/help`, `/docs`, `/status` and `/report`
-commands link to the bilingual public docs, status page and support channels.
+administrator. Assign it to the planned HTTP-only FAQ bot after creating the
+bot application. Its `/help`, `/docs`, `/status` and `/report` commands must
+link to the bilingual public docs, status page and support channels.
 
 ## Billing
 

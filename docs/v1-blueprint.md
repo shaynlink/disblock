@@ -612,11 +612,14 @@ the W3C feed validator on staging, and a post passes the Rich Results test.
 ### I. Support, referral and launch
 
 Progress (12 December 2026): referral #33 is delivered. Support #18 uses the
-existing Disblock Discord server (never Disblock Ops), a Disblock-built
-HTTP-interactions FAQ bot, and a Better Stack hosted page. The public site
-already reads `SUPPORT_DISCORD_URL` and `STATUS_PAGE_URL` at build time; the
-links stay absent until those production variables are set and a deploy is
-verified.
+existing Disblock Discord server (never Disblock Ops); its requested support
+role and member-facing channel names are configured. A Better Stack hosted
+page exists, but its monitor plan is blocked by the account's one-monitor
+limit and by the production DNS/deployment outage found during setup. The
+Disblock-built HTTP-interactions FAQ bot, permanent invite, public variables
+and deployment are still pending. The public site already reads
+`SUPPORT_DISCORD_URL` and `STATUS_PAGE_URL` at build time; the links stay
+absent until those production variables are set and a deploy is verified.
 
 Tasks:
 1. Support Discord server: channels (announcements, help, showcase, bugs,
