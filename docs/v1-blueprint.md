@@ -9,7 +9,7 @@ the files it touches, what it depends on, and when it is done. Read
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
-| A. HTTP interactions runtime (#28) | in progress: part 1 merged (PR #21), part 2 merged (PR #25) | Staging validation with a real Discord application. |
+| A. HTTP interactions runtime (#28) | in validation: parts 1 and 2 are merged (PR #21, #25); staging confirms the signed endpoint, ephemeral command/button/modal responses and a deferred reply | Validate the exact Free-plan/no-gateway case and the gateway transition on save. |
 | B. Plans, limits and billing (#29, #31) | merged: limits (PR #26), Stripe tiers and credits (PR #27), public copy (PR #28); in review: Free and Pro templates (#30) | Stripe test-mode validation on staging: Free → Pro → Ultra → cancel, and a top-up spent past the quota with a balanced ledger. |
 | C. Cost guards (#32) | merged: settings, admins and waiting list (PR #29), per-minute limit and emergency stop (PR #30); updated: private 6PN admin & CLI tokens | Provision `disblock_token_admin`, issue the first token in CLI, check defaults via `node scripts/admin.mjs staging`. |
 | D. Embed footer watermark | merged: runtime, editor preview, pricing and terms (PR #31) | Check a Free bot's reply in Discord on staging, then upgrade it and check the footer is gone. |
@@ -193,9 +193,15 @@ to 4 below are done in code and tested; task 5 remains.
    `interactions_verified_at` on the first valid `PING` and show "Verified by
    Discord" or "Waiting for Discord" in bot settings (EN and FR copy, e2e
    assertion).
-5. To do. Staging validation with a real Discord application: the "Done when" below,
-   plus an ephemeral reply and a modal over HTTP. Record the results in the
-   pull request.
+5. In progress. Staging validation with a real Discord application is recorded
+   in PR #65: Discord accepted the signed `PING`; a tampered request returned
+   401; a slash command returned an ephemeral HTTP response; its button opened
+   a modal and the modal submit returned an ephemeral HTTP response; and a
+   program waiting four seconds returned a deferred ephemeral response. These
+   checks use the isolated staging application and server. The Fly runtime also
+   recorded zero gateway sessions for the HTTP-only program. The test bot is
+   Pro, so the exact Free-plan/no-gateway assertion and the gateway-transition
+   check still remain.
 
 Done when: a Free bot with a slash command and a button works with its
 gateway session closed, the signature check rejects tampered requests (test),
@@ -230,6 +236,16 @@ Tasks:
 Done when: every limit of section 3 has a server test, a Free bot cannot save
 a gateway trigger, upgrading and downgrading through Stripe test mode updates
 the bot within one webhook, and the credit ledger balances.
+
+Staging evidence, 12 December 2026: a Discord application and bot created
+after the plans migration started on Free, with no migration grace. Discord
+verified its Interactions Endpoint URL and the bot published an HTTP-only
+`/ping` program without a gateway shard. The editor kept the Pro gateway
+templates unavailable on that plan. The same isolated bot was installed only
+in the HTTP staging guild, upgraded to Pro through Stripe sandbox, and then
+saved a program with an invite-deletion gateway trigger; the staging runtime
+logged its shard as ready. The test bot intentionally remains Pro on staging
+as a reusable gateway fixture.
 
 ### C. Cost guards (#32)
 
