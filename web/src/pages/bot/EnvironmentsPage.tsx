@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.ts";
+import { InteractionsEndpoint } from "../../components/InteractionsEndpoint.tsx";
 import { Tag, type TagTone } from "../../components/Tag.tsx";
 import {
   Button,
@@ -97,6 +98,11 @@ function EnvironmentCard({
       />
       <PanelBody className="flex flex-1 flex-col gap-4">
         {environment.status_detail && <Notice tone="warning">{environment.status_detail}</Notice>}
+        {environment.slug === TEST && (
+          <div className="rounded-md border border-line bg-surface-1 p-4">
+            <InteractionsEndpoint bot={environment} />
+          </div>
+        )}
         <div>
           <p className="text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-ink-muted uppercase">
             {copy.liveVersion}
