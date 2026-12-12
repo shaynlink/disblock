@@ -59,7 +59,7 @@ which bots need the gateway.
 | 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | done (PR #32): every template tagged and checked against the Free limits; Role Menu, Levels with commands, Verification Gate and Moderation Commands; paid templates locked on Free bots after their grace |
 | 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | done (PR #27); Stripe test-mode validation left |
 | 32 | Cost guards: global cap on active Free bots, switch to pause Free sign-ups without a deploy, waiting list, per-bot rate limit and emergency stop, Free capacity opened only as subscriptions cover the fixed costs | done: settings and waiting list (PR #29), per-minute limit and emergency stop (PR #30) |
-| 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | to do |
+| 33 | Referral: credits for the referrer and a first-month discount for the referred account, granted only once the referred account pays | done (PR #47): referral links and attribution, one €5 credit reward after a first payment, first-month Stripe coupon, annual cap and self/same-customer abuse checks |
 
 Hosting: to decide later. Options noted so far: a cheaper VPS for the gateway
 runtime (Hetzner ARM), cloud credits from startup programs (Microsoft for
@@ -149,10 +149,10 @@ guards (32) and the embed footer watermark (workstreams A to D); the public
 site (workstream E: pricing, template and comparison pages, `llms.txt`); the
 docs and help center (workstream F: a block reference generated from the
 catalog); the editor's LiliaDB features 20 to 22 (workstream F2, brought
-forward by the owner on 4 December 2026); and G1, the `/tools` pages with the
-embed builder, permissions calculator, timestamp generator and formatting
-preview. Their staging validation is left (see docs/v1-blueprint.md). Next,
-in parallel: G2 (the other four tools) and the blog (workstream H).
-Support #18 is retained for V1 launch workstream I. The LiliaDB prerequisites,
+forward by the owner on 4 December 2026); G1 and G2, the eight `/tools` pages;
+and the blog (workstream H: typed EN/FR posts, RSS and SEO). Their staging
+validation is left (see docs/v1-blueprint.md). Workstream I is now in progress
+with support #18: the existing Disblock community and a hosted status page;
+the FAQ bot still needs its production bot configuration. The LiliaDB prerequisites,
 23 (the simulator) and the other LiliaDB features remain parallel P2 work after
 the V1 foundation.

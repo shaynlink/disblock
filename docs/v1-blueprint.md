@@ -5,7 +5,7 @@ written for the agents that will build it: each workstream lists its tasks,
 the files it touches, what it depends on, and when it is done. Read
 [ROADMAP.md](../ROADMAP.md) first; numbers like #28 refer to its tables.
 
-## V1 execution status — 8 December 2026
+## V1 execution status — 12 December 2026
 
 | Workstream | Status | Next milestone |
 | --- | --- | --- |
@@ -16,9 +16,9 @@ the files it touches, what it depends on, and when it is done. Read
 | E. Public site, SEO and GEO | merged (PR #33, #34, #35): pricing, templates and BotGhost comparison pages, `llms.txt`, per-page Open Graph images, sitemap `lastmod`; prerendered pages hydrate and load the app after first paint, each page split into its own chunks with its fonts preloaded, for Lighthouse mobile 100 in every category; the landing asks `/api/me` only after a sign-in | Rich Results test on staging. |
 | F. Docs & Help | merged (PR #36, #40): a block reference generated from the editor's catalog (one page per palette category, an anchor per block, plan, intents and permissions; French descriptions for every block), block search in the help center, the sidebar's Docs & Help opens `/help`, a "Block docs" link in the block inspector, `HowTo` and `FAQPage` on articles, support and status links when configured | Rich Results test on staging; set the support and status URLs with workstream I. |
 | F2. Editor intelligence on LiliaDB (#20–22) | merged (PR #37): one Cmd+K search over blocks, snippets, templates, placeholders and help articles, by words, by close names (typos) and by meaning in French and English (static word vectors); graph checks for subflows no trigger runs and variables never read or never written; renaming a variable everywhere | Try the search by meaning on staging in both languages and widen the quality fixtures from what people type. |
-| G. Developer tools | in progress: G1 merged (PR #43): `/tools` with the embed builder (Discord JSON export and import, "Open in Disblock" into a bot's editor), the permissions calculator with invite links, the timestamp generator and the formatting preview, EN + FR, `WebApplication` and `FAQPage` data, linked from the header, footer, help center and docs; the Discord limits shared with `crates/program` through a parity fixture; the build fails if a public page preloads editor code | G2, planned below: components builder, snowflake decoder, colour picker, slash command builder. |
-| H. Blog | next, in parallel with G2; planned below | Blog engine (index, tags, RSS) and the eight launch posts, EN + FR. |
-| I. Support, referral and launch | queued last | Includes the outstanding community server and status page. |
+| G. Developer tools | merged: G1 (PR #43) and G2 (PR #49), all eight browser-only Discord tools, EN + FR, metadata and editor-free public bundles | Exercise every tool on staging and run the Rich Results checks. |
+| H. Blog | merged (PR #50): typed EN/FR blog engine, eight launch posts, tags, RSS and SEO/GEO | Validate both RSS feeds and a post in Rich Results on staging. |
+| I. Support, referral and launch | in progress: referral #33 is merged (PR #47); support/community and hosted status page are being configured | Publish the Disblock community invite and Better Stack URL after their live checks; then complete launch validation. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
 a guided manual flow in the Developer Portal. Disblock does not call an
@@ -610,6 +610,18 @@ posts, the eight posts are live in English and French, both RSS feeds pass
 the W3C feed validator on staging, and a post passes the Rich Results test.
 
 ### I. Support, referral and launch
+
+Progress (12 December 2026): referral #33 is delivered. Support #18 uses the
+existing Disblock Discord server (never Disblock Ops); its requested support
+role and member-facing channel names are configured, and the permanent invite
+is in `SUPPORT_DISCORD_URL`. The Better Stack hosted page at
+`https://disblock.betteruptime.com/` displays the web application and API /
+interactions monitors, with e-mail alerts to the primary responder;
+`STATUS_PAGE_URL` is configured too. Both monitors correctly report down:
+`disblock.org` has no DNS resolution and `disblock-api` has no Fly machines.
+The Disblock-built HTTP-interactions FAQ bot and production deployment remain
+pending. The public site already reads these variables at build time; its
+links stay absent until a production deployment succeeds.
 
 Tasks:
 1. Support Discord server: channels (announcements, help, showcase, bugs,

@@ -14,10 +14,29 @@ function httpsUrl(value: string | undefined): string | null {
   }
 }
 
+export interface SupportLinks {
+  discord: string | null;
+  status: string | null;
+}
+
+/**
+ * Keeps public support links safe to render in prerendered pages. The values are
+ * build-time configuration, so an incomplete deployment simply omits a link.
+ */
+export function supportLinksFromEnv(env: {
+  VITE_SUPPORT_DISCORD_URL?: string;
+  VITE_STATUS_PAGE_URL?: string;
+}): SupportLinks {
+  return {
+    discord: httpsUrl(env.VITE_SUPPORT_DISCORD_URL),
+    status: httpsUrl(env.VITE_STATUS_PAGE_URL),
+  };
+}
+
+const supportLinks = supportLinksFromEnv(import.meta.env);
+
 /** The invite to the community Discord server. */
-export const SUPPORT_DISCORD_URL: string | null = httpsUrl(
-  import.meta.env.VITE_SUPPORT_DISCORD_URL,
-);
+export const SUPPORT_DISCORD_URL = supportLinks.discord;
 
 /** The public status page of Disblock's API and bot runtime. */
-export const STATUS_PAGE_URL: string | null = httpsUrl(import.meta.env.VITE_STATUS_PAGE_URL);
+export const STATUS_PAGE_URL = supportLinks.status;
