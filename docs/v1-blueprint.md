@@ -635,9 +635,11 @@ is in `SUPPORT_DISCORD_URL`. The Better Stack hosted page at
 interactions monitors, with e-mail alerts to the primary responder;
 `STATUS_PAGE_URL` is configured too. Both monitors correctly report down:
 `disblock.org` has no DNS resolution and `disblock-api` has no Fly machines.
-The Disblock-built HTTP-interactions FAQ bot and production deployment remain
-pending. The public site already reads these variables at build time; its
-links stay absent until a production deployment succeeds.
+The Disblock-built HTTP-interactions FAQ template is ready: it provides
+ephemeral `/help`, `/docs`, `/status` and `/report` commands, bilingual docs
+links and no gateway triggers. Creating its Discord application and deploying
+it to production remain pending. The public site already reads these variables
+at build time; its links stay absent until a production deployment succeeds.
 
 Tasks:
 1. Support Discord server: channels (announcements, help, showcase, bugs,

@@ -15,6 +15,7 @@ export type TemplateId =
   | "moderation_commands"
   | "tickets"
   | "dynamic_tickets"
+  | "disblock_faq"
   | "automod_shield"
   | "event_invites"
   | "webhook_audit_relay"
@@ -329,6 +330,50 @@ export const TEMPLATE_CATALOG: TemplateInfo[] = [
         placeholder: "Pick staff role",
         hint: "Allowed to view and reply in created ticket channels.",
         kind: "role",
+      },
+    ],
+  },
+  {
+    id: "disblock_faq",
+    name: "Disblock FAQ",
+    category: "Support",
+    plan: "free",
+    summary:
+      "An HTTP-only community helper with `/help`, `/docs`, `/status` and `/report` commands that point members to the right Disblock support resource.",
+    highlights: [
+      "Four private slash-command answers",
+      "English and French documentation links",
+      "No gateway session or privileged intents",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "docsUrl",
+        label: "English documentation URL",
+        placeholder: "https://disblock.org/docs/getting-started",
+        defaultValue: "https://disblock.org/docs/getting-started",
+        hint: "The public English getting-started guide used by `/docs` and `/help`.",
+      },
+      {
+        key: "docsUrlFr",
+        label: "French documentation URL",
+        placeholder: "https://disblock.org/fr/docs/getting-started",
+        defaultValue: "https://disblock.org/fr/docs/getting-started",
+        hint: "The public French getting-started guide used by `/docs` and `/help`.",
+      },
+      {
+        key: "statusUrl",
+        label: "Status page URL",
+        placeholder: "https://disblock.betteruptime.com/",
+        defaultValue: "https://disblock.betteruptime.com/",
+        hint: "The public hosted status page used by `/status`.",
+      },
+      {
+        key: "reportChannelId",
+        label: "Bug reports channel ID",
+        placeholder: "Right-click #bug-reports in Discord → Copy Channel ID",
+        hint: "`/report` sends members to this channel. It must be visible to community members.",
+        kind: "channel",
       },
     ],
   },

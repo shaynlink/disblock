@@ -92,6 +92,23 @@ administrator. Assign it to the planned HTTP-only FAQ bot after creating the
 bot application. Its `/help`, `/docs`, `/status` and `/report` commands must
 link to the bilingual public docs, status page and support channels.
 
+### Deploy the Disblock FAQ bot
+
+Start a new Free bot from the **Disblock FAQ** template. Set its two public
+getting-started URLs, the public Better Stack URL and the `#bug-reports`
+channel ID; never use an administration URL or a temporary Discord invite.
+The template answers `/help`, `/docs`, `/status` and `/report` ephemerally and
+has slash-command triggers only, so it must remain HTTP-only: do not enable a
+gateway trigger or a privileged intent.
+
+Connect the dedicated Discord application, set its Interactions Endpoint URL
+with the guided Developer Portal flow, then grant the bot only the `Disblock
+Support` role. Before announcing it, invoke all four commands in the Disblock
+server and confirm that the English and French documentation URLs, status page
+and `#bug-reports` channel resolve for a non-staff member. Production is not
+deployable until the public DNS and the `disblock-api` Fly machine have been
+restored.
+
 ## Billing
 
 Stripe products, prices and webhook events are listed in the README ("Stripe

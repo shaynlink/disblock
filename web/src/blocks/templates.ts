@@ -1270,6 +1270,97 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
       },
     };
   },
+  disblock_faq: (values) => {
+    const docsUrl = fieldValue(values, "docsUrl", "https://disblock.org/docs/getting-started");
+    const docsUrlFr = fieldValue(
+      values,
+      "docsUrlFr",
+      "https://disblock.org/fr/docs/getting-started",
+    );
+    const statusUrl = fieldValue(values, "statusUrl", "https://disblock.betteruptime.com/");
+    const reportChannelId = fieldValue(values, "reportChannelId");
+    return {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            x: 40,
+            y: 40,
+            fields: {
+              NAME: "help",
+              DESCRIPTION: "Find Disblock help and the community support channels",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: {
+                    CONTENT: `Need help with Disblock? Start with the docs: English ${docsUrl} · Français ${docsUrlFr}\nCheck service health: ${statusUrl}\nTo report a bug, use <#${reportChannelId}> or run /report.`,
+                    EPHEMERAL: true,
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            x: 40,
+            y: 250,
+            fields: {
+              NAME: "docs",
+              DESCRIPTION: "Open the Disblock documentation in English or French",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: {
+                    CONTENT: `Documentation: English ${docsUrl} · Français ${docsUrlFr}`,
+                    EPHEMERAL: true,
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            x: 40,
+            y: 460,
+            fields: { NAME: "status", DESCRIPTION: "Check the current Disblock service status" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: { CONTENT: `Disblock status: ${statusUrl}`, EPHEMERAL: true },
+                },
+              },
+            },
+          },
+          {
+            type: "slash_command",
+            x: 40,
+            y: 670,
+            fields: {
+              NAME: "report",
+              DESCRIPTION: "Find the channel for bug reports and product feedback",
+            },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "reply",
+                  fields: {
+                    CONTENT: `Please post the details in <#${reportChannelId}>. Include what you expected, what happened, and a screenshot or link when possible.`,
+                    EPHEMERAL: true,
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+  },
   automod_shield: (values) => {
     const blockedWords = fieldValue(values, "blockedWords", "free nitro, scam link");
     const alertChannelId = fieldValue(values, "alertChannelId", "123456789012345678");

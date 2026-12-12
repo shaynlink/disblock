@@ -35,6 +35,29 @@ test.describe("Public site", () => {
     errors.assertClean();
   });
 
+  test("the Disblock FAQ template publishes its HTTP-only support commands", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.addInitScript(
+      `localStorage.setItem("disblock_signed_in", "1"); sessionStorage.setItem("disblock_dev_mock", "1");`,
+    );
+
+    await page.goto("/templates/disblock-faq");
+    await expect(page.getByRole("heading", { level: 1, name: "Disblock FAQ" })).toBeVisible();
+    await expect(page.getByText("No gateway session or privileged intents")).toBeVisible();
+    await expect(page.getByText("English documentation URL")).toBeVisible();
+    await expect(page.getByText("Bug reports channel ID")).toBeVisible();
+
+    await page.getByRole("button", { name: "Use this template" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("link", { name: "Edit blocks" }).first().click();
+    await expect(page).toHaveURL(/\/blocks\?templates=disblock_faq$/);
+    await expect(
+      page.getByRole("dialog").getByRole("heading", { name: "Disblock FAQ" }),
+    ).toBeVisible();
+
+    errors.assertClean();
+  });
+
   test("the BotGhost comparison is dated and sourced", async ({ page }) => {
     const errors = watchPageErrors(page);
 

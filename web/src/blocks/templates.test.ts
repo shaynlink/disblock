@@ -31,6 +31,10 @@ const SAMPLE_IDS: Record<string, string> = {
   webhookId: "123456789012345688",
   stageChannelId: "123456789012345689",
   announceChannelId: "123456789012345690",
+  reportChannelId: "123456789012345691",
+  docsUrl: "https://disblock.example/docs/getting-started",
+  docsUrlFr: "https://disblock.example/fr/docs/getting-started",
+  statusUrl: "https://status.disblock.example/",
   role1: "123456789012345691",
   role2: "123456789012345692",
   role3: "123456789012345693",
@@ -103,6 +107,7 @@ describe("ready-made bot templates", () => {
       "moderation_commands",
       "tickets",
       "dynamic_tickets",
+      "disblock_faq",
       "automod_shield",
       "event_invites",
       "webhook_audit_relay",
@@ -160,6 +165,44 @@ describe("ready-made bot templates", () => {
     expect([...savedVariables(templateProgram(template("verification_gate")).program)]).toEqual([
       "server:verified_members",
     ]);
+  });
+
+  it("keeps the Disblock FAQ bot entirely on HTTP interactions", () => {
+    const { program } = templateProgram(template("disblock_faq"));
+
+    expect(program.handlers.map((handler) => handler.trigger)).toEqual([
+      {
+        type: "slash_command",
+        name: "help",
+        description: "Find Disblock help and the community support channels",
+        options: [],
+      },
+      {
+        type: "slash_command",
+        name: "docs",
+        description: "Open the Disblock documentation in English or French",
+        options: [],
+      },
+      {
+        type: "slash_command",
+        name: "status",
+        description: "Check the current Disblock service status",
+        options: [],
+      },
+      {
+        type: "slash_command",
+        name: "report",
+        description: "Find the channel for bug reports and product feedback",
+        options: [],
+      },
+    ]);
+    expect(
+      program.handlers
+        .flatMap((handler) => handler.actions)
+        .every((action) => action.type === "reply"),
+    ).toBe(true);
+    expect(JSON.stringify(program)).toContain(SAMPLE_IDS.docsUrl);
+    expect(JSON.stringify(program)).toContain(`<#${SAMPLE_IDS.reportChannelId}>`);
   });
 
   it("role menu gives a picked role and removes it on the next pick", () => {
