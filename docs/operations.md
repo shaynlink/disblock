@@ -46,6 +46,45 @@ At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
 the scheduled probes. They should be the direct Fly origins so an unhealthy
 worker cannot mask a failed API.
 
+## Public support and status
+
+The public support entry points are configured in the **production** GitHub
+Environment as visible variables, never secrets:
+
+| Name | Value |
+| --- | --- |
+| `SUPPORT_DISCORD_URL` | Permanent invite to the Disblock community server (`1427467027928453181`), not Disblock Ops. |
+| `STATUS_PAGE_URL` | The public Better Stack status-page URL. |
+
+The web worker reads those values as `VITE_SUPPORT_DISCORD_URL` and
+`VITE_STATUS_PAGE_URL` during its build. Once both values are set, promote a
+production deployment and open `/help` plus a public page to verify the
+Community and Status links. Do not put an invite with temporary membership
+limits or a private Better Stack administration URL in either variable.
+
+Better Stack owns the public incident timeline and subscribes the operating
+team by e-mail. Configure two production-only components:
+
+| Component | Monitor | Incident owner |
+| --- | --- | --- |
+| Web application | Canonical `SITE_URL` over HTTPS | Web deploy owner |
+| API and interactions | `${PRODUCTION_HEALTH_URL}/api/health` over HTTPS | Runtime deploy owner |
+
+Keep Discord automation as a manually updated component: an HTTP probe cannot
+prove Discord gateway delivery. Use `Investigating`, `Identified`,
+`Monitoring`, then `Resolved` for every public incident, and link the matching
+GitHub deployment or health-check run in the first update. Test Better Stack's
+notification delivery with its provider test facility; never create a real
+outage to test the page.
+
+The community server keeps `#bienvenue`, `#annonces`, `#showcase` and
+`#roadmap`; `#help`, `#feature-requests` and `#bug-reports` are member-write
+support channels. Only `Disblock Team` posts in announcements and roadmap.
+The `Disblock Support` bot receives only the permissions to view these
+channels, respond to application commands, and send embeds; it is never an
+administrator. Its HTTP-only `/help`, `/docs`, `/status` and `/report`
+commands link to the bilingual public docs, status page and support channels.
+
 ## Billing
 
 Stripe products, prices and webhook events are listed in the README ("Stripe
