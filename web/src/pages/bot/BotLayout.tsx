@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Loader2, Play } from "lucide-react";
+import { Loader2, Play, Square } from "lucide-react";
 import { Link, Outlet, useMatch, useNavigate, useParams } from "react-router";
-import { ApiError, type BillingStatus, api, avatarUrl, inviteUrl } from "../../api.ts";
-import { formatPresenceActivity } from "../../blocks/activity.ts";
-import { programRequiredPermissions } from "../../blocks/programDiff.ts";
+import { ApiError, type BillingStatus, api, avatarUrl } from "../../api.ts";
 import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
-import { Avatar, Button, Notice, StatusBadge, Switch } from "../../components/ui.tsx";
+import { Button, Notice, StatusBadge } from "../../components/ui.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { Bot, BotDetail, DeployedEnvironment, Program } from "../../types.ts";
@@ -16,7 +14,8 @@ export function BotLayout() {
   const { copy } = useI18n();
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const page = useMatch("/bots/:id/:page")?.params.page;
+  const page = useMatch("/bots/:id/:page/*")?.params.page;
+  const settingsSection = useMatch("/bots/:id/settings/:section")?.params.section;
   const isEditor = page === "blocks";
   // Keyed by bot id, so switching bots never shows the previous one.
   const [loaded, setLoaded] = useState<BotDetail | null>(null);
@@ -156,7 +155,6 @@ export function BotLayout() {
   }
 
   const outlet: BotOutlet = { bot, detail, billing, setEnabled, onProgramSaved, onBotUpdated };
-  const avatar = avatarUrl(bot.application_id, bot.avatar);
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,
     activity: copy.nav.activity,
@@ -165,56 +163,16 @@ export function BotLayout() {
     settings: copy.nav.settings,
   };
   const pageName = page ? pageLabel[page] : undefined;
-  const presence = formatPresenceActivity(bot.presence);
   const suspension = bot.suspension;
-  // The settings page holds the endpoint itself, so it needs no reminder.
-  const endpointMissing = !bot.interactions_verified_at && page !== "settings";
-  const notices = (
-    <>
-      {suspension && (
-        <Notice
-          tone="danger"
-          title={copy.suspension.title}
-          className={isEditor ? "rounded-none" : undefined}
-          action={
-            suspension.reason === "rate_limit" && (
-              <Button variant="outline" size="sm" onClick={() => void resume()} disabled={busy}>
-                {busy ? <Loader2 className="animate-spin" /> : <Play />}
-                {copy.suspension.resume}
-              </Button>
-            )
-          }
-        >
-          {suspension.reason === "rate_limit" ? copy.suspension.rateLimit : copy.suspension.admin}
-          {suspension.note && <p className="mt-1">{copy.suspension.note(suspension.note)}</p>}
-        </Notice>
-      )}
-      {endpointMissing && (
-        <Notice
-          tone="warning"
-          title={copy.connectBot.pendingTitle}
-          className={isEditor ? "rounded-none" : undefined}
-          action={
-            <Link to={`/bots/${bot.id}/settings`} className={appButtonClass("outline", "sm")}>
-              {copy.connectBot.pendingAction}
-            </Link>
-          }
-        >
-          {copy.connectBot.pendingBody}
-        </Notice>
-      )}
-      {bot.status === "error" && bot.status_detail && (
-        <Notice tone="danger" className={isEditor ? "rounded-none" : undefined}>
-          {bot.status_detail}
-        </Notice>
-      )}
-      {error && (
-        <Notice tone="danger" className={isEditor ? "rounded-none" : undefined}>
-          {error}
-        </Notice>
-      )}
-    </>
-  );
+  // The Discord settings hold the endpoint itself, so they need no reminder.
+  const endpointMissing =
+    !bot.interactions_verified_at && !(page === "settings" && settingsSection === "discord");
+  const flush = isEditor ? "rounded-none" : undefined;
+  const hasNotice =
+    Boolean(suspension) ||
+    Boolean(error) ||
+    endpointMissing ||
+    (bot.status === "error" && Boolean(bot.status_detail));
 
   return (
     <>
@@ -225,64 +183,80 @@ export function BotLayout() {
           ...(pageName ? [{ label: pageName }] : []),
         ]}
         actions={
-          <div className="flex items-center gap-2">
-            <Link to={`/bots/${bot.id}/environments`} className={appButtonClass("outline", "sm")}>
-              {copy.nav.environments}
-            </Link>
-            <Switch
-              checked={bot.enabled}
-              onChange={setEnabled}
+          <div className="flex items-center gap-3">
+            <StatusBadge status={bot.status} detail={bot.status_detail} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void setEnabled(!bot.enabled)}
               disabled={busy || Boolean(suspension)}
-              label={bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
             >
-              {copy.nav.running}
-            </Switch>
+              {busy ? <Loader2 className="animate-spin" /> : bot.enabled ? <Square /> : <Play />}
+              {bot.enabled ? copy.botHeader.stopBot : copy.botHeader.startBot}
+            </Button>
           </div>
         }
       />
-      <SidebarBot name={bot.name} avatar={avatar} />
-      {isEditor ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          {notices}
-          <Outlet context={outlet} />
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
-            <div className="flex min-w-0 items-center gap-4">
-              <Avatar src={avatar} kind="bot" size={56} />
-              <div className="min-w-0">
-                <h1 className="truncate font-display text-[30px] leading-[34px] font-bold tracking-[-0.015em]">
-                  {bot.name}
-                </h1>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <StatusBadge status={bot.status} detail={bot.status_detail} />
-                  {presence && <span className="text-xs text-ink-muted">{presence}</span>}
-                </div>
-              </div>
-            </div>
-            <a
-              href={inviteUrl(
-                bot.application_id,
-                programRequiredPermissions(detail.program).bitmask,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className={appButtonClass("outline")}
-            >
-              <ExternalLink />
-              {copy.botHeader.addToServer}
-            </a>
+      <SidebarBot name={bot.name} avatar={avatarUrl(bot.application_id, bot.avatar)} />
+      <div className="flex min-h-0 flex-1 flex-col">
+        {hasNotice && (
+          <div className={isEditor ? "grid" : "mb-6 grid gap-2"}>
+            {suspension && (
+              <Notice
+                tone="danger"
+                title={copy.suspension.title}
+                className={flush}
+                action={
+                  suspension.reason === "rate_limit" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void resume()}
+                      disabled={busy}
+                    >
+                      {busy ? <Loader2 className="animate-spin" /> : <Play />}
+                      {copy.suspension.resume}
+                    </Button>
+                  )
+                }
+              >
+                {suspension.reason === "rate_limit"
+                  ? copy.suspension.rateLimit
+                  : copy.suspension.admin}
+                {suspension.note && <p className="mt-1">{copy.suspension.note(suspension.note)}</p>}
+              </Notice>
+            )}
+            {endpointMissing && (
+              <Notice
+                tone="warning"
+                title={copy.connectBot.pendingTitle}
+                className={flush}
+                action={
+                  <Link
+                    to={`/bots/${bot.id}/settings/discord`}
+                    className={appButtonClass("outline", "sm")}
+                  >
+                    {copy.connectBot.pendingAction}
+                  </Link>
+                }
+              >
+                {copy.connectBot.pendingBody}
+              </Notice>
+            )}
+            {bot.status === "error" && bot.status_detail && (
+              <Notice tone="danger" className={flush}>
+                {bot.status_detail}
+              </Notice>
+            )}
+            {error && (
+              <Notice tone="danger" className={flush}>
+                {error}
+              </Notice>
+            )}
           </div>
-          {(suspension ||
-            error ||
-            endpointMissing ||
-            (bot.status === "error" && bot.status_detail)) && (
-            <div className="mb-6 grid gap-2">{notices}</div>
-          )}
-          <Outlet context={outlet} />
-        </div>
-      )}
+        )}
+        <Outlet context={outlet} />
+      </div>
     </>
   );
 }

@@ -7,7 +7,7 @@ test.describe("Cost guards (mock mode)", () => {
 
     await page.goto(`/bots/${DEMO_BOT_ID}?mock=1&mockSuspended=rate_limit`);
     await expect(page.getByText("Disblock suspended this bot")).toBeVisible();
-    await expect(page.getByRole("switch", { name: "Running" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /^(Start|Stop) the bot$/ })).toBeDisabled();
     await page.getByRole("button", { name: "Resume the bot" }).click();
     await expect(page.getByText("Disblock suspended this bot")).toHaveCount(0);
 

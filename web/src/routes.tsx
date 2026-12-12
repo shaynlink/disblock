@@ -94,7 +94,8 @@ export const appRoutes: RouteObject[] = [
             }),
           },
           {
-            path: "settings",
+            // General settings, or one section: `discord` or `integrations`.
+            path: "settings/:section?",
             lazy: async () => ({
               Component: (await import("./pages/bot/SettingsPage.tsx")).SettingsPage,
             }),

@@ -154,29 +154,6 @@ export interface AppCopy {
     addToServer: string;
   };
   overview: {
-    information: string;
-    applicationId: string;
-    connectedOn: string;
-    hosting: string;
-    workspaceFootprint: string;
-    triggerSingular: string;
-    triggerPlural: string;
-    subflowSingular: string;
-    subflowPlural: string;
-    programTitle: string;
-    programDescription: string;
-    simulate: string;
-    templates: string;
-    openEditor: string;
-    commandsMenus: string;
-    buttonsMenusModals: string;
-    messagesReactions: string;
-    membersVoice: string;
-    serverModEvents: string;
-    schedulesSubflows: string;
-    recentActivity: string;
-    recentDescription: string;
-    viewAll: string;
     statusText: {
       online: string;
       starting: string;
@@ -185,7 +162,6 @@ export interface AppCopy {
     };
   };
   activity: {
-    analyticsTitle: string;
     totalRuns: string;
     succeeded: string;
     errorRate: string;
@@ -196,12 +172,7 @@ export interface AppCopy {
     topTriggers: string;
     clickToFilter: string;
     noWindowRuns: string;
-    activityTitle: string;
     loading: string;
-    refresh: string;
-    runs: string;
-    successRate: string;
-    avgLatency: string;
     p95Latency: string;
     all: string;
     allTriggers: string;
@@ -279,11 +250,8 @@ export interface AppCopy {
     creditsCancelled: string;
   };
   settings: {
-    hostingTitle: string;
-    hostingDescription: string;
     applicationId: string;
     copied: string;
-    copyId: string;
     presenceTitle: string;
     presenceDescription: string;
     statusLabel: string;
@@ -671,9 +639,6 @@ export interface AppCopy {
     body: (position: string) => string;
   };
   environments: {
-    title: string;
-    intro: string;
-    refresh: string;
     loadFailed: string;
     loadEnvironmentFailed: string;
     deployFailed: string;
@@ -686,16 +651,10 @@ export interface AppCopy {
     notDeployed: string;
     version: (version: number) => string;
     prunedVersion: string;
-    lastSync: string;
     deployVersion: (version: number) => string;
-    latestLive: string;
     noSavedVersion: string;
-    rollBack: string;
     promote: string;
-    commandsTitle: string;
-    commandsLoading: string;
     commandsEmpty: string;
-    commandsNote: string;
     globalScope: string;
     serverScope: (guildId: string) => string;
     commandKind: (kind: string) => string;
@@ -733,13 +692,106 @@ export interface AppCopy {
     historyTitle: string;
     historyEmpty: string;
     outcome: (outcome: string) => string;
-    setupTitle: string;
     setupNotice: string;
     tokenLabel: string;
     tokenPlaceholder: string;
     configure: string;
     pickerLabel: string;
     testDataNotice: string;
+  };
+  botPages: {
+    copy: string;
+    copied: string;
+    refresh: string;
+    overview: {
+      openEditor: string;
+      programTitle: string;
+      programDescription: string;
+      testInSimulator: string;
+      emptyTitle: string;
+      emptyBody: string;
+      startFromTemplate: string;
+      triggerGroups: {
+        commands: string;
+        interactions: string;
+        messages: string;
+        members: string;
+        server: string;
+        schedules: string;
+      };
+      subflows: string;
+      openInSimulator: (trigger: string) => string;
+      recentTitle: string;
+      viewAllActivity: string;
+      healthyRuns: (runs: number) => string;
+      failedRuns: (failed: number, runs: number) => string;
+      checklistTitle: string;
+      checklistProgress: (done: number, total: number) => string;
+      checkTrigger: string;
+      checkTriggerAction: string;
+      checkEndpoint: string;
+      checkEndpointAction: string;
+      checkIntents: string;
+      checkIntentsAction: string;
+      checkServer: string;
+      checkServerAction: string;
+      checkRunning: string;
+      checkRunningAction: string;
+      usageTitle: string;
+      runsThisMonth: string;
+      servers: string;
+      plan: string;
+      changePlan: string;
+      detailsTitle: string;
+      applicationId: string;
+      addedOn: string;
+    };
+    activity: {
+      title: string;
+      description: string;
+      windowLabel: string;
+      windowDays: (days: number) => string;
+      logTitle: string;
+      logDescription: (count: number) => string;
+      statusFilter: string;
+      triggerFilter: string;
+      dailyChart: (days: number) => string;
+      dayTooltip: (day: string, runs: number, failed: number) => string;
+      peak: (runs: number) => string;
+    };
+    deployments: {
+      title: string;
+      description: string;
+      updated: (date: string) => string;
+      upToDate: string;
+      rollBackTo: (version: number) => string;
+      promoteHint: string;
+      testTitle: string;
+      testBody: string;
+      detailsTitle: string;
+      registeredTitle: string;
+      registeredDescription: string;
+      historyDescription: string;
+    };
+    settings: {
+      title: string;
+      description: string;
+      tabsLabel: string;
+      tabs: {
+        general: string;
+        discord: string;
+        integrations: string;
+      };
+      identityTitle: string;
+      identityDescription: string;
+      developerPortal: string;
+      dangerTitle: string;
+      environmentHint: string;
+    };
+    billing: {
+      title: string;
+      description: string;
+    };
   };
   suspension: {
     title: string;
@@ -757,10 +809,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       bots: "Bots",
       account: "Account",
       overview: "Overview",
-      blocks: "Blocks",
+      blocks: "Editor",
       activity: "Activity",
-      environments: "Environments",
-      billing: "Billing",
+      environments: "Deployments",
+      billing: "Plan & usage",
       settings: "Settings",
       main: "Main",
       bot: "Bot",
@@ -898,29 +950,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       addToServer: "Add to a server",
     },
     overview: {
-      information: "Information",
-      applicationId: "Application ID",
-      connectedOn: "Connected on",
-      hosting: "Hosting",
-      workspaceFootprint: "Workspace footprint",
-      triggerSingular: "trigger",
-      triggerPlural: "triggers",
-      subflowSingular: "subflow",
-      subflowPlural: "subflows",
-      programTitle: "Program",
-      programDescription: "What your bot reacts to across commands, events, and subflows.",
-      simulate: "Simulate",
-      templates: "Templates",
-      openEditor: "Open the editor",
-      commandsMenus: "Commands & menus",
-      buttonsMenusModals: "Buttons, menus & modals",
-      messagesReactions: "Messages & reactions",
-      membersVoice: "Members & voice",
-      serverModEvents: "Server & mod events",
-      schedulesSubflows: "Schedules & subflows",
-      recentActivity: "Recent activity",
-      recentDescription: "The last 5 runs of your triggers.",
-      viewAll: "View all",
       statusText: {
         online: "Connected to Discord",
         starting: "Connecting to Discord…",
@@ -929,7 +958,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
     },
     activity: {
-      analyticsTitle: "Usage analytics",
       totalRuns: "Total runs",
       succeeded: "Succeeded",
       errorRate: "Error rate",
@@ -940,12 +968,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       topTriggers: "Top triggers",
       clickToFilter: "Click to filter log",
       noWindowRuns: "No executions recorded in this window.",
-      activityTitle: "Activity",
       loading: "Loading…",
-      refresh: "Refresh",
-      runs: "Runs",
-      successRate: "Success rate",
-      avgLatency: "Avg latency",
       p95Latency: "P95 latency",
       all: "All",
       allTriggers: "All triggers",
@@ -1032,11 +1055,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       creditsCancelled: "Top-up cancelled: nothing was charged.",
     },
     settings: {
-      hostingTitle: "Hosting",
-      hostingDescription: "When it is off, the bot disconnects from Discord and stops answering.",
       applicationId: "Application ID:",
       copied: "Copied",
-      copyId: "Copy ID",
       presenceTitle: "Bot presence",
       presenceDescription:
         "Set the online status and Discord activity shown on your bot's profile.",
@@ -1470,9 +1490,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `Free hosting is full for now. You are number ${position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.`,
     },
     environments: {
-      title: "Environments",
-      intro: "Deploy a saved version to each environment and see what Discord has registered.",
-      refresh: "Refresh",
       loadFailed: "Could not load environments.",
       loadEnvironmentFailed: "Could not load this environment.",
       deployFailed: "Could not deploy this version.",
@@ -1485,16 +1502,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       notDeployed: "Not deployed",
       version: (version) => `Version ${version}`,
       prunedVersion: "Deleted version",
-      lastSync: "Last synchronization",
       deployVersion: (version) => `Deploy version ${version}`,
-      latestLive: "Latest version is live",
       noSavedVersion: "No saved version",
-      rollBack: "Roll back",
       promote: "Promote to production",
-      commandsTitle: "Registered commands",
-      commandsLoading: "Loading commands…",
       commandsEmpty: "Discord has not reported any command for this environment yet.",
-      commandsNote: "Discord registers these commands each time a version goes live.",
       installationTitle: "Installation",
       installationIntro:
         "Where people can add this environment's Discord application. Discord only registers a command whose installation type the application allows.",
@@ -1546,7 +1557,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       historyEmpty: "No deployment has been recorded.",
       outcome: (outcome) =>
         outcome === "succeeded" ? "Succeeded" : outcome === "failed" ? "Failed" : outcome,
-      setupTitle: "Set up an isolated test application",
       setupNotice:
         "Use a separate Discord application. Its commands, gateway presence and interactions stay isolated from production. The production application cannot be reused here.",
       tokenLabel: "Test application bot token",
@@ -1555,6 +1565,106 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       pickerLabel: "Environment",
       testDataNotice:
         "Test keeps its own runs, variables, secrets, tasks and webhooks: nothing here reaches production.",
+    },
+    botPages: {
+      copy: "Copy",
+      copied: "Copied",
+      refresh: "Refresh",
+      overview: {
+        openEditor: "Open the editor",
+        programTitle: "What your bot does",
+        programDescription:
+          "Every trigger your bot reacts to. Click one to try it in the simulator.",
+        testInSimulator: "Try in the simulator",
+        emptyTitle: "Your bot does not react to anything yet",
+        emptyBody:
+          "Add a slash command, a message trigger or a schedule in the editor, or start from a ready-made template.",
+        startFromTemplate: "Start from a template",
+        triggerGroups: {
+          commands: "Commands",
+          interactions: "Buttons, menus and forms",
+          messages: "Messages and reactions",
+          members: "Members and voice",
+          server: "Server and moderation",
+          schedules: "Schedules",
+        },
+        subflows: "Reusable flows",
+        openInSimulator: (trigger) => `Try ${trigger} in the simulator`,
+        recentTitle: "Recent runs",
+        viewAllActivity: "All activity",
+        healthyRuns: (runs) => `${runs} recent run${runs === 1 ? "" : "s"}, no errors`,
+        failedRuns: (failed, runs) =>
+          `${failed} error${failed === 1 ? "" : "s"} in the last ${runs} runs`,
+        checklistTitle: "Get your bot ready",
+        checklistProgress: (done, total) => `${done} of ${total} done`,
+        checkTrigger: "Give it something to do",
+        checkTriggerAction: "Open the editor",
+        checkEndpoint: "Connect the interactions endpoint",
+        checkEndpointAction: "Set it up",
+        checkIntents: "Turn on the Discord intents it needs",
+        checkIntentsAction: "Check intents",
+        checkServer: "Add it to a server",
+        checkServerAction: "Invite",
+        checkRunning: "Start it",
+        checkRunningAction: "Start",
+        usageTitle: "This month",
+        runsThisMonth: "Runs",
+        servers: "Servers",
+        plan: "Plan",
+        changePlan: "Change plan",
+        detailsTitle: "Details",
+        applicationId: "Application ID",
+        addedOn: "Added on",
+      },
+      activity: {
+        title: "Activity",
+        description: "Every time one of your triggers ran, whether it worked, and why it failed.",
+        windowLabel: "Time range",
+        windowDays: (days) => `${days} days`,
+        logTitle: "Run log",
+        logDescription: (count) =>
+          `The last ${count} runs, newest first. Open one to see its error or replay it in the simulator.`,
+        statusFilter: "Filter by result",
+        triggerFilter: "Filter by trigger",
+        dailyChart: (days) => `Runs per day over the last ${days} days`,
+        dayTooltip: (day, runs, failed) => `${day}: ${runs} runs, ${failed} failed`,
+        peak: (runs) => `Peak ${runs} a day`,
+      },
+      deployments: {
+        title: "Deployments",
+        description:
+          "Each save in the editor creates a version. Choose which version runs in each environment, and roll back if something breaks.",
+        updated: (date) => `Updated ${date}`,
+        upToDate: "Latest version is live",
+        rollBackTo: (version) => `Roll back to version ${version}`,
+        promoteHint: "Send what runs in test to production.",
+        testTitle: "Test",
+        testBody:
+          "Try changes on a second Discord application before your members see them. It needs its own bot token.",
+        detailsTitle: "Commands and history",
+        registeredTitle: "Registered on Discord",
+        registeredDescription: "What Discord has for this environment right now.",
+        historyDescription: "The last deployments of this environment.",
+      },
+      settings: {
+        title: "Settings",
+        description: "How your bot looks on Discord, how it connects, and what it can reach.",
+        tabsLabel: "Settings sections",
+        tabs: {
+          general: "General",
+          discord: "Discord connection",
+          integrations: "Secrets and webhooks",
+        },
+        identityTitle: "Discord application",
+        identityDescription: "The application this bot belongs to on the Discord Developer Portal.",
+        developerPortal: "Open in the Developer Portal",
+        dangerTitle: "Danger zone",
+        environmentHint: "Secrets and webhooks are kept apart for each environment.",
+      },
+      billing: {
+        title: "Plan and usage",
+        description: "What this bot uses this month, and what each plan includes.",
+      },
     },
     suspension: {
       title: "Disblock suspended this bot",
@@ -1572,10 +1682,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       bots: "Bots",
       account: "Compte",
       overview: "Aperçu",
-      blocks: "Blocs",
+      blocks: "Éditeur",
       activity: "Activité",
-      environments: "Environnements",
-      billing: "Facturation",
+      environments: "Déploiements",
+      billing: "Offre & usage",
       settings: "Paramètres",
       main: "Principal",
       bot: "Bot",
@@ -1713,29 +1823,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       addToServer: "Ajouter à un serveur",
     },
     overview: {
-      information: "Informations",
-      applicationId: "ID d'application",
-      connectedOn: "Connecté le",
-      hosting: "Hébergement",
-      workspaceFootprint: "Empreinte du programme",
-      triggerSingular: "déclencheur",
-      triggerPlural: "déclencheurs",
-      subflowSingular: "sous-flux",
-      subflowPlural: "sous-flux",
-      programTitle: "Programme",
-      programDescription: "Ce à quoi votre bot réagit : commandes, événements et sous-flux.",
-      simulate: "Simuler",
-      templates: "Modèles",
-      openEditor: "Ouvrir l'éditeur",
-      commandsMenus: "Commandes & menus",
-      buttonsMenusModals: "Boutons, menus & modales",
-      messagesReactions: "Messages & réactions",
-      membersVoice: "Membres & vocal",
-      serverModEvents: "Serveur & modération",
-      schedulesSubflows: "Tâches & sous-flux",
-      recentActivity: "Activité récente",
-      recentDescription: "Les 5 dernières exécutions de vos déclencheurs.",
-      viewAll: "Tout voir",
       statusText: {
         online: "Connecté à Discord",
         starting: "Connexion à Discord…",
@@ -1744,7 +1831,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
     },
     activity: {
-      analyticsTitle: "Statistiques d'usage",
       totalRuns: "Exécutions totales",
       succeeded: "Réussies",
       errorRate: "Taux d'erreur",
@@ -1755,12 +1841,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       topTriggers: "Déclencheurs actifs",
       clickToFilter: "Cliquer pour filtrer",
       noWindowRuns: "Aucune exécution enregistrée sur cette période.",
-      activityTitle: "Activité",
       loading: "Chargement…",
-      refresh: "Actualiser",
-      runs: "Exécutions",
-      successRate: "Taux de réussite",
-      avgLatency: "Latence moy.",
       p95Latency: "Latence P95",
       all: "Tous",
       allTriggers: "Tous les déclencheurs",
@@ -1847,12 +1928,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       creditsCancelled: "Recharge annulée : rien n'a été débité.",
     },
     settings: {
-      hostingTitle: "Hébergement",
-      hostingDescription:
-        "Une fois désactivé, le bot se déconnecte de Discord et cesse de répondre.",
       applicationId: "ID d'application :",
       copied: "Copié",
-      copyId: "Copier l'ID",
       presenceTitle: "Présence du bot",
       presenceDescription:
         "Configurez le statut en ligne et l'activité affichés sur le profil Discord du bot.",
@@ -2304,10 +2381,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `L'hébergement Free est complet pour le moment. Vous êtes en position ${position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.`,
     },
     environments: {
-      title: "Environnements",
-      intro:
-        "Déployez une version enregistrée dans chaque environnement et voyez ce que Discord a enregistré.",
-      refresh: "Actualiser",
       loadFailed: "Impossible de charger les environnements.",
       loadEnvironmentFailed: "Impossible de charger cet environnement.",
       deployFailed: "Impossible de déployer cette version.",
@@ -2320,16 +2393,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       notDeployed: "Non déployé",
       version: (version) => `Version ${version}`,
       prunedVersion: "Version supprimée",
-      lastSync: "Dernière synchronisation",
       deployVersion: (version) => `Déployer la version ${version}`,
-      latestLive: "Dernière version en ligne",
       noSavedVersion: "Aucune version enregistrée",
-      rollBack: "Revenir en arrière",
       promote: "Promouvoir en production",
-      commandsTitle: "Commandes enregistrées",
-      commandsLoading: "Chargement des commandes…",
       commandsEmpty: "Discord n'a encore signalé aucune commande pour cet environnement.",
-      commandsNote: "Discord enregistre ces commandes à chaque mise en ligne d'une version.",
       installationTitle: "Installation",
       installationIntro:
         "Où l'application Discord de cet environnement peut être ajoutée. Discord n'enregistre une commande que si l'application autorise son type d'installation.",
@@ -2382,7 +2449,6 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       historyEmpty: "Aucun déploiement enregistré.",
       outcome: (outcome) =>
         outcome === "succeeded" ? "Réussi" : outcome === "failed" ? "Échoué" : outcome,
-      setupTitle: "Configurer une application de test isolée",
       setupNotice:
         "Utilisez une application Discord distincte. Ses commandes, sa présence et ses interactions restent isolées de la production. L'application de production ne peut pas être réutilisée ici.",
       tokenLabel: "Token du bot de l'application de test",
@@ -2391,6 +2457,109 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       pickerLabel: "Environnement",
       testDataNotice:
         "Le test garde ses propres exécutions, variables, secrets, tâches et webhooks : rien ici n'atteint la production.",
+    },
+    botPages: {
+      copy: "Copier",
+      copied: "Copié",
+      refresh: "Actualiser",
+      overview: {
+        openEditor: "Ouvrir l'éditeur",
+        programTitle: "Ce que fait votre bot",
+        programDescription:
+          "Chaque déclencheur auquel votre bot réagit. Cliquez-en un pour le tester dans le simulateur.",
+        testInSimulator: "Tester dans le simulateur",
+        emptyTitle: "Votre bot ne réagit encore à rien",
+        emptyBody:
+          "Ajoutez une commande slash, un déclencheur de message ou une tâche planifiée dans l'éditeur, ou partez d'un modèle prêt à l'emploi.",
+        startFromTemplate: "Partir d'un modèle",
+        triggerGroups: {
+          commands: "Commandes",
+          interactions: "Boutons, menus et formulaires",
+          messages: "Messages et réactions",
+          members: "Membres et vocal",
+          server: "Serveur et modération",
+          schedules: "Tâches planifiées",
+        },
+        subflows: "Flux réutilisables",
+        openInSimulator: (trigger) => `Tester ${trigger} dans le simulateur`,
+        recentTitle: "Dernières exécutions",
+        viewAllActivity: "Toute l'activité",
+        healthyRuns: (runs) =>
+          `${runs} exécution${runs === 1 ? "" : "s"} récente${runs === 1 ? "" : "s"}, aucune erreur`,
+        failedRuns: (failed, runs) =>
+          `${failed} erreur${failed === 1 ? "" : "s"} sur les ${runs} dernières exécutions`,
+        checklistTitle: "Préparer votre bot",
+        checklistProgress: (done, total) => `${done} sur ${total}`,
+        checkTrigger: "Lui donner quelque chose à faire",
+        checkTriggerAction: "Ouvrir l'éditeur",
+        checkEndpoint: "Connecter l'endpoint d'interactions",
+        checkEndpointAction: "Configurer",
+        checkIntents: "Activer les intents Discord nécessaires",
+        checkIntentsAction: "Vérifier",
+        checkServer: "L'ajouter à un serveur",
+        checkServerAction: "Inviter",
+        checkRunning: "Le démarrer",
+        checkRunningAction: "Démarrer",
+        usageTitle: "Ce mois-ci",
+        runsThisMonth: "Exécutions",
+        servers: "Serveurs",
+        plan: "Offre",
+        changePlan: "Changer d'offre",
+        detailsTitle: "Détails",
+        applicationId: "ID de l'application",
+        addedOn: "Ajouté le",
+      },
+      activity: {
+        title: "Activité",
+        description:
+          "Chaque exécution de vos déclencheurs, si elle a réussi, et pourquoi elle a échoué.",
+        windowLabel: "Période",
+        windowDays: (days) => `${days} jours`,
+        logTitle: "Journal des exécutions",
+        logDescription: (count) =>
+          `Les ${count} dernières exécutions, les plus récentes d'abord. Ouvrez-en une pour voir son erreur ou la rejouer dans le simulateur.`,
+        statusFilter: "Filtrer par résultat",
+        triggerFilter: "Filtrer par déclencheur",
+        dailyChart: (days) => `Exécutions par jour sur les ${days} derniers jours`,
+        dayTooltip: (day, runs, failed) => `${day} : ${runs} exécutions, ${failed} en échec`,
+        peak: (runs) => `Pic à ${runs} par jour`,
+      },
+      deployments: {
+        title: "Déploiements",
+        description:
+          "Chaque sauvegarde dans l'éditeur crée une version. Choisissez la version qui tourne dans chaque environnement, et revenez en arrière si quelque chose casse.",
+        updated: (date) => `Mis à jour le ${date}`,
+        upToDate: "Dernière version en ligne",
+        rollBackTo: (version) => `Revenir à la version ${version}`,
+        promoteHint: "Envoie en production ce qui tourne en test.",
+        testTitle: "Test",
+        testBody:
+          "Essayez vos changements sur une seconde application Discord avant que vos membres ne les voient. Elle a besoin de son propre token de bot.",
+        detailsTitle: "Commandes et historique",
+        registeredTitle: "Enregistrées sur Discord",
+        registeredDescription: "Ce que Discord connaît pour cet environnement en ce moment.",
+        historyDescription: "Les derniers déploiements de cet environnement.",
+      },
+      settings: {
+        title: "Paramètres",
+        description: "L'apparence de votre bot sur Discord, sa connexion, et ce à quoi il a accès.",
+        tabsLabel: "Sections des paramètres",
+        tabs: {
+          general: "Général",
+          discord: "Connexion Discord",
+          integrations: "Secrets et webhooks",
+        },
+        identityTitle: "Application Discord",
+        identityDescription:
+          "L'application à laquelle ce bot appartient sur le Discord Developer Portal.",
+        developerPortal: "Ouvrir dans le Developer Portal",
+        dangerTitle: "Zone de danger",
+        environmentHint: "Les secrets et webhooks sont séparés pour chaque environnement.",
+      },
+      billing: {
+        title: "Offre et usage",
+        description: "Ce que ce bot consomme ce mois-ci, et ce que comprend chaque offre.",
+      },
     },
     suspension: {
       title: "Disblock a suspendu ce bot",

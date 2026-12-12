@@ -52,7 +52,7 @@ test.describe("Plans and credits (mock mode)", () => {
     await expect(
       page.getByText("A custom status and activity need Pro, Ultra or Max."),
     ).toBeVisible();
-    await expect(page.getByLabel("Bot presence status")).toBeDisabled();
+    await expect(page.getByLabel("Status", { exact: true })).toBeDisabled();
 
     errors.assertClean();
   });

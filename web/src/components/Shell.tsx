@@ -1,15 +1,16 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
+  Activity,
   Blocks,
   BookOpen,
   Bot,
   CreditCard,
-  History,
   LayoutDashboard,
   LogOut,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Rocket,
   Settings,
   Sun,
   UserRound,
@@ -116,9 +117,10 @@ function Sidebar({
     ? [
         { to: `/bots/${botId}`, label: copy.nav.overview, icon: <LayoutDashboard />, end: true },
         { to: `/bots/${botId}/blocks`, label: copy.nav.blocks, icon: <Blocks /> },
-        { to: `/bots/${botId}/activity`, label: copy.nav.activity, icon: <History /> },
-        { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
+        { to: `/bots/${botId}/environments`, label: copy.nav.environments, icon: <Rocket /> },
+        { to: `/bots/${botId}/activity`, label: copy.nav.activity, icon: <Activity /> },
         { to: `/bots/${botId}/settings`, label: copy.nav.settings, icon: <Settings /> },
+        { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
       ]
     : [];
   const localeOptions = APP_LOCALES.map((code) => ({ value: code, label: code.toUpperCase() }));

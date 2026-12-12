@@ -1,8 +1,16 @@
-import { Loader2, MapPin, Plus, X } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.ts";
 import { Tag } from "../../components/Tag.tsx";
-import { Button, Input, Notice, Segmented } from "../../components/ui.tsx";
+import {
+  Button,
+  Input,
+  Notice,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Segmented,
+} from "../../components/ui.tsx";
 import type { AppCopy } from "../../lib/i18nCopy.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type { BotGuildResources, CommandTarget } from "../../types.ts";
@@ -244,60 +252,59 @@ export function CommandTargetsSection({
   const overLimit = servers > MAX_TARGET_GUILDS;
 
   return (
-    <section className="space-y-2 border-t pt-4">
-      <div className="flex items-center gap-2">
-        <MapPin className="size-4 text-muted-foreground" />
-        <h3 className="text-sm font-semibold">{copy.targetsTitle}</h3>
-      </div>
-      <p className="text-xs text-muted-foreground">{copy.targetsIntro}</p>
-      {error && <Notice tone="danger">{error}</Notice>}
-      {saved && !changed && <Notice tone="positive">{copy.targetsSaved}</Notice>}
-      {loading ? (
-        <p className="text-sm text-muted-foreground">{copy.targetsLoading}</p>
-      ) : targets.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{copy.targetsEmpty}</p>
-      ) : (
-        <>
-          {guildsFailed && wantsServers && (
-            <Notice tone="warning">{copy.serversUnavailable}</Notice>
-          )}
-          <ul className="divide-y rounded-md border">
-            {targets.map((target) => {
-              const key = targetKey(target);
-              return (
-                <TargetRow
-                  key={key}
-                  target={target}
-                  draft={drafts[key] ?? { mode: "global", guildIds: [] }}
-                  guilds={guilds ?? []}
-                  copy={copy}
-                  disabled={saving}
-                  onChange={(draft) => {
-                    setSaved(false);
-                    setDrafts((current) => ({ ...current, [key]: draft }));
-                  }}
-                />
-              );
-            })}
-          </ul>
-          {missing.length > 0 && (
-            <p className="text-xs text-warning">
-              {copy.noServerSelected(missing.map(commandLabel).join(", "))}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className={overLimit ? "text-xs text-danger" : "text-xs text-muted-foreground"}>
-              {copy.targetsLimit(servers, MAX_TARGET_GUILDS)}
-            </p>
-            <Button
-              onClick={() => void save()}
-              disabled={saving || !changed || missing.length > 0 || overLimit}
-            >
-              {saving ? <Loader2 className="animate-spin" /> : <MapPin />} {copy.saveTargets}
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
+    <Panel>
+      <PanelHeader title={copy.targetsTitle} description={copy.targetsIntro} />
+      <PanelBody className="space-y-3">
+        {error && <Notice tone="danger">{error}</Notice>}
+        {saved && !changed && <Notice tone="positive">{copy.targetsSaved}</Notice>}
+        {loading ? (
+          <p className="text-sm text-ink-muted">{copy.targetsLoading}</p>
+        ) : targets.length === 0 ? (
+          <p className="text-sm text-ink-muted">{copy.targetsEmpty}</p>
+        ) : (
+          <>
+            {guildsFailed && wantsServers && (
+              <Notice tone="warning">{copy.serversUnavailable}</Notice>
+            )}
+            <ul className="divide-y divide-line rounded-md border border-line">
+              {targets.map((target) => {
+                const key = targetKey(target);
+                return (
+                  <TargetRow
+                    key={key}
+                    target={target}
+                    draft={drafts[key] ?? { mode: "global", guildIds: [] }}
+                    guilds={guilds ?? []}
+                    copy={copy}
+                    disabled={saving}
+                    onChange={(draft) => {
+                      setSaved(false);
+                      setDrafts((current) => ({ ...current, [key]: draft }));
+                    }}
+                  />
+                );
+              })}
+            </ul>
+            {missing.length > 0 && (
+              <p className="text-xs text-warning">
+                {copy.noServerSelected(missing.map(commandLabel).join(", "))}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className={overLimit ? "text-xs text-danger" : "text-xs text-ink-muted"}>
+                {copy.targetsLimit(servers, MAX_TARGET_GUILDS)}
+              </p>
+              <Button
+                onClick={() => void save()}
+                disabled={saving || !changed || missing.length > 0 || overLimit}
+              >
+                {saving && <Loader2 className="animate-spin" />}
+                {copy.saveTargets}
+              </Button>
+            </div>
+          </>
+        )}
+      </PanelBody>
+    </Panel>
   );
 }
