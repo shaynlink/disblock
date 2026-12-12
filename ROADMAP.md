@@ -54,7 +54,7 @@ which bots need the gateway.
 
 | # | Feature | Status |
 | --- | --- | --- |
-| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | done: part 1 (PR #21), part 2 (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status), endpoint verification fix (PR #39); staging validation left |
+| 28 | HTTP interactions runtime: Ed25519 signature check per bot, dispatch, replies within 3 seconds or deferred, endpoint URL set through the guided Developer Portal flow | in validation: parts 1 (PR #21), 2 (PR #25: answers inside the HTTP response, public-key backfill, route tests, program cache, Discord verification status) and the endpoint verification fix (PR #39) are merged; staging confirms signed PING, signature rejection, ephemeral command/button/modal replies and a deferred reply. A Free-plan run with no gateway session and the gateway-transition check remain. |
 | 29 | Plan check on save: a Free bot cannot use gateway triggers, scheduled tasks or presence; Pro badge on those blocks in the palette | done: every limit of the grid enforced by the server, with the editor hints (PR #26) |
 | 30 | Templates marked Free or Pro, with Free variants (roles from a select menu instead of reactions, `/rank` instead of message levels) | done (PR #32): every template tagged and checked against the Free limits; Role Menu, Levels with commands, Verification Gate and Moderation Commands; paid templates locked on Free bots after their grace |
 | 31 | Pro, Ultra and Max tiers per bot and prepaid credit wallet in Stripe | done (PR #27); Stripe test-mode validation left |
