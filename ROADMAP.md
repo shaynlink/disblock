@@ -100,7 +100,7 @@ in the program format.
 | 15 | Replace the token of an existing bot | done |
 | 16 | Usage stats: runs per command and per day, error rate | done |
 | 17 | Marketing landing page with pricing and FAQ | done |
-| 18 | Support: community Discord server, status page, block documentation | block documentation done: a public page per block category, generated from the catalog so it covers every block (workstream F); the community invite and Better Stack status URL are configured; the HTTP-only Disblock FAQ template provides `/help`, `/docs`, `/status` and `/report`; its Discord application and production deployment remain pending while public DNS and the runtime are down |
+| 18 | Support: community Discord server, status page, block documentation | block documentation done: a public page per block category, generated from the catalog so it covers every block (workstream F); the community invite and Better Stack status URL are configured; the HTTP-only Disblock FAQ template provides `/help`, `/docs`, `/status` and `/report`; `pnpm production-readiness` identifies the missing production prerequisites without reading secret values; its Discord application and production deployment remain pending while public DNS and the runtime are down |
 | 19 | French and English interface | done |
 
 ## P2 — after launch

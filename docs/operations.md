@@ -46,6 +46,13 @@ At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
 the scheduled probes. They should be the direct Fly origins so an unhealthy
 worker cannot mask a failed API.
 
+Before the first production promotion, run `pnpm production-readiness
+--preflight`. It reads only GitHub and Fly resource metadata (never secret
+values) and requires the deploy workflow's production variables and secrets
+plus the runtime's Fly secrets. Run `pnpm production-readiness` after deploy:
+it also requires exactly one healthy Fly machine. A non-zero exit is a release
+blocker. Add `--json` for a CI-friendly report.
+
 ## Public support and status
 
 The public support entry points are configured in the **production** GitHub
