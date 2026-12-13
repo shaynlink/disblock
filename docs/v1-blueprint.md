@@ -18,7 +18,7 @@ the files it touches, what it depends on, and when it is done. Read
 | F2. Editor intelligence on LiliaDB (#20–22) | merged (PR #37): one Cmd+K search over blocks, snippets, templates, placeholders and help articles, by words, by close names (typos) and by meaning in French and English (static word vectors); graph checks for subflows no trigger runs and variables never read or never written; renaming a variable everywhere | Try the search by meaning on staging in both languages and widen the quality fixtures from what people type. |
 | G. Developer tools | merged: G1 (PR #43) and G2 (PR #49), all eight browser-only Discord tools, EN + FR, metadata and editor-free public bundles | Exercise every tool on staging and run the Rich Results checks. |
 | H. Blog | merged (PR #50): typed EN/FR blog engine, eight launch posts, tags, RSS and SEO/GEO | Validate both RSS feeds and a post in Rich Results on staging. |
-| I. Support, referral and launch | in progress: referral #33 is merged (PR #47); support/community and hosted status page are being configured | Publish the Disblock community invite and Better Stack URL after their live checks; then complete launch validation. |
+| I. Support, referral and launch | in progress: referral #33, community/status configuration and the HTTP-only FAQ template are merged; production infrastructure is not configured | Run `pnpm production-readiness --preflight`, configure the reported production prerequisites, deploy once, then complete launch validation. |
 
 Decision recorded: V1 configures each Discord Interactions Endpoint URL through
 a guided manual flow in the Developer Portal. Disblock does not call an
@@ -635,6 +635,8 @@ is in `SUPPORT_DISCORD_URL`. The Better Stack hosted page at
 interactions monitors, with e-mail alerts to the primary responder;
 `STATUS_PAGE_URL` is configured too. Both monitors correctly report down:
 `disblock.org` has no DNS resolution and `disblock-api` has no Fly machines.
+`pnpm production-readiness` now reports the exact missing GitHub and Fly
+configuration, without exposing secret values, before a production promotion.
 The Disblock-built HTTP-interactions FAQ template is ready: it provides
 ephemeral `/help`, `/docs`, `/status` and `/report` commands, bilingual docs
 links and no gateway triggers. Creating its Discord application and deploying
