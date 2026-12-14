@@ -14,6 +14,15 @@ const healthyMachine = {
   checks: [{ status: "passing" }],
 };
 
+test("does not require optional legal contact details", () => {
+  assert.deepEqual(
+    REQUIRED_GITHUB_VARIABLES.filter((name) =>
+      ["LEGAL_EMAIL", "LEGAL_PHONE", "LEGAL_CONSUMER_MEDIATOR"].includes(name),
+    ),
+    [],
+  );
+});
+
 test("accepts a fully configured, single-machine production deployment", () => {
   assert.deepEqual(
     assessProductionReadiness({

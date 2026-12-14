@@ -76,9 +76,6 @@ export interface HelpCopy {
   contact: {
     title: string;
     text: string;
-    emailCta: string;
-    noEmailText: string;
-    legalCta: string;
     communityNote: string;
   };
   article: SiteCopy["help"]["article"];
@@ -168,11 +165,7 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
     },
     contact: {
       title: "Still stuck?",
-      text: "Write to us with your bot's application ID and what you expected to happen. A human reads every message.",
-      emailCta: "Email support",
-      noEmailText:
-        "Our contact details are listed in the legal notice. Include your bot's application ID and what you expected to happen.",
-      legalCta: "Contact details",
+      text: "Get help through the Disblock community and check the status page for current incidents.",
       communityNote: "A community Discord server and a status page are coming with the launch.",
     },
     article: SITE_COPY.en.help.article,
@@ -261,11 +254,7 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
     },
     contact: {
       title: "Toujours bloqué ?",
-      text: "Écrivez-nous avec l'ID d'application de votre bot et ce que vous attendiez. Chaque message est lu par une personne.",
-      emailCta: "Écrire au support",
-      noEmailText:
-        "Nos coordonnées figurent dans les mentions légales. Indiquez l'ID d'application de votre bot et ce que vous attendiez.",
-      legalCta: "Coordonnées",
+      text: "Obtenez de l'aide dans la communauté Disblock et consultez la page de statut pour les incidents en cours.",
       communityNote:
         "Un serveur Discord communautaire et une page de statut arrivent avec le lancement.",
     },
