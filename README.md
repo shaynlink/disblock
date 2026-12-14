@@ -318,8 +318,14 @@ ALTER ROLE disblock_app SET statement_timeout = '10s';
 ALTER ROLE disblock_app SET idle_in_transaction_session_timeout = '30s';
 ```
 
-`scripts/configure-secrets.sh staging|production` then sets every secret on
-GitHub, Fly and Cloudflare, asking for the values only you know.
+`scripts/configure-secrets.sh staging|production` sets missing secrets and
+variables on GitHub, Fly and Cloudflare, asking only for values that are not
+already configured. Use `--only stripe` for a billing-only run, `--skip` with
+comma-separated sections (for example, `--skip cloudflare,sentry`) to omit a
+provider, and `--overwrite` to explicitly edit existing mutable values. A
+`--tag name` suffix identifies a newly created Fly deploy token; it does not
+tag secret values. Run `scripts/configure-secrets.sh --help` for the complete
+section list and examples.
 
 ### 2. Fly.io
 
