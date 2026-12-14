@@ -1,31 +1,150 @@
 #!/usr/bin/env bash
-# Configure the secrets of one Disblock environment on GitHub, Fly.io and
-# Cloudflare. Values are typed silently or generated locally: they never
-# appear as command arguments, so they stay out of shell history.
+# Configure one Disblock environment without exposing secrets in shell history.
+# Existing values are kept unless --overwrite is passed. The script can target
+# only the provider sections needed for a partial setup, for example Stripe.
 #
 # Requirements: gh, flyctl and wrangler logged in for staging and production;
 # the Sentry CLI (`sentry auth login`) to fetch DSNs instead of typing them.
-# Usage: scripts/configure-secrets.sh development|staging|production
 #
-# Per environment, Sentry is set up as follows (see README "Sentry"):
-#   development  .env SENTRY_DSN + web/.env.local VITE_SENTRY_DSN, every trace
-#   CI           nothing: no DSN and no auth token, so builds send nothing
-#   staging      Fly SENTRY_DSN, GitHub vars, every trace, source maps
-#   production   Fly SENTRY_DSN, GitHub vars, 10% of traces, source maps
+# Usage:
+#   scripts/configure-secrets.sh development [--overwrite]
+#   scripts/configure-secrets.sh staging|production [options]
+#
+# Options:
+#   --only SECTION[,SECTION]  Configure only these sections.
+#   --skip SECTION[,SECTION]  Do not configure these sections.
+#   --tag TAG                 Suffix a newly created Fly deploy token with TAG.
+#   --overwrite               Prompt for existing mutable values too.
+#   --help                    Show this help.
+#
+# Sections: github, fly, cloudflare, stripe, sentry, site
+#
+# Examples:
+#   scripts/configure-secrets.sh production --only stripe
+#   scripts/configure-secrets.sh production --skip cloudflare,sentry
+#   scripts/configure-secrets.sh production --only github --tag ci-rotation
+#   scripts/configure-secrets.sh production --only site --overwrite
 set -euo pipefail
 
 REPO="shaynlink/disblock"
 SENTRY_ORG="${SENTRY_ORG:-nvbes}"
+overwrite=false
+only_sections=""
+skip_sections=""
+tag=""
+
+usage() {
+  printf '%s\n' \
+    'Usage:' \
+    '  scripts/configure-secrets.sh development [--overwrite]' \
+    '  scripts/configure-secrets.sh staging|production [options]' \
+    '' \
+    'Options:' \
+    '  --only SECTION[,SECTION]  Configure only these sections.' \
+    '  --skip SECTION[,SECTION]  Do not configure these sections.' \
+    '  --tag TAG                 Suffix a newly created Fly deploy token with TAG.' \
+    '  --overwrite               Prompt for existing mutable values too.' \
+    '  --help                    Show this help.' \
+    '' \
+    'Sections: github, fly, cloudflare, stripe, sentry, site'
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+append_sections() {
+  local current="$1" incoming="$2"
+  if [ -n "$current" ]; then
+    printf '%s,%s' "$current" "$incoming"
+  else
+    printf '%s' "$incoming"
+  fi
+}
+
+validate_sections() {
+  local section
+  local sections="$1"
+  [ -z "$sections" ] && return
+  local IFS=','
+  read -r -a parsed <<<"$sections"
+  for section in "${parsed[@]}"; do
+    case "$section" in
+      github|fly|cloudflare|stripe|sentry|site) ;;
+      *) die "unknown section '$section' (choose github, fly, cloudflare, stripe, sentry or site)" ;;
+    esac
+  done
+}
+
+has_section() {
+  local sections="$1" wanted="$2" section
+  [ -z "$sections" ] && return 1
+  local IFS=','
+  read -r -a parsed <<<"$sections"
+  for section in "${parsed[@]}"; do
+    [ "$section" = "$wanted" ] && return 0
+  done
+  return 1
+}
+
+selected() {
+  local section="$1"
+  if [ -n "$only_sections" ] && ! has_section "$only_sections" "$section"; then
+    return 1
+  fi
+  ! has_section "$skip_sections" "$section"
+}
+
+[ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ] && {
+  usage
+  exit 0
+}
 target="${1:-}"
+[ -n "$target" ] || { usage >&2; exit 1; }
+shift || true
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --only)
+      [ "$#" -gt 1 ] || die "--only needs a comma-separated section list"
+      only_sections="$(append_sections "$only_sections" "$2")"
+      shift 2
+      ;;
+    --skip)
+      [ "$#" -gt 1 ] || die "--skip needs a comma-separated section list"
+      skip_sections="$(append_sections "$skip_sections" "$2")"
+      shift 2
+      ;;
+    --tag)
+      [ "$#" -gt 1 ] || die "--tag needs a value"
+      tag="$2"
+      shift 2
+      ;;
+    --overwrite)
+      overwrite=true
+      shift
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    *) die "unknown option '$1' (run $0 --help)" ;;
+  esac
+done
+validate_sections "$only_sections"
+validate_sections "$skip_sections"
+[ -z "$tag" ] || [[ "$tag" =~ ^[a-z0-9][a-z0-9-]{0,48}$ ]] \
+  || die "--tag must use lowercase letters, digits and hyphens"
+
 case "$target" in
   development) ;;
   staging) app="disblock-api-staging"; worker_config="wrangler.staging.jsonc" ;;
   production) app="disblock-api"; worker_config="wrangler.jsonc" ;;
-  *) echo "usage: $0 development|staging|production" >&2; exit 1 ;;
+  *) die "environment must be development, staging or production" ;;
 esac
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
-# Read a value without echoing it. Empty answers are allowed for optional ones.
+# Read a value without echoing it. Empty answers deliberately keep or skip it.
 ask_secret() {
   local value
   read -rsp "$1: " value </dev/tty
@@ -39,7 +158,16 @@ ask_visible() {
   printf '%s' "$value"
 }
 
-# DSN of a Sentry project, from the Sentry CLI when it is logged in, else typed.
+set_dotenv() {
+  local file="$1" key="$2" value="$3" temporary
+  touch "$file"
+  chmod 600 "$file"
+  temporary="$(mktemp "${file}.XXXXXX")"
+  grep -v "^${key}=" "$file" >"$temporary" || true
+  printf '%s=%s\n' "$key" "$value" >>"$temporary"
+  mv "$temporary" "$file"
+}
+
 # DSNs are public keys (they ship in the web bundle), so they may be shown.
 sentry_dsn() {
   local dsn=""
@@ -53,157 +181,274 @@ sentry_dsn() {
   printf '%s' "$dsn"
 }
 
-# Set KEY=VALUE in a dotenv file, replacing an existing line.
-set_dotenv() {
-  local file="$1" key="$2" value="$3"
-  touch "$file"
-  chmod 600 "$file"
-  grep -v "^$key=" "$file" >"$file.tmp" || true
-  echo "$key=$value" >>"$file.tmp"
-  mv "$file.tmp" "$file"
-}
-
 if [ "$target" = development ]; then
+  [ -z "$only_sections$skip_sections$tag" ] || die "section filters and --tag apply only to staging or production"
   echo "== development: local Sentry DSNs (.env and web/.env.local, both git-ignored)"
   server_dsn="$(sentry_dsn disblock-server)"
   web_dsn="$(sentry_dsn disblock-web)"
   [ -f "$root/.env" ] || cp "$root/.env.example" "$root/.env"
-  set_dotenv "$root/.env" SENTRY_DSN "$server_dsn"
-  set_dotenv "$root/.env" SENTRY_ENVIRONMENT development
-  set_dotenv "$root/.env" SENTRY_TRACES_SAMPLE_RATE 1.0
-  set_dotenv "$root/web/.env.local" VITE_SENTRY_DSN "$web_dsn"
+  if [ "$overwrite" = true ] || ! grep -q '^SENTRY_DSN=' "$root/.env"; then
+    set_dotenv "$root/.env" SENTRY_DSN "$server_dsn"
+  fi
+  if [ "$overwrite" = true ] || ! grep -q '^SENTRY_ENVIRONMENT=' "$root/.env"; then
+    set_dotenv "$root/.env" SENTRY_ENVIRONMENT development
+  fi
+  if [ "$overwrite" = true ] || ! grep -q '^SENTRY_TRACES_SAMPLE_RATE=' "$root/.env"; then
+    set_dotenv "$root/.env" SENTRY_TRACES_SAMPLE_RATE 1.0
+  fi
+  if [ "$overwrite" = true ] || ! grep -q '^VITE_SENTRY_DSN=' "$root/web/.env.local" 2>/dev/null; then
+    set_dotenv "$root/web/.env.local" VITE_SENTRY_DSN "$web_dsn"
+  fi
   echo "Done: restart the API and the Vite dev server to pick them up."
   exit 0
 fi
 
-# The list is read whole before searching it: `grep -q` in a pipe can stop the
-# lister early, and a failed listing would read as "not set" and replace a
-# secret such as ENCRYPTION_KEY. A listing that fails stops the script.
-# flyctl's JSON field case differs between versions: match "Name" and "name".
+# Listing metadata before deciding whether to prompt avoids replacing a secret
+# merely because a provider command failed. Values are never read or printed.
+fly_secret_names=""
+github_secret_names=""
+github_variable_names=""
+repo_variable_names=""
+
+load_fly_secret_names() {
+  [ -n "$fly_secret_names" ] && return
+  fly_secret_names="$(flyctl secrets list --app "$app" --json)" || exit 1
+}
+
 has_fly_secret() {
-  local secrets
-  secrets="$(flyctl secrets list --app "$app" --json)" || exit 1
-  grep -qiE "\"name\"[[:space:]]*:[[:space:]]*\"$1\"" <<<"$secrets"
+  load_fly_secret_names
+  grep -qiE "\"name\"[[:space:]]*:[[:space:]]*\"$1\"" <<<"$fly_secret_names"
+}
+
+load_github_secret_names() {
+  [ -n "$github_secret_names" ] && return
+  github_secret_names="$(gh secret list --env "$target" --repo "$REPO" --json name --jq '.[].name')" || exit 1
 }
 
 has_github_secret() {
-  local secrets
-  secrets="$(gh secret list --env "$target" --repo "$REPO" --json name --jq '.[].name')" || exit 1
-  grep -qx "$1" <<<"$secrets"
+  load_github_secret_names
+  grep -qx "$1" <<<"$github_secret_names"
 }
 
-echo "== $target: GitHub Actions secrets"
-if has_github_secret FLY_API_TOKEN; then
-  echo "FLY_API_TOKEN already set: kept."
-else
-  echo "Creating a Fly deploy token for $app and storing it as FLY_API_TOKEN..."
-  flyctl tokens create deploy --app "$app" --name "github-actions-$target" \
-    | gh secret set FLY_API_TOKEN --env "$target" --repo "$REPO"
-fi
+load_github_variable_names() {
+  [ -n "$github_variable_names" ] && return
+  github_variable_names="$(gh variable list --env "$target" --repo "$REPO" --json name --jq '.[].name')" || exit 1
+}
 
-cloudflare_token="$(ask_secret "CLOUDFLARE_API_TOKEN ('Edit Cloudflare Workers' permission, Enter to keep the current one)")"
-if [ -n "$cloudflare_token" ]; then
-  printf '%s' "$cloudflare_token" | gh secret set CLOUDFLARE_API_TOKEN --env "$target" --repo "$REPO"
-elif ! has_github_secret CLOUDFLARE_API_TOKEN; then
-  echo "CLOUDFLARE_API_TOKEN is required for deploys." >&2
-  exit 1
-fi
+has_github_variable() {
+  load_github_variable_names
+  grep -qx "$1" <<<"$github_variable_names"
+}
 
-webhook="$(ask_secret "OPS_ALERT_WEBHOOK_URL (Discord or Slack webhook, Enter to skip)")"
-if [ -n "$webhook" ]; then
-  printf '%s' "$webhook" | gh secret set OPS_ALERT_WEBHOOK_URL --repo "$REPO"
-fi
+load_repo_variable_names() {
+  [ -n "$repo_variable_names" ] && return
+  repo_variable_names="$(gh variable list --repo "$REPO" --json name --jq '.[].name')" || exit 1
+}
 
-echo "== $target: Fly.io app secrets ($app)"
+has_repo_variable() {
+  load_repo_variable_names
+  grep -qx "$1" <<<"$repo_variable_names"
+}
+
 env_file="$(mktemp)"
 trap 'rm -f "$env_file"' EXIT
 chmod 600 "$env_file"
-{
-  echo "DATABASE_URL=$(ask_secret "DATABASE_URL (Neon, disblock_app role: rows only, sslmode=require)")"
-  echo "MIGRATION_DATABASE_URL=$(ask_secret "MIGRATION_DATABASE_URL (Neon, owner role: used only by 'migrate' before deploys)")"
-  echo "PUBLIC_URL=$(ask_visible "PUBLIC_URL (the Worker's https URL; add PUBLIC_URL/api/auth/callback to Discord OAuth2 redirects)")"
-  echo "DISCORD_CLIENT_ID=$(ask_visible "DISCORD_CLIENT_ID")"
-  echo "DISCORD_CLIENT_SECRET=$(ask_secret "DISCORD_CLIENT_SECRET")"
-} >>"$env_file"
+staged_fly_secrets=0
 
-# Regenerating the encryption key would make every stored bot token unreadable.
-if has_fly_secret ENCRYPTION_KEY; then
-  echo "ENCRYPTION_KEY already set: kept."
-else
-  echo "ENCRYPTION_KEY=$(openssl rand -base64 32)" >>"$env_file"
-  echo "ENCRYPTION_KEY generated. Fly never shows it again: losing it means re-adding every bot."
-fi
+stage_fly_secret() {
+  printf '%s=%s\n' "$1" "$2" >>"$env_file"
+  staged_fly_secrets=$((staged_fly_secrets + 1))
+}
 
-# The Worker and Fly must share ORIGIN_SECRET: set the Worker first, and give
-# Fly the value only once the Worker has it.
-if has_fly_secret ORIGIN_SECRET; then
-  echo "ORIGIN_SECRET already set: kept."
-else
-  origin_secret="$(openssl rand -hex 32)"
-  if printf '%s' "$origin_secret" \
-    | (cd "$root/web" && pnpm exec wrangler secret put ORIGIN_SECRET --config "$worker_config"); then
-    echo "ORIGIN_SECRET=$origin_secret" >>"$env_file"
-    echo "ORIGIN_SECRET set on the Worker and staged on Fly."
-  else
-    echo "Worker not reachable yet (first deploy pending): ORIGIN_SECRET skipped." >&2
-    echo "Rate limits use Fly-Client-IP until you rerun this script after the first deploy." >&2
+# Ask only for a missing Fly secret unless the caller deliberately requested
+# overwrite. An empty answer neither clears nor stages a value.
+set_fly_secret() {
+  local name="$1" prompt="$2" value=""
+  if [ "$overwrite" = false ] && has_fly_secret "$name"; then
+    echo "$name already set: kept."
+    return
   fi
-fi
-
-stripe_key="$(ask_secret "STRIPE_SECRET_KEY (Enter to skip billing)")"
-if [ -n "$stripe_key" ]; then
-  {
-    echo "STRIPE_SECRET_KEY=$stripe_key"
-    echo "STRIPE_WEBHOOK_SECRET=$(ask_secret "STRIPE_WEBHOOK_SECRET")"
-    for price in PRO_MONTH PRO_YEAR ULTRA_MONTH ULTRA_YEAR MAX_MONTH MAX_YEAR \
-      CREDITS_5 CREDITS_10 CREDITS_20; do
-      echo "STRIPE_PRICE_$price=$(ask_visible "STRIPE_PRICE_$price (price_...)")"
-    done
-  } >>"$env_file"
-fi
-
-echo "== $target: Sentry"
-# The environment name and trace sample rate live in fly.toml / fly.staging.toml.
-server_dsn="$(sentry_dsn disblock-server)"
-if [ -n "$server_dsn" ]; then
-  echo "SENTRY_DSN=$server_dsn" >>"$env_file"
-fi
-web_dsn="$(sentry_dsn disblock-web)"
-if [ -n "$web_dsn" ]; then
-  gh variable set SENTRY_WEB_DSN --env "$target" --repo "$REPO" --body "$web_dsn"
-fi
-gh variable set SENTRY_ORG --repo "$REPO" --body "$SENTRY_ORG"
-if has_github_secret SENTRY_AUTH_TOKEN; then
-  echo "SENTRY_AUTH_TOKEN already set: kept."
-else
-  sentry_token="$(ask_secret "SENTRY_AUTH_TOKEN (organization token with release access, Enter to skip releases and source maps)")"
-  if [ -n "$sentry_token" ]; then
-    printf '%s' "$sentry_token" | gh secret set SENTRY_AUTH_TOKEN --env "$target" --repo "$REPO"
-  fi
-fi
-
-echo "== $target: public site (GitHub variables of the web build)"
-# Public values: they ship in the pages. Enter keeps the current one.
-set_github_variable() {
-  local value
-  value="$(ask_visible "$1 ($2, Enter to keep the current value)")"
+  value="$(ask_secret "$prompt (Enter to keep or skip)")"
   if [ -n "$value" ]; then
-    gh variable set "$1" --env "$target" --repo "$REPO" --body "$value"
+    stage_fly_secret "$name" "$value"
+  else
+    echo "$name not changed."
   fi
 }
-set_github_variable SITE_URL "the site's https origin, for canonical links and the sitemap"
-set_github_variable SUPPORT_DISCORD_URL "https invite to the community server, optional"
-set_github_variable STATUS_PAGE_URL "https status page, optional"
-# Production deploys fail while one of these is empty (README "Legal identity").
-set_github_variable LEGAL_PUBLISHER "publisher's name"
-set_github_variable LEGAL_FORM "legal form and share capital"
-set_github_variable LEGAL_ADDRESS "registered address"
-set_github_variable LEGAL_REGISTRATION "registration number (RCS or SIRET)"
-set_github_variable LEGAL_VAT "intra-community VAT number, or why there is none"
-set_github_variable LEGAL_PUBLICATION_DIRECTOR "director of publication"
 
-# Staged: applied on the next deploy instead of restarting machines now.
-flyctl secrets import --app "$app" --stage <"$env_file"
-echo "Fly secrets staged for $app."
+set_fly_visible_secret() {
+  local name="$1" prompt="$2" value=""
+  if [ "$overwrite" = false ] && has_fly_secret "$name"; then
+    echo "$name already set: kept."
+    return
+  fi
+  value="$(ask_visible "$prompt (Enter to keep or skip)")"
+  if [ -n "$value" ]; then
+    stage_fly_secret "$name" "$value"
+  else
+    echo "$name not changed."
+  fi
+}
 
-echo "Done: $target is configured."
+set_github_secret() {
+  local name="$1" prompt="$2" value=""
+  if [ "$overwrite" = false ] && has_github_secret "$name"; then
+    echo "$name already set: kept."
+    return
+  fi
+  value="$(ask_secret "$prompt (Enter to keep or skip)")"
+  if [ -n "$value" ]; then
+    printf '%s' "$value" | gh secret set "$name" --env "$target" --repo "$REPO"
+  else
+    echo "$name not changed."
+  fi
+}
+
+set_github_variable() {
+  local name="$1" prompt="$2" value=""
+  if [ "$overwrite" = false ] && has_github_variable "$name"; then
+    echo "$name already set: kept."
+    return
+  fi
+  value="$(ask_visible "$prompt (Enter to keep or skip)")"
+  if [ -n "$value" ]; then
+    gh variable set "$name" --env "$target" --repo "$REPO" --body "$value"
+  else
+    echo "$name not changed."
+  fi
+}
+
+if selected github; then
+  echo "== $target: GitHub Actions secrets"
+  if [ "$overwrite" = false ] && has_github_secret FLY_API_TOKEN; then
+    echo "FLY_API_TOKEN already set: kept."
+  else
+    token_name="github-actions-$target"
+    [ -z "$tag" ] || token_name="$token_name-$tag"
+    echo "Creating a Fly deploy token named $token_name..."
+    flyctl tokens create deploy --app "$app" --name "$token_name" \
+      | gh secret set FLY_API_TOKEN --env "$target" --repo "$REPO"
+  fi
+  set_github_secret CLOUDFLARE_API_TOKEN "CLOUDFLARE_API_TOKEN ('Edit Cloudflare Workers' permission)"
+  set_github_secret OPS_ALERT_WEBHOOK_URL "OPS_ALERT_WEBHOOK_URL (Discord or Slack webhook, optional)"
+fi
+
+if selected fly; then
+  echo "== $target: Fly.io core app secrets ($app)"
+  set_fly_secret DATABASE_URL "DATABASE_URL (Neon, disblock_app role: rows only, sslmode=require)"
+  set_fly_secret MIGRATION_DATABASE_URL "MIGRATION_DATABASE_URL (Neon owner role: used only by migrate)"
+  set_fly_visible_secret PUBLIC_URL "PUBLIC_URL (the Worker's https URL; add PUBLIC_URL/api/auth/callback to Discord OAuth2)"
+  set_fly_visible_secret DISCORD_CLIENT_ID "DISCORD_CLIENT_ID"
+  set_fly_secret DISCORD_CLIENT_SECRET "DISCORD_CLIENT_SECRET"
+
+  # Regenerating this key would make all stored bot tokens unreadable, even
+  # with --overwrite. Rotation requires a migration plan, not an installer flag.
+  if has_fly_secret ENCRYPTION_KEY; then
+    echo "ENCRYPTION_KEY already set: always kept."
+  else
+    stage_fly_secret ENCRYPTION_KEY "$(openssl rand -base64 32)"
+    echo "ENCRYPTION_KEY generated. Fly never shows it again: store it safely."
+  fi
+fi
+
+if selected cloudflare; then
+  echo "== $target: Cloudflare Worker secret"
+  # The Worker and Fly must share ORIGIN_SECRET. Do not rotate an existing
+  # value automatically: the currently deployed Worker may still use it.
+  if has_fly_secret ORIGIN_SECRET; then
+    echo "ORIGIN_SECRET already set: always kept."
+  else
+    origin_secret="$(openssl rand -hex 32)"
+    if printf '%s' "$origin_secret" \
+      | (cd "$root/web" && pnpm exec wrangler secret put ORIGIN_SECRET --config "$worker_config"); then
+      stage_fly_secret ORIGIN_SECRET "$origin_secret"
+      echo "ORIGIN_SECRET set on the Worker and staged on Fly."
+    else
+      echo "Worker not reachable yet: ORIGIN_SECRET was not staged." >&2
+      echo "Rerun with --only cloudflare after the first Worker deploy." >&2
+    fi
+  fi
+fi
+
+if selected stripe; then
+  echo "== $target: Stripe billing secrets ($app)"
+  stripe_names=(
+    STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
+    STRIPE_PRICE_PRO_MONTH STRIPE_PRICE_PRO_YEAR
+    STRIPE_PRICE_ULTRA_MONTH STRIPE_PRICE_ULTRA_YEAR
+    STRIPE_PRICE_MAX_MONTH STRIPE_PRICE_MAX_YEAR
+    STRIPE_PRICE_CREDITS_5 STRIPE_PRICE_CREDITS_10 STRIPE_PRICE_CREDITS_20
+  )
+  stripe_values=()
+  stripe_missing=()
+  for name in "${stripe_names[@]}"; do
+    if [ "$overwrite" = false ] && has_fly_secret "$name"; then
+      echo "$name already set: kept."
+      continue
+    fi
+    case "$name" in
+      STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET)
+        value="$(ask_secret "$name (Enter to keep or skip)")"
+        ;;
+      *)
+        value="$(ask_visible "$name (price_..., Enter to keep or skip)")"
+        ;;
+    esac
+    if [ -n "$value" ]; then
+      stripe_values+=("$name=$value")
+    elif ! has_fly_secret "$name"; then
+      stripe_missing+=("$name")
+    fi
+  done
+  if [ "${#stripe_missing[@]}" -gt 0 ]; then
+    echo "Stripe not changed: configuration would be incomplete (missing: ${stripe_missing[*]})." >&2
+  else
+    for entry in "${stripe_values[@]}"; do
+      stage_fly_secret "${entry%%=*}" "${entry#*=}"
+    done
+  fi
+fi
+
+if selected sentry; then
+  echo "== $target: Sentry"
+  if [ "$overwrite" = false ] && has_fly_secret SENTRY_DSN; then
+    echo "SENTRY_DSN already set: kept."
+  else
+    server_dsn="$(sentry_dsn disblock-server)"
+    [ -z "$server_dsn" ] || stage_fly_secret SENTRY_DSN "$server_dsn"
+  fi
+  if [ "$overwrite" = false ] && has_github_variable SENTRY_WEB_DSN; then
+    echo "SENTRY_WEB_DSN already set: kept."
+  else
+    web_dsn="$(sentry_dsn disblock-web)"
+    [ -z "$web_dsn" ] || gh variable set SENTRY_WEB_DSN --env "$target" --repo "$REPO" --body "$web_dsn"
+  fi
+  if [ "$overwrite" = true ] || ! has_repo_variable SENTRY_ORG; then
+    gh variable set SENTRY_ORG --repo "$REPO" --body "$SENTRY_ORG"
+  else
+    echo "SENTRY_ORG already set: kept."
+  fi
+  set_github_secret SENTRY_AUTH_TOKEN "SENTRY_AUTH_TOKEN (organization token with release access, optional)"
+fi
+
+if selected site; then
+  echo "== $target: public-site GitHub variables"
+  set_github_variable SITE_URL "SITE_URL (the site's https origin, canonical links and sitemap)"
+  set_github_variable SUPPORT_DISCORD_URL "SUPPORT_DISCORD_URL (https invite, optional)"
+  set_github_variable STATUS_PAGE_URL "STATUS_PAGE_URL (https status page, optional)"
+  set_github_variable LEGAL_PUBLISHER "LEGAL_PUBLISHER"
+  set_github_variable LEGAL_FORM "LEGAL_FORM"
+  set_github_variable LEGAL_ADDRESS "LEGAL_ADDRESS"
+  set_github_variable LEGAL_REGISTRATION "LEGAL_REGISTRATION (RCS or SIRET)"
+  set_github_variable LEGAL_VAT "LEGAL_VAT (number or exemption)"
+  set_github_variable LEGAL_PUBLICATION_DIRECTOR "LEGAL_PUBLICATION_DIRECTOR"
+fi
+
+if [ "$staged_fly_secrets" -gt 0 ]; then
+  # Staged: applied on the next deploy instead of restarting machines now.
+  flyctl secrets import --app "$app" --stage <"$env_file"
+  echo "$staged_fly_secrets Fly secret(s) staged for $app."
+else
+  echo "No Fly secret changed."
+fi
+echo "Done: $target configuration completed."
