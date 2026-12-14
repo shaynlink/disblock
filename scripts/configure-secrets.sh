@@ -200,10 +200,7 @@ set_github_variable LEGAL_FORM "legal form and share capital"
 set_github_variable LEGAL_ADDRESS "registered address"
 set_github_variable LEGAL_REGISTRATION "registration number (RCS or SIRET)"
 set_github_variable LEGAL_VAT "intra-community VAT number, or why there is none"
-set_github_variable LEGAL_EMAIL "contact and support e-mail"
-set_github_variable LEGAL_PHONE "contact phone number"
 set_github_variable LEGAL_PUBLICATION_DIRECTOR "director of publication"
-set_github_variable LEGAL_CONSUMER_MEDIATOR "consumer mediator's name and website"
 
 # Staged: applied on the next deploy instead of restarting machines now.
 flyctl secrets import --app "$app" --stage <"$env_file"

@@ -34,9 +34,7 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
           legalForm: "Forme juridique",
           address: "Adresse du siège",
           registration: "Immatriculation / TVA",
-          contact: "Contact",
           director: "Directeur de publication",
-          mediator: "Médiateur de la consommation",
           hosts: "Hébergeurs techniques",
         }
       : {
@@ -45,9 +43,7 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
           legalForm: "Legal form",
           address: "Registered address",
           registration: "Registration / VAT",
-          contact: "Contact",
           director: "Publication director",
-          mediator: "Consumer mediator",
           hosts: "Technical hosts",
         };
   useEffect(() => {
@@ -138,14 +134,8 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
               <dd>
                 {LEGAL_ENTITY.registration} · {LEGAL_ENTITY.vatNumber}
               </dd>
-              <dt className="text-ink-muted">{entityLabels.contact}</dt>
-              <dd>
-                {LEGAL_ENTITY.contactEmail} · {LEGAL_ENTITY.phone}
-              </dd>
               <dt className="text-ink-muted">{entityLabels.director}</dt>
               <dd>{LEGAL_ENTITY.publicationDirector}</dd>
-              <dt className="text-ink-muted">{entityLabels.mediator}</dt>
-              <dd>{LEGAL_ENTITY.consumerMediator}</dd>
               <dt className="text-ink-muted">{entityLabels.hosts}</dt>
               <dd>{LEGAL_HOSTS.join("; ")}</dd>
             </dl>

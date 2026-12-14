@@ -1,5 +1,5 @@
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Activity, Mail, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Activity, MessageCircle, Search } from "lucide-react";
 import { Link } from "react-router";
 import { DocInline } from "../components/DocContent.tsx";
 import { SoloBlock } from "../components/LandingVisuals.tsx";
@@ -17,11 +17,10 @@ import {
   type DocSlug,
   docSectionOf,
 } from "../data/docsMeta.ts";
-import { SUPPORT_EMAIL } from "../data/legalEntity.ts";
 import { type Locale, blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
-import { appButtonClass, cn } from "../lib/styles.ts";
+import { appButtonClass } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
 
 export interface HelpCenterPageProps {
@@ -474,7 +473,7 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
           <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded-2xl border border-line bg-surface-1 p-7 sm:p-10 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-4">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-spark text-on-spark shadow-base">
-                <Mail className="size-5" aria-hidden="true" />
+                <MessageCircle className="size-5" aria-hidden="true" />
               </span>
               <div className="max-w-xl">
                 <h2
@@ -484,7 +483,7 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                   {help.contact.title}
                 </h2>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">
-                  {SUPPORT_EMAIL ? help.contact.text : help.contact.noEmailText}
+                  {help.contact.text}
                 </p>
                 {SUPPORT_DISCORD_URL || STATUS_PAGE_URL ? (
                   <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -514,23 +513,6 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                 )}
               </div>
             </div>
-            {SUPPORT_EMAIL ? (
-              <a
-                href={`mailto:${SUPPORT_EMAIL}`}
-                className={cn(appButtonClass("default", "lg"), "self-start md:self-auto")}
-              >
-                <Mail aria-hidden="true" />
-                {help.contact.emailCta}
-              </a>
-            ) : (
-              <Link
-                to={publicRoutePath(locale, "legal")}
-                className={cn(appButtonClass("outline", "lg"), "self-start md:self-auto")}
-              >
-                {help.contact.legalCta}
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            )}
           </div>
         </section>
       </main>

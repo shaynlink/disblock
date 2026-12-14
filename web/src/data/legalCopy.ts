@@ -23,7 +23,7 @@ export interface LegalCopy {
 
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
-  legal: "2026-11-26",
+  legal: "2026-12-14",
   privacy: "2026-12-08",
   terms: "2026-12-03",
 };
@@ -33,9 +33,9 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
     backToHome: "Back to Disblock",
     legal: {
       seoTitle: "Legal Notice — Disblock",
-      seoDescription: "Publisher, hosting, contact, and consumer information for Disblock.",
+      seoDescription: "Publisher and hosting information for Disblock.",
       title: "Legal Notice",
-      updatedLabel: "Last updated November 26, 2026",
+      updatedLabel: "Last updated December 14, 2026",
       intro:
         "This page identifies the publisher and technical hosts of Disblock. The highlighted publisher fields are deployment configuration and must be completed before the service is publicly offered.",
       sections: [
@@ -43,12 +43,6 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "Service and intellectual property",
           paragraphs: [
             "Disblock is a visual Discord bot builder and hosting service. Unless otherwise stated, its software, interface, text, and visual elements are protected and may not be reused without permission.",
-          ],
-        },
-        {
-          heading: "Contact and consumer disputes",
-          paragraphs: [
-            "Contact the publisher using the address shown above for support, privacy requests, or complaints. Where consumer mediation applies, the designated mediator and its contact details are shown above.",
           ],
         },
       ],
@@ -97,7 +91,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "5. Purposes, legal bases, and your rights",
           paragraphs: [
             "We process account and bot data to perform the service you request; limited security and operational logs may also be processed for our legitimate interest in protecting the service. Billing data is processed by Stripe to perform the subscription contract.",
-            "You can download your data or delete your account from Account & data. You may also request access, correction, restriction, objection, or portability through the publisher contact in the Legal Notice. We answer rights requests within the applicable legal timeframe and you may complain to the competent supervisory authority.",
+            "You can download your data or delete your account from Account & data. We answer rights requests within the applicable legal timeframe and you may complain to the competent supervisory authority.",
           ],
         },
       ],
@@ -145,7 +139,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
             "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
             "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, to the footer of the last embed of each message they send; messages without embeds are not changed. Pro, Ultra and Max remove it for as long as the bot's subscription is active.",
             "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
-            "Consumer rights, including withdrawal rights where applicable, are not limited by these terms. Contact the publisher listed in the Legal Notice if you need assistance with an order or a complaint.",
+            "Consumer rights, including withdrawal rights where applicable, are not limited by these terms.",
           ],
         },
       ],
@@ -155,9 +149,9 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
     backToHome: "Retour à Disblock",
     legal: {
       seoTitle: "Mentions légales — Disblock",
-      seoDescription: "Éditeur, hébergement, contact et informations consommateur de Disblock.",
+      seoDescription: "Éditeur et hébergement de Disblock.",
       title: "Mentions légales",
-      updatedLabel: "Dernière mise à jour le 26 novembre 2026",
+      updatedLabel: "Dernière mise à jour le 14 décembre 2026",
       intro:
         "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock. Les champs d'identité mis en évidence sont configurés au déploiement et doivent être renseignés avant toute mise à disposition publique.",
       sections: [
@@ -165,12 +159,6 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "Service et propriété intellectuelle",
           paragraphs: [
             "Disblock est un service de création visuelle et d'hébergement de bots Discord. Sauf indication contraire, son logiciel, son interface, ses textes et ses éléments visuels sont protégés et ne peuvent être réutilisés sans autorisation.",
-          ],
-        },
-        {
-          heading: "Contact et médiation de la consommation",
-          paragraphs: [
-            "Utilisez les coordonnées de l'éditeur affichées ci-dessus pour le support, les demandes relatives aux données ou une réclamation. Lorsqu'elle est applicable, l'identité et les coordonnées du médiateur de la consommation sont affichées ci-dessus.",
           ],
         },
       ],
@@ -219,7 +207,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "5. Finalités, bases légales et vos droits",
           paragraphs: [
             "Les données de compte et de bot sont traitées pour exécuter le service demandé ; des journaux limités de sécurité et d'exploitation peuvent aussi être traités pour notre intérêt légitime à protéger le service. Les données de facturation sont traitées par Stripe pour l'exécution du contrat d'abonnement.",
-            "Vous pouvez télécharger vos données ou supprimer votre compte dans « Compte et données ». Vous pouvez également demander l'accès, la rectification, la limitation, l'opposition ou la portabilité via le contact indiqué dans les mentions légales. Une réponse est apportée dans les délais légaux applicables ; vous pouvez saisir l'autorité de contrôle compétente.",
+            "Vous pouvez télécharger vos données ou supprimer votre compte dans « Compte et données ». Une réponse est apportée dans les délais légaux applicables ; vous pouvez saisir l'autorité de contrôle compétente.",
           ],
         },
       ],
@@ -267,7 +255,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
             "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
             "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, au pied du dernier embed de chaque message qu'ils envoient ; les messages sans embed ne sont pas modifiés. Pro, Ultra et Max le retirent tant que l'abonnement du bot est actif.",
             "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant.",
-            "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions. Contactez l'éditeur indiqué dans les mentions légales pour toute aide concernant une commande ou une réclamation.",
+            "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions.",
           ],
         },
       ],

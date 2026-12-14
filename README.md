@@ -399,10 +399,9 @@ redirects.
 
 Before publishing the service, set these build-time variables for the web app:
 `VITE_LEGAL_PUBLISHER`, `VITE_LEGAL_FORM`, `VITE_LEGAL_ADDRESS`,
-`VITE_LEGAL_REGISTRATION`, `VITE_LEGAL_VAT`, `VITE_LEGAL_EMAIL`,
-`VITE_LEGAL_PHONE`, `VITE_LEGAL_PUBLICATION_DIRECTOR`, and
-`VITE_LEGAL_CONSUMER_MEDIATOR`. They populate `/legal` and deliberately show a
-visible placeholder when absent; do not publish with placeholders.
+`VITE_LEGAL_REGISTRATION`, `VITE_LEGAL_VAT`, and
+`VITE_LEGAL_PUBLICATION_DIRECTOR`. They populate `/legal` and deliberately
+show a visible placeholder when absent; do not publish with placeholders.
 
 The deploy workflow builds the site with the GitHub variables of its
 environment, named without the `VITE_` prefix (`LEGAL_PUBLISHER`, …, plus
