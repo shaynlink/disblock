@@ -141,13 +141,7 @@ pub struct SentryConfig {
 
 impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
-        let public_url = required("PUBLIC_URL")?.trim_end_matches('/').to_owned();
-        if !(public_url.starts_with("https://") || public_url.starts_with("http://localhost")) {
-            return Err(ConfigError::Invalid {
-                name: "PUBLIC_URL",
-                reason: "must use https outside of localhost",
-            });
-        }
+        let public_url = public_origin(&required("PUBLIC_URL")?)?;
 
         let webhook = webhook_origin(&public_url, &required("WEBHOOK_URL")?)?;
 
@@ -216,6 +210,35 @@ impl Config {
     pub fn oauth_redirect_uri(&self) -> String {
         format!("{}/api/auth/callback", self.public_url)
     }
+}
+
+/// Read `PUBLIC_URL`: a bare origin where the web app is served. It is used to
+/// construct OAuth callback URLs, so accepting a path would duplicate it.
+fn public_origin(raw: &str) -> Result<String, ConfigError> {
+    let invalid = |reason| ConfigError::Invalid {
+        name: "PUBLIC_URL",
+        reason,
+    };
+    let url = reqwest::Url::parse(raw.trim())
+        .map_err(|_| invalid("must be an origin such as https://disblock.org"))?;
+    let host = url
+        .host_str()
+        .ok_or_else(|| invalid("must be an origin such as https://disblock.org"))?;
+    let loopback = matches!(host, "localhost" | "127.0.0.1" | "[::1]");
+    if !(url.scheme() == "https" || (url.scheme() == "http" && loopback)) {
+        return Err(invalid("must use https outside of a loopback address"));
+    }
+    if url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return Err(invalid(
+            "must be a bare origin, without path, query or credentials",
+        ));
+    }
+    Ok(url.as_str().trim_end_matches('/').to_owned())
 }
 
 /// Read `WEBHOOK_URL`: a bare https origin (http only on a loopback address)
@@ -542,9 +565,32 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, stripe_from,
-        stripe_prefixes, webhook_origin,
+        STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, public_origin,
+        stripe_from, stripe_prefixes, webhook_origin,
     };
+
+    #[test]
+    fn accepts_only_a_bare_public_origin() {
+        assert_eq!(
+            public_origin("https://disblock.org/").expect("production origin"),
+            "https://disblock.org"
+        );
+        assert_eq!(
+            public_origin("http://localhost:5173").expect("local origin"),
+            "http://localhost:5173"
+        );
+
+        for refused in [
+            "https://disblock.org/api/auth/callback",
+            "https://disblock.org/?campaign=launch",
+            "https://user:pass@disblock.org",
+            "http://disblock.org",
+            "http://localhost.evil.example",
+            "disblock.org",
+        ] {
+            assert!(public_origin(refused).is_err(), "{refused} was accepted");
+        }
+    }
 
     #[test]
     fn sizes_the_database_pool() {
