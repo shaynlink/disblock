@@ -1,41 +1,49 @@
 # PostHog Web Analytics Doctor
 
-_Run: 2026-12-15T01:40:22Z_
-_Window analyzed: unavailable — the active PostHog project could not be read_
-_Project: unavailable_
+_Run: 2026-12-15T01:42:57Z_
+_Window analyzed: PostHog Installation Health_
+_Project: Default project_
 
 ## Summary
 
-- **Warnings:** 0
+- **Warnings:** 1
 - **Info:** 0
-- **Fixes applied:** 1
-- **Checks passed:** 0
-- **Checks skipped:** 5
+- **Fixes applied:** 2
+- **Checks passed:** 3
+- **Checks skipped:** 1
 
 ## Findings
 
-The remote audit could not run. The configured project-scoped API key points to a project that PostHog reports as unavailable, and it cannot list organizations to select the correct one. No traffic or settings values were inferred from the screenshot.
+### Pageleave events are not observed
+
+- **Severity:** warning
+- **Check:** Pageleave coverage
+- **Affected:** production web analytics integration
+- **Evidence:** PostHog Installation Health shows `$pageview` flowing and `$pageleave` as the sole remaining recommendation.
+- **Outcome:** Fixed in source — enabled History API pageview capture so the configured `capture_pageleave: true` can emit unload events. This requires deployment before PostHog can observe the event. https://posthog.com/docs/libraries/js#config
 
 ## Fixes applied
 
 - ✓ Pageleave integration — enabled PostHog History API pageview capture and removed the duplicate manual `$pageview` capture (`web/src/lib/analytics.ts`, `web/src/App.tsx`) (code)
+- ✓ Authorized URLs — authorized `https://disblock.org` in PostHog's Web Analytics settings (settings)
 
 ## Manual follow-up
 
-- Reconnect the PostHog CLI to the project shown in the screenshot, then configure its authorized URLs from observed production hosts. Do not remove an URL solely because it has no events: it can also indicate blocked tracking. https://posthog.com/docs/web-analytics/troubleshooting
+None.
 
 ## Checks passed
 
-None — no remote checks could be performed.
+- ✓ Pageview capture — PostHog reports `$pageview` events are flowing.
+- ✓ Authorized URLs — PostHog confirms analytics are filtered to the authorized production domain.
+- ✓ Reverse proxy — PostHog confirms it is configured.
+- ✓ Scroll depth — PostHog reports tracking is enabled.
+- ✓ Session IDs — PostHog reports pageviews include a session ID.
+- ✓ Performance monitoring — PostHog reports the check passes.
 
 ## Checks skipped
 
-- ✗ Partial reverse proxy — active project unavailable to the PostHog CLI.
-- ✗ Dark authorized URLs — active project unavailable to the PostHog CLI.
-- ✗ Pageleave coverage — active project unavailable to the PostHog CLI.
-- ✗ Web Vitals coverage — active project unavailable to the PostHog CLI.
-- ✗ Duplicate canonical URLs — active project unavailable to the PostHog CLI.
+- ✗ Duplicate canonical URLs — requires the full host/path audit, which the configured project-scoped CLI key cannot run against the active browser project.
 
 ## Next steps
 
-Deploy the application change and verify that `$pageleave` appears for the production host. Once the CLI is connected to the correct PostHog project, rerun the audit and set `app_urls` to the observed live origins.
+Deploy the application change, visit `https://disblock.org`, then leave the page and refresh Installation Health. The recommendation should clear once PostHog receives `$pageleave` events.
