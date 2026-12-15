@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "auditedAt": "2026-12-15T01:40:22Z",
+  "windowDays": 7,
+  "expandedFromDefault": false,
+  "findings": [],
+  "passed": [],
+  "skipped": [
+    {
+      "checkId": "partial_reverse_proxy",
+      "reason": "active PostHog project unavailable to the CLI"
+    },
+    {
+      "checkId": "dark_authorized_urls",
+      "reason": "active PostHog project unavailable to the CLI"
+    },
+    {
+      "checkId": "pageleave_coverage",
+      "reason": "active PostHog project unavailable to the CLI"
+    },
+    {
+      "checkId": "web_vitals_coverage",
+      "reason": "active PostHog project unavailable to the CLI"
+    },
+    {
+      "checkId": "duplicate_canonical_urls",
+      "reason": "active PostHog project unavailable to the CLI"
+    }
+  ]
+}

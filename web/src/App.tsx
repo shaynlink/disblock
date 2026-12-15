@@ -5,12 +5,7 @@ import { ApiError, api, routesToDevMock } from "./api.ts";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/publicRoutes.ts";
 import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
-import {
-  captureAttributionFromLocation,
-  identifyUser,
-  resetAnalytics,
-  trackPageView,
-} from "./lib/analytics.ts";
+import { captureAttributionFromLocation, identifyUser, resetAnalytics } from "./lib/analytics.ts";
 import { readSessionHint, rendersPublicPageFirst, writeSessionHint } from "./lib/session.ts";
 import type { User } from "./types.ts";
 
@@ -39,7 +34,6 @@ export default function App() {
 
   useEffect(() => {
     captureAttributionFromLocation();
-    trackPageView(location.pathname);
     if (!location.hash) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }

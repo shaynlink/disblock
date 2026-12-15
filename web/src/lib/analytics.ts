@@ -32,7 +32,6 @@ type PosthogClient = {
 
 let clientPromise: Promise<PosthogClient | null> | null = null;
 let lastIdentifiedId: string | null = null;
-let lastPageviewPath: string | null = null;
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
@@ -54,7 +53,7 @@ function getPosthogClient(): Promise<PosthogClient | null> {
         instance.init(key, {
           api_host: apiHost,
           person_profiles: "identified_only",
-          capture_pageview: false,
+          capture_pageview: "history_change",
           capture_pageleave: true,
           persistence: "memory",
           autocapture: false,
@@ -153,17 +152,6 @@ export function trackEvent(event: string, properties?: Record<string, unknown>):
   });
 }
 
-export function trackPageView(pathname: string): void {
-  if (!isBrowser() || lastPageviewPath === pathname) {
-    return;
-  }
-  lastPageviewPath = pathname;
-  trackEvent("$pageview", {
-    $current_url: window.location.href,
-    path: pathname,
-  });
-}
-
 export function identifyUser(user: {
   id: string;
   username: string;
@@ -186,7 +174,6 @@ export function resetAnalytics(): void {
     return;
   }
   lastIdentifiedId = null;
-  lastPageviewPath = null;
   void getPosthogClient().then((client) => {
     client?.reset();
   });
