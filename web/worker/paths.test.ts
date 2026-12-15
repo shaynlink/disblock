@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vite-plus/test";
+import { isBlockedProbePath, isProxiedPath } from "./paths";
+
+describe("static probe paths", () => {
+  it.each([
+    "/.env",
+    "/.%65nv",
+    "/config/.env.production",
+    "/%2egit/config",
+    "/.git/config",
+    "/.vscode/sftp.json",
+    "/wp-login.php",
+    "/xmlrpc.php",
+    "/actuator/env",
+    "/debug/default/view",
+    "/secrets.json",
+    "/docker-compose.yml",
+  ])("rejects %s before the SPA fallback", (path) => {
+    expect(isBlockedProbePath(path)).toBe(true);
+  });
+
+  it.each(["/.well-known/security.txt", "/docs/security", "/robots.txt", "/pricing"])(
+    "keeps the legitimate static path %s",
+    (path) => {
+      expect(isBlockedProbePath(path)).toBe(false);
+    },
+  );
+});
+
+describe("proxied paths", () => {
+  it.each(["/api", "/api/health", "/interactions", "/interactions/123"])(
+    "sends %s to the API origin",
+    (path) => {
+      expect(isProxiedPath(path)).toBe(true);
+    },
+  );
+
+  it("does not capture an ordinary static path", () => {
+    expect(isProxiedPath("/docs/security")).toBe(false);
+  });
+});
