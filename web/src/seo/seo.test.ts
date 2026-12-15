@@ -221,6 +221,21 @@ function preloadedFonts(html: string): string[] {
 }
 
 describe("document head", () => {
+  it("uses the Discord bot maker queries naturally on the landing page", async () => {
+    const seo = publicPageSeo("en", "landing");
+    expect(seo.title).toContain("Discord Bot Maker");
+    expect(seo.title).toContain("No-Code");
+    expect(seo.description).toContain("free Discord bot maker");
+    expect(seo.description).toContain("low-code Discord bots");
+    expect(seo.description).toContain("Scratch-style");
+    expect(LANDING_COPY.en.hero.title).toContain("free Discord bots");
+    expect(LANDING_COPY.en.hero.subtitle).toContain("no-code and low-code Discord bot maker");
+
+    const html = await pageDocument(INDEX_HTML, SITE, "en", "landing", assets);
+    expect(html).toContain(`<title>${escapeHtml(seo.title)}</title>`);
+    expect(html).toContain(`content="${seo.description}"`);
+  });
+
   it.each(NEW_PAGES.flatMap((page) => SUPPORTED_LOCALES.map((locale) => [page, locale] as const)))(
     "%s (%s) has its canonical, alternates, card and structured data",
     (page, locale) => {

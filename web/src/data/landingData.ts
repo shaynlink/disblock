@@ -102,18 +102,18 @@ export interface LandingCopy {
 export const LANDING_COPY: Record<Locale, LandingCopy> = {
   en: {
     seo: {
-      title: "Disblock — Build Discord Bots with Visual Blocks (24/7 Hosted)",
+      title: "Free Discord Bot Maker | No-Code & Scratch-Style | Disblock",
       description:
-        "Create custom Discord bots without writing code or managing servers. Snap triggers, conditions, roles, and persistent variables in visual blocks — Disblock hosts your bot 24/7.",
-      ogImageAlt: "Disblock visual Discord bot builder and 24/7 hosting",
+        "Disblock is a free Discord bot maker for no-code and low-code Discord bots. Build Scratch-style bot logic with visual blocks, then host it 24/7.",
+      ogImageAlt: "Free no-code Discord bot maker with Scratch-style visual blocks",
     },
     a11y: SITE_COPY.en.landing.a11y,
     nav: SITE_COPY.en.landing.nav,
     hero: {
       badge: "Free plan, no card needed • 24/7 managed hosting",
-      title: "Build Discord bots with blocks. We host them 24/7.",
+      title: "Make free Discord bots with blocks. We host them 24/7.",
       subtitle:
-        "No code, no VPS, no setup headaches. Connect your Discord bot, snap slash commands, conditions, roles, and persistent member variables together — and go live in seconds.",
+        "A no-code and low-code Discord bot maker: connect a bot, snap slash commands, conditions, roles, and persistent variables together, then go live in seconds.",
       primaryCta: "Start building with Discord",
       dashboardCta: "Go to your bots",
       secondaryCta: "See how it works",
@@ -352,18 +352,18 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
   },
   fr: {
     seo: {
-      title: "Disblock — Créez des bots Discord en blocs visuels (Hébergés 24/7)",
+      title: "Disblock — Créez des bots Discord gratuits sans code (hébergés 24/7)",
       description:
-        "Créez des bots Discord sur mesure sans coder ni gérer de serveur. Assemblez déclencheurs, conditions, rôles et variables persistantes en blocs visuels — Disblock héberge votre bot 24/7.",
-      ogImageAlt: "Disblock — éditeur visuel de bots Discord et hébergement 24/7",
+        "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez une logique en blocs visuels, inspirée de Scratch, puis hébergez votre bot 24/7.",
+      ogImageAlt: "Créateur gratuit de bots Discord no-code avec éditeur visuel en blocs",
     },
     a11y: SITE_COPY.fr.landing.a11y,
     nav: SITE_COPY.fr.landing.nav,
     hero: {
       badge: "Offre Free sans carte bancaire • Hébergement géré 24/7",
-      title: "Créez vos bots Discord en blocs. On les héberge 24/7.",
+      title: "Créez des bots Discord gratuits en blocs. On les héberge 24/7.",
       subtitle:
-        "Sans code, sans VPS et sans configuration serveur. Connectez votre bot Discord, assemblez commandes slash, conditions, rôles et variables persistantes — et publiez en quelques secondes.",
+        "Un créateur de bots Discord no-code et low-code : connectez votre bot, assemblez commandes slash, conditions, rôles et variables persistantes — et publiez en quelques secondes.",
       primaryCta: "Commencer avec Discord",
       dashboardCta: "Accéder à mes bots",
       secondaryCta: "Voir comment ça marche",
