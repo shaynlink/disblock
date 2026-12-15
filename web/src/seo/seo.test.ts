@@ -35,6 +35,7 @@ import {
 import { formatEuros } from "../lib/plan.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import {
+  escapeHtml,
   generatedOgImagePath,
   isIndexablePage,
   ogImageFilePath,
@@ -220,6 +221,21 @@ function preloadedFonts(html: string): string[] {
 }
 
 describe("document head", () => {
+  it("uses the Discord bot maker queries naturally on the landing page", async () => {
+    const seo = publicPageSeo("en", "landing");
+    expect(seo.title).toContain("Discord Bot Maker");
+    expect(seo.title).toContain("No-Code");
+    expect(seo.description).toContain("free Discord bot maker");
+    expect(seo.description).toContain("low-code Discord bots");
+    expect(seo.description).toContain("Scratch-style");
+    expect(LANDING_COPY.en.hero.title).toContain("free Discord bots");
+    expect(LANDING_COPY.en.hero.subtitle).toContain("no-code and low-code Discord bot maker");
+
+    const html = await pageDocument(INDEX_HTML, SITE, "en", "landing", assets);
+    expect(html).toContain(`<title>${escapeHtml(seo.title)}</title>`);
+    expect(html).toContain(`content="${seo.description}"`);
+  });
+
   it.each(NEW_PAGES.flatMap((page) => SUPPORTED_LOCALES.map((locale) => [page, locale] as const)))(
     "%s (%s) has its canonical, alternates, card and structured data",
     (page, locale) => {
@@ -232,6 +248,15 @@ describe("document head", () => {
       }
       expect(head).toContain('hreflang="x-default"');
       expect(head).toContain(`content="${SITE}/${ogImageFilePath(locale, page)}"`);
+      expect(head).toContain('<meta property="og:image:type" content="image/png" />');
+      expect(head).toContain(
+        `<meta name="twitter:image:alt" content="${escapeHtml(publicPageSeo(locale, page).ogImageAlt)}" />`,
+      );
+      if (isIndexablePage(page)) {
+        expect(head).toContain(
+          '<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />',
+        );
+      }
       const jsonLd = JSON.parse(
         head.match(/<script type="application\/ld\+json">(.*)<\/script>/)![1]!,
       ) as Record<string, unknown>;
@@ -290,6 +315,7 @@ describe("document head", () => {
     expect(seoHead(SITE, "en", blogTagPageKind("hosting"))).toContain(
       '<meta name="robots" content="noindex, follow" />',
     );
+    expect(seoHead(SITE, "en", blogTagPageKind("hosting"))).not.toContain("max-image-preview");
     expect(seoHead(SITE, "en", blogPostPageKind("welcome-bot-without-code"))).not.toContain(
       "noindex",
     );

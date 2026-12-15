@@ -1,15 +1,37 @@
 import {
+  DEFAULT_LOCALE,
   LOCALE_META,
+  SUPPORTED_LOCALES,
   type Locale,
   type PublicPageKind,
+  blogTagOf,
   localeUrl,
   publicCanonicalPath,
 } from "../data/publicRoutes.ts";
+import { isBlogTagIndexable } from "../data/blogMeta.ts";
 
 const DEFAULT_ORIGIN = "https://disblock.org";
 
 function canonicalLink(): HTMLLinkElement | null {
   return document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+}
+
+function setMeta(selector: string, content: string): void {
+  const meta = document.querySelector<HTMLMetaElement>(selector);
+  if (meta) {
+    meta.content = content;
+  }
+}
+
+function robotsFor(page: PublicPageKind): string {
+  const tag = blogTagOf(page);
+  return tag && !isBlogTagIndexable(tag)
+    ? "noindex, follow"
+    : "max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+}
+
+function ogImageUrl(origin: string, locale: Locale, page: PublicPageKind): string {
+  return page === "landing" ? `${origin}/og-image.png` : `${origin}/og/${locale}/${page}.png`;
 }
 
 /** The page the document's head describes, from its canonical link. */
@@ -32,10 +54,10 @@ export interface PageSeo {
 }
 
 /**
- * Synchronizes document language, title, description, and canonical link on SPA route
- * changes. A prerendered page's head already describes it, so a first load does nothing.
- * Each page passes the title and description from its own copy, the same ones the build
- * writes into its head (`publicPageSeo`): a navigation loads no other page's text.
+ * Synchronizes the public document's crawl and sharing signals on SPA route changes. A
+ * prerendered page's head already describes it, so a first load does nothing. Each page
+ * passes the title and description from its own copy, the same ones the build writes into
+ * its head (`publicPageSeo`): a navigation loads no other page's text.
  */
 export function syncDocumentSeo(locale: Locale, page: PublicPageKind, seo: PageSeo): void {
   if (headDescribes(locale, page)) {
@@ -49,14 +71,46 @@ export function syncDocumentSeo(locale: Locale, page: PublicPageKind, seo: PageS
     descriptionMeta.content = seo.description;
   }
 
+  let origin = DEFAULT_ORIGIN;
   const link = canonicalLink();
-  if (link) {
-    let origin = DEFAULT_ORIGIN;
-    try {
-      origin = new URL(link.href).origin;
-    } catch {
-      // Keep default origin fallback if canonical href is relative or malformed.
-    }
-    link.href = localeUrl(origin, locale, page);
+  try {
+    origin = new URL(link?.href ?? origin).origin;
+  } catch {
+    // Keep default origin fallback if canonical href is relative or malformed.
   }
+  const canonical = localeUrl(origin, locale, page);
+  if (link) {
+    link.href = canonical;
+  }
+
+  for (const alternateLocale of SUPPORTED_LOCALES) {
+    const alternate = document.querySelector<HTMLLinkElement>(
+      `link[rel="alternate"][hreflang="${LOCALE_META[alternateLocale].hreflang}"]`,
+    );
+    if (alternate) {
+      alternate.href = localeUrl(origin, alternateLocale, page);
+    }
+  }
+  const defaultAlternate = document.querySelector<HTMLLinkElement>(
+    'link[rel="alternate"][hreflang="x-default"]',
+  );
+  if (defaultAlternate) {
+    defaultAlternate.href = localeUrl(origin, DEFAULT_LOCALE, page);
+  }
+
+  const otherLocale = SUPPORTED_LOCALES.find((candidate) => candidate !== locale);
+  setMeta('meta[name="robots"]', robotsFor(page));
+  setMeta('meta[property="og:title"]', seo.title);
+  setMeta('meta[property="og:description"]', seo.description);
+  setMeta('meta[property="og:url"]', canonical);
+  setMeta('meta[property="og:image"]', ogImageUrl(origin, locale, page));
+  setMeta('meta[property="og:image:alt"]', seo.title);
+  setMeta('meta[property="og:locale"]', LOCALE_META[locale].ogLocale);
+  if (otherLocale) {
+    setMeta('meta[property="og:locale:alternate"]', LOCALE_META[otherLocale].ogLocale);
+  }
+  setMeta('meta[name="twitter:title"]', seo.title);
+  setMeta('meta[name="twitter:description"]', seo.description);
+  setMeta('meta[name="twitter:image"]', ogImageUrl(origin, locale, page));
+  setMeta('meta[name="twitter:image:alt"]', seo.title);
 }
