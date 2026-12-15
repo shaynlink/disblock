@@ -184,7 +184,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
 
   return (
     <ToolLayout locale={locale} slug={SLUG} copy={copy} signedIn={signedIn}>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]">
+      <div className="grid items-start gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]">
         <form
           className={cn(TOOL_PANEL, "space-y-5")}
           aria-label={ui.editorHeading}

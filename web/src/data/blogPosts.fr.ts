@@ -463,10 +463,10 @@ export const BLOG_POSTS_FR: BlogPosts = {
                 "Toujours actif en payant ; certaines offres gratuites dorment",
               ],
               [
-                "Hébergement sans code (BotGhost, vérifié le 4 déc. 2026)",
+                "Hébergement sans code (BotGhost, vérifié le 15 déc. 2026)",
                 "Oui (3 événements gratuits)",
                 "Zéro serveur à gérer",
-                "Bot gratuit coupé après 2 jours sans activité ([BotGhost Pricing](https://botghost.com/pricing))",
+                "Bot gratuit coupé après 7 jours sans activité ([BotGhost Pricing](https://botghost.com/pricing))",
               ],
               [
                 "Blocs gérés (Disblock)",
@@ -534,7 +534,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Si vous cherchez un éditeur visuel sans coupure après 2 jours d'inactivité ni limite à 5 serveurs en gratuit, **Disblock** est l'alternative la plus directe à BotGhost : 3 bots Free (0 €) restent en ligne en permanence sur jusqu'à 50 serveurs, et Pro coûte 6 €/mois par bot (environ moitié moins que BotGhost Premium à 12,50 $/mois, vérifié le 4 décembre 2026). Si vous codez déjà, `discord.js` ou `discord.py` offrent un contrôle total contre la gestion de votre propre serveur.",
+            text: "Si vous cherchez un éditeur visuel sans coupure après 7 jours d'inactivité ni limite à 5 serveurs en gratuit, **Disblock** est l'alternative la plus directe à BotGhost : 3 bots Free (0 €) restent en ligne en permanence sur jusqu'à 50 serveurs, et Pro coûte 6 €/mois par bot (environ moitié moins que BotGhost Premium à 12,50 $/mois, vérifié le 15 décembre 2026). Si vous codez déjà, `discord.js` ou `discord.py` offrent un contrôle total contre la gestion de votre propre serveur.",
           },
         ],
       },
@@ -544,18 +544,18 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Les informations sur BotGhost ci-dessous ont été vérifiées le **4 décembre 2026** sur [BotGhost Pricing](https://botghost.com/pricing). Retrouvez le comparatif complet sur [Disblock vs BotGhost](compare/botghost).",
+            text: "Les informations sur BotGhost ci-dessous ont été vérifiées le **15 décembre 2026** sur [BotGhost Pricing](https://botghost.com/pricing). Retrouvez le comparatif complet sur [Disblock vs BotGhost](compare/botghost).",
           },
           {
             type: "table",
-            head: ["Critère", "Disblock", "BotGhost (vérifié le 4 déc. 2026)"],
+            head: ["Critère", "Disblock", "BotGhost (vérifié le 15 déc. 2026)"],
             rows: [
               ["Bots en offre gratuite", "3 bots Free par compte", "1 bot en ligne à la fois"],
               ["Serveurs par bot gratuit", "50 serveurs", "5 serveurs"],
               [
                 "Bot gratuit inactif",
                 "Ne s'éteint jamais (interactions HTTP)",
-                "Éteint après 2 jours sans activité",
+                "Éteint après 7 jours sans activité",
               ],
               [
                 "Offre payante pour 1 bot",
@@ -584,7 +584,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "list",
             items: [
               "**Choisissez Disblock** pour des bots gratuits qui restent en ligne, sans limite sur le nombre de commandes ou boutons (essayez [Role Menu](templates/role-menu) ou [Levels with commands](templates/command-levels)), avec un simulateur, un historique des versions et un tarif Pro de 6 €/mois par bot (voir [Tarifs](pricing) et [Offres, limites et facturation](plans-and-billing)).",
-              "**Choisissez BotGhost** si vous voulez des déclencheurs d'événements gratuits (3 à la fois), un abonnement unique pour tous vos bots (25 $/mois) ou la musique prête à l'emploi ([BotGhost Pricing](https://botghost.com/pricing), vérifié le 4 déc. 2026).",
+              "**Choisissez BotGhost** si vous voulez des déclencheurs d'événements gratuits (3 à la fois), un abonnement unique pour tous vos bots (25 $/mois) ou la musique prête à l'emploi ([BotGhost Pricing](https://botghost.com/pricing), vérifié le 15 déc. 2026).",
               "**Choisissez du code (`discord.js`, `discord.py`, `serenity`)** si vous avez besoin de bases SQL personnalisées, de streaming audio ou d'un hébergement entièrement maison.",
             ],
           },

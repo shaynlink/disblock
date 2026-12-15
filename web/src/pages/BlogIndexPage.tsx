@@ -1,5 +1,5 @@
 import { use, useEffect } from "react";
-import { ArrowRight, Clock, Rss } from "lucide-react";
+import { ArrowRight, Rss } from "lucide-react";
 import { Link } from "react-router";
 import {
   AuthLink,
@@ -7,6 +7,7 @@ import {
   PublicCta,
   PublicHero,
   PublicLayout,
+  SiteBlock,
 } from "../components/PublicSite.tsx";
 import { BLOG_COPY, formatBlogDate, loadBlogPosts } from "../data/blogData.ts";
 import {
@@ -25,7 +26,7 @@ import {
   blogTagPageKind,
   publicRoutePath,
 } from "../data/publicRoutes.ts";
-import { appButtonClass, cn } from "../lib/styles.ts";
+import { cn, siteButtonClass } from "../lib/styles.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 
 export interface BlogIndexPageProps {
@@ -52,10 +53,20 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
     syncDocumentSeo(locale, page, { title: seoTitle, description: seoDescription });
   }, [locale, page, seoTitle, seoDescription]);
 
+  const filters = [
+    { key: "all", to: publicRoutePath(locale, "blog"), label: copy.index.allTags, active: !tag },
+    ...BLOG_TAGS.map((item) => ({
+      key: item,
+      to: publicRoutePath(locale, blogTagPageKind(item)),
+      label: copy.tags[item],
+      active: item === tag,
+    })),
+  ];
+
   return (
     <PublicLayout locale={locale} page={page} signedIn={signedIn} section="blog">
       <PublicHero
-        eyebrow={tagName ? copy.tagPage.eyebrow : copy.index.hero.eyebrow}
+        tone="pink"
         title={tagName ? copy.tagPage.title(tagName) : copy.index.hero.title}
         subtitle={tagName ? copy.tagPage.subtitle(tagName, slugs.length) : copy.index.hero.subtitle}
         before={
@@ -76,126 +87,89 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
           />
         }
       >
-        <div className="mt-7 flex flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           {tag && (
-            <Link to={publicRoutePath(locale, "blog")} className={appButtonClass("outline", "sm")}>
+            <Link to={publicRoutePath(locale, "blog")} className={siteButtonClass("line", "sm")}>
               {copy.tagPage.allPosts}
             </Link>
           )}
-          <a
-            href={rssHref}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
-          >
-            <Rss className="size-3.5 text-spark-ink" aria-hidden="true" />
+          <a href={rssHref} className={siteButtonClass("line", "sm")}>
+            <Rss aria-hidden="true" />
             <span>{copy.index.rssLabel}</span>
           </a>
         </div>
       </PublicHero>
 
-      <section aria-label={copy.index.filterLabel} className="border-b border-line bg-surface-1/50">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-4 sm:px-6">
-          <Link
-            to={publicRoutePath(locale, "blog")}
-            aria-current={!tag ? "page" : undefined}
-            className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-              !tag
-                ? "border-spark-edge bg-spark-soft text-spark-ink"
-                : "border-line bg-surface-1 text-ink-muted hover:border-line-strong hover:text-ink",
-            )}
-          >
-            {copy.index.allTags}
-          </Link>
-          {BLOG_TAGS.map((item) => {
-            const active = item === tag;
-            return (
-              <Link
-                key={item}
-                to={publicRoutePath(locale, blogTagPageKind(item))}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "border-spark-edge bg-spark-soft text-spark-ink"
-                    : "border-line bg-surface-1 text-ink-muted hover:border-line-strong hover:text-ink",
-                )}
-              >
-                {copy.tags[item]}
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      <SiteBlock above="pink" label={copy.breadcrumb} className="pt-14! sm:pt-16!">
+        <section aria-label={copy.index.filterLabel} className="flex flex-wrap items-center gap-2">
+          {filters.map((filter) => (
+            <Link
+              key={filter.key}
+              to={filter.to}
+              aria-current={filter.active ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-9 items-center rounded-lg px-3.5 text-sm font-medium transition-colors",
+                filter.active ? "bg-ink text-white" : "bg-surface-3 text-ink hover:bg-line-strong",
+              )}
+            >
+              {filter.label}
+            </Link>
+          ))}
+        </section>
 
-      <section aria-label={copy.breadcrumb} className="py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <p className="mb-6 text-xs font-semibold tracking-[0.06em] text-ink-faint uppercase">
-            {copy.index.postsCount(slugs.length)}
-          </p>
-          <ul className="grid gap-5 md:grid-cols-2">
-            {slugs.map((slug) => {
-              const post = posts[slug];
-              const meta = BLOG_META[slug];
-              const postPath = publicRoutePath(locale, blogPostPageKind(slug));
-              return (
-                <li key={slug}>
-                  <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface-1 p-6 transition-colors hover:border-line-strong has-[a.card-link:focus-visible]:ring-2 has-[a.card-link:focus-visible]:ring-spark-edge/60">
-                    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-faint">
-                      <time dateTime={meta.published}>
-                        {formatBlogDate(meta.published, locale)}
-                      </time>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="size-3.5" aria-hidden="true" />
-                        {copy.post.readingTime(readingMinutes(post))}
-                      </span>
-                    </header>
-                    <h2 className="mt-3 font-display text-xl leading-snug font-semibold text-balance text-ink">
+        <p className="mt-12 text-[15px] text-ink-muted">{copy.index.postsCount(slugs.length)}</p>
+        <ul className="mt-4 border-t-2 border-ink">
+          {slugs.map((slug) => {
+            const post = posts[slug];
+            const meta = BLOG_META[slug];
+            return (
+              <li key={slug} className="border-b border-line-strong">
+                <article className="group relative grid gap-x-10 gap-y-3 py-8 has-[a.card-link:focus-visible]:outline-2 has-[a.card-link:focus-visible]:outline-offset-4 has-[a.card-link:focus-visible]:outline-focus grid-cols-1 md:grid-cols-[11rem_minmax(0,1fr)_2rem]">
+                  <div className="text-sm leading-6 text-ink-muted">
+                    <time dateTime={meta.published} className="block">
+                      {formatBlogDate(meta.published, locale)}
+                    </time>
+                    {copy.post.readingTime(readingMinutes(post))}
+                  </div>
+                  <div>
+                    <h2 className="max-w-2xl font-display text-2xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[30px]">
                       <Link
-                        to={postPath}
-                        className="card-link after:absolute after:inset-0 focus-visible:outline-none"
+                        to={publicRoutePath(locale, blogPostPageKind(slug))}
+                        className="card-link decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 focus-visible:outline-none"
                       >
                         {post.title}
                       </Link>
                     </h2>
-                    <p className="mt-2.5 flex-1 text-sm leading-relaxed text-pretty text-ink-muted">
+                    <p className="mt-3 max-w-2xl text-base leading-relaxed text-pretty text-ink-muted">
                       {post.summary}
                     </p>
-                    <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <ul className="flex flex-wrap gap-1.5">
-                        {meta.tags.map((item) => (
-                          <li key={item}>
-                            <Link
-                              to={publicRoutePath(locale, blogTagPageKind(item))}
-                              className="relative z-1 inline-flex items-center rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
-                            >
-                              {copy.tags[item]}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-spark-ink">
-                        {copy.index.readPost}
-                        <ArrowRight
-                          className="size-3.5 transition-transform group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </footer>
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
+                    <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+                      {meta.tags.map((item) => (
+                        <li key={item}>
+                          <Link
+                            to={publicRoutePath(locale, blogTagPageKind(item))}
+                            className="relative z-1 text-sm font-medium text-spark-ink hover:underline"
+                          >
+                            {copy.tags[item]}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <ArrowRight
+                    className="mt-1 hidden size-6 text-ink transition-transform group-hover:translate-x-1 md:block"
+                    aria-hidden="true"
+                  />
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      </SiteBlock>
 
       <PublicCta title={copy.cta.title} subtitle={copy.cta.subtitle}>
-        <AuthLink
-          signedIn={signedIn}
-          label={copy.cta.button}
-          className={appButtonClass("default", "lg")}
-        />
-        <Link to={publicRoutePath(locale, "templates")} className={appButtonClass("outline", "lg")}>
+        <AuthLink signedIn={signedIn} label={copy.cta.button} className={siteButtonClass("ink")} />
+        <Link to={publicRoutePath(locale, "templates")} className={siteButtonClass("line")}>
           {copy.cta.templates}
           <ArrowRight aria-hidden="true" />
         </Link>

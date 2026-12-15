@@ -14,7 +14,6 @@ export interface LandingPlan {
 }
 
 export interface PlansCopy {
-  eyebrow: string;
   title: string;
   subtitle: string;
   /** Free, Pro, Ultra and Max, in that order (section 3 of docs/v1-blueprint.md). */
@@ -26,7 +25,6 @@ export interface PlansCopy {
 
 export const PLANS_COPY: Record<Locale, PlansCopy> = {
   en: {
-    eyebrow: "Pricing",
     title: "Free to start. Priced per bot as you grow.",
     subtitle:
       "Free bots answer commands, buttons and menus. Upgrade one bot at a time for events, schedules and higher limits. Prices include tax.",
@@ -98,7 +96,6 @@ export const PLANS_COPY: Record<Locale, PlansCopy> = {
     compareAll: "Compare every limit",
   },
   fr: {
-    eyebrow: "Tarifs",
     title: "Gratuit pour commencer. Un prix par bot ensuite.",
     subtitle:
       "Les bots Free répondent aux commandes, boutons et menus. Passez un bot à la fois à une offre payante pour les événements, les planifications et des limites plus hautes. Prix TTC.",

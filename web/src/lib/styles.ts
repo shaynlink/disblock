@@ -37,6 +37,34 @@ export function appButtonClass(
   return cn(APP_BUTTON_BASE, APP_BUTTON_VARIANTS[variant], APP_BUTTON_SIZES[size], className);
 }
 
+export type SiteButtonVariant = "spark" | "ink" | "line";
+
+const SITE_BUTTON_BASE =
+  "inline-flex max-w-full shrink-0 cursor-pointer select-none items-center justify-center gap-2.5 rounded-[10px] text-center font-semibold no-underline transition-[background-color,translate,box-shadow] duration-[120ms] ease-out active:translate-y-0.5 active:shadow-none [&_svg]:pointer-events-none [&_svg]:size-[1.15em] [&_svg]:shrink-0";
+
+const SITE_BUTTON_VARIANTS: Record<SiteButtonVariant, string> = {
+  spark: "bg-[#c6f135] text-[#141a00] shadow-[inset_0_-3px_0_rgb(20_26_0/0.28)] hover:bg-[#d4f763]",
+  ink: "bg-[#151713] text-white shadow-[inset_0_-3px_0_rgb(255_255_255/0.16)] hover:bg-[#2c2f28]",
+  line: "border-2 border-line-strong text-ink hover:bg-surface-1",
+};
+
+const SITE_BUTTON_SIZES = {
+  sm: "min-h-9 px-3.5 py-1.5 text-[13px] leading-[18px]",
+  lg: "min-h-13 px-6 py-3 text-base leading-5",
+} as const;
+
+/**
+ * Button classes of the marketing pages, thick-edged like a block: `spark` is the one primary
+ * action of a page, `ink` the same action on a lime block, `line` the secondary one.
+ */
+export function siteButtonClass(
+  variant: SiteButtonVariant = "spark",
+  size: keyof typeof SITE_BUTTON_SIZES = "lg",
+  className?: string,
+): string {
+  return cn(SITE_BUTTON_BASE, SITE_BUTTON_VARIANTS[variant], SITE_BUTTON_SIZES[size], className);
+}
+
 /** Native <select> in the app, matching `Input`. */
 export const SELECT_CLASS =
   "h-[34px] cursor-pointer rounded-md border border-line-control bg-surface-2 px-2.5 text-[13px] text-ink shadow-raise outline-none transition-colors hover:border-ink-muted focus-visible:border-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-45";

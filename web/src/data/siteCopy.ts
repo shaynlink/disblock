@@ -14,7 +14,6 @@ export interface SiteCopy {
       footerNav: string;
     };
     nav: {
-      howItWorks: string;
       blocks: string;
       pricing: string;
       templates: string;
@@ -22,7 +21,6 @@ export interface SiteCopy {
       tools: string;
       blog: string;
       breadcrumb: string;
-      faq: string;
       privacy: string;
       terms: string;
       legal: string;
@@ -32,6 +30,11 @@ export interface SiteCopy {
     footer: {
       tagline: string;
       copyright: string;
+      /** The titles of the marketing footer's columns. */
+      product: string;
+      resources: string;
+      legal: string;
+      independence: string;
     };
   };
   help: {
@@ -72,7 +75,6 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         footerNav: "Footer",
       },
       nav: {
-        howItWorks: "How it works",
         blocks: "Blocks",
         pricing: "Pricing",
         templates: "Templates",
@@ -80,7 +82,6 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         tools: "Free tools",
         blog: "Blog",
         breadcrumb: "Breadcrumb",
-        faq: "FAQ",
         privacy: "Privacy",
         terms: "Terms",
         legal: "Legal notice",
@@ -90,6 +91,10 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       footer: {
         tagline: "Visual Discord bot builder & 24/7 managed hosting.",
         copyright: "Disblock",
+        product: "Product",
+        resources: "Resources",
+        legal: "Legal",
+        independence: "Not affiliated with Discord Inc.",
       },
     },
     help: {
@@ -128,7 +133,6 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         footerNav: "Pied de page",
       },
       nav: {
-        howItWorks: "Comment ça marche",
         blocks: "Blocs",
         pricing: "Tarifs",
         templates: "Modèles",
@@ -136,7 +140,6 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         tools: "Outils gratuits",
         blog: "Blog",
         breadcrumb: "Fil d'Ariane",
-        faq: "FAQ",
         privacy: "Confidentialité",
         terms: "Conditions",
         legal: "Mentions légales",
@@ -146,6 +149,10 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       footer: {
         tagline: "Éditeur visuel de bots Discord et hébergement géré 24/7.",
         copyright: "Disblock",
+        product: "Produit",
+        resources: "Ressources",
+        legal: "Légal",
+        independence: "Sans affiliation avec Discord Inc.",
       },
     },
     help: {
