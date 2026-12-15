@@ -2,6 +2,9 @@
 
 Build Discord bots with blocks. Disblock hosts them.
 
+Visit [disblock.org](https://disblock.org) to discover the product, its
+templates and its public tools.
+
 A user signs in with Discord, pastes a bot token, and assembles the bot's
 behaviour in a block editor: slash commands, buttons, modals, server events,
 schedules and incoming webhooks as triggers; replies, messages, reactions,

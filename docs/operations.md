@@ -55,6 +55,8 @@ blocker. Add `--json` for a CI-friendly report.
 
 ## Public support and status
 
+The canonical public site is [disblock.org](https://disblock.org).
+
 The public support entry points are configured in the **production** GitHub
 Environment as visible variables, never secrets:
 
