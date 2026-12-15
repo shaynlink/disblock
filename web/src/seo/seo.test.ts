@@ -35,6 +35,7 @@ import {
 import { formatEuros } from "../lib/plan.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import {
+  escapeHtml,
   generatedOgImagePath,
   isIndexablePage,
   ogImageFilePath,
@@ -232,6 +233,15 @@ describe("document head", () => {
       }
       expect(head).toContain('hreflang="x-default"');
       expect(head).toContain(`content="${SITE}/${ogImageFilePath(locale, page)}"`);
+      expect(head).toContain('<meta property="og:image:type" content="image/png" />');
+      expect(head).toContain(
+        `<meta name="twitter:image:alt" content="${escapeHtml(publicPageSeo(locale, page).ogImageAlt)}" />`,
+      );
+      if (isIndexablePage(page)) {
+        expect(head).toContain(
+          '<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />',
+        );
+      }
       const jsonLd = JSON.parse(
         head.match(/<script type="application\/ld\+json">(.*)<\/script>/)![1]!,
       ) as Record<string, unknown>;
@@ -290,6 +300,7 @@ describe("document head", () => {
     expect(seoHead(SITE, "en", blogTagPageKind("hosting"))).toContain(
       '<meta name="robots" content="noindex, follow" />',
     );
+    expect(seoHead(SITE, "en", blogTagPageKind("hosting"))).not.toContain("max-image-preview");
     expect(seoHead(SITE, "en", blogPostPageKind("welcome-bot-without-code"))).not.toContain(
       "noindex",
     );

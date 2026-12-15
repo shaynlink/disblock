@@ -116,7 +116,16 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     (other) =>
       `<meta property="og:locale:alternate" content="${escapeHtml(LOCALE_META[other].ogLocale)}" />`,
   );
-  const robots = isIndexablePage(page) ? [] : [`<meta name="robots" content="noindex, follow" />`];
+  // Give indexable pages their full, useful search preview. `max-image-preview:large`
+  // lets Google use the page's 1200×630 social card in Discover and image previews;
+  // the other directives keep the default unrestricted text and video previews explicit.
+  // Pages intentionally kept out of the index (thin blog tag archives) must not inherit
+  // those directives: `noindex` remains the only indexing signal for them.
+  const robots = isIndexablePage(page)
+    ? [
+        `<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+      ]
+    : [`<meta name="robots" content="noindex, follow" />`];
   const rss = isBlogPageKind(page)
     ? [
         `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
@@ -136,6 +145,7 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     `<meta property="og:description" content="${escapeHtml(seo.description)}" />`,
     `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
     `<meta property="og:image" content="${escapeHtml(ogImageUrl)}" />`,
+    `<meta property="og:image:type" content="image/png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta property="og:image:alt" content="${escapeHtml(seo.ogImageAlt)}" />`,
@@ -143,6 +153,7 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     `<meta name="twitter:title" content="${escapeHtml(seo.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(seo.description)}" />`,
     `<meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />`,
+    `<meta name="twitter:image:alt" content="${escapeHtml(seo.ogImageAlt)}" />`,
     `<script type="application/ld+json">${jsonLd}</script>`,
   ]
     .map((line) => `    ${line}`)
