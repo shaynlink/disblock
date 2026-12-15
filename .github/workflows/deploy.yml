@@ -157,6 +157,10 @@ jobs:
           projects: disblock-server disblock-web
           release: ${{ env.RELEASE_VERSION }}
           set_commits: auto
+          # A prior release can point at a commit removed by a squash or rewrite.
+          # Keep the deployment successful while retaining automatic commit ranges
+          # whenever Sentry can resolve the previous release.
+          ignore_missing: true
           finalize: true
       - name: Notify on deployment failure
         if: ${{ failure() && steps.configured.outputs.alerts == 'true' }}
