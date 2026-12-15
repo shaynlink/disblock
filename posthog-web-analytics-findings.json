@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "auditedAt": "2026-12-15T01:42:57Z",
+  "windowDays": 7,
+  "expandedFromDefault": false,
+  "findings": [
+    {
+      "checkId": "pageleave_coverage",
+      "severity": "warning",
+      "title": "Pageleave events are not observed",
+      "affected": ["disblock.org"],
+      "evidence": [
+        "Installation Health shows $pageview flowing and $pageleave as the remaining recommendation"
+      ],
+      "remediationUrl": "https://posthog.com/docs/libraries/js#config",
+      "fix": {
+        "type": "code",
+        "applied": true,
+        "summary": "Set capture_pageview to history_change and retained capture_pageleave: true"
+      }
+    }
+  ],
+  "passed": [
+    "dark_authorized_urls",
+    "partial_reverse_proxy",
+    "web_vitals_coverage"
+  ],
+  "skipped": [
+    {
+      "checkId": "duplicate_canonical_urls",
+      "reason": "requires a full host/path audit, but the configured project-scoped CLI key cannot access the active browser project"
+    }
+  ]
+}
