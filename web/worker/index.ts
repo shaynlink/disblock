@@ -10,14 +10,13 @@
  * it also tells the server the browser's IP, for per-client rate limits.
  */
 
+import { isBlockedProbePath, isProxiedPath } from "./paths";
+
 declare global {
   interface Env {
     ORIGIN_SECRET?: string;
   }
 }
-/** Paths served by the Rust server rather than the static web app. */
-const PROXIED_PREFIXES = ["/api/", "/interactions/"];
-
 /**
  * Static assets answer `.txt` files as `text/plain` without a charset, so a browser
  * reads `llms.txt` as Windows-1252 and garbles every "—", "€" and "…". These files
@@ -37,10 +36,26 @@ async function withTextCharset(response: Response): Promise<Response> {
   return declared;
 }
 
+function blockedProbeResponse(): Response {
+  return new Response(null, {
+    status: 404,
+    headers: {
+      "cache-control": "no-store",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+    },
+  });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (!PROXIED_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
+    if (!isProxiedPath(url.pathname)) {
+      if (isBlockedProbePath(url.pathname)) {
+        return blockedProbeResponse();
+      }
       return withTextCharset(await env.ASSETS.fetch(request));
     }
 
@@ -60,7 +75,8 @@ export default {
     return fetch(new URL(url.pathname + url.search, env.API_ORIGIN), {
       method: request.method,
       headers,
-      body: request.body,
+      // Cloudflare rejects a body on GET and HEAD before it reaches Fly.
+      body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
       // OAuth redirects and their cookies must reach the browser untouched.
       redirect: "manual",
     });
