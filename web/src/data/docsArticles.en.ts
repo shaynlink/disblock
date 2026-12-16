@@ -63,7 +63,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Open the bot's **Blocks** page. Drag a [[trigger:when /… is used]] trigger from **Interactions** onto the canvas, name the command, then snap a [[action:reply]] block into its `do` slot.",
+            text: "Open the bot's **Blocks** page. Drag a [[trigger:when /… is used]] trigger from **Commands & clicks** onto the canvas, name the command, then snap a [[action:reply]] block into its `do` slot.",
           },
           {
             type: "blocks",
@@ -132,7 +132,7 @@ export const DOCS_EN: DocArticles = {
       "Where everything is in the editor: the palette, the canvas, the side panel, templates, history and shortcuts.",
     seoTitle: "The Disblock block editor — Docs",
     seoDescription:
-      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, local drafts, import and export, and keyboard shortcuts.",
+      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, automatic drafts, import and export, and keyboard shortcuts.",
     sections: [
       {
         id: "layout",
@@ -144,7 +144,7 @@ export const DOCS_EN: DocArticles = {
             rows: [
               [
                 "Palette (left)",
-                "Every block, grouped by category: interactions, gateway events, logic, values, variables, messages, embeds, components, moderation, flow…",
+                "Every block, grouped by category: commands and clicks, events, logic, control, variables, text, numbers, lists, messages, moderation… in the language of the app.",
               ],
               [
                 "Canvas (centre)",
@@ -172,7 +172,16 @@ export const DOCS_EN: DocArticles = {
               "**Triggers** have a rounded cap: they start a stack and nothing snaps above them.",
               "**Actions** snap one below the other and run in that order.",
               "**C-shaped blocks** ([[logic:if]], loops, [[flow:cooldown]], a command's `do` slot) hold other blocks inside their mouth.",
-              "**Values** are round slots plugged into other blocks: text, numbers, comparisons, variables.",
+              "**Values** plug into the slots of other blocks, and their shape tells what they hold.",
+            ],
+          },
+          {
+            type: "table",
+            head: ["Shape", "Holds"],
+            rows: [
+              ["Round", "A text, a number or a date"],
+              ["Pointed", "True or false: a comparison, a check"],
+              ["Square", "A list or an object"],
             ],
           },
           {
@@ -238,7 +247,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              "**Drafts**: unsaved changes are kept in this browser, per bot, so closing the tab loses nothing. They stay on your device and are cleared after 30 days.",
+              "**Drafts**: every change is kept as you work, in this browser and then on Disblock with your bot. Close the tab or switch device: the editor opens where you left off. A draft is not live: your bot changes when you press **Save**.",
               "**History**: every save is a version. Compare any version with the current one and restore it in one click.",
               "**Import / Export**: download the workspace as JSON, or load one, to back it up or copy a bot.",
             ],
@@ -247,7 +256,7 @@ export const DOCS_EN: DocArticles = {
             type: "callout",
             tone: "note",
             title: "One editor tab at a time",
-            text: "Drafts and preferences belong to one tab. A second editor tab still works, but without them, and it does not save its drafts.",
+            text: "Edit a bot in one tab at a time. When two tabs or devices changed it differently, the editor keeps the most recent draft and offers you the other.",
           },
         ],
       },
@@ -291,7 +300,7 @@ export const DOCS_EN: DocArticles = {
             rows: [
               [
                 "Interactions",
-                "[[trigger:when /… is used]], user and message menus, [[trigger:when button ID … is clicked]], select menus, modals",
+                "[[trigger:when /… is used]], user and message menus, [[trigger:when button … is clicked]], select menus, modals",
                 "Nothing: members start them",
               ],
               [
@@ -338,12 +347,32 @@ export const DOCS_EN: DocArticles = {
         ],
       },
       {
+        id: "command-translations",
+        heading: "Translate your commands",
+        blocks: [
+          {
+            type: "p",
+            text: "Discord can show your commands to each member in the language of their app. Click **translations** on a command's block, or **Translations** in the toolbar to see every command of the bot, then choose the **main language**, the one your blocks are written in, and the languages to translate into, among those Discord supports.",
+          },
+          {
+            type: "p",
+            text: "Each text has its own row: the command's name and description, options, choices, subcommands and context menu entries. Enter goes to the next row, and **Missing only** keeps what is left to translate. A text with no translation shows in the main language.",
+          },
+          {
+            type: "callout",
+            tone: "tip",
+            title: "What stays the same in every language",
+            text: "In your blocks, an option keeps its original name: `{option.reason}` works even for a member who reads `raison`. The bot's replies are not translated: they show as you wrote them.",
+          },
+        ],
+      },
+      {
         id: "components",
         heading: "Buttons, select menus and modals",
         blocks: [
           {
             type: "p",
-            text: "Messages can carry buttons and select menus, and a command can open a modal. Each component has an **ID** you choose. A matching trigger runs when someone uses it: [[trigger:when button ID … is clicked]], [[trigger:when select menu ID … is chosen]], [[trigger:when modal ID … is submitted]].",
+            text: "Messages can carry buttons and select menus, and a command can open a modal. Each component has an **ID** you choose. A matching trigger runs when someone uses it: [[trigger:when button … is clicked]], [[trigger:when a choice is made in menu …]], [[trigger:when form … is submitted]].",
           },
           {
             type: "callout",
@@ -353,7 +382,7 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
-            text: "**Context menus** appear when members right-click a user or a message, under **Apps**: [[trigger:when user menu … is used]] and [[trigger:when message menu … is used]].",
+            text: "**Context menus** appear when members right-click a user or a message, under **Apps**: [[trigger:when … is picked in a member's menu]] and [[trigger:when … is picked in a message's menu]].",
           },
         ],
       },
@@ -367,7 +396,7 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
-            text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile update]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
+            text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile change]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
           },
           {
             type: "p",
@@ -411,14 +440,14 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[logic:if / else]] runs blocks only when a condition is true. Build conditions from comparisons (`=`, `≠`, `<`, `≥`…), text checks, [[logic:and / or / not]], [[logic:member has role]] and [[logic:member has permission]]. **Logic & State** and **Values** also hold random numbers, math, lists and loops; **Flow** holds [[flow:wait]] and [[flow:stop]].",
+            text: "[[logic:if / otherwise]] runs blocks only when a condition is true. Build conditions from comparisons (`=`, `≠`, `<`, `≥`…), text checks, [[logic:and / or / not]], [[logic:the member has role …]] and [[logic:the member can …]]. **Numbers**, **Text** and **Lists** hold random numbers, math and lists; **Control** holds loops, [[flow:wait]] and [[flow:stop here]].",
           },
           {
             type: "blocks",
             caption: "Only members with a Staff role can close a ticket.",
             blocks: [
               { kind: "trigger", label: "when /close is used", detail: "Close this ticket" },
-              { kind: "logic", label: "if", detail: "member has role Staff", indent: 1 },
+              { kind: "logic", label: "if", detail: "the member has role Staff", indent: 1 },
               { kind: "action", label: "reply", detail: "Ticket closed.", indent: 2 },
             ],
           },
@@ -430,15 +459,15 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "A variable has a name and a scope, picked in the block's first dropdown. The scope decides who shares the value and how long it lives:",
+            text: "A variable has a name and a scope, picked in the block's menu. The scope decides who shares the value and how long it lives:",
           },
           {
             type: "table",
             head: ["Scope", "Lives", "Read it in a message"],
             rows: [
-              ["this run's", "Until the run ends", "`{var:NAME}`"],
-              ["member's", "Forever, one value per member and per server", "`{member:NAME}`"],
-              ["server's", "Forever, one value per server", "`{server:NAME}`"],
+              ["this run", "Until the run ends", "`{var:NAME}`"],
+              ["this member", "Forever, one value per member and per server", "`{member:NAME}`"],
+              ["this server", "Forever, one value per server", "`{server:NAME}`"],
             ],
           },
           {
@@ -459,21 +488,26 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[flow:cooldown … for … s]] rate-limits a flow. Pick a scope (per run, per member or per server) and a name, then put in its `if active do` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
+            text: "[[flow:cooldown … for … seconds]] rate-limits a flow. Pick a scope (per run, per member or per server) and a name, then put in its `if it is still active` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
           },
           {
             type: "blocks",
             caption: "A daily reward, at most once every 24 hours per member.",
             blocks: [
               { kind: "trigger", label: "when /daily is used", detail: "Claim your reward" },
-              { kind: "flow", label: "cooldown member's daily", detail: "86400 s", indent: 1 },
+              {
+                kind: "flow",
+                label: "cooldown daily of this member",
+                detail: "86400 s",
+                indent: 1,
+              },
               {
                 kind: "action",
                 label: "reply",
                 detail: "Come back {cooldown.until}",
                 indent: 2,
               },
-              { kind: "variable", label: "change member's coins by", detail: "50", indent: 1 },
+              { kind: "variable", label: "add to coins of this member", detail: "50", indent: 1 },
             ],
           },
         ],
@@ -484,7 +518,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "The [[flow:HTTP]] block in **Flow** sends a request to an external HTTPS address and makes its answer available to the next blocks: `{http.status}`, `{http.ok}`, `{http.body}` and `{http.json.PATH}` to read one field of a JSON answer.",
+            text: "The [[flow:HTTP]] block in **HTTP & webhooks** sends a request to an external HTTPS address and makes its answer available to the next blocks: `{http.status}`, `{http.ok}`, `{http.body}` and `{http.json.PATH}` to read one field of a JSON answer.",
           },
         ],
       },
@@ -518,7 +552,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Interactions · Components** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock; the [components builder](tools/discord-components-builder) builds button rows and select menus, and the [colour picker](tools/discord-color-picker) checks role and embed colours in dark and light themes.",
+            text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Buttons, menus & forms** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock; the [components builder](tools/discord-components-builder) builds button rows and select menus, and the [colour picker](tools/discord-color-picker) checks role and embed colours in dark and light themes.",
           },
         ],
       },
@@ -528,7 +562,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Any text field accepts placeholders between braces. They are replaced when the block runs. The editor's placeholder button lists every one available; the most used are:",
+            text: "Any text field accepts placeholders between braces, replaced when the block runs. Type `{` and the editor suggests those that exist at this point of the flow: the command's options, your variables, what an earlier block created. Arrow keys and **Enter** insert one. The most used are:",
           },
           {
             type: "table",
@@ -548,6 +582,10 @@ export const DOCS_EN: DocArticles = {
               ],
               ["`{now.unix}`", "The time, for Discord timestamps like `<t:{now.unix}:R>`"],
             ],
+          },
+          {
+            type: "p",
+            text: "The editor underlines a placeholder that cannot work and says why: a misspelt name, an option the command does not have, a value created by a block placed later. **Sometimes empty** marks the ones a run may not have, such as `{member:NAME}` in a direct message. Nothing stops you from saving: these are warnings.",
           },
           {
             type: "p",
@@ -888,7 +926,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "The editor keeps drafts, canvas preferences, the block search index and test scenarios in your browser's storage. None of it is sent to Disblock. Clearing your browser data removes it; saved programs and their history stay on the server.",
+            text: "The editor keeps canvas preferences, the block search index and test scenarios in your browser's storage, and none of it is sent to Disblock. Drafts are kept there too, and on Disblock with your bot until you save or discard them. Clearing your browser data removes the local copies; drafts, saved programs and their history stay on the server.",
           },
         ],
       },
@@ -946,7 +984,7 @@ export const DOCS_EN: DocArticles = {
                 id: "button-nothing",
                 question: "Clicking a button does nothing",
                 answer: [
-                  "Every button needs a [[trigger:when button ID … is clicked]] trigger with exactly the same ID. Link buttons open a URL and never start a trigger.",
+                  "Every button needs a [[trigger:when button … is clicked]] trigger with exactly the same ID. Link buttons open a URL and never start a trigger.",
                 ],
               },
             ],
@@ -1012,7 +1050,7 @@ export const DOCS_EN: DocArticles = {
                 id: "lost-changes",
                 question: "My unsaved changes are gone",
                 answer: [
-                  "Drafts live in the browser and the tab where you edited. Open the editor in that browser, and close other editor tabs: only one tab keeps drafts.",
+                  "Drafts are saved on Disblock as you edit. If you were offline, the latest changes are still in the browser you used: open the editor there, online, and they are sent. Otherwise, look in **History** for the last version you saved.",
                 ],
               },
             ],

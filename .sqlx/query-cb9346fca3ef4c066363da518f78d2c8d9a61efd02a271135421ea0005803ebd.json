@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_drafts (bot_id, workspace) VALUES ($1, '{}')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb9346fca3ef4c066363da518f78d2c8d9a61efd02a271135421ea0005803ebd"
+}

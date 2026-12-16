@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react";
 import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./discord/permissions.ts";
+import type { RemoteDraftState } from "./lib/drafts.ts";
 import type {
   Bot,
   BotCapabilities,
@@ -208,7 +209,15 @@ export function inEnvironment(path: string, environment: string): string {
   return `${path}${separator}environment=${encodeURIComponent(environment)}`;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Browsers refuse a request that outlives its page when its body is larger than this. */
+const KEEPALIVE_MAX_BYTES = 64 * 1024;
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  leaving = false,
+): Promise<T> {
   if (routesToDevMock()) {
     const { tryDevMockRequest } = await import("./devMock.ts");
     const mocked = await tryDevMockRequest<T>(method, path, body);
@@ -217,11 +226,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     }
   }
   const started = performance.now();
+  const payload = body === undefined ? undefined : new Blob([JSON.stringify(body)]);
   const response = await fetch(`/api${path}`, {
     method,
     credentials: "same-origin",
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: payload === undefined ? undefined : { "Content-Type": "application/json" },
+    body: payload,
+    keepalive: leaving && (payload?.size ?? 0) < KEEPALIVE_MAX_BYTES,
   });
   const attributes = { route: `${method} ${routeOf(path)}`, status: response.status };
   Sentry.metrics.distribution("api.request.duration", performance.now() - started, {
@@ -287,6 +298,11 @@ export const api = {
       program,
       ...(sourceTemplate ? { source_template: sourceTemplate } : {}),
     }),
+  draft: (id: string) => request<RemoteDraftState>("GET", `/bots/${id}/draft`),
+  /** `leaving`: the page is closing, the request must outlive it. */
+  saveDraft: (id: string, workspace: object, leaving = false) =>
+    request<{ updated_at: string }>("PUT", `/bots/${id}/draft`, { workspace }, leaving),
+  deleteDraft: (id: string) => request<void>("DELETE", `/bots/${id}/draft`),
   botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
   botVersion: (id: string, versionId: number) =>
     request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),

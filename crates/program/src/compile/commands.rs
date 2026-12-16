@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::model::{
-    CommandAvailability, CommandOption, CommandOptionChoiceSpec, OptionKind, Subflow,
+    CommandAvailability, CommandOption, CommandOptionChoiceSpec, Localizations, OptionKind, Subflow,
 };
 
 use super::{
@@ -35,54 +35,65 @@ static LOCALIZED_NAME: LazyLock<Regex> = LazyLock::new(|| {
         .expect("the localized name pattern compiles")
 });
 
-/// The kind of command a set of translations belongs to.
+/// The kind of command a name belongs to: menu commands keep capitals and
+/// spaces, and have no description.
 #[derive(Clone, Copy)]
 pub(super) enum CommandShape {
     Slash,
     Menu,
-    Subcommand,
+}
+
+fn check_locales(localizations: &Localizations) -> Result<(), HandlerError> {
+    match localizations
+        .keys()
+        .find(|locale| !DISCORD_LOCALES.contains(&locale.as_str()))
+    {
+        Some(locale) => Err(HandlerError::UnknownLocale(locale.clone())),
+        None => Ok(()),
+    }
 }
 
 /// Discord refuses the whole command list over one bad translation, so each
-/// is checked here: a known locale, and a name and description Discord takes.
-pub(super) fn check_localizations(
-    availability: &CommandAvailability,
+/// is checked here: a known locale, and a name Discord takes.
+pub(super) fn check_name_localizations(
+    names: &Localizations,
     shape: CommandShape,
 ) -> Result<(), HandlerError> {
-    let names = &availability.name_localizations;
-    let descriptions = &availability.description_localizations;
-    match shape {
-        CommandShape::Subcommand if !names.is_empty() || !descriptions.is_empty() => {
-            return Err(HandlerError::SubcommandLocalization);
-        }
-        CommandShape::Menu if !descriptions.is_empty() => {
-            return Err(HandlerError::MenuDescriptionLocalization);
-        }
-        _ => {}
-    }
-    for locale in names.keys().chain(descriptions.keys()) {
-        if !DISCORD_LOCALES.contains(&locale.as_str()) {
-            return Err(HandlerError::UnknownLocale(locale.clone()));
-        }
-    }
+    check_locales(names)?;
     for (locale, name) in names {
         let valid = match shape {
             // A letter with a lowercase form must be written in it.
-            CommandShape::Slash | CommandShape::Subcommand => {
-                LOCALIZED_NAME.is_match(name) && name.to_lowercase() == *name
-            }
+            CommandShape::Slash => LOCALIZED_NAME.is_match(name) && name.to_lowercase() == *name,
             CommandShape::Menu => !name.trim().is_empty() && name.chars().count() <= MAX_NAME_LEN,
         };
         if !valid {
             return Err(HandlerError::InvalidNameLocalization(locale.clone()));
         }
     }
+    Ok(())
+}
+
+pub(super) fn check_description_localizations(
+    descriptions: &Localizations,
+) -> Result<(), HandlerError> {
+    check_locales(descriptions)?;
     for (locale, description) in descriptions {
         if check_description(description).is_err() {
             return Err(HandlerError::InvalidDescriptionLocalization(locale.clone()));
         }
     }
     Ok(())
+}
+
+pub(super) fn check_localizations(
+    availability: &CommandAvailability,
+    shape: CommandShape,
+) -> Result<(), HandlerError> {
+    if matches!(shape, CommandShape::Menu) && !availability.description_localizations.is_empty() {
+        return Err(HandlerError::MenuDescriptionLocalization);
+    }
+    check_name_localizations(&availability.name_localizations, shape)?;
+    check_description_localizations(&availability.description_localizations)
 }
 
 pub(super) fn check_subflow_parameters(subflow: &Subflow) -> Result<(), HandlerError> {
@@ -112,14 +123,26 @@ pub(super) fn check_description(description: &str) -> Result<(), HandlerError> {
     }
 }
 
+/// What a text counts for in a command's size: Discord only counts its
+/// longest version, translations included.
+fn longest(text: &str, localizations: &Localizations) -> usize {
+    localizations
+        .values()
+        .map(String::as_str)
+        .chain([text])
+        .map(|version| version.chars().count())
+        .max()
+        .unwrap_or_default()
+}
+
 pub(super) fn option_char_count(option: &CommandOption) -> usize {
-    option.name.chars().count()
-        + option.description.chars().count()
+    longest(&option.name, &option.name_localizations)
+        + longest(&option.description, &option.description_localizations)
         + option
             .choices
             .iter()
             .map(|choice| {
-                choice.name.chars().count()
+                longest(&choice.name, &choice.name_localizations)
                     + if option.kind == OptionKind::String {
                         choice.value.chars().count()
                     } else {
@@ -130,14 +153,17 @@ pub(super) fn option_char_count(option: &CommandOption) -> usize {
 }
 
 pub(super) fn subcommand_char_count(sub: &SlashSubcommandSpec) -> usize {
-    sub.name.chars().count()
-        + sub.description.chars().count()
+    longest(&sub.name, &sub.name_localizations)
+        + longest(&sub.description, &sub.description_localizations)
         + sub.options.iter().map(option_char_count).sum::<usize>()
 }
 
 pub(super) fn slash_command_char_count(cmd: &SlashCommandSpec) -> usize {
-    cmd.name.chars().count()
-        + cmd.description.chars().count()
+    longest(&cmd.name, &cmd.availability.name_localizations)
+        + longest(
+            &cmd.description,
+            &cmd.availability.description_localizations,
+        )
         + cmd.options.iter().map(option_char_count).sum::<usize>()
         + cmd
             .subcommands
@@ -148,7 +174,7 @@ pub(super) fn slash_command_char_count(cmd: &SlashCommandSpec) -> usize {
             .groups
             .iter()
             .map(|group| {
-                group.name.chars().count()
+                longest(&group.name, &group.name_localizations)
                     + group.description.chars().count()
                     + group
                         .subcommands
@@ -168,6 +194,10 @@ pub(super) fn check_options(options: &[CommandOption]) -> Result<(), (usize, Han
     for (index, option) in options.iter().enumerate() {
         check_name(&option.name).map_err(|reason| (index, reason))?;
         check_description(&option.description).map_err(|reason| (index, reason))?;
+        check_name_localizations(&option.name_localizations, CommandShape::Slash)
+            .map_err(|reason| (index, reason))?;
+        check_description_localizations(&option.description_localizations)
+            .map_err(|reason| (index, reason))?;
         if !seen.insert(option.name.as_str()) {
             return Err((index, HandlerError::DuplicateOption(option.name.clone())));
         }
@@ -354,7 +384,12 @@ pub(super) fn check_option_choices_and_autocomplete(
     if option.choices.len() > MAX_CHOICES || option.autocomplete.len() > MAX_CHOICES {
         return Err(HandlerError::TooManyChoices(option.name.clone()));
     }
-    for CommandOptionChoiceSpec { name, value } in &option.choices {
+    for CommandOptionChoiceSpec {
+        name,
+        value,
+        name_localizations,
+    } in &option.choices
+    {
         let name_len = name.chars().count();
         if name_len == 0 || name_len > MAX_CHOICE_NAME_LEN || name.trim().is_empty() {
             return Err(HandlerError::InvalidChoice(
@@ -363,6 +398,12 @@ pub(super) fn check_option_choices_and_autocomplete(
             ));
         }
         validate_choice_value(option.kind, &option.name, value)?;
+        check_locales(name_localizations)?;
+        for (locale, name) in name_localizations {
+            if name.trim().is_empty() || name.chars().count() > MAX_CHOICE_NAME_LEN {
+                return Err(HandlerError::InvalidChoiceLocalization(locale.clone()));
+            }
+        }
     }
     for suggestion in &option.autocomplete {
         validate_choice_value(option.kind, &option.name, suggestion)?;

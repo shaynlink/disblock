@@ -148,7 +148,7 @@ describe("search results", () => {
   it("lists only a category's blocks when one is chosen, and the palette without a query", () => {
     const results = searchResults({
       query: "",
-      category: "Flow",
+      category: "flow",
       locale: "en",
       hits: null,
       documents: null,
@@ -157,7 +157,7 @@ describe("search results", () => {
     });
     expect(results.length).toBeGreaterThan(0);
     expect(
-      results.every((result) => result.kind === "block" && result.entry.category === "Flow"),
+      results.every((result) => result.kind === "block" && result.entry.category === "flow"),
     ).toBe(true);
   });
 });

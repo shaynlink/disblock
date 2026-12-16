@@ -10,8 +10,6 @@ import type { Locale } from "./publicRoutes.ts";
 
 export interface BlockReferenceCategory {
   slug: BlockCategorySlug;
-  /** The category's name in the editor's palette. */
-  name: string;
   /** The editor's colour for the category's blocks. */
   colour: string;
 }
@@ -19,8 +17,10 @@ export interface BlockReferenceCategory {
 export interface BlockReferenceEntry {
   type: string;
   category: BlockCategorySlug;
-  /** The block's text as the editor draws it, fields shown as "…". */
-  label: string;
+  /** The block's text as the editor draws it in each language, fields shown as "…". */
+  label: Record<Locale, string>;
+  /** The block starts a run. */
+  trigger: boolean;
   /** What the block does, in English: its tooltip in the editor. */
   description: string;
 }

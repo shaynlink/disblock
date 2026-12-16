@@ -1,29 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 import { getBlockCatalog } from "../blocks/catalog.ts";
-import { BLOCK_CATEGORY_SLUG_LIST, blockCategorySlug } from "./blockCategories.ts";
+import { PALETTE } from "../blocks/palette.ts";
+import { BLOCK_CATEGORY_SLUG_LIST } from "./blockCategories.ts";
 import { BLOCK_CATEGORIES, BLOCK_REFERENCE, blocksOfCategory } from "./blockReference.ts";
 import { BLOCK_DESCRIPTIONS_FR } from "./blockReference.fr.ts";
 
-/** The reference as the editor's catalog describes it: what `blockReference.json` must hold. */
+/** The reference as the editor's palette describes it: what `blockReference.json` must hold. */
 function referenceFromCatalog() {
-  const catalog = getBlockCatalog();
-  const categories: Array<{ slug: string; name: string; colour: string }> = [];
-  for (const entry of catalog) {
-    const slug = blockCategorySlug(entry.category);
-    if (!slug) {
-      throw new Error(`Palette category "${entry.category}" has no slug in blockCategories.ts`);
-    }
-    if (!categories.some((category) => category.slug === slug)) {
-      categories.push({ slug, name: entry.category, colour: entry.colour });
-    }
-  }
+  const french = new Map(getBlockCatalog("fr").map((entry) => [entry.type, entry.label]));
   return {
-    categories,
-    blocks: catalog.map((entry) => ({
+    categories: PALETTE.flat().map(({ slug, colour }) => ({ slug, colour })),
+    blocks: getBlockCatalog("en").map((entry) => ({
       type: entry.type,
-      category: blockCategorySlug(entry.category),
-      label: entry.label,
+      category: entry.category,
+      label: { en: entry.label, fr: french.get(entry.type) },
       description: entry.description,
+      trigger: entry.isTrigger,
     })),
   };
 }
@@ -50,11 +42,9 @@ describe("block reference", () => {
     }
   });
 
-  it("uses French descriptions where translated and no unknown translations", () => {
-    const known = new Set(BLOCK_REFERENCE.map((block) => block.type));
-    for (const [type, description] of Object.entries(BLOCK_DESCRIPTIONS_FR)) {
-      expect(known.has(type), type).toBe(true);
-      expect(description.trim(), type).not.toBe("");
-    }
+  it("describes every block in French too", () => {
+    expect(Object.keys(BLOCK_DESCRIPTIONS_FR).sort()).toEqual(
+      BLOCK_REFERENCE.map((block) => block.type).sort(),
+    );
   });
 });

@@ -1,5 +1,6 @@
 import * as Blockly from "blockly";
 import { generateProgram } from "./generate.ts";
+import { loadProgram } from "./slotFields.ts";
 import { validateWorkspace } from "./validate.ts";
 
 export interface WorkspaceEnvelope {
@@ -66,7 +67,7 @@ export function validateImportedWorkspaceJson(raw: string): ValidatedImport | { 
 
   const headless = new Blockly.Workspace();
   try {
-    Blockly.serialization.workspaces.load(candidate, headless);
+    loadProgram(candidate, headless);
     const issues = validateWorkspace(headless);
     const errors = issues.filter((issue) => issue.severity === "error");
     const warnings = issues.filter((issue) => issue.severity !== "error");

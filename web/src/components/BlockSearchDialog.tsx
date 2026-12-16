@@ -1,10 +1,9 @@
 import { CornerDownLeft, Search } from "lucide-react";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  type BlockCatalogEntry,
-  type WorkspaceBlockSummary,
-  getBlockCategories,
-} from "../blocks/catalog.ts";
+import type { BlockCatalogEntry, WorkspaceBlockSummary } from "../blocks/catalog.ts";
+import { PLACEHOLDER_GROUP_NAMES } from "../blocks/placeholders.ts";
+import { BLOCK_CATEGORY_SLUG_LIST, type BlockCategorySlug } from "../data/blockCategories.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
 import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import type { TemplateId } from "../blocks/templateCatalog.ts";
@@ -98,7 +97,7 @@ function BlockSearchBody({
   const text = copy.editor.search;
   const [mode, setMode] = useState<BlockSearchMode>(initialMode);
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<BlockCategorySlug | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -109,7 +108,7 @@ function BlockSearchBody({
   const optionIdPrefix = useId();
   const groupIdPrefix = useId();
 
-  const categories = useMemo(() => getBlockCategories(), []);
+  const categories = BLOCK_REFERENCE_COPY[locale].categories;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -146,10 +145,10 @@ function BlockSearchBody({
     }
     return workspaceBlocks.filter((item) => {
       const itemText =
-        `${item.label} ${item.category} ${item.type} ${item.type.replace(/_/g, " ")}`.toLowerCase();
+        `${item.label} ${categories[item.category].name} ${item.type} ${item.type.replace(/_/g, " ")}`.toLowerCase();
       return tokens.every((token) => itemText.includes(token));
     });
-  }, [query, workspaceBlocks]);
+  }, [query, workspaceBlocks, categories]);
 
   const snippetResults = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -158,10 +157,10 @@ function BlockSearchBody({
     }
     return BLOCK_SNIPPETS.filter((item) => {
       const itemText =
-        `${item.title} ${item.category} ${item.description} ${item.searchText}`.toLowerCase();
+        `${item.title} ${categories[item.category].name} ${item.description} ${item.searchText}`.toLowerCase();
       return tokens.every((token) => itemText.includes(token));
     });
-  }, [query]);
+  }, [query, categories]);
 
   const resultCount =
     mode === "add"
@@ -311,7 +310,7 @@ function BlockSearchBody({
               title={item.entry.label}
               tags={
                 <>
-                  <Tag>{item.entry.category}</Tag>
+                  <Tag>{categories[item.entry.category].name}</Tag>
                   {markPaidBlocks && requiresPaidPlan(item.entry.type) && (
                     <Tag tone="accent" title={copy.plans.paidBlockHint}>
                       {copy.plans.paidBadge}
@@ -330,7 +329,7 @@ function BlockSearchBody({
             <ResultText
               colour={item.snippet.colour}
               title={item.snippet.title}
-              tags={<Tag>{item.snippet.category}</Tag>}
+              tags={<Tag>{categories[item.snippet.category].name}</Tag>}
               detail={item.snippet.description}
             />
           ),
@@ -361,8 +360,8 @@ function BlockSearchBody({
           content: (
             <ResultText
               title={<code className="font-mono text-[13px]">{item.entry.token}</code>}
-              tags={<Tag>{item.entry.category}</Tag>}
-              detail={item.entry.description}
+              tags={<Tag>{PLACEHOLDER_GROUP_NAMES[item.entry.group][locale]}</Tag>}
+              detail={item.entry.description[locale]}
             />
           ),
         };
@@ -483,7 +482,7 @@ function BlockSearchBody({
           >
             {text.allCategories}
           </CategoryChip>
-          {categories.map((category) => {
+          {BLOCK_CATEGORY_SLUG_LIST.map((category) => {
             const active = selectedCategory === category;
             return (
               <CategoryChip
@@ -494,7 +493,7 @@ function BlockSearchBody({
                   setActiveIndex(0);
                 }}
               >
-                {category}
+                {categories[category].name}
               </CategoryChip>
             );
           })}
@@ -531,7 +530,7 @@ function BlockSearchBody({
               <ResultText
                 colour={snippet.colour}
                 title={snippet.title}
-                tags={<Tag>{snippet.category}</Tag>}
+                tags={<Tag>{categories[snippet.category].name}</Tag>}
                 detail={snippet.description}
               />,
               text.insertSnippet,
@@ -547,7 +546,7 @@ function BlockSearchBody({
                 title={item.label}
                 tags={
                   <>
-                    <Tag>{item.category}</Tag>
+                    <Tag>{categories[item.category].name}</Tag>
                     {item.disabled && <Tag>{text.disabled}</Tag>}
                   </>
                 }

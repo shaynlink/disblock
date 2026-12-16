@@ -103,7 +103,7 @@
   --block-logic: #1873b8;
   --block-value: #0c7a86;
   --block-variable: #8b45c7;
-  --block-flow: #5c6570;
+  --block-flow: #b45309;
 }
 
 /* Tokens shared by both themes, and the shadcn names mapped onto them. */
@@ -673,6 +673,55 @@ html[data-theme] .injectionDiv {
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-muted, var(--muted-foreground));
+}
+
+.blocklyToolbox .blocklyTreeSeparator {
+  height: 0;
+  margin: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The languages of a command: a button on its block, rather than a field to type in. */
+.injectionDiv .blocklyBlock .translations-field {
+  cursor: pointer;
+
+  > rect {
+    fill: #000;
+    fill-opacity: 0.22;
+    stroke: #fff;
+    stroke-opacity: 0.3;
+  }
+
+  > text {
+    fill: #fff;
+  }
+
+  &:hover > rect {
+    fill-opacity: 0.34;
+    stroke-opacity: 0.7;
+  }
+}
+
+html[data-theme] .blocklyDropDownDiv {
+  box-shadow: var(--elev-float);
+}
+
+/* Blockly limits its menus to 300px; the help of a field takes what the window leaves it. */
+.blocklyDropDownContent:has(> .field-help) {
+  max-height: none;
+  overflow: visible;
+}
+
+/* It can also be taller than the canvas, which clips what it holds. */
+.injectionDiv:has(.field-help),
+.overflow-hidden:has(.injectionDiv .field-help) {
+  overflow: visible;
+}
+
+.field-help {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .blocklyWidgetDiv .blocklyMenu,

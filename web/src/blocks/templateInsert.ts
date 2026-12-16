@@ -1,4 +1,6 @@
 import * as Blockly from "blockly";
+import { LANGUAGES_KEY, botLanguages } from "./botLanguages.ts";
+import { appendBlock, loadProgram } from "./slotFields.ts";
 import type { BotTemplate } from "./templates.ts";
 
 function nextAppendY(workspace: Blockly.Workspace): number {
@@ -28,7 +30,8 @@ export function insertTemplate(
 ): Blockly.Block | null {
   const state = template.build(values);
   if (mode === "replace") {
-    Blockly.serialization.workspaces.load(state, workspace);
+    // The languages are the bot's choice, not the template's.
+    loadProgram({ ...state, [LANGUAGES_KEY]: botLanguages(workspace) }, workspace);
     return workspace.getTopBlocks(true)[0] ?? null;
   }
 
@@ -45,9 +48,7 @@ export function insertTemplate(
         x: block.x ?? 40,
         y: (block.y ?? 40) - minY + baseY,
       };
-      const created = Blockly.serialization.blocks.append(positioned, workspace, {
-        recordUndo: true,
-      });
+      const created = appendBlock(positioned, workspace);
       if (!firstInserted) {
         firstInserted = created;
       }

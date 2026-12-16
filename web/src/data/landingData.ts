@@ -143,7 +143,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
               detail: '"Welcome {user} to the server!" in #welcome',
               indent: 1,
             },
-            { kind: "role", label: "give role ID", detail: "Member", indent: 1 },
+            { kind: "role", label: "give role", detail: "Member", indent: 1 },
           ],
           discordUser: "@alex",
           discordCommandOrEvent: "just joined the server",
@@ -160,14 +160,14 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
             { kind: "trigger", label: "when a message contains", detail: '"gg" (ignore case)' },
             {
               kind: "variable",
-              label: "change member's points by",
+              label: "add to points of this member",
               detail: "random 5 to 10",
               indent: 1,
             },
             {
               kind: "logic",
               label: "if",
-              detail: "member's points ≥ 100",
+              detail: "points of this member ≥ 100",
               indent: 1,
             },
             {
@@ -387,14 +387,14 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           summary:
             "Accueillez les nouveaux membres dans un salon et attribuez un rôle automatiquement.",
           blocks: [
-            { kind: "trigger", label: "quand un membre rejoint", detail: "Intent Server Members" },
+            { kind: "trigger", label: "quand un membre arrive", detail: "Intent Server Members" },
             {
               kind: "action",
               label: "envoyer",
               detail: '"Bienvenue {user} sur le serveur !" dans #bienvenue',
               indent: 1,
             },
-            { kind: "role", label: "donner le rôle ID", detail: "Membre", indent: 1 },
+            { kind: "role", label: "donner le rôle", detail: "Membre", indent: 1 },
           ],
           discordUser: "@alex",
           discordCommandOrEvent: "vient de rejoindre le serveur",
@@ -411,14 +411,14 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
             { kind: "trigger", label: "quand un message contient", detail: '"gg" (sans casse)' },
             {
               kind: "variable",
-              label: "modifier member's points de",
+              label: "ajouter à points de ce membre",
               detail: "aléatoire de 5 à 10",
               indent: 1,
             },
             {
               kind: "logic",
               label: "si",
-              detail: "member's points ≥ 100",
+              detail: "points of this member ≥ 100",
               indent: 1,
             },
             {
@@ -440,7 +440,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           summary:
             "Enregistrez des commandes /slash natives avec options typées et réponses privées.",
           blocks: [
-            { kind: "trigger", label: "quand /hello est utilisé", detail: '"Saluer un membre"' },
+            { kind: "trigger", label: "quand /hello est utilisée", detail: '"Saluer un membre"' },
             {
               kind: "option",
               label: "option member",

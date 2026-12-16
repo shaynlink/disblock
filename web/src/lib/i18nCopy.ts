@@ -1,3 +1,5 @@
+import type { TextRole } from "../blocks/translations.ts";
+import type { ValueType } from "../blocks/valueTypes.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
 import type { Scope } from "../types.ts";
 import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
@@ -360,6 +362,8 @@ export interface AppCopy {
     redo: string;
     redoTitle: string;
     findBlockTitle: string;
+    helpers: string;
+    helpersTitle: string;
     jumpTitle: string;
     outlineTitle: string;
     embedBuilderTitle: string;
@@ -373,6 +377,113 @@ export interface AppCopy {
       unattachedTag: string;
       unattachedMessage: string;
       incompleteTag: string;
+      typeTag: string;
+      /** A value that does not fit its slot: `got` and `wanted` are value types. */
+      wrongType: (got: ValueType, wanted: ValueType) => string;
+      invalidJson: (reason: string) => string;
+    };
+    /** The translations of the commands: their dialog, and what is wrong with them. */
+    translations: {
+      button: string;
+      buttonTitle: string;
+      title: string;
+      description: string;
+      mainLabel: string;
+      mainHint: string;
+      chooseMain: string;
+      setAside: (count: number, language: string) => string;
+      languagesLabel: string;
+      addLanguage: string;
+      missing: (count: number) => string;
+      complete: string;
+      commandLabel: string;
+      allCommands: string;
+      onlyMissing: string;
+      /** Names a translation's input: what the text is, and its original. */
+      inputLabel: (role: string, original: string, language: string) => string;
+      roles: Record<TextRole, string>;
+      menus: Record<"user_menu" | "message_menu", string>;
+      preview: (language: string) => string;
+      noCommands: string;
+      noMain: string;
+      noLanguage: string;
+      allTranslated: (language: string) => string;
+      removeLanguage: (language: string) => string;
+      confirmRemoval: (language: string, count: number) => string;
+      remove: string;
+      keep: string;
+      tag: string;
+      issue: (original: string, language: string, problem: string) => string;
+      problems: {
+        empty: string;
+        tooLong: (length: number, max: number) => string;
+        characters: string;
+        clash: string;
+        unknownLocale: string;
+        conflict: (first: string, second: string) => string;
+      };
+    };
+    /** Variables in texts: what is wrong with them, and the help to write them. */
+    variables: {
+      tag: string;
+      problems: {
+        unknown: (token: string, suggestion: string | null) => string;
+        unavailable: (token: string) => string;
+        needsBlock: (token: string, block: string) => string;
+        unknownOption: (token: string, name: string) => string;
+        unknownField: (token: string, name: string) => string;
+        setLater: (token: string, name: string) => string;
+        neverSet: (token: string, name: string) => string;
+        tooEarly: (token: string) => string;
+        fixedField: (token: string) => string;
+        secret: (token: string) => string;
+      };
+      types: Record<ValueType, string>;
+      /** Next to a variable only some paths or events fill. */
+      sometimes: string;
+      sometimesTitle: string;
+      insert: string;
+      insertHint: string;
+      search: string;
+      noMatch: (query: string) => string;
+      none: string;
+      example: (value: string) => string;
+      keys: string;
+      textLabel: string;
+      format: {
+        label: string;
+        bold: string;
+        italic: string;
+        underline: string;
+        strike: string;
+        spoiler: string;
+        code: string;
+        codeBlock: string;
+        quote: string;
+        list: string;
+        link: string;
+      };
+      done: string;
+      /** The list of all variables, opened from the toolbar. */
+      list: {
+        button: string;
+        buttonTitle: string;
+        title: string;
+        description: string;
+        all: string;
+        copy: string;
+        copied: string;
+        copyToken: (token: string) => string;
+      };
+      picker: {
+        search: Record<"channel" | "role" | "member", string>;
+        fromBot: string;
+        noServer: string;
+        /** The servers have none the bot can see. */
+        empty: Record<"channel" | "role" | "member", string>;
+        noMatch: (query: string) => string;
+        more: (count: number) => string;
+      };
     };
     /** Save state, sync and the errors shown next to the Save button. */
     status: {
@@ -382,16 +493,15 @@ export interface AppCopy {
       savedTest: string;
       /** Link to the Environments page, where test is promoted to production. */
       promote: string;
-      unsaved: string;
       checkingIntents: string;
       saving: string;
       saveFailed: string;
       intentsCheckFailed: string;
       previewFailed: string;
-      leaveConfirm: string;
       servers: (count: number) => string;
       syncDiscord: string;
       syncTitle: string;
+      costTitle: string;
     };
     /** The banner listing privileged intents the triggers need and the bot lacks. */
     missingIntents: {
@@ -403,12 +513,22 @@ export interface AppCopy {
       enableBefore: (labels: string) => string;
       enableAfter: string;
     };
-    /** A draft autosaved locally and never saved to the bot. */
+    /** The draft, saved while editing in this browser and in the account. */
     draft: {
+      /** The banner offering a copy that diverged from the blocks on screen. */
       title: string;
       body: string;
       discard: string;
       restore: string;
+      status: {
+        /** New blocks nobody edited yet, such as the starter command. */
+        notLive: string;
+        notLiveTitle: string;
+        saving: string;
+        saved: string;
+        local: string;
+        localTitle: string;
+      };
     };
     panes: {
       label: string;
@@ -1177,6 +1297,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       redo: "Redo",
       redoTitle: "Redo (⌘⇧Z / Ctrl+Shift+Z)",
       findBlockTitle: "Find and insert a block (⌘K / Ctrl+K)",
+      helpers: "Subflow library",
+      helpersTitle: "Add a ready-made subflow to this bot, to use and change as you like",
       jumpTitle: "Jump to a block in this workspace (⌘J / Ctrl+J)",
       outlineTitle:
         "Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)",
@@ -1197,21 +1319,168 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         unattachedTag: "Unattached block",
         unattachedMessage: "This block is not attached to a trigger, so it will not run.",
         incompleteTag: "Incomplete block",
+        typeTag: "Value type",
+        wrongType: (got, wanted) => {
+          const names = {
+            String: "a text",
+            Number: "a number",
+            Boolean: "a yes / no value",
+            Array: "a list",
+            Object: "an object",
+          };
+          return `This slot takes ${names[wanted]}, but the block in it gives ${names[got]}.`;
+        },
+        invalidJson: (reason) => `This text is not valid JSON: ${reason}`,
+      },
+      translations: {
+        button: "Translations",
+        buttonTitle: "Translate the commands into other languages",
+        title: "Command translations",
+        description:
+          "Each member sees your commands in the language of their Discord, if you translate them into it.",
+        mainLabel: "Main language",
+        mainHint:
+          "The one your blocks are written in. Members whose language you do not translate read it too.",
+        chooseMain: "Choose a language…",
+        setAside: (count, language) =>
+          `${count} translation${count === 1 ? "" : "s"} into ${language} ${count === 1 ? "is" : "are"} set aside as long as it is the main language.`,
+        languagesLabel: "Translations",
+        addLanguage: "Add a language…",
+        missing: (count) => `${count} missing`,
+        complete: "complete",
+        commandLabel: "Command to translate",
+        allCommands: "All commands",
+        onlyMissing: "Missing only",
+        inputLabel: (role, original, language) => `${role} “${original}” in ${language}`,
+        roles: {
+          command: "Command",
+          group: "Group",
+          subcommand: "Subcommand",
+          menu: "Menu entry",
+          description: "Description",
+          option: "Option",
+          option_description: "Description",
+          choice: "Choice",
+        },
+        menus: { user_menu: "Member menu", message_menu: "Message menu" },
+        preview: (language) => `What a member reads in ${language}`,
+        noCommands: "No command to translate yet. Add a command block first.",
+        noMain: "First choose the language your commands are written in.",
+        noLanguage: "Now add a language to translate your commands into.",
+        allTranslated: (language) => `Everything here is translated into ${language}.`,
+        removeLanguage: (language) => `Remove ${language}`,
+        confirmRemoval: (language, count) =>
+          `Remove ${language} from every command? ${count} translation${count === 1 ? "" : "s"} will be deleted. Undo brings ${count === 1 ? "it" : "them"} back.`,
+        remove: "Remove",
+        keep: "Keep",
+        tag: "Translation",
+        issue: (original, language, problem) => `“${original}” in ${language}: ${problem}`,
+        problems: {
+          empty: "this translation is empty.",
+          tooLong: (length, max) => `${max} characters at most (${length} now).`,
+          characters: "only lowercase letters, digits, - _ and '.",
+          clash: "another name next to it reads the same in this language.",
+          unknownLocale: "Discord does not translate commands into this language.",
+          conflict: (first, second) =>
+            `two subcommands translate it differently: “${first}” and “${second}”.`,
+        },
+      },
+      variables: {
+        tag: "Variable",
+        problems: {
+          unknown: (token, suggestion) =>
+            suggestion
+              ? `${token} is not a variable. Did you mean ${suggestion}?`
+              : `${token} is not a variable: it will show as typed.`,
+          unavailable: (token) =>
+            `${token} does not exist with this trigger: it will show as typed.`,
+          needsBlock: (token, block) => `${token} needs a "${block}" block before this one.`,
+          unknownOption: (_token, name) =>
+            `This command has no option named "${name}": it will be empty.`,
+          unknownField: (_token, name) =>
+            `The form has no field with the ID "${name}": it will be empty.`,
+          setLater: (_token, name) =>
+            `The variable "${name}" is not set yet here: it will be empty. Set it before this block.`,
+          neverSet: (_token, name) =>
+            `No block sets the variable "${name}" in this scope: it will be empty.`,
+          tooEarly: (token) =>
+            `${token} is only filled in messages sent afterwards. Here, it stays as typed.`,
+          fixedField: (token) => `This field does not take variables: ${token} will stay as typed.`,
+          secret: (token) => `${token} is only filled in HTTP requests.`,
+        },
+        types: {
+          String: "text",
+          Number: "number",
+          Boolean: "yes / no",
+          Array: "list",
+          Object: "object",
+        },
+        sometimes: "sometimes empty",
+        sometimesTitle: "Depending on the event or the path taken, this variable may hold nothing.",
+        insert: "Insert a variable",
+        insertHint: "or type {",
+        search: "Search a variable",
+        noMatch: (query) => `No variable here matches “${query}”.`,
+        none: "No variable is available here.",
+        example: (value) => `e.g. ${value}`,
+        keys: "↑ ↓ choose · Enter insert · Esc close",
+        textLabel: "Text",
+        format: {
+          label: "Discord formatting",
+          bold: "Bold",
+          italic: "Italic",
+          underline: "Underline",
+          strike: "Strikethrough",
+          spoiler: "Spoiler",
+          code: "Code",
+          codeBlock: "Code block",
+          quote: "Quote",
+          list: "List",
+          link: "Link",
+        },
+        done: "Done",
+        list: {
+          button: "Variables",
+          buttonTitle: "Browse all variables",
+          title: "Variables",
+          description:
+            "Everything a text can show between braces. The editor only offers those available where you write.",
+          all: "All",
+          copy: "Copy",
+          copied: "Copied",
+          copyToken: (token) => `Copy ${token}`,
+        },
+        picker: {
+          search: {
+            channel: "Channel name or ID",
+            role: "Role name or ID",
+            member: "Member name or ID",
+          },
+          fromBot: "From your servers",
+          noServer: "Invite the bot to a server to choose from its list, or paste an ID.",
+          empty: {
+            channel: "The bot sees no channel on your servers.",
+            role: "Your servers have no role to choose from.",
+            member:
+              "To list members, turn on the Server Members intent. An ID or a variable works without it.",
+          },
+          noMatch: (query) => `Nothing on your servers matches “${query}”.`,
+          more: (count) => `${count} more: refine your search.`,
+        },
       },
       status: {
         savedLive: "Saved and live",
         savedTest: "Saved and live in test",
         promote: "Promote to production",
-        unsaved: "Unsaved changes",
         checkingIntents: "Checking intents…",
         saving: "Saving…",
         saveFailed: "Could not save",
         intentsCheckFailed: "Could not check intents",
         previewFailed: "Could not generate preview.",
-        leaveConfirm: "Your blocks have unsaved changes. Leave without saving?",
         servers: (count) => `${count} server${count === 1 ? "" : "s"}`,
         syncDiscord: "Sync Discord",
         syncTitle: "Reload Discord servers, channels, and roles",
+        costTitle: "An estimate: loops and conditions can change what a run really uses.",
       },
       missingIntents: {
         title: (count) => `Missing Discord ${count === 1 ? "intent" : "intents"}`,
@@ -1222,10 +1491,19 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         enableAfter: " before saving.",
       },
       draft: {
-        title: "Unsaved local draft recovered",
-        body: "You have edits from an earlier browser session that have not been saved to this bot yet.",
-        discard: "Discard",
-        restore: "Restore draft",
+        title: "Another draft of these blocks exists",
+        body: "It was edited separately, on another device or before the bot was last saved. Opening it replaces the blocks on screen.",
+        discard: "Discard it",
+        restore: "Open that draft",
+        status: {
+          notLive: "Not live yet",
+          notLiveTitle: "Your bot keeps running its last saved version until you click Save.",
+          saving: "Saving draft…",
+          saved: "Draft saved, not live yet",
+          local: "Draft saved on this device only",
+          localTitle:
+            "Your account could not be reached. The draft is safe in this browser and will be sent as soon as possible.",
+        },
       },
       panes: {
         label: "Editor panes",
@@ -2053,6 +2331,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       redo: "Rétablir",
       redoTitle: "Rétablir (⌘⇧Z / Ctrl+Maj+Z)",
       findBlockTitle: "Chercher et insérer un bloc (⌘K / Ctrl+K)",
+      helpers: "Bibliothèque",
+      helpersTitle: "Ajouter à ce bot un sous-flux tout prêt, à utiliser et à modifier",
       jumpTitle: "Aller à un bloc de cet espace de travail (⌘J / Ctrl+J)",
       outlineTitle:
         "Parcourir déclencheurs, subflows, variables et cibles non reliées (⌘⇧O / Ctrl+Maj+O)",
@@ -2073,22 +2353,170 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         unattachedTag: "Bloc détaché",
         unattachedMessage: "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas.",
         incompleteTag: "Bloc incomplet",
+        typeTag: "Type de valeur",
+        wrongType: (got, wanted) => {
+          const names = {
+            String: "un texte",
+            Number: "un nombre",
+            Boolean: "un vrai / faux",
+            Array: "une liste",
+            Object: "un objet",
+          };
+          return `Cet emplacement attend ${names[wanted]}, mais le bloc qui s'y trouve donne ${names[got]}.`;
+        },
+        invalidJson: (reason) => `Ce texte n'est pas du JSON valide : ${reason}`,
+      },
+      translations: {
+        button: "Traductions",
+        buttonTitle: "Traduire les commandes dans d'autres langues",
+        title: "Traductions des commandes",
+        description:
+          "Chaque membre voit vos commandes dans la langue de son Discord, si vous les y traduisez.",
+        mainLabel: "Langue principale",
+        mainHint:
+          "Celle des textes de vos blocs. Les membres dont vous ne traduisez pas la langue la lisent aussi.",
+        chooseMain: "Choisir une langue…",
+        setAside: (count, language) =>
+          `${count} traduction${count === 1 ? "" : "s"} en ${language} ${count === 1 ? "est mise" : "sont mises"} de côté tant que c'est la langue principale.`,
+        languagesLabel: "Traductions",
+        addLanguage: "Ajouter une langue…",
+        missing: (count) => `${count} à traduire`,
+        complete: "complet",
+        commandLabel: "Commande à traduire",
+        allCommands: "Toutes les commandes",
+        onlyMissing: "À traduire seulement",
+        inputLabel: (role, original, language) => `${role} « ${original} » en ${language}`,
+        roles: {
+          command: "Commande",
+          group: "Groupe",
+          subcommand: "Sous-commande",
+          menu: "Entrée du menu",
+          description: "Description",
+          option: "Option",
+          option_description: "Description",
+          choice: "Choix",
+        },
+        menus: { user_menu: "Menu d'un membre", message_menu: "Menu d'un message" },
+        preview: (language) => `Ce que lit un membre en ${language}`,
+        noCommands: "Aucune commande à traduire. Ajoutez d'abord un bloc de commande.",
+        noMain: "Choisissez d'abord la langue dans laquelle vos commandes sont écrites.",
+        noLanguage: "Ajoutez maintenant une langue dans laquelle traduire vos commandes.",
+        allTranslated: (language) => `Tout est traduit ici en ${language}.`,
+        removeLanguage: (language) => `Retirer : ${language}`,
+        confirmRemoval: (language, count) =>
+          `Retirer cette langue (${language}) de toutes les commandes ? ${count} traduction${count === 1 ? " sera supprimée" : "s seront supprimées"}. Annuler les fait revenir.`,
+        remove: "Retirer",
+        keep: "Garder",
+        tag: "Traduction",
+        issue: (original, language, problem) => `« ${original} » en ${language} : ${problem}`,
+        problems: {
+          empty: "cette traduction est vide.",
+          tooLong: (length, max) => `${max} caractères au plus (${length} actuellement).`,
+          characters: "uniquement des lettres minuscules, des chiffres, - _ et '.",
+          clash: "un autre nom voisin se lit pareil dans cette langue.",
+          unknownLocale: "Discord ne traduit pas les commandes dans cette langue.",
+          conflict: (first, second) =>
+            `deux sous-commandes la traduisent différemment : « ${first} » et « ${second} ».`,
+        },
+      },
+      variables: {
+        tag: "Variable",
+        problems: {
+          unknown: (token, suggestion) =>
+            suggestion
+              ? `${token} n'est pas une variable. Vouliez-vous dire ${suggestion} ?`
+              : `${token} n'est pas une variable : le texte s'affichera tel quel.`,
+          unavailable: (token) =>
+            `${token} n'existe pas avec ce déclencheur : le texte s'affichera tel quel.`,
+          needsBlock: (token, block) => `${token} a besoin d'un bloc « ${block} » avant celui-ci.`,
+          unknownOption: (_token, name) =>
+            `Cette commande n'a pas d'option « ${name} » : la valeur sera vide.`,
+          unknownField: (_token, name) =>
+            `Le formulaire n'a pas de champ avec l'ID « ${name} » : la valeur sera vide.`,
+          setLater: (_token, name) =>
+            `La variable « ${name} » n'est pas encore définie ici : elle sera vide. Définissez-la avant ce bloc.`,
+          neverSet: (_token, name) =>
+            `Aucun bloc ne définit la variable « ${name} » à cette portée : elle sera vide.`,
+          tooEarly: (token) =>
+            `${token} n'est remplacé que dans les messages envoyés ensuite. Ici, il restera tel quel.`,
+          fixedField: (token) => `Ce champ n'accepte pas de variable : ${token} restera tel quel.`,
+          secret: (token) => `${token} n'est remplacé que dans les requêtes HTTP.`,
+        },
+        types: {
+          String: "texte",
+          Number: "nombre",
+          Boolean: "vrai / faux",
+          Array: "liste",
+          Object: "objet",
+        },
+        sometimes: "parfois vide",
+        sometimesTitle:
+          "Selon l'événement ou le chemin suivi, cette variable peut ne rien contenir.",
+        insert: "Insérer une variable",
+        insertHint: "ou tapez {",
+        search: "Chercher une variable",
+        noMatch: (query) => `Aucune variable disponible ici ne correspond à « ${query} ».`,
+        none: "Aucune variable n'est disponible ici.",
+        example: (value) => `ex. ${value}`,
+        keys: "↑ ↓ choisir · Entrée insérer · Échap fermer",
+        textLabel: "Texte",
+        format: {
+          label: "Mise en forme Discord",
+          bold: "Gras",
+          italic: "Italique",
+          underline: "Souligné",
+          strike: "Barré",
+          spoiler: "Spoiler",
+          code: "Code",
+          codeBlock: "Bloc de code",
+          quote: "Citation",
+          list: "Liste",
+          link: "Lien",
+        },
+        done: "Terminé",
+        list: {
+          button: "Variables",
+          buttonTitle: "Parcourir toutes les variables",
+          title: "Variables",
+          description:
+            "Tout ce qu'un texte peut afficher entre accolades. L'éditeur ne propose que celles qui sont disponibles là où vous écrivez.",
+          all: "Toutes",
+          copy: "Copier",
+          copied: "Copié",
+          copyToken: (token) => `Copier ${token}`,
+        },
+        picker: {
+          search: {
+            channel: "Nom ou ID du salon",
+            role: "Nom ou ID du rôle",
+            member: "Nom ou ID du membre",
+          },
+          fromBot: "Sur vos serveurs",
+          noServer: "Invitez le bot sur un serveur pour choisir dans sa liste, ou collez un ID.",
+          empty: {
+            channel: "Le bot ne voit aucun salon sur vos serveurs.",
+            role: "Vos serveurs n'ont aucun rôle à choisir.",
+            member:
+              "Pour lister les membres, activez l'intent Server Members. Un ID ou une variable fonctionne sans lui.",
+          },
+          noMatch: (query) => `Rien ne correspond à « ${query} » sur vos serveurs.`,
+          more: (count) => `${count} de plus : précisez votre recherche.`,
+        },
       },
       status: {
         savedLive: "Enregistré et en ligne",
         savedTest: "Enregistré et en ligne en test",
         promote: "Promouvoir en production",
-        unsaved: "Modifications non enregistrées",
         checkingIntents: "Vérification des intents…",
         saving: "Enregistrement…",
         saveFailed: "Enregistrement impossible",
         intentsCheckFailed: "Vérification des intents impossible",
         previewFailed: "Impossible de générer l'aperçu.",
-        leaveConfirm:
-          "Vos blocs ont des modifications non enregistrées. Quitter sans enregistrer ?",
         servers: (count) => `${count} serveur${count <= 1 ? "" : "s"}`,
         syncDiscord: "Synchroniser Discord",
         syncTitle: "Recharger les serveurs, salons et rôles Discord",
+        costTitle:
+          "Une estimation : les boucles et les conditions changent ce qu'une exécution utilise vraiment.",
       },
       missingIntents: {
         title: (count) => `${count <= 1 ? "Intent Discord manquant" : "Intents Discord manquants"}`,
@@ -2099,10 +2527,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         enableAfter: " avant d'enregistrer.",
       },
       draft: {
-        title: "Brouillon local non enregistré récupéré",
-        body: "Vous avez des modifications d'une session précédente du navigateur qui ne sont pas encore enregistrées sur ce bot.",
-        discard: "Ignorer",
-        restore: "Restaurer le brouillon",
+        title: "Un autre brouillon de ces blocs existe",
+        body: "Il a été modifié séparément, sur un autre appareil ou avant le dernier enregistrement du bot. L'ouvrir remplace les blocs affichés.",
+        discard: "L'ignorer",
+        restore: "Ouvrir ce brouillon",
+        status: {
+          notLive: "Pas encore en ligne",
+          notLiveTitle:
+            "Votre bot garde sa dernière version enregistrée tant que vous ne cliquez pas sur Enregistrer.",
+          saving: "Enregistrement du brouillon…",
+          saved: "Brouillon enregistré, pas encore en ligne",
+          local: "Brouillon enregistré sur cet appareil uniquement",
+          localTitle:
+            "Votre compte est injoignable. Le brouillon est en sécurité dans ce navigateur et sera envoyé dès que possible.",
+        },
       },
       panes: {
         label: "Volets de l'éditeur",

@@ -156,12 +156,14 @@ async fn write_export(
         r#"SELECT b.id, jsonb_build_object(
              'id', b.id, 'application_id', b.application_id, 'name', b.name,
              'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,
-             'status_detail', pe.status_detail, 'workspace', b.workspace, 'program', pv.program,
+             'status_detail', pe.status_detail, 'workspace', b.workspace, 'draft', d.workspace,
+             'program', pv.program,
              'created_at', b.created_at, 'updated_at', b.updated_at
            ) AS "bot!: Json<Map<String, Value>>"
            FROM bots b
            LEFT JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
            LEFT JOIN bot_versions pv ON pv.id = pe.deployed_version_id
+           LEFT JOIN bot_drafts d ON d.bot_id = b.id
            WHERE b.owner_id = $1
            ORDER BY b.created_at, b.id"#,
         user_id,

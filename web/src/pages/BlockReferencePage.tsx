@@ -19,12 +19,6 @@ import { type Locale, blockCategoryPageKind, publicRoutePath } from "../data/pub
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { useScrollToHash } from "../lib/useDocsScroll.ts";
 
-/** Palette categories whose blocks start a run: drawn with a trigger's rounded cap. */
-const TRIGGER_CATEGORIES: ReadonlySet<BlockCategorySlug> = new Set([
-  "interactions",
-  "gateway-events",
-]);
-
 function Breadcrumbs({ locale, current }: { locale: Locale; current?: string }) {
   const help = HELP_COPY[locale];
   const copy = BLOCK_REFERENCE_COPY[locale];
@@ -144,12 +138,12 @@ function BlockEntry({
   return (
     <section aria-labelledby={block.type} className="border-b border-line py-8">
       <h2 id={block.type} className="group flex scroll-mt-24 items-center gap-2">
-        <BlockShape colour={colour} trigger={TRIGGER_CATEGORIES.has(block.category)}>
-          <span>{block.label}</span>
+        <BlockShape colour={colour} trigger={block.trigger}>
+          <span>{block.label[locale]}</span>
         </BlockShape>
         <a
           href={`#${block.type}`}
-          aria-label={copy.anchor(block.label)}
+          aria-label={copy.anchor(block.label[locale])}
           className="text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Hash className="size-4" aria-hidden="true" />
@@ -284,8 +278,8 @@ export function BlockCategoryPage({
   const { colour } = blockCategory(category);
   const blocks = useMemo(() => blocksOfCategory(category), [category]);
   const toc = useMemo(
-    () => blocks.map((block) => ({ id: block.type, heading: block.label })),
-    [blocks],
+    () => blocks.map((block) => ({ id: block.type, heading: block.label[locale] })),
+    [blocks, locale],
   );
   useScrollToHash(page);
 
@@ -304,7 +298,7 @@ export function BlockCategoryPage({
         <PageHeader
           eyebrow={
             <span className="flex">
-              <BlockShape colour={colour} trigger={TRIGGER_CATEGORIES.has(category)}>
+              <BlockShape colour={colour} trigger={blocks[0]?.trigger === true}>
                 <span>{copy.title}</span>
                 <span className="lb-field text-xs">{copy.blocksCount(blocks.length)}</span>
               </BlockShape>

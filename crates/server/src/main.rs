@@ -8,6 +8,7 @@ mod bots;
 mod config;
 mod credits;
 mod crypto;
+mod drafts;
 mod error;
 mod guards;
 mod interactions;
@@ -234,6 +235,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(billing::routes())
         .merge(referrals::routes())
         .merge(bots::routes())
+        .merge(drafts::routes())
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())

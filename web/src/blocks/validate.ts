@@ -23,6 +23,19 @@ import {
   type SubflowNode,
   generateProgramWithMap,
 } from "./generate.ts";
+import { blockLocale } from "./blocks.ts";
+import { unavailableVariables } from "./textVariables.ts";
+import {
+  type TranslatableText,
+  blockTranslations,
+  clashingTexts,
+  languageName,
+  listTranslatableCommands,
+  translatedLocales,
+  translationProblem,
+  translationProblemText,
+} from "./translations.ts";
+import { valueWarnings } from "./valueChecks.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
 
@@ -362,14 +375,6 @@ function triggerSummary(trigger: Trigger): string {
 function isValidDescription(value: string): boolean {
   const len = charLen(value);
   return len > 0 && len <= DISCORD_LIMITS.MAX_DESCRIPTION_LEN && value.trim().length > 0;
-}
-
-/** The characters Discord accepts in a translated slash command name. */
-const LOCALIZED_COMMAND_NAME = /^[-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}$/u;
-
-/** Whether Discord accepts `name` as a slash command name translation. */
-export function isValidLocalizedCommandName(name: string): boolean {
-  return LOCALIZED_COMMAND_NAME.test(name) && name.toLowerCase() === name;
 }
 
 /** Where a command is available, in the form two subcommands are compared in. */
@@ -5643,57 +5648,6 @@ function validateTrigger(
         "Server-only actions require a guild-only command until the flow proves the bot is in the server.",
       );
     }
-    if (command.type === "slash_subcommand") return;
-    const names = command.name_localizations ?? {};
-    const descriptions = command.description_localizations ?? {};
-    for (const locale of new Set([...Object.keys(names), ...Object.keys(descriptions)])) {
-      if (!DISCORD_LOCALES.includes(locale)) {
-        v.push(
-          "error",
-          "compatibility",
-          blockId,
-          label,
-          `"${locale}" is not a locale Discord translates commands into.`,
-        );
-      }
-    }
-    for (const [locale, name] of Object.entries(names)) {
-      const valid =
-        command.type === "slash_command"
-          ? isValidLocalizedCommandName(name)
-          : name.trim().length > 0 && charLen(name) <= DISCORD_LIMITS.MAX_NAME_LEN;
-      if (!valid) {
-        v.push(
-          "error",
-          "discord_limit",
-          blockId,
-          label,
-          command.type === "slash_command"
-            ? `The "${locale}" name translation must be 1–32 lowercase letters, digits, "-", "_" or "'".`
-            : `The "${locale}" name translation must be 1–32 characters.`,
-        );
-      }
-    }
-    if (command.type !== "slash_command" && Object.keys(descriptions).length > 0) {
-      v.push(
-        "error",
-        "structure",
-        blockId,
-        label,
-        "Menu commands have no description to translate.",
-      );
-    }
-    for (const [locale, description] of Object.entries(descriptions)) {
-      if (!isValidDescription(description)) {
-        v.push(
-          "error",
-          "discord_limit",
-          blockId,
-          label,
-          `The "${locale}" description translation must be 1–100 characters.`,
-        );
-      }
-    }
   };
 
   switch (trigger.type) {
@@ -6166,10 +6120,61 @@ function validateTrigger(
  * the interface's words for the checks made on the canvas itself; the rest of the
  * messages describe blocks and stay as they are.
  */
+/** What Discord would refuse, or show twice, in the translations of the commands. */
+function validateTranslations(
+  v: Validator,
+  workspace: Blockly.Workspace,
+  copy: AppCopy["editor"]["translations"],
+): void {
+  const appLocale = blockLocale();
+  const commands = listTranslatableCommands(workspace);
+  const texts = commands.flatMap((command) => command.groups.flatMap((group) => group.texts));
+  const report = (
+    severity: IssueSeverity,
+    blockId: string,
+    text: TranslatableText,
+    locale: string,
+    problem: string,
+  ) => {
+    const language = languageName(locale, appLocale);
+    v.push(
+      severity,
+      "compatibility",
+      blockId,
+      copy.tag,
+      copy.issue(text.original, language, problem),
+    );
+  };
+  for (const text of texts) {
+    const [first, ...others] = text.blocks;
+    for (const [locale, translation] of Object.entries(text.localizations)) {
+      const problem = translationProblem(text.rule, translation);
+      if (!DISCORD_LOCALES.includes(locale)) {
+        report("error", first.id, text, locale, copy.problems.unknownLocale);
+      } else if (problem) {
+        report("error", first.id, text, locale, translationProblemText(problem, copy));
+      }
+      for (const block of others) {
+        const other = blockTranslations(block, text.part)[locale];
+        if (other && other !== translation) {
+          report("error", block.id, text, locale, copy.problems.conflict(translation, other));
+        }
+      }
+    }
+  }
+  for (const locale of translatedLocales(texts)) {
+    const clashes = clashingTexts(texts, locale);
+    for (const text of texts.filter(({ key }) => clashes.has(key))) {
+      report("warning", text.blocks[0].id, text, locale, copy.problems.clash);
+    }
+  }
+}
+
 export function validateWorkspace(
   workspace: Blockly.Workspace,
-  text: AppCopy["editor"]["issues"] = APP_COPY.en.editor.issues,
+  editorText: AppCopy["editor"] = APP_COPY.en.editor,
 ): EditorIssue[] {
+  const { issues: text, variables } = editorText;
   const v = new Validator();
 
   for (const block of workspace.getTopBlocks(true)) {
@@ -6180,6 +6185,18 @@ export function validateWorkspace(
       v.push("warning", "structure", block.id, text.unattachedTag, text.unattachedMessage);
     }
   }
+  for (const { blockId, message } of valueWarnings(workspace, text)) {
+    v.push("warning", "compatibility", blockId, text.typeTag, message);
+  }
+  for (const { blockId, message } of unavailableVariables(
+    workspace,
+    variables.problems,
+    blockLocale(),
+  )) {
+    v.push("warning", "missing_value", blockId, variables.tag, message);
+  }
+
+  validateTranslations(v, workspace, editorText.translations);
 
   let program: Program;
   let map: { handlers: HandlerNode[]; subflows?: SubflowNode[] };

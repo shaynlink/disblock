@@ -28,7 +28,10 @@ import { TOOLS_COPY } from "./toolsCopyAll.ts";
 import { TOOL_SLUGS } from "./toolsMeta.ts";
 
 const LINK_PATTERN = /\[[^\]]+\]\(([^)\s]+)\)/g;
-const KNOWN_BLOCK_LABELS = new Set(BLOCK_REFERENCE.map((block) => block.label));
+const KNOWN_BLOCK_LABELS = {
+  en: new Set(BLOCK_REFERENCE.map((block) => block.label.en)),
+  fr: new Set(BLOCK_REFERENCE.map((block) => block.label.fr)),
+};
 
 function blockStrings(block: DocBlock): string[] {
   switch (block.type) {
@@ -154,7 +157,7 @@ describe("blog posts content", () => {
           for (const match of valid) {
             const label = match[2] ?? "";
             expect(
-              KNOWN_BLOCK_LABELS.has(label),
+              KNOWN_BLOCK_LABELS[locale].has(label),
               `Unknown block "${label}" in ${locale} ${slug}`,
             ).toBe(true);
             totalBlocks++;

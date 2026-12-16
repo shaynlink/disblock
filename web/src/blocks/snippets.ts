@@ -1,10 +1,11 @@
 import type * as Blockly from "blockly";
+import type { BlockCategorySlug } from "../data/blockCategories.ts";
 import { insertBlockState } from "./catalog.ts";
 
 export interface BlockSnippet {
   id: string;
   title: string;
-  category: string;
+  category: BlockCategorySlug;
   colour: string;
   description: string;
   searchText: string;
@@ -15,8 +16,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "staff_guard",
     title: "Staff role guard",
-    category: "Moderation",
-    colour: "#0ea5e9",
+    category: "moderation",
+    colour: "#cc3333",
     description: "Deny non-staff users with an ephemeral notice and stop execution.",
     searchText: "staff role guard permission check if not has_role stop ephemeral",
     state: {
@@ -53,8 +54,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "confirm_buttons",
     title: "Confirm / Cancel buttons",
-    category: "Buttons, Menus & Modals",
-    colour: "#f97316",
+    category: "components",
+    colour: "#c25412",
     description: "Send an ephemeral confirmation prompt with Confirm and Cancel action buttons.",
     searchText: "confirm cancel buttons prompt reply_rich interaction",
     state: {
@@ -91,8 +92,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "welcome_embed",
     title: "Styled embed card",
-    category: "Embeds",
-    colour: "#2563eb",
+    category: "embeds",
+    colour: "#2b63d9",
     description: "Send a rich welcome/announcement embed with two fields and timestamp.",
     searchText: "welcome announcement embed card fields timestamp send_rich_message",
     state: {
@@ -130,8 +131,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "member_xp",
     title: "Add member XP (+10)",
-    category: "Variables",
-    colour: "#a855f7",
+    category: "variables",
+    colour: "#8b45c7",
     description: "Increment member:xp by 10 and reply with the updated total.",
     searchText: "member xp counter variable change add points reply",
     state: {
@@ -154,8 +155,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "ticket_channel",
     title: "Private ticket channel + intro",
-    category: "Threads & Forums",
-    colour: "#0d9488",
+    category: "channels-and-threads",
+    colour: "#0f7f78",
     description: "Create a private channel, grant the user access, and post a welcome message.",
     searchText: "ticket channel create_channel set_channel_permission created.channel",
     state: {
@@ -192,8 +193,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "mod_audit_log",
     title: "Audit log embed notice",
-    category: "Moderation",
-    colour: "#ef4444",
+    category: "moderation",
+    colour: "#cc3333",
     description: "Post a structured amber audit-log embed summarizing actor and channel.",
     searchText: "audit mod log embed actor timestamp notice",
     state: {
@@ -217,8 +218,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "repeat_countdown",
     title: "Repeat loop with continue guard",
-    category: "Flow",
-    colour: "#06b6d4",
+    category: "flow",
+    colour: "#b45309",
     description:
       "Iterate 4 times with index step, skipping step 2 via continue and formatting output.",
     searchText: "repeat loop index continue flow_repeat value_concat",
@@ -303,8 +304,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "for_each_checklist",
     title: "For-each comma list formatter",
-    category: "Flow",
-    colour: "#06b6d4",
+    category: "flow",
+    colour: "#b45309",
     description: "Split a list (with fallback default) into Markdown checklist bullets.",
     searchText: "for_each loop list split separator coalesce concat markdown checklist",
     state: {
@@ -322,7 +323,7 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
               block: {
                 type: "value_coalesce",
                 inputs: {
-                  VALUE: { block: { type: "value_text", fields: { TEXT: "{args}" } } },
+                  VALUE: { block: { type: "value_text", fields: { TEXT: "{option.items}" } } },
                   FALLBACK: {
                     block: { type: "value_text", fields: { TEXT: "Design, Build, Ship" } },
                   },
@@ -378,8 +379,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "tiered_else_if",
     title: "3-tier else-if rank check",
-    category: "Logic",
-    colour: "#3b82f6",
+    category: "logic-and-state",
+    colour: "#1873b8",
     description: "Branch across Gold, Silver, and Bronze tiers using else-if and var_exists.",
     searchText: "else if tiered rank branch points logic_if_elseif ternary var_exists",
     state: {
@@ -442,8 +443,8 @@ export const BLOCK_SNIPPETS: readonly BlockSnippet[] = [
   {
     id: "cooldown_daily",
     title: "Member cooldown guard + feedback",
-    category: "Flow",
-    colour: "#06b6d4",
+    category: "flow",
+    colour: "#b45309",
     description:
       "Prevent spam by enforcing a 60s member cooldown and replying with live remaining countdown.",
     searchText: "cooldown rate limit anti spam daily member timer remaining until stop",

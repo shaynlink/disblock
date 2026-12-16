@@ -1,4 +1,5 @@
 import type * as Blockly from "blockly";
+import { collectionSlots } from "./collectionSlots.ts";
 
 export type StaticLiteral =
   | string
@@ -41,6 +42,21 @@ export function previewStaticValue(block: Blockly.Block | null): StaticValuePrev
       return { value: [] };
     case "value_empty_object":
       return { value: {} };
+    case "value_list_of":
+    case "value_object_of": {
+      const values: StaticLiteral[] = [];
+      for (const slot of collectionSlots(block.type, block.saveExtraState?.())) {
+        const item = child(block, slot);
+        if (!("value" in item)) return item;
+        values.push(item.value);
+      }
+      return {
+        value:
+          block.type === "value_list_of"
+            ? values
+            : Object.fromEntries(values.map((item, index) => [text(`KEY${index}`), item])),
+      };
+    }
     case "value_concat": {
       const left = valueOf(child(block, "LEFT"));
       const right = valueOf(child(block, "RIGHT"));

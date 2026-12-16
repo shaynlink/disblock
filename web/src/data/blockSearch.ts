@@ -31,9 +31,8 @@ export function searchBlocks(
   const hits: BlockSearchHit[] = [];
   for (const block of BLOCK_REFERENCE) {
     const description = translated?.[block.type] ?? block.description;
-    const name = normalizeSearchText(
-      `${block.label} ${block.type} ${block.type.replaceAll("_", " ")}`,
-    );
+    const label = translated ? `${block.label.en} ${block.label.fr}` : block.label.en;
+    const name = normalizeSearchText(`${label} ${block.type} ${block.type.replaceAll("_", " ")}`);
     const text = normalizeSearchText(`${block.description} ${description}`);
     if (!terms.every((term) => name.includes(term) || text.includes(term))) {
       continue;

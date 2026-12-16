@@ -9,6 +9,25 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Drafts are saved as you edit, in the browser and in Postgres (`bot_drafts`),
+  and the editor no longer asks before leaving. A draft found on another
+  device or tab is offered instead of being overwritten, the account export
+  includes drafts, and saving or discarding deletes them.
+- A text editor for messages: Discord formatting, the variables that exist at
+  that point of the flow suggested after `{`, with their type and an example,
+  and a character count. Short texts typed on a block get the same
+  suggestions, and channel, role and member fields list the bot's servers and
+  the variables that hold such an ID.
+- Variable availability: the editor warns about a variable that is misspelt,
+  that the trigger does not provide, or that a later block creates, and marks
+  those that can be empty.
+- List and object blocks grow and shrink with their own + and − buttons.
+- Command translations have their own panel, opened from a command's block or
+  from the toolbar, instead of two JSON fields: a main language and the
+  languages to translate into, saved with the bot, one row per text, what is
+  missing, and Discord's rules checked as you type. Options,
+  choices, subcommands and context menu entries can now be translated too.
+  Translations written as JSON are moved over when a bot is opened.
 - Installation settings for each environment's Discord application: the
   Environments page shows whether it can be installed in servers and by
   users, and switches either one through `PATCH /applications/@me`, keeping
@@ -192,6 +211,11 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Blocks are renamed and sorted into 21 categories, in English and French:
+  block names now follow the app's language, like the rest of the interface.
+- Values have Scratch-like shapes: round for text, numbers and dates, pointed
+  for true or false, square for lists and objects. A slot refuses a value it
+  cannot use.
 - What a program stores belongs to the environment that ran it (roadmap
   step 6): variables, secrets, scheduled tasks, debounces, incoming webhook
   secrets, custom metrics and execution history are kept per environment, so
@@ -248,6 +272,11 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Decimals are exact at runtime: 1.2 no longer equals 1.7 once truncated.
+- Escape in a field typed on a block also restores the draft, the preview and
+  the warnings.
+- The checklist snippet reads its `items` option, and the "remove reaction"
+  block lists members.
 - The account export is written to the response as it is read, a thousand
   rows per query, instead of being built whole in one Postgres statement and
   held in memory: a long execution history no longer risks the statement
@@ -268,8 +297,7 @@ tagged release yet: everything below ships with the V1 described in
 - Interaction follow-ups, temporary messages and edits of the original
   response carry the Free plan's watermark, like every other message.
 - Command translations are checked before Discord sees them: a known locale,
-  a name Discord accepts and a 1-100 character description. The editor
-  reports malformed translation JSON instead of dropping it.
+  a name Discord accepts and a 1-100 character description.
 - Subcommands can be made available in DMs or to user installs: every
   subcommand of a command must state the same availability. Commands
   available outside servers can read their options.

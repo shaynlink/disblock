@@ -253,7 +253,7 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                                     />
                                     <span className="min-w-0 flex-1">
                                       <span className="block truncate text-sm font-semibold text-ink">
-                                        {block.label}
+                                        {block.label[locale]}
                                       </span>
                                       <span className="block truncate text-[13px] text-ink-muted">
                                         {blocksCopy.categories[block.category].name} · {description}

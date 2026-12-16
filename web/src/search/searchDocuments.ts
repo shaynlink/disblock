@@ -4,9 +4,9 @@
  * index and the script that exports the vocabulary of the word vectors.
  */
 import { BLOCK_SNIPPETS } from "../blocks/snippets.ts";
-import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
+import { PLACEHOLDER_ENTRIES, PLACEHOLDER_GROUP_NAMES } from "../blocks/placeholders.ts";
 import { TEMPLATE_CATALOG } from "../blocks/templateCatalog.ts";
-import { BLOCK_CATEGORIES, BLOCK_REFERENCE } from "../data/blockReference.ts";
+import { BLOCK_REFERENCE } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { type DocArticles, sectionText, stripInline } from "../data/docsData.ts";
 import { DOC_READING_ORDER, type DocSlug } from "../data/docsMeta.ts";
@@ -44,19 +44,19 @@ function blockDocuments(
   translated: Readonly<Record<string, string>> | null,
 ): SearchDocument[] {
   const copy = BLOCK_REFERENCE_COPY[locale];
-  const paletteNames = new Map(BLOCK_CATEGORIES.map((category) => [category.slug, category.name]));
   return BLOCK_REFERENCE.map((block) => {
     const words = block.type.replaceAll("_", " ");
     return {
       id: `block:${block.type}`,
       kind: "block",
       key: block.type,
-      title: block.label,
-      name: `${block.label} ${words}`,
+      title: block.label[locale],
+      name: `${block.label[locale]} ${words}`,
       text: [
-        block.label,
+        // English names stay searchable in French: guides and videos use them.
+        ...new Set([block.label[locale], block.label.en]),
         words,
-        paletteNames.get(block.category) ?? "",
+        BLOCK_REFERENCE_COPY.en.categories[block.category].name,
         copy.categories[block.category].name,
         block.description,
         translated?.[block.type] ?? "",
@@ -131,7 +131,11 @@ export function searchDocuments(
       key: entry.token,
       title: entry.token,
       name: entry.token.replace(/[{}.:]/g, " "),
-      text: [entry.token.replace(/[{}.:]/g, " "), entry.category, entry.description].join("\n"),
+      text: [
+        entry.token.replace(/[{}.:]/g, " "),
+        PLACEHOLDER_GROUP_NAMES[entry.group][locale],
+        entry.description[locale],
+      ].join("\n"),
     })),
     ...docDocuments(docs),
   ];

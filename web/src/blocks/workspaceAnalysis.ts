@@ -1,6 +1,7 @@
 import * as Blockly from "blockly";
 import { isTriggerBlock } from "./catalog.ts";
 import { generateProgramWithMap } from "./generate.ts";
+import { appendBlock } from "./slotFields.ts";
 import type { Scope } from "../types.ts";
 
 export type MissingTargetKind =
@@ -531,7 +532,7 @@ export function createMissingTargetBlock(
 
   Blockly.Events.setGroup(true);
   try {
-    return Blockly.serialization.blocks.append(state, workspace, { recordUndo: true });
+    return appendBlock(state, workspace);
   } finally {
     Blockly.Events.setGroup(false);
   }

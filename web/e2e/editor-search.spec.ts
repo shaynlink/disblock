@@ -38,7 +38,9 @@ test.describe("Editor search, graph checks and rename (mock mode)", () => {
     await expect(dialog.getByText("Cherche aussi par le sens")).toBeVisible();
     await dialog.getByRole("combobox").fill("quand quelqu'un rejoint le serveur");
     await expect(
-      dialog.getByRole("group", { name: "Blocs" }).getByRole("option", { name: /member joins/ }),
+      dialog
+        .getByRole("group", { name: "Blocs" })
+        .getByRole("option", { name: /quand un membre arrive/ }),
     ).toBeVisible();
     await dialog.getByRole("combobox").fill("cooldown");
     await expect(

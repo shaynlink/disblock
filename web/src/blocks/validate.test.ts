@@ -42,7 +42,7 @@ describe("validateWorkspace", () => {
   });
 
   it("checks command translations against Discord's locales and name rules", () => {
-    const messages = (nameLocalizations: string, descriptionLocalizations = "{}") =>
+    const messages = (name: Record<string, string>, description: Record<string, string> = {}) =>
       validateWorkspace(
         workspaceFrom({
           blocks: {
@@ -54,9 +54,8 @@ describe("validateWorkspace", () => {
                 fields: {
                   NAME: "open",
                   DESCRIPTION: "Open",
-                  NAME_LOCALIZATIONS: nameLocalizations,
-                  DESCRIPTION_LOCALIZATIONS: descriptionLocalizations,
                 },
+                extraState: { translations: { name, description } },
                 inputs: {
                   ACTIONS: { block: { type: "reply", fields: { CONTENT: "ok" } } },
                 },
@@ -66,19 +65,44 @@ describe("validateWorkspace", () => {
         }),
       ).map((issue) => issue.message);
 
-    expect(messages('{"fr": "ouvrir", "hi": "खोलें"}', '{"fr": "Ouvrir"}')).toEqual([]);
-    expect(messages('{"fr-FR": "ouvrir"}')).toContain(
-      '"fr-FR" is not a locale Discord translates commands into.',
-    );
-    expect(messages('{"fr": "Ouvrir la porte"}')).toContain(
-      'The "fr" name translation must be 1–32 lowercase letters, digits, "-", "_" or "\'".',
-    );
-    expect(messages("{}", '{"de": "   "}')).toContain(
-      'The "de" description translation must be 1–100 characters.',
-    );
-    expect(messages('{"fr": 1}')).toContain(
-      'Translations must be a JSON object of locale to text, like {"fr": "bonjour"}.',
-    );
+    expect(messages({ fr: "ouvrir", hi: "खोलें" }, { fr: "Ouvrir" })).toEqual([]);
+    expect(messages({ "fr-FR": "ouvrir" })).toEqual([
+      expect.stringContaining("Discord does not translate commands into this language."),
+    ]);
+    expect(messages({ fr: "Ouvrir la porte" })).toEqual([
+      "“open” in French: only lowercase letters, digits, - _ and '.",
+    ]);
+    expect(messages({}, { de: "x".repeat(101) })).toEqual([
+      "“Open” in German: 100 characters at most (101 now).",
+    ]);
+  });
+
+  it("reports subcommands that translate their command differently", () => {
+    const subcommand = (name: string, translation: string) => ({
+      type: "slash_subcommand",
+      id: name,
+      fields: { COMMAND: "admin", GROUP: "", SUBCOMMAND: name, DESCRIPTION: "Run" },
+      extraState: { translations: { command: { fr: translation } } },
+      inputs: { ACTIONS: { block: { type: "reply", fields: { CONTENT: "ok" } } } },
+    });
+    const issues = (second: string) =>
+      validateWorkspace(
+        workspaceFrom({
+          blocks: {
+            languageVersion: 0,
+            blocks: [subcommand("warn", "gestion"), subcommand("kick", second)],
+          },
+        }),
+      );
+    expect(issues("gestion")).toEqual([]);
+    expect(issues("admin")).toEqual([
+      expect.objectContaining({
+        severity: "error",
+        blockId: "kick",
+        message:
+          "“admin” in French: two subcommands translate it differently: “gestion” and “admin”.",
+      }),
+    ]);
   });
 
   it("requires every subcommand of a command to share its availability", () => {
@@ -329,7 +353,9 @@ describe("validateWorkspace", () => {
       },
     });
     const french = APP_COPY.fr.editor.issues;
-    const issue = validateWorkspace(workspace, french).find((item) => item.blockId === "loose");
+    const issue = validateWorkspace(workspace, APP_COPY.fr.editor).find(
+      (item) => item.blockId === "loose",
+    );
     expect(issue).toMatchObject({
       severity: "warning",
       triggerLabel: french.unattachedTag,
@@ -550,7 +576,7 @@ describe("validateWorkspace", () => {
                   id: "create_ok",
                   fields: {
                     KIND: "text",
-                    NAME: "ticket-{user.name}",
+                    NAME: "ticket-{channel.name}",
                     CATEGORY_ID: "123456789012345678",
                     TOPIC: "Support",
                     SLOWMODE_SECONDS: 30,

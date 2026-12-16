@@ -27,6 +27,9 @@ fn default_command_integration_types() -> Vec<CommandIntegrationType> {
     vec![CommandIntegrationType::GuildInstall]
 }
 
+/// A text's translations: Discord locale to translated text.
+pub type Localizations = BTreeMap<String, String>;
+
 /// Discord-owned registration metadata, persisted with a command version.
 /// Defaults preserve every existing program's guild-only, guild-install behavior.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,9 +42,9 @@ pub struct CommandAvailability {
     #[serde(default)]
     pub nsfw: bool,
     #[serde(default)]
-    pub name_localizations: BTreeMap<String, String>,
+    pub name_localizations: Localizations,
     #[serde(default)]
-    pub description_localizations: BTreeMap<String, String>,
+    pub description_localizations: Localizations,
 }
 
 impl Default for CommandAvailability {
@@ -107,8 +110,15 @@ pub enum Trigger {
         description: String,
         #[serde(default)]
         options: Vec<CommandOption>,
-        /// Where the parent command is available. Every subcommand of a
-        /// command carries the same; translations are not offered here.
+        /// Translations of `command`. Subcommands of one command may each
+        /// carry them, as long as they agree.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        command_localizations: Localizations,
+        /// Translations of `group`, shared the same way.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        group_localizations: Localizations,
+        /// Where the parent command is available, the same for every
+        /// subcommand of a command, with this subcommand's own translations.
         #[serde(flatten, default)]
         availability: CommandAvailability,
     },
@@ -365,6 +375,10 @@ pub struct CommandOption {
     /// Attachment categories or dot-prefixed file extensions accepted by Discord.
     #[serde(default)]
     pub file_types: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub name_localizations: Localizations,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub description_localizations: Localizations,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -372,6 +386,8 @@ pub struct CommandOption {
 pub struct CommandOptionChoiceSpec {
     pub name: String,
     pub value: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub name_localizations: Localizations,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

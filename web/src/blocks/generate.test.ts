@@ -570,7 +570,7 @@ describe("logic and variables", () => {
         by: {
           type: "random",
           min: { type: "number", value: 5 },
-          max: { type: "number", value: 11 },
+          max: { type: "decimal", value: "10.7" },
         },
       },
       {

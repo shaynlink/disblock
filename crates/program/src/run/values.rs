@@ -202,16 +202,32 @@ pub(super) fn number(value: &Value) -> Result<i64, RunError> {
     }
 }
 
-pub(super) fn math(op: MathOp, left: i64, right: i64) -> Result<i64, RunError> {
+/// Whole numbers stay whole, so `7 / 2` is 3. With a decimal such as `1.5` on
+/// either side, the calculation is an exact decimal one.
+pub(super) fn math(op: MathOp, left: &Value, right: &Value) -> Result<Value, RunError> {
+    let (exact_left, exact_right) = (decimal(left)?, decimal(right)?);
+    if matches!(op, MathOp::Divide | MathOp::Modulo) && exact_right.is_zero() {
+        return Err(RunError::DivisionByZero);
+    }
+    if exact_left.is_integer() && exact_right.is_integer() {
+        let (left, right) = (number(left)?, number(right)?);
+        let result = match op {
+            MathOp::Add => left.checked_add(right),
+            MathOp::Subtract => left.checked_sub(right),
+            MathOp::Multiply => left.checked_mul(right),
+            MathOp::Divide => left.checked_div(right),
+            MathOp::Modulo => left.checked_rem(right),
+        };
+        return result.map(Value::Number).ok_or(RunError::Overflow);
+    }
     let result = match op {
-        MathOp::Add => left.checked_add(right),
-        MathOp::Subtract => left.checked_sub(right),
-        MathOp::Multiply => left.checked_mul(right),
-        MathOp::Divide | MathOp::Modulo if right == 0 => return Err(RunError::DivisionByZero),
-        MathOp::Divide => left.checked_div(right),
-        MathOp::Modulo => left.checked_rem(right),
+        MathOp::Add => exact_left.checked_add(exact_right),
+        MathOp::Subtract => exact_left.checked_sub(exact_right),
+        MathOp::Multiply => exact_left.checked_mul(exact_right),
+        MathOp::Divide => exact_left.checked_div(exact_right),
+        MathOp::Modulo => exact_left.checked_rem(exact_right),
     };
-    result.ok_or(RunError::Overflow)
+    result.map(Value::Decimal).ok_or(RunError::Overflow)
 }
 
 pub(super) fn decimal(value: &Value) -> Result<Decimal, RunError> {
@@ -321,7 +337,7 @@ pub(super) fn format_number(value: Decimal, decimals: u32) -> String {
 /// Equality compares numbers when both sides read as numbers, text otherwise.
 /// Ordering needs numbers. `contains` ignores case.
 pub(super) fn compare(op: CompareOp, left: &Value, right: &Value) -> Result<bool, RunError> {
-    let numbers = left.as_number().zip(right.as_number());
+    let numbers = left.as_decimal().zip(right.as_decimal());
     Ok(match op {
         CompareOp::Equal | CompareOp::NotEqual => {
             let equal = match numbers {
@@ -346,7 +362,7 @@ pub(super) fn compare(op: CompareOp, left: &Value, right: &Value) -> Result<bool
         | CompareOp::LessOrEqual
         | CompareOp::Greater
         | CompareOp::GreaterOrEqual => {
-            let ordering = number(left)?.cmp(&number(right)?);
+            let ordering = decimal(left)?.cmp(&decimal(right)?);
             match op {
                 CompareOp::Less => ordering == Ordering::Less,
                 CompareOp::LessOrEqual => ordering != Ordering::Greater,

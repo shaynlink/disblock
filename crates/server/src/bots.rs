@@ -1602,6 +1602,11 @@ async fn persist_program_version(
     .await?
     .ok_or(ApiError::NotFound)?;
 
+    // The saved program replaces whatever was drafted before it.
+    sqlx::query!("DELETE FROM bot_drafts WHERE bot_id = $1", bot_id)
+        .execute(&mut *tx)
+        .await?;
+
     let handler_count = i32::try_from(snapshot.program.handlers.len()).unwrap_or(i32::MAX);
     let subflow_count = i32::try_from(snapshot.program.subflows.len()).unwrap_or(i32::MAX);
 
@@ -2680,6 +2685,14 @@ mod tests {
         .expect("v2");
         assert_eq!(v2.version, 2);
 
+        sqlx::query!(
+            "INSERT INTO bot_drafts (bot_id, workspace) VALUES ($1, '{}')",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("draft");
+
         // Saving v3 with retention limit 2 keeps deployed v1 as well as v2 and v3.
         let (_, v3) = persist_program_version(
             &db,
@@ -2696,6 +2709,14 @@ mod tests {
         .await
         .expect("v3");
         assert_eq!(v3.version, 3);
+        let drafts = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM bot_drafts WHERE bot_id = $1"#,
+            bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("drafts");
+        assert_eq!(drafts, 0, "saving a program removes its draft");
 
         let versions: Vec<i32> = sqlx::query_scalar!(
             "SELECT version FROM bot_versions WHERE bot_id = $1 ORDER BY version DESC",

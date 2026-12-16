@@ -5,7 +5,7 @@ use thiserror::Error;
 
 use crate::model::{
     AttachmentSpec, CommandAvailability, CommandOption, CommandPermission, ComponentRow, EmbedSpec,
-    Expr, ExpressionEventKind, HttpMethod, ModalInputSpec, PollSpec, ScheduleUnit,
+    Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec, PollSpec, ScheduleUnit,
     ScheduledEventKind, Scope, StageEventKind, Statement, Subflow, SwitchCase, VoiceModAction,
     WebhookSignatureAlgorithm,
 };
@@ -319,8 +319,10 @@ pub enum HandlerError {
     InvalidDescriptionLocalization(String),
     #[error("menu commands have no description to translate")]
     MenuDescriptionLocalization,
-    #[error("subcommands cannot carry translations")]
-    SubcommandLocalization,
+    #[error("the `{0}` translation of a choice must be 1-100 characters")]
+    InvalidChoiceLocalization(String),
+    #[error("`{0}` has two different `{1}` translations: its subcommands must share one")]
+    ConflictingLocalization(String, String),
     #[error("every subcommand of `/{0}` must be available in the same places")]
     ConflictingSubcommandAvailability(String),
     #[error("command `/{0}` is defined twice")]
@@ -659,11 +661,14 @@ pub struct SlashSubcommandSpec {
     pub name: String,
     pub description: String,
     pub options: Vec<CommandOption>,
+    pub name_localizations: Localizations,
+    pub description_localizations: Localizations,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SlashSubcommandGroupSpec {
     pub name: String,
+    pub name_localizations: Localizations,
     pub description: String,
     pub subcommands: Vec<SlashSubcommandSpec>,
 }

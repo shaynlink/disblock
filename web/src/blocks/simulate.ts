@@ -215,7 +215,7 @@ function simListItemMatches(entry: string, target: string, caseSensitive: boolea
 function simValueType(value: SimValue): string {
   if (value === null) return "null";
   if (typeof value === "boolean") return "boolean";
-  if (typeof value === "number") return "integer";
+  if (typeof value === "number") return Number.isInteger(value) ? "integer" : "decimal";
   return "text";
 }
 
@@ -228,6 +228,11 @@ function asNumber(value: SimValue | undefined): number {
   }
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** The bot calculates with exact decimals: hides the noise of binary ones, as in 0.1 + 0.2. */
+function exactDecimal(value: number): number {
+  return Number.isInteger(value) ? value : Number(value.toPrecision(15));
 }
 
 interface TimezoneDateTimeParts {
@@ -572,8 +577,12 @@ function nativeText(value: unknown): string {
   return nativeItem(value)?.toString() ?? "";
 }
 
+/** Equality as the bot sees it: the number 5 and the text "5" read the same. */
 function nativeEquals(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+  const plain = (value: unknown) => ["string", "number", "boolean"].includes(typeof value);
+  return plain(left) && plain(right)
+    ? String(left) === String(right)
+    : JSON.stringify(left) === JSON.stringify(right);
 }
 
 function getVar(state: SimState, scope: Scope, name: string): SimValue | undefined {
@@ -762,17 +771,19 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
     case "math": {
       const left = asNumber(evalExpr(expr.left, input, state));
       const right = asNumber(evalExpr(expr.right, input, state));
+      const whole = Number.isInteger(left) && Number.isInteger(right);
       switch (expr.op) {
         case "add":
-          return left + right;
+          return exactDecimal(left + right);
         case "subtract":
-          return left - right;
+          return exactDecimal(left - right);
         case "multiply":
-          return left * right;
+          return exactDecimal(left * right);
         case "divide":
-          return right === 0 ? 0 : left / right;
+          if (right === 0) return 0;
+          return whole ? Math.trunc(left / right) : exactDecimal(left / right);
         case "modulo":
-          return right === 0 ? 0 : left % right;
+          return right === 0 ? 0 : exactDecimal(left % right);
       }
     }
     case "number_unary": {
@@ -856,14 +867,14 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (expr.op === "ends_with") {
         return leftText.endsWith(rightText);
       }
-      const bothNum =
-        typeof left === "number" ||
-        typeof right === "number" ||
-        (!Number.isNaN(Number(left)) &&
-          !Number.isNaN(Number(right)) &&
-          String(left).trim() !== "" &&
-          String(right).trim() !== "");
-      if (bothNum && expr.op !== "equal" && expr.op !== "not_equal") {
+      const numeric = (side: SimValue) =>
+        side !== null && String(side).trim() !== "" && !Number.isNaN(Number(side));
+      const bothNum = numeric(left) && numeric(right);
+      if (
+        (bothNum || typeof left === "number" || typeof right === "number") &&
+        expr.op !== "equal" &&
+        expr.op !== "not_equal"
+      ) {
         const a = asNumber(left);
         const b = asNumber(right);
         switch (expr.op) {
@@ -877,11 +888,11 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
             return a >= b;
         }
       }
-      if (expr.op === "equal") {
-        return String(left) === String(right);
-      }
-      if (expr.op === "not_equal") {
-        return String(left) !== String(right);
+      if (expr.op === "equal" || expr.op === "not_equal") {
+        // IDs are too long for a JavaScript number, which would mix up close ones.
+        const exact = bothNum && [left, right].every((side) => String(side).trim().length <= 15);
+        const equal = exact ? asNumber(left) === asNumber(right) : String(left) === String(right);
+        return equal === (expr.op === "equal");
       }
       return String(left) < String(right);
     }
@@ -2074,7 +2085,7 @@ export function simulateHandler(
         case "change_variable": {
           const current = asNumber(getVar(state, stmt.scope, stmt.name));
           const delta = asNumber(evalExpr(stmt.by, input, state));
-          const next = current + delta;
+          const next = exactDecimal(current + delta);
           setVar(state, stmt.scope, stmt.name, next);
           pushTrace(
             blockId,

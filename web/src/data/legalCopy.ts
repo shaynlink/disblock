@@ -24,7 +24,7 @@ export interface LegalCopy {
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-12-14",
-  privacy: "2026-12-08",
+  privacy: "2026-12-16",
   terms: "2026-12-03",
 };
 
@@ -64,7 +64,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           bullets: [
             "Discord account identity (identify scope only): your Discord user ID, username, and avatar hash.",
             "Session authentication: an HTTP-only session cookie (disblock_session) valid for 30 days. Only a SHA-256 hash of the session token is stored in our database.",
-            "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
+            "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
             "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
           ],
         },
@@ -180,7 +180,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           bullets: [
             "Identité Discord (scope identify uniquement) : identifiant Discord, nom d'utilisateur et hash d'avatar.",
             "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base.",
-            "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
+            "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
             "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
           ],
         },

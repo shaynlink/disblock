@@ -4,14 +4,14 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::model::{
-    CommandAvailability, CommandOption, CommandPermission, Handler, Program, ScheduleUnit, Subflow,
-    Trigger, WebhookSignatureAlgorithm,
+    CommandAvailability, CommandOption, CommandPermission, Handler, Localizations, Program,
+    ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 
 use super::commands::{
-    CommandShape, check_description, check_localizations, check_name, check_options,
-    check_subflow_parameters, slash_command_char_count,
+    CommandShape, check_description, check_localizations, check_name, check_name_localizations,
+    check_options, check_subflow_parameters, slash_command_char_count,
 };
 use super::messages::check_component_id;
 use super::parse::{
@@ -315,10 +315,11 @@ pub(super) fn compile_trigger<'a>(
             subcommand,
             description,
             options,
+            command_localizations,
+            group_localizations,
             availability,
         } => {
-            validate_command_availability(availability, CommandShape::Subcommand)
-                .map_err(at_trigger)?;
+            validate_command_availability(availability, CommandShape::Slash).map_err(at_trigger)?;
             let label = compile_subcommand_trigger(
                 compiled,
                 index,
@@ -328,6 +329,8 @@ pub(super) fn compile_trigger<'a>(
                     subcommand,
                     description,
                     options,
+                    command_localizations,
+                    group_localizations,
                     availability,
                 },
             )?;
@@ -792,6 +795,31 @@ pub(super) fn command_trigger_kind(
     }
 }
 
+/// Whether two commands are available in the same places, whatever their
+/// translations.
+fn same_placement(a: &CommandAvailability, b: &CommandAvailability) -> bool {
+    a.contexts == b.contexts && a.integration_types == b.integration_types && a.nsfw == b.nsfw
+}
+
+/// Adds the translations one subcommand states for a name it shares with
+/// others. Two different translations into one language have no right answer.
+fn merge_localizations(
+    name: &str,
+    shared: &mut Localizations,
+    stated: &Localizations,
+) -> Result<(), HandlerError> {
+    for (locale, text) in stated {
+        let kept = shared.entry(locale.clone()).or_insert_with(|| text.clone());
+        if kept != text {
+            return Err(HandlerError::ConflictingLocalization(
+                name.to_owned(),
+                locale.clone(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// A subcommand trigger's fields, as the program states them.
 struct SubcommandTrigger<'a> {
     command: &'a str,
@@ -799,6 +827,8 @@ struct SubcommandTrigger<'a> {
     subcommand: &'a str,
     description: &'a str,
     options: &'a [CommandOption],
+    command_localizations: &'a Localizations,
+    group_localizations: &'a Localizations,
     availability: &'a CommandAvailability,
 }
 
@@ -813,6 +843,8 @@ fn compile_subcommand_trigger(
         subcommand,
         description,
         options,
+        command_localizations,
+        group_localizations,
         availability,
     } = trigger;
     let at_trigger = |reason| handler_failure(index, None, reason);
@@ -822,6 +854,8 @@ fn compile_subcommand_trigger(
         check_name(group_name).map_err(at_trigger)?;
     }
     check_name(subcommand).map_err(at_trigger)?;
+    check_name_localizations(command_localizations, CommandShape::Slash).map_err(at_trigger)?;
+    check_name_localizations(group_localizations, CommandShape::Slash).map_err(at_trigger)?;
     check_description(description).map_err(at_trigger)?;
     check_options(options).map_err(|(opt, reason)| handler_failure(index, Some(opt), reason))?;
 
@@ -847,7 +881,7 @@ fn compile_subcommand_trigger(
     }
 
     let cmd = match compiled.commands.iter_mut().find(|c| c.name == command) {
-        Some(existing) if existing.availability != *availability => {
+        Some(existing) if !same_placement(&existing.availability, availability) => {
             return Err(at_trigger(HandlerError::ConflictingSubcommandAvailability(
                 command.to_owned(),
             )));
@@ -861,7 +895,11 @@ fn compile_subcommand_trigger(
                 subcommands: Vec::new(),
                 groups: Vec::new(),
                 default_permission: CommandPermission::Everyone,
-                availability: availability.clone(),
+                availability: CommandAvailability {
+                    name_localizations: Localizations::new(),
+                    description_localizations: Localizations::new(),
+                    ..availability.clone()
+                },
             });
             compiled
                 .commands
@@ -869,11 +907,19 @@ fn compile_subcommand_trigger(
                 .expect("just pushed command spec")
         }
     };
+    merge_localizations(
+        command,
+        &mut cmd.availability.name_localizations,
+        command_localizations,
+    )
+    .map_err(at_trigger)?;
 
     let sub_spec = SlashSubcommandSpec {
         name: subcommand.to_owned(),
         description: description.to_owned(),
         options: options.to_vec(),
+        name_localizations: availability.name_localizations.clone(),
+        description_localizations: availability.description_localizations.clone(),
     };
 
     match group {
@@ -900,6 +946,12 @@ fn compile_subcommand_trigger(
                 if existing_group.subcommands.len() >= MAX_OPTIONS {
                     return Err(at_trigger(HandlerError::TooManySubcommands));
                 }
+                merge_localizations(
+                    group_name,
+                    &mut existing_group.name_localizations,
+                    group_localizations,
+                )
+                .map_err(at_trigger)?;
                 existing_group.subcommands.push(sub_spec);
             } else {
                 if cmd.subcommands.len() + cmd.groups.len() >= MAX_OPTIONS {
@@ -907,6 +959,7 @@ fn compile_subcommand_trigger(
                 }
                 cmd.groups.push(SlashSubcommandGroupSpec {
                     name: group_name.to_owned(),
+                    name_localizations: group_localizations.clone(),
                     description: format!("{group_name} commands"),
                     subcommands: vec![sub_spec],
                 });

@@ -320,7 +320,7 @@ export function llmsFullTxt(siteUrl: string): string {
       ``,
       ...blocksOfCategory(slug).map(
         (block) =>
-          `- \`${block.type}\` (${block.label})${requiresPaidPlan(block.type) ? ", Pro" : ""}: ${block.description}`,
+          `- \`${block.type}\` (${block.label.en})${requiresPaidPlan(block.type) ? ", Pro" : ""}: ${block.description}`,
       ),
       ``,
     ]),

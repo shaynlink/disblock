@@ -76,6 +76,23 @@ impl Value {
         }
     }
 
+    /// Whether two values are the same to a reader: the number 5 and the text
+    /// "5" are, as they come from a typed value and a split text. An empty text
+    /// is not the same as no value.
+    #[must_use]
+    pub fn reads_as(&self, other: &Self) -> bool {
+        if self == other {
+            return true;
+        }
+        let plain = |value: &Self| {
+            matches!(
+                value,
+                Self::Bool(_) | Self::Number(_) | Self::Decimal(_) | Self::Text(_)
+            )
+        };
+        plain(self) && plain(other) && self.to_string() == other.to_string()
+    }
+
     /// Read a nested field or list element via dot / bracket path (`a.b[0].c` or `a.b.0.c`).
     #[must_use]
     pub fn lookup_path(&self, path: &str) -> Self {
@@ -164,6 +181,16 @@ mod tests {
         assert!(!Value::Text("No".to_owned()).is_truthy());
         assert!(Value::Text("ok".to_owned()).is_truthy());
         assert_eq!(Value::Bool(false).to_string(), "no");
+    }
+
+    #[test]
+    fn typed_and_split_values_read_the_same() {
+        let text = |value: &str| Value::Text(value.to_owned());
+        assert!(Value::Number(5).reads_as(&text("5")));
+        assert!(Value::Decimal("5.0".parse().unwrap()).reads_as(&Value::Number(5)));
+        assert!(!Value::Number(5).reads_as(&text("05")));
+        assert!(!Value::Null(()).reads_as(&text("")));
+        assert!(!Value::List(Vec::new()).reads_as(&text("[]")));
     }
 
     #[test]

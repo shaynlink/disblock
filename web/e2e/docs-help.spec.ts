@@ -6,7 +6,7 @@ test.describe("Docs and help", () => {
     const errors = watchPageErrors(page);
 
     await page.goto("/docs/blocks/interactions#slash_command");
-    await expect(page.getByRole("heading", { level: 1, name: "Interactions" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Commands & clicks" })).toBeVisible();
     await expect(page.locator("#slash_command")).toBeInViewport();
     await expect(page.getByRole("heading", { level: 2, name: /when \/… is used/ })).toBeVisible();
 
@@ -29,7 +29,7 @@ test.describe("Docs and help", () => {
     );
     await blocks.getByRole("link").first().click();
     await expect(page).toHaveURL(/\/docs\/blocks\/flow#flow_cooldown$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Flow" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Control" })).toBeVisible();
 
     errors.assertClean();
   });

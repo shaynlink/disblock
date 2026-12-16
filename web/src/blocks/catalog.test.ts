@@ -1,10 +1,10 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { BLOCK_CATEGORY_SLUG_LIST } from "../data/blockCategories.ts";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import {
   duplicateSelectedBlock,
   getBlockCatalog,
-  getBlockCategories,
   insertCatalogBlock,
   listWorkspaceBlocks,
   searchBlockCatalog,
@@ -24,14 +24,10 @@ function workspaceFrom(state: object): Blockly.Workspace {
 
 describe("block catalog", () => {
   it("indexes every toolbox category and preserves pre-wired toolbox blocks", () => {
-    const categories = getBlockCategories();
-    expect(categories).toContain("Interactions");
-    expect(categories).toContain("Gateway Events");
-    expect(categories).toContain("Organisation");
-    expect(categories).toContain("API Messages");
-    expect(categories).toContain("Interactions · Components");
-
     const catalog = getBlockCatalog();
+    expect(new Set(catalog.map((entry) => entry.category))).toEqual(
+      new Set(BLOCK_CATEGORY_SLUG_LIST),
+    );
     const poll = catalog.find((entry) => entry.type === "message_poll");
     expect(poll).toBeDefined();
     expect(poll?.toolboxState.inputs?.ANSWERS).toBeDefined();
@@ -44,7 +40,7 @@ describe("block catalog", () => {
     expect(replyMatches[0]?.type).toBe("reply");
     expect(replyMatches.some((item) => item.type === "reply_rich")).toBe(true);
 
-    const moderationMatches = searchBlockCatalog("ban", "API Moderation");
+    const moderationMatches = searchBlockCatalog("ban", "moderation");
     expect(moderationMatches.map((item) => item.type)).toEqual(["ban_member", "unban_user"]);
 
     const scheduledMatches = searchBlockCatalog("scheduled event");
