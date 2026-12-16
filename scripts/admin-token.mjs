@@ -51,6 +51,8 @@ const result = spawnSync(
     env: {
       ...process.env,
       ADMIN_TOKEN_DATABASE_URL: dbUrl,
+      // Check queries against .sqlx, so building the CLI never needs the local database.
+      SQLX_OFFLINE: "true",
     },
     stdio: "inherit",
   },

@@ -256,6 +256,25 @@ string for SQLx tests (without requiring a `.env` or starting the web/API stack)
 pnpm dev -- --database-only
 ```
 
+### On Oasys, without Docker
+
+[Oasys](https://github.com/shaynlink/oasys) can run the whole stack in its own
+Kubernetes namespace, `disblock-dev`, with the shared platform Postgres. Add
+`https://disblock.oasys/api/auth/callback` to the Discord application's
+**OAuth2 → Redirects**, fill the two `DISCORD_` values of `.env`, then run:
+
+```bash
+pnpm dev:oasys
+```
+
+The app is at <https://disblock.oasys> and incoming webhooks at
+<https://hooks.disblock.oasys>. The command copies source changes to the pods until
+Ctrl+C: Vite hot-reloads the web app, and the API rebuilds, migrates and restarts.
+The first start compiles the whole server. New or changed SQL queries need
+`cargo sqlx prepare --workspace`, and a changed `web/pnpm-lock.yaml` needs
+`kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
+`.oasys` host, so commands and buttons do not arrive there without a tunnel.
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash

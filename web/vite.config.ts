@@ -260,6 +260,23 @@ function disblockSeoPlugin(): Plugin {
   };
 }
 
+/**
+ * Leaves closing idle connections to the client. The Oasys gateway reaches the dev server
+ * through `kubectl port-forward`, which does not relay a close made by the server: with
+ * Node's default of 5 s, the gateway then reuses a dead connection and the page hangs.
+ */
+function devKeepAlivePlugin(): Plugin {
+  return {
+    name: "disblock-dev-keep-alive",
+    apply: "serve",
+    configureServer({ httpServer }) {
+      if (httpServer && "keepAliveTimeout" in httpServer) {
+        httpServer.keepAliveTimeout = 0;
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   test: {
@@ -297,6 +314,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     disblockSeoPlugin(),
+    devKeepAlivePlugin(),
     // Release and source maps upload, only when CI provides an auth token.
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [
@@ -355,10 +373,10 @@ export default defineConfig({
     include: ["@liliadb/wasm", "@liliadb/wasm/worker"],
   },
   server: {
-    // The Rust API, as Cloudflare routes /api in production.
+    // The Rust API, as Cloudflare routes /api in production. It is another pod on Oasys.
     proxy: {
-      "/api": "http://localhost:8080",
-      "/interactions": "http://localhost:8080",
+      "/api": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "/interactions": process.env.API_ORIGIN ?? "http://localhost:8080",
     },
   },
 });

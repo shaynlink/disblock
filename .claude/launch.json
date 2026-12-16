@@ -144,6 +144,21 @@
         "--strictPort"
       ],
       "port": 5184
+    },
+    {
+      "name": "web-landing",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/shayn/Development/disblock/disblock/.claude/worktrees/landing-redesign/web",
+        "exec",
+        "vp",
+        "dev",
+        "--port",
+        "5185",
+        "--strictPort"
+      ],
+      "port": 5185
     }
   ]
 }
