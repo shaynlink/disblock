@@ -176,7 +176,7 @@ describe("public pages", () => {
 
   it("dates the comparison and links its sources", async () => {
     const html = await renderPublicPageHtml("compare/botghost", "en");
-    expect(html).toContain("BotGhost facts last checked on 4 December 2026");
+    expect(html).toContain("BotGhost facts last checked on 15 December 2026");
     expect(html).toContain('href="https://botghost.com/pricing"');
   });
 });

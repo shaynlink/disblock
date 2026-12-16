@@ -12,7 +12,7 @@ import {
   Type,
 } from "lucide-react";
 import { Link } from "react-router";
-import { Breadcrumbs, PublicHero, PublicLayout } from "../../components/PublicSite.tsx";
+import { Breadcrumbs, PublicHero, PublicLayout, SiteBlock } from "../../components/PublicSite.tsx";
 import { ToolsCta } from "../../components/ToolLayout.tsx";
 import { type Locale, publicRoutePath, toolPageKind } from "../../data/publicRoutes.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
@@ -47,7 +47,7 @@ export function ToolsIndexPage({
   return (
     <PublicLayout locale={locale} page="tools" signedIn={signedIn} section="tools">
       <PublicHero
-        eyebrow={copy.index.hero.eyebrow}
+        tone="blue"
         title={copy.index.hero.title}
         subtitle={copy.index.hero.subtitle}
         before={
@@ -60,8 +60,8 @@ export function ToolsIndexPage({
           />
         }
       />
-      <section aria-label={copy.common.breadcrumb} className="py-14 sm:py-16">
-        <ul className="mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 md:grid-cols-2">
+      <SiteBlock above="blue" label={copy.common.breadcrumb}>
+        <ul className="grid gap-4 md:grid-cols-2">
           {TOOL_SLUGS.map((slug) => {
             const tool = copy.tools[slug];
             const Icon = TOOL_ICONS[slug];
@@ -69,28 +69,27 @@ export function ToolsIndexPage({
               <li key={slug}>
                 <Link
                   to={publicRoutePath(locale, toolPageKind(slug))}
-                  className="group flex h-full flex-col rounded-xl border border-line bg-surface-1 p-6 transition-colors hover:border-line-strong"
+                  className="group grid h-full grid-cols-[auto_minmax(0,1fr)] gap-x-5 rounded-2xl bg-surface-1 p-6 transition-colors hover:bg-surface-3 sm:p-7"
                 >
-                  <span className="flex size-10 items-center justify-center rounded-lg bg-spark-soft text-spark-ink">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <h2 className="mt-5 font-display text-xl font-semibold text-ink">{tool.name}</h2>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
-                    {tool.summary}
-                  </p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-spark-ink">
-                    {copy.index.open(tool.name)}
-                    <ArrowRight
-                      className="size-4 transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <Icon className="mt-0.5 size-7 text-ink" aria-hidden="true" />
+                  <div className="flex flex-col">
+                    <h2 className="font-display text-2xl leading-tight font-bold tracking-[-0.025em] text-ink">
+                      {tool.name}
+                    </h2>
+                    <p className="mt-2 flex-1 text-base leading-relaxed text-ink-muted">
+                      {tool.summary}
+                    </p>
+                    <span className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-ink underline decoration-2 underline-offset-4 group-hover:decoration-4">
+                      {copy.index.open(tool.name)}
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </span>
+                  </div>
                 </Link>
               </li>
             );
           })}
         </ul>
-      </section>
+      </SiteBlock>
       <ToolsCta locale={locale} copy={copy} signedIn={signedIn} />
     </PublicLayout>
   );

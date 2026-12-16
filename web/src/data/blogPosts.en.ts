@@ -454,10 +454,10 @@ export const BLOG_POSTS_EN: BlogPosts = {
                 "Always on on paid tiers; some free tiers sleep",
               ],
               [
-                "Managed no-code (BotGhost, checked 4 Dec 2026)",
+                "Managed no-code (BotGhost, checked 15 Dec 2026)",
                 "Yes (3 free events)",
                 "Zero server ops",
-                "Free bots switch off after 2 days without activity ([BotGhost Pricing](https://botghost.com/pricing))",
+                "Free bots switch off after 7 days without activity ([BotGhost Pricing](https://botghost.com/pricing))",
               ],
               [
                 "Managed blocks (Disblock)",
@@ -525,7 +525,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "If you want a visual builder without BotGhost's 2-day inactivity shutdown or 5-server Free cap, **Disblock** is the closest direct alternative: up to 3 Free bots (€0) stay online permanently on HTTP interactions across 50 servers, and Pro costs €6/month per bot—roughly half of BotGhost Premium ($12.50/month, checked 4 December 2026). If you already write JavaScript or Python, coding with `discord.js` or `discord.py` gives full control in exchange for managing your own server.",
+            text: "If you want a visual builder without BotGhost's 7-day inactivity shutdown or 5-server Free cap, **Disblock** is the closest direct alternative: up to 3 Free bots (€0) stay online permanently on HTTP interactions across 50 servers, and Pro costs €6/month per bot—roughly half of BotGhost Premium ($12.50/month, checked 15 December 2026). If you already write JavaScript or Python, coding with `discord.js` or `discord.py` gives full control in exchange for managing your own server.",
           },
         ],
       },
@@ -535,18 +535,18 @@ export const BLOG_POSTS_EN: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "BotGhost figures below were checked on **4 December 2026** on [BotGhost Pricing](https://botghost.com/pricing). See our dedicated [Disblock vs BotGhost](compare/botghost) page for the full table.",
+            text: "BotGhost figures below were checked on **15 December 2026** on [BotGhost Pricing](https://botghost.com/pricing). See our dedicated [Disblock vs BotGhost](compare/botghost) page for the full table.",
           },
           {
             type: "table",
-            head: ["Feature", "Disblock", "BotGhost (checked 4 Dec 2026)"],
+            head: ["Feature", "Disblock", "BotGhost (checked 15 Dec 2026)"],
             rows: [
               ["Free bots per account", "3 Free bots", "1 bot online at a time"],
               ["Servers per Free bot", "50 servers", "5 servers"],
               [
                 "Idle Free bot",
                 "Never sleeps (HTTP interactions)",
-                "Switches off after 2 days inactive",
+                "Switches off after 7 days inactive",
               ],
               [
                 "Single-bot paid plan",
@@ -575,7 +575,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
             type: "list",
             items: [
               "**Pick Disblock** when you want Free bots that never go offline, no cap on how many slash commands or buttons a Free bot holds (start with [Role Menu](templates/role-menu) or [Levels with commands](templates/command-levels)), a built-in simulator, version history, and lower single-bot pricing (€6/month Pro, details on [Pricing](pricing) and [Plans, limits and billing](plans-and-billing)).",
-              "**Pick BotGhost** when you specifically need free event triggers (up to 3 at once), one flat subscription across many bots ($25/month), or built-in music modules ([BotGhost Pricing](https://botghost.com/pricing), checked 4 Dec 2026).",
+              "**Pick BotGhost** when you specifically need free event triggers (up to 3 at once), one flat subscription across many bots ($25/month), or built-in music modules ([BotGhost Pricing](https://botghost.com/pricing), checked 15 Dec 2026).",
               "**Pick custom code (`discord.js`, `discord.py`, `serenity`)** when you need custom databases, audio streaming, or bespoke integrations and are comfortable deploying and maintaining your own runtime.",
             ],
           },

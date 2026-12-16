@@ -70,7 +70,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
 
   return (
     <ToolLayout locale={locale} slug={SLUG} copy={copy} signedIn={signedIn}>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid items-start gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className={cn(TOOL_PANEL, "space-y-5")}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <div>

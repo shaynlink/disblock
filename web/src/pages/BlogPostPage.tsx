@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Clock,
   Compass,
   Hash,
   LayoutTemplate,
@@ -13,7 +12,14 @@ import { Link } from "react-router";
 import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
 import { DocBlockView } from "../components/DocContent.tsx";
 import { DocsPager } from "../components/DocsLayout.tsx";
-import { AuthLink, Breadcrumbs, PublicCta, PublicLayout } from "../components/PublicSite.tsx";
+import {
+  AuthLink,
+  Breadcrumbs,
+  PublicCta,
+  PublicHero,
+  PublicLayout,
+  SiteBlock,
+} from "../components/PublicSite.tsx";
 import { Tag } from "../components/Tag.tsx";
 import { BLOG_COPY, formatBlogDate, loadBlogPosts } from "../data/blogData.ts";
 import { BLOG_META, BLOG_RELATED, BLOG_SLUGS_BY_DATE, type BlogSlug } from "../data/blogMeta.ts";
@@ -28,7 +34,7 @@ import {
   toolPageKind,
 } from "../data/publicRoutes.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
-import { appButtonClass } from "../lib/styles.ts";
+import { siteButtonClass } from "../lib/styles.ts";
 
 export interface BlogPostPageProps {
   locale: Locale;
@@ -46,7 +52,7 @@ function RelatedCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-surface-1 p-5">
+    <section className="rounded-2xl bg-surface-1 p-5">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
         {icon}
         {title}
@@ -78,67 +84,56 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
 
   return (
     <PublicLayout locale={locale} page={page} signedIn={signedIn} section="blog">
-      <div className="mx-auto max-w-[46rem] px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
-        <article>
-          <Breadcrumbs
-            locale={locale}
-            items={[
-              { label: "Disblock", to: publicRoutePath(locale, "landing") },
-              { label: copy.breadcrumb, to: publicRoutePath(locale, "blog") },
-              { label: post.title },
-            ]}
-          />
-
-          <header className="mt-8 border-b border-line pb-8">
-            <ul className="flex flex-wrap gap-2" aria-label={copy.post.tagsLabel}>
-              {meta.tags.map((item) => (
-                <li key={item}>
-                  <Link
-                    to={publicRoutePath(locale, blogTagPageKind(item))}
-                    className="inline-flex items-center rounded-full border border-line bg-surface-1 px-2.5 py-0.5 text-xs font-medium text-spark-ink transition-colors hover:border-spark-edge"
-                  >
-                    {copy.tags[item]}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-
-            <h1
-              id="main-heading"
-              tabIndex={-1}
-              className="mt-5 font-display text-[32px] leading-[1.1] font-bold tracking-[-0.03em] text-balance text-ink sm:text-[42px]"
-            >
-              {post.title}
-            </h1>
-
-            <p className="mt-4 text-[17px] leading-relaxed text-pretty text-ink-muted">
-              {post.summary}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-faint">
-              <span className="font-medium text-ink-muted">{copy.post.byline(copy.author)}</span>
+      <article className="contents">
+        <PublicHero
+          tone="pink"
+          title={post.title}
+          subtitle={post.summary}
+          before={
+            <Breadcrumbs
+              locale={locale}
+              items={[
+                { label: "Disblock", to: publicRoutePath(locale, "landing") },
+                { label: copy.breadcrumb, to: publicRoutePath(locale, "blog") },
+                { label: post.title },
+              ]}
+            />
+          }
+        >
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-ink-muted">
+            <span className="font-semibold text-ink">{copy.post.byline(copy.author)}</span>
+            <span>
+              {copy.post.publishedOn}{" "}
+              <time dateTime={meta.published}>{formatBlogDate(meta.published, locale)}</time>
+            </span>
+            {meta.updated > meta.published && (
               <span>
-                {copy.post.publishedOn}{" "}
-                <time dateTime={meta.published}>{formatBlogDate(meta.published, locale)}</time>
+                {copy.post.updatedOn}{" "}
+                <time dateTime={meta.updated}>{formatBlogDate(meta.updated, locale)}</time>
               </span>
-              {meta.updated > meta.published && (
-                <span>
-                  {copy.post.updatedOn}{" "}
-                  <time dateTime={meta.updated}>{formatBlogDate(meta.updated, locale)}</time>
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-3.5" aria-hidden="true" />
-                {copy.post.readingTime(readingMinutes(post))}
-              </span>
-            </div>
-          </header>
+            )}
+            <span>{copy.post.readingTime(readingMinutes(post))}</span>
+          </div>
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label={copy.post.tagsLabel}>
+            {meta.tags.map((item) => (
+              <li key={item}>
+                <Link
+                  to={publicRoutePath(locale, blogTagPageKind(item))}
+                  className="inline-flex min-h-8 items-center rounded-lg bg-surface-2 px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-3"
+                >
+                  {copy.tags[item]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </PublicHero>
 
+        <SiteBlock above="pink" label={post.title} className="max-w-[51rem] pt-8! sm:pt-12!">
           {post.sections.map((item) => (
             <section key={item.id} aria-labelledby={item.id} className="pt-10">
               <h2
                 id={item.id}
-                className="group flex scroll-mt-24 items-center gap-2 font-display text-[22px] leading-7 font-semibold tracking-[-0.015em] text-balance text-ink"
+                className="group flex scroll-mt-24 items-center gap-2 font-display text-[26px] leading-[1.12] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[30px]"
               >
                 {item.heading}
                 <a
@@ -160,7 +155,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
           <section aria-labelledby="related-heading" className="mt-14 border-t border-line pt-10">
             <h2
               id="related-heading"
-              className="font-display text-xl font-semibold tracking-[-0.015em] text-ink"
+              className="font-display text-[26px] leading-[1.12] font-bold tracking-[-0.025em] text-ink"
             >
               {copy.post.relatedHeading}
             </h2>
@@ -180,7 +175,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
                         >
                           {tpl.name}
                         </Link>
-                        <Tag tone={tpl.plan === "free" ? "outline" : "accent"}>
+                        <Tag tone={tpl.plan === "free" ? "accent" : "outline"}>
                           {tpl.plan === "free" ? copy.post.freeTag : copy.post.proTag}
                         </Tag>
                       </li>
@@ -272,16 +267,12 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
               {copy.post.allPosts}
             </Link>
           </p>
-        </article>
-      </div>
+        </SiteBlock>
+      </article>
 
       <PublicCta title={copy.cta.title} subtitle={copy.cta.subtitle}>
-        <AuthLink
-          signedIn={signedIn}
-          label={copy.cta.button}
-          className={appButtonClass("default", "lg")}
-        />
-        <Link to={publicRoutePath(locale, "templates")} className={appButtonClass("outline", "lg")}>
+        <AuthLink signedIn={signedIn} label={copy.cta.button} className={siteButtonClass("ink")} />
+        <Link to={publicRoutePath(locale, "templates")} className={siteButtonClass("line")}>
           {copy.cta.templates}
           <ArrowRight aria-hidden="true" />
         </Link>

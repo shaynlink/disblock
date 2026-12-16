@@ -1,38 +1,44 @@
+import { TEMPLATE_CATALOG, type TemplateId } from "../blocks/templateCatalog.ts";
+import type { PlaygroundFields, PlaygroundStep } from "../lib/playground.ts";
+import { PLAN_GRID, gridLimits } from "./planGrid.ts";
 import { PLANS_COPY, type PlansCopy } from "./plansCopy.ts";
 import type { Locale } from "./publicRoutes.ts";
-import { SITE_COPY, type SiteCopy } from "./siteCopy.ts";
 
+/** A block drawn on the public pages: in the docs' examples and the landing's template cards. */
 export interface ShowcaseBlock {
-  kind: "trigger" | "option" | "logic" | "variable" | "action" | "role" | "flow";
+  kind:
+    | "trigger"
+    | "option"
+    | "logic"
+    | "variable"
+    | "action"
+    | "role"
+    | "channel"
+    | "component"
+    | "flow";
   label: string;
   detail: string;
   indent?: number;
 }
 
-export interface ShowcaseExample {
-  id: string;
-  tabLabel: string;
-  summary: string;
-  blocks: ShowcaseBlock[];
-  discordUser: string;
-  discordCommandOrEvent: string;
-  discordBotName: string;
-  discordReply: string;
-  discordNote: string;
-}
-
-export interface CapabilityItem {
-  category: string;
-  color: string;
-  title: string;
-  description: string;
-  tags: string[];
-}
-
-/** One plan card of the landing page's pricing section. */
 export interface FaqItem {
   question: string;
   answer: string;
+}
+
+/** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
+export const BLOCK_COUNT = 324;
+
+const TEMPLATE_COUNT = TEMPLATE_CATALOG.length;
+const FREE_VERSIONS = gridLimits("free").versions ?? 0;
+const FREE_BOTS = PLAN_GRID.free_bots_per_account;
+
+/** A template on the landing: its page, and the blocks at the heart of it. */
+export interface LandingTemplate {
+  id: TemplateId;
+  name: string;
+  text: string;
+  blocks: ShowcaseBlock[];
 }
 
 export interface LandingCopy {
@@ -41,62 +47,98 @@ export interface LandingCopy {
     description: string;
     ogImageAlt: string;
   };
-  a11y: SiteCopy["landing"]["a11y"];
-  nav: SiteCopy["landing"]["nav"];
   hero: {
-    badge: string;
     title: string;
     subtitle: string;
     primaryCta: string;
-    dashboardCta: string;
     secondaryCta: string;
+    note: string;
     cancelledNotice: string;
-    trustPoints: string[];
   };
-  showcase: {
-    eyebrow: string;
-    editorTitle: string;
+  playground: {
+    programLabel: string;
+    /** The program's text when the page opens. */
+    fields: PlaygroundFields;
+    fieldLabels: Record<keyof PlaygroundFields, string>;
+    blocks: Record<PlaygroundStep | "when" | "used" | "giveRole", string>;
+    /** Each block's short name, on its button in the tray. */
+    names: Record<PlaygroundStep, string>;
+    trayTitle: string;
+    trayEmpty: string;
+    remove: (name: string) => string;
     previewTitle: string;
-    tabListLabel: string;
-    examples: ShowcaseExample[];
+    botName: string;
+    usedCommand: string;
+    announceChannel: string;
+    roleGiven: (member: string, role: string) => string;
+    noReply: string;
+    run: (command: string) => string;
+    reset: string;
   };
-  howItWorks: {
-    eyebrow: string;
+  templates: {
     title: string;
     subtitle: string;
-    steps: Array<{
-      number: string;
+    items: LandingTemplate[];
+    all: string;
+  };
+  steps: {
+    title: string;
+    subtitle: string;
+    tokenLabel: string;
+    tokenState: string;
+    checked: string;
+    save: string;
+    saved: string;
+    items: Array<{ title: string; text: string }>;
+    guide: string;
+    blocks: string;
+  };
+  proof: {
+    title: string;
+    subtitle: string;
+    simulator: {
       title: string;
-      description: string;
-    }>;
+      text: string;
+      scenario: string;
+      steps: string[];
+      passed: string;
+    };
+    history: {
+      title: string;
+      text: string;
+      versions: Array<{ name: string; change: string }>;
+      current: string;
+      restore: string;
+    };
+    activity: {
+      title: string;
+      text: string;
+      runs: Array<{ trigger: string; detail: string; ok: boolean }>;
+      ok: string;
+      failed: string;
+    };
   };
-  capabilities: {
-    eyebrow: string;
+  compare: {
     title: string;
     subtitle: string;
-    items: CapabilityItem[];
+    tradeoff: string;
+    link: string;
   };
   security: {
-    eyebrow: string;
     title: string;
-    subtitle: string;
-    items: Array<{
-      title: string;
-      description: string;
-    }>;
+    items: Array<{ title: string; description: string }>;
   };
   pricing: PlansCopy;
   faq: {
-    eyebrow: string;
     title: string;
     items: FaqItem[];
+    help: string;
   };
   finalCta: {
     title: string;
     subtitle: string;
     cta: string;
   };
-  footer: SiteCopy["landing"]["footer"];
 }
 
 export const LANDING_COPY: Record<Locale, LandingCopy> = {
@@ -107,208 +149,223 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         "Disblock is a free Discord bot maker for no-code and low-code Discord bots. Build Scratch-style bot logic with visual blocks, then host it 24/7.",
       ogImageAlt: "Free no-code Discord bot maker with Scratch-style visual blocks",
     },
-    a11y: SITE_COPY.en.landing.a11y,
-    nav: SITE_COPY.en.landing.nav,
     hero: {
-      badge: "Free plan, no card needed • 24/7 managed hosting",
-      title: "Make free Discord bots with blocks. We host them 24/7.",
+      title: "Make free Discord bots by snapping blocks together",
       subtitle:
-        "A no-code and low-code Discord bot maker: connect a bot, snap slash commands, conditions, roles, and persistent variables together, then go live in seconds.",
-      primaryCta: "Start building with Discord",
-      dashboardCta: "Go to your bots",
-      secondaryCta: "See how it works",
+        "Disblock is a no-code and low-code Discord bot maker. Stack a command, a condition and a reply like Scratch blocks, press Save, and your bot is live. We host it 24/7.",
+      primaryCta: "Build my bot for free",
+      secondaryCta: "Try it right here",
+      note: "No card needed. Free bots stay online, even when nobody uses them.",
       cancelledNotice: "Discord sign-in was cancelled. You can try again whenever you are ready.",
-      trustPoints: [
-        "AES-256-GCM encrypted bot tokens",
-        "Instant hot-swap updates without reconnecting",
-        "Minimal Discord gateway intents requested",
-      ],
     },
-    showcase: {
-      eyebrow: "Visual editor preview",
-      editorTitle: "Block workspace",
-      previewTitle: "Live Discord result",
-      tabListLabel: "Example bot workflows",
-      examples: [
+    playground: {
+      programLabel: "Example program, editable",
+      fields: {
+        command: "daily",
+        coins: "50",
+        bonus: "20",
+        threshold: "150",
+        role: "Regular",
+        announce: "{user} now has {member:coins} coins!",
+        reply: "Here you go! You have {member:coins} coins.",
+      },
+      fieldLabels: {
+        command: "Command name",
+        coins: "Coins added",
+        bonus: "Largest bonus",
+        threshold: "Coins needed for the role",
+        role: "Role name",
+        announce: "Announcement in #general",
+        reply: "Reply text",
+      },
+      blocks: {
+        when: "when /",
+        used: "is used",
+        coins: "change member's coins by",
+        bonus: "change member's coins by a random number from 1 to",
+        role: "if member's coins ≥",
+        giveRole: "give role",
+        announce: "send in #general",
+        reply: "reply",
+      },
+      names: {
+        coins: "Add coins",
+        bonus: "Random bonus",
+        role: "Give a role at a score",
+        announce: "Announce in #general",
+        reply: "Reply",
+      },
+      trayTitle: "Snap on another block",
+      trayEmpty: "Every block is in. Run it a few times and watch the coins add up.",
+      remove: (name) => `Remove the block “${name}”`,
+      previewTitle: "What members see in Discord",
+      botName: "Your bot",
+      usedCommand: "used",
+      announceChannel: "in #general",
+      roleGiven: (member, role) => `${member} received the role ${role}.`,
+      noReply: "The command ran, but nothing answered. Snap on a reply block.",
+      run: (command) => `Run /${command}`,
+      reset: "Reset",
+    },
+    templates: {
+      title: "Start from a bot that already works",
+      subtitle:
+        "Pick a template, fill in a channel or a role, then change any block you like. Free templates run on every plan.",
+      items: [
+        {
+          id: "dynamic_tickets",
+          name: "Support tickets",
+          text: "Each request opens its own private channel, with a button to close it.",
+          blocks: [
+            { kind: "trigger", label: "when /", detail: "ticket" },
+            { kind: "channel", label: "create channel", detail: "ticket-{user.name}", indent: 1 },
+            { kind: "action", label: "reply", detail: "Your ticket is open", indent: 1 },
+          ],
+        },
+        {
+          id: "command_levels",
+          name: "Levels and XP",
+          text: "Members claim XP once an hour, level up and show off their rank card.",
+          blocks: [
+            { kind: "trigger", label: "when /", detail: "claim-xp" },
+            { kind: "variable", label: "change member's xp by", detail: "15 to 30", indent: 1 },
+            { kind: "logic", label: "if member's xp ≥", detail: "100", indent: 1 },
+            { kind: "action", label: "reply", detail: "Level up!", indent: 2 },
+          ],
+        },
+        {
+          id: "role_menu",
+          name: "Role menu",
+          text: "Members pick their roles from a menu. Picking one again removes it.",
+          blocks: [
+            { kind: "trigger", label: "when menu is chosen", detail: "roles" },
+            { kind: "role", label: "give role", detail: "Events", indent: 1 },
+            { kind: "action", label: "reply", detail: "Role added", indent: 1 },
+          ],
+        },
+        {
+          id: "moderation_commands",
+          name: "Moderation",
+          text: "/warn, /mute and /kick for your moderators, each one written to a log.",
+          blocks: [
+            { kind: "trigger", label: "when /", detail: "warn" },
+            { kind: "option", label: "option", detail: "member", indent: 1 },
+            { kind: "logic", label: "if member has role", detail: "Moderator", indent: 1 },
+            { kind: "action", label: "send in #mod-log", detail: "Warned", indent: 2 },
+          ],
+        },
+        {
+          id: "verification_gate",
+          name: "Rules to accept",
+          text: "New members read your rules and click a button to get their role.",
+          blocks: [
+            { kind: "trigger", label: "when button is clicked", detail: "I accept" },
+            { kind: "role", label: "give role", detail: "Member", indent: 1 },
+            { kind: "action", label: "reply", detail: "Welcome in!", indent: 1 },
+          ],
+        },
         {
           id: "welcome",
-          tabLabel: "Welcome & Role",
-          summary:
-            "Greet new members in a welcome channel and assign a starter role automatically.",
+          name: "Welcome and goodbye",
+          text: "Greets each new member with a card and gives them a starter role.",
           blocks: [
-            { kind: "trigger", label: "when a member joins", detail: "Server Members intent" },
-            {
-              kind: "action",
-              label: "send",
-              detail: '"Welcome {user} to the server!" in #welcome',
-              indent: 1,
-            },
-            { kind: "role", label: "give role ID", detail: "Member", indent: 1 },
+            { kind: "trigger", label: "when a member joins", detail: "any" },
+            { kind: "action", label: "send in #welcome", detail: "Hi {user}!", indent: 1 },
+            { kind: "role", label: "give role", detail: "Newcomer", indent: 1 },
           ],
-          discordUser: "@alex",
-          discordCommandOrEvent: "just joined the server",
-          discordBotName: "CommunityBot",
-          discordReply: "Welcome @alex to the server! Role @Member added.",
-          discordNote: "Runs automatically on every member join",
-        },
-        {
-          id: "points",
-          tabLabel: "Points & Levels",
-          summary:
-            "Reward active members with persistent per-member points and automatic milestones.",
-          blocks: [
-            { kind: "trigger", label: "when a message contains", detail: '"gg" (ignore case)' },
-            {
-              kind: "variable",
-              label: "change member's points by",
-              detail: "random 5 to 10",
-              indent: 1,
-            },
-            {
-              kind: "logic",
-              label: "if",
-              detail: "member's points ≥ 100",
-              indent: 1,
-            },
-            {
-              kind: "action",
-              label: "reply",
-              detail: '"Level up {user}! Total: {member:points} pts"',
-              indent: 2,
-            },
-          ],
-          discordUser: "@sam",
-          discordCommandOrEvent: "gg team, great match!",
-          discordBotName: "CommunityBot",
-          discordReply: "Level up @sam! Total: 105 pts",
-          discordNote: "Saved in Postgres per member across restarts",
-        },
-        {
-          id: "slash",
-          tabLabel: "Slash Commands",
-          summary:
-            "Register native Discord /commands with typed options and private ephemeral replies.",
-          blocks: [
-            { kind: "trigger", label: "when /hello is used", detail: '"Greet a member"' },
-            {
-              kind: "option",
-              label: "option member",
-              detail: "type: member · required",
-              indent: 1,
-            },
-            {
-              kind: "action",
-              label: "reply",
-              detail: '"Hey {option.member}, welcome from {user.name}!" (ephemeral)',
-              indent: 1,
-            },
-          ],
-          discordUser: "@maya",
-          discordCommandOrEvent: "/hello member:@alex",
-          discordBotName: "CommunityBot",
-          discordReply: "Hey @alex, welcome from maya!",
-          discordNote: "Slash commands sync to Discord on Save",
         },
       ],
+      all: `See all ${TEMPLATE_COUNT} templates`,
     },
-    howItWorks: {
-      eyebrow: "How it works",
-      title: "From zero to a live Discord bot in 3 steps",
-      subtitle:
-        "Everything runs in your browser and on Disblock's always-on Rust runtime. No terminal, no Node.js process to babysit.",
-      steps: [
-        {
-          number: "01",
-          title: "Connect your Discord bot",
-          description:
-            "Sign in with Discord, create an application in the Discord Developer Portal, and paste its bot token. Your token is encrypted with AES-256-GCM before storage.",
-        },
-        {
-          number: "02",
-          title: "Snap blocks together",
-          description:
-            "Combine triggers, command options, if/else conditions, role checks, math, delays, and saved per-member or per-server variables.",
-        },
-        {
-          number: "03",
-          title: "Click Save — it's live",
-          description:
-            "Saving pushes your slash commands straight to Discord and hot-swaps your program into the running bot in seconds without disconnecting it.",
-        },
-      ],
-    },
-    capabilities: {
-      eyebrow: "What you can build",
-      title: "Real logic, persistent memory, zero boilerplate",
-      subtitle:
-        "Unlike rigid preset bots, Disblock lets you shape exact rules for your server using visual blocks backed by a deterministic interpreter.",
+    steps: {
+      title: "Online in three steps",
+      subtitle: "Everything happens in your browser. Your computer can stay off.",
+      tokenLabel: "Bot token",
+      tokenState: "Encrypted",
+      checked: "No problems found",
+      save: "Save",
+      saved: "Live on your server",
       items: [
         {
-          category: "Triggers",
-          color: "var(--block-trigger)",
-          title: "Slash commands & events",
-          description:
-            "React when members run /commands with typed options, join the server, or send messages matching text patterns.",
-          tags: ["/slash_command", "member_join", "message_contains"],
+          title: "Connect a bot",
+          text: "Create an application in Discord's Developer Portal and paste its bot token. The setup guide shows where to click.",
         },
         {
-          category: "Logic & Roles",
-          color: "var(--block-logic)",
-          title: "Conditions & permission checks",
-          description:
-            "Branch flows with if/else, number and text comparisons, boolean operators (and/or/not), and role membership checks.",
-          tags: ["if / else", "has role", "compare", "and / or / not"],
+          title: "Snap your blocks",
+          text: `${BLOCK_COUNT} blocks cover commands, buttons, roles, moderation, saved variables and web requests. Anything incomplete is flagged before you save.`,
         },
         {
-          category: "Variables",
-          color: "var(--block-variable)",
-          title: "Persistent server & member state",
-          description:
-            "Store points, counters, or custom values scoped to a single run, a specific member, or the entire server.",
-          tags: ["local", "member:points", "server:counter"],
-        },
-        {
-          category: "Actions & Flow",
-          color: "var(--block-action)",
-          title: "Messages, reactions, roles & timing",
-          description:
-            "Send channel messages or ephemeral replies, add emoji reactions, grant or remove roles, roll random numbers, or wait between steps.",
-          tags: ["reply", "send_message", "react", "add/remove role", "wait"],
+          title: "Press Save",
+          text: "Your slash commands go to Discord and the new version replaces the old one in seconds, while the bot stays online.",
         },
       ],
+      guide: "Read the setup guide",
+      blocks: `Browse all ${BLOCK_COUNT} blocks`,
+    },
+    proof: {
+      title: "Break it here, not on your server",
+      subtitle: "Testing, undoing and finding out what went wrong are part of every plan.",
+      simulator: {
+        title: "Try a command before anyone sees it",
+        text: "The simulator runs any trigger with the member and options you choose, and shows each step. Save the test and replay it after a change.",
+        scenario: "/warn by a member without the role",
+        steps: ["Read option: member", "Has role Moderator? No", "Reply: Moderators only"],
+        passed: "Scenario passed",
+      },
+      history: {
+        title: "Undo a bad save",
+        text: `Every save is a version you can compare and restore in one click. A Free bot keeps the last ${FREE_VERSIONS}.`,
+        versions: [
+          { name: "Version 12", change: "Changed the reply of /daily" },
+          { name: "Version 11", change: "Added /ticket" },
+          { name: "Version 10", change: "Added the role menu" },
+        ],
+        current: "Live",
+        restore: "Restore",
+      },
+      activity: {
+        title: "See why a run failed",
+        text: "The activity log keeps each run with its trigger, its duration and the error if there was one.",
+        runs: [
+          { trigger: "/ticket", detail: "64 ms", ok: true },
+          { trigger: "/warn", detail: "Missing permission: Manage Roles", ok: false },
+          { trigger: "/daily", detail: "13 ms", ok: true },
+        ],
+        ok: "Succeeded",
+        failed: "Failed",
+      },
+    },
+    compare: {
+      title: "Free, and it stays on",
+      subtitle:
+        "Disblock and BotGhost side by side: what you get for free, then the price of one paid bot.",
+      tradeoff:
+        "BotGhost's free plan also has things ours does not: 3 event triggers and ready-made modules. On Disblock, events such as a member joining start with Pro.",
+      link: "Read the full comparison and its sources",
     },
     security: {
-      eyebrow: "Built for safety & uptime",
-      title: "Designed to keep your bot token and server safe",
-      subtitle:
-        "Running custom bots shouldn't mean risking leaked tokens or accidental @everyone pings.",
+      title: "Your token and your server stay yours",
       items: [
         {
-          title: "AES-256-GCM encrypted tokens",
+          title: "The token is encrypted",
           description:
-            "Every bot token is sealed with authenticated encryption bound to its unique bot ID and never exposed back to the browser.",
+            "Sealed with AES-256-GCM and tied to its bot. It is never sent back to a browser, not even yours.",
         },
         {
-          title: "Least-privilege Discord intents",
+          title: "No surprise @everyone",
           description:
-            "Disblock inspects your blocks and requests only the Discord gateway intents your bot actually uses, skipping unused events.",
+            "Text typed by a member can't ping @everyone or a role through your bot's messages.",
         },
         {
-          title: "Mention & validation guardrails",
+          title: "Only the events you use",
           description:
-            "User-supplied placeholders can never trigger @everyone or role pings, and incomplete blocks are flagged before saving.",
-        },
-        {
-          title: "Live execution logs",
-          description:
-            "Inspect trigger runs, durations, and any runtime error directly from your bot's Activity dashboard.",
+            "Disblock reads your blocks and asks Discord for those events, nothing else.",
         },
       ],
     },
     pricing: PLANS_COPY.en,
     faq: {
-      eyebrow: "FAQ",
-      title: "Frequently asked questions",
+      title: "Questions people ask first",
       items: [
         {
           question: "Do I need to know how to code or rent a VPS?",
@@ -341,14 +398,13 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
             "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
         },
       ],
+      help: "Search the help center",
     },
     finalCta: {
-      title: "Ready to launch your Discord bot?",
-      subtitle:
-        "Sign in with Discord, connect your bot token, and ship your first command in minutes.",
-      cta: "Sign in with Discord",
+      title: "Snap your first block",
+      subtitle: `Up to ${FREE_BOTS} Free bots per account, no card needed. Sign in with Discord and start with one command.`,
+      cta: "Build my bot for free",
     },
-    footer: SITE_COPY.en.landing.footer,
   },
   fr: {
     seo: {
@@ -357,209 +413,226 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez une logique en blocs visuels, inspirée de Scratch, puis hébergez votre bot 24/7.",
       ogImageAlt: "Créateur gratuit de bots Discord no-code avec éditeur visuel en blocs",
     },
-    a11y: SITE_COPY.fr.landing.a11y,
-    nav: SITE_COPY.fr.landing.nav,
     hero: {
-      badge: "Offre Free sans carte bancaire • Hébergement géré 24/7",
-      title: "Créez des bots Discord gratuits en blocs. On les héberge 24/7.",
+      title: "Créez des bots Discord gratuits en emboîtant des blocs",
       subtitle:
-        "Un créateur de bots Discord no-code et low-code : connectez votre bot, assemblez commandes slash, conditions, rôles et variables persistantes — et publiez en quelques secondes.",
-      primaryCta: "Commencer avec Discord",
-      dashboardCta: "Accéder à mes bots",
-      secondaryCta: "Voir comment ça marche",
+        "Disblock est un créateur de bots Discord no-code et low-code. Empilez une commande, une condition et une réponse comme dans Scratch, enregistrez, et votre bot est en ligne. Nous l'hébergeons 24/7.",
+      primaryCta: "Créer mon bot gratuitement",
+      secondaryCta: "Essayer ici même",
+      note: "Sans carte bancaire. Les bots Free restent en ligne, même quand personne ne les utilise.",
       cancelledNotice:
         "La connexion Discord a été annulée. Vous pouvez réessayer quand vous voulez.",
-      trustPoints: [
-        "Tokens chiffrés en AES-256-GCM",
-        "Mises à jour instantanées sans reconnexion",
-        "Intents Discord minimaux demandés",
-      ],
     },
-    showcase: {
-      eyebrow: "Aperçu de l'éditeur visuel",
-      editorTitle: "Espace de blocs",
-      previewTitle: "Rendu en direct sur Discord",
-      tabListLabel: "Exemples de bots réalisables",
-      examples: [
+    playground: {
+      programLabel: "Programme d'exemple, modifiable",
+      fields: {
+        command: "daily",
+        coins: "50",
+        bonus: "20",
+        threshold: "150",
+        role: "Habitué",
+        announce: "{user} a maintenant {member:coins} pièces !",
+        reply: "Et voilà ! Vous avez {member:coins} pièces.",
+      },
+      fieldLabels: {
+        command: "Nom de la commande",
+        coins: "Pièces ajoutées",
+        bonus: "Bonus maximal",
+        threshold: "Pièces nécessaires pour le rôle",
+        role: "Nom du rôle",
+        announce: "Annonce dans #général",
+        reply: "Texte de la réponse",
+      },
+      blocks: {
+        when: "quand /",
+        used: "est utilisée",
+        coins: "ajouter aux pièces du membre",
+        bonus: "ajouter aux pièces du membre un nombre au hasard de 1 à",
+        role: "si pièces du membre ≥",
+        giveRole: "donner le rôle",
+        announce: "envoyer dans #général",
+        reply: "répondre",
+      },
+      names: {
+        coins: "Ajouter des pièces",
+        bonus: "Bonus au hasard",
+        role: "Donner un rôle au bon score",
+        announce: "Annoncer dans #général",
+        reply: "Répondre",
+      },
+      trayTitle: "Emboîtez un autre bloc",
+      trayEmpty:
+        "Tous les blocs sont en place. Lancez la commande plusieurs fois et regardez les pièces s'accumuler.",
+      remove: (name) => `Retirer le bloc « ${name} »`,
+      previewTitle: "Ce que voient les membres sur Discord",
+      botName: "Votre bot",
+      usedCommand: "a utilisé",
+      announceChannel: "dans #général",
+      roleGiven: (member, role) => `${member} a reçu le rôle ${role}.`,
+      noReply: "La commande s'est exécutée, mais rien n'a répondu. Emboîtez un bloc répondre.",
+      run: (command) => `Lancer /${command}`,
+      reset: "Réinitialiser",
+    },
+    templates: {
+      title: "Partez d'un bot qui marche déjà",
+      subtitle:
+        "Choisissez un modèle, indiquez un salon ou un rôle, puis changez les blocs que vous voulez. Les modèles Free fonctionnent avec toutes les offres.",
+      items: [
+        {
+          id: "dynamic_tickets",
+          name: "Tickets de support",
+          text: "Chaque demande ouvre son propre salon privé, avec un bouton pour le fermer.",
+          blocks: [
+            { kind: "trigger", label: "quand /", detail: "ticket" },
+            { kind: "channel", label: "créer le salon", detail: "ticket-{user.name}", indent: 1 },
+            { kind: "action", label: "répondre", detail: "Ticket ouvert", indent: 1 },
+          ],
+        },
+        {
+          id: "command_levels",
+          name: "Niveaux et XP",
+          text: "Les membres réclament de l'XP chaque heure, montent de niveau et affichent leur rang.",
+          blocks: [
+            { kind: "trigger", label: "quand /", detail: "claim-xp" },
+            { kind: "variable", label: "ajouter à l'xp du membre", detail: "15 à 30", indent: 1 },
+            { kind: "logic", label: "si xp du membre ≥", detail: "100", indent: 1 },
+            { kind: "action", label: "répondre", detail: "Niveau gagné !", indent: 2 },
+          ],
+        },
+        {
+          id: "role_menu",
+          name: "Menu de rôles",
+          text: "Les membres choisissent leurs rôles dans un menu. Choisir à nouveau retire le rôle.",
+          blocks: [
+            { kind: "trigger", label: "quand menu choisi", detail: "roles" },
+            { kind: "role", label: "donner le rôle", detail: "Événements", indent: 1 },
+            { kind: "action", label: "répondre", detail: "Rôle ajouté", indent: 1 },
+          ],
+        },
+        {
+          id: "moderation_commands",
+          name: "Modération",
+          text: "/warn, /mute et /kick pour vos modérateurs, chaque action notée dans un journal.",
+          blocks: [
+            { kind: "trigger", label: "quand /", detail: "warn" },
+            { kind: "option", label: "option", detail: "membre", indent: 1 },
+            { kind: "logic", label: "si le membre a le rôle", detail: "Modo", indent: 1 },
+            { kind: "action", label: "envoyer dans #logs", detail: "Averti", indent: 2 },
+          ],
+        },
+        {
+          id: "verification_gate",
+          name: "Règlement à accepter",
+          text: "Les nouveaux membres lisent vos règles et cliquent sur un bouton pour avoir leur rôle.",
+          blocks: [
+            { kind: "trigger", label: "quand bouton cliqué", detail: "J'accepte" },
+            { kind: "role", label: "donner le rôle", detail: "Membre", indent: 1 },
+            { kind: "action", label: "répondre", detail: "Bienvenue !", indent: 1 },
+          ],
+        },
         {
           id: "welcome",
-          tabLabel: "Bienvenue & Rôle",
-          summary:
-            "Accueillez les nouveaux membres dans un salon et attribuez un rôle automatiquement.",
+          name: "Bienvenue et au revoir",
+          text: "Accueille chaque nouveau membre avec une carte et lui donne un premier rôle.",
           blocks: [
-            { kind: "trigger", label: "quand un membre rejoint", detail: "Intent Server Members" },
-            {
-              kind: "action",
-              label: "envoyer",
-              detail: '"Bienvenue {user} sur le serveur !" dans #bienvenue',
-              indent: 1,
-            },
-            { kind: "role", label: "donner le rôle ID", detail: "Membre", indent: 1 },
+            { kind: "trigger", label: "quand un membre rejoint", detail: "tous" },
+            { kind: "action", label: "envoyer dans #accueil", detail: "Salut {user} !", indent: 1 },
+            { kind: "role", label: "donner le rôle", detail: "Nouveau", indent: 1 },
           ],
-          discordUser: "@alex",
-          discordCommandOrEvent: "vient de rejoindre le serveur",
-          discordBotName: "CommunityBot",
-          discordReply: "Bienvenue @alex sur le serveur ! Rôle @Membre ajouté.",
-          discordNote: "S'exécute automatiquement à chaque arrivée",
-        },
-        {
-          id: "points",
-          tabLabel: "Points & Niveaux",
-          summary:
-            "Récompensez les membres actifs avec des points persistants et des paliers automatiques.",
-          blocks: [
-            { kind: "trigger", label: "quand un message contient", detail: '"gg" (sans casse)' },
-            {
-              kind: "variable",
-              label: "modifier member's points de",
-              detail: "aléatoire de 5 à 10",
-              indent: 1,
-            },
-            {
-              kind: "logic",
-              label: "si",
-              detail: "member's points ≥ 100",
-              indent: 1,
-            },
-            {
-              kind: "action",
-              label: "répondre",
-              detail: '"Bravo {user} ! Total : {member:points} pts"',
-              indent: 2,
-            },
-          ],
-          discordUser: "@sam",
-          discordCommandOrEvent: "gg la team, belle partie !",
-          discordBotName: "CommunityBot",
-          discordReply: "Bravo @sam ! Total : 105 pts",
-          discordNote: "Sauvegardé en base Postgres par membre",
-        },
-        {
-          id: "slash",
-          tabLabel: "Commandes Slash",
-          summary:
-            "Enregistrez des commandes /slash natives avec options typées et réponses privées.",
-          blocks: [
-            { kind: "trigger", label: "quand /hello est utilisé", detail: '"Saluer un membre"' },
-            {
-              kind: "option",
-              label: "option member",
-              detail: "type : membre · requis",
-              indent: 1,
-            },
-            {
-              kind: "action",
-              label: "répondre",
-              detail: '"Salut {option.member}, de la part de {user.name} !" (éphémère)',
-              indent: 1,
-            },
-          ],
-          discordUser: "@maya",
-          discordCommandOrEvent: "/hello member:@alex",
-          discordBotName: "CommunityBot",
-          discordReply: "Salut @alex, de la part de maya !",
-          discordNote: "Commandes slash synchronisées à chaque sauvegarde",
         },
       ],
+      all: `Voir les ${TEMPLATE_COUNT} modèles`,
     },
-    howItWorks: {
-      eyebrow: "Comment ça marche",
-      title: "De zéro à un bot Discord en ligne en 3 étapes",
-      subtitle:
-        "Tout se configure dans votre navigateur et tourne sur le runtime Rust de Disblock. Aucun terminal ni serveur à administrer.",
-      steps: [
-        {
-          number: "01",
-          title: "Connectez votre bot Discord",
-          description:
-            "Connectez-vous avec Discord, créez une application sur le Discord Developer Portal et collez son token. Il est immédiatement chiffré en AES-256-GCM.",
-        },
-        {
-          number: "02",
-          title: "Assemblez vos blocs",
-          description:
-            "Combinez déclencheurs, options de commandes, conditions si/sinon, vérifications de rôles, calculs, pauses et variables par membre ou par serveur.",
-        },
-        {
-          number: "03",
-          title: "Sauvegardez — c'est en ligne",
-          description:
-            "La sauvegarde envoie vos commandes slash à Discord et met à jour votre bot à chaud en quelques secondes, sans déconnexion.",
-        },
-      ],
-    },
-    capabilities: {
-      eyebrow: "Capacités",
-      title: "Une vraie logique métier, avec mémoire persistante",
-      subtitle:
-        "Contrairement aux bots figés à options prédéfinies, Disblock vous laisse composer les règles exactes de votre communauté en blocs visuels.",
+    steps: {
+      title: "En ligne en trois étapes",
+      subtitle: "Tout se passe dans votre navigateur. Votre ordinateur peut rester éteint.",
+      tokenLabel: "Token du bot",
+      tokenState: "Chiffré",
+      checked: "Aucun problème trouvé",
+      save: "Enregistrer",
+      saved: "En ligne sur votre serveur",
       items: [
         {
-          category: "Déclencheurs",
-          color: "var(--block-trigger)",
-          title: "Commandes slash & événements",
-          description:
-            "Déclenchez des actions sur les /commandes avec options typées, l'arrivée d'un membre ou un mot-clé dans un message.",
-          tags: ["/slash_command", "member_join", "message_contains"],
+          title: "Connectez un bot",
+          text: "Créez une application dans le portail développeur de Discord et collez son token. Le guide montre où cliquer.",
         },
         {
-          category: "Logique & Rôles",
-          color: "var(--block-logic)",
-          title: "Conditions & contrôles d'accès",
-          description:
-            "Branchez vos flux avec si/sinon, comparaisons numériques ou textuelles, opérateurs (et/ou/non) et vérification de rôle.",
-          tags: ["si / sinon", "possède le rôle", "comparer", "et / ou / non"],
+          title: "Emboîtez vos blocs",
+          text: `${BLOCK_COUNT} blocs couvrent commandes, boutons, rôles, modération, variables enregistrées et requêtes web. Ce qui est incomplet est signalé avant l'enregistrement.`,
         },
         {
-          category: "Variables",
-          color: "var(--block-variable)",
-          title: "Données persistantes par membre ou serveur",
-          description:
-            "Mémorisez des points, compteurs ou états sur l'exécution courante, par membre ou pour tout le serveur.",
-          tags: ["local", "member:points", "server:counter"],
-        },
-        {
-          category: "Actions & Flux",
-          color: "var(--block-action)",
-          title: "Messages, réactions, rôles & délais",
-          description:
-            "Répondez en public ou en message éphémère, envoyez dans un salon, ajoutez des réactions, gérez les rôles et temporisez l'exécution.",
-          tags: ["répondre", "envoyer", "réagir", "rôles", "attendre"],
+          title: "Enregistrez",
+          text: "Vos commandes slash partent chez Discord et la nouvelle version remplace l'ancienne en quelques secondes, sans couper le bot.",
         },
       ],
+      guide: "Lire le guide d'installation",
+      blocks: `Parcourir les ${BLOCK_COUNT} blocs`,
+    },
+    proof: {
+      title: "Cassez tout ici, pas sur votre serveur",
+      subtitle:
+        "Tester, revenir en arrière et comprendre une erreur font partie de toutes les offres.",
+      simulator: {
+        title: "Essayez une commande avant tout le monde",
+        text: "Le simulateur lance n'importe quel déclencheur avec le membre et les options de votre choix, et montre chaque étape. Gardez le test et rejouez-le après une modification.",
+        scenario: "/warn par un membre sans le rôle",
+        steps: ["Option lue : membre", "A le rôle Modo ? Non", "Réponse : réservé aux modos"],
+        passed: "Scénario réussi",
+      },
+      history: {
+        title: "Annulez un mauvais enregistrement",
+        text: `Chaque enregistrement est une version à comparer et à restaurer en un clic. Un bot Free garde les ${FREE_VERSIONS} dernières.`,
+        versions: [
+          { name: "Version 12", change: "Réponse de /daily modifiée" },
+          { name: "Version 11", change: "Ajout de /ticket" },
+          { name: "Version 10", change: "Ajout du menu de rôles" },
+        ],
+        current: "En ligne",
+        restore: "Restaurer",
+      },
+      activity: {
+        title: "Comprenez pourquoi ça a échoué",
+        text: "Le journal d'activité garde chaque exécution avec son déclencheur, sa durée et l'erreur s'il y en a une.",
+        runs: [
+          { trigger: "/ticket", detail: "64 ms", ok: true },
+          { trigger: "/warn", detail: "Permission manquante : Gérer les rôles", ok: false },
+          { trigger: "/daily", detail: "13 ms", ok: true },
+        ],
+        ok: "Réussie",
+        failed: "Échouée",
+      },
+    },
+    compare: {
+      title: "Gratuit, et toujours allumé",
+      subtitle:
+        "Disblock et BotGhost côte à côte : ce que vous avez gratuitement, puis le prix d'un bot payant.",
+      tradeoff:
+        "L'offre gratuite de BotGhost contient aussi ce que la nôtre n'a pas : 3 déclencheurs d'événements et des modules prêts à l'emploi. Sur Disblock, les événements comme l'arrivée d'un membre commencent avec Pro.",
+      link: "Lire le comparatif complet et ses sources",
     },
     security: {
-      eyebrow: "Sécurité & Fiabilité",
-      title: "Conçu pour protéger votre token et votre serveur",
-      subtitle:
-        "Créer un bot personnalisé ne doit jamais exposer votre token ni risquer des mentions @everyone involontaires.",
+      title: "Votre token et votre serveur restent à vous",
       items: [
         {
-          title: "Tokens chiffrés en AES-256-GCM",
+          title: "Le token est chiffré",
           description:
-            "Chaque token de bot est scellé avec un chiffrement authentifié lié à son identifiant unique et n'est jamais renvoyé au navigateur.",
+            "Scellé en AES-256-GCM et lié à son bot. Il n'est jamais renvoyé à un navigateur, pas même au vôtre.",
         },
         {
-          title: "Intents Discord au strict nécessaire",
+          title: "Pas de @everyone surprise",
           description:
-            "Disblock analyse vos blocs pour ne demander que les intents Gateway indispensables et ignorer les événements inutilisés.",
+            "Le texte saisi par un membre ne peut mentionner ni @everyone ni un rôle dans les messages de votre bot.",
         },
         {
-          title: "Garde-fous & validation intégrée",
+          title: "Seulement les événements utiles",
           description:
-            "Les variables et textes saisis ne peuvent pas déclencher @everyone ou mentionner des rôles, et les blocs incomplets sont signalés avant sauvegarde.",
-        },
-        {
-          title: "Historique d'exécution en direct",
-          description:
-            "Consultez chaque déclenchement, son temps d'exécution et les erreurs éventuelles depuis l'onglet Activité de votre bot.",
+            "Disblock lit vos blocs et ne demande à Discord que ces événements-là, rien d'autre.",
         },
       ],
     },
     pricing: PLANS_COPY.fr,
     faq: {
-      eyebrow: "FAQ",
-      title: "Questions fréquentes",
+      title: "Les premières questions qu'on nous pose",
       items: [
         {
           question: "Faut-il savoir coder ou louer un VPS ?",
@@ -592,13 +665,12 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
             "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
         },
       ],
+      help: "Chercher dans le centre d'aide",
     },
     finalCta: {
-      title: "Prêt à lancer votre bot Discord ?",
-      subtitle:
-        "Connectez-vous avec Discord, liez votre token et publiez votre première commande en quelques minutes.",
-      cta: "Connexion avec Discord",
+      title: "Emboîtez votre premier bloc",
+      subtitle: `Jusqu'à ${FREE_BOTS} bots Free par compte, sans carte bancaire. Connectez-vous avec Discord et commencez par une commande.`,
+      cta: "Créer mon bot gratuitement",
     },
-    footer: SITE_COPY.fr.landing.footer,
   },
 };

@@ -88,7 +88,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
 
   return (
     <ToolLayout locale={locale} slug={SLUG} copy={copy} signedIn={signedIn}>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)]">
+      <div className="grid items-start gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)]">
         <section aria-labelledby="decode-heading" className={cn(TOOL_PANEL, "space-y-5")}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="decode-heading" className="font-display text-lg font-semibold text-ink">
