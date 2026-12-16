@@ -1,29 +1,22 @@
 import { useEffect } from "react";
-import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
-import { Logo } from "../components/Logo.tsx";
-import { LanguageSelect } from "../components/PublicChrome.tsx";
+import { PublicHero, PublicLayout, SiteBlock } from "../components/PublicSite.tsx";
 import { LEGAL_COPY } from "../data/legalCopy.ts";
-import { SITE_COPY } from "../data/siteCopy.ts";
-import {
-  LOCALE_META,
-  type LegalPageKind,
-  type Locale,
-  SUPPORTED_LOCALES,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
-import { syncDocumentSeo } from "../lib/seo.ts";
-import { appButtonClass, cn } from "../lib/styles.ts";
-import { DEFAULT_THEME } from "../lib/useTheme.ts";
 import { LEGAL_ENTITY, LEGAL_HOSTS } from "../data/legalEntity.ts";
+import { type LegalPageKind, type Locale, publicRoutePath } from "../data/publicRoutes.ts";
+import { SITE_COPY } from "../data/siteCopy.ts";
+import { syncDocumentSeo } from "../lib/seo.ts";
+import { cn } from "../lib/styles.ts";
 
 export interface LegalPageProps {
   locale: Locale;
   kind: LegalPageKind;
+  signedIn?: boolean;
 }
 
-export function LegalPage({ locale, kind }: LegalPageProps) {
-  const navCopy = SITE_COPY[locale].landing;
+/** `/legal`, `/privacy` and `/terms`. */
+export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
+  const { nav } = SITE_COPY[locale].landing;
   const legal = LEGAL_COPY[locale];
   const doc = legal[kind];
   const entityLabels =
@@ -46,154 +39,99 @@ export function LegalPage({ locale, kind }: LegalPageProps) {
           director: "Publication director",
           hosts: "Technical hosts",
         };
-  useEffect(() => {
-    syncDocumentSeo(locale, kind, {
-      title: legal[kind].seoTitle,
-      description: legal[kind].seoDescription,
-    });
-  }, [locale, kind, legal]);
-
-  const footerLinks = [
-    { kind: "legal" as const, label: navCopy.nav.legal },
-    { kind: "privacy" as const, label: navCopy.nav.privacy },
-    { kind: "terms" as const, label: navCopy.nav.terms },
+  const entity = [
+    { term: entityLabels.publisher, value: LEGAL_ENTITY.publisher },
+    { term: entityLabels.legalForm, value: LEGAL_ENTITY.legalForm },
+    { term: entityLabels.address, value: LEGAL_ENTITY.registeredAddress },
+    {
+      term: entityLabels.registration,
+      value: `${LEGAL_ENTITY.registration} · ${LEGAL_ENTITY.vatNumber}`,
+    },
+    { term: entityLabels.director, value: LEGAL_ENTITY.publicationDirector },
+    { term: entityLabels.hosts, value: LEGAL_HOSTS.join("; ") },
+  ];
+  const documents = [
+    { kind: "legal" as const, label: nav.legal },
+    { kind: "privacy" as const, label: nav.privacy },
+    { kind: "terms" as const, label: nav.terms },
   ];
 
+  useEffect(() => {
+    syncDocumentSeo(locale, kind, { title: doc.seoTitle, description: doc.seoDescription });
+  }, [locale, kind, doc]);
+
   return (
-    <div
-      data-theme={DEFAULT_THEME}
-      className="flex min-h-screen flex-col bg-surface-0 font-sans text-ink"
-    >
-      <header className="sticky top-0 z-40 border-b border-line bg-surface-0/85 backdrop-blur-md">
-        <a href="#main-heading" className="skip-link visually-hidden">
-          {navCopy.a11y.skipToContent}
-        </a>
-
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to={publicRoutePath(locale, "landing")} className="rounded-md">
-            <Logo />
-          </Link>
-
-          <nav aria-label={navCopy.a11y.primaryNav} className="flex items-center gap-2">
-            <LanguageSelect locale={locale} page={kind} />
-
-            <Link
-              to={publicRoutePath(locale, "landing")}
-              className={appButtonClass("outline", "sm")}
-            >
-              <ArrowLeft aria-hidden="true" />
-              <span className="hidden sm:inline">{legal.backToHome}</span>
-            </Link>
+    <PublicLayout locale={locale} page={kind} signedIn={signedIn}>
+      <PublicHero
+        tone="slate"
+        title={doc.title}
+        subtitle={doc.intro}
+        before={
+          <nav aria-label={legal.documentsNav}>
+            <ul className="flex flex-wrap gap-1.5">
+              {documents.map((item) => (
+                <li key={item.kind}>
+                  <Link
+                    to={publicRoutePath(locale, item.kind)}
+                    aria-current={kind === item.kind ? "page" : undefined}
+                    className={cn(
+                      "inline-flex min-h-9 items-center rounded-lg px-3.5 text-sm font-medium transition-colors",
+                      kind === item.kind
+                        ? "bg-white text-[#151713]"
+                        : "text-ink hover:bg-surface-2",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
-        </div>
-      </header>
+        }
+      >
+        <p className="mt-6 text-sm text-ink-faint">{doc.updatedLabel}</p>
+      </PublicHero>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-14 pb-20 sm:px-6 sm:pt-20">
-        <nav aria-label={navCopy.a11y.footerNav} className="mb-10">
-          <ul className="inline-flex gap-0.5 rounded-md border border-line bg-surface-1 p-0.5">
-            {footerLinks.map((link) => (
-              <li key={link.kind}>
-                <Link
-                  to={publicRoutePath(locale, link.kind)}
-                  aria-current={kind === link.kind ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-7 items-center rounded-sm px-3 text-xs font-medium transition-colors",
-                    kind === link.kind
-                      ? "bg-surface-3 text-ink shadow-raise"
-                      : "text-ink-muted hover:text-ink",
-                  )}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <h1
-          id="main-heading"
-          tabIndex={-1}
-          className="font-display text-[34px] leading-[1.1] font-bold tracking-[-0.03em] text-ink sm:text-[44px]"
-        >
-          {doc.title}
-        </h1>
-        <p className="mt-3 text-[13px] text-ink-faint">{doc.updatedLabel}</p>
-        <p className="mt-6 text-base leading-relaxed text-ink-muted sm:text-[17px]">{doc.intro}</p>
-
+      <SiteBlock above="slate" label={doc.title}>
         {kind === "legal" && (
-          <section className="mt-10 rounded-xl border border-line bg-surface-1 p-6">
-            <h2 className="text-base font-semibold text-ink">{entityLabels.title}</h2>
-            <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[11rem_1fr]">
-              <dt className="text-ink-muted">{entityLabels.publisher}</dt>
-              <dd>{LEGAL_ENTITY.publisher}</dd>
-              <dt className="text-ink-muted">{entityLabels.legalForm}</dt>
-              <dd>{LEGAL_ENTITY.legalForm}</dd>
-              <dt className="text-ink-muted">{entityLabels.address}</dt>
-              <dd>{LEGAL_ENTITY.registeredAddress}</dd>
-              <dt className="text-ink-muted">{entityLabels.registration}</dt>
-              <dd>
-                {LEGAL_ENTITY.registration} · {LEGAL_ENTITY.vatNumber}
-              </dd>
-              <dt className="text-ink-muted">{entityLabels.director}</dt>
-              <dd>{LEGAL_ENTITY.publicationDirector}</dd>
-              <dt className="text-ink-muted">{entityLabels.hosts}</dt>
-              <dd>{LEGAL_HOSTS.join("; ")}</dd>
+          <section className="mb-14 rounded-2xl bg-surface-1 p-6 sm:p-8">
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+              {entityLabels.title}
+            </h2>
+            <dl className="mt-5 grid gap-x-8 gap-y-3 text-[15px] leading-relaxed sm:grid-cols-[13rem_1fr]">
+              {entity.map((row) => (
+                <div key={row.term} className="contents">
+                  <dt className="text-ink-muted">{row.term}</dt>
+                  <dd className="max-sm:mb-2">{row.value}</dd>
+                </div>
+              ))}
             </dl>
           </section>
         )}
 
-        <div className="mt-12 divide-y divide-line border-t border-line">
-          {doc.sections.map((section) => (
-            <section key={section.heading} className="py-8">
-              <h2 className="font-display text-xl leading-7 font-semibold tracking-[-0.01em] text-ink">
-                {section.heading}
-              </h2>
-              <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-ink-muted">
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-                {section.bullets && (
-                  <ul className="list-disc space-y-1.5 pl-5 marker:text-ink-faint">
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet}>{bullet}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
-          <p className="text-sm text-ink-muted">{navCopy.footer.tagline}</p>
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <li>
-              <Link
-                to={publicRoutePath(locale, "help")}
-                className="text-ink-muted transition-colors hover:text-ink"
-              >
-                {SITE_COPY[locale].help.nav.helpCenter}
-              </Link>
-            </li>
-            {SUPPORTED_LOCALES.map((code) => (
-              <li key={code}>
-                <Link
-                  to={publicRoutePath(code, kind)}
-                  aria-current={code === locale ? "page" : undefined}
-                  className={cn(
-                    "transition-colors hover:text-ink",
-                    code === locale ? "font-semibold text-ink" : "text-ink-muted",
-                  )}
-                >
-                  {LOCALE_META[code].label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </footer>
-    </div>
+        {doc.sections.map((section) => (
+          <section
+            key={section.heading}
+            className="grid gap-x-12 gap-y-4 border-t border-line-strong py-10 grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)]"
+          >
+            <h2 className="font-display text-[22px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-ink">
+              {section.heading}
+            </h2>
+            <div className="max-w-[68ch] space-y-4 text-base leading-relaxed text-ink-muted">
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.bullets && (
+                <ul className="list-disc space-y-2 pl-5 marker:text-ink-faint">
+                  {section.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        ))}
+      </SiteBlock>
+    </PublicLayout>
   );
 }

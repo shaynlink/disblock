@@ -69,12 +69,12 @@ export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   },
   "discord-bot-hosting-options": {
     published: "2026-12-04",
-    updated: "2026-12-07",
+    updated: "2026-12-15",
     tags: ["hosting"],
   },
   "botghost-alternatives": {
     published: "2026-12-05",
-    updated: "2026-12-07",
+    updated: "2026-12-15",
     tags: ["hosting", "comparison"],
   },
   "discord-moderation-bot-setup": {

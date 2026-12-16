@@ -15,7 +15,8 @@ export interface LegalDocumentCopy {
 }
 
 export interface LegalCopy {
-  backToHome: string;
+  /** Names the links between the three documents. */
+  documentsNav: string;
   legal: LegalDocumentCopy;
   privacy: LegalDocumentCopy;
   terms: LegalDocumentCopy;
@@ -30,7 +31,7 @@ export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
 
 export const LEGAL_COPY: Record<Locale, LegalCopy> = {
   en: {
-    backToHome: "Back to Disblock",
+    documentsNav: "Legal documents",
     legal: {
       seoTitle: "Legal Notice — Disblock",
       seoDescription: "Publisher and hosting information for Disblock.",
@@ -146,7 +147,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
     },
   },
   fr: {
-    backToHome: "Retour à Disblock",
+    documentsNav: "Documents légaux",
     legal: {
       seoTitle: "Mentions légales — Disblock",
       seoDescription: "Éditeur et hébergement de Disblock.",

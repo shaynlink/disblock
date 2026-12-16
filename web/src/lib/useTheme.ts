@@ -5,8 +5,11 @@ export type AppTheme = "night" | "day";
 
 export const APP_THEMES: readonly AppTheme[] = ["night", "day"];
 
-/** Set on <html> by index.html, and the only theme of the landing and legal pages. */
+/** Set on <html> by index.html, and the only theme of the docs and the help center. */
 export const DEFAULT_THEME: AppTheme = "night";
+
+/** The only theme of the marketing pages: landing, pricing, templates, tools, blog, legal. */
+export const SITE_THEME: AppTheme = "day";
 
 const THEME_STORAGE_KEY = "disblock_theme";
 

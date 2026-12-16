@@ -98,7 +98,7 @@ function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: 
     return <LandingPage locale={locale} signedIn={signedIn} onOpenDashboard={onOpenDashboard} />;
   }
   if (isLegalPageKind(page)) {
-    return <LegalPage locale={locale} kind={page} />;
+    return <LegalPage locale={locale} kind={page} signedIn={signedIn} />;
   }
   if (page === "help") {
     return <HelpCenterPage locale={locale} signedIn={signedIn} />;

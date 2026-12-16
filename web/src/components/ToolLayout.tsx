@@ -6,7 +6,7 @@ import { docPageKind, type Locale, publicRoutePath, toolPageKind } from "../data
 import type { ToolsCopy } from "../data/toolsData.ts";
 import { TOOL_RELATED, type ToolSlug } from "../data/toolsMeta.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
-import { appButtonClass } from "../lib/styles.ts";
+import { appButtonClass, siteButtonClass } from "../lib/styles.ts";
 import { DocBlockView } from "./DocContent.tsx";
 import {
   AuthLink,
@@ -15,16 +15,16 @@ import {
   PublicCta,
   PublicHero,
   PublicLayout,
+  SITE_HEADING,
+  SiteBlock,
+  type SiteTone,
 } from "./PublicSite.tsx";
-
-const SECTION_HEADING =
-  "font-display text-[26px] leading-[1.1] font-bold tracking-[-0.025em] text-ink sm:text-[32px]";
 
 /** A field's label above it, as every tool lays out its controls. */
 export const TOOL_LABEL = "mb-1.5 block text-[13px] font-medium text-ink";
 export const TOOL_INPUT =
-  "w-full rounded-md border border-line-strong bg-surface-1 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus-visible:border-spark-edge focus-visible:ring-2 focus-visible:ring-spark-edge/40 aria-invalid:border-danger";
-export const TOOL_PANEL = "rounded-xl border border-line bg-surface-1 p-5 sm:p-6";
+  "w-full rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus-visible:border-spark-edge focus-visible:ring-2 focus-visible:ring-spark-edge/40 aria-invalid:border-danger";
+export const TOOL_PANEL = "rounded-2xl border border-line bg-surface-1 p-5 sm:p-6";
 
 /**
  * Copies `text` to the clipboard and says so for two seconds. Clipboard access needs a
@@ -96,7 +96,7 @@ export function ToolLayout({
   return (
     <PublicLayout locale={locale} page={page} signedIn={signedIn} section="tools">
       <PublicHero
-        eyebrow={tool.hero.eyebrow}
+        tone="blue"
         title={tool.hero.title}
         subtitle={tool.hero.subtitle}
         before={
@@ -110,80 +110,82 @@ export function ToolLayout({
           />
         }
       >
-        <p className="mt-6 inline-flex max-w-2xl items-start gap-2 text-sm text-ink-muted">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
+        <p className="mt-6 flex max-w-2xl items-start gap-2 text-[15px] leading-relaxed text-ink-muted">
+          <ShieldCheck className="mt-1 size-4 shrink-0" aria-hidden="true" />
           {copy.common.browserOnly}
         </p>
       </PublicHero>
 
-      <section aria-label={copy.common.toolLabel(tool.name)} className="py-10 sm:py-14">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">{children}</div>
-      </section>
+      <SiteBlock
+        above="blue"
+        label={copy.common.toolLabel(tool.name)}
+        className="px-3! pt-12! pb-12! sm:px-10! sm:pt-16! sm:pb-16!"
+      >
+        {children}
+      </SiteBlock>
 
-      {tool.sections.map((section) => (
-        <section
-          key={section.id}
-          aria-labelledby={section.id}
-          className="border-t border-line py-14 sm:py-16"
-        >
-          <div className="mx-auto max-w-3xl px-4 sm:px-6">
-            <h2 id={section.id} className={SECTION_HEADING}>
+      <SiteBlock>
+        {tool.sections.map((section) => (
+          <section
+            key={section.id}
+            aria-labelledby={section.id}
+            className="grid gap-x-16 gap-y-6 border-t-2 border-ink py-12 first:border-t-0 first:pt-0 last:pb-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]"
+          >
+            <h2
+              id={section.id}
+              className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[36px]"
+            >
               {section.heading}
             </h2>
-            <div className="mt-6 space-y-5">
+            <div className="min-w-0 space-y-5">
               {section.blocks.map((block, index) => (
                 <DocBlockView key={index} block={block} locale={locale} />
               ))}
             </div>
-          </div>
-        </section>
-      ))}
+          </section>
+        ))}
+      </SiteBlock>
 
-      <section aria-labelledby="faq-heading" className="border-t border-line py-14 sm:py-16">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h2 id="faq-heading" className={SECTION_HEADING}>
+      <SiteBlock labelledBy="faq-heading">
+        <div className="grid gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-16">
+          <h2 id="faq-heading" className={SITE_HEADING}>
             {copy.common.faqHeading}
           </h2>
-          <div className="mt-6">
-            <FaqList items={tool.faq} />
-          </div>
+          <FaqList items={tool.faq} />
         </div>
-      </section>
+      </SiteBlock>
 
-      <section aria-labelledby="related-heading" className="border-t border-line py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 id="related-heading" className={SECTION_HEADING}>
+      <SiteBlock tone="ink" labelledBy="related-heading">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <h2 id="related-heading" className={SITE_HEADING}>
             {copy.common.relatedHeading}
           </h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
-            <RelatedList
-              title={copy.common.relatedDocs}
-              icon={<BookOpen className="size-4" aria-hidden="true" />}
-              links={related.docs.map((doc) => ({
-                to: publicRoutePath(locale, docPageKind(doc)),
-                label: copy.common.docTitles[doc],
-              }))}
-            />
-            <RelatedList
-              title={copy.common.relatedTemplates}
-              icon={<LayoutTemplate className="size-4" aria-hidden="true" />}
-              links={related.templates.map((id) => ({
-                to: publicRoutePath(locale, `templates/${templateSlug(id)}`),
-                label: templateInfo(id).name,
-              }))}
-            />
-          </div>
-          <Link
-            to={publicRoutePath(locale, "tools")}
-            className="mt-8 inline-flex items-center gap-1.5 text-sm font-medium text-spark-ink hover:underline"
-          >
+          <Link to={publicRoutePath(locale, "tools")} className={siteButtonClass("line")}>
             {copy.common.allTools}
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRight aria-hidden="true" />
           </Link>
         </div>
-      </section>
+        <div className="mt-10 grid gap-10 md:grid-cols-2">
+          <RelatedList
+            title={copy.common.relatedDocs}
+            icon={<BookOpen className="size-5" aria-hidden="true" />}
+            links={related.docs.map((doc) => ({
+              to: publicRoutePath(locale, docPageKind(doc)),
+              label: copy.common.docTitles[doc],
+            }))}
+          />
+          <RelatedList
+            title={copy.common.relatedTemplates}
+            icon={<LayoutTemplate className="size-5" aria-hidden="true" />}
+            links={related.templates.map((id) => ({
+              to: publicRoutePath(locale, `templates/${templateSlug(id)}`),
+              label: templateInfo(id).name,
+            }))}
+          />
+        </div>
+      </SiteBlock>
 
-      <ToolsCta locale={locale} copy={copy} signedIn={signedIn} />
+      <ToolsCta locale={locale} copy={copy} signedIn={signedIn} above="ink" />
     </PublicLayout>
   );
 }
@@ -198,15 +200,18 @@ function RelatedList({
   links: Array<{ to: string; label: string }>;
 }) {
   return (
-    <section className={TOOL_PANEL}>
-      <h3 className="flex items-center gap-2 font-semibold text-ink">
+    <section className="border-t-2 border-ink pt-5">
+      <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
         {icon}
         {title}
       </h3>
-      <ul className="mt-4 space-y-2.5 text-sm">
+      <ul className="mt-4 space-y-3">
         {links.map((link) => (
           <li key={link.to}>
-            <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
+            <Link
+              to={link.to}
+              className="text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+            >
               {link.label}
             </Link>
           </li>
@@ -221,19 +226,21 @@ export function ToolsCta({
   locale,
   copy,
   signedIn,
+  above,
 }: {
   locale: Locale;
   copy: ToolsCopy;
   signedIn: boolean;
+  above?: SiteTone;
 }) {
   return (
-    <PublicCta title={copy.common.cta.title} subtitle={copy.common.cta.subtitle}>
+    <PublicCta title={copy.common.cta.title} subtitle={copy.common.cta.subtitle} above={above}>
       <AuthLink
         signedIn={signedIn}
         label={copy.common.cta.button}
-        className={appButtonClass("default", "lg")}
+        className={siteButtonClass("ink")}
       />
-      <Link to={publicRoutePath(locale, "templates")} className={appButtonClass("outline", "lg")}>
+      <Link to={publicRoutePath(locale, "templates")} className={siteButtonClass("line")}>
         {copy.common.cta.templates}
         <ArrowRight aria-hidden="true" />
       </Link>

@@ -2,6 +2,40 @@ import { expect, test } from "@playwright/test";
 import { watchPageErrors } from "./helpers.ts";
 
 test.describe("Public site", () => {
+  test("the landing's program can be edited, extended and run", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/");
+    const chat = page.getByRole("log");
+    await expect(chat).toContainText("You have 50 coins.");
+
+    await page.getByRole("textbox", { name: "Command name" }).fill("Pay Day");
+    await page.getByRole("textbox", { name: "Coins added" }).fill("100");
+    await page.getByRole("button", { name: "Give a role at a score" }).click();
+    await expect(page.getByRole("textbox", { name: "Coins needed for the role" })).toBeFocused();
+    await page.getByRole("button", { name: "Run /pay-day" }).click();
+    await expect(chat).toContainText("You have 150 coins.");
+    await expect(chat).toContainText("Alex received the role Regular.");
+
+    await page.getByRole("button", { name: "Remove the block “Reply”" }).click();
+    await page.getByRole("button", { name: "Run /pay-day" }).click();
+    await expect(chat).toContainText("nothing answered");
+
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByRole("button", { name: "Run /daily" })).toBeVisible();
+    errors.assertClean();
+  });
+
+  test("the marketing menu works on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Pricing", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
+  });
+
   test("the pricing page lists every plan and the full limits table", async ({ page }) => {
     const errors = watchPageErrors(page);
 

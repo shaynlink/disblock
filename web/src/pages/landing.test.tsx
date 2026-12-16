@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { HELP_COPY } from "../data/docsData.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
-import { LANDING_COPY } from "../data/landingData.ts";
+import blockReference from "../data/blockReference.json";
+import { BLOCK_COUNT, LANDING_COPY } from "../data/landingData.ts";
 import { LEGAL_COPY } from "../data/legalCopy.ts";
 import {
   LOCALE_META,
@@ -69,6 +70,20 @@ describe("landing page i18n and SSR", () => {
         }
         expect(publicPageSeo(locale, docPageKind(slug)).title).toBe(article.seoTitle);
       }
+    }
+  });
+
+  it("quotes the real number of blocks and prerenders the playable program", async () => {
+    expect(BLOCK_COUNT).toBe(blockReference.blocks.length);
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const { playground } = LANDING_COPY[locale];
+      const html = (await renderPublicPageHtml("landing", locale)).replaceAll("&#x27;", "'");
+      expect(html).toContain(playground.run(playground.fields.command));
+      expect(html).toContain(
+        playground.fields.reply.replace("{member:coins}", playground.fields.coins),
+      );
+      expect(html).toContain(playground.names.announce);
     }
   });
 

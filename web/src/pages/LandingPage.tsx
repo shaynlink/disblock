@@ -1,35 +1,29 @@
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import {
-  Activity,
-  ArrowRight,
-  AtSign,
-  Check,
-  Filter,
-  Globe,
-  KeyRound,
-  Menu,
-  Plus,
-  X,
-} from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router";
-import { loginUrl, trackEvent } from "../lib/analytics.ts";
+import { type ReactNode, useEffect } from "react";
+import { ArrowDown, ArrowRight, Check, CircleCheck, CircleX, History, X } from "lucide-react";
+import { Link, useLocation } from "react-router";
+import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
+import { BlockPlayground } from "../components/BlockPlayground.tsx";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
-import { LandingShowcase, SoloBlock } from "../components/LandingVisuals.tsx";
-import { Logo } from "../components/Logo.tsx";
-import { FaqList, PlanCards } from "../components/PublicSite.tsx";
-import { SITE_COPY } from "../data/siteCopy.ts";
-import { LANDING_COPY } from "../data/landingData.ts";
+import { BlockFigure } from "../components/LandingVisuals.tsx";
 import {
-  LOCALE_META,
-  type Locale,
-  SUPPORTED_LOCALES,
-  isLocale,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
+  AuthLink,
+  FaqList,
+  PlanCards,
+  PublicCta,
+  PublicLayout,
+  SITE_HEADING,
+  SiteBlock,
+  SiteTable,
+} from "../components/PublicSite.tsx";
+import { Tag } from "../components/Tag.tsx";
+import { COMPARE_COPY, LANDING_COMPARE_ROWS } from "../data/compareData.ts";
+import { LANDING_COPY, type LandingCopy, type LandingTemplate } from "../data/landingData.ts";
+import { type Locale, publicRoutePath, templatePageKind } from "../data/publicRoutes.ts";
+import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
+import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
-import { appButtonClass, cn } from "../lib/styles.ts";
+import { cn, siteButtonClass } from "../lib/styles.ts";
 import { useHydrated } from "../lib/useHydrated.ts";
-import { DEFAULT_THEME } from "../lib/useTheme.ts";
 
 export interface LandingPageProps {
   locale: Locale;
@@ -37,85 +31,267 @@ export interface LandingPageProps {
   onOpenDashboard?: () => void;
 }
 
-const NAV_LINK =
-  "nav-link rounded-md px-3 py-2 text-[13px] leading-[18px] font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink";
+const LEAD = "mt-5 max-w-2xl text-[17px] leading-relaxed text-pretty text-ink-muted sm:text-lg";
 
-const HERO_CTA = "h-11 text-[15px] [&_svg]:size-[18px]";
+const TEXT_LINK =
+  "inline-flex items-center gap-2 font-semibold text-ink underline decoration-2 underline-offset-4 hover:decoration-4 [&_svg]:size-4";
 
-const SECURITY_ICONS = [KeyRound, Filter, AtSign, Activity];
+function TemplateTile({ locale, item }: { locale: Locale; item: LandingTemplate }) {
+  const template = templateInfo(item.id);
+  const copy = TEMPLATE_PAGES_COPY[locale];
+  const free = template.plan === "free";
+  return (
+    <li className="group relative flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface-2 transition-colors focus-within:border-ink hover:border-ink">
+      <div className="lb-canvas flex min-h-56 flex-1 items-center border-b border-line px-5 py-7">
+        <div aria-hidden="true" className="max-w-full">
+          <BlockFigure blocks={item.blocks} />
+        </div>
+      </div>
+      <div className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-ink">
+            <Link
+              to={publicRoutePath(locale, templatePageKind(templateSlug(item.id)))}
+              className="after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              {item.name}
+            </Link>
+          </h3>
+          <Tag tone={free ? "accent" : "outline"} title={free ? copy.freeHint : copy.proHint}>
+            {free ? copy.free : copy.pro}
+          </Tag>
+        </div>
+        <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{item.text}</p>
+      </div>
+    </li>
+  );
+}
 
-const STEP_COLOURS = ["var(--block-trigger)", "var(--block-option)", "var(--block-action)"];
+/** What each of the three steps looks like in the app, drawn small. */
+function StepFigures({ copy }: { copy: LandingCopy["steps"] }): ReactNode[] {
+  return [
+    <div key="token" className="w-full">
+      <p className="text-[13px] font-semibold text-ink">{copy.tokenLabel}</p>
+      <p className="mt-1.5 flex items-center justify-between gap-2 rounded-md border border-line-strong bg-surface-1 px-3 py-2">
+        <span className="truncate font-mono text-[13px] tracking-widest text-ink-muted">
+          ••••••••••••••
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-spark-ink">
+          <Check className="size-4" aria-hidden="true" />
+          {copy.tokenState}
+        </span>
+      </p>
+    </div>,
+    <div key="check" className="w-full">
+      <div className="flex gap-1.5">
+        {["trigger", "variable", "logic", "action"].map((colour) => (
+          <span
+            key={colour}
+            className="h-9 flex-1 rounded-md shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]"
+            style={{ backgroundColor: `var(--block-${colour})` }}
+          />
+        ))}
+      </div>
+      <p className="mt-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-spark-ink">
+        <Check className="size-4" aria-hidden="true" />
+        {copy.checked}
+      </p>
+    </div>,
+    <div key="save" className="flex w-full flex-wrap items-center justify-between gap-3">
+      <span className="rounded-md bg-[#c6f135] px-4 py-2 text-sm font-semibold text-[#141a00] shadow-[inset_0_-3px_0_rgb(20_26_0/0.28)]">
+        {copy.save}
+      </span>
+      <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-ink">
+        <span className="size-2.5 rounded-full bg-[#1b7f45]" />
+        {copy.saved}
+      </span>
+    </div>,
+  ];
+}
 
-function SectionHeading({
-  eyebrow,
+function ProofRow({
   title,
-  subtitle,
-  id,
-  align = "start",
+  text,
+  flipped = false,
+  children,
 }: {
-  eyebrow: string;
   title: string;
-  subtitle?: string;
-  id?: string;
-  align?: "start" | "center";
+  text: string;
+  flipped?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center")}>
-      <p className="text-xs font-semibold tracking-[0.12em] text-spark-ink uppercase">{eyebrow}</p>
-      <h2
-        id={id}
-        className="mt-3 font-display text-[30px] leading-[1.1] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[40px]"
+    <div className="grid items-center gap-8 border-t-2 border-ink py-10 lg:grid-cols-2 lg:gap-16 lg:py-14">
+      <div className={cn(flipped && "lg:order-2")}>
+        <h3 className="max-w-md font-display text-[26px] leading-[1.08] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[32px]">
+          {title}
+        </h3>
+        <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-ink-muted">{text}</p>
+      </div>
+      {/* Drawn from the app, for the eye: the paragraph beside it says the same. */}
+      <div
+        aria-hidden="true"
+        className="rounded-2xl border border-line-strong bg-surface-1 p-4 text-[15px] sm:p-6"
       >
-        {title}
-      </h2>
-      {subtitle && (
-        <p className="mt-4 text-base leading-relaxed text-pretty text-ink-muted sm:text-[17px]">
-          {subtitle}
-        </p>
-      )}
+        {children}
+      </div>
     </div>
   );
 }
 
-/** Decorative block stack for the closing call to action: shapes only, no words. */
-function DecorativeStack() {
-  const rows: Array<{ colour: string; fields: number[] }> = [
-    { colour: "var(--block-trigger)", fields: [56, 88] },
-    { colour: "var(--block-variable)", fields: [72] },
-    { colour: "var(--block-action)", fields: [40, 104] },
-  ];
+function ProofSection({ copy }: { copy: LandingCopy["proof"] }) {
+  const { simulator, history, activity } = copy;
   return (
-    <div aria-hidden="true" className="hidden lg:block">
-      {rows.map((row, index) => (
-        <SoloBlock
-          key={row.colour}
-          colour={row.colour}
-          above={index === 0 ? "var(--spark)" : (rows[index - 1]?.colour ?? "var(--spark)")}
-        >
-          {row.fields.map((width) => (
-            <span
-              key={width}
-              className="lb-field"
-              style={{ inlineSize: `${width}px` } as CSSProperties}
-            />
-          ))}
-        </SoloBlock>
-      ))}
-    </div>
+    <SiteBlock above="green" labelledBy="proof-heading">
+      <h2 id="proof-heading" className={cn(SITE_HEADING, "max-w-3xl")}>
+        {copy.title}
+      </h2>
+      <p className={LEAD}>{copy.subtitle}</p>
+
+      <div className="mt-14">
+        <ProofRow title={simulator.title} text={simulator.text}>
+          <p className="font-semibold text-ink">{simulator.scenario}</p>
+          <ul className="mt-4 space-y-2">
+            {simulator.steps.map((step, index) => (
+              <li
+                key={step}
+                className="rounded-md px-3 py-2 font-semibold text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]"
+                style={{
+                  backgroundColor: ["#c2337a", "#1873b8", "#1b7f45"][index],
+                  marginInlineStart: `${index * 1}rem`,
+                }}
+              >
+                {step}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 flex items-center gap-2 font-semibold text-spark-ink">
+            <CircleCheck className="size-5" />
+            {simulator.passed}
+          </p>
+        </ProofRow>
+
+        <ProofRow title={history.title} text={history.text} flipped>
+          <ul className="divide-y divide-line-strong">
+            {history.versions.map((version, index) => (
+              <li
+                key={version.name}
+                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold text-ink">{version.name}</span>
+                  <span className="block text-sm text-ink-muted">{version.change}</span>
+                </span>
+                {index === 0 ? (
+                  <Tag tone="accent">{history.current}</Tag>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-ink">
+                    <History className="size-3.5" />
+                    {history.restore}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </ProofRow>
+
+        <ProofRow title={activity.title} text={activity.text}>
+          <ul className="divide-y divide-line-strong">
+            {activity.runs.map((run) => {
+              const Icon = run.ok ? CircleCheck : CircleX;
+              return (
+                <li key={run.trigger} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                  <Icon
+                    className={cn(
+                      "mt-0.5 size-5 shrink-0",
+                      run.ok ? "text-spark-ink" : "text-danger",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-mono text-sm font-semibold text-ink">
+                      {run.trigger}
+                    </span>
+                    <span
+                      className={cn("block text-sm", run.ok ? "text-ink-muted" : "text-danger")}
+                    >
+                      {run.detail}
+                    </span>
+                  </span>
+                  <span className="text-sm font-semibold text-ink-muted">
+                    {run.ok ? activity.ok : activity.failed}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </ProofRow>
+      </div>
+    </SiteBlock>
   );
 }
 
+function CompareSection({ locale, copy }: { locale: Locale; copy: LandingCopy["compare"] }) {
+  const compare = COMPARE_COPY[locale];
+  const rows = LANDING_COMPARE_ROWS.map((id) => compare.rows.find((row) => row.id === id)).filter(
+    (row) => row !== undefined,
+  );
+  return (
+    <SiteBlock tone="ink" labelledBy="compare-heading">
+      <div className="grid gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-16">
+        <div>
+          <h2 id="compare-heading" className={SITE_HEADING}>
+            {copy.title}
+          </h2>
+          <p className={LEAD}>{copy.subtitle}</p>
+          <p className="mt-5 text-[15px] leading-relaxed text-ink-muted">{copy.tradeoff}</p>
+          <p className="mt-7">
+            <Link to={publicRoutePath(locale, "compare/botghost")} className={TEXT_LINK}>
+              {copy.link}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </p>
+        </div>
+        <div>
+          <SiteTable caption={compare.table.caption}>
+            <thead>
+              <tr>
+                <td className="p-4" />
+                <th
+                  scope="col"
+                  className="bg-[#c6f135] p-4 font-display text-lg font-bold text-[#141a00]"
+                >
+                  {compare.table.disblock}
+                </th>
+                <th scope="col" className="p-4 font-display text-lg font-bold text-ink">
+                  {compare.table.botghost}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-t border-line align-top">
+                  <th scope="row" className="w-[28%] p-4 font-semibold text-ink">
+                    {row.topic}
+                  </th>
+                  <td className="w-[38%] bg-[#c6f135] p-4 leading-relaxed font-medium text-[#141a00]">
+                    {row.disblock}
+                  </td>
+                  <td className="p-4 leading-relaxed text-ink-muted">{row.botghost}</td>
+                </tr>
+              ))}
+            </tbody>
+          </SiteTable>
+          <p className="mt-4 text-[13px] leading-relaxed text-ink-faint">{compare.checked}</p>
+        </div>
+      </div>
+    </SiteBlock>
+  );
+}
+
+/** `/` and `/fr`: the product, playable, then what a visitor needs to decide. */
 export function LandingPage({ locale, signedIn = false, onOpenDashboard }: LandingPageProps) {
   const copy = LANDING_COPY[locale];
-  const navigate = useNavigate();
   const location = useLocation();
-  const menuId = useId();
-  const langSelectId = useId();
-
-  const headerRef = useRef<HTMLElement>(null);
-  const innerRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLUListElement>(null);
-  const [isWide, setIsWide] = useState(false);
   // The build prerenders the landing without a query string.
   const hydrated = useHydrated();
   const cancelled = hydrated && new URLSearchParams(location.search).get("login") === "cancelled";
@@ -124,534 +300,185 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
     syncDocumentSeo(locale, "landing", copy.seo);
   }, [locale, copy]);
 
-  useEffect(() => {
-    const header = headerRef.current;
-    const inner = innerRef.current;
-    const menu = menuRef.current;
-    if (!header || !inner || !menu) {
-      return;
-    }
-
-    let rafId = 0;
-    let lastWidth = header.clientWidth;
-
-    const measureLayout = (force: boolean) => {
-      const currentWidth = header.clientWidth;
-      const currentlyWide = header.classList.contains("is-wide");
-      if (!force && !currentlyWide && currentWidth <= lastWidth) {
-        lastWidth = currentWidth;
-        return;
-      }
-      lastWidth = currentWidth;
-
-      const wasOpen = !currentlyWide && menu.matches(":popover-open");
-      if (wasOpen) {
-        menu.hidePopover();
-      }
-
-      header.classList.add("is-measuring", "is-wide");
-      menu.removeAttribute("popover");
-      const fits = inner.scrollWidth <= inner.clientWidth;
-
-      if (fits) {
-        setIsWide(true);
-      } else {
-        header.classList.remove("is-wide");
-        menu.setAttribute("popover", "auto");
-        setIsWide(false);
-        if (wasOpen) {
-          try {
-            menu.showPopover();
-          } catch {
-            // Ignore if browser cannot reopen popover during rapid resize.
-          }
-        }
-      }
-
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        header.classList.remove("is-measuring");
-      });
-    };
-
-    measureLayout(true);
-
-    const observer = new ResizeObserver(() => measureLayout(false));
-    observer.observe(header);
-    observer.observe(menu);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      observer.disconnect();
-    };
-  }, [locale, signedIn]);
-
-  const closePopoverIfOpen = () => {
-    const menu = menuRef.current;
-    if (!isWide && menu && menu.matches(":popover-open")) {
-      menu.hidePopover();
-    }
-  };
-
-  const onLocaleChange = (nextValue: string) => {
-    if (!isLocale(nextValue) || nextValue === locale) {
-      return;
-    }
-    closePopoverIfOpen();
-    void navigate(LOCALE_META[nextValue].routePath);
-  };
-
-  const renderPrimaryAuthAction = (className: string, label: ReactNode) => {
-    if (signedIn) {
-      return onOpenDashboard ? (
-        <button type="button" onClick={onOpenDashboard} className={className}>
-          {copy.nav.openDashboard}
-          <ArrowRight aria-hidden="true" />
-        </button>
-      ) : (
-        <Link to="/" className={className}>
-          {copy.nav.openDashboard}
-          <ArrowRight aria-hidden="true" />
-        </Link>
-      );
-    }
-
-    return (
+  const authAction = (source: string, className: string, label: string) =>
+    signedIn && onOpenDashboard ? (
+      <button type="button" onClick={onOpenDashboard} className={className}>
+        {label}
+        <ArrowRight aria-hidden="true" />
+      </button>
+    ) : signedIn ? (
+      <AuthLink signedIn label={label} className={className} />
+    ) : (
       <a
         href={loginUrl()}
-        onClick={() => trackEvent("login_started", { source: "landing", locale })}
+        onClick={() => trackEvent("login_started", { source, locale })}
         className={className}
       >
         <DiscordIcon />
         {label}
       </a>
     );
-  };
 
-  const anchorLinks = [
-    { href: "#how-it-works", label: copy.nav.howItWorks },
-    { href: "#blocks", label: copy.nav.blocks },
-    { href: "#pricing", label: copy.nav.pricing },
-    { href: "#faq", label: copy.nav.faq },
-  ];
-  const resourceLinks = [
-    { to: publicRoutePath(locale, "pricing"), label: copy.nav.pricing },
-    { to: publicRoutePath(locale, "templates"), label: copy.nav.templates },
-    { to: publicRoutePath(locale, "compare/botghost"), label: copy.nav.compare },
-    { to: publicRoutePath(locale, "tools"), label: copy.nav.tools },
-    { to: publicRoutePath(locale, "blog"), label: copy.nav.blog },
-    { to: publicRoutePath(locale, "help"), label: SITE_COPY[locale].help.nav.helpCenter },
-    { to: publicRoutePath(locale, "docs/getting-started"), label: SITE_COPY[locale].help.nav.docs },
-  ];
-  const legalLinks = [
-    { to: publicRoutePath(locale, "legal"), label: copy.nav.legal },
-    { to: publicRoutePath(locale, "privacy"), label: copy.nav.privacy },
-    { to: publicRoutePath(locale, "terms"), label: copy.nav.terms },
-  ];
+  const stepFigures = StepFigures({ copy: copy.steps });
 
   return (
-    <div data-theme={DEFAULT_THEME} className="min-h-screen bg-surface-0 font-sans text-ink">
-      <header
-        ref={headerRef}
-        className={cn(
-          "site-header sticky top-0 z-40 border-b border-line bg-surface-0/85 backdrop-blur-md",
-          isWide && "is-wide",
-        )}
+    <PublicLayout locale={locale} page="landing" signedIn={signedIn}>
+      <SiteBlock
+        tone="indigo"
+        above="indigo"
+        labelledBy="main-heading"
+        className="pt-10! sm:pt-12!"
       >
-        <a href="#main-heading" className="skip-link visually-hidden">
-          {copy.a11y.skipToContent}
-        </a>
-
-        <div
-          ref={innerRef}
-          className="header-inner mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
-        >
-          <Link to={LOCALE_META[locale].routePath} className="rounded-md">
-            <Logo />
-          </Link>
-
-          <nav className="site-nav flex items-center" aria-label={copy.a11y.primaryNav}>
-            <button
-              type="button"
-              className={appButtonClass("outline", "sm", "menu-button")}
-              popoverTarget={menuId}
-              popoverTargetAction="toggle"
-              aria-controls={menuId}
-            >
-              <Menu aria-hidden="true" />
-              <span>{copy.a11y.menuButton}</span>
-            </button>
-
-            <ul
-              id={menuId}
-              ref={menuRef}
-              {...(isWide ? {} : ({ popover: "auto" } as Record<string, string>))}
-              className="site-menu"
-            >
-              {anchorLinks.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} onClick={closePopoverIfOpen} className={NAV_LINK}>
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-              <li>
-                <Link
-                  to={publicRoutePath(locale, "templates")}
-                  onClick={closePopoverIfOpen}
-                  className={NAV_LINK}
-                >
-                  {copy.nav.templates}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to={publicRoutePath(locale, "blog")}
-                  onClick={closePopoverIfOpen}
-                  className={NAV_LINK}
-                >
-                  {copy.nav.blog}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to={publicRoutePath(locale, "help")}
-                  onClick={closePopoverIfOpen}
-                  className={NAV_LINK}
-                >
-                  {SITE_COPY[locale].help.nav.helpCenter}
-                </Link>
-              </li>
-
-              <li className="flex items-center">
-                <label htmlFor={langSelectId} className="visually-hidden">
-                  {copy.a11y.languageLabel}
-                </label>
-                <div className="relative flex w-full items-center">
-                  <Globe
-                    className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
-                    aria-hidden="true"
-                  />
-                  <select
-                    id={langSelectId}
-                    value={locale}
-                    onChange={(event) => onLocaleChange(event.target.value)}
-                    className="h-8 w-full cursor-pointer rounded-md border border-line bg-surface-1 pr-3 pl-8 text-xs font-medium text-ink transition-colors hover:border-line-strong"
-                  >
-                    {SUPPORTED_LOCALES.map((code) => (
-                      <option key={code} value={code}>
-                        {LOCALE_META[code].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </li>
-
-              <li className="md:ml-2">
-                {renderPrimaryAuthAction(
-                  appButtonClass("default", "sm", "w-full md:w-auto"),
-                  copy.nav.signIn,
-                )}
-              </li>
-            </ul>
-          </nav>
+        <div className="grid items-end gap-x-14 gap-y-7 grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <h1
+            id="main-heading"
+            tabIndex={-1}
+            className="font-display text-[44px] leading-[0.94] font-extrabold tracking-[-0.045em] text-balance text-ink sm:text-[68px] xl:text-[78px]"
+          >
+            {copy.hero.title}
+          </h1>
+          <div>
+            <p className="text-[17px] leading-relaxed text-pretty text-ink-muted sm:text-lg">
+              {copy.hero.subtitle}
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {authAction("landing_hero", siteButtonClass("spark"), copy.hero.primaryCta)}
+              <a href="#playground" className={siteButtonClass("line")}>
+                {copy.hero.secondaryCta}
+                <ArrowDown aria-hidden="true" />
+              </a>
+            </div>
+            <p className="mt-4 text-sm text-ink-muted">{copy.hero.note}</p>
+            {cancelled && (
+              <p
+                role="status"
+                className="site-card mt-5 flex items-start gap-2 rounded-md px-3.5 py-2.5 text-sm"
+              >
+                <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
+                <span>{copy.hero.cancelledNotice}</span>
+              </p>
+            )}
+          </div>
         </div>
-      </header>
+        <div id="playground" className="mt-10 scroll-mt-20 sm:mt-12">
+          <BlockPlayground copy={copy.playground} />
+        </div>
+      </SiteBlock>
 
-      <main>
-        <section className="relative isolate overflow-hidden border-b border-line">
-          <div
-            aria-hidden="true"
-            className="lb-canvas absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute top-[-18rem] left-1/2 -z-10 size-[40rem] -translate-x-1/2 rounded-full bg-spark/15 blur-[120px]"
-          />
-
-          <div className="mx-auto max-w-6xl px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-24">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="inline-flex h-7 items-center gap-2 rounded-full border border-line-strong bg-surface-1 px-3 text-xs font-medium text-ink">
-                <span className="size-1.5 rounded-full bg-status-online" aria-hidden="true" />
-                {copy.hero.badge}
-              </p>
-
-              <h1
-                id="main-heading"
-                tabIndex={-1}
-                className="mt-6 font-display text-[40px] leading-[1.02] font-bold tracking-[-0.035em] text-balance text-ink sm:text-[64px]"
-              >
-                {copy.hero.title}
-              </h1>
-
-              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-pretty text-ink-muted sm:text-lg">
-                {copy.hero.subtitle}
-              </p>
-
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-                {renderPrimaryAuthAction(
-                  appButtonClass("default", "lg", HERO_CTA),
-                  copy.hero.primaryCta,
-                )}
-                <a href="#how-it-works" className={appButtonClass("outline", "lg", HERO_CTA)}>
-                  {copy.hero.secondaryCta}
-                  <ArrowRight aria-hidden="true" />
-                </a>
-              </div>
-
-              {cancelled && (
-                <p
-                  role="status"
-                  className="mx-auto mt-5 inline-flex items-center gap-2 rounded-md bg-warning-soft px-3.5 py-2 text-sm text-ink"
-                >
-                  <X className="size-4 shrink-0 text-warning" aria-hidden="true" />
-                  <span>{copy.hero.cancelledNotice}</span>
-                </p>
-              )}
-
-              <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-ink-muted">
-                {copy.hero.trustPoints.map((point) => (
-                  <li key={point} className="inline-flex items-center gap-1.5">
-                    <Check className="size-4 text-spark-ink" aria-hidden="true" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-14 sm:mt-16">
-              <LandingShowcase copy={copy.showcase} />
-            </div>
+      <SiteBlock above="indigo" labelledBy="templates-heading">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <div>
+            <h2 id="templates-heading" className={SITE_HEADING}>
+              {copy.templates.title}
+            </h2>
+            <p className={LEAD}>{copy.templates.subtitle}</p>
           </div>
-        </section>
+          <Link to={publicRoutePath(locale, "templates")} className={siteButtonClass("line")}>
+            {copy.templates.all}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {copy.templates.items.map((item) => (
+            <TemplateTile key={item.id} locale={locale} item={item} />
+          ))}
+        </ul>
+      </SiteBlock>
 
-        <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <SectionHeading
-              eyebrow={copy.howItWorks.eyebrow}
-              title={copy.howItWorks.title}
-              subtitle={copy.howItWorks.subtitle}
-            />
-
-            <ol className="relative mt-14 grid gap-5 md:grid-cols-3">
-              <span
+      <SiteBlock tone="green" labelledBy="steps-heading">
+        <h2 id="steps-heading" className={SITE_HEADING}>
+          {copy.steps.title}
+        </h2>
+        <p className={LEAD}>{copy.steps.subtitle}</p>
+        <ol className="mt-12 grid gap-4 lg:grid-cols-3">
+          {copy.steps.items.map((step, index) => (
+            <li key={step.title} className="flex flex-col rounded-2xl bg-surface-1 p-5 sm:p-6">
+              <div
                 aria-hidden="true"
-                className="absolute top-[22px] right-[16%] left-[16%] hidden border-t border-dashed border-line-strong md:block"
-              />
-              {copy.howItWorks.steps.map((step, index) => (
-                <li
-                  key={step.number}
-                  className="relative rounded-xl border border-line bg-surface-1 p-6"
-                >
-                  <SoloBlock
-                    colour={STEP_COLOURS[index] ?? "var(--block-flow)"}
-                    above="var(--surface-1)"
-                  >
-                    <span className="font-mono text-[13px]">{step.number}</span>
-                  </SoloBlock>
-                  <h3 className="mt-6 font-display text-xl leading-7 font-semibold tracking-[-0.01em] text-ink">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
-                    {step.description}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section id="blocks" className="scroll-mt-20 border-t border-line py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <SectionHeading
-              eyebrow={copy.capabilities.eyebrow}
-              title={copy.capabilities.title}
-              subtitle={copy.capabilities.subtitle}
-            />
-
-            <div className="mt-14 grid gap-5 md:grid-cols-2">
-              {copy.capabilities.items.map((item) => (
-                <article
-                  key={item.category}
-                  className="flex flex-col rounded-xl border border-line bg-surface-1 p-6 sm:p-7"
-                >
-                  <SoloBlock colour={item.color} above="var(--surface-1)">
-                    {item.category}
-                  </SoloBlock>
-                  <h3 className="mt-6 font-display text-xl leading-7 font-semibold tracking-[-0.01em] text-ink">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
-                    {item.description}
-                  </p>
-                  <ul className="mt-6 flex flex-wrap gap-2">
-                    {item.tags.map((tag) => (
-                      <li
-                        key={tag}
-                        className="rounded-full px-2.5 py-1 font-mono text-[11px] leading-4 font-medium text-white shadow-base"
-                        style={{ backgroundColor: item.color }}
-                      >
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="border-y border-line bg-surface-1 py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-            <SectionHeading
-              eyebrow={copy.security.eyebrow}
-              title={copy.security.title}
-              subtitle={copy.security.subtitle}
-            />
-            <ul className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
-              {copy.security.items.map((item, index) => {
-                const Icon = SECURITY_ICONS[index % SECURITY_ICONS.length] ?? KeyRound;
-                return (
-                  <li key={item.title}>
-                    <span className="flex size-10 items-center justify-center rounded-md border border-line-strong bg-surface-2 text-spark-ink shadow-raise">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <h3 className="mt-4 text-base font-semibold text-ink">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                      {item.description}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        <section id="pricing" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <SectionHeading
-              eyebrow={copy.pricing.eyebrow}
-              title={copy.pricing.title}
-              subtitle={copy.pricing.subtitle}
-              align="center"
-            />
-
-            <div className="mt-14">
-              <PlanCards plans={copy.pricing.plans} action={renderPrimaryAuthAction} />
-            </div>
-            <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-xl border border-line bg-surface-1 p-5 text-sm">
-              <Plus className="mt-0.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
-              <p className="leading-relaxed text-ink-muted">
-                <span className="font-semibold text-ink">{copy.pricing.credits.title}.</span>{" "}
-                {copy.pricing.credits.text}
-              </p>
-            </div>
-            <p className="mt-6 text-center">
-              <Link
-                to={publicRoutePath(locale, "pricing")}
-                className={appButtonClass("ghost", "sm")}
+                className="site-card flex min-h-32 items-center rounded-xl px-5 py-5"
               >
-                {copy.pricing.compareAll}
+                {stepFigures[index]}
+              </div>
+              <h3 className="mt-6 font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+                {index + 1}. {step.title}
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-ink-muted">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
+          <Link to={publicRoutePath(locale, "docs/getting-started")} className={TEXT_LINK}>
+            {copy.steps.guide}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+          <Link to={publicRoutePath(locale, "docs/blocks")} className={TEXT_LINK}>
+            {copy.steps.blocks}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </p>
+      </SiteBlock>
+
+      <ProofSection copy={copy.proof} />
+
+      <CompareSection locale={locale} copy={copy.compare} />
+
+      <SiteBlock id="pricing" above="ink" labelledBy="pricing-heading">
+        <h2 id="pricing-heading" className={cn(SITE_HEADING, "max-w-3xl")}>
+          {copy.pricing.title}
+        </h2>
+        <p className={LEAD}>{copy.pricing.subtitle}</p>
+        <div className="mt-12">
+          <PlanCards
+            plans={copy.pricing.plans}
+            action={(className, label) => authAction("landing_pricing", className, label)}
+          />
+        </div>
+        <div className="mt-8 flex flex-wrap items-start justify-between gap-x-12 gap-y-5">
+          <p className="max-w-2xl text-[15px] leading-relaxed text-ink-muted">
+            <span className="font-semibold text-ink">{copy.pricing.credits.title}.</span>{" "}
+            {copy.pricing.credits.text}
+          </p>
+          <Link to={publicRoutePath(locale, "pricing")} className={TEXT_LINK}>
+            {copy.pricing.compareAll}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
+      </SiteBlock>
+
+      <SiteBlock tone="pink" labelledBy="security-heading">
+        <h2 id="security-heading" className={cn(SITE_HEADING, "max-w-3xl")}>
+          {copy.security.title}
+        </h2>
+        <ul className="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-3">
+          {copy.security.items.map((item) => (
+            <li key={item.title} className="border-t-2 border-ink pt-5">
+              <h3 className="text-lg font-semibold text-ink">{item.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-ink-muted">{item.description}</p>
+            </li>
+          ))}
+        </ul>
+      </SiteBlock>
+
+      <SiteBlock id="faq" above="pink" labelledBy="faq-heading">
+        <div className="grid gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-16">
+          <div>
+            <h2 id="faq-heading" className={SITE_HEADING}>
+              {copy.faq.title}
+            </h2>
+            <p className="mt-6">
+              <Link to={publicRoutePath(locale, "help")} className={TEXT_LINK}>
+                {copy.faq.help}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </p>
           </div>
-        </section>
-
-        <section
-          id="faq"
-          aria-labelledby="faq-heading"
-          className="scroll-mt-20 border-t border-line py-20 sm:py-28"
-        >
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-            <SectionHeading eyebrow={copy.faq.eyebrow} title={copy.faq.title} id="faq-heading" />
-            <FaqList items={copy.faq.items} />
-          </div>
-        </section>
-
-        <section className="px-4 pb-20 sm:px-6 sm:pb-28">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-2xl bg-spark px-7 py-12 text-on-spark sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-[30px] leading-[1.08] font-bold tracking-[-0.03em] text-balance sm:text-[44px]">
-                {copy.finalCta.title}
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-on-spark/80 sm:text-[17px]">
-                {copy.finalCta.subtitle}
-              </p>
-              <div className="mt-8">
-                {renderPrimaryAuthAction(
-                  cn(
-                    appButtonClass("default", "lg", HERO_CTA),
-                    "border-[#151713]! bg-[#151713]! text-white! shadow-none! hover:bg-[#252822]!",
-                  ),
-                  copy.finalCta.cta,
-                )}
-              </div>
-            </div>
-            <DecorativeStack />
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
-          <div>
-            <Logo />
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">
-              {copy.footer.tagline}
-            </p>
-          </div>
-
-          <nav aria-label={copy.a11y.footerNav} className="contents">
-            <ul className="space-y-2.5 text-sm">
-              {anchorLinks.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} className="text-ink-muted transition-colors hover:text-ink">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-              {resourceLinks.map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <ul className="space-y-2.5 text-sm">
-              {legalLinks.map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <ul className="space-y-2.5 text-sm">
-              {SUPPORTED_LOCALES.map((code) => (
-                <li key={code}>
-                  <Link
-                    to={publicRoutePath(code, "landing")}
-                    aria-current={code === locale ? "page" : undefined}
-                    className={cn(
-                      "transition-colors hover:text-ink",
-                      code === locale ? "font-semibold text-ink" : "text-ink-muted",
-                    )}
-                  >
-                    {LOCALE_META[code].label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <FaqList items={copy.faq.items} />
         </div>
-        <div className="border-t border-line">
-          <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-ink-faint sm:px-6">
-            © {copy.footer.copyright}
-          </p>
-        </div>
-      </footer>
-    </div>
+      </SiteBlock>
+
+      <PublicCta title={copy.finalCta.title} subtitle={copy.finalCta.subtitle}>
+        {authAction("landing_final", siteButtonClass("ink"), copy.finalCta.cta)}
+      </PublicCta>
+    </PublicLayout>
   );
 }
