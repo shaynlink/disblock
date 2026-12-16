@@ -1,4 +1,4 @@
-use crate::model::{ModalInputSpec, Program};
+use crate::model::{MathOp, ModalInputSpec, Program};
 
 use super::values::compare;
 use super::*;
@@ -707,6 +707,35 @@ fn compares_text_and_numbers() {
     assert_eq!(
         compare(CompareOp::Greater, &text("abc"), &Value::Number(1)),
         Err(RunError::NotANumber("abc".to_owned()))
+    );
+}
+
+#[test]
+fn keeps_the_decimals_of_numbers() {
+    let decimal = |value: &str| Value::Decimal(value.parse().expect("a decimal"));
+    assert_eq!(
+        compare(CompareOp::Equal, &decimal("1.2"), &decimal("1.7")),
+        Ok(false)
+    );
+    assert_eq!(
+        compare(
+            CompareOp::Less,
+            &Value::Text("1.2".to_owned()),
+            &decimal("1.7")
+        ),
+        Ok(true)
+    );
+    assert_eq!(
+        math(MathOp::Add, &decimal("1.5"), &Value::Number(1)),
+        Ok(decimal("2.5"))
+    );
+    assert_eq!(
+        math(MathOp::Divide, &Value::Number(7), &Value::Number(2)),
+        Ok(Value::Number(3))
+    );
+    assert_eq!(
+        math(MathOp::Modulo, &decimal("1.5"), &Value::Number(0)),
+        Err(RunError::DivisionByZero)
     );
 }
 

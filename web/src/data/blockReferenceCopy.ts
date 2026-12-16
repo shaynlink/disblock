@@ -55,73 +55,96 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
     blocksCount: (count) => (count === 1 ? "1 block" : `${count} blocks`),
     categories: {
       interactions: {
-        name: "Interactions",
+        name: "Commands & clicks",
         intro:
-          "Triggers Discord sends to your bot over HTTP: slash commands, context menus, buttons, select menus and modals. Free bots use them all.",
+          "What starts a run when a member acts: slash commands and their options, member and message menus, buttons, choice menus and forms. Free bots use them all.",
       },
       "gateway-events": {
-        name: "Gateway events",
+        name: "Events",
         intro:
-          "Triggers that need the bot connected to Discord's gateway, like a member joining or a message being posted, plus scheduled tasks. They need Pro, Ultra or Max.",
-      },
-      "interaction-options": {
-        name: "Command options",
-        intro:
-          "The options members fill in when they run a slash command, and their fixed choices.",
+          "What starts a run when something happens on the server: a message, a reaction, a member joining, a date, a webhook. They need the bot connected to Discord, so Pro, Ultra or Max.",
       },
       "logic-and-state": {
         name: "Logic",
-        intro:
-          "Conditions and branches: compare values, check roles and permissions, combine tests.",
+        intro: "Choose what to do: conditions, comparisons and checks on a value.",
       },
-      organisation: {
-        name: "Organisation",
-        intro:
-          "Comments, regions and other editor-only blocks that keep a program understandable without changing its behaviour.",
+      flow: {
+        name: "Control",
+        intro: "Decide how a run goes on: waits, loops, limits and what to do on an error.",
       },
-      values: {
-        name: "Values",
-        intro:
-          "Text, numbers and what members sent: options, menu choices, modal fields, random numbers and list helpers.",
+      functions: {
+        name: "Subflows & tasks",
+        intro: "Actions to reuse: subflows, your own custom events, and tasks to run later.",
       },
       variables: {
         name: "Variables",
         intro:
-          "Read and change variables. Member and server variables are saved between runs; this run's variables are not.",
+          "Remember values between runs: for a member, a channel, a server or the whole bot, with lists, objects and scores.",
+      },
+      context: {
+        name: "Discord info",
+        intro:
+          "What the bot knows about the run: the options and forms members filled in, who they are, where it happens, and what it can look up on Discord.",
+      },
+      text: {
+        name: "Text",
+        intro: "Write, join, change and search texts, regular expressions included.",
+      },
+      numbers: {
+        name: "Numbers",
+        intro: "Whole and decimal numbers: calculate, round, pick at random, convert.",
+      },
+      lists: {
+        name: "Lists",
+        intro:
+          "Several values in order: build a list, read it, change it, or turn a text into one.",
+      },
+      objects: {
+        name: "Objects & JSON",
+        intro: "Values with a name each, and JSON, the format web services answer with.",
+      },
+      dates: {
+        name: "Dates & times",
+        intro:
+          "The current date, time zones, durations, and dates Discord shows in everyone's own time.",
       },
       messages: {
         name: "Messages",
-        intro: "Reply, send, edit and delete messages, with polls, files, reactions and webhooks.",
+        intro: "Reply, send, edit and delete messages, with polls, files and reactions.",
       },
       embeds: {
         name: "Embeds",
         intro: "Rich cards with a title, fields, images, an author and a footer.",
       },
       components: {
-        name: "Components",
-        intro: "Buttons, select menus and modals to attach to a message or open on a click.",
+        name: "Buttons, menus & forms",
+        intro: "Buttons and menus to attach to a message, and forms to open on a click.",
       },
       "channels-and-threads": {
-        name: "Channels and threads",
-        intro: "Create, update and delete channels and threads, and set channel permissions.",
-      },
-      "webhooks-and-events": {
-        name: "Invites, events and webhooks",
-        intro: "Invites, scheduled events, webhooks and Stage instances.",
+        name: "Channels & threads",
+        intro: "Create, change and delete channels and threads, and set channel permissions.",
       },
       "guild-and-members": {
-        name: "Roles",
-        intro: "Give and remove roles, and create or delete them.",
+        name: "Roles & server",
+        intro: "Give and remove roles, and manage the server's emojis, stickers and settings.",
       },
       moderation: {
         name: "Moderation",
         intro:
           "Timeouts, kicks, bans, nicknames, voice moderation, AutoMod rules and message clean-up.",
       },
-      flow: {
-        name: "Flow",
+      "webhooks-and-events": {
+        name: "Invites & scheduled events",
+        intro: "Invites, the server's scheduled events, Stages and Discord webhooks.",
+      },
+      network: {
+        name: "HTTP & webhooks",
+        intro: "Call web services, and read or answer the webhooks they send you.",
+      },
+      organisation: {
+        name: "Notes & debugging",
         intro:
-          "Loops, cooldowns, waits, HTTP requests and subflows: how a run moves from one block to the next.",
+          "Notes and sections to keep a program readable, and logs, counters and alerts to follow it.",
       },
     },
     block: {
@@ -165,76 +188,104 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
     blocksCount: (count) => (count === 1 ? "1 bloc" : `${count} blocs`),
     categories: {
       interactions: {
-        name: "Interactions",
+        name: "Commandes et clics",
         intro:
-          "Les déclencheurs que Discord envoie à votre bot en HTTP : commandes slash, menus contextuels, boutons, menus déroulants et formulaires. Les bots Free peuvent tous les utiliser.",
+          "Ce qui démarre une exécution quand un membre agit : commandes slash et leurs options, menus de membre et de message, boutons, menus de choix et formulaires. Les bots Free peuvent tous les utiliser.",
       },
       "gateway-events": {
-        name: "Événements gateway",
+        name: "Événements",
         intro:
-          "Les déclencheurs qui demandent une connexion du bot à la gateway Discord, comme l'arrivée d'un membre ou un nouveau message, ainsi que les tâches programmées. Ils nécessitent Pro, Ultra ou Max.",
-      },
-      "interaction-options": {
-        name: "Options de commande",
-        intro:
-          "Les options que les membres remplissent en lançant une commande slash, et leurs choix fixes.",
+          "Ce qui démarre une exécution quand il se passe quelque chose sur le serveur : un message, une réaction, l'arrivée d'un membre, une date, un webhook. Le bot doit être connecté à Discord : ils nécessitent Pro, Ultra ou Max.",
       },
       "logic-and-state": {
         name: "Logique",
-        intro:
-          "Conditions et branches : comparer des valeurs, vérifier rôles et permissions, combiner des tests.",
+        intro: "Choisir quoi faire : conditions, comparaisons et vérifications d'une valeur.",
       },
-      organisation: {
-        name: "Organisation",
+      flow: {
+        name: "Contrôle",
         intro:
-          "Commentaires, régions et autres blocs d'éditeur qui rendent un programme lisible sans modifier son comportement.",
+          "Décider de la suite d'une exécution : attentes, boucles, limites et réactions aux erreurs.",
       },
-      values: {
-        name: "Valeurs",
+      functions: {
+        name: "Sous-flux et tâches",
         intro:
-          "Texte, nombres et ce que les membres ont envoyé : options, choix de menu, champs de formulaire, nombres aléatoires et listes.",
+          "Des actions à réutiliser : sous-flux, événements personnalisés et tâches à lancer plus tard.",
       },
       variables: {
         name: "Variables",
         intro:
-          "Lire et modifier des variables. Celles de membre et de serveur sont gardées d'une exécution à l'autre ; celles de l'exécution, non.",
+          "Retenir des valeurs d'une exécution à l'autre : pour un membre, un salon, un serveur ou tout le bot, avec des listes, des objets et des scores.",
+      },
+      context: {
+        name: "Infos Discord",
+        intro:
+          "Ce que le bot sait de l'exécution : les options et formulaires remplis, qui est le membre, où cela se passe, et ce qu'il peut chercher sur Discord.",
+      },
+      text: {
+        name: "Texte",
+        intro:
+          "Écrire, regrouper, modifier et chercher des textes, expressions régulières comprises.",
+      },
+      numbers: {
+        name: "Nombres",
+        intro: "Nombres entiers et décimaux : calculer, arrondir, tirer au hasard, convertir.",
+      },
+      lists: {
+        name: "Listes",
+        intro:
+          "Plusieurs valeurs dans l'ordre : créer une liste, la lire, la modifier, ou en tirer une d'un texte.",
+      },
+      objects: {
+        name: "Objets et JSON",
+        intro:
+          "Des valeurs qui portent chacune un nom, et le JSON, le format de réponse des services web.",
+      },
+      dates: {
+        name: "Dates et heures",
+        intro:
+          "La date actuelle, les fuseaux horaires, les durées, et les dates que Discord affiche à l'heure de chacun.",
       },
       messages: {
         name: "Messages",
         intro:
-          "Répondre, envoyer, modifier et supprimer des messages, avec sondages, fichiers, réactions et webhooks.",
+          "Répondre, envoyer, modifier et supprimer des messages, avec sondages, fichiers et réactions.",
       },
       embeds: {
         name: "Embeds",
         intro: "Des cartes riches avec titre, champs, images, auteur et pied de page.",
       },
       components: {
-        name: "Composants",
+        name: "Boutons, menus et formulaires",
         intro:
-          "Boutons, menus déroulants et formulaires à joindre à un message ou à ouvrir sur un clic.",
+          "Des boutons et des menus à joindre à un message, et des formulaires à ouvrir sur un clic.",
       },
       "channels-and-threads": {
         name: "Salons et fils",
         intro:
           "Créer, modifier et supprimer des salons et des fils, et régler les permissions d'un salon.",
       },
-      "webhooks-and-events": {
-        name: "Invitations, événements et webhooks",
-        intro: "Invitations, événements programmés, webhooks et conférences Stage.",
-      },
       "guild-and-members": {
-        name: "Rôles",
-        intro: "Donner et retirer des rôles, et en créer ou en supprimer.",
+        name: "Rôles et serveur",
+        intro:
+          "Donner et retirer des rôles, et gérer les emojis, les autocollants et les réglages du serveur.",
       },
       moderation: {
         name: "Modération",
         intro:
           "Exclusions temporaires, expulsions, bannissements, pseudos, modération vocale, règles AutoMod et nettoyage des messages.",
       },
-      flow: {
-        name: "Flux",
+      "webhooks-and-events": {
+        name: "Invitations et événements programmés",
+        intro: "Invitations, événements programmés du serveur, conférences et webhooks Discord.",
+      },
+      network: {
+        name: "HTTP et webhooks",
+        intro: "Appeler des services web, et lire les webhooks qu'ils vous envoient ou y répondre.",
+      },
+      organisation: {
+        name: "Notes et débogage",
         intro:
-          "Boucles, délais d'attente, pauses, requêtes HTTP et sous-flux : comment une exécution passe d'un bloc au suivant.",
+          "Des notes et des sections pour garder un programme lisible, et un journal, des compteurs et des alertes pour le suivre.",
       },
     },
     block: {

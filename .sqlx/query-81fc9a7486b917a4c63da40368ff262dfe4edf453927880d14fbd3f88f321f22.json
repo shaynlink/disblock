@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bot_drafts d USING bots b\n         WHERE d.bot_id = $1 AND b.id = d.bot_id AND b.owner_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "81fc9a7486b917a4c63da40368ff262dfe4edf453927880d14fbd3f88f321f22"
+}

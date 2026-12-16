@@ -120,6 +120,8 @@ canvas preferences (key/value), drafts (JSON, pruned with SQL), the block
 palette search (full-text and vector, fused) and the outline's dependency graph
 already use it. These features build on it. Its data stays on one device and
 in one tab, so nothing a running bot needs goes there: that stays in Postgres.
+Drafts are the exception: they are also saved in Postgres (`bot_drafts`), to
+follow their owner from one device to another.
 
 | # | Feature | LiliaDB models | Effort |
 | --- | --- | --- | --- |

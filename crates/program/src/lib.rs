@@ -31,11 +31,11 @@ pub use model::{
     CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
     DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec,
     EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod,
-    HttpPagination, HttpRetryPolicy, MathOp, MessageTransferKind, ModalInputSpec, NumberBinaryOp,
-    NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec, Program,
-    RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind,
-    Statement, Subflow, TargetField, TextInputStyle, TextTransformOp, TimestampStyle, Transport,
-    Trigger, VoiceModAction, WebhookSignatureAlgorithm,
+    HttpPagination, HttpRetryPolicy, Localizations, MathOp, MessageTransferKind, ModalInputSpec,
+    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
+    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
+    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
+    TimestampStyle, Transport, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,

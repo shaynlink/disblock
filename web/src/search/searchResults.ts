@@ -7,6 +7,7 @@ import { type BlockCatalogEntry, getBlockCatalog, searchBlockCatalog } from "../
 import { PLACEHOLDER_ENTRIES, type PlaceholderEntry } from "../blocks/placeholders.ts";
 import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
 import { TEMPLATE_CATALOG, type TemplateInfo } from "../blocks/templateCatalog.ts";
+import type { BlockCategorySlug } from "../data/blockCategories.ts";
 import { type Locale, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import { type SearchDocument, type SearchKind, docTarget } from "./searchDocuments.ts";
 import type { SearchHit } from "./searchIndex.ts";
@@ -52,7 +53,7 @@ export function searchResults({
 }: {
   query: string;
   /** A palette category: only its blocks are listed. */
-  category: string | null;
+  category: BlockCategorySlug | null;
   locale: Locale;
   /** The index's hits, or null while it is not ready. */
   hits: readonly SearchHit[] | null;

@@ -19,7 +19,7 @@ import {
   requiresPaidPlan,
 } from "../blocks/discordCapabilities.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
-import { blockCategorySlug } from "../data/blockCategories.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { blockDocsPath } from "../data/publicRoutes.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -108,7 +108,7 @@ export function EditorRightPane({
 }) {
   const { copy, locale } = useI18n();
   const text = copy.editor.inspector;
-  const docsCategory = selectedBlock ? blockCategorySlug(selectedBlock.category) : null;
+  const docsCategory = selectedBlock?.category ?? null;
   const [internalTab, setInternalTab] = useState<RightPaneTab>("preview");
   const [copiedJson, setCopiedJson] = useState(false);
 
@@ -279,7 +279,9 @@ export function EditorRightPane({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Tag>{selectedBlock.category}</Tag>
+                    <Tag>
+                      {BLOCK_REFERENCE_COPY[locale].categories[selectedBlock.category].name}
+                    </Tag>
                     <Tag tone={selectedBlock.disabled ? "warning" : "accent"}>
                       {selectedBlock.disabled ? text.disabled : text.active}
                     </Tag>

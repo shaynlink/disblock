@@ -93,7 +93,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
           },
           {
             type: "p",
-            text: "For the Free path, replace the join trigger with [[trigger:when /… is used]] to post a button with [[action:button … style blue ID …]], then handle clicks with [[trigger:when button ID … is clicked]] and [[role:give role …]]. See [triggers](triggers) for the full list of interaction blocks.",
+            text: "For the Free path, replace the join trigger with [[trigger:when /… is used]] to post a button with [[action:button … style blue ID …]], then handle clicks with [[trigger:when button … is clicked]] and [[role:give role …]]. See [triggers](triggers) for the full list of interaction blocks.",
           },
         ],
       },
@@ -139,7 +139,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Select-menu roles are cleaner for most Discord servers because members pick from named options in a dropdown, get a private confirmation, and never hit the 20-reaction cap per message. In Disblock, select-menu roles also run on the Free plan (€0) using [[trigger:when select menu ID … is chosen]], whereas emoji reaction roles require Pro (€6/month) because [[trigger:when reaction … is added]] is a gateway event.",
+            text: "Select-menu roles are cleaner for most Discord servers because members pick from named options in a dropdown, get a private confirmation, and never hit the 20-reaction cap per message. In Disblock, select-menu roles also run on the Free plan (€0) using [[trigger:when a choice is made in menu …]], whereas emoji reaction roles require Pro (€6/month) because [[trigger:when reaction … is added]] is a gateway event.",
           },
         ],
       },
@@ -182,14 +182,14 @@ export const BLOG_POSTS_EN: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "With the Free [Role Menu](templates/role-menu) template, a `/roles-panel` command built with [[trigger:when /… is used]] sends an embed attached to a [[action:select menu ID … placeholder …]] block and [[action:option … value …]] entries. When a member picks an option, [[trigger:when select menu ID … is chosen]] checks [[logic:member has role …]] inside [[logic:if …]], toggles the role with [[role:give role …]] or [[role:remove role …]], and sends an ephemeral [[action:reply …]].",
+            text: "With the Free [Role Menu](templates/role-menu) template, a `/roles-panel` command built with [[trigger:when /… is used]] sends an embed attached to a [[action:choice menu ID … hint …]] block and [[action:menu option … value …]] entries. When a member picks an option, [[trigger:when a choice is made in menu …]] checks [[logic:the member has role …]] inside [[logic:if …]], toggles the role with [[role:give role …]] or [[role:remove role …]], and sends an ephemeral [[action:reply …]].",
           },
           {
             type: "blocks",
             caption: "A Free select-menu role toggle with an ephemeral confirmation.",
             blocks: [
-              { kind: "trigger", label: "when select menu ID … is chosen", detail: "roles_menu" },
-              { kind: "logic", label: "if …", detail: "member has role {selected}", indent: 1 },
+              { kind: "trigger", label: "when a choice is made in menu …", detail: "roles_menu" },
+              { kind: "logic", label: "if …", detail: "the member has role {selected}", indent: 1 },
               { kind: "role", label: "remove role …", detail: "{selected}", indent: 2 },
               { kind: "action", label: "reply …", detail: "Role removed (ephemeral)", indent: 2 },
             ],
@@ -252,7 +252,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Every Free bot includes **5 saved variables** and **1,000 monthly runs**, which is enough for a full command-based leveling system (`xp` and `level` per member). Pro (€6/month) raises monthly runs to **25,000**, unlocks **unlimited saved variables**, and adds gateway triggers such as [[trigger:when reaction … is added]] and [[trigger:when a message is created]].",
+            text: "Every Free bot includes **5 saved variables** and **1,000 monthly runs**, which is enough for a full command-based leveling system (`xp` and `level` per member). Pro (€6/month) raises monthly runs to **25,000**, unlocks **unlimited saved variables**, and adds gateway triggers such as [[trigger:when reaction … is added]] and [[trigger:when a message is posted]].",
           },
           {
             type: "callout",
@@ -271,15 +271,15 @@ export const BLOG_POSTS_EN: BlogPosts = {
             items: [
               {
                 title: "Gate XP claims with a cooldown",
-                text: "Inside [[trigger:when /… is used]] (`/claim-xp`), wrap the reward in [[flow:cooldown this run's … for … s]] scoped to the member so they only earn XP once per interval.",
+                text: "Inside [[trigger:when /… is used]] (`/claim-xp`), wrap the reward in [[flow:cooldown … of this run for … seconds]] scoped to the member so they only earn XP once per interval.",
               },
               {
                 title: "Increment XP and check for level-up",
-                text: "Use [[variable:change this run's … by …]] to add 15–30 XP, then check with [[logic:if …]] whether [[variable:this run's …]] reached 100.",
+                text: "Use [[variable:add … to … of this run]] to add 15–30 XP, then check with [[logic:if …]] whether [[variable:… of this run]] reached 100.",
               },
               {
                 title: "Style the /rank embed card",
-                text: "Preview your `/rank` embed layout in the [Embed builder](tools/discord-embed-builder) and attach an [[action:embed title …]] block inside [[action:reply with rich message …]].",
+                text: "Preview your `/rank` embed layout in the [Embed builder](tools/discord-embed-builder) and attach an [[action:embed titled …]] block inside [[action:reply with a rich message …]].",
               },
             ],
           },
@@ -288,8 +288,13 @@ export const BLOG_POSTS_EN: BlogPosts = {
             caption: "Rate-limited XP claim with persistent member variables.",
             blocks: [
               { kind: "trigger", label: "when /… is used", detail: "claim-xp" },
-              { kind: "flow", label: "cooldown this run's … for … s", detail: "3600s", indent: 1 },
-              { kind: "variable", label: "change this run's … by …", detail: "xp + 20", indent: 1 },
+              {
+                kind: "flow",
+                label: "cooldown … of this run for … seconds",
+                detail: "3600s",
+                indent: 1,
+              },
+              { kind: "variable", label: "add … to … of this run", detail: "xp + 20", indent: 1 },
             ],
           },
           {
@@ -309,7 +314,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
                 id: "xp-on-messages",
                 question: "Can a Free bot award XP on every chat message?",
                 answer: [
-                  "No. Listening to every message requires the [[trigger:when a message is created]] gateway trigger and the Message Content intent, which need Pro (€6/month) or higher. On Free, use `/claim-xp` or button check-ins.",
+                  "No. Listening to every message requires the [[trigger:when a message is posted]] gateway trigger and the Message Content intent, which need Pro (€6/month) or higher. On Free, use `/claim-xp` or button check-ins.",
                 ],
               },
               {
@@ -357,7 +362,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
               },
               {
                 title: "Typed options and fixed choices",
-                text: "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice label … value …]] so Discord validates input before your bot runs.",
+                text: "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice … with value …]] so Discord validates input before your bot runs.",
               },
               {
                 title: "Default permissions and ephemeral replies",
@@ -658,7 +663,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
               [
                 "[AutoMod & Voice Shield](templates/automod-shield)",
                 "Pro (€6/month)",
-                "Creates native Discord AutoMod rules and logs [[trigger:when AutoMod runs (rule ID …)]], plus voice disconnects.",
+                "Creates native Discord AutoMod rules and logs [[trigger:when AutoMod acts (rule ID …)]], plus voice disconnects.",
               ],
             ],
           },
@@ -673,15 +678,15 @@ export const BLOG_POSTS_EN: BlogPosts = {
             items: [
               {
                 title: "Guard every command with role and permission checks",
-                text: "Inside [[trigger:when /… is used]], check [[logic:member has role …]] (or [[logic:member has permission Manage Messages]]) before running [[action:timeout member … for … minutes]], [[action:kick member …]] or [[action:ban member …]].",
+                text: "Inside [[trigger:when /… is used]], check [[logic:the member has role …]] (or [[logic:the member can Manage Messages]]) before running [[action:time out member … for … minutes]], [[action:kick member …]] or [[action:ban member …]].",
               },
               {
                 title: "Send an embed to your mod-log channel",
-                text: "Use [[action:send rich message …]] with an [[action:embed title …]] block recording the moderator, target member and reason.",
+                text: "Use [[action:send a rich message …]] with an [[action:embed titled …]] block recording the moderator, target member and reason.",
               },
               {
                 title: "Add Pro auto-moderation if needed",
-                text: "On Pro (€6/month), deploy native filtering with [[action:create AutoMod rule … blocking keywords …]], or scan messages directly with [[trigger:when a message contains …]], [[action:delete triggering message]] and [[action:direct message member …]].",
+                text: "On Pro (€6/month), deploy native filtering with [[action:create AutoMod rule … blocking words …]], or scan messages directly with [[trigger:when a message contains …]], [[action:delete the message that started this]] and [[action:send a private message to …]].",
               },
             ],
           },
@@ -690,8 +695,8 @@ export const BLOG_POSTS_EN: BlogPosts = {
             caption: "Role-gated /mute command with mod-log embed.",
             blocks: [
               { kind: "trigger", label: "when /… is used", detail: "mute" },
-              { kind: "logic", label: "member has role …", detail: "@Moderator", indent: 1 },
-              { kind: "action", label: "timeout member … for … minutes", detail: "10", indent: 1 },
+              { kind: "logic", label: "the member has role …", detail: "@Moderator", indent: 1 },
+              { kind: "action", label: "time out member … for … minutes", detail: "10", indent: 1 },
             ],
           },
         ],
@@ -773,15 +778,15 @@ export const BLOG_POSTS_EN: BlogPosts = {
             items: [
               {
                 title: "Post the panel or /ticket command",
-                text: "Use [[trigger:when /… is used]] to send a message with a [[action:select menu ID … placeholder …]] (or button) so members start a request cleanly.",
+                text: "Use [[trigger:when /… is used]] to send a message with a [[action:choice menu ID … hint …]] (or button) so members start a request cleanly.",
               },
               {
                 title: "Collect details or create a private channel",
-                text: "Optionally open a popup form with [[action:open modal ID … title …]] and [[trigger:when modal ID … is submitted]], or spawn a channel with [[action:create text channel named … in category … topic … slowmode … sec]] and [[action:in channel … set role … permission to allow view & send]].",
+                text: "Optionally open a popup form with [[action:open form … titled …]] and [[trigger:when form … is submitted]], or spawn a channel with [[action:create text channel … in category … topic … slowmode … seconds]] and [[action:in channel … for role … allow view & send]].",
               },
               {
                 title: "Wire Claim and Close buttons",
-                text: "Handle clicks via [[trigger:when button ID … is clicked]], verify [[logic:member has role …]] for your staff role, and update cards with [[action:update clicked message …]] or close channels with [[action:delete channel … reason …]].",
+                text: "Handle clicks via [[trigger:when button … is clicked]], verify [[logic:the member has role …]] for your staff role, and update cards with [[action:change the clicked message to …]] or close channels with [[action:delete channel … reason …]].",
               },
               {
                 title: "Check bot permissions and save",
@@ -796,13 +801,13 @@ export const BLOG_POSTS_EN: BlogPosts = {
               { kind: "trigger", label: "when /… is used", detail: "ticket" },
               {
                 kind: "action",
-                label: "create text channel named … in category … topic … slowmode … sec",
+                label: "create text channel … in category … topic … slowmode … seconds",
                 detail: "ticket-{user.name}",
                 indent: 1,
               },
               {
                 kind: "action",
-                label: "in channel … set role … permission to allow view & send",
+                label: "in channel … for role … allow view & send",
                 detail: "@Staff",
                 indent: 1,
               },
@@ -828,7 +833,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
                 id: "who-can-close",
                 question: "Can I prevent members from closing another person's ticket?",
                 answer: [
-                  "Yes. Check [[logic:member has role …]] inside the Claim and Close [[trigger:when button ID … is clicked]] handler and answer non-staff clicks with an ephemeral [[action:reply …]].",
+                  "Yes. Check [[logic:the member has role …]] inside the Claim and Close [[trigger:when button … is clicked]] handler and answer non-staff clicks with an ephemeral [[action:reply …]].",
                 ],
               },
             ],

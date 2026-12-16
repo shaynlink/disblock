@@ -1,30 +1,22 @@
-import { ACTION_COLOUR, EMBED_COLOUR, COMPONENT_COLOUR, PLACEHOLDERS } from "./shared.ts";
-
 /** Embeds, buttons, select menus and other message parts. */
 export const messageBlocks = [
   {
     type: "embed",
-    message0: "embed title %1",
     args0: [{ type: "field_input", name: "TITLE", text: "Title" }],
-    message1: "description %1",
     args1: [
       { type: "field_multiline_text", name: "DESCRIPTION", text: "Message text", maxLength: 4096 },
     ],
-    message2: "color %1 timestamp %2",
     args2: [
       { type: "field_hex_color", name: "COLOR", text: "#5865F2" },
       { type: "field_checkbox", name: "TIMESTAMP", checked: false },
     ],
-    message3: "extras %1",
     args3: [{ type: "input_statement", name: "PARTS", check: "embed_part" }],
     previousStatement: "embed",
     nextStatement: "embed",
-    colour: EMBED_COLOUR,
-    tooltip: `A rich Discord embed card. Color is a hex code like #5865F2. ${PLACEHOLDERS}`,
+    tooltip: "A rich Discord embed card. Color is a hex code like #5865F2.",
   },
   {
     type: "embed_field",
-    message0: "field %1 value %2 inline %3",
     args0: [
       { type: "field_input", name: "NAME", text: "Field" },
       { type: "field_multiline_text", name: "VALUE", text: "Value", maxLength: 1024 },
@@ -32,65 +24,52 @@ export const messageBlocks = [
     ],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    colour: EMBED_COLOUR,
-    tooltip: `Add a field to the embed (up to 25). ${PLACEHOLDERS}`,
+    tooltip: "Add a field to the embed (up to 25).",
   },
   {
     type: "embed_author",
-    message0: "author %1 icon URL %2",
     args0: [
       { type: "field_input", name: "NAME", text: "{user.name}" },
       { type: "field_input", name: "ICON_URL", text: "" },
     ],
-    message1: "link URL %1",
     args1: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    colour: EMBED_COLOUR,
-    tooltip: `Set the author header of the embed. ${PLACEHOLDERS}`,
+    tooltip: "Set the author header of the embed.",
   },
   {
     type: "embed_footer",
-    message0: "footer %1 icon URL %2",
     args0: [
       { type: "field_input", name: "TEXT", text: "Footer" },
       { type: "field_input", name: "ICON_URL", text: "" },
     ],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    colour: EMBED_COLOUR,
-    tooltip: `Set the footer text of the embed. ${PLACEHOLDERS}`,
+    tooltip: "Set the footer text of the embed.",
   },
   {
     type: "embed_image",
-    message0: "image URL %1",
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    colour: EMBED_COLOUR,
     tooltip: "Large image shown at the bottom of the embed (http:// or https://).",
   },
   {
     type: "embed_thumbnail",
-    message0: "thumbnail URL %1",
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    colour: EMBED_COLOUR,
     tooltip: "Small image shown at the top-right of the embed (http:// or https://).",
   },
   {
     type: "embed_url",
-    message0: "title URL %1",
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    colour: EMBED_COLOUR,
     tooltip: "Makes the embed title a clickable link (http:// or https://).",
   },
   {
     type: "component_button",
-    message0: "button %1 style %2 ID %3",
     args0: [
       { type: "field_input", name: "LABEL", text: "Click me" },
       {
@@ -105,56 +84,47 @@ export const messageBlocks = [
       },
       { type: "field_input", name: "ID", text: "verify" },
     ],
-    message1: "emoji %1 disabled %2",
     args1: [
       { type: "field_input", name: "EMOJI", text: "" },
       { type: "field_checkbox", name: "DISABLED", checked: false },
     ],
     previousStatement: "component",
     nextStatement: "component",
-    colour: COMPONENT_COLOUR,
-    tooltip: `An interactive button. Handle clicks with "when button ID ... is clicked". ${PLACEHOLDERS}`,
+    tooltip: "An interactive button. Handle clicks with “when button … is clicked”.",
   },
   {
     type: "component_link_button",
-    message0: "link button %1 URL %2",
     args0: [
       { type: "field_input", name: "LABEL", text: "Open link" },
       { type: "field_input", name: "URL", text: "https://example.com" },
     ],
-    message1: "emoji %1 disabled %2",
     args1: [
       { type: "field_input", name: "EMOJI", text: "" },
       { type: "field_checkbox", name: "DISABLED", checked: false },
     ],
     previousStatement: "component",
     nextStatement: "component",
-    colour: COMPONENT_COLOUR,
-    tooltip: `Opens a web URL when clicked (does not trigger the bot). ${PLACEHOLDERS}`,
+    tooltip: "Opens a web URL when clicked (does not trigger the bot).",
   },
   {
     type: "component_select_menu",
-    message0: "select menu ID %1 placeholder %2",
     args0: [
       { type: "field_input", name: "ID", text: "menu" },
       { type: "field_input", name: "PLACEHOLDER", text: "Choose an option…" },
     ],
-    message1: "min %1 max %2 disabled %3",
     args1: [
       { type: "field_number", name: "MIN", value: 1, min: 1, max: 25, precision: 1 },
       { type: "field_number", name: "MAX", value: 1, min: 1, max: 25, precision: 1 },
       { type: "field_checkbox", name: "DISABLED", checked: false },
     ],
-    message2: "options %1",
     args2: [{ type: "input_statement", name: "OPTIONS", check: "select_option" }],
     previousStatement: "component",
     nextStatement: "component",
-    colour: COMPONENT_COLOUR,
-    tooltip: `A dropdown menu (up to 25 options). Handle choices with "when select menu ID ... is chosen". ${PLACEHOLDERS}`,
+    tooltip:
+      "A dropdown menu (up to 25 options). Handle choices with “when a choice is made in menu …”.",
   },
   {
     type: "component_entity_select_menu",
-    message0: "Discord %1 menu ID %2 placeholder %3",
     args0: [
       {
         type: "field_dropdown",
@@ -169,7 +139,6 @@ export const messageBlocks = [
       { type: "field_input", name: "ID", text: "entity_menu" },
       { type: "field_input", name: "PLACEHOLDER", text: "Pick from server…" },
     ],
-    message1: "channels %1 min %2 max %3 disabled %4",
     args1: [
       {
         type: "field_dropdown",
@@ -191,18 +160,15 @@ export const messageBlocks = [
     ],
     previousStatement: "component",
     nextStatement: "component",
-    colour: COMPONENT_COLOUR,
     tooltip:
-      "Auto-populated Discord picker for members, roles, or channels. Handle choices with 'when select menu ID ... is chosen' and use {selected}.",
+      "Auto-populated Discord picker for members, roles, or channels. Handle choices with “when a choice is made in menu …” and use {selected}.",
   },
   {
     type: "select_option",
-    message0: "option %1 value %2",
     args0: [
       { type: "field_input", name: "LABEL", text: "Option 1" },
       { type: "field_input", name: "VALUE", text: "option_1" },
     ],
-    message1: "description %1 emoji %2 default %3",
     args1: [
       { type: "field_input", name: "DESCRIPTION", text: "" },
       { type: "field_input", name: "EMOJI", text: "" },
@@ -210,35 +176,28 @@ export const messageBlocks = [
     ],
     previousStatement: "select_option",
     nextStatement: "select_option",
-    colour: COMPONENT_COLOUR,
-    tooltip: `One choice in a select menu. Its value becomes {selected} when chosen. ${PLACEHOLDERS}`,
+    tooltip: "One choice in a select menu. Its value becomes {selected} when chosen.",
   },
   {
     type: "component_new_row",
-    message0: "new row",
     previousStatement: "component",
     nextStatement: "component",
-    colour: COMPONENT_COLOUR,
     tooltip: "Starts a new line of buttons below the previous ones (up to 5 rows per message).",
   },
   {
     type: "show_modal",
-    message0: "open modal ID %1 title %2",
     args0: [
       { type: "field_input", name: "ID", text: "feedback_modal" },
       { type: "field_input", name: "TITLE", text: "Send feedback" },
     ],
-    message1: "inputs %1",
     args1: [{ type: "input_statement", name: "INPUTS", check: "modal_input" }],
     previousStatement: "action",
     nextStatement: "action",
-    colour: COMPONENT_COLOUR,
     tooltip:
-      "Opens a popup form (must be the first response on a command, button, or select menu). Handle submissions with 'when modal ID ... is submitted'.",
+      "Opens a popup form (must be the first response on a command, button, or select menu). Handle submissions with “when form … is submitted”.",
   },
   {
     type: "modal_text_input",
-    message0: "input ID %1 label %2 style %3",
     args0: [
       { type: "field_input", name: "ID", text: "details" },
       { type: "field_input", name: "LABEL", text: "Details" },
@@ -251,7 +210,6 @@ export const messageBlocks = [
         ],
       },
     ],
-    message1: "placeholder %1 default %2 required %3",
     args1: [
       { type: "field_input", name: "PLACEHOLDER", text: "" },
       { type: "field_multiline_text", name: "VALUE", text: "", maxLength: 4000 },
@@ -259,16 +217,13 @@ export const messageBlocks = [
     ],
     previousStatement: "modal_input",
     nextStatement: "modal_input",
-    colour: COMPONENT_COLOUR,
     tooltip: "A text field inside a modal (up to 5 per modal). Read it on submit with {modal.ID}.",
   },
   {
     type: "react",
-    message0: "react with %1",
     args0: [{ type: "field_input", name: "EMOJI", text: "👍" }],
     previousStatement: "action",
     nextStatement: "action",
-    colour: ACTION_COLOUR,
     tooltip: "A unicode emoji, or a custom one written name:id.",
   },
 ];

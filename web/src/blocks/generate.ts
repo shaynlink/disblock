@@ -1,4 +1,7 @@
 import type * as Blockly from "blockly";
+import { CONTEXT_FIELDS } from "./placeholders.ts";
+import { type TextPart, blockTranslations } from "./translations.ts";
+import { slotType } from "./valueTypes.ts";
 import type {
   AttachmentSpec,
   BotIntents,
@@ -26,6 +29,7 @@ import type {
   GuildChannelKind,
   Handler,
   HttpMethod,
+  Localizations,
   MathOp,
   MentionKind,
   MessageTransferKind,
@@ -373,6 +377,7 @@ function readOptionChoice(block: Blockly.Block): CommandOptionChoice {
   return {
     name: text(block, "NAME"),
     value: text(block, "VALUE"),
+    ...readTranslations(block, ["name"]),
   };
 }
 
@@ -415,6 +420,7 @@ function readOption(block: Blockly.Block): CommandOption | null {
     ...(optionalText(block, "MAX_LENGTH") ? { max_length: optionalText(block, "MAX_LENGTH") } : {}),
     ...(channelTypes.length > 0 ? { channel_types: channelTypes as ChannelFilter[] } : {}),
     ...(fileTypes.length > 0 ? { file_types: fileTypes } : {}),
+    ...readTranslations(block, ["name", "description"]),
   };
 }
 
@@ -486,49 +492,19 @@ function readCommandPlacement(
   };
 }
 
-/** A translations field: a JSON object of locale to text, empty when it is `{}`. */
-function readLocalizations(
+/** The translations of a block's texts, under the names a program gives them. */
+function readTranslations(
   block: Blockly.Block,
-  field: string,
-): Record<string, string> | undefined {
-  let value: unknown;
-  try {
-    value = JSON.parse(String(block.getFieldValue(field) ?? "{}"));
-  } catch {
-    value = undefined;
-  }
-  if (
-    !value ||
-    typeof value !== "object" ||
-    Array.isArray(value) ||
-    !Object.values(value).every((entry) => typeof entry === "string")
-  ) {
-    throw new GenerateError(
-      'Translations must be a JSON object of locale to text, like {"fr": "bonjour"}.',
-      block.id,
-    );
-  }
-  return Object.keys(value).length ? (value as Record<string, string>) : undefined;
-}
-
-/** A command's placement, plus the name and description translations its block offers. */
-function readCommandAvailability(
-  block: Blockly.Block,
-): Pick<
-  Extract<Trigger, { type: "slash_command" }>,
-  "contexts" | "integration_types" | "nsfw" | "name_localizations" | "description_localizations"
-> {
-  const name_localizations = block.getField("NAME_LOCALIZATIONS")
-    ? readLocalizations(block, "NAME_LOCALIZATIONS")
-    : undefined;
-  const description_localizations = block.getField("DESCRIPTION_LOCALIZATIONS")
-    ? readLocalizations(block, "DESCRIPTION_LOCALIZATIONS")
-    : undefined;
-  return {
-    ...readCommandPlacement(block),
-    ...(name_localizations ? { name_localizations } : {}),
-    ...(description_localizations ? { description_localizations } : {}),
-  };
+  parts: readonly TextPart[],
+): Partial<Record<`${TextPart}_localizations`, Localizations>> {
+  return Object.fromEntries(
+    parts.flatMap((part) => {
+      const localizations = blockTranslations(block, part);
+      return Object.keys(localizations).length > 0
+        ? [[`${part}_localizations`, localizations]]
+        : [];
+    }),
+  );
 }
 
 function readTriggerWithMap(
@@ -538,7 +514,6 @@ function readTriggerWithMap(
     case "slash_command": {
       const { options, optionBlockIds } = readOptions(block);
       const default_permission = readCommandPermission(block);
-      const availability = readCommandAvailability(block);
       return {
         trigger: {
           type: "slash_command",
@@ -546,7 +521,8 @@ function readTriggerWithMap(
           description: text(block, "DESCRIPTION"),
           options,
           ...(default_permission !== "everyone" ? { default_permission } : {}),
-          ...availability,
+          ...readCommandPlacement(block),
+          ...readTranslations(block, ["name", "description"]),
         },
         optionBlockIds,
       };
@@ -563,32 +539,38 @@ function readTriggerWithMap(
           description: text(block, "DESCRIPTION"),
           options,
           ...readCommandPlacement(block),
+          ...readTranslations(block, [
+            "command",
+            ...(group !== undefined ? (["group"] as const) : []),
+            "name",
+            "description",
+          ]),
         },
         optionBlockIds,
       };
     }
     case "user_command": {
       const default_permission = readCommandPermission(block);
-      const availability = readCommandAvailability(block);
       return {
         trigger: {
           type: "user_command",
           name: text(block, "NAME").trim(),
           ...(default_permission !== "everyone" ? { default_permission } : {}),
-          ...availability,
+          ...readCommandPlacement(block),
+          ...readTranslations(block, ["name"]),
         },
         optionBlockIds: [],
       };
     }
     case "message_command": {
       const default_permission = readCommandPermission(block);
-      const availability = readCommandAvailability(block);
       return {
         trigger: {
           type: "message_command",
           name: text(block, "NAME").trim(),
           ...(default_permission !== "everyone" ? { default_permission } : {}),
-          ...availability,
+          ...readCommandPlacement(block),
+          ...readTranslations(block, ["name"]),
         },
         optionBlockIds: [],
       };
@@ -733,12 +715,72 @@ function readTriggerWithMap(
 }
 
 /** The value plugged into `input`, which must not be empty. */
-function value(block: Blockly.Block, input: string): { expr: Expr; node: ExprNode } {
+function value(block: Blockly.Block, input: string): ReadExpr {
   const target = block.getInputTargetBlock(input);
   if (!target || !target.isEnabled()) {
     throw new GenerateError("This block has an empty slot: drop a value in it.", block.id);
   }
-  return readExpr(target);
+  const typed =
+    target.type === "value_text" && target.isShadow() && slotType(block.type, input) === "Any"
+      ? typedNumber(text(target, "TEXT"))
+      : null;
+  return typed === null
+    ? readExpr(target)
+    : { expr: numberExpr(typed), node: { blockId: target.id, children: [] } };
+}
+
+interface ReadExpr {
+  expr: Expr;
+  node: ExprNode;
+}
+
+/**
+ * What is typed in a slot that takes any value is a number when it is written as one, as in
+ * Scratch. Discord IDs stay text, and so does anything a number would not give back as typed:
+ * `007`, `1.50`, `+5`.
+ */
+function typedNumber(raw: string): number | null {
+  const number = Number(raw);
+  return raw !== "" && raw.length <= 15 && Number.isFinite(number) && String(number) === raw
+    ? number
+    : null;
+}
+
+/** Whole numbers stay whole; the others are exact decimals, written without an exponent. */
+function numberExpr(number: number): Expr {
+  if (Number.isSafeInteger(number)) {
+    return { type: "number", value: number };
+  }
+  if (Number.isInteger(number)) {
+    return { type: "decimal", value: BigInt(number).toString() };
+  }
+  const written = String(number);
+  return { type: "decimal", value: written.includes("e") ? number.toFixed(20) : written };
+}
+
+/** The values of a block's numbered slots, in order. */
+function slotValues(block: Blockly.Block, slot: string): ReadExpr[] {
+  const values: ReadExpr[] = [];
+  while (block.getInput(`${slot}${values.length}`)) {
+    values.push(value(block, `${slot}${values.length}`));
+  }
+  return values;
+}
+
+/** Joins parts two by two, so that many of them nest as little as possible. */
+function balanced(
+  parts: readonly ReadExpr[],
+  empty: ReadExpr,
+  join: (left: ReadExpr, right: ReadExpr) => ReadExpr,
+): ReadExpr {
+  if (parts.length < 2) {
+    return parts[0] ?? empty;
+  }
+  const middle = Math.ceil(parts.length / 2);
+  return join(
+    balanced(parts.slice(0, middle), empty, join),
+    balanced(parts.slice(middle), empty, join),
+  );
 }
 
 function optionalValue(
@@ -770,8 +812,43 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "empty_list" });
     case "value_empty_object":
       return leaf({ type: "empty_object" });
+    case "value_list_of": {
+      const empty: ReadExpr = {
+        expr: { type: "empty_list" },
+        node: { blockId: block.id, children: [] },
+      };
+      const items = slotValues(block, "ITEM").map((item): ReadExpr => ({
+        expr: { type: "list_append_native", list: empty.expr, item: item.expr },
+        node: { blockId: block.id, children: [empty.node, item.node] },
+      }));
+      return balanced(items, empty, (left, right) => ({
+        expr: { type: "list_concat", left: left.expr, right: right.expr },
+        node: { blockId: block.id, children: [left.node, right.node] },
+      }));
+    }
+    case "value_object_of": {
+      const entries = slotValues(block, "VALUE").map((entry, index): ReadExpr => ({
+        expr: {
+          type: "object_create",
+          key: { type: "text", value: text(block, `KEY${index}`) },
+          value: entry.expr,
+        },
+        node: {
+          blockId: block.id,
+          children: [{ blockId: block.id, children: [] }, entry.node],
+        },
+      }));
+      return balanced(
+        entries,
+        { expr: { type: "empty_object" }, node: { blockId: block.id, children: [] } },
+        (left, right) => ({
+          expr: { type: "object_merge", left: left.expr, right: right.expr },
+          node: { blockId: block.id, children: [left.node, right.node] },
+        }),
+      );
+    }
     case "value_number":
-      return leaf({ type: "number", value: Math.trunc(num(block, "NUM")) });
+      return leaf(numberExpr(num(block, "NUM")));
     case "value_decimal":
       return leaf({ type: "decimal", value: text(block, "VALUE").trim() });
     case "logic_boolean":
@@ -842,36 +919,8 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       return leaf({ type: "message_attachment_urls" });
     case "value_message_embeds":
       return leaf({ type: "message_embeds" });
-    case "value_current_context": {
-      const templates: Record<string, string> = {
-        user_id: "{user.id}",
-        user_mention: "{user}",
-        user_tag: "{user.tag}",
-        user_avatar: "{user.avatar}",
-        user_is_bot: "{user.is_bot}",
-        user_created_timestamp: "{user.created_timestamp}",
-        channel_id: "{channel.id}",
-        channel_name: "{channel.name}",
-        channel_type: "{channel.type}",
-        channel_topic: "{channel.topic}",
-        channel_parent_id: "{channel.parent_id}",
-        channel_nsfw: "{channel.nsfw}",
-        server_id: "{server.id}",
-        message_id: "{message.id}",
-        message_content: "{message.content}",
-        message_author_mention: "{message.author}",
-        message_author_id: "{message.author.id}",
-        message_author_name: "{message.author.name}",
-        message_author_tag: "{message.author.tag}",
-        message_author_avatar: "{message.author.avatar}",
-        message_jump_url: "{message.jump_url}",
-        reaction_emoji: "{reaction.emoji}",
-        reaction_emoji_name: "{reaction.emoji.name}",
-        reaction_emoji_id: "{reaction.emoji.id}",
-        timestamp: "{event.timestamp}",
-      };
-      return leaf({ type: "text", value: templates[text(block, "FIELD")] ?? "" });
-    }
+    case "value_current_context":
+      return leaf({ type: "text", value: CONTEXT_FIELDS[text(block, "FIELD")] ?? "" });
     case "logic_current_user_is_bot":
       return leaf({
         type: "compare",

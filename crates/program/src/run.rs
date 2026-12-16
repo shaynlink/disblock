@@ -20,7 +20,7 @@ use crate::compile::{
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
     EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, HttpPagination,
-    HttpRetryPolicy, MentionKind, PermissionTargetKind, RoleChangeAction, ScheduleUnit,
+    HttpRetryPolicy, MathOp, MentionKind, PermissionTargetKind, RoleChangeAction, ScheduleUnit,
     ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle, TextTransformOp,
     VoiceModAction,
 };
@@ -2184,10 +2184,10 @@ impl<R: Random> Runner<'_, R> {
                 self.set_with_expiry(*scope, name, value, expires_at);
             }
             Step::Change { scope, name, by } => {
-                let current = number(&self.get(*scope, name))?;
-                let by = number(&self.eval(by)?)?;
-                let value = current.checked_add(by).ok_or(RunError::Overflow)?;
-                self.set(*scope, name, Value::Number(value));
+                let current = self.get(*scope, name);
+                let by = self.eval(by)?;
+                let value = math(MathOp::Add, &current, &by)?;
+                self.set(*scope, name, value);
             }
             Step::CompareAndSet {
                 scope,
@@ -2197,7 +2197,7 @@ impl<R: Random> Runner<'_, R> {
                 result_var,
             } => {
                 let expected = self.eval(expected)?;
-                let matched = self.get(*scope, name) == expected;
+                let matched = self.get(*scope, name).reads_as(&expected);
                 if matched {
                     let value = self.eval(value)?;
                     self.set(*scope, name, value);
@@ -2213,7 +2213,7 @@ impl<R: Random> Runner<'_, R> {
             } => {
                 let item = self.eval(item)?;
                 let mut list = native_list(self.get(*scope, name));
-                if !*unique || !list.contains(&item) {
+                if !*unique || !list.iter().any(|entry| entry.reads_as(&item)) {
                     list.push(item);
                 }
                 self.set(*scope, name, Value::List(list));
@@ -2221,7 +2221,7 @@ impl<R: Random> Runner<'_, R> {
             Step::RemoveList { scope, name, item } => {
                 let item = self.eval(item)?;
                 let mut list = native_list(self.get(*scope, name));
-                list.retain(|entry| entry != &item);
+                list.retain(|entry| !entry.reads_as(&item));
                 self.set(*scope, name, Value::List(list));
             }
             Step::SetObjectField {
@@ -2871,8 +2871,8 @@ impl<R: Random> Runner<'_, R> {
             }
             Calc::GenerateUuid => Value::Text(generate_uuid_v4(self.random)),
             Calc::Math(op, left, right) => {
-                let (left, right) = (number(&self.eval(left)?)?, number(&self.eval(right)?)?);
-                Value::Number(math(*op, left, right)?)
+                let (left, right) = (self.eval(left)?, self.eval(right)?);
+                math(*op, &left, &right)?
             }
             Calc::NumberUnary(op, value) => {
                 Value::Decimal(number_unary(*op, decimal(&self.eval(value)?)?)?)
@@ -3268,13 +3268,15 @@ impl<R: Random> Runner<'_, R> {
                 i64::try_from(native_list(self.eval(list)?).len()).unwrap_or(i64::MAX),
             ),
             Calc::ListContainsValue(list, item) => {
-                Value::Bool(native_list(self.eval(list)?).contains(&self.eval(item)?))
+                let list = native_list(self.eval(list)?);
+                let item = self.eval(item)?;
+                Value::Bool(list.iter().any(|entry| entry.reads_as(&item)))
             }
             Calc::ListCountValue(list, item) => {
                 let item = self.eval(item)?;
                 let count = native_list(self.eval(list)?)
                     .iter()
-                    .filter(|entry| *entry == &item)
+                    .filter(|entry| entry.reads_as(&item))
                     .count();
                 Value::Number(i64::try_from(count).unwrap_or(i64::MAX))
             }
@@ -3282,7 +3284,7 @@ impl<R: Random> Runner<'_, R> {
                 let item = self.eval(item)?;
                 let index = native_list(self.eval(list)?)
                     .iter()
-                    .position(|entry| entry == &item)
+                    .position(|entry| entry.reads_as(&item))
                     .and_then(|index| i64::try_from(index).ok())
                     .unwrap_or(-1);
                 Value::Number(index)
@@ -3307,7 +3309,7 @@ impl<R: Random> Runner<'_, R> {
             Calc::ListRemoveValue(list, item) => {
                 let item = self.eval(item)?;
                 let mut items = native_list(self.eval(list)?);
-                items.retain(|entry| entry != &item);
+                items.retain(|entry| !entry.reads_as(&item));
                 Value::List(items)
             }
             Calc::ListRemoveAt(list, index) => {

@@ -16,7 +16,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Vous pouvez créer un bot de bienvenue Discord sans écrire de code en assemblant un déclencheur, un message et un bloc de rôle dans Disblock. Pour envoyer un message automatique dès qu'un membre rejoint le serveur, il faut le déclencheur gateway [[trigger:when a member joins]] inclus dans l'offre Pro (6 €/mois par bot). Pour rester en Free (0 €), utilisez une commande `/verify-panel` avec un bouton d'acceptation qui fonctionne via les interactions HTTP.",
+            text: "Vous pouvez créer un bot de bienvenue Discord sans écrire de code en assemblant un déclencheur, un message et un bloc de rôle dans Disblock. Pour envoyer un message automatique dès qu'un membre rejoint le serveur, il faut le déclencheur gateway [[trigger:quand un membre arrive]] inclus dans l'offre Pro (6 €/mois par bot). Pour rester en Free (0 €), utilisez une commande `/verify-panel` avec un bouton d'acceptation qui fonctionne via les interactions HTTP.",
           },
         ],
       },
@@ -40,7 +40,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
               [
                 "[Welcome & Goodbye](templates/welcome)",
                 "Pro (6 €/mois)",
-                "Se lance automatiquement sur [[trigger:when a member joins]] et [[trigger:when a member leaves]], attribue un rôle de départ et compte `{server:member_joins}`.",
+                "Se lance automatiquement sur [[trigger:quand un membre arrive]] et [[trigger:quand un membre part]], attribue un rôle de départ et compte `{server:member_joins}`.",
               ],
             ],
           },
@@ -81,19 +81,19 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "blocks",
             caption: "Une pile de bienvenue Pro déclenchée à l'arrivée d'un membre.",
             blocks: [
-              { kind: "trigger", label: "when a member joins", detail: "Intent Server Members" },
+              { kind: "trigger", label: "quand un membre arrive", detail: "Intent Server Members" },
               {
                 kind: "action",
-                label: "send",
+                label: "envoyer",
                 detail: "Bienvenue {user} sur {server} ! Membre #{server:member_joins}",
                 indent: 1,
               },
-              { kind: "role", label: "give role …", detail: "@Membre", indent: 1 },
+              { kind: "role", label: "donner le rôle …", detail: "@Membre", indent: 1 },
             ],
           },
           {
             type: "p",
-            text: "Pour la version Free, remplacez le déclencheur d'arrivée par [[trigger:when /… is used]] pour publier un bouton avec [[action:button … style blue ID …]], puis gérez le clic avec [[trigger:when button ID … is clicked]] et [[role:give role …]]. Consultez [Déclencheurs](triggers) pour voir tous les blocs d'interaction.",
+            text: "Pour la version Free, remplacez le déclencheur d'arrivée par [[trigger:quand /… est utilisée]] pour publier un bouton avec [[action:bouton … style bleu ID …]], puis gérez le clic avec [[trigger:quand le bouton … est cliqué]] et [[role:donner le rôle …]]. Consultez [Déclencheurs](triggers) pour voir tous les blocs d'interaction.",
           },
         ],
       },
@@ -139,7 +139,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Les menus de sélection offrent une meilleure expérience sur la plupart des serveurs : les membres choisissent un rôle nommé dans une liste déroulante, reçoivent une confirmation privée et ne butent jamais sur la limite de 20 réactions par message. Dans Disblock, un menu de rôles tourne en plus sur l'offre Free (0 €) grâce à [[trigger:when select menu ID … is chosen]], alors que les réactions exigent Pro (6 €/mois) car [[trigger:when reaction … is added]] est un événement gateway.",
+            text: "Les menus de sélection offrent une meilleure expérience sur la plupart des serveurs : les membres choisissent un rôle nommé dans une liste déroulante, reçoivent une confirmation privée et ne butent jamais sur la limite de 20 réactions par message. Dans Disblock, un menu de rôles tourne en plus sur l'offre Free (0 €) grâce à [[trigger:quand un choix est fait dans le menu …]], alors que les réactions exigent Pro (6 €/mois) car [[trigger:quand la réaction … est ajoutée]] est un événement gateway.",
           },
         ],
       },
@@ -186,21 +186,25 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Avec le modèle gratuit [Role Menu](templates/role-menu), une commande `/roles-panel` créée avec [[trigger:when /… is used]] envoie un embed accompagné d'un bloc [[action:select menu ID … placeholder …]] et de choix [[action:option … value …]]. Lorsqu'un membre sélectionne un rôle, [[trigger:when select menu ID … is chosen]] vérifie [[logic:member has role …]] dans [[logic:if …]], ajoute ou retire le rôle avec [[role:give role …]] ou [[role:remove role …]], puis répond en mode éphémère avec [[action:reply …]].",
+            text: "Avec le modèle gratuit [Role Menu](templates/role-menu), une commande `/roles-panel` créée avec [[trigger:quand /… est utilisée]] envoie un embed accompagné d'un bloc [[action:menu de choix ID … indication …]] et de choix [[action:option de menu … valeur …]]. Lorsqu'un membre sélectionne un rôle, [[trigger:quand un choix est fait dans le menu …]] vérifie [[logic:le membre a le rôle …]] dans [[logic:si …]], ajoute ou retire le rôle avec [[role:donner le rôle …]] ou [[role:retirer le rôle …]], puis répond en mode éphémère avec [[action:répondre …]].",
           },
           {
             type: "blocks",
             caption: "Menu de rôles Free avec bascule automatique et réponse éphémère.",
             blocks: [
-              { kind: "trigger", label: "when select menu ID … is chosen", detail: "roles_menu" },
-              { kind: "logic", label: "if …", detail: "member has role {selected}", indent: 1 },
-              { kind: "role", label: "remove role …", detail: "{selected}", indent: 2 },
-              { kind: "action", label: "reply …", detail: "Rôle retiré (éphémère)", indent: 2 },
+              {
+                kind: "trigger",
+                label: "quand un choix est fait dans le menu …",
+                detail: "roles_menu",
+              },
+              { kind: "logic", label: "si …", detail: "le membre a le rôle {selected}", indent: 1 },
+              { kind: "role", label: "retirer le rôle …", detail: "{selected}", indent: 2 },
+              { kind: "action", label: "répondre …", detail: "Rôle retiré (éphémère)", indent: 2 },
             ],
           },
           {
             type: "p",
-            text: "Avec le modèle Pro [Reaction Roles](templates/reaction-roles), deux déclencheurs gateway — [[trigger:when reaction … is added]] et [[trigger:when reaction … is removed]] — surveillent un message et mettent le rôle à jour automatiquement. Lisez [Déclencheurs](triggers) pour distinguer interactions et événements.",
+            text: "Avec le modèle Pro [Reaction Roles](templates/reaction-roles), deux déclencheurs gateway — [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand la réaction … est retirée]] — surveillent un message et mettent le rôle à jour automatiquement. Lisez [Déclencheurs](triggers) pour distinguer interactions et événements.",
           },
         ],
       },
@@ -256,7 +260,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Chaque bot Free dispose de **5 variables sauvegardées** et de **1 000 exécutions par mois**, ce qui suffit pour un système complet par commandes (`xp` et `level` par membre). L'offre Pro (6 €/mois) passe à **25 000 exécutions par mois**, débloque les **variables sauvegardées illimitées** et active les déclencheurs gateway comme [[trigger:when reaction … is added]] et [[trigger:when a message is created]].",
+            text: "Chaque bot Free dispose de **5 variables sauvegardées** et de **1 000 exécutions par mois**, ce qui suffit pour un système complet par commandes (`xp` et `level` par membre). L'offre Pro (6 €/mois) passe à **25 000 exécutions par mois**, débloque les **variables sauvegardées illimitées** et active les déclencheurs gateway comme [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand un message est posté]].",
           },
           {
             type: "callout",
@@ -275,15 +279,15 @@ export const BLOG_POSTS_FR: BlogPosts = {
             items: [
               {
                 title: "Limiter le gain d'XP avec un cooldown",
-                text: "Dans [[trigger:when /… is used]] (`/claim-xp`), placez la récompense dans [[flow:cooldown this run's … for … s]] par membre afin qu'il ne réclame de l'XP qu'une fois par intervalle.",
+                text: "Dans [[trigger:quand /… est utilisée]] (`/claim-xp`), placez la récompense dans [[flow:délai de récupération … de cette exécution pendant … secondes]] par membre afin qu'il ne réclame de l'XP qu'une fois par intervalle.",
               },
               {
                 title: "Incrémenter l'XP et tester le passage de niveau",
-                text: "Utilisez [[variable:change this run's … by …]] pour ajouter 15 à 30 XP, puis vérifiez avec [[logic:if …]] si [[variable:this run's …]] atteint 100.",
+                text: "Utilisez [[variable:ajouter … à … de cette exécution]] pour ajouter 15 à 30 XP, puis vérifiez avec [[logic:si …]] si [[variable:… de cette exécution]] atteint 100.",
               },
               {
                 title: "Mettre en forme la carte /rank",
-                text: "Testez votre embed `/rank` dans le [Créateur d'embeds](tools/discord-embed-builder) puis placez un bloc [[action:embed title …]] dans [[action:reply with rich message …]].",
+                text: "Testez votre embed `/rank` dans le [Créateur d'embeds](tools/discord-embed-builder) puis placez un bloc [[action:embed intitulé …]] dans [[action:répondre avec un message enrichi …]].",
               },
             ],
           },
@@ -291,9 +295,19 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "blocks",
             caption: "Gain d'XP protégé par cooldown avec variables persistantes.",
             blocks: [
-              { kind: "trigger", label: "when /… is used", detail: "claim-xp" },
-              { kind: "flow", label: "cooldown this run's … for … s", detail: "3600s", indent: 1 },
-              { kind: "variable", label: "change this run's … by …", detail: "xp + 20", indent: 1 },
+              { kind: "trigger", label: "quand /… est utilisée", detail: "claim-xp" },
+              {
+                kind: "flow",
+                label: "délai de récupération … de cette exécution pendant … secondes",
+                detail: "3600s",
+                indent: 1,
+              },
+              {
+                kind: "variable",
+                label: "ajouter … à … de cette exécution",
+                detail: "xp + 20",
+                indent: 1,
+              },
             ],
           },
           {
@@ -313,7 +327,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
                 id: "xp-on-messages",
                 question: "Un bot Free peut-il donner de l'XP à chaque message envoyé ?",
                 answer: [
-                  "Non. Écouter tous les messages exige le déclencheur gateway [[trigger:when a message is created]] et l'intent Message Content, réservés à Pro (6 €/mois) et plus. En Free, utilisez `/claim-xp` ou des boutons.",
+                  "Non. Écouter tous les messages exige le déclencheur gateway [[trigger:quand un message est posté]] et l'intent Message Content, réservés à Pro (6 €/mois) et plus. En Free, utilisez `/claim-xp` ou des boutons.",
                 ],
               },
               {
@@ -357,15 +371,15 @@ export const BLOG_POSTS_FR: BlogPosts = {
             items: [
               {
                 title: "Déclencheur de commande ou sous-commande",
-                text: "Utilisez [[trigger:when /… is used]] pour une commande simple comme `/warn`, ou [[trigger:when /… group … subcommand … is used]] pour grouper des actions comme `/ticket open`.",
+                text: "Utilisez [[trigger:quand /… est utilisée]] pour une commande simple comme `/warn`, ou [[trigger:quand /… groupe … sous-commande … est utilisée]] pour grouper des actions comme `/ticket open`.",
               },
               {
                 title: "Options typées et choix fixes",
-                text: "Ajoutez des blocs [[option:option … text required]] (texte, entier, utilisateur, salon, rôle) et [[option:choice label … value …]] pour que Discord valide la saisie avant l'exécution.",
+                text: "Ajoutez des blocs [[option:option … texte obligatoire]] (texte, entier, utilisateur, salon, rôle) et [[option:choix … de valeur …]] pour que Discord valide la saisie avant l'exécution.",
               },
               {
                 title: "Permissions et réponses éphémères",
-                text: "Calculez les permissions nécessaires avec le [Calculateur de permissions](tools/discord-permissions-calculator) et cochez l'option éphémère sur [[action:reply …]] pour répondre discrètement.",
+                text: "Calculez les permissions nécessaires avec le [Calculateur de permissions](tools/discord-permissions-calculator) et cochez l'option éphémère sur [[action:répondre …]] pour répondre discrètement.",
               },
             ],
           },
@@ -403,7 +417,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
                 id: "three-second-timeout",
                 question: "Que se passe-t-il si une commande HTTP dure plus de 3 secondes ?",
                 answer: [
-                  "Le moteur Disblock renvoie automatiquement une réponse différée après 2,5 secondes si le flux contient un bloc [[flow:wait … seconds]] ou un appel HTTP externe, puis met à jour le message une fois terminé.",
+                  "Le moteur Disblock renvoie automatiquement une réponse différée après 2,5 secondes si le flux contient un bloc [[flow:attendre … secondes]] ou un appel HTTP externe, puis met à jour le message une fois terminé.",
                 ],
               },
             ],
@@ -592,7 +606,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "callout",
             tone: "note",
             title: "Ce que couvre l'offre Free de Disblock",
-            text: "Les bots Free de Disblock exécutent commandes slash, menus contextuels, boutons, menus déroulants et modales — pas les événements gateway comme [[trigger:when a member joins]] ou [[trigger:when a message contains …]]. Passer ce bot en Pro (6 €/mois) débloque événements et planifications.",
+            text: "Les bots Free de Disblock exécutent commandes slash, menus contextuels, boutons, menus déroulants et modales — pas les événements gateway comme [[trigger:quand un membre arrive]] ou [[trigger:quand un message contient …]]. Passer ce bot en Pro (6 €/mois) débloque événements et planifications.",
           },
         ],
       },
@@ -662,12 +676,12 @@ export const BLOG_POSTS_FR: BlogPosts = {
               [
                 "[Moderation](templates/moderation)",
                 "Pro (6 €/mois)",
-                "Ajoute la suppression automatique par mot-clé via [[trigger:when a message contains …]] (intent Message Content).",
+                "Ajoute la suppression automatique par mot-clé via [[trigger:quand un message contient …]] (intent Message Content).",
               ],
               [
                 "[AutoMod & Voice Shield](templates/automod-shield)",
                 "Pro (6 €/mois)",
-                "Déploie une règle Discord AutoMod native, journalise [[trigger:when AutoMod runs (rule ID …)]] et déconnecte en vocal.",
+                "Déploie une règle Discord AutoMod native, journalise [[trigger:quand AutoMod agit (ID de règle …)]] et déconnecte en vocal.",
               ],
             ],
           },
@@ -682,15 +696,15 @@ export const BLOG_POSTS_FR: BlogPosts = {
             items: [
               {
                 title: "Protéger chaque commande par rôle et permission",
-                text: "Dans [[trigger:when /… is used]], vérifiez [[logic:member has role …]] (ou [[logic:member has permission Manage Messages]]) avant d'exécuter [[action:timeout member … for … minutes]], [[action:kick member …]] ou [[action:ban member …]].",
+                text: "Dans [[trigger:quand /… est utilisée]], vérifiez [[logic:le membre a le rôle …]] (ou [[logic:le membre peut Gérer les messages]]) avant d'exécuter [[action:exclure temporairement … pendant … minutes]], [[action:expulser le membre …]] ou [[action:bannir le membre …]].",
               },
               {
                 title: "Envoyer un journal dans le salon mod-log",
-                text: "Ajoutez [[action:send rich message …]] avec un bloc [[action:embed title …]] indiquant le modérateur, le membre visé et la raison.",
+                text: "Ajoutez [[action:envoyer un message enrichi …]] avec un bloc [[action:embed intitulé …]] indiquant le modérateur, le membre visé et la raison.",
               },
               {
                 title: "Activer l'auto-modération en Pro si besoin",
-                text: "En Pro (6 €/mois), créez une règle native avec [[action:create AutoMod rule … blocking keywords …]], ou interceptez les messages via [[trigger:when a message contains …]], [[action:delete triggering message]] et [[action:direct message member …]].",
+                text: "En Pro (6 €/mois), créez une règle native avec [[action:créer la règle AutoMod … bloquant les mots …]], ou interceptez les messages via [[trigger:quand un message contient …]], [[action:supprimer le message déclencheur]] et [[action:envoyer un message privé à …]].",
               },
             ],
           },
@@ -698,9 +712,14 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "blocks",
             caption: "Commande /mute protégée par rôle avec sanction temporaire.",
             blocks: [
-              { kind: "trigger", label: "when /… is used", detail: "mute" },
-              { kind: "logic", label: "member has role …", detail: "@Modérateur", indent: 1 },
-              { kind: "action", label: "timeout member … for … minutes", detail: "10", indent: 1 },
+              { kind: "trigger", label: "quand /… est utilisée", detail: "mute" },
+              { kind: "logic", label: "le membre a le rôle …", detail: "@Modérateur", indent: 1 },
+              {
+                kind: "action",
+                label: "exclure temporairement … pendant … minutes",
+                detail: "10",
+                indent: 1,
+              },
             ],
           },
         ],
@@ -782,15 +801,15 @@ export const BLOG_POSTS_FR: BlogPosts = {
             items: [
               {
                 title: "Publier le panneau ou la commande /ticket",
-                text: "Utilisez [[trigger:when /… is used]] pour envoyer un message doté d'un [[action:select menu ID … placeholder …]] (ou d'un bouton) permettant d'ouvrir une demande.",
+                text: "Utilisez [[trigger:quand /… est utilisée]] pour envoyer un message doté d'un [[action:menu de choix ID … indication …]] (ou d'un bouton) permettant d'ouvrir une demande.",
               },
               {
                 title: "Recueillir les détails ou créer le salon privé",
-                text: "Ouvrez un formulaire avec [[action:open modal ID … title …]] et [[trigger:when modal ID … is submitted]], ou créez un salon avec [[action:create text channel named … in category … topic … slowmode … sec]] et [[action:in channel … set role … permission to allow view & send]].",
+                text: "Ouvrez un formulaire avec [[action:ouvrir le formulaire … intitulé …]] et [[trigger:quand le formulaire … est envoyé]], ou créez un salon avec [[action:créer un salon textuel … dans la catégorie … sujet … mode lent … secondes]] et [[action:dans le salon … pour le rôle … autoriser à voir et écrire]].",
               },
               {
                 title: "Relier les boutons Prendre et Fermer",
-                text: "Interceptez les clics avec [[trigger:when button ID … is clicked]], vérifiez [[logic:member has role …]] pour le rôle staff, puis mettez la carte à jour via [[action:update clicked message …]] ou supprimez le salon avec [[action:delete channel … reason …]].",
+                text: "Interceptez les clics avec [[trigger:quand le bouton … est cliqué]], vérifiez [[logic:le membre a le rôle …]] pour le rôle staff, puis mettez la carte à jour via [[action:changer le message cliqué en …]] ou supprimez le salon avec [[action:supprimer le salon … raison …]].",
               },
               {
                 title: "Vérifier les permissions et enregistrer",
@@ -802,16 +821,16 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "blocks",
             caption: "Création d'un salon privé avec accès réservé au staff.",
             blocks: [
-              { kind: "trigger", label: "when /… is used", detail: "ticket" },
+              { kind: "trigger", label: "quand /… est utilisée", detail: "ticket" },
               {
                 kind: "action",
-                label: "create text channel named … in category … topic … slowmode … sec",
+                label: "créer un salon textuel … dans la catégorie … sujet … mode lent … secondes",
                 detail: "ticket-{user.name}",
                 indent: 1,
               },
               {
                 kind: "action",
-                label: "in channel … set role … permission to allow view & send",
+                label: "dans le salon … pour le rôle … autoriser à voir et écrire",
                 detail: "@Staff",
                 indent: 1,
               },
@@ -837,7 +856,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
                 id: "who-can-close",
                 question: "Puis-je empêcher un membre de fermer le ticket d'un autre ?",
                 answer: [
-                  "Oui. Vérifiez [[logic:member has role …]] au début du déclencheur [[trigger:when button ID … is clicked]] des boutons Prendre et Fermer, et renvoyez un [[action:reply …]] éphémère aux autres membres.",
+                  "Oui. Vérifiez [[logic:le membre a le rôle …]] au début du déclencheur [[trigger:quand le bouton … est cliqué]] des boutons Prendre et Fermer, et renvoyez un [[action:répondre …]] éphémère aux autres membres.",
                 ],
               },
             ],

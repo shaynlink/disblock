@@ -210,7 +210,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
       />,
     );
     expect(searchHtml).toContain("Search blocks, snippets, templates, placeholders and docs");
-    expect(searchHtml).toContain("API Webhooks &amp; Events");
+    expect(searchHtml).toContain("Invites &amp; scheduled events");
 
     expect(searchHtml).not.toContain("Needs Pro, Ultra or Max");
 
@@ -319,7 +319,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         selectedBlock={{
           blockId: "trigger-1",
           type: "slash_command",
-          category: "Interactions",
+          category: "interactions",
           colour: "#5b80a5",
           label: "/ping",
           isTrigger: true,
@@ -350,7 +350,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         selectedBlock={{
           blockId: "trigger-2",
           type: "member_join",
-          category: "Gateway Events",
+          category: "gateway-events",
           colour: "#5b80a5",
           label: "Member joins",
           isTrigger: true,
@@ -372,7 +372,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(simHtml).toContain("Run simulation");
 
     const placeholdersHtml = renderToStaticMarkup(<PlaceholdersPopover open />);
-    expect(placeholdersHtml).toContain("Dynamic placeholders");
+    expect(placeholdersHtml).toContain("Everything a text can show between braces");
     expect(placeholdersHtml).toContain("{created.channel.id}");
     expect(placeholdersHtml).toContain("{server:NAME}");
 
@@ -641,7 +641,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
       <BlockDocsDialog open={true} onClose={() => {}} onInsertBlock={() => {}} />,
     );
     expect(html).toContain("Block Reference &amp; Support");
-    expect(html).toContain("member has permission");
+    expect(html).toContain("the member can Manage Messages");
     expect(html).toContain("All categories");
   });
 

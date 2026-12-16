@@ -65,10 +65,10 @@ describe("block reference pages", () => {
     }
   });
 
-  it("describes blocks in French on French pages and keeps the editor's names", async () => {
+  it("describes blocks in French on French pages and names them as the editor does in French", async () => {
     const html = await renderPublicPageHtml(blockCategoryPageKind("moderation"), "fr");
     const kick = BLOCK_REFERENCE.find((block) => block.type === "kick_member")!;
-    expect(html).toContain(escaped(kick.label));
+    expect(html).toContain(escaped(kick.label.fr));
     expect(html).toContain("Expulse un membre du serveur.");
     expect(html).not.toContain("Removes a member from the server.");
     expect(html).toContain("Modération");

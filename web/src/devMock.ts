@@ -9,6 +9,7 @@ import type {
 } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
+import type { RemoteDraft, RemoteDraftState } from "./lib/drafts.ts";
 import type {
   Bot,
   BotSuspension,
@@ -178,6 +179,25 @@ interface MockVersionRecord {
   detail: BotVersionDetail;
 }
 
+const MOCK_DRAFT_KEY = "disblock_dev_mock_draft";
+
+/** The account's copy of the draft, kept across reloads of the tab as the server would. */
+function createMockDraft() {
+  const storage = typeof sessionStorage === "undefined" ? null : sessionStorage;
+  let draft = JSON.parse(storage?.getItem(MOCK_DRAFT_KEY) ?? "null") as RemoteDraft | null;
+  return {
+    read: () => structuredClone(draft),
+    write(next: RemoteDraft) {
+      draft = next;
+      storage?.setItem(MOCK_DRAFT_KEY, JSON.stringify(next));
+    },
+    remove() {
+      draft = null;
+      storage?.removeItem(MOCK_DRAFT_KEY);
+    },
+  };
+}
+
 export interface DevMockHandler {
   request<T>(method: string, path: string, body?: unknown): Promise<T>;
 }
@@ -230,6 +250,7 @@ export function createDevMockHandler(
     program: structuredClone(INITIAL_PROGRAM),
   };
 
+  const mockDraft = createMockDraft();
   const versions: MockVersionRecord[] = [
     {
       detail: {
@@ -564,8 +585,28 @@ export function createDevMockHandler(
           },
         });
         deployVersion(versionNum);
+        mockDraft.remove();
         const saved: SavedProgram = { environment: "production" };
         return saved as T;
+      }
+      if (path === `/bots/${bot.id}/draft`) {
+        if (method === "GET") {
+          const state: RemoteDraftState = {
+            draft: mockDraft.read(),
+            program_saved_at: versions[0]?.detail.created_at ?? null,
+          };
+          return state as T;
+        }
+        if (method === "PUT") {
+          const { workspace } = body as { workspace: object };
+          const updated_at = new Date().toISOString();
+          mockDraft.write({ workspace: structuredClone(workspace), updated_at });
+          return { updated_at } as T;
+        }
+        if (method === "DELETE") {
+          mockDraft.remove();
+          return undefined as T;
+        }
       }
       if (method === "GET" && path === `/bots/${bot.id}/versions`) {
         return versions.map((item) => summaryOf(item.detail)) as T;
@@ -598,6 +639,7 @@ export function createDevMockHandler(
           };
           versions.unshift({ detail: created });
           deployVersion(created.id);
+          mockDraft.remove();
           const response: RestoredProgram = {
             workspace: structuredClone(created.workspace),
             program: structuredClone(created.program),

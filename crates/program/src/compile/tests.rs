@@ -2,10 +2,11 @@ use base64::Engine;
 
 use crate::model::{
     ChannelFilter, CommandContext, CommandOptionChoiceSpec, EntitySelectKind, Handler,
-    ModalInputSpec, OptionKind, PollAnswerSpec, Program, TextInputStyle, Trigger,
+    Localizations, ModalInputSpec, OptionKind, PollAnswerSpec, Program, TextInputStyle, Trigger,
 };
 use crate::run::EmojiRef;
 
+use super::commands::option_char_count;
 use super::parse::{decode_sticker_file, optional_guild_icon, parse_emoji, parse_id};
 use super::*;
 
@@ -136,13 +137,112 @@ fn shares_availability_across_a_commands_subcommands() {
         Err(CompileError::Handler { reason, .. })
             if reason == HandlerError::ConflictingSubcommandAvailability("admin".to_owned())
     ));
-    assert!(matches!(
+}
+
+#[test]
+fn gathers_the_translations_subcommands_share() {
+    let subcommand = |name: &str, translations: &str| {
+        format!(
+            r#"{{"trigger":{{"type":"slash_subcommand","command":"admin","group":"member","subcommand":"{name}","description":"Run"{translations}}},"actions":[{{"type":"reply","content":"ok"}}]}}"#
+        )
+    };
+    let compile = |first: &str, second: &str| {
         program(&format!(
-            r#"{{"handlers":[{}]}}"#,
-            subcommand("warn", r#","name_localizations":{"fr":"avertir"}"#)
-        )),
-        Err(CompileError::Handler { reason, .. }) if reason == HandlerError::SubcommandLocalization
+            r#"{{"handlers":[{},{}]}}"#,
+            subcommand("warn", first),
+            subcommand("kick", second)
+        ))
+    };
+    let compiled = compile(
+        r#","command_localizations":{"fr":"gestion"},"name_localizations":{"fr":"avertir"}"#,
+        r#","command_localizations":{"fr":"gestion","de":"verwaltung"},"group_localizations":{"fr":"membre"}"#,
+    )
+    .expect("the subcommands agree");
+    let command = &compiled.commands()[0];
+    assert_eq!(
+        command.availability.name_localizations,
+        Localizations::from([
+            ("de".to_owned(), "verwaltung".to_owned()),
+            ("fr".to_owned(), "gestion".to_owned()),
+        ])
+    );
+    let group = &command.groups[0];
+    assert_eq!(group.name_localizations["fr"], "membre");
+    assert_eq!(group.subcommands[0].name_localizations["fr"], "avertir");
+    assert!(group.subcommands[1].name_localizations.is_empty());
+
+    assert!(matches!(
+        compile(
+            r#","command_localizations":{"fr":"gestion"}"#,
+            r#","command_localizations":{"fr":"admin"}"#,
+        ),
+        Err(CompileError::Handler { reason, .. })
+            if reason == HandlerError::ConflictingLocalization("admin".to_owned(), "fr".to_owned())
     ));
+    assert!(matches!(
+        compile(r#","group_localizations":{"fr":"Un groupe"}"#, ""),
+        Err(CompileError::Handler { reason, .. })
+            if reason == HandlerError::InvalidNameLocalization("fr".to_owned())
+    ));
+}
+
+#[test]
+fn validates_option_and_choice_translations() {
+    let option = |option: &str, choice: &str| {
+        program(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"warn","description":"Warn","options":[{{"name":"reason","description":"Why","kind":"string"{option},"choices":[{{"name":"Spam","value":"spam"{choice}}}]}}]}},"actions":[{{"type":"reply","content":"ok"}}]}}]}}"#
+        ))
+    };
+    option(
+        r#","name_localizations":{"fr":"raison"},"description_localizations":{"fr":"Pourquoi"}"#,
+        r#","name_localizations":{"fr":"Pourriel"}"#,
+    )
+    .expect("valid translations");
+    for (option, expected) in [
+        (
+            option(r#","name_localizations":{"fr":"La raison"}"#, ""),
+            HandlerError::InvalidNameLocalization("fr".to_owned()),
+        ),
+        (
+            option(r#","description_localizations":{"fr":" "}"#, ""),
+            HandlerError::InvalidDescriptionLocalization("fr".to_owned()),
+        ),
+        (
+            option("", r#","name_localizations":{"fr":" "}"#),
+            HandlerError::InvalidChoiceLocalization("fr".to_owned()),
+        ),
+        (
+            option("", r#","name_localizations":{"xx":"Pourriel"}"#),
+            HandlerError::UnknownLocale("xx".to_owned()),
+        ),
+    ] {
+        assert!(matches!(option, Err(CompileError::Handler { reason, .. }) if reason == expected));
+    }
+}
+
+#[test]
+fn counts_only_the_longest_version_of_a_translated_text() {
+    let option = |translation: usize| CommandOption {
+        name: "a".to_owned(),
+        description: "d".repeat(10),
+        kind: OptionKind::String,
+        required: false,
+        choices: Vec::new(),
+        autocomplete: Vec::new(),
+        min_value: None,
+        max_value: None,
+        min_length: None,
+        max_length: None,
+        channel_types: Vec::new(),
+        file_types: Vec::new(),
+        name_localizations: Localizations::new(),
+        description_localizations: Localizations::from([(
+            "fr".to_owned(),
+            "é".repeat(translation),
+        )]),
+    };
+    assert_eq!(option_char_count(&option(4)), 11);
+    assert_eq!(option_char_count(&option(40)), 41);
 }
 
 #[test]
@@ -492,6 +592,8 @@ fn rejects_required_option_after_optional_one() {
         max_length: None,
         channel_types: Vec::new(),
         file_types: Vec::new(),
+        name_localizations: Localizations::new(),
+        description_localizations: Localizations::new(),
     };
     let program = Program {
         handlers: vec![Handler {
@@ -538,7 +640,11 @@ fn validates_discord_option_constraints() {
 
 #[test]
 fn enforces_choice_lengths_and_command_total_characters() {
-    let make_choice = |name: String, value: String| CommandOptionChoiceSpec { name, value };
+    let make_choice = |name: String, value: String| CommandOptionChoiceSpec {
+        name,
+        value,
+        name_localizations: Localizations::new(),
+    };
     let make_option = |name: &str, choices: Vec<CommandOptionChoiceSpec>| CommandOption {
         name: name.to_owned(),
         description: "d".repeat(100),
@@ -552,6 +658,8 @@ fn enforces_choice_lengths_and_command_total_characters() {
         max_length: None,
         channel_types: Vec::new(),
         file_types: Vec::new(),
+        name_localizations: Localizations::new(),
+        description_localizations: Localizations::new(),
     };
 
     // Choice name over 100 chars fails.
@@ -1138,6 +1246,7 @@ fn compiles_subcommands_context_commands_modals_polls_and_threads() {
                         choices: vec![CommandOptionChoiceSpec {
                             name: "Low".to_owned(),
                             value: "low".to_owned(),
+                            name_localizations: Localizations::new(),
                         }],
                         autocomplete: Vec::new(),
                         min_value: None,
@@ -1146,7 +1255,11 @@ fn compiles_subcommands_context_commands_modals_polls_and_threads() {
                         max_length: None,
                         channel_types: Vec::new(),
                         file_types: Vec::new(),
+                        name_localizations: Localizations::new(),
+                        description_localizations: Localizations::new(),
                     }],
+                    command_localizations: Localizations::new(),
+                    group_localizations: Localizations::new(),
                     availability: CommandAvailability::default(),
                 },
                 actions: vec![Statement::ShowModal {

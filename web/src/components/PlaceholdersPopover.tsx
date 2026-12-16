@@ -1,20 +1,16 @@
-import { useMemo, useState } from "react";
 import { Braces, Check, Copy, Search } from "lucide-react";
-import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
+import { useMemo, useState } from "react";
+import {
+  PLACEHOLDER_GROUPS,
+  PLACEHOLDER_GROUP_NAMES,
+  type PlaceholderGroup,
+  searchPlaceholders,
+} from "../blocks/placeholders.ts";
+import { useI18n } from "../lib/useI18n.ts";
+import { Tag } from "./Tag.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
 
-const CATEGORIES = [
-  "All",
-  "User & Role",
-  "Channel & Message",
-  "Command & UI",
-  "Created Resources",
-  "Variables",
-] as const;
-
-/**
- * Toolbar trigger + searchable reference dialog listing all dynamic Disblock placeholders.
- */
+/** Toolbar button and dialog listing every variable a text can use, to search and copy. */
 export function PlaceholdersPopover({
   open: controlledOpen,
   onOpenChange,
@@ -22,9 +18,11 @@ export function PlaceholdersPopover({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 } = {}) {
+  const { copy, locale } = useI18n();
+  const text = copy.editor.variables;
   const [internalOpen, setInternalOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("All");
+  const [group, setGroup] = useState<PlaceholderGroup | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   const open = controlledOpen ?? internalOpen;
@@ -33,22 +31,11 @@ export function PlaceholdersPopover({
     onOpenChange?.(next);
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return PLACEHOLDER_ENTRIES.filter((entry) => {
-      if (category !== "All" && entry.category !== category) {
-        return false;
-      }
-      if (!q) {
-        return true;
-      }
-      return (
-        entry.token.toLowerCase().includes(q) ||
-        entry.description.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q)
-      );
-    });
-  }, [category, query]);
+  const entries = useMemo(
+    () =>
+      searchPlaceholders(query, locale).filter((entry) => group === null || entry.group === group),
+    [query, locale, group],
+  );
 
   const copyToken = async (token: string) => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
@@ -61,7 +48,7 @@ export function PlaceholdersPopover({
         setCopiedToken((current) => (current === token ? null : current));
       }, 1500);
     } catch {
-      // Clipboard API requires secure context / focus permissions.
+      // The browser refuses the clipboard outside a secure page or without focus.
     }
   };
 
@@ -71,8 +58,8 @@ export function PlaceholdersPopover({
         variant="ghost"
         size="sm"
         onClick={() => setOpen(true)}
-        title="Browse dynamic placeholders"
-        aria-label="Placeholders"
+        title={text.list.buttonTitle}
+        aria-label={text.list.button}
         className="w-7 px-0"
       >
         <Braces aria-hidden="true" />
@@ -81,8 +68,8 @@ export function PlaceholdersPopover({
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Dynamic placeholders"
-        description="Click Copy to grab a placeholder token and paste it into any text, embed, channel ID, or role ID field."
+        title={text.list.title}
+        description={text.list.description}
         size="xl"
       >
         <div className="space-y-3">
@@ -95,35 +82,35 @@ export function PlaceholdersPopover({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search placeholders (e.g. created.channel, option, var)…"
+              aria-label={text.search}
+              placeholder={text.search}
               className="pl-9"
             />
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {CATEGORIES.map((cat) => (
+            {([null, ...PLACEHOLDER_GROUPS] as const).map((item) => (
               <button
-                key={cat}
+                key={item ?? "all"}
                 type="button"
-                onClick={() => setCategory(cat)}
+                aria-pressed={group === item}
+                onClick={() => setGroup(item)}
                 className={
-                  category === cat
+                  group === item
                     ? "cursor-pointer rounded-md bg-surface-3 px-2.5 py-1 text-xs font-medium text-ink shadow-raise"
                     : "cursor-pointer rounded-md border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
                 }
               >
-                {cat}
+                {item ? PLACEHOLDER_GROUP_NAMES[item][locale] : text.list.all}
               </button>
             ))}
           </div>
 
           <div className="max-h-[50dvh] divide-y overflow-y-auto rounded-lg border">
-            {filtered.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">
-                No placeholders match "{query}".
-              </p>
+            {entries.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">{text.noMatch(query)}</p>
             ) : (
-              filtered.map((entry) => {
+              entries.map((entry) => {
                 const copied = copiedToken === entry.token;
                 return (
                   <div
@@ -135,28 +122,31 @@ export function PlaceholdersPopover({
                         <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
                           {entry.token}
                         </code>
-                        <span className="text-[11px] text-muted-foreground">{entry.category}</span>
+                        <Tag>{text.types[entry.type]}</Tag>
+                        <span className="text-[11px] text-muted-foreground">
+                          {PLACEHOLDER_GROUP_NAMES[entry.group][locale]}
+                        </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {entry.description} · e.g.{" "}
-                        <span className="font-mono">{entry.example}</span>
+                        {entry.description[locale]} ·{" "}
+                        <span className="font-mono">{text.example(entry.example)}</span>
                       </p>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => void copyToken(entry.token)}
-                      aria-label={`Copy ${entry.token}`}
+                      aria-label={text.list.copyToken(entry.token)}
                     >
                       {copied ? (
                         <>
                           <Check className="size-3.5 text-spark-ink" aria-hidden="true" />
-                          Copied
+                          {text.list.copied}
                         </>
                       ) : (
                         <>
                           <Copy className="size-3.5" aria-hidden="true" />
-                          Copy
+                          {text.list.copy}
                         </>
                       )}
                     </Button>

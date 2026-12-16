@@ -1,13 +1,29 @@
 import * as Blockly from "blockly";
-import { blockDefinitions, starterWorkspace } from "./blocks.ts";
-import { toolbox } from "./toolbox.ts";
+import type { BlockCategorySlug } from "../data/blockCategories.ts";
+import { BLOCK_DESCRIPTIONS_FR } from "../data/blockReference.fr.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
+import type { Locale } from "../data/publicRoutes.ts";
+import {
+  type BlockStructure,
+  blockArgs,
+  blockLocale,
+  blockStructures,
+  starterWorkspace,
+} from "./blocks.ts";
+import { valueFits } from "./connections.ts";
+import { appendBlock } from "./slotFields.ts";
+import { blockLines, optionLabel } from "./language/index.ts";
+import { BLOCK_PLACES } from "./palette.ts";
+import { paletteState } from "./toolbox.ts";
 
 export interface BlockCatalogEntry {
   type: string;
-  category: string;
+  category: BlockCategorySlug;
   colour: string;
   label: string;
   description: string;
+  /** The block starts a run. */
+  isTrigger: boolean;
   toolboxState: Blockly.serialization.blocks.State;
   searchText: string;
 }
@@ -15,7 +31,7 @@ export interface BlockCatalogEntry {
 export interface WorkspaceBlockSummary {
   blockId: string;
   type: string;
-  category: string;
+  category: BlockCategorySlug;
   colour: string;
   label: string;
   isTrigger: boolean;
@@ -24,144 +40,96 @@ export interface WorkspaceBlockSummary {
 
 /** Builds display metadata shared by workspace search and the block inspector. */
 export function describeWorkspaceBlock(block: Blockly.Block): WorkspaceBlockSummary {
-  const meta = categoryByType.get(block.type) ?? {
-    category: "Blocks",
-    colour: "#64748b",
-  };
+  const place = BLOCK_PLACES.get(block.type);
+  if (!place) {
+    throw new Error(`Block "${block.type}" is missing from the palette`);
+  }
   return {
     blockId: block.id,
     type: block.type,
-    category: meta.category,
-    colour: meta.colour,
+    category: place.category,
+    colour: place.colour,
     label: summarizeWorkspaceBlock(block),
-    isTrigger: meta.category === "Interactions" || meta.category === "Gateway Events",
+    isTrigger: isTriggerBlock(block.type),
     disabled: !block.isEnabled(),
   };
 }
 
 const MANUALLY_DISABLED_REASON = "MANUALLY_DISABLED";
 
-interface RawDefinition {
-  type: string;
-  message0?: string;
-  args0?: ReadonlyArray<{
-    type?: string;
-    name?: string;
-    options?: ReadonlyArray<readonly [string, string]>;
-  }>;
-  tooltip?: string;
-  colour?: string;
+/** A block's text with "…" for what is typed in, and each menu's first choice. */
+export function blockLabel(type: string, locale: Locale): string {
+  const [line] = blockLines(type, locale);
+  const [args] = blockArgs(structureOf(type));
+  return line
+    .replace(/\{(\w+)\}/g, (_match, name: string) => {
+      const arg = args.find((item) => item.name === name);
+      if (arg?.type === "field_checkbox") {
+        return "";
+      }
+      const first = arg?.options?.[0];
+      return first ? optionLabel(type, name, first[0], locale) : "…";
+    })
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-interface ToolboxCategory {
-  kind?: string;
-  name?: string;
-  colour?: string;
-  contents?: ReadonlyArray<{
-    kind?: string;
-    type?: string;
-    fields?: Record<string, unknown>;
-    inputs?: Record<string, Blockly.serialization.blocks.ConnectionState>;
-    next?: Blockly.serialization.blocks.ConnectionState;
-  }>;
-}
+const structures = new Map(blockStructures.map((structure) => [structure.type, structure]));
 
-function formatBlockLabel(def: RawDefinition | undefined, fallbackType: string): string {
-  if (!def?.message0) {
-    return fallbackType.replace(/_/g, " ");
+function structureOf(type: string): BlockStructure {
+  const structure = structures.get(type);
+  if (!structure) {
+    throw new Error(`Unknown block "${type}"`);
   }
-  const args = def.args0 ?? [];
-  // `%%` is Blockly's escape for a literal percent sign.
-  const formatted = def.message0.replace(/%(%|\d+)/g, (_match, rawIndex: string) => {
-    if (rawIndex === "%") {
-      return "%";
-    }
-    const index = Number(rawIndex) - 1;
-    const arg = args[index];
-    if (!arg) {
-      return "…";
-    }
-    if (arg.type === "field_dropdown" && Array.isArray(arg.options) && arg.options.length > 0) {
-      return String(arg.options[0][0]);
-    }
-    if (arg.type === "field_checkbox") {
-      return "";
-    }
-    return "…";
-  });
-  return formatted.replace(/\s+/g, " ").trim();
+  return structure;
 }
 
-function cleanDescription(tooltip: string | undefined): string {
-  if (!tooltip) {
-    return "";
-  }
-  return tooltip.replace(/\s*Placeholders:\s*\{[\s\S]*$/, "").trim();
-}
-
-const definitionByType = new Map<string, RawDefinition>(
-  (blockDefinitions as ReadonlyArray<RawDefinition>).map((def) => [def.type, def]),
-);
-
-const catalogEntries: BlockCatalogEntry[] = [];
-const categoryByType = new Map<string, { category: string; colour: string }>();
-
-for (const item of (toolbox as { contents?: ReadonlyArray<ToolboxCategory> }).contents ?? []) {
-  if (item.kind !== "category" || !item.name || !Array.isArray(item.contents)) {
-    continue;
-  }
-  const category = item.name;
-  const colour = item.colour ?? "#64748b";
-  for (const entry of item.contents) {
-    if (entry.kind !== "block" || !entry.type) {
-      continue;
-    }
-    const def = definitionByType.get(entry.type);
-    const label = formatBlockLabel(def, entry.type);
-    const description = cleanDescription(def?.tooltip);
-    const toolboxState: Blockly.serialization.blocks.State = {
-      type: entry.type,
-      ...(entry.fields ? { fields: entry.fields } : {}),
-      ...(entry.inputs ? { inputs: entry.inputs } : {}),
-      ...(entry.next ? { next: entry.next } : {}),
-    };
-    const searchText = [label, category, entry.type.replace(/_/g, " "), entry.type, description]
-      .join(" ")
-      .toLowerCase();
-
-    categoryByType.set(entry.type, { category, colour });
-    catalogEntries.push({
-      type: entry.type,
+function buildCatalog(locale: Locale): BlockCatalogEntry[] {
+  const names = BLOCK_REFERENCE_COPY[locale].categories;
+  return [...BLOCK_PLACES].map(([type, { category, colour }]) => {
+    const label = blockLabel(type, locale);
+    const description = blockDescription(type, locale);
+    return {
+      type,
       category,
       colour,
       label,
       description,
-      toolboxState,
-      searchText,
-    });
-  }
+      isTrigger: isTriggerBlock(type),
+      toolboxState: paletteState(type),
+      searchText: [label, names[category].name, type.replace(/_/g, " "), type, description]
+        // A block stays findable by its English name, which guides and videos use.
+        .concat(locale === "en" ? [] : [blockLabel(type, "en"), structureOf(type).tooltip])
+        .join(" ")
+        .toLowerCase(),
+    };
+  });
 }
 
-export function getBlockCatalog(): readonly BlockCatalogEntry[] {
-  return catalogEntries;
+/** What a block does, in one language. */
+export function blockDescription(type: string, locale: Locale): string {
+  const { tooltip } = structureOf(type);
+  return locale === "fr" ? (BLOCK_DESCRIPTIONS_FR[type] ?? tooltip) : tooltip;
 }
 
-export function getBlockCategories(): string[] {
-  const seen = new Set<string>();
-  const categories: string[] = [];
-  for (const entry of catalogEntries) {
-    if (!seen.has(entry.category)) {
-      seen.add(entry.category);
-      categories.push(entry.category);
-    }
+const catalogs = new Map<Locale, BlockCatalogEntry[]>();
+
+/** Every block of the palette, in the language blocks are defined in. */
+export function getBlockCatalog(locale: Locale = blockLocale()): readonly BlockCatalogEntry[] {
+  let catalog = catalogs.get(locale);
+  if (!catalog) {
+    catalog = buildCatalog(locale);
+    catalogs.set(locale, catalog);
   }
-  return categories;
+  return catalog;
 }
 
 function scoreCatalogEntry(entry: BlockCatalogEntry, query: string, tokens: string[]): number {
   const label = entry.label.toLowerCase();
   const typeWords = entry.type.replace(/_/g, " ").toLowerCase();
-  const category = entry.category.toLowerCase();
+  const category =
+    BLOCK_REFERENCE_COPY[blockLocale()].categories[entry.category].name.toLowerCase();
 
   if (typeWords === query || label === query) {
     return 0;
@@ -181,11 +149,14 @@ function scoreCatalogEntry(entry: BlockCatalogEntry, query: string, tokens: stri
   return 5;
 }
 
-export function searchBlockCatalog(query: string, category?: string | null): BlockCatalogEntry[] {
+export function searchBlockCatalog(
+  query: string,
+  category?: BlockCategorySlug | null,
+): BlockCatalogEntry[] {
   const normalized = query.trim().toLowerCase();
   const tokens = normalized ? normalized.split(/\s+/).filter(Boolean) : [];
 
-  const filtered = catalogEntries.filter((entry) => {
+  const filtered = getBlockCatalog().filter((entry) => {
     if (category && entry.category !== category) {
       return false;
     }
@@ -206,71 +177,84 @@ export function searchBlockCatalog(query: string, category?: string | null): Blo
     .map((item) => item.entry);
 }
 
-function summarizeWorkspaceBlock(block: Blockly.Block): string {
-  const type = block.type;
-  const field = (name: string) => String(block.getFieldValue(name) ?? "").trim();
+/** The blocks named after what they handle, which says more than their first line. */
+const BLOCK_SUMMARIES: Record<
+  Locale,
+  Readonly<Record<string, (field: (name: string) => string) => string>>
+> = {
+  en: {
+    user_command: (field) => `Member menu: ${field("NAME") || "…"}`,
+    message_command: (field) => `Message menu: ${field("NAME") || "…"}`,
+    button_click: (field) => `Button: ${field("ID") || "…"}`,
+    select_menu_trigger: (field) => `Menu: ${field("ID") || "…"}`,
+    modal_submit: (field) => `Form: ${field("ID") || "…"}`,
+    message_contains: (field) => `Message contains "${field("PATTERN")}"`,
+    schedule: (field) => `Every ${field("INTERVAL") || "1"} ${field("UNIT")}`,
+    at_time: (field) => `On date ${field("TIMESTAMP") || "…"}`,
+    custom_event: (field) => `Custom event: ${field("NAME") || "…"}`,
+    webhook_received: (field) => `Webhook: ${field("NAME") || "…"}`,
+    subflow_def: (field) => `Subflow: ${field("NAME") || "…"}`,
+    subflow_call: (field) => `Run subflow: ${field("NAME") || "…"}`,
+  },
+  fr: {
+    user_command: (field) => `Menu de membre : ${field("NAME") || "…"}`,
+    message_command: (field) => `Menu de message : ${field("NAME") || "…"}`,
+    button_click: (field) => `Bouton : ${field("ID") || "…"}`,
+    select_menu_trigger: (field) => `Menu : ${field("ID") || "…"}`,
+    modal_submit: (field) => `Formulaire : ${field("ID") || "…"}`,
+    message_contains: (field) => `Message contenant « ${field("PATTERN")} »`,
+    schedule: (field) => `Intervalle : ${field("INTERVAL") || "1"} ${field("UNIT")}`,
+    at_time: (field) => `À la date ${field("TIMESTAMP") || "…"}`,
+    custom_event: (field) => `Événement personnalisé : ${field("NAME") || "…"}`,
+    webhook_received: (field) => `Webhook : ${field("NAME") || "…"}`,
+    subflow_def: (field) => `Sous-flux : ${field("NAME") || "…"}`,
+    subflow_call: (field) => `Lancer le sous-flux : ${field("NAME") || "…"}`,
+  },
+};
 
-  switch (type) {
-    case "slash_command":
-      return `/${field("NAME") || "command"}`;
-    case "slash_subcommand": {
-      const cmd = field("COMMAND") || "command";
-      const group = field("GROUP");
-      const sub = field("SUBCOMMAND") || "subcommand";
-      return group ? `/${cmd} ${group} ${sub}` : `/${cmd} ${sub}`;
-    }
-    case "user_command":
-      return `User menu: ${field("NAME") || "Inspect"}`;
-    case "message_command":
-      return `Message menu: ${field("NAME") || "Action"}`;
-    case "button_click":
-      return `Button: ${field("ID") || "button"}`;
-    case "select_menu_trigger":
-      return `Select menu: ${field("ID") || "menu"}`;
-    case "modal_submit":
-      return `Modal: ${field("ID") || "modal"}`;
-    case "message_contains":
-      return `Message contains "${field("PATTERN")}"`;
-    case "message_create":
-      return "Message created";
-    case "schedule":
-      return `Every ${field("INTERVAL") || "1"} ${field("UNIT") || "minutes"}`;
-    case "at_time":
-      return `At timestamp ${field("TIMESTAMP") || "…"}`;
-    case "custom_event":
-      return `Custom event: ${field("NAME") || "event"}`;
-    case "webhook_received":
-      return `Webhook: ${field("NAME") || "orders"}`;
-    case "subflow_def":
-      return `Subflow: ${field("NAME") || "helper"}`;
-    case "subflow_call":
-      return `Run subflow: ${field("NAME") || "helper"}`;
-    case "reply":
-    case "send_message":
-    case "reply_rich":
-    case "send_rich_message": {
-      const content = field("CONTENT");
-      const base = formatBlockLabel(definitionByType.get(type), type).replace(/…$/, "").trim();
-      return content ? `${base}: "${content.slice(0, 48)}"` : base;
-    }
-    default: {
-      const def = definitionByType.get(type);
-      const base = formatBlockLabel(def, type);
-      const primary =
-        field("NAME") ||
-        field("ID") ||
-        field("TITLE") ||
-        field("LABEL") ||
-        field("CONTENT") ||
-        field("TEXT");
-      return primary ? `${base} (${primary.slice(0, 36)})` : base;
-    }
+const MESSAGE_BLOCKS = new Set(["reply", "send_message", "reply_rich", "send_rich_message"]);
+
+function summarizeWorkspaceBlock(block: Blockly.Block): string {
+  const { type } = block;
+  const locale = blockLocale();
+  const field = (name: string) => {
+    const found = block.getField(name);
+    return (
+      found instanceof Blockly.FieldDropdown ? found.getText() : String(found?.getValue() ?? "")
+    ).trim();
+  };
+  if (type === "slash_command") {
+    return `/${field("NAME") || "…"}`;
   }
+  if (type === "slash_subcommand") {
+    return `/${[field("COMMAND"), field("GROUP"), field("SUBCOMMAND")].filter(Boolean).join(" ")}`;
+  }
+  const summary = BLOCK_SUMMARIES[locale][type];
+  if (summary) {
+    return summary(field);
+  }
+  const label = blockLabel(type, locale);
+  if (MESSAGE_BLOCKS.has(type)) {
+    const base = label.replace(/…$/, "").trim();
+    const content = field("CONTENT");
+    return content ? `${base}: "${content.slice(0, 48)}"` : base;
+  }
+  const primary =
+    field("NAME") ||
+    field("ID") ||
+    field("TITLE") ||
+    field("LABEL") ||
+    field("CONTENT") ||
+    field("TEXT");
+  return primary ? `${label} (${primary.slice(0, 36)})` : label;
 }
 
 export function isTriggerBlock(type: string): boolean {
-  const category = categoryByType.get(type)?.category;
-  return category === "Interactions" || category === "Gateway Events";
+  const category = BLOCK_PLACES.get(type)?.category;
+  return (
+    (category === "interactions" || category === "gateway-events") &&
+    structureOf(type).previousStatement === undefined
+  );
 }
 
 export function listWorkspaceBlocks(
@@ -280,13 +264,14 @@ export function listWorkspaceBlocks(
   const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const items: WorkspaceBlockSummary[] = [];
 
+  const categories = BLOCK_REFERENCE_COPY[blockLocale()].categories;
   for (const block of workspace.getAllBlocks(true)) {
     if (block.isShadow()) {
       continue;
     }
     const item = describeWorkspaceBlock(block);
     const searchable =
-      `${item.label} ${item.category} ${item.type} ${item.type.replace(/_/g, " ")}`.toLowerCase();
+      `${item.label} ${categories[item.category].name} ${item.type} ${item.type.replace(/_/g, " ")}`.toLowerCase();
     if (!tokens.every((token) => searchable.includes(token))) {
       continue;
     }
@@ -371,8 +356,10 @@ function tryConnectNewBlock(
       if (
         input.type === Blockly.inputs.inputTypes.VALUE &&
         conn &&
-        !conn.targetBlock() &&
-        checker.canConnect(conn, newBlock.outputConnection, false)
+        // The field a slot starts with gives way to a block.
+        (!conn.targetBlock() || conn.targetBlock()?.isShadow()) &&
+        checker.canConnect(conn, newBlock.outputConnection, false) &&
+        valueFits(conn, newBlock.outputConnection)
       ) {
         conn.connect(newBlock.outputConnection);
         return true;
@@ -418,7 +405,7 @@ export function insertBlockState(
     state.x = position.x;
     state.y = position.y;
 
-    const newBlock = Blockly.serialization.blocks.append(state, workspace, { recordUndo: true });
+    const newBlock = appendBlock(state, workspace);
     const selected = targetBlock !== undefined ? targetBlock : Blockly.common.getSelected();
     if (
       selected instanceof Blockly.Block &&
@@ -563,8 +550,6 @@ function stripBlockPositionAndId(block: Record<string, unknown>): unknown {
     if (fields.CONTEXTS === "guild") delete fields.CONTEXTS;
     if (fields.INSTALLATION === "guild_install") delete fields.INSTALLATION;
     if (fields.NSFW === "FALSE" || fields.NSFW === false) delete fields.NSFW;
-    if (fields.NAME_LOCALIZATIONS === "{}") delete fields.NAME_LOCALIZATIONS;
-    if (fields.DESCRIPTION_LOCALIZATIONS === "{}") delete fields.DESCRIPTION_LOCALIZATIONS;
   }
   return clone;
 }

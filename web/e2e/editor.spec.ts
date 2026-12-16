@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { DEMO_BOT_ID, applyTemplateByTitle, watchPageErrors } from "./helpers.ts";
 
 test.describe("Block Editor & Settings E2E (mock mode)", () => {
-  test("boots editor cleanly, opens Logic/Values/Flow flyouts, switches app theme & Block Search", async ({
+  test("boots editor cleanly, opens the Logic, Text and Control flyouts, switches app theme & Block Search", async ({
     page,
   }) => {
     const errors = watchPageErrors(page);
@@ -26,7 +26,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     );
     await expect(page.getByText("Run simulation")).toBeVisible();
 
-    for (const category of ["Logic", "Values", "Flow"]) {
+    for (const category of ["Logic", "Text", "Control"]) {
       await page.getByRole("treeitem", { name: category }).click();
       await expect(page.locator(".blocklyToolboxFlyout")).toBeVisible();
     }
@@ -43,37 +43,37 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: /Find block/ }).click();
     const utcOffsetDialog = page.getByRole("dialog");
     await utcOffsetDialog.getByRole("combobox").fill("UTC offset");
-    await expect(utcOffsetDialog.getByText(/format timestamp.*UTC offset/i)).toBeVisible();
+    await expect(utcOffsetDialog.getByText(/write date.*UTC offset/i)).toBeVisible();
     await utcOffsetDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("button", { name: /Find block/ }).click();
     const timezoneDialog = page.getByRole("dialog");
     await timezoneDialog.getByRole("combobox").fill("Europe/Paris");
-    await expect(timezoneDialog.getByText(/format timestamp.*timezone/i)).toBeVisible();
+    await expect(timezoneDialog.getByText(/write date.*in time zone/i)).toBeVisible();
     await timezoneDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("button", { name: /Find block/ }).click();
     const timezoneBoundaryDialog = page.getByRole("dialog");
     await timezoneBoundaryDialog.getByRole("combobox").fill("local calendar day");
-    await expect(timezoneBoundaryDialog.getByText(/start of day.*timezone/i)).toBeVisible();
+    await expect(timezoneBoundaryDialog.getByText(/start of the day.*in time zone/i)).toBeVisible();
     await timezoneBoundaryDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("button", { name: /Find block/ }).click();
     const timezonePartDialog = page.getByRole("dialog");
     await timezonePartDialog.getByRole("combobox").fill("calendar component");
-    await expect(timezonePartDialog.getByText(/day of timestamp.*timezone/i)).toBeVisible();
+    await expect(timezonePartDialog.getByText(/day of date.*in time zone/i)).toBeVisible();
     await timezonePartDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("button", { name: /Find block/ }).click();
     const datePartsDialog = page.getByRole("dialog");
     await datePartsDialog.getByRole("combobox").fill("UTC date components");
-    await expect(datePartsDialog.getByText(/UTC timestamp from/i)).toBeVisible();
+    await expect(datePartsDialog.getByText(/UTC date year/i)).toBeVisible();
     await datePartsDialog.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("button", { name: /Find block/ }).click();
     const scheduledEventDialog = page.getByRole("dialog");
     await scheduledEventDialog.getByRole("combobox").fill("exact Unix start");
-    await expect(scheduledEventDialog.getByText(/create scheduled event/i)).toBeVisible();
+    await expect(scheduledEventDialog.getByText(/create event/i)).toBeVisible();
     await scheduledEventDialog.getByRole("button", { name: "Close" }).click();
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
@@ -85,7 +85,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     const docsDialog = page.getByRole("dialog", { name: "Block Reference & Support" });
     await expect(docsDialog).toBeVisible();
     await docsDialog.getByLabel("Search documentation").fill("permission");
-    await expect(docsDialog.getByText(/member has permission/i).first()).toBeVisible();
+    await expect(docsDialog.getByText(/the member can Manage Messages/i).first()).toBeVisible();
     await docsDialog.getByLabel("Search documentation").fill("HTTP");
     await expect(docsDialog.getByText(/external HTTPS API/i).first()).toBeVisible();
     await docsDialog.getByRole("tab", { name: "Placeholders" }).click();
@@ -97,6 +97,85 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     );
     await docsDialog.getByRole("button", { name: "Close" }).click();
     await expect(docsDialog).toBeHidden();
+
+    errors.assertClean();
+  });
+
+  test("suggests variables while a text is typed, and Escape keeps the draft as it was", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+    const editorUrl = `/bots/${DEMO_BOT_ID}/blocks?mock=1`;
+    const reply = page.locator(".blocklyBlockCanvas .blocklyText", { hasText: "Pong!" });
+
+    await page.goto(editorUrl);
+    await reply.click();
+    const text = page.getByRole("textbox", { name: "Text", exact: true });
+    await expect(text).toBeFocused();
+    await text.press("End");
+    await text.pressSequentially(" Hi {user.na");
+    const suggestion = page.getByRole("option", { name: /\{user\.name\}/ });
+    await expect(suggestion).toHaveAttribute("aria-selected", "true");
+    await text.press("Enter");
+    await expect(text).toHaveValue(/ Hi \{user\.name\}$/);
+
+    await text.pressSequentially(" {usernam}");
+    await expect(page.getByText(/Did you mean \{user\.name\}/)).toBeVisible();
+    for (let i = 0; i < " {usernam}".length; i += 1) {
+      await text.press("Backspace");
+    }
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(text).toBeHidden();
+    await expect(page.getByText("Draft saved, not live yet")).toBeVisible();
+
+    const command = page.locator(".blocklyBlockCanvas .blocklyText", { hasText: /^ping$/ });
+    await command.click();
+    await page.locator(".blocklyHtmlInput").fill("other");
+    await expect(page.getByText("Draft saved, not live yet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(command).toBeVisible();
+    await expect(page.getByText("Draft saved, not live yet")).toBeVisible();
+
+    // Leaving asks nothing, and the draft is there on return.
+    await page.reload();
+    await expect(reply).toContainText("Hi {user.name}");
+    await expect(command).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("translates a command from its block, and keeps it after a reload", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+
+    const summary = page.locator(".blocklyBlockCanvas .translations-field");
+    await expect(summary).toHaveText("add…");
+    await summary.click();
+    const dialog = page.getByRole("dialog", { name: "Command translations" });
+    const addLanguage = dialog.getByRole("combobox", { name: "Add a language…" });
+    await expect(addLanguage).toBeHidden();
+    await dialog.getByRole("combobox", { name: "Main language" }).selectOption("American English");
+    await expect(addLanguage.getByRole("option", { name: "American English" })).toHaveCount(0);
+    await addLanguage.selectOption("French");
+    await expect(dialog.getByRole("button", { name: "French 2 missing" })).toBeVisible();
+
+    const name = dialog.getByRole("textbox", { name: "Command “ping” in French" });
+    await name.fill("Dis Bonjour!");
+    await expect(name).toHaveValue("dis-bonjour!");
+    await expect(dialog.getByText("Only lowercase letters, digits, - _ and '.")).toBeVisible();
+    await name.fill("bonjour");
+    await name.press("Enter");
+    await expect(dialog.getByRole("textbox", { name: /^Description/ })).toBeFocused();
+    await expect(dialog.getByText("/bonjour")).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(summary).toHaveText("French · 1 missing");
+    await expect(page.getByText("Draft saved, not live yet")).toBeVisible();
+
+    await page.reload();
+    await expect(summary).toHaveText("French · 1 missing");
+    await page.getByRole("button", { name: "Translations", exact: true }).click();
+    await expect(name).toHaveValue("bonjour");
+    await expect(dialog.getByRole("combobox", { name: "Main language" })).toHaveValue("en-US");
 
     errors.assertClean();
   });

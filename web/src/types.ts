@@ -45,13 +45,16 @@ export type CommandContext = "guild" | "bot_dm" | "private_channel";
 /** Discord installation contexts for a global command. */
 export type CommandIntegrationType = "guild_install" | "user_install";
 
+/** Translated text by Discord locale. */
+export type Localizations = Record<string, string>;
+
 type CommandTrigger = {
   default_permission?: CommandPermission;
   contexts?: CommandContext[];
   integration_types?: CommandIntegrationType[];
   nsfw?: boolean;
-  name_localizations?: Record<string, string>;
-  description_localizations?: Record<string, string>;
+  name_localizations?: Localizations;
+  description_localizations?: Localizations;
 };
 
 export type Trigger =
@@ -61,10 +64,12 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     })
-  | (Pick<CommandTrigger, "contexts" | "integration_types" | "nsfw"> & {
+  | (Omit<CommandTrigger, "default_permission"> & {
       type: "slash_subcommand";
       command: string;
+      command_localizations?: Localizations;
       group?: string;
+      group_localizations?: Localizations;
       subcommand: string;
       description: string;
       options: CommandOption[];
@@ -128,6 +133,7 @@ export type OptionKind =
 export interface CommandOptionChoice {
   name: string;
   value: string;
+  name_localizations?: Localizations;
 }
 
 export interface CommandOption {
@@ -143,6 +149,8 @@ export interface CommandOption {
   max_length?: string;
   channel_types?: ChannelFilter[];
   file_types?: string[];
+  name_localizations?: Localizations;
+  description_localizations?: Localizations;
 }
 
 /** Where a variable lives: this run only or a durable Discord context. */

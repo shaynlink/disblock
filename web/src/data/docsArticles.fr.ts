@@ -63,14 +63,14 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Ouvrez la page **Blocs** du bot. Glissez un déclencheur [[trigger:when /… is used]] depuis **Interactions** sur le canevas, nommez la commande, puis emboîtez un bloc [[action:reply]] dans son emplacement `do`.",
+            text: "Ouvrez la page **Blocs** du bot. Glissez un déclencheur [[trigger:quand /… est utilisée]] depuis **Commandes et clics** sur le canevas, nommez la commande, puis emboîtez un bloc [[action:répondre]] dans son emplacement `do`.",
           },
           {
             type: "blocks",
             caption: "Une commande /hello qui salue la personne qui la lance.",
             blocks: [
-              { kind: "trigger", label: "when /hello is used", detail: "Dire bonjour" },
-              { kind: "action", label: "reply", detail: "Salut {user}, bienvenue !", indent: 1 },
+              { kind: "trigger", label: "quand /hello est utilisée", detail: "Dire bonjour" },
+              { kind: "action", label: "répondre", detail: "Salut {user}, bienvenue !", indent: 1 },
             ],
           },
           {
@@ -132,7 +132,7 @@ export const DOCS_FR: DocArticles = {
       "Où trouver chaque chose dans l'éditeur : la palette, le canevas, le panneau latéral, les modèles, l'historique et les raccourcis.",
     seoTitle: "L'éditeur de blocs Disblock — Documentation",
     seoDescription:
-      "Prenez en main l'éditeur de blocs Disblock : palette et recherche, assemblage, validation, modèles, historique des versions, brouillons locaux, import, export et raccourcis.",
+      "Prenez en main l'éditeur de blocs Disblock : palette et recherche, assemblage, validation, modèles, historique des versions, brouillons automatiques, import, export et raccourcis.",
     sections: [
       {
         id: "layout",
@@ -144,7 +144,7 @@ export const DOCS_FR: DocArticles = {
             rows: [
               [
                 "Palette (gauche)",
-                "Tous les blocs, par catégorie : interactions, événements gateway, logique, valeurs, variables, messages, embeds, composants, modération, flux…",
+                "Tous les blocs, par catégorie : commandes et clics, événements, logique, contrôle, variables, texte, nombres, listes, messages, modération… dans la langue de l'application.",
               ],
               [
                 "Canevas (centre)",
@@ -171,8 +171,17 @@ export const DOCS_FR: DocArticles = {
             items: [
               "Les **déclencheurs** ont un chapeau arrondi : ils commencent une pile et rien ne s'accroche au-dessus.",
               "Les **actions** s'emboîtent les unes sous les autres et s'exécutent dans cet ordre.",
-              "Les **blocs en C** ([[logic:if]], boucles, [[flow:cooldown]], l'emplacement `do` d'une commande) contiennent d'autres blocs dans leur ouverture.",
-              "Les **valeurs** sont des emplacements arrondis branchés dans d'autres blocs : texte, nombres, comparaisons, variables.",
+              "Les **blocs en C** ([[logic:si]], boucles, [[flow:délai de récupération]], l'emplacement `faire` d'une commande) contiennent d'autres blocs dans leur ouverture.",
+              "Les **valeurs** se branchent dans les emplacements d'autres blocs, et leur forme dit ce qu'elles contiennent.",
+            ],
+          },
+          {
+            type: "table",
+            head: ["Forme", "Contient"],
+            rows: [
+              ["Ronde", "Un texte, un nombre ou une date"],
+              ["Pointue", "Vrai ou faux : une comparaison, un test"],
+              ["Carrée", "Une liste ou un objet"],
             ],
           },
           {
@@ -238,7 +247,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Brouillons** : les modifications non enregistrées sont gardées dans ce navigateur, par bot, donc fermer l'onglet ne fait rien perdre. Elles restent sur votre appareil et sont effacées après 30 jours.",
+              "**Brouillons** : chaque modification est gardée au fil de votre travail, dans ce navigateur puis sur Disblock avec votre bot. Fermez l'onglet ou changez d'appareil : l'éditeur s'ouvre là où vous en étiez. Un brouillon n'est pas en ligne : votre bot change quand vous cliquez sur **Enregistrer**.",
               "**Historique** : chaque enregistrement est une version. Comparez n'importe laquelle avec l'actuelle et restaurez-la en un clic.",
               "**Import / Export** : téléchargez l'espace de travail en JSON, ou chargez-en un, pour le sauvegarder ou copier un bot.",
             ],
@@ -247,7 +256,7 @@ export const DOCS_FR: DocArticles = {
             type: "callout",
             tone: "note",
             title: "Un seul onglet d'éditeur à la fois",
-            text: "Les brouillons et préférences appartiennent à un onglet. Un second onglet d'éditeur fonctionne, mais sans eux, et n'enregistre pas ses brouillons.",
+            text: "Modifiez un bot dans un seul onglet à la fois. Si deux onglets ou appareils l'ont changé différemment, l'éditeur garde le brouillon le plus récent et vous propose l'autre.",
           },
         ],
       },
@@ -292,7 +301,7 @@ export const DOCS_FR: DocArticles = {
             rows: [
               [
                 "Interactions",
-                "[[trigger:when /… is used]], menus utilisateur et message, [[trigger:when button ID … is clicked]], menus de sélection, modales",
+                "[[trigger:quand /… est utilisée]], menus utilisateur et message, [[trigger:quand le bouton … est cliqué]], menus de sélection, modales",
                 "Aucun : les membres les lancent",
               ],
               [
@@ -300,10 +309,14 @@ export const DOCS_FR: DocArticles = {
                 "arrivée ou départ d'un membre, message contenant, réactions, bannissements, salons, rôles, vocal, sondages, AutoMod",
                 "Certains exigent un [intent privilégié](discord-setup#privileged-intents)",
               ],
-              ["Planifications", "[[trigger:every … minutes / hours / days]]", "Une offre payante"],
+              [
+                "Planifications",
+                "[[trigger:à intervalle de … minutes / heures / jours]]",
+                "Une offre payante",
+              ],
               [
                 "Sous-flux",
-                "[[flow:subflow …]], lancé par [[flow:run subflow …]]",
+                "[[flow:sous-flux …]], lancé par [[flow:lancer le sous-flux …]]",
                 "Un déclencheur qui l'appelle",
               ],
             ],
@@ -316,7 +329,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:when /… is used]] enregistre une commande Discord native. Donnez-lui un nom (minuscules, sans espaces), une description affichée dans le sélecteur de commandes de Discord, et choisissez **qui peut l'utiliser**. Avec [[trigger:when /… group … subcommand … is used]], créez des commandes comme `/ticket open`.",
+            text: "[[trigger:quand /… est utilisée]] enregistre une commande Discord native. Donnez-lui un nom (minuscules, sans espaces), une description affichée dans le sélecteur de commandes de Discord, et choisissez **qui peut l'utiliser**. Avec [[trigger:quand /… groupe … sous-commande … est utilisée]], créez des commandes comme `/ticket open`.",
           },
           {
             type: "p",
@@ -326,15 +339,35 @@ export const DOCS_FR: DocArticles = {
             type: "blocks",
             caption: "Une commande /warn avec une option membre obligatoire.",
             blocks: [
-              { kind: "trigger", label: "when /warn is used", detail: "Avertir un membre" },
+              { kind: "trigger", label: "quand /warn est utilisée", detail: "Avertir un membre" },
               { kind: "option", label: "option member", detail: "membre · requis", indent: 1 },
               {
                 kind: "action",
-                label: "reply",
+                label: "répondre",
                 detail: "{option.member} a été averti.",
                 indent: 1,
               },
             ],
+          },
+        ],
+      },
+      {
+        id: "command-translations",
+        heading: "Traduire vos commandes",
+        blocks: [
+          {
+            type: "p",
+            text: "Discord peut montrer vos commandes à chaque membre dans la langue de son application. Cliquez sur **traductions** dans le bloc d'une commande, ou sur **Traductions** dans la barre d'outils pour voir toutes les commandes du bot, puis choisissez la **langue principale**, celle dans laquelle vos blocs sont écrits, et les langues dans lesquelles traduire, parmi celles de Discord.",
+          },
+          {
+            type: "p",
+            text: "Chaque texte a sa ligne : nom et description de la commande, options, choix, sous-commandes et entrées des menus contextuels. Entrée passe à la ligne suivante, et **À traduire seulement** ne garde que ce qui manque. Un texte sans traduction s'affiche dans la langue principale.",
+          },
+          {
+            type: "callout",
+            tone: "tip",
+            title: "Ce qui ne change pas d'une langue à l'autre",
+            text: "Dans vos blocs, une option garde son nom d'origine : `{option.reason}` fonctionne même pour un membre qui lit `raison`. Les réponses du bot ne sont pas traduites : elles s'affichent telles que vous les avez écrites.",
           },
         ],
       },
@@ -344,7 +377,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Les messages peuvent porter des boutons et des menus de sélection, et une commande peut ouvrir une modale. Chaque composant a un **ID** que vous choisissez. Le déclencheur correspondant s'exécute quand quelqu'un l'utilise : [[trigger:when button ID … is clicked]], [[trigger:when select menu ID … is chosen]], [[trigger:when modal ID … is submitted]].",
+            text: "Les messages peuvent porter des boutons et des menus de sélection, et une commande peut ouvrir une modale. Chaque composant a un **ID** que vous choisissez. Le déclencheur correspondant s'exécute quand quelqu'un l'utilise : [[trigger:quand le bouton … est cliqué]], [[trigger:quand un choix est fait dans le menu …]], [[trigger:quand le formulaire … est envoyé]].",
           },
           {
             type: "callout",
@@ -354,7 +387,7 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
-            text: "Les **menus contextuels** apparaissent quand un membre fait un clic droit sur un utilisateur ou un message, sous **Applications** : [[trigger:when user menu … is used]] et [[trigger:when message menu … is used]].",
+            text: "Les **menus contextuels** apparaissent quand un membre fait un clic droit sur un utilisateur ou un message, sous **Applications** : [[trigger:quand … est choisi dans le menu d'un membre]] et [[trigger:quand … est choisi dans le menu d'un message]].",
           },
         ],
       },
@@ -368,7 +401,7 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
-            text: "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile update]]) et le contenu des messages ([[trigger:when a message contains]], [[trigger:when a message is edited]]). Voir [les intents](discord-setup#privileged-intents).",
+            text: "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:quand un membre arrive]], [[trigger:quand un membre part]], [[trigger:quand les rôles ou le profil d'un membre changent]]) et le contenu des messages ([[trigger:quand un message contient]], [[trigger:quand un message est modifié]]). Voir [les intents](discord-setup#privileged-intents).",
           },
           {
             type: "p",
@@ -382,7 +415,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:every … minutes / hours / days]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
+            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
           },
         ],
       },
@@ -392,7 +425,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Un [[flow:subflow …]] est une pile nommée, écrite une fois et lancée depuis plusieurs déclencheurs avec [[flow:run subflow …]], par exemple les mêmes étapes de journalisation après chaque commande de modération. Le **Plan** montre quels déclencheurs utilisent chaque sous-flux.",
+            text: "Un [[flow:sous-flux …]] est une pile nommée, écrite une fois et lancée depuis plusieurs déclencheurs avec [[flow:lancer le sous-flux …]], par exemple les mêmes étapes de journalisation après chaque commande de modération. Le **Plan** montre quels déclencheurs utilisent chaque sous-flux.",
           },
         ],
       },
@@ -412,15 +445,15 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[logic:if / else]] n'exécute des blocs que si une condition est vraie. Construisez les conditions avec des comparaisons (`=`, `≠`, `<`, `≥`…), des tests sur le texte, [[logic:and / or / not]], [[logic:member has role]] et [[logic:member has permission]]. **Logic & State** et **Values** contiennent aussi nombres aléatoires, calculs, listes et boucles ; **Flow** contient [[flow:wait]] et [[flow:stop]].",
+            text: "[[logic:si / sinon]] n'exécute des blocs que si une condition est vraie. Construisez les conditions avec des comparaisons (`=`, `≠`, `<`, `≥`…), des tests sur le texte, [[logic:et / ou / non]], [[logic:le membre a le rôle …]] et [[logic:le membre peut …]]. **Nombres**, **Texte** et **Listes** contiennent nombres aléatoires, calculs et listes ; **Contrôle** contient les boucles, [[flow:attendre]] et [[flow:arrêter ici]].",
           },
           {
             type: "blocks",
             caption: "Seuls les membres avec le rôle Staff peuvent fermer un ticket.",
             blocks: [
-              { kind: "trigger", label: "when /close is used", detail: "Fermer ce ticket" },
-              { kind: "logic", label: "if", detail: "member has role Staff", indent: 1 },
-              { kind: "action", label: "reply", detail: "Ticket fermé.", indent: 2 },
+              { kind: "trigger", label: "quand /close est utilisée", detail: "Fermer ce ticket" },
+              { kind: "logic", label: "si", detail: "le membre a le rôle Staff", indent: 1 },
+              { kind: "action", label: "répondre", detail: "Ticket fermé.", indent: 2 },
             ],
           },
         ],
@@ -431,15 +464,15 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Une variable a un nom et une portée, choisie dans le premier menu du bloc. La portée décide qui partage la valeur et combien de temps elle vit :",
+            text: "Une variable a un nom et une portée, choisie dans le menu du bloc. La portée décide qui partage la valeur et combien de temps elle vit :",
           },
           {
             type: "table",
             head: ["Portée", "Durée de vie", "Dans un message"],
             rows: [
-              ["this run's", "Jusqu'à la fin de l'exécution", "`{var:NOM}`"],
-              ["member's", "Permanente, une valeur par membre et par serveur", "`{member:NOM}`"],
-              ["server's", "Permanente, une valeur par serveur", "`{server:NOM}`"],
+              ["cette exécution", "Jusqu'à la fin de l'exécution", "`{var:NOM}`"],
+              ["ce membre", "Permanente, une valeur par membre et par serveur", "`{member:NOM}`"],
+              ["ce serveur", "Permanente, une valeur par serveur", "`{server:NOM}`"],
             ],
           },
           {
@@ -460,7 +493,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[flow:cooldown … for … s]] limite la fréquence d'un flux. Choisissez une portée (par exécution, par membre ou par serveur) et un nom, puis placez dans son emplacement `if active do` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord.",
+            text: "[[flow:délai de récupération … pendant … secondes]] limite la fréquence d'un flux. Choisissez une portée (par exécution, par membre ou par serveur) et un nom, puis placez dans son emplacement `s'il est encore actif` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord.",
           },
           {
             type: "blocks",
@@ -468,17 +501,22 @@ export const DOCS_FR: DocArticles = {
             blocks: [
               {
                 kind: "trigger",
-                label: "when /daily is used",
+                label: "quand /daily est utilisée",
                 detail: "Récupérer sa récompense",
               },
-              { kind: "flow", label: "cooldown member's daily", detail: "86400 s", indent: 1 },
+              {
+                kind: "flow",
+                label: "délai de récupération daily de ce membre",
+                detail: "86400 s",
+                indent: 1,
+              },
               {
                 kind: "action",
-                label: "reply",
+                label: "répondre",
                 detail: "Reviens {cooldown.until}",
                 indent: 2,
               },
-              { kind: "variable", label: "change member's coins by", detail: "50", indent: 1 },
+              { kind: "variable", label: "ajouter à coins de ce membre", detail: "50", indent: 1 },
             ],
           },
         ],
@@ -489,7 +527,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Le bloc [[flow:HTTP]] de **Flow** envoie une requête à une adresse HTTPS externe et rend sa réponse disponible aux blocs suivants : `{http.status}`, `{http.ok}`, `{http.body}` et `{http.json.CHEMIN}` pour lire un champ d'une réponse JSON.",
+            text: "Le bloc [[flow:HTTP]] de **HTTP et webhooks** envoie une requête à une adresse HTTPS externe et rend sa réponse disponible aux blocs suivants : `{http.status}`, `{http.ok}`, `{http.body}` et `{http.json.CHEMIN}` pour lire un champ d'une réponse JSON.",
           },
         ],
       },
@@ -510,9 +548,9 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "[[action:reply]] répond à l'interaction qui a lancé le flux. Cochez **ephemeral** pour que seul le membre voie la réponse.",
-              "[[action:send]] publie un message dans le salon de votre choix, par exemple un salon de bienvenue.",
-              "[[action:react with]] ajoute un emoji au message déclencheur ; d'autres blocs envoient un MP, modifient ou suppriment des messages, les épinglent ou ouvrent des fils.",
+              "[[action:répondre]] répond à l'interaction qui a lancé le flux. Cochez **ephemeral** pour que seul le membre voie la réponse.",
+              "[[action:envoyer]] publie un message dans le salon de votre choix, par exemple un salon de bienvenue.",
+              "[[action:réagir avec]] ajoute un emoji au message déclencheur ; d'autres blocs envoient un MP, modifient ou suppriment des messages, les épinglent ou ouvrent des fils.",
             ],
           },
         ],
@@ -523,7 +561,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Interactions · Components**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock ; le [créateur de composants](tools/discord-components-builder) assemble boutons et menus de sélection, et le [sélecteur de couleur](tools/discord-color-picker) vérifie les couleurs en thème sombre et clair.",
+            text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Boutons, menus et formulaires**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock ; le [créateur de composants](tools/discord-components-builder) assemble boutons et menus de sélection, et le [sélecteur de couleur](tools/discord-color-picker) vérifie les couleurs en thème sombre et clair.",
           },
         ],
       },
@@ -533,7 +571,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Tous les champs de texte acceptent des placeholders entre accolades. Ils sont remplacés à l'exécution du bloc. Le bouton placeholders de l'éditeur les liste tous ; les plus utilisés sont :",
+            text: "Tous les champs de texte acceptent des placeholders entre accolades, remplacés à l'exécution du bloc. Tapez `{` et l'éditeur propose ceux qui existent à cet endroit du flux : les options de la commande, vos variables, ce qu'un bloc précédent a créé. Les flèches et **Entrée** en insèrent un. Les plus utilisés sont :",
           },
           {
             type: "table",
@@ -553,6 +591,10 @@ export const DOCS_FR: DocArticles = {
               ],
               ["`{now.unix}`", "L'heure, pour les horodatages Discord comme `<t:{now.unix}:R>`"],
             ],
+          },
+          {
+            type: "p",
+            text: "L'éditeur souligne un placeholder qui ne peut pas fonctionner et dit pourquoi : un nom mal écrit, une option que la commande n'a pas, une valeur créée par un bloc placé plus loin. **Parfois vide** signale ceux qui peuvent manquer, comme `{member:NOM}` en message privé. Rien n'empêche d'enregistrer : ce sont des avertissements.",
           },
           {
             type: "p",
@@ -899,7 +941,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "L'éditeur garde brouillons, préférences du canevas, index de recherche des blocs et scénarios de test dans le stockage de votre navigateur. Rien de tout cela n'est envoyé à Disblock. Effacer les données du navigateur les supprime ; les programmes enregistrés et leur historique restent sur le serveur.",
+            text: "L'éditeur garde préférences du canevas, index de recherche des blocs et scénarios de test dans le stockage de votre navigateur, et rien de tout cela n'est envoyé à Disblock. Les brouillons y sont aussi, ainsi que sur Disblock avec votre bot, jusqu'à ce que vous les enregistriez ou les abandonniez. Effacer les données du navigateur supprime les copies locales ; brouillons, programmes enregistrés et historique restent sur le serveur.",
           },
         ],
       },
@@ -958,7 +1000,7 @@ export const DOCS_FR: DocArticles = {
                 id: "button-nothing",
                 question: "Cliquer sur un bouton ne fait rien",
                 answer: [
-                  "Chaque bouton a besoin d'un déclencheur [[trigger:when button ID … is clicked]] avec exactement le même ID. Les boutons lien ouvrent une URL et ne lancent jamais de déclencheur.",
+                  "Chaque bouton a besoin d'un déclencheur [[trigger:quand le bouton … est cliqué]] avec exactement le même ID. Les boutons lien ouvrent une URL et ne lancent jamais de déclencheur.",
                 ],
               },
             ],
@@ -1024,7 +1066,7 @@ export const DOCS_FR: DocArticles = {
                 id: "lost-changes",
                 question: "Mes modifications non enregistrées ont disparu",
                 answer: [
-                  "Les brouillons vivent dans le navigateur et l'onglet où vous avez travaillé. Ouvrez l'éditeur dans ce navigateur et fermez les autres onglets d'éditeur : un seul onglet garde les brouillons.",
+                  "Les brouillons sont enregistrés sur Disblock au fil de vos modifications. Si vous étiez hors ligne, les dernières sont encore dans le navigateur utilisé : ouvrez-y l'éditeur, connecté, et elles seront envoyées. Sinon, cherchez dans **Historique** la dernière version enregistrée.",
                 ],
               },
             ],

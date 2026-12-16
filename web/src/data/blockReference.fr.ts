@@ -1,11 +1,11 @@
 /**
- * The block reference in French: what each block does. Block names stay as the editor draws
- * them, in English. `blockReference.test.ts` checks there is one entry per block.
+ * What each block does, in French: its tooltip in the editor and its text in the block
+ * reference. `blockReference.test.ts` checks there is one entry per block.
  */
 export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   // Interactions
   slash_command:
-    "Une commande slash que les membres tapent sur votre serveur. Limitez « who can run » pour la cacher par défaut à ceux qui ne sont pas modérateurs.",
+    "Une commande slash que les membres tapent sur votre serveur. Limitez « qui peut l'utiliser » pour la cacher par défaut à ceux qui ne sont pas modérateurs.",
   slash_subcommand:
     "Une sous-commande slash : laissez le groupe vide pour /commande sous-commande, ou renseignez-le pour /commande groupe sous-commande.",
   user_command:
@@ -14,9 +14,9 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Apparaît au clic droit sur un message → Applications. Utilisez {target.id}, {target.content}, {target.author} ou {target.author.id}.",
   button_click: "S'exécute quand quelqu'un clique sur un bouton avec cet ID.",
   select_menu_trigger:
-    "S'exécute quand quelqu'un choisit une option, un membre, un rôle ou un salon dans un menu déroulant avec cet ID. Utilisez {selected} ou le bloc « selected value ».",
+    "S'exécute quand quelqu'un choisit une option, un membre, un rôle ou un salon dans un menu déroulant avec cet ID. Utilisez {selected} ou le bloc « valeur choisie ».",
   modal_submit:
-    "S'exécute quand quelqu'un envoie un formulaire ouvert avec « open modal ». Lisez les champs avec {modal.ID}.",
+    "S'exécute quand quelqu'un envoie un formulaire ouvert avec « ouvrir le formulaire ». Lisez les champs avec {modal.ID}.",
 
   // Gateway Events
   member_join: "S'exécute quand quelqu'un rejoint un serveur. Nécessite l'intent Server Members.",
@@ -89,9 +89,9 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   logic_if_elseif:
     "Vérifie deux conditions l'une après l'autre, avec une branche « sinon » en dernier recours.",
   logic_compare:
-    "Les nombres se comparent comme des nombres, tout le reste comme du texte. « Contains » ignore la casse.",
+    "Les nombres se comparent comme des nombres, tout le reste comme du texte. « Contient » ignore la casse.",
   logic_operation:
-    "« And » est vrai quand les deux conditions le sont ; « or » quand au moins une l'est.",
+    "« Et » est vrai quand les deux conditions le sont ; « ou » quand au moins une l'est.",
   logic_not: "Vrai quand la condition est fausse, et faux quand elle est vraie.",
   logic_ternary:
     "Condition en ligne qui renvoie l'une de deux valeurs selon qu'elle est vraie ou non.",
@@ -106,7 +106,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
 
   // Values
   value_text: "Du texte.",
-  value_number: "Un nombre entier.",
+  value_number: "Un nombre, entier ou décimal.",
   value_option:
     "La valeur donnée à cette option de commande slash, vide si elle n'a pas été remplie.",
   value_selected:
@@ -115,7 +115,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   value_target:
     "Des informations sur l'utilisateur ou le message ciblé par le clic droit, dans une commande de menu contextuel.",
   value_random: "Un nombre entier entre les deux, bornes comprises.",
-  value_math: "Nombres entiers uniquement : la division ignore le reste.",
+  value_math:
+    "Des nombres entiers donnent un résultat entier : 7 / 2 vaut 3. Avec un décimal, comme 1.5, le résultat est un décimal exact.",
   value_text_op:
     "Mesure la longueur d'un texte (en caractères), change sa casse ou retire les espaces autour.",
   value_text_replace: "Remplace chaque occurrence d'un morceau de texte par une autre valeur.",
@@ -129,7 +130,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   value_list_get:
     "Renvoie l'élément à la position donnée d'une liste délimitée, à partir de 1 (texte vide hors limites).",
   value_list_append:
-    "Ajoute un élément à une liste délimitée (en ignorant les doublons quand « unique » est coché).",
+    "Ajoute un élément à une liste délimitée (en ignorant les doublons quand « sans doublon » est coché).",
   value_list_remove: "Retire les éléments correspondants d'une liste délimitée.",
 
   // Variables
@@ -174,17 +175,17 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   embed_url: "Rend le titre de l'embed cliquable (http:// ou https://).",
 
   // Interactions · Components
-  component_button: "Un bouton interactif. Gérez les clics avec « when button ID … is clicked ».",
+  component_button: "Un bouton interactif. Gérez les clics avec « quand le bouton … est cliqué ».",
   component_link_button: "Ouvre une adresse web au clic (ne déclenche pas le bot).",
   component_select_menu:
-    "Un menu déroulant (25 options au maximum). Gérez les choix avec « when select menu ID … is chosen ».",
+    "Un menu déroulant (25 options au maximum). Gérez les choix avec « quand un choix est fait dans le menu … ».",
   component_entity_select_menu:
-    "Un sélecteur Discord rempli automatiquement avec les membres, les rôles ou les salons. Gérez les choix avec « when select menu ID … is chosen » et utilisez {selected}.",
+    "Un sélecteur Discord rempli automatiquement avec les membres, les rôles ou les salons. Gérez les choix avec « quand un choix est fait dans le menu … » et utilisez {selected}.",
   select_option: "Un choix d'un menu déroulant. Sa valeur devient {selected} quand il est choisi.",
   component_new_row:
     "Commence une nouvelle ligne de boutons sous les précédents (5 lignes par message au maximum).",
   show_modal:
-    "Ouvre un formulaire (ce doit être la première réponse à une commande, un bouton ou un menu). Gérez l'envoi avec « when modal ID … is submitted ».",
+    "Ouvre un formulaire (ce doit être la première réponse à une commande, un bouton ou un menu). Gérez l'envoi avec « quand le formulaire … est envoyé ».",
   modal_text_input:
     "Un champ de texte dans un formulaire (5 par formulaire au maximum). Lisez-le à l'envoi avec {modal.ID}.",
 
@@ -197,7 +198,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   create_channel:
     "Crée un salon sur le serveur. Laissez la catégorie ou le sujet vides s'ils sont facultatifs. Utilisez {created.channel.id} ou {created.channel} dans les blocs suivants.",
   update_channel:
-    "Modifie le nom, le sujet ou le mode lent d'un salon (laissez le nom ou le sujet vides, ou le mode lent sur « keep », pour les garder).",
+    "Modifie le nom, le sujet ou le mode lent d'un salon (laissez le nom ou le sujet vides, ou le mode lent sur « inchangé », pour les garder).",
   delete_channel: "Supprime un salon ou un fil (accepte {created.channel.id}).",
   set_channel_permission:
     "Applique ou réinitialise une permission spécifique d'un rôle ou d'un membre sur un salon.",
@@ -260,7 +261,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Parcourt jusqu'à 25 éléments non vides d'une liste de texte délimitée, espaces autour retirés.",
   flow_for_each_value:
     "Parcourt jusqu'à 25 valeurs d'une liste native sans les convertir en texte ; l'index optionnel commence à 0.",
-  flow_break: "Sort de la boucle « repeat » ou « for each » en cours.",
+  flow_break: "Sort de la boucle « répéter » ou « pour chaque » en cours.",
   flow_continue: "Saute la fin du tour de boucle en cours et passe au suivant.",
   flow_cooldown:
     "Limite la fréquence des exécutions avec un délai d'attente par portée (gardé pour les membres et le serveur). Utilisez {cooldown.remaining} et {cooldown.until} dans la branche active.",
@@ -277,6 +278,283 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   flow_wait: "Jusqu'à 300 secondes, et 10 minutes pour une exécution entière.",
   flow_stop: "Termine ici l'exécution de ce déclencheur.",
   subflow_def:
-    "Définit une suite d'actions réutilisable, que n'importe quel déclencheur appelle avec « run subflow ».",
+    "Définit une suite d'actions réutilisable, que n'importe quel déclencheur appelle avec « lancer le sous-flux ».",
   subflow_call: "Exécute un sous-flux nommé défini ailleurs dans l'espace de travail.",
+  at_time:
+    "S'exécute une fois à cette date Unix (UTC) tant que le bot est en ligne. Les dates passées ne sont pas rejouées.",
+  custom_event:
+    "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé ».",
+  webhook_received:
+    "S'exécute quand une requête HTTP POST arrive à l'adresse affichée dans les réglages du bot, où se règlent aussi les secrets de signature. Lisez le contenu avec {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME} ou les blocs de la catégorie « HTTP et webhooks ».",
+  defer_interaction:
+    "Accuse réception tout de suite avant un travail lent. Placez-le avant les autres actions ; une réponse ultérieure remplace l'attente.",
+  followup_interaction:
+    "Envoie un message de plus pour la commande, le bouton, le menu ou le formulaire en cours. Il ne remplace jamais la première réponse.",
+  send_temporary_message:
+    "Publie un texte puis le supprime après 1 à 3 600 secondes. Le bot a besoin de Manage Messages dans le salon.",
+  transfer_message:
+    "Lit un message et le reproduit ailleurs. « Citer » garde l'auteur et un lien ; « copier » reprend le texte et les URL des fichiers ; « transférer » réunit l'auteur, un lien et les URL des fichiers.",
+  edit_original_interaction_response:
+    "Remplace la réponse déjà donnée, embeds et composants compris. L'attente est gérée automatiquement si besoin.",
+  delete_original_interaction_response:
+    "Supprime la réponse déjà donnée. L'attente est gérée automatiquement si besoin.",
+  remove_user_reaction:
+    "Retire la réaction d'un utilisateur pour un emoji. Le bot a besoin de Manage Messages dans le salon.",
+  update_scheduled_event:
+    "Modifie le nom d'un événement programmé et, au choix, sa description. Accepte {event.id} et {created.event.id}.",
+  update_webhook:
+    "Modifie le nom d'un webhook et, au choix, le déplace vers un autre salon (accepte {created.webhook.id}).",
+  update_role:
+    "Modifie le nom d'un rôle, sa couleur facultative, son affichage séparé et s'il peut être mentionné. Accepte {created.role.id}.",
+  set_role_position:
+    "Déplace un rôle dans la hiérarchie du serveur. La position 1 est juste au-dessus de @everyone ; le rôle du bot doit rester au-dessus. Accepte {created.role.id}.",
+  create_guild_sticker:
+    "Crée un autocollant du serveur à partir d'un fichier en Base64 de 512 Kio au maximum. Le bot a besoin de Manage Expressions.",
+  update_guild_sticker:
+    "Modifie le nom, la description et les tags d'un autocollant. Accepte {created.sticker.id} ; le bot a besoin de Manage Expressions.",
+  create_guild_emoji:
+    "Crée un emoji du serveur à partir d'une image PNG, JPEG, WebP ou GIF en URI de données Base64, et donne {created.emoji.id}. Le bot a besoin de Manage Expressions.",
+  delete_guild_emoji:
+    "Supprime un emoji du serveur par son ID (accepte {created.emoji.id}). Le bot a besoin de Manage Expressions.",
+  update_guild_emoji:
+    "Renomme un emoji du serveur (accepte {created.emoji.id}). Le bot a besoin de Manage Expressions.",
+  delete_guild_sticker:
+    "Supprime un autocollant du serveur par son ID (accepte {created.sticker.id}). Le bot a besoin de Manage Expressions.",
+  update_guild:
+    "Change le nom du serveur, son icône ou les deux. L'icône est une URI data:image/png|jpeg|webp|gif;base64,… Le bot a besoin de Manage Server.",
+  update_guild_widget:
+    "Active ou désactive le widget public du serveur et, au choix, règle ou retire son salon d'invitation. Le bot a besoin de Manage Server.",
+  update_guild_rules_channel:
+    "Règle ou retire le salon du règlement d'un serveur communautaire. Discord exige un serveur communautaire ; le bot a besoin de Manage Server.",
+  update_guild_public_updates_channel:
+    "Règle ou retire le salon des annonces de la communauté. Discord exige un serveur communautaire ; le bot a besoin de Manage Server.",
+  update_guild_system_channel:
+    "Règle ou retire le salon des messages système de Discord. Le bot a besoin de Manage Server.",
+  update_automod_rule:
+    "Modifie le nom d'une règle AutoMod et son activation, sans toucher à ses mots-clés ni à ses actions.",
+  delete_automod_rule: "Supprime une règle AutoMod par son ID.",
+  logic_switch_three:
+    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ».",
+  logic_is_defined: "Faux uniquement pour rien (null). Un texte vide, zéro et faux existent.",
+  logic_same_type:
+    "Vrai quand les deux valeurs ont le même type : texte, nombre entier, décimal, vrai / faux, liste ou objet.",
+  logic_list_contains_value: "Vérifie si une liste contient exactement cette valeur.",
+  logic_object_has_key: "Vérifie si une clé existe, même quand sa valeur est null.",
+  logic_regex_matches:
+    "Teste une expression régulière (syntaxe Rust). Un motif invalide arrête l'exécution avec une erreur claire.",
+  logic_regex_is_valid:
+    "Vérifie qu'un motif est valide pour le moteur Rust, sans arrêter l'exécution.",
+  value_regex_find_first:
+    "Renvoie la première correspondance complète, ou un texte vide s'il n'y en a pas.",
+  value_regex_find_all:
+    "Renvoie la liste de toutes les correspondances complètes, vide s'il n'y en a pas.",
+  value_regex_replace:
+    "Remplace chaque correspondance. Utilisez $1, $2 ou $nom pour reprendre un groupe capturé.",
+  value_regex_named_group:
+    "Renvoie un groupe nommé de la première correspondance. Définissez-le en syntaxe Rust, par exemple (?P<id>\\d+).",
+  logic_xor: "Vrai quand une seule des deux conditions est vraie.",
+  logic_has_any_role: "Vérifie si le membre a au moins un des rôles d'une liste d'ID.",
+  logic_has_all_roles: "Vérifie si le membre a tous les rôles d'une liste d'ID non vide.",
+  logic_member_is_timed_out:
+    "Vrai tant que Discord signale une exclusion temporaire en cours pour le membre. Faux quand aucun membre n'est disponible.",
+  value_user_account_age:
+    "L'âge en secondes du compte Discord à l'origine de l'exécution, tiré de son ID. Vaut 0 sans utilisateur.",
+  value_member_join_age:
+    "Le nombre de secondes depuis l'arrivée du membre sur ce serveur. Vaut 0 si Discord n'a pas fourni le membre.",
+  value_null: "Une valeur manquante, volontairement.",
+  value_empty_list: "Une liste sans élément.",
+  value_empty_object: "Un objet sans clé.",
+  value_decimal:
+    "Un nombre décimal exact, pour les prix, les pourcentages et tout ce qui ne doit pas être arrondi.",
+  value_member_roles: "La liste des ID des rôles du membre à l'origine de l'exécution.",
+  value_message_attachment_urls:
+    "La liste des URL des fichiers joints au message déclencheur. Vide sans message ou sans fichier.",
+  value_message_embeds:
+    "La liste des embeds du message déclencheur. Lisez leurs clés : title, description, url, author, footer, image_url, thumbnail_url, fields, color et timestamp.",
+  value_current_context:
+    "Une information sur l'événement Discord en cours. Les champs de réaction n'existent que pour les réactions ; l'ID d'emoji est vide pour un emoji Unicode.",
+  logic_current_user_is_bot:
+    "Vrai quand le compte Discord en cours est un bot. Faux si Discord n'a pas fourni d'utilisateur.",
+  logic_current_channel_is_nsfw:
+    "Vrai quand Discord indique que le salon en cours est réservé aux +18. Faux si l'information manque.",
+  value_custom_event_payload:
+    "Lit un chemin comme profile.rank ou items[0] dans les données de l'événement personnalisé en cours. Renvoie null s'il est absent.",
+  value_created_task_id:
+    "L'identifiant (UUID) de la dernière tâche programmée pendant cette exécution.",
+  value_webhook_payload:
+    "Lit un chemin comme order.id ou items[0].sku dans le corps JSON du webhook reçu, ou tout le corps si le chemin est vide. Renvoie null s'il est absent.",
+  value_webhook_header:
+    "Lit un en-tête HTTP du webhook reçu, par exemple x-github-event, sans tenir compte de la casse. Les en-têtes sensibles comme Authorization et Cookie sont masqués.",
+  value_discord_mention:
+    "Transforme un ID Discord valide en mention d'utilisateur, de salon ou de rôle.",
+  value_message_link:
+    "Construit l'adresse d'un message Discord à partir des ID du serveur, du salon et du message.",
+  value_generate_uuid:
+    "Crée un UUID v4 au hasard pour identifier un enregistrement. Ce n'est pas un secret.",
+  value_number_unary:
+    "Un calcul décimal exact. La racine carrée demande un nombre positif ou nul, le logarithme un nombre positif.",
+  value_number_binary:
+    "Un calcul décimal exact. « A en % de B » vaut A / B × 100 ; « A % de B » vaut A × B / 100.",
+  value_clamp: "Garde un nombre entre deux bornes, quel que soit leur ordre.",
+  value_map_range: "Convertit proportionnellement un nombre d'un intervalle à un autre.",
+  value_random_decimal:
+    "Choisit un décimal exact, avec jusqu'à six chiffres après la virgule, bornes comprises.",
+  logic_number_test: "Teste une valeur sans la changer. Pair et impair demandent un nombre entier.",
+  logic_between: "Vrai quand le nombre est entre les deux bornes.",
+  logic_is_discord_id:
+    "Vrai pour un ID Discord seul, de 17 à 20 chiffres, et non pour une mention.",
+  logic_is_email: "Vérifie la forme d'une adresse e-mail, sans y envoyer de message.",
+  logic_is_url: "Vérifie la forme d'une adresse HTTP ou HTTPS complète, sans l'appeler.",
+  value_text_replace_first: "Remplace seulement la première occurrence d'un morceau de texte.",
+  value_text_substring:
+    "Renvoie des caractères à partir d'un indice qui commence à 0, en s'arrêtant à la fin du texte.",
+  value_text_char_at:
+    "Renvoie le caractère à un indice qui commence à 0, ou un texte vide en dehors du texte.",
+  value_text_index_of:
+    "Renvoie l'indice du caractère, à partir de 0, ou -1 si le texte est absent.",
+  value_text_truncate:
+    "Raccourcit un texte au nombre de caractères voulu, et n'ajoute la fin que s'il a été raccourci.",
+  value_text_pad: "Complète un texte jusqu'à la longueur voulue.",
+  value_text_repeat: "Répète un texte, dans la limite de longueur d'un message Discord.",
+  value_parse_number:
+    "Transforme un texte, un vrai / faux ou un nombre en décimal exact. « Entier » retire les chiffres après la virgule.",
+  value_format_number: "Écrit un nombre avec des séparateurs de milliers et de 0 à 6 décimales.",
+  value_parse_boolean:
+    "Vrai pour true, yes, 1 ou on, sans tenir compte de la casse ni des espaces autour.",
+  value_random_choice_weighted:
+    "Choisit une position commune aux deux listes. Seuls les poids entiers positifs comptent ; sans paire valide, renvoie null.",
+  value_date_now:
+    "La date de l'événement en secondes Unix. Elle reste la même pendant toute l'exécution.",
+  value_date_parse_iso: "Transforme une date ISO-8601, ou AAAA-MM-JJ en UTC, en secondes Unix.",
+  value_date_from_parts:
+    "Construit une date Unix en UTC à partir de l'année, du mois, du jour, de l'heure, des minutes et des secondes.",
+  value_date_from_parts_timezone:
+    "Construit une date à partir d'une heure locale dans un fuseau IANA. Une heure ambiguë en automne donne la première ; une heure inexistante au printemps est refusée.",
+  value_date_add: "Ajoute une durée fixe à une date Unix.",
+  value_date_difference:
+    "Renvoie l'écart entre deux dates Unix en unités entières, négatif si la seconde précède la première.",
+  value_date_part: "Lit le jour, le mois, l'heure… d'une date Unix, en UTC.",
+  value_date_part_timezone:
+    "Lit le jour, le mois, l'heure… d'une date dans un fuseau IANA, changements d'heure compris.",
+  value_date_format: "Écrit une date Unix en UTC.",
+  value_date_format_offset:
+    "Écrit une date avec un décalage UTC fixe, de -840 à 840 minutes, sans changement d'heure.",
+  value_date_format_timezone:
+    "Écrit une date dans un fuseau IANA comme Europe/Paris, changements d'heure compris.",
+  value_date_boundary: "Renvoie 00:00:00 ou 23:59:59 UTC du même jour.",
+  value_date_boundary_timezone:
+    "Renvoie le début ou la fin du jour local dans un fuseau IANA, changements d'heure compris.",
+  value_discord_timestamp_at:
+    "Construit une balise Discord <t:UNIX:style>, affichée dans la langue de chacun, à partir d'une date Unix.",
+  value_type_of: "Renvoie null, boolean, integer, decimal, text, list ou object.",
+  value_length_of:
+    "Compte les caractères d'un texte, les éléments d'une liste ou les clés d'un objet. Vaut 0 pour le reste.",
+  value_list_split: "Crée une liste à partir d'un texte. Chaque élément est un texte.",
+  value_list_join: "Transforme une liste en texte.",
+  value_csv_parse: "Découpe un texte séparé par des virgules, guillemets compris.",
+  value_csv_stringify:
+    "Transforme une liste en CSV, en protégeant les virgules, les guillemets et les retours à la ligne.",
+  value_list_first: "Renvoie null si la liste est vide.",
+  value_list_last: "Renvoie null si la liste est vide.",
+  value_list_slice: "Renvoie une partie de la liste, à partir d'un indice qui commence à 0.",
+  value_list_reverse: "Renvoie une copie de la liste dans l'ordre inverse.",
+  value_list_sort: "Trie les valeurs selon leur texte affiché.",
+  value_list_shuffle: "Renvoie la liste dans un ordre au hasard.",
+  value_list_unique: "Garde la première apparition de chaque valeur identique.",
+  value_list_filter_empty: "Retire les valeurs null, vides ou faites d'espaces.",
+  value_list_length_native: "Compte tous les éléments d'une liste.",
+  value_list_index_of: "Renvoie l'indice, à partir de 0, ou -1 si la valeur est absente.",
+  value_list_set:
+    "Renvoie une copie où l'élément existant à cet indice, à partir de 0, est remplacé.",
+  value_list_append_native: "Renvoie une nouvelle liste avec l'élément ajouté à la fin.",
+  value_list_concat: "Renvoie une nouvelle liste avec la première, puis la seconde.",
+  value_list_count_value: "Compte les valeurs exactement égales dans la liste.",
+  value_list_remove_value: "Renvoie une nouvelle liste sans aucun élément exactement égal.",
+  value_list_remove_at:
+    "Renvoie une copie sans l'élément à cet indice, à partir de 0, s'il existe.",
+  value_json_parse: "Transforme un texte JSON valide en liste, en objet ou en valeur.",
+  value_json_stringify: "Transforme une valeur en texte JSON.",
+  value_json_path:
+    "Lit un objet ou une liste avec un chemin simple comme profile.name ou items[0].",
+  value_object_create:
+    "Crée un objet d'une clé. Ajoutez les suivantes avec « objet … avec la clé ».",
+  value_object_get: "Renvoie null si la clé n'existe pas.",
+  value_object_set: "Renvoie une copie avec la clé ajoutée ou remplacée.",
+  value_object_remove: "Renvoie une copie sans cette clé.",
+  value_object_keys: "La liste des clés de l'objet.",
+  value_object_values: "La liste des valeurs de l'objet, dans l'ordre des clés.",
+  value_object_entries: "La liste des objets {key, value}, dans l'ordre des clés.",
+  value_object_merge: "Réunit deux objets. Les clés du second remplacent celles du premier.",
+  variable_default:
+    "Utilise la valeur de repli seulement si la variable n'a jamais été remplie. Un null enregistré reste null.",
+  variable_keys:
+    "Renvoie jusqu'à 100 noms de variables, par ordre alphabétique. Laissez le début vide pour toutes les lister.",
+  stored_variable:
+    "Lit une variable enregistrée dont le nom est calculé. Ce nom doit donner de 1 à 32 lettres minuscules, chiffres ou _.",
+  score_get: "Le score enregistré d'un participant, ou 0 s'il n'est pas encore classé.",
+  scoreboard:
+    "La liste des {id, score, rank}, du meilleur score au moins bon, puis par ID. Parcourez-la avec « pour chaque ».",
+  stored_variable_set:
+    "Enregistre une variable dont le nom est calculé. Ce nom doit donner de 1 à 32 lettres minuscules, chiffres ou _.",
+  variable_set_ttl: "Enregistre une valeur qui s'efface toute seule, après 1 seconde à 30 jours.",
+  variable_compare_and_set:
+    "N'écrit que si la valeur actuelle est exactement celle attendue, sans qu'une autre exécution puisse passer entre les deux. Note vrai ou faux dans la variable choisie.",
+  variable_delete:
+    "Supprime une valeur enregistrée. Une variable de cette exécution disparaît pour la suite de l'exécution.",
+  variable_list_append:
+    "Ajoute un élément à une liste enregistrée, en même temps que le reste de l'exécution.",
+  variable_list_remove: "Retire d'une liste enregistrée tous les éléments exactement égaux.",
+  variable_object_set:
+    "Crée ou modifie une clé d'un objet enregistré, en même temps que le reste de l'exécution.",
+  storage_transaction:
+    "Enregistre ensemble toutes les écritures qu'il contient. Si l'une échoue, aucune n'est gardée. Les actions Discord et les attentes n'y sont pas permises.",
+  mutex_acquire:
+    "Pose un verrou seulement s'il est libre. La clé vaut null s'il est pris ; donnez-la au bloc de déverrouillage. Un verrou expire après 5 minutes au maximum.",
+  mutex_release:
+    "Retire le verrou seulement si la clé est encore la bonne ; un verrou expiré ou posé par un autre n'est jamais retiré.",
+  score_set:
+    "Règle le score enregistré d'un participant. Le tableau des scores est un objet, modifié en même temps que le reste de l'exécution.",
+  score_change: "Ajoute au score enregistré d'un participant. Un score absent part de zéro.",
+  flow_wait_until:
+    "Attend une date exacte, 300 secondes plus tard au maximum. Pour attendre plus longtemps, programmez une tâche.",
+  flow_debug_log:
+    "Écrit un message dans le journal du bot, sans rien poster sur Discord. Les variables de serveur sont masquées.",
+  flow_trace_branch:
+    "Note le chemin suivi dans le journal du bot, sans rien poster sur Discord. Les variables de serveur sont masquées.",
+  flow_measure_duration:
+    "Mesure le temps réel des actions qu'il contient et l'écrit dans le journal du bot.",
+  flow_increment_metric:
+    "Augmente un compteur enregistré pour ce bot. Son nom utilise des lettres minuscules, des chiffres et _.",
+  flow_sample: "N'exécute les actions que pour le pourcentage d'exécutions choisi.",
+  flow_notify_owner:
+    "Envoie un message privé au propriétaire du bot. Placez-le dans la partie « en cas d'erreur » d'un bloc « essayer » pour être prévenu des erreurs.",
+  flow_throttle:
+    "Comme un délai de récupération : note dans la portée choisie la prochaine date autorisée, et exécute la partie « trop tôt » en attendant.",
+  flow_http_json_request:
+    "Envoie un objet, une liste ou une valeur en JSON. Content-Type vaut application/json, sauf si vous donnez cet en-tête. Les essais, le temps limite et les pages se règlent comme dans le bloc HTTP.",
+  flow_discord_read:
+    "Lit une information sur Discord. Pour un message, un fichier ou des permissions, le second ID est celui du salon ; pour la hiérarchie, celui du second rôle. L'indice de fichier commence à 0. Lisez le résultat ensuite avec {discord.read.json.PATH}, {discord.read.count} ou {discord.read.found}.",
+  flow_webhook_response:
+    "Renvoie à l'appelant du webhook un statut HTTP, des en-têtes et un texte.",
+  flow_webhook_json_response:
+    "Renvoie à l'appelant du webhook un statut HTTP, des en-têtes et une valeur en JSON.",
+  flow_assert: "Arrête l'exécution avec ce message quand la condition est fausse.",
+  flow_throw: "Arrête l'exécution tout de suite avec ce message d'erreur.",
+  flow_try_catch:
+    "Exécute la seconde partie quand une action de la première échoue. Le texte de l'erreur est noté dans la variable choisie.",
+  flow_return:
+    "Termine le sous-flux en cours. Sa valeur facultative devient la variable d'exécution « result » de l'appelant.",
+  emit_custom_event:
+    "Exécute tout de suite tous les déclencheurs de cet événement personnalisé. Les données peuvent être un objet, une liste ou une simple valeur.",
+  flow_schedule_task:
+    "Enregistre une tâche à exécuter une fois et note son identifiant dans la variable choisie. Le déclencheur de l'événement reçoit les données même après un redémarrage.",
+  flow_cancel_task:
+    "Annule une tâche programmée par son identifiant, par exemple celui de la tâche tout juste créée.",
+  editor_comment: "Une note enregistrée dans l'éditeur. Elle n'est jamais envoyée au bot.",
+  editor_region:
+    "Regroupe des blocs. Repliez la section depuis son menu contextuel ; elle ne change rien à l'exécution.",
+  value_list_of:
+    "La liste des valeurs que vous y mettez, dans l'ordre. + et − ajoutent ou retirent une place. Un nombre tapé dans une place est un nombre, tout le reste est un texte.",
+  value_object_of:
+    "Un objet : des valeurs qui portent chacune un nom, leur clé. + et − ajoutent ou retirent une clé. Si une clé apparaît deux fois, la dernière valeur l'emporte.",
 };

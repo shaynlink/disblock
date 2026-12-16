@@ -18,7 +18,7 @@ changes only when test is promoted.
 
 ## Features
 
-- **324 blocks** over the Discord platform: slash, user and message commands,
+- **326 blocks** over the Discord platform: slash, user and message commands,
   buttons, select menus and modals; member, message, reaction, channel, role,
   thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
   scheduled events, webhooks and server settings.
@@ -36,7 +36,9 @@ changes only when test is promoted.
   `{WEBHOOK_URL}/webhooks/{environment}/{name}` with optional HMAC-SHA256 signatures and a
   custom response; encrypted per-environment secrets (`{secret:NAME}`) that only
   reach outbound requests.
-- **Editor**: live Discord preview, a simulator with saved test scenarios,
+- **Editor**: blocks shaped by the value they hold, a text editor with Discord
+  formatting that suggests the variables available at that point and explains
+  those that are not, drafts saved as you work, live Discord preview, a simulator with saved test scenarios,
   validation on the faulty block, missing intents detected before saving,
   version history with one-click restore, comments and collapsible regions,
   a library of reusable helpers, Cmd+K search by name or meaning, variable
@@ -173,8 +175,10 @@ Notes on the runtime:
 Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shaynlink/liliadb)
 (WebAssembly, persisted in OPFS by a dedicated worker, `web/src/lib/localStore.ts`):
 
-- key/value: canvas preferences; JSON documents: unsaved drafts per bot, pruned
-  after 30 days with a SQL query;
+- key/value: canvas preferences; JSON documents: a local copy of each bot's draft,
+  pruned after 30 days with a SQL query. The draft is also saved in Postgres
+  (`bot_drafts`, one per bot), so it survives the browser and follows the user to
+  another device; the most recent of the two is opened;
 - full-text (BM25) and vector search fused by Reciprocal Rank Fusion: the Cmd+K
   search over blocks, snippets, templates, placeholders and help articles. One
   vector finds misspelt names (character trigrams); another finds what a query
@@ -185,8 +189,8 @@ Notes on the editor's browser storage, kept in [LiliaDB](https://github.com/shay
   subflows no trigger runs, and a variable can be renamed everywhere at once.
 
 The OPFS database belongs to one tab at a time: a second editor tab falls back to
-memory, without the first tab's drafts and preferences. Nothing in it is sent to
-the server.
+memory, without the first tab's preferences, and works from the server's draft.
+Apart from drafts, nothing in it is sent to the server.
 
 ## Documentation
 

@@ -516,7 +516,7 @@ export function FlowSimulator({
       );
       if (idx === -1) {
         setChainNotice(
-          `No “when button ID ${customId} is clicked” handler found in this workspace yet.`,
+          `No “when button ${customId} is clicked” handler found in this workspace yet.`,
         );
         return;
       }
@@ -529,7 +529,7 @@ export function FlowSimulator({
       );
       if (idx === -1) {
         setChainNotice(
-          `No “when select menu ID ${customId} is chosen” handler found in this workspace yet.`,
+          `No “when a choice is made in menu ${customId}” handler found in this workspace yet.`,
         );
         return;
       }
@@ -541,7 +541,7 @@ export function FlowSimulator({
       );
       if (idx === -1) {
         setChainNotice(
-          `No “when modal ID ${modalId || "…"} is submitted” handler found in this workspace yet.`,
+          `No “when form ${modalId || "…"} is submitted” handler found in this workspace yet.`,
         );
         return;
       }

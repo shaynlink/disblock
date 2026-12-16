@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use disblock_program::{
-    CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, OptionKind,
-    SlashCommandSpec, SlashSubcommandSpec,
+    CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, Localizations,
+    OptionKind, SlashCommandSpec, SlashSubcommandSpec,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -58,6 +58,10 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
             for group in &spec.groups {
                 let mut group_builder =
                     SubCommandGroupBuilder::new(&group.name, &group.description);
+                if !group.name_localizations.is_empty() {
+                    group_builder =
+                        group_builder.name_localizations(group.name_localizations.clone());
+                }
                 for sub in &group.subcommands {
                     group_builder = group_builder.subcommands([build_subcommand(sub)]);
                 }
@@ -353,13 +357,38 @@ fn command_builder(
 }
 
 fn build_subcommand(spec: &SlashSubcommandSpec) -> SubCommandBuilder {
-    spec.options.iter().fold(
-        SubCommandBuilder::new(&spec.name, &spec.description),
-        |sub, option| sub.option(build_option(option)),
-    )
+    let mut builder = SubCommandBuilder::new(&spec.name, &spec.description);
+    if !spec.name_localizations.is_empty() {
+        builder = builder.name_localizations(spec.name_localizations.clone());
+    }
+    if !spec.description_localizations.is_empty() {
+        builder = builder.description_localizations(spec.description_localizations.clone());
+    }
+    spec.options
+        .iter()
+        .fold(builder, |sub, option| sub.option(build_option(option)))
+}
+
+/// Translations as Discord's payload holds them: left out when there are none.
+fn localized(localizations: &Localizations) -> Option<HashMap<String, String>> {
+    (!localizations.is_empty()).then(|| localizations.clone().into_iter().collect())
 }
 
 fn build_option(option: &CommandOption) -> TwilightCommandOption {
+    let mut built = build_untranslated_option(option);
+    built.name_localizations = localized(&option.name_localizations);
+    built.description_localizations = localized(&option.description_localizations);
+    for choice in built.choices.iter_mut().flatten() {
+        choice.name_localizations = option
+            .choices
+            .iter()
+            .find(|spec| spec.name == choice.name)
+            .and_then(|spec| localized(&spec.name_localizations));
+    }
+    built
+}
+
+fn build_untranslated_option(option: &CommandOption) -> TwilightCommandOption {
     let (name, description) = (&option.name, &option.description);
     let has_autocomplete = !option.autocomplete.is_empty();
     match option.kind {
@@ -559,6 +588,69 @@ mod tests {
     }
 
     #[test]
+    fn registers_the_translations_of_every_text() {
+        let program: disblock_program::Program = serde_json::from_str(
+            r#"{"handlers":[{"trigger":{
+                "type":"slash_subcommand","command":"admin","group":"member","subcommand":"warn",
+                "description":"Warn a member",
+                "command_localizations":{"fr":"gestion"},
+                "group_localizations":{"fr":"membre"},
+                "name_localizations":{"fr":"avertir"},
+                "description_localizations":{"fr":"Avertir un membre"},
+                "options":[{
+                    "name":"level","description":"How serious","kind":"integer","required":true,
+                    "name_localizations":{"fr":"niveau"},
+                    "description_localizations":{"fr":"Gravité"},
+                    "choices":[
+                        {"name":"Low","value":"1","name_localizations":{"fr":"Faible"}},
+                        {"name":"High","value":"2"}
+                    ]
+                }]
+            },"actions":[{"type":"reply","content":"ok"}]}]}"#,
+        )
+        .expect("valid JSON");
+        let compiled = program.compile().expect("valid program");
+        let command = build(compiled.commands(), &[]).pop().expect("command");
+        let french = |localizations: &Option<HashMap<String, String>>| {
+            localizations
+                .as_ref()
+                .and_then(|texts| texts.get("fr"))
+                .cloned()
+        };
+        assert_eq!(
+            french(&command.name_localizations).as_deref(),
+            Some("gestion")
+        );
+        assert_eq!(command.description_localizations, None);
+        let group = &command.options[0];
+        assert_eq!(french(&group.name_localizations).as_deref(), Some("membre"));
+        let subcommand = &group.options.as_ref().expect("subcommands")[0];
+        assert_eq!(
+            french(&subcommand.name_localizations).as_deref(),
+            Some("avertir")
+        );
+        assert_eq!(
+            french(&subcommand.description_localizations).as_deref(),
+            Some("Avertir un membre")
+        );
+        let option = &subcommand.options.as_ref().expect("options")[0];
+        assert_eq!(
+            french(&option.name_localizations).as_deref(),
+            Some("niveau")
+        );
+        assert_eq!(
+            french(&option.description_localizations).as_deref(),
+            Some("Gravité")
+        );
+        let choices = option.choices.as_ref().expect("choices");
+        assert_eq!(
+            french(&choices[0].name_localizations).as_deref(),
+            Some("Faible")
+        );
+        assert_eq!(choices[1].name_localizations, None);
+    }
+
+    #[test]
     fn registers_every_supported_discord_option_kind() {
         let specs = [SlashCommandSpec {
             name: "configure".to_owned(),
@@ -607,6 +699,8 @@ mod tests {
                 } else {
                     Vec::new()
                 },
+                name_localizations: Localizations::new(),
+                description_localizations: Localizations::new(),
             })
             .collect(),
             subcommands: Vec::new(),
@@ -671,6 +765,8 @@ mod tests {
             subcommands: vec![SlashSubcommandSpec {
                 name: "ping".to_owned(),
                 description: "Ping".to_owned(),
+                name_localizations: Localizations::new(),
+                description_localizations: Localizations::new(),
                 options: vec![CommandOption {
                     name: "mode".to_owned(),
                     description: "Mode".to_owned(),
@@ -679,6 +775,7 @@ mod tests {
                     choices: vec![CommandOptionChoiceSpec {
                         name: "Fast".to_owned(),
                         value: "fast".to_owned(),
+                        name_localizations: Localizations::new(),
                     }],
                     autocomplete: Vec::new(),
                     min_value: None,
@@ -687,14 +784,19 @@ mod tests {
                     max_length: None,
                     channel_types: Vec::new(),
                     file_types: Vec::new(),
+                    name_localizations: Localizations::new(),
+                    description_localizations: Localizations::new(),
                 }],
             }],
             groups: vec![SlashSubcommandGroupSpec {
                 name: "user".to_owned(),
+                name_localizations: Localizations::new(),
                 description: "user commands".to_owned(),
                 subcommands: vec![SlashSubcommandSpec {
                     name: "lookup".to_owned(),
                     description: "Lookup user".to_owned(),
+                    name_localizations: Localizations::new(),
+                    description_localizations: Localizations::new(),
                     options: vec![CommandOption {
                         name: "tag".to_owned(),
                         description: "Tag".to_owned(),
@@ -708,6 +810,8 @@ mod tests {
                         max_length: None,
                         channel_types: Vec::new(),
                         file_types: Vec::new(),
+                        name_localizations: Localizations::new(),
+                        description_localizations: Localizations::new(),
                     }],
                 }],
             }],

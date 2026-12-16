@@ -1,7 +1,12 @@
 import * as Blockly from "blockly";
+import type { Locale } from "../data/publicRoutes.ts";
+import { registerBotLanguages } from "./botLanguages.ts";
 import { registerColorField } from "./colorField.ts";
+import { registerCollections } from "./collections.ts";
+import { registerConnections } from "./connections.ts";
 import { registerDiscordPickerField } from "./discordPicker.ts";
-import { registerMultilineField } from "./multilineField.ts";
+import { registerTextFields } from "./multilineField.ts";
+import { registerTranslationsField } from "./translationsField.ts";
 import { triggerBlocks } from "./definitions/triggers.ts";
 import { actionBlocks } from "./definitions/actions.ts";
 import { messageBlocks } from "./definitions/messages.ts";
@@ -11,6 +16,10 @@ import { valueBlocks } from "./definitions/values.ts";
 import { variableBlocks } from "./definitions/variables.ts";
 import { flowBlocks } from "./definitions/flow.ts";
 import { NAME_EXTENSION, SUBCOMMAND_EXTENSION, VARIABLE_EXTENSION } from "./definitions/shared.ts";
+import { type BlockArg, blockLines, blocklyMessage, optionLabel } from "./language/index.ts";
+import { BLOCK_PLACES } from "./palette.ts";
+import { textUse } from "./textFields.ts";
+import { VALUE_SIGNATURES, slotCheck, slotType } from "./valueTypes.ts";
 
 /**
  * Variable names: lowercase letters, digits and `_`, 32 characters at most. Accented letters
@@ -37,7 +46,16 @@ export function sanitizeName(value: string): string {
     .slice(0, 32);
 }
 
-const definitions = [
+/** A block's fields and inputs, line by line (`args0`, `args1`…), without its words. */
+export interface BlockStructure {
+  type: string;
+  tooltip: string;
+  previousStatement?: string | null;
+  [property: string]: unknown;
+}
+
+/** Every block, by what it is made of: its wording, colour and value types are added per language. */
+export const blockStructures: readonly BlockStructure[] = [
   ...triggerBlocks,
   ...actionBlocks,
   ...messageBlocks,
@@ -48,9 +66,55 @@ const definitions = [
   ...flowBlocks,
 ];
 
-export const blockDefinitions = definitions;
+/** The fields and inputs of each line of a block. */
+export function blockArgs(structure: BlockStructure): BlockArg[][] {
+  return blockLines(structure.type, "en").map(
+    (_line, index) => (structure[`args${index}`] as BlockArg[] | undefined) ?? [],
+  );
+}
+
+/** A block as Blockly defines it, in one language. */
+function blocklyDefinition(structure: BlockStructure, locale: Locale): Record<string, unknown> {
+  const { type } = structure;
+  const place = BLOCK_PLACES.get(type);
+  if (!place) {
+    throw new Error(`Block "${type}" is missing from the palette`);
+  }
+  const definition: Record<string, unknown> = { ...structure, colour: place.colour };
+  const output = VALUE_SIGNATURES[type]?.output;
+  if (output !== undefined) {
+    definition.output = output;
+  }
+  const args = blockArgs(structure);
+  blockLines(type, locale).forEach((line, index) => {
+    definition[`message${index}`] = blocklyMessage(line, args[index]);
+    definition[`args${index}`] = args[index].map((arg) => {
+      const name = arg.name ?? "";
+      if (arg.options) {
+        return {
+          ...arg,
+          options: arg.options.map(([label, value]) => [
+            optionLabel(type, name, label, locale),
+            value,
+          ]),
+        };
+      }
+      if (arg.type === "field_translations") {
+        return { ...arg, locale };
+      }
+      const use = arg.type === "field_input" ? textUse(type, name) : null;
+      if (use !== null && use !== "fixed") {
+        return { ...arg, type: "field_template_text" };
+      }
+      const slot = arg.type === "input_value" ? slotType(type, name) : null;
+      return slot ? { ...arg, check: slotCheck(slot) } : arg;
+    });
+  });
+  return definition;
+}
 
 let registered = false;
+let definedLocale: Locale | null = null;
 
 /** Zoom the canvas opens at, and the fixed zoom of the toolbox flyout. */
 export const CANVAS_START_SCALE = 0.85;
@@ -72,8 +136,31 @@ class DisblockToolboxFlyout extends Blockly.VerticalFlyout {
   }
 }
 
-/** Define Disblock's blocks once per page load. */
-export function registerBlocks(): void {
+/** The language blocks are currently defined in. */
+export function blockLocale(): Locale {
+  return definedLocale ?? "en";
+}
+
+/**
+ * Defines Disblock's blocks in one language. Calling it again with another language changes the
+ * blocks created from then on: a workspace keeps its blocks' words until it is loaded again.
+ */
+export function registerBlocks(locale: Locale = blockLocale()): void {
+  registerParts();
+  if (definedLocale === locale) {
+    return;
+  }
+  for (const { type } of blockStructures) {
+    delete Blockly.Blocks[type];
+  }
+  Blockly.common.defineBlocksWithJsonArray(
+    blockStructures.map((structure) => blocklyDefinition(structure, locale)),
+  );
+  definedLocale = locale;
+}
+
+/** Registers the fields, extensions and palette parts the blocks use, once per page load. */
+function registerParts(): void {
   if (registered) {
     return;
   }
@@ -89,9 +176,13 @@ export function registerBlocks(): void {
     DisblockToolboxFlyout,
     true,
   );
+  registerConnections();
+  registerCollections();
   registerDiscordPickerField();
   registerColorField();
-  registerMultilineField();
+  registerTextFields();
+  registerTranslationsField();
+  registerBotLanguages();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {
     Blockly.Extensions.register(NAME_EXTENSION, function (this: Blockly.Block) {
       this.getField("NAME")?.setValidator((value: string) => sanitizeName(value) || null);
@@ -111,7 +202,6 @@ export function registerBlocks(): void {
       this.getField("NAME")?.setValidator((value: string) => sanitizeVariable(value) || null);
     });
   }
-  Blockly.common.defineBlocksWithJsonArray(definitions);
   registered = true;
 }
 
@@ -184,8 +274,6 @@ export const starterWorkspace = {
           CONTEXTS: "guild",
           INSTALLATION: "guild_install",
           NSFW: "FALSE",
-          NAME_LOCALIZATIONS: "{}",
-          DESCRIPTION_LOCALIZATIONS: "{}",
         },
         inputs: {
           ACTIONS: {

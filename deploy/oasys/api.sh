@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # API container: build, migrate, serve, and start again whenever the sources change.
-# A failed build leaves the running server in place.
+# A failed build leaves the running server in place and waits for the next change.
 set -uo pipefail
 cd /workspace
 
@@ -11,6 +11,7 @@ export CARGO_PROFILE_DEV_DEBUG=line-tables-only RUST_BACKTRACE=1
 # Queries are checked against .sqlx, as in the Dockerfile and in CI.
 export SQLX_OFFLINE=true
 export MIGRATION_DATABASE_URL="$DATABASE_URL"
+host="$(rustc --print host-tuple)"
 
 # The share sends no file events: compare sizes and dates instead.
 fingerprint() {
@@ -34,7 +35,12 @@ while true; do
   if [[ "$current" != "$built" ]]; then
     built="$current"
     echo "[dev] building disblock-server"
-    if cargo build --locked -p disblock-server; then
+    if ! cargo fetch --locked --target "$host"; then
+      # Not a matter of sources: the network may still be starting with the cluster.
+      echo "[dev] dependencies unavailable: trying again in 5 s"
+      built=
+      sleep 5
+    elif cargo build --locked -p disblock-server; then
       stop_server
       # Not the build's output path: the next build would replace a running binary.
       install -m 755 /cache/target/debug/disblock-server /cache/disblock-server

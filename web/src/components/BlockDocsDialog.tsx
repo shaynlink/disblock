@@ -1,12 +1,9 @@
 import { BookOpen, ExternalLink, LifeBuoy, Plus, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-  type BlockCatalogEntry,
-  getBlockCategories,
-  searchBlockCatalog,
-} from "../blocks/catalog.ts";
-import { PLACEHOLDER_ENTRIES } from "../blocks/placeholders.ts";
-import { blockCategorySlug } from "../data/blockCategories.ts";
+import { type BlockCatalogEntry, searchBlockCatalog } from "../blocks/catalog.ts";
+import { PLACEHOLDER_GROUP_NAMES, searchPlaceholders } from "../blocks/placeholders.ts";
+import { BLOCK_CATEGORY_SLUG_LIST, type BlockCategorySlug } from "../data/blockCategories.ts";
+import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import type { AppLocale } from "../lib/i18nCopy.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -30,18 +27,14 @@ export function BlockDocsDialog({
 }) {
   const { copy, locale } = useI18n();
   const [tab, setTab] = useState<DocsTab>("blocks");
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useState<BlockCategorySlug | null>(null);
   const [query, setQuery] = useState("");
 
-  const categories = useMemo(() => getBlockCategories(), []);
+  const categories = BLOCK_REFERENCE_COPY[locale].categories;
   const blocks = useMemo(() => searchBlockCatalog(query, category), [query, category]);
   const placeholders = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return PLACEHOLDER_ENTRIES;
-    return PLACEHOLDER_ENTRIES.filter((entry) =>
-      `${entry.token} ${entry.category} ${entry.description}`.toLowerCase().includes(q),
-    );
-  }, [query]);
+    return searchPlaceholders(query, locale);
+  }, [query, locale]);
 
   return (
     <Dialog
@@ -126,7 +119,7 @@ export function BlockDocsDialog({
               >
                 All categories
               </button>
-              {categories.map((cat) => (
+              {BLOCK_CATEGORY_SLUG_LIST.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -138,7 +131,7 @@ export function BlockDocsDialog({
                       : "border-border bg-background text-muted-foreground hover:bg-muted/70"
                   }`}
                 >
-                  {cat}
+                  {categories[cat].name}
                 </button>
               ))}
             </div>
@@ -162,7 +155,7 @@ export function BlockDocsDialog({
                           aria-hidden="true"
                         />
                         <span className="text-sm font-medium text-foreground">{entry.label}</span>
-                        <Tag>{entry.category}</Tag>
+                        <Tag>{categories[entry.category].name}</Tag>
                       </div>
                       {entry.description && (
                         <p className="text-xs text-muted-foreground">{entry.description}</p>
@@ -202,12 +195,12 @@ export function BlockDocsDialog({
                     <code className="rounded bg-muted px-1.5 py-0.5 font-mono font-semibold text-foreground">
                       {entry.token}
                     </code>
-                    <Tag>{entry.category}</Tag>
+                    <Tag>{PLACEHOLDER_GROUP_NAMES[entry.group][locale]}</Tag>
                   </div>
-                  <p className="text-muted-foreground">{entry.description}</p>
+                  <p className="text-muted-foreground">{entry.description[locale]}</p>
                 </div>
                 <span className="font-mono text-[11px] text-muted-foreground">
-                  e.g. {entry.example}
+                  {copy.editor.variables.example(entry.example)}
                 </span>
               </div>
             ))}
@@ -267,13 +260,9 @@ function BlockDocsLink({
   entry: BlockCatalogEntry;
   label: (block: string) => string;
 }) {
-  const category = blockCategorySlug(entry.category);
-  if (!category) {
-    return null;
-  }
   return (
     <a
-      href={blockDocsPath(locale, category, entry.type)}
+      href={blockDocsPath(locale, entry.category, entry.type)}
       target="_blank"
       rel="noopener"
       aria-label={label(entry.label)}

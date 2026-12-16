@@ -1,5 +1,14 @@
 import * as Blockly from "blockly";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -9,11 +18,14 @@ import {
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
+  CloudCheck,
+  CloudOff,
   ExternalLink,
   History,
   Keyboard,
   LayoutGrid,
   LayoutTemplate,
+  Languages,
   LibraryBig,
   ListTree,
   Loader2,
@@ -32,7 +44,7 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
-import { Link, useBlocker, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { trackEvent } from "../lib/analytics.ts";
@@ -43,11 +55,14 @@ import {
   CANVAS_COLOURS,
   CANVAS_START_SCALE,
   createBlocklyTheme,
+  blockLocale,
   registerBlocks,
   sanitizeName,
   starterWorkspace,
 } from "../blocks/blocks.ts";
-import { toolbox } from "../blocks/toolbox.ts";
+import { RENDERER_NAME } from "../blocks/connections.ts";
+import { appendBlock, loadProgram, redrawProgram } from "../blocks/slotFields.ts";
+import { buildToolbox } from "../blocks/toolbox.ts";
 import {
   type BlockCatalogEntry,
   describeWorkspaceBlock,
@@ -94,8 +109,16 @@ import {
   resolveErrorBlockId,
 } from "../blocks/generate.ts";
 import { type EditorIssue, validateWorkspace } from "../blocks/validate.ts";
-import { DraftAutosave, type StoredDraft, pruneDrafts, readDraft } from "../lib/drafts.ts";
+import { draftRemote } from "../lib/draftRemote.ts";
+import {
+  type DraftResolution,
+  type DraftStatus,
+  DraftSync,
+  type StoredDraft,
+  sameWorkspace,
+} from "../lib/drafts.ts";
 import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
+import { hostTranslations } from "../blocks/translationsField.ts";
 import { localStore } from "../lib/localStore.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import type {
@@ -114,6 +137,7 @@ import {
   type SelectedBlockDetails,
 } from "./EditorRightPane.tsx";
 import { PlaceholdersPopover } from "./PlaceholdersPopover.tsx";
+import { FieldEditors } from "./fieldEditors/FieldEditors.tsx";
 import { Button, Dialog, Input, Notice, Segmented } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
 
@@ -142,6 +166,9 @@ const HelperLibraryDialog = lazy(() =>
   import("./HelperLibraryDialog.tsx").then((mod) => ({ default: mod.HelperLibraryDialog })),
 );
 import type { VariableRef } from "./WorkspaceOutlineDialog.tsx";
+const TranslationsDialog = lazy(() =>
+  import("./TranslationsDialog.tsx").then((mod) => ({ default: mod.TranslationsDialog })),
+);
 const WorkspaceOutlineDialog = lazy(() =>
   import("./WorkspaceOutlineDialog.tsx").then((mod) => ({ default: mod.WorkspaceOutlineDialog })),
 );
@@ -179,13 +206,29 @@ const GRAPH_WARNING_ID = "disblock_graph";
 /** Graph checks wait for the workspace to settle, so a drag does not rewrite the graph each step. */
 const GRAPH_CHECK_DELAY_MS = 500;
 
-/** A local draft worth offering: one that differs from the bot's saved workspace. */
-function recoverableDraft(draft: StoredDraft | null, savedWorkspace: object): StoredDraft | null {
-  if (!draft) {
-    return null;
-  }
-  const savedJson = hasBlocks(savedWorkspace) ? JSON.stringify(savedWorkspace) : "";
-  return savedJson && JSON.stringify(draft.workspace) === savedJson ? null : draft;
+/** Where the edits not yet live are kept, next to the Save button. */
+function DraftState({ status }: { status: DraftStatus }) {
+  const { copy } = useI18n();
+  const text = copy.editor.draft.status;
+  const [Icon, tone, label, title] = {
+    none: [AlertCircle, "text-muted-foreground", text.notLive, text.notLiveTitle] as const,
+    saving: [Loader2, "text-muted-foreground", text.saving, text.notLiveTitle] as const,
+    saved: [CloudCheck, "text-muted-foreground", text.saved, text.notLiveTitle] as const,
+    local: [CloudOff, "text-warning", text.local, text.localTitle] as const,
+  }[status];
+  return (
+    <span
+      role="status"
+      title={title}
+      className={cn("inline-flex items-center gap-1.5 px-1 text-xs font-medium", tone)}
+    >
+      <Icon
+        className={cn("size-3.5", status === "saving" && "motion-safe:animate-spin")}
+        aria-hidden="true"
+      />
+      {label}
+    </span>
+  );
 }
 
 function hasBlocks(workspace: object): boolean {
@@ -252,13 +295,15 @@ export function Editor({
   /** A save or a restore went live in `environment`. */
   onSaved: (workspace: object, program: Program, environment: DeployedEnvironment) => void;
 }) {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
   const navigate = useNavigate();
   const upgradePath = `/bots/${bot.id}/billing`;
   const openUpgrade = useCallback(() => void navigate(upgradePath), [navigate, upgradePath]);
   const container = useRef<HTMLDivElement>(null);
   const workspace = useRef<Blockly.WorkspaceSvg | null>(null);
   const savedSnapshot = useRef("");
+  /** The blocks as last opened or saved: only a difference with them makes a draft. */
+  const draftBaseline = useRef("");
   const intentWarningBlocks = useRef<Set<string>>(new Set());
   const validationWarningBlocks = useRef<Set<string>>(new Set());
   const graphWarningBlocks = useRef<Set<string>>(new Set());
@@ -322,6 +367,11 @@ export function Editor({
     DEFAULT_EDITOR_PREFS.blockAliases,
   );
   const [outlineOpen, setOutlineOpen] = useState(false);
+  /** The open translations: of one command's block, or of all of them without one. */
+  const [translations, setTranslations] = useState<{
+    workspace: Blockly.Workspace;
+    blockId: string | null;
+  } | null>(null);
   const [outlineRename, setOutlineRename] = useState<VariableRef | null>(null);
   const [outline, setOutline] = useState<WorkspaceOutline>({
     handlers: [],
@@ -338,9 +388,18 @@ export function Editor({
   } | null>(null);
   const [zoomPercent, setZoomPercent] = useState(85);
   const [mobilePane, setMobilePane] = useState<"blocks" | "inspector">("blocks");
-  const [pendingDraft, setPendingDraft] = useState<StoredDraft | null>(null);
-  const draftAutosave = useMemo(
-    () => new DraftAutosave(async () => (await localStore()).db, bot.id),
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>("none");
+  /** A diverged copy of the draft, from another device or an older session. */
+  const [offeredDraft, setOfferedDraft] = useState<StoredDraft | null>(null);
+  const drafts = useMemo(
+    () =>
+      new DraftSync({
+        botId: bot.id,
+        database: async () => (await localStore()).db,
+        remote: draftRemote(bot.id),
+        journal: window.localStorage,
+        onStatus: setDraftStatus,
+      }),
     [bot.id],
   );
   const [usage, setUsage] = useState<ReadonlyMap<OutlineNodeId, readonly string[]> | null>(null);
@@ -352,6 +411,12 @@ export function Editor({
   // The workspace is loaded once per bot: later saves update `bot.workspace`
   // through `onSaved`, and must not reload the editor under the user.
   const initialWorkspace = useRef(bot.workspace);
+
+  /** The language the blocks are drawn in when the canvas is built. */
+  const injectionLocale = useRef(locale);
+  useEffect(() => {
+    injectionLocale.current = locale;
+  }, [locale]);
 
   const syncIntentWarnings = useCallback(
     (editor: Blockly.WorkspaceSvg, state: IntentsState): MissingIntent[] => {
@@ -388,7 +453,7 @@ export function Editor({
     }
     validationWarningBlocks.current.clear();
 
-    const found = validateWorkspace(editor, editorCopy.current.issues);
+    const found = validateWorkspace(editor, editorCopy.current);
     const messagesByBlock = new Map<string, string[]>();
     for (const issue of found) {
       if (!issue.blockId) {
@@ -438,12 +503,12 @@ export function Editor({
     if (!element) {
       return;
     }
-    registerBlocks();
+    registerBlocks(injectionLocale.current);
     // Stored preferences arrive from LiliaDB once it is open, see the effect below.
     const editor = Blockly.inject(element, {
-      toolbox,
+      toolbox: buildToolbox(injectionLocale.current),
       theme: createBlocklyTheme(injectionTheme.current),
-      renderer: "zelos",
+      renderer: RENDERER_NAME,
       trashcan: true,
       grid: {
         spacing: 24,
@@ -464,11 +529,10 @@ export function Editor({
     workspace.current = editor;
 
     const saved = initialWorkspace.current;
-    Blockly.serialization.workspaces.load(hasBlocks(saved) ? saved : starterWorkspace, editor);
+    loadProgram(hasBlocks(saved) ? saved : starterWorkspace, editor);
     // The starter template counts as unsaved, so the first save registers it.
-    savedSnapshot.current = hasBlocks(saved)
-      ? JSON.stringify(Blockly.serialization.workspaces.save(editor))
-      : "";
+    draftBaseline.current = JSON.stringify(Blockly.serialization.workspaces.save(editor));
+    savedSnapshot.current = hasBlocks(saved) ? draftBaseline.current : "";
     setDirty(!hasBlocks(saved));
     setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
     setCanUndo(editor.getUndoStack().length > 0);
@@ -509,6 +573,40 @@ export function Editor({
       renameVariableLabel: () => editorCopy.current.rename.menuItem,
     });
 
+    const unhostTranslations = hostTranslations((blockId) =>
+      setTranslations({ workspace: editor, blockId }),
+    );
+
+    const syncProgram = () => {
+      setSelectedBlock(getSelectedBlockDetails(editor));
+      const serialized = Blockly.serialization.workspaces.save(editor);
+      const json = JSON.stringify(serialized);
+      setDirty(json !== savedSnapshot.current);
+      if (json === savedSnapshot.current) {
+        draftBaseline.current = json;
+        drafts.revert();
+      } else if (json !== draftBaseline.current) {
+        draftBaseline.current = json;
+        drafts.schedule(serialized);
+      }
+      setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
+      setCanUndo(editor.getUndoStack().length > 0);
+      setCanRedo(editor.getRedoStack().length > 0);
+      syncIntentWarnings(editor, latestIntents.current);
+      syncValidationWarnings(editor);
+      syncPreview(editor);
+      setOutline(analyzeWorkspace(editor));
+    };
+
+    // Escape puts back the text a field had, and Blockly tells nobody.
+    const fieldInputs = Blockly.WidgetDiv.getDiv();
+    const onFieldKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        syncProgram();
+      }
+    };
+    fieldInputs?.addEventListener("keydown", onFieldKeyDown);
+
     editor.addChangeListener((event) => {
       if (event.type === Blockly.Events.SELECTED) {
         const selectedEvent = event as Blockly.Events.Selected;
@@ -522,18 +620,6 @@ export function Editor({
       if (event.isUiEvent) {
         return;
       }
-      setSelectedBlock(getSelectedBlockDetails(editor));
-      const serialized = Blockly.serialization.workspaces.save(editor);
-      const isNowDirty = JSON.stringify(serialized) !== savedSnapshot.current;
-      setDirty(isNowDirty);
-      if (isNowDirty) {
-        draftAutosave.schedule(serialized);
-      } else {
-        void draftAutosave.clear();
-      }
-      setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
-      setCanUndo(editor.getUndoStack().length > 0);
-      setCanRedo(editor.getRedoStack().length > 0);
       if (
         event.type === Blockly.Events.BLOCK_CHANGE ||
         event.type === Blockly.Events.BLOCK_MOVE ||
@@ -543,10 +629,7 @@ export function Editor({
         clearSaveWarning(editor);
         setSave((current) => (current.kind === "error" ? { kind: "idle" } : current));
       }
-      syncIntentWarnings(editor, latestIntents.current);
-      syncValidationWarnings(editor);
-      syncPreview(editor);
-      setOutline(analyzeWorkspace(editor));
+      syncProgram();
     });
 
     const resize = new ResizeObserver(() => Blockly.svgResize(editor));
@@ -601,6 +684,9 @@ export function Editor({
       active = false;
       resize.disconnect();
       unregisterContextMenu();
+      unhostTranslations();
+      fieldInputs?.removeEventListener("keydown", onFieldKeyDown);
+      editor.hideChaff();
       editor.dispose();
       workspace.current = null;
       setDiscordPickerResources(null);
@@ -608,18 +694,29 @@ export function Editor({
       trackedValidationWarnings.clear();
       saveWarningBlock.current = null;
     };
-  }, [
-    bot.id,
-    clearSaveWarning,
-    draftAutosave,
-    syncIntentWarnings,
-    syncPreview,
-    syncValidationWarnings,
-  ]);
+  }, [bot.id, clearSaveWarning, drafts, syncIntentWarnings, syncPreview, syncValidationWarnings]);
 
-  useEffect(() => () => draftAutosave.dispose(), [draftAutosave]);
+  // Nothing is asked when leaving: what is still waiting is written on the way out.
+  useEffect(() => {
+    const leave = () => drafts.flush(true);
+    const hide = () => {
+      if (document.visibilityState === "hidden") {
+        leave();
+      }
+    };
+    const reconnect = () => drafts.retry();
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("online", reconnect);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("online", reconnect);
+      drafts.flush();
+    };
+  }, [drafts]);
 
-  // Preferences (key/value) and the bot's unsaved draft (JSON) come from LiliaDB.
+  // Preferences (key/value) come from LiliaDB.
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -632,13 +729,8 @@ export function Editor({
           setBlockAliases(prefs.blockAliases);
           workspace.current?.getGrid()?.setSnapToGrid(prefs.gridSnap);
         }
-        await pruneDrafts(db, new Date());
-        const draft = recoverableDraft(await readDraft(db, bot.id), initialWorkspace.current);
-        if (active) {
-          setPendingDraft(draft);
-        }
       } catch (error) {
-        console.warn("LiliaDB: could not load editor preferences and drafts.", error);
+        console.warn("LiliaDB: could not load editor preferences.", error);
       }
     })();
     return () => {
@@ -917,6 +1009,7 @@ export function Editor({
     setSave({ kind: "saving" });
     const state = Blockly.serialization.workspaces.save(editor);
     const versionedWorkspace = { schema_version: 2, ...state };
+    const published = JSON.stringify(state);
     try {
       const saved = await api.saveProgram(
         bot.id,
@@ -929,10 +1022,17 @@ export function Editor({
         handlers: program.handlers.length,
         source_template: appliedTemplateRef.current,
       });
-      savedSnapshot.current = JSON.stringify(state);
-      void draftAutosave.clear();
-      setPendingDraft(null);
-      setDirty(false);
+      savedSnapshot.current = published;
+      void drafts.clear();
+      setOfferedDraft(null);
+      // Blocks edited while the request ran are a new draft on top of what was saved.
+      const current = Blockly.serialization.workspaces.save(editor);
+      draftBaseline.current = JSON.stringify(current);
+      const editedMeanwhile = draftBaseline.current !== published;
+      if (editedMeanwhile) {
+        drafts.schedule(current);
+      }
+      setDirty(editedMeanwhile);
       setSave({ kind: "saved", environment: saved.environment });
       onSaved(versionedWorkspace, program, saved.environment);
     } catch (error) {
@@ -948,7 +1048,7 @@ export function Editor({
   }, [
     bot.id,
     clearSaveWarning,
-    draftAutosave,
+    drafts,
     onSaved,
     showSaveError,
     syncIntentWarnings,
@@ -1111,6 +1211,7 @@ export function Editor({
         embedBuilderOpen ||
         extractSubflowBlockId !== null ||
         outlineOpen ||
+        translations !== null ||
         isEditableTarget(event.target)
       ) {
         return;
@@ -1164,29 +1265,8 @@ export function Editor({
     docsOpen,
     shortcutsOpen,
     templatesOpen,
+    translations,
   ]);
-
-  // Leaving with unsaved blocks: ask first, in the app and when closing the tab.
-  const blocker = useBlocker(dirty);
-  useEffect(() => {
-    if (blocker.state !== "blocked") {
-      return;
-    }
-    if (window.confirm(editorCopy.current.status.leaveConfirm)) {
-      blocker.proceed();
-    } else {
-      blocker.reset();
-    }
-  }, [blocker]);
-
-  useEffect(() => {
-    if (!dirty) {
-      return;
-    }
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
 
   const uniqueMissingIntents = useMemo(() => {
     const seen = new Set<MissingIntent["intent"]>();
@@ -1235,11 +1315,12 @@ export function Editor({
         return;
       }
       clearSaveWarning(editor);
-      Blockly.serialization.workspaces.load(nextWorkspace, editor);
+      loadProgram(nextWorkspace, editor);
       Blockly.svgResize(editor);
       const serialized = Blockly.serialization.workspaces.save(editor);
       if (saved) {
         savedSnapshot.current = JSON.stringify(serialized);
+        draftBaseline.current = savedSnapshot.current;
         setDirty(false);
         setSave({ kind: "saved", environment: saved.environment });
         onSaved(serialized, saved.program, saved.environment);
@@ -1258,6 +1339,40 @@ export function Editor({
     [clearSaveWarning, onSaved, syncIntentWarnings, syncPreview, syncValidationWarnings],
   );
 
+  // The draft opens by itself, unless blocks were edited while it was being read.
+  const openDrafts = useEffectEvent(({ apply, offer }: DraftResolution) => {
+    const editor = workspace.current;
+    if (!editor) {
+      return;
+    }
+    const program = initialWorkspace.current;
+    const differs = (draft: StoredDraft | null) =>
+      draft && !(hasBlocks(program) && sameWorkspace(draft.workspace, program)) ? draft : null;
+    const draft = differs(apply);
+    const onScreen = () => JSON.stringify(Blockly.serialization.workspaces.save(editor));
+    if (drafts.edited || onScreen() !== draftBaseline.current) {
+      setOfferedDraft(draft ?? differs(offer));
+      return;
+    }
+    if (draft) {
+      loadWorkspaceIntoEditor(draft.workspace);
+      draftBaseline.current = onScreen();
+      drafts.adopt(draft);
+    }
+    setOfferedDraft(differs(offer));
+  });
+  useEffect(() => {
+    let active = true;
+    void drafts.load().then((found) => {
+      if (active) {
+        openDrafts(found);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [drafts]);
+
   const handleLoadDraftVersion = useCallback(
     (draftWorkspace: object) => {
       loadWorkspaceIntoEditor(draftWorkspace);
@@ -1267,14 +1382,14 @@ export function Editor({
 
   const handleRestoredVersion = useCallback(
     (restored: RestoredProgram) => {
-      void draftAutosave.clear();
-      setPendingDraft(null);
+      void drafts.clear();
+      setOfferedDraft(null);
       loadWorkspaceIntoEditor(restored.workspace, {
         program: restored.program,
         environment: restored.environment,
       });
     },
-    [draftAutosave, loadWorkspaceIntoEditor],
+    [drafts, loadWorkspaceIntoEditor],
   );
 
   const handleImportWorkspace = useCallback(
@@ -1310,9 +1425,7 @@ export function Editor({
             x: block.x ?? 40,
             y: (block.y ?? 40) - minY + baseY,
           };
-          const created = Blockly.serialization.blocks.append(positioned, editor, {
-            recordUndo: true,
-          });
+          const created = appendBlock(positioned, editor);
           if (!firstCreated) {
             firstCreated = created;
           }
@@ -1339,18 +1452,20 @@ export function Editor({
   );
 
   const handleRestoreDraft = useCallback(() => {
-    if (!pendingDraft) {
+    if (!offeredDraft) {
       return;
     }
-    const draftWorkspace = pendingDraft.workspace;
-    setPendingDraft(null);
-    loadWorkspaceIntoEditor(draftWorkspace);
-  }, [loadWorkspaceIntoEditor, pendingDraft]);
+    setOfferedDraft(null);
+    loadWorkspaceIntoEditor(offeredDraft.workspace);
+  }, [loadWorkspaceIntoEditor, offeredDraft]);
 
   const handleDiscardDraft = useCallback(() => {
-    void draftAutosave.clear();
-    setPendingDraft(null);
-  }, [draftAutosave]);
+    // A draft being edited replaces the other copy by itself.
+    if (!drafts.edited) {
+      void drafts.clear();
+    }
+    setOfferedDraft(null);
+  }, [drafts]);
 
   const openTemplates = () => {
     const editor = workspace.current;
@@ -1453,6 +1568,26 @@ export function Editor({
       syncValidationWarnings(workspace.current);
     }
   }, [copy, syncValidationWarnings]);
+
+  // So are the blocks: the palette and the program are drawn again with the new words.
+  useEffect(() => {
+    const editor = workspace.current;
+    if (!editor || blockLocale() === locale) {
+      return;
+    }
+    registerBlocks(locale);
+    redrawProgram(editor);
+    editor.updateToolbox(buildToolbox(locale));
+    intentWarningBlocks.current.clear();
+    validationWarningBlocks.current.clear();
+    graphWarningBlocks.current.clear();
+    clearSaveWarning(editor);
+    syncIntentWarnings(editor, latestIntents.current);
+    syncValidationWarnings(editor);
+    syncPreview(editor);
+    setOutline(analyzeWorkspace(editor));
+    setSelectedBlock(getSelectedBlockDetails(editor));
+  }, [locale, clearSaveWarning, syncIntentWarnings, syncPreview, syncValidationWarnings]);
 
   const handleRenameVariable = useCallback(
     (scope: Scope, from: string, to: string): RenameVariableResult => {
@@ -1610,10 +1745,7 @@ export function Editor({
         </span>
       )
     ) : dirty && !busy ? (
-      <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-warning">
-        <AlertCircle className="size-3.5" aria-hidden="true" />
-        {copy.editor.status.unsaved}
-      </span>
+      <DraftState status={draftStatus} />
     ) : null;
 
   return (
@@ -1650,7 +1782,7 @@ export function Editor({
           {copy.editor.missingIntents.enableAfter}
         </Notice>
       )}
-      {pendingDraft && (
+      {offeredDraft && (
         <Notice
           tone="info"
           className="rounded-none border-b border-line px-4"
@@ -1730,9 +1862,9 @@ export function Editor({
             variant="ghost"
             size="sm"
             onClick={() => setHelperLibraryOpen(true)}
-            title="Import an editable helper subflow into this bot"
+            title={copy.editor.helpersTitle}
           >
-            <LibraryBig /> Helpers
+            <LibraryBig /> {copy.editor.helpers}
           </Button>
           <Button
             variant="ghost"
@@ -1749,6 +1881,20 @@ export function Editor({
           >
             <ListTree aria-hidden="true" />
             {outline.orphans.length > 0 && <Tag tone="warning">{outline.orphans.length}</Tag>}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (workspace.current) {
+                setTranslations({ workspace: workspace.current, blockId: null });
+              }
+            }}
+            title={copy.editor.translations.buttonTitle}
+            aria-label={copy.editor.translations.button}
+            className="w-7 px-0"
+          >
+            <Languages aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
@@ -1828,7 +1974,7 @@ export function Editor({
                   ? "text-danger"
                   : "text-ink-muted",
               )}
-              title="Static estimate: loops and conditional paths may make actual API usage differ."
+              title={copy.editor.status.costTitle}
             >
               HTTP {editorCost.httpRequests}/{EDITOR_HTTP_LIMIT_PER_RUN} · Discord API ≈{" "}
               {editorCost.discordRequests}
@@ -1921,6 +2067,7 @@ export function Editor({
               className="absolute inset-0 [&>.injectionDiv]:h-full [&>.injectionDiv]:w-full"
               ref={container}
             />
+            <FieldEditors resources={resources} />
             <div
               role="toolbar"
               aria-label={copy.editor.canvas.label}
@@ -2100,6 +2247,15 @@ export function Editor({
             onCreateMissingTarget={handleCreateMissingTarget}
             onRenameVariable={handleRenameVariable}
             initialRename={outlineRename}
+          />
+        )}
+        {translations && (
+          <TranslationsDialog
+            open
+            workspace={translations.workspace}
+            initialBlockId={translations.blockId}
+            onClose={() => setTranslations(null)}
+            onFocusBlock={handleFocusWorkspaceBlock}
           />
         )}
         {shortcutsOpen && (

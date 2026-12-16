@@ -27,7 +27,7 @@ export interface FaqItem {
 }
 
 /** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
-export const BLOCK_COUNT = 324;
+export const BLOCK_COUNT = 326;
 
 const TEMPLATE_COUNT = TEMPLATE_CATALOG.length;
 const FREE_VERSIONS = gridLimits("free").versions ?? 0;
@@ -181,8 +181,8 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       blocks: {
         when: "when /",
         used: "is used",
-        coins: "change member's coins by",
-        bonus: "change member's coins by a random number from 1 to",
+        coins: "add to the member's coins",
+        bonus: "add to the member's coins a random number from 1 to",
         role: "if member's coins ≥",
         giveRole: "give role",
         announce: "send in #general",
@@ -228,7 +228,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           text: "Members claim XP once an hour, level up and show off their rank card.",
           blocks: [
             { kind: "trigger", label: "when /", detail: "claim-xp" },
-            { kind: "variable", label: "change member's xp by", detail: "15 to 30", indent: 1 },
+            { kind: "variable", label: "add to the member's xp", detail: "15 to 30", indent: 1 },
             { kind: "logic", label: "if member's xp ≥", detail: "100", indent: 1 },
             { kind: "action", label: "reply", detail: "Level up!", indent: 2 },
           ],
@@ -484,7 +484,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           text: "Chaque demande ouvre son propre salon privé, avec un bouton pour le fermer.",
           blocks: [
             { kind: "trigger", label: "quand /", detail: "ticket" },
-            { kind: "channel", label: "créer le salon", detail: "ticket-{user.name}", indent: 1 },
+            { kind: "channel", label: "créer un salon", detail: "ticket-{user.name}", indent: 1 },
             { kind: "action", label: "répondre", detail: "Ticket ouvert", indent: 1 },
           ],
         },
@@ -535,7 +535,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           name: "Bienvenue et au revoir",
           text: "Accueille chaque nouveau membre avec une carte et lui donne un premier rôle.",
           blocks: [
-            { kind: "trigger", label: "quand un membre rejoint", detail: "tous" },
+            { kind: "trigger", label: "quand un membre arrive", detail: "tous" },
             { kind: "action", label: "envoyer dans #accueil", detail: "Salut {user} !", indent: 1 },
             { kind: "role", label: "donner le rôle", detail: "Nouveau", indent: 1 },
           ],

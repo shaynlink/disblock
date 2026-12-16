@@ -144,7 +144,9 @@ fn too_many_requests(wait: Duration) -> Response {
     let seconds = wait.as_secs().max(1);
     let mut response = (
         StatusCode::TOO_MANY_REQUESTS,
-        Json(json!({ "error": format!("too many requests, try again in {seconds} s") })),
+        Json(json!({
+            "error": format!("too many requests, try again in {seconds} s")
+        })),
     )
         .into_response();
     response
