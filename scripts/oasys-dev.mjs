@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+// Development environment on Oasys (namespace `disblock-dev`): applies it, then keeps the
+// pods' copy of the sources in step with this checkout until Ctrl+C.
+
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, watch } from "node:fs";
+import { mkdir, readFile, readdir } from "node:fs/promises";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
+import { REPO_ROOT, mergeEnvFile } from "./lib/adminEnv.mjs";
+
+const NAMESPACE = "disblock-dev";
+const PLATFORM = "oasys-platform";
+const MANIFEST = "oasys.yaml";
+const HOSTS = ["disblock.oasys", "hooks.disblock.oasys"];
+const OVERLAY = "deploy/oasys/dev.yaml";
+const oasysHome = process.env.OASYS_HOME ?? resolve(homedir(), ".oasys");
+const kubeconfig = resolve(oasysHome, "cri/kubeconfig");
+// The only host directory Oasys lets pods mount.
+const workspace = resolve(oasysHome, "cri/hostpaths", NAMESPACE);
+// Secrets and the Mac's own build outputs never reach the pods.
+const EXCLUDED = [
+  ".git",
+  ".claude",
+  ".dev",
+  ".env",
+  "*.local",
+  ".DS_Store",
+  ".playwright-mcp",
+  ".trunk",
+  ".wrangler",
+  "node_modules",
+  "dist",
+  "/target",
+];
+const IGNORED_EVENT =
+  /(^|\/)(\.git|\.claude|\.dev|\.playwright-mcp|\.trunk|\.wrangler|node_modules|dist)(\/|$)|^target(\/|$)/;
+
+const args = new Set(process.argv.slice(2).filter((arg) => arg !== "--"));
+if (args.has("--help") || args.has("-h")) {
+  console.log(`Usage: pnpm dev:oasys [options]
+
+Applies oasys.yaml and deploy/oasys/dev.yaml, then copies every source change to the pods.
+
+Options:
+  --sync-only  Only copy the sources: the environment is already applied.
+  --once       Do not watch the sources: exit once everything is applied.
+  -h, --help   Show this help.`);
+  process.exit(0);
+}
+for (const arg of args) {
+  if (arg !== "--sync-only" && arg !== "--once") {
+    console.error(`Unknown option: ${arg}`);
+    process.exit(2);
+  }
+}
+
+/** Run a command; `input` goes to its stdin, so secrets stay out of the process list. */
+function run(command, commandArgs, { input, capture = false, allowFailure = false } = {}) {
+  return new Promise((done, fail) => {
+    const child = spawn(command, commandArgs, {
+      cwd: REPO_ROOT,
+      env: { ...process.env, KUBECONFIG: kubeconfig },
+      stdio: [input === undefined ? "ignore" : "pipe", capture ? "pipe" : "inherit", "inherit"],
+    });
+    let output = "";
+    child.stdout?.on("data", (chunk) => (output += chunk));
+    child.once("error", fail);
+    child.once("close", (code) =>
+      code === 0 || allowFailure
+        ? done({ code, output: output.trim() })
+        : fail(new Error(`${command} ${commandArgs[0]} exited with status ${code}`)),
+    );
+    if (input !== undefined) child.stdin.end(input);
+  });
+}
+
+async function sync() {
+  // Mount point of the pod's own packages, inside a share it cannot write to.
+  await mkdir(resolve(workspace, "web/node_modules"), { recursive: true });
+  await run("rsync", [
+    "-a",
+    "--delete",
+    ...EXCLUDED.map((pattern) => `--exclude=${pattern}`),
+    `${REPO_ROOT}/`,
+    `${workspace}/`,
+  ]);
+}
+
+/**
+ * What `oasys env apply` does, minus the Cilium policy: on a cluster without Cilium it
+ * stops there, before the Secret and the workloads. The standard NetworkPolicy remains.
+ */
+async function applyEnvironment() {
+  await run("oasys", ["env", "render", "--file", MANIFEST], { capture: true });
+  for (const host of HOSTS) await run("oasys", ["dns", "add", host]);
+  const rendered = resolve(oasysHome, "manifests", NAMESPACE);
+  const files = (await readdir(rendered)).filter((name) => /^\d\d-.*\.yaml$/.test(name)).sort();
+  for (const name of files) {
+    const documents = (await readFile(resolve(rendered, name), "utf8"))
+      .split(/^---$/m)
+      .filter((document) => !/^kind: CiliumNetworkPolicy$/m.test(document));
+    await run(
+      "kubectl",
+      ["apply", "--server-side", "--force-conflicts", "--field-manager=oasys", "-f", "-"],
+      { input: documents.join("---") },
+    );
+  }
+}
+
+async function applyAppSecret() {
+  const env = {};
+  await mergeEnvFile(resolve(REPO_ROOT, ".env"), env);
+  for (const name of ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"]) {
+    if (!env[name]) throw new Error(`${name} is missing from .env`);
+  }
+  // Bot tokens in this database are encrypted with this key: keep the first one.
+  const { output } = await run(
+    "kubectl",
+    [
+      "get",
+      "secret",
+      "disblock-app",
+      "-n",
+      NAMESPACE,
+      "--ignore-not-found",
+      "-o",
+      "jsonpath={.data.ENCRYPTION_KEY}",
+    ],
+    { capture: true },
+  );
+  const secret = {
+    apiVersion: "v1",
+    kind: "Secret",
+    metadata: { name: "disblock-app", namespace: NAMESPACE },
+    stringData: {
+      DISCORD_CLIENT_ID: env.DISCORD_CLIENT_ID,
+      DISCORD_CLIENT_SECRET: env.DISCORD_CLIENT_SECRET,
+      ENCRYPTION_KEY: output
+        ? Buffer.from(output, "base64").toString("utf8")
+        : randomBytes(32).toString("base64"),
+    },
+  };
+  await run("kubectl", ["apply", "--server-side", "--field-manager=disblock-dev", "-f", "-"], {
+    input: JSON.stringify(secret),
+  });
+}
+
+/** Create the project's role and database from the script Oasys renders. */
+async function provisionDatabase() {
+  const primary = "cnpg.io/cluster=oasys-postgres,cnpg.io/instanceRole=primary";
+  await run("kubectl", [
+    "wait",
+    "pod",
+    "-n",
+    PLATFORM,
+    "-l",
+    primary,
+    "--for=condition=Ready",
+    "--timeout=300s",
+  ]);
+  const sql = await readFile(
+    resolve(oasysHome, "manifests", NAMESPACE, "provision-postgres.sql"),
+    "utf8",
+  );
+  const { output: pod } = await run(
+    "kubectl",
+    ["get", "pods", "-n", PLATFORM, "-l", primary, "-o", "jsonpath={.items[0].metadata.name}"],
+    { capture: true },
+  );
+  await run(
+    "kubectl",
+    [
+      "exec",
+      "-i",
+      "-n",
+      PLATFORM,
+      pod,
+      "-c",
+      "postgres",
+      "--",
+      "psql",
+      "-q",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "postgres",
+    ],
+    { input: sql },
+  );
+}
+
+if (!existsSync(kubeconfig)) {
+  console.error(`No Oasys cluster found (${kubeconfig}): run \`oasys cri up\` first.`);
+  process.exit(1);
+}
+
+await sync();
+if (!args.has("--sync-only")) {
+  await applyEnvironment();
+  await applyAppSecret();
+  await provisionDatabase();
+  await run("kubectl", ["apply", "--server-side", "--field-manager=disblock-dev", "-f", OVERLAY]);
+  console.log(`
+App       https://disblock.oasys
+Webhooks  https://hooks.disblock.oasys
+Logs      KUBECONFIG=${kubeconfig} kubectl -n ${NAMESPACE} logs -f deploy/api
+`);
+}
+
+if (!args.has("--once")) {
+  let timer;
+  let running = Promise.resolve();
+  const watcher = watch(REPO_ROOT, { recursive: true }, (_event, file) => {
+    if (file && IGNORED_EVENT.test(file)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      running = running.then(sync).catch((error) => console.error(`[sync] ${error.message}`));
+    }, 200);
+  });
+  process.on("SIGINT", () => {
+    watcher.close();
+    process.exit(0);
+  });
+  console.log("[sync] copying source changes to the pods; Ctrl+C stops the copy, not the pods");
+}

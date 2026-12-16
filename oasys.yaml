@@ -1,0 +1,44 @@
+# Local development environment on Oasys, in the `disblock-dev` namespace.
+# Start it with `pnpm dev:oasys`, which also applies deploy/oasys/dev.yaml.
+version: v1
+project: disblock
+environment: dev
+
+domain:
+  host: disblock
+  tld: oasys
+  tls: true
+
+network:
+  # `strict` ignores `egress: allow-all`: the API needs Discord, and the first
+  # start downloads crates and npm packages.
+  mode: local
+  egress: allow-all
+  local:
+    enabled: true
+    vmnet_internal: true
+    expose_ports:
+      - service: api
+        host_port: 18080
+        target_port: 8080
+      - service: web
+        host_port: 15173
+        target_port: 5173
+
+services:
+  postgres:
+    enabled: true
+    connection_limit: 25
+
+workloads:
+  - name: api
+    image: docker.io/library/rust:1.98-slim-bookworm
+    port: 8080
+    routes:
+      # Incoming webhooks: another host than the app's, so it never gets its cookie.
+      - hooks.disblock.oasys
+  - name: web
+    image: docker.io/library/node:26-bookworm-slim
+    port: 5173
+    routes:
+      - disblock.oasys
