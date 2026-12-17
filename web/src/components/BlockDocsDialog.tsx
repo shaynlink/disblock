@@ -5,6 +5,7 @@ import { PLACEHOLDER_GROUP_NAMES, searchPlaceholders } from "../blocks/placehold
 import { BLOCK_CATEGORY_SLUG_LIST, type BlockCategorySlug } from "../data/blockCategories.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { copySourceLocale } from "../lib/appLocales.ts";
 import type { AppLocale } from "../lib/i18nCopy.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { Button, Dialog, Input } from "./ui.tsx";
@@ -262,7 +263,7 @@ function BlockDocsLink({
 }) {
   return (
     <a
-      href={blockDocsPath(locale, entry.category, entry.type)}
+      href={blockDocsPath(copySourceLocale(locale), entry.category, entry.type)}
       target="_blank"
       rel="noopener"
       aria-label={label(entry.label)}

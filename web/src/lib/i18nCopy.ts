@@ -3,10 +3,16 @@ import type { ValueType } from "../blocks/valueTypes.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
 import type { Scope } from "../types.ts";
 import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
+import {
+  APP_LOCALES,
+  copySourceLocale,
+  isAppLocale,
+  preferredAppLocale,
+  type AppLocale,
+  type CopySourceLocale,
+} from "./appLocales.ts";
 
-export type AppLocale = "en" | "fr";
-
-export const APP_LOCALES: readonly AppLocale[] = ["en", "fr"];
+export { APP_LOCALES, type AppLocale } from "./appLocales.ts";
 
 export const UI_LOCALE_STORAGE_KEY = "disblock_ui_locale";
 
@@ -16,13 +22,13 @@ export function readStoredLocale(): AppLocale {
   }
   try {
     const saved = window.localStorage.getItem(UI_LOCALE_STORAGE_KEY);
-    if (saved === "fr" || saved === "en") {
+    if (saved && isAppLocale(saved)) {
       return saved;
     }
   } catch {
     // Ignore storage access errors.
   }
-  return "en";
+  return preferredAppLocale(navigator.languages);
 }
 
 export function persistLocale(locale: AppLocale): void {
@@ -923,7 +929,7 @@ export interface AppCopy {
   };
 }
 
-export const APP_COPY: Record<AppLocale, AppCopy> = {
+const APP_COPY_BASE: Record<CopySourceLocale, AppCopy> = {
   en: {
     nav: {
       bots: "Bots",
@@ -3011,3 +3017,12 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
     },
   },
 };
+
+/**
+ * Every Discord locale can be selected now. Until a locale gets its curated
+ * copy pack, it deliberately inherits English instead of presenting a partial
+ * or machine-translated UI.
+ */
+export const APP_COPY: Record<AppLocale, AppCopy> = Object.fromEntries(
+  APP_LOCALES.map((locale) => [locale, APP_COPY_BASE[copySourceLocale(locale)]]),
+) as Record<AppLocale, AppCopy>;

@@ -18,10 +18,10 @@ import {
 import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { avatarUrl } from "../api.ts";
 import { publicRoutePath } from "../data/publicRoutes.ts";
-import { APP_LOCALES, type AppLocale } from "../lib/i18nCopy.ts";
+import { APP_LOCALES, APP_LOCALE_META, type AppLocale } from "../lib/appLocales.ts";
 import { UserContext } from "../lib/session.ts";
 import { type ShellSlots, ShellSlotsContext } from "../lib/shellSlots.ts";
-import { appButtonClass, cn } from "../lib/styles.ts";
+import { appButtonClass, cn, SELECT_CLASS } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import type { User } from "../types.ts";
@@ -108,7 +108,7 @@ function Sidebar({
   /** Icon rail from the md breakpoint up; the mobile top bar is unchanged. */
   collapsed: boolean;
 }) {
-  const { copy, locale, setLocale } = useI18n();
+  const { copy, locale, selectedLocale = locale, setLocale } = useI18n();
   const { theme, setTheme } = useTheme();
   const bot = useMatch("/bots/:id/*");
   const botId = bot?.params.id;
@@ -123,7 +123,6 @@ function Sidebar({
         { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
       ]
     : [];
-  const localeOptions = APP_LOCALES.map((code) => ({ value: code, label: code.toUpperCase() }));
   const themeOptions: Array<{ value: AppTheme; label: ReactNode; title: string }> = [
     {
       value: "night",
@@ -208,12 +207,11 @@ function Sidebar({
       </nav>
       {collapsed && (
         <div className="hidden shrink-0 flex-col items-center gap-2 border-t border-line py-3 md:flex">
-          <Segmented<AppLocale>
+          <InterfaceLanguageSelect
             label={copy.nav.languageGroup}
-            value={locale}
+            locale={selectedLocale}
             onChange={setLocale}
-            orientation="vertical"
-            options={localeOptions}
+            compact
           />
           <Segmented<AppTheme>
             label={copy.nav.themeGroup}
@@ -258,11 +256,10 @@ function Sidebar({
           </button>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <Segmented<AppLocale>
+          <InterfaceLanguageSelect
             label={copy.nav.languageGroup}
-            value={locale}
+            locale={selectedLocale}
             onChange={setLocale}
-            options={localeOptions}
           />
           <Segmented<AppTheme>
             label={copy.nav.themeGroup}
@@ -273,6 +270,33 @@ function Sidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+function InterfaceLanguageSelect({
+  label,
+  locale,
+  onChange,
+  compact = false,
+}: {
+  label: string;
+  locale: AppLocale;
+  onChange: (locale: AppLocale) => void;
+  compact?: boolean;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={locale}
+      onChange={(event) => onChange(event.target.value as AppLocale)}
+      className={cn(SELECT_CLASS, compact ? "h-8 w-10 px-1 text-center" : "h-8 min-w-0 max-w-44")}
+    >
+      {APP_LOCALES.map((code) => (
+        <option key={code} value={code}>
+          {compact ? APP_LOCALE_META[code].shortLabel : APP_LOCALE_META[code].label}
+        </option>
+      ))}
+    </select>
   );
 }
 
