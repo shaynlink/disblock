@@ -1,7 +1,9 @@
 import type * as Blockly from "blockly";
 import { CONTEXT_FIELDS } from "./placeholders.ts";
 import { type TextPart, blockTranslations } from "./translations.ts";
-import { slotType } from "./valueTypes.ts";
+import { splitChoices } from "./choicesField.ts";
+import { type OptionLimit, optionTakes } from "./optionKinds.ts";
+import { typedSlotNumber } from "./typedValue.ts";
 import type {
   AttachmentSpec,
   BotIntents,
@@ -385,15 +387,17 @@ function readOption(block: Blockly.Block): CommandOption | null {
   if (block.type !== "command_option") {
     return null;
   }
+  const kind = oneOf(block, "KIND", OPTION_KINDS);
+  // The block hides the limits of the other kinds, but keeps what they hold.
+  const limit = (field: OptionLimit) =>
+    optionTakes(kind, field) ? optionalText(block, field) : undefined;
+  const minValue = limit("MIN_VALUE");
+  const maxValue = limit("MAX_VALUE");
+  const minLength = limit("MIN_LENGTH");
+  const maxLength = limit("MAX_LENGTH");
   const choices = stack(block, "CHOICES").map(readOptionChoice);
-  const rawAutocomplete = text(block, "AUTOCOMPLETE")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  const channelTypes = text(block, "CHANNEL_TYPES")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
+  const autocomplete = splitChoices(limit("AUTOCOMPLETE") ?? "");
+  const channelTypes = splitChoices(limit("CHANNEL_TYPES") ?? "");
   const invalidChannelType = channelTypes.find(
     (entry) => !CHANNEL_FILTERS.includes(entry as ChannelFilter),
   );
@@ -403,21 +407,18 @@ function readOption(block: Blockly.Block): CommandOption | null {
       block.id,
     );
   }
-  const fileTypes = text(block, "FILE_TYPES")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
+  const fileTypes = splitChoices(limit("FILE_TYPES") ?? "");
   return {
     name: text(block, "NAME"),
     description: text(block, "DESCRIPTION"),
-    kind: oneOf(block, "KIND", OPTION_KINDS),
+    kind,
     required: checked(block, "REQUIRED"),
     ...(choices.length > 0 ? { choices } : {}),
-    ...(rawAutocomplete.length > 0 ? { autocomplete: rawAutocomplete } : {}),
-    ...(optionalText(block, "MIN_VALUE") ? { min_value: optionalText(block, "MIN_VALUE") } : {}),
-    ...(optionalText(block, "MAX_VALUE") ? { max_value: optionalText(block, "MAX_VALUE") } : {}),
-    ...(optionalText(block, "MIN_LENGTH") ? { min_length: optionalText(block, "MIN_LENGTH") } : {}),
-    ...(optionalText(block, "MAX_LENGTH") ? { max_length: optionalText(block, "MAX_LENGTH") } : {}),
+    ...(autocomplete.length > 0 ? { autocomplete } : {}),
+    ...(minValue ? { min_value: minValue } : {}),
+    ...(maxValue ? { max_value: maxValue } : {}),
+    ...(minLength ? { min_length: minLength } : {}),
+    ...(maxLength ? { max_length: maxLength } : {}),
     ...(channelTypes.length > 0 ? { channel_types: channelTypes as ChannelFilter[] } : {}),
     ...(fileTypes.length > 0 ? { file_types: fileTypes } : {}),
     ...readTranslations(block, ["name", "description"]),
@@ -720,10 +721,7 @@ function value(block: Blockly.Block, input: string): ReadExpr {
   if (!target || !target.isEnabled()) {
     throw new GenerateError("This block has an empty slot: drop a value in it.", block.id);
   }
-  const typed =
-    target.type === "value_text" && target.isShadow() && slotType(block.type, input) === "Any"
-      ? typedNumber(text(target, "TEXT"))
-      : null;
+  const typed = typedSlotNumber(target);
   return typed === null
     ? readExpr(target)
     : { expr: numberExpr(typed), node: { blockId: target.id, children: [] } };
@@ -732,18 +730,6 @@ function value(block: Blockly.Block, input: string): ReadExpr {
 interface ReadExpr {
   expr: Expr;
   node: ExprNode;
-}
-
-/**
- * What is typed in a slot that takes any value is a number when it is written as one, as in
- * Scratch. Discord IDs stay text, and so does anything a number would not give back as typed:
- * `007`, `1.50`, `+5`.
- */
-function typedNumber(raw: string): number | null {
-  const number = Number(raw);
-  return raw !== "" && raw.length <= 15 && Number.isFinite(number) && String(number) === raw
-    ? number
-    : null;
 }
 
 /** Whole numbers stay whole; the others are exact decimals, written without an exponent. */

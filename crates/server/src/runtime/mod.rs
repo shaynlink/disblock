@@ -99,8 +99,22 @@ pub enum RuntimeError {
     Crypto(#[from] CryptoError),
     #[error("the saved program is not valid anymore: {0}")]
     Program(#[from] CompileError),
+    /// Discord answered 401: the owner reset the token or deleted the bot.
+    #[error("Discord rejected the bot token: it was probably reset")]
+    TokenRejected,
     #[error("{0}")]
     Discord(String),
+}
+
+impl RuntimeError {
+    /// What a failed call to Discord means; `attempt` says what it was for.
+    fn from_http(error: &twilight_http::Error, attempt: &str) -> Self {
+        if is_unauthorized(error) {
+            Self::TokenRejected
+        } else {
+            Self::Discord(format!("{attempt}: {error}"))
+        }
+    }
 }
 
 /// What a running bot shares with its event handlers.
@@ -523,8 +537,7 @@ impl Runtime {
         for id in ids {
             if let Err(error) = self.start(id, false).await {
                 tracing::warn!(bot = %id, %error, "bot failed to start");
-                self.set_environment_status(id, "error", Some(&error.to_string()))
-                    .await;
+                self.record_failure(id, &error).await;
             }
         }
         Ok(())
@@ -563,13 +576,7 @@ impl Runtime {
 
     async fn fetch_public_key(&self, id: Uuid) -> Result<String, RuntimeError> {
         let token = self.load_token(id).await?;
-        let application = bot_client(&token)
-            .current_user_application()
-            .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?
-            .model()
-            .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        let application = current_application(&bot_client(&token)).await?;
         Ok(application.verify_key)
     }
 
@@ -593,8 +600,7 @@ impl Runtime {
         for id in ids {
             if let Err(error) = self.start(id, true).await {
                 tracing::warn!(bot = %id, %error, "bot failed to start");
-                self.set_environment_status(id, "error", Some(&error.to_string()))
-                    .await;
+                self.record_failure(id, &error).await;
             }
         }
     }
@@ -717,8 +723,7 @@ impl Runtime {
         for id in self.deployed_environments_of(bot_id).await? {
             if let Err(error) = self.start(id, register).await {
                 tracing::warn!(bot = %bot_id, environment = %id, %error, "environment failed to start");
-                self.set_environment_status(id, "error", Some(&error.to_string()))
-                    .await;
+                self.record_failure(id, &error).await;
                 first_error.get_or_insert(error);
             }
         }
@@ -874,14 +879,19 @@ impl Runtime {
     /// logged, since the commands are live either way.
     async fn sync_commands(&self, http: &Client, loaded: &Loaded) -> Result<(), RuntimeError> {
         let previous_guilds = registered_guilds(&self.inner.db, loaded.environment_id).await?;
-        let synchronized = register_commands(
-            http,
-            loaded.application_id,
-            &loaded.program,
-            &loaded.guild_targets,
-            &previous_guilds,
-        )
-        .await?;
+        let synchronized = self
+            .noting_rejection(
+                loaded.environment_id,
+                register_commands(
+                    http,
+                    loaded.application_id,
+                    &loaded.program,
+                    &loaded.guild_targets,
+                    &previous_guilds,
+                )
+                .await,
+            )
+            .await?;
         if let Err(error) = record_commands(
             &self.inner.db,
             loaded.environment_id,
@@ -1082,8 +1092,9 @@ impl Runtime {
         Ok((context, Arc::new(loaded.program)))
     }
 
-    /// Record each running bot's server count from Discord and flag the bots
-    /// over their plan's count.
+    /// Record each running bot's server count from Discord, flag the bots over
+    /// their plan's count, and report those whose token Discord refuses: a bot
+    /// without a gateway session only learns it here.
     pub async fn refresh_server_counts(&self) {
         let contexts: Vec<Arc<BotContext>> = self
             .inner
@@ -1101,14 +1112,12 @@ impl Runtime {
     }
 
     async fn refresh_server_count(&self, context: &BotContext) -> Result<(), RuntimeError> {
-        let application = context
-            .http
-            .current_user_application()
-            .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?
-            .model()
-            .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        let application = self
+            .noting_rejection(
+                context.environment_id,
+                current_application(&context.http).await,
+            )
+            .await?;
         let Some(count) = application.approximate_guild_count else {
             return Ok(());
         };
@@ -1258,7 +1267,10 @@ impl Runtime {
     /// Where the environment's Discord application can be installed.
     pub async fn fetch_installation(&self, id: Uuid) -> Result<Installation, RuntimeError> {
         let http = bot_client(&self.load_token(id).await?);
-        Ok(Installation::of(&current_application(&http).await?))
+        let application = self
+            .noting_rejection(id, current_application(&http).await)
+            .await?;
+        Ok(Installation::of(&application))
     }
 
     /// Make the environment's Discord application accept the installation
@@ -1270,7 +1282,9 @@ impl Runtime {
         wanted: Installation,
     ) -> Result<Installation, RuntimeError> {
         let http = bot_client(&self.load_token(id).await?);
-        let application = current_application(&http).await?;
+        let application = self
+            .noting_rejection(id, current_application(&http).await)
+            .await?;
         let config = commands::installation_config(
             application.integration_types_config.as_ref(),
             application.custom_install_url.is_some(),
@@ -1284,11 +1298,7 @@ impl Runtime {
             .request::<Application>(request)
             .await
             .map_err(|error| {
-                RuntimeError::Discord(if is_unauthorized(&error) {
-                    "Discord rejected the bot token: it was probably reset".to_owned()
-                } else {
-                    format!("Discord refused the installation settings: {error}")
-                })
+                RuntimeError::from_http(&error, "Discord refused the installation settings")
             })?
             .model()
             .await
@@ -1300,18 +1310,9 @@ impl Runtime {
     /// the bot's application.
     pub async fn fetch_intents(&self, id: Uuid) -> Result<BotIntents, RuntimeError> {
         let token = self.load_token(id).await?;
-        let http = bot_client(&token);
-        let response = http.current_user_application().await.map_err(|error| {
-            RuntimeError::Discord(if is_unauthorized(&error) {
-                "Discord rejected the bot token: it was probably reset".to_owned()
-            } else {
-                format!("Discord did not answer when checking intents: {error}")
-            })
-        })?;
-        let application = response
-            .model()
-            .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        let application = self
+            .noting_rejection(id, current_application(&bot_client(&token)).await)
+            .await?;
         Ok(intents_from_flags(application.flags))
     }
 
@@ -1325,14 +1326,12 @@ impl Runtime {
             http.current_user_guilds().limit(MAX_RESOURCE_GUILDS as u16),
             http.current_user_application()
         );
-        let guilds_list = guilds_resp
-            .map_err(|error| {
-                RuntimeError::Discord(if is_unauthorized(&error) {
-                    "Discord rejected the bot token: it was probably reset".to_owned()
-                } else {
-                    format!("Discord did not return the bot's servers: {error}")
-                })
-            })?
+        let guilds_resp = guilds_resp.map_err(|error| {
+            RuntimeError::from_http(&error, "Discord did not return the bot's servers")
+        });
+        let guilds_list = self
+            .noting_rejection(id, guilds_resp)
+            .await?
             .model()
             .await
             .map_err(|error| RuntimeError::Discord(error.to_string()))?;
@@ -1390,7 +1389,9 @@ impl Runtime {
 
     async fn set_environment_status(&self, id: Uuid, status: &str, detail: Option<&str>) {
         let result = sqlx::query!(
-            "UPDATE bot_environments SET status = $2, status_detail = $3, updated_at = now()
+            "UPDATE bot_environments
+             SET status = $2, status_detail = $3, updated_at = now(),
+                 token_rejected_at = CASE WHEN $2 = 'online' THEN NULL ELSE token_rejected_at END
              WHERE id = $1",
             id,
             status,
@@ -1400,6 +1401,48 @@ impl Runtime {
         .await;
         if let Err(error) = result {
             tracing::error!(environment = %id, %error, "failed to save environment status");
+        }
+    }
+
+    /// Report an environment that could not start or keep running.
+    async fn record_failure(&self, id: Uuid, error: &RuntimeError) {
+        self.set_environment_status(id, "error", Some(&error.to_string()))
+            .await;
+        if matches!(error, RuntimeError::TokenRejected) {
+            self.record_token_rejected(id).await;
+        }
+    }
+
+    /// Pass a Discord answer through, remembering a refused token.
+    async fn noting_rejection<T>(
+        &self,
+        id: Uuid,
+        result: Result<T, RuntimeError>,
+    ) -> Result<T, RuntimeError> {
+        if matches!(result, Err(RuntimeError::TokenRejected)) {
+            self.record_token_rejected(id).await;
+        }
+        result
+    }
+
+    /// Remember that Discord refuses the environment's token. A bot that looked
+    /// alive is in error; a stopped one stays stopped.
+    async fn record_token_rejected(&self, id: Uuid) {
+        let detail = RuntimeError::TokenRejected.to_string();
+        let result = sqlx::query!(
+            "UPDATE bot_environments
+             SET token_rejected_at = COALESCE(token_rejected_at, now()),
+                 status_detail = CASE WHEN status = 'stopped' THEN status_detail ELSE $2 END,
+                 status = CASE WHEN status = 'stopped' THEN status ELSE 'error' END,
+                 updated_at = now()
+             WHERE id = $1",
+            id,
+            detail,
+        )
+        .execute(&self.inner.db)
+        .await;
+        if let Err(error) = result {
+            tracing::error!(environment = %id, %error, "failed to save the refused token");
         }
     }
 
@@ -1555,13 +1598,7 @@ pub fn program_commands(program: &Program) -> Result<Vec<Command>, RuntimeError>
 async fn current_application(http: &Client) -> Result<Application, RuntimeError> {
     http.current_user_application()
         .await
-        .map_err(|error| {
-            RuntimeError::Discord(if is_unauthorized(&error) {
-                "Discord rejected the bot token: it was probably reset".to_owned()
-            } else {
-                format!("Discord did not return the application: {error}")
-            })
-        })?
+        .map_err(|error| RuntimeError::from_http(&error, "Discord did not return the application"))?
         .model()
         .await
         .map_err(|error| RuntimeError::Discord(error.to_string()))
@@ -1658,17 +1695,17 @@ fn commands_refused(
     error: &twilight_http::Error,
     guild_id: Option<Id<GuildMarker>>,
 ) -> RuntimeError {
-    RuntimeError::Discord(match guild_id {
-        _ if is_unauthorized(error) => {
-            "Discord rejected the bot token: it was probably reset".to_owned()
-        }
-        Some(guild_id) if is_missing_access(error) => format!(
+    match guild_id {
+        Some(guild_id) if is_missing_access(error) => RuntimeError::Discord(format!(
             "Discord refused the commands of server {guild_id}: the bot is not in that server, \
              or was added without the applications.commands scope"
+        )),
+        Some(guild_id) => RuntimeError::from_http(
+            error,
+            &format!("Discord refused the commands of server {guild_id}"),
         ),
-        Some(guild_id) => format!("Discord refused the commands of server {guild_id}: {error}"),
-        None => format!("Discord refused the slash commands: {error}"),
-    })
+        None => RuntimeError::from_http(error, "Discord refused the slash commands"),
+    }
 }
 
 /// Whether Discord refused because the application cannot reach the server.
@@ -1843,17 +1880,21 @@ async fn run_bot(
         .await;
 
     let info = match bot.http.gateway().authed().await {
-        Ok(response) => response.model().await.map_err(|error| error.to_string()),
-        Err(error) => Err(error.to_string()),
+        Ok(response) => response.model().await.map_err(|error| {
+            RuntimeError::Discord(format!(
+                "could not read Discord's gateway information: {error}"
+            ))
+        }),
+        Err(error) => Err(RuntimeError::from_http(
+            &error,
+            "Discord did not open a gateway connection, restart the bot to try again",
+        )),
     };
     let info = match info {
         Ok(info) => info,
         Err(error) => {
             tracing::warn!(bot = %bot.id, %error, "could not fetch gateway information");
-            let detail = "Discord rejected the bot token, or is unreachable. Check the token and restart the bot.";
-            runtime
-                .set_status(bot.environment_id, "error", Some(detail))
-                .await;
+            runtime.record_failure(bot.environment_id, &error).await;
             return;
         }
     };
@@ -1908,7 +1949,7 @@ async fn run_bot(
     while let Some(result) = shard_tasks.join_next().await {
         let reason = match result {
             Ok(reason) => reason,
-            Err(error) => Some(format!("internal error: {error}")),
+            Err(error) => Some(RuntimeError::Discord(format!("internal error: {error}"))),
         };
         if let Some(reason) = reason {
             failure.get_or_insert(reason);
@@ -1920,11 +1961,7 @@ async fn run_bot(
     let _ = scheduler.await;
 
     match failure {
-        Some(reason) => {
-            runtime
-                .set_status(bot.environment_id, "error", Some(&reason))
-                .await
-        }
+        Some(reason) => runtime.record_failure(bot.environment_id, &reason).await,
         None => {
             runtime
                 .set_status(bot.environment_id, "stopped", None)
@@ -2100,7 +2137,7 @@ async fn run_shard(
     program: watch::Receiver<Arc<CompiledProgram>>,
     mut presence: watch::Receiver<BotPresence>,
     cancel: CancellationToken,
-) -> Option<String> {
+) -> Option<RuntimeError> {
     let mut last_close = None;
     let _ = presence.borrow_and_update();
     let mut flush = tokio::time::interval(sessions::FLUSH_INTERVAL);
@@ -2181,15 +2218,15 @@ fn flush_session<'a>(
     }
 }
 
-fn close_reason(code: Option<u16>) -> String {
-    match code {
-        Some(4004) => "Discord rejected the bot token: it was probably reset. Replace it in Settings or add the bot again.".to_owned(),
+fn close_reason(code: Option<u16>) -> RuntimeError {
+    RuntimeError::Discord(match code {
+        Some(4004) => return RuntimeError::TokenRejected,
         Some(4014) => "A privileged intent is disabled. In the Discord developer portal, open Bot and enable \
                        \"Server Members Intent\" (member join/leave/update) and \"Message Content Intent\" (message triggers)."
             .to_owned(),
         Some(code) => format!("Discord closed the connection (code {code})."),
         None => "Discord closed the connection.".to_owned(),
-    }
+    })
 }
 
 #[cfg(test)]
@@ -2565,6 +2602,27 @@ mod tests {
 
         runtime.start(bot, false).await.expect("start");
         assert_eq!(status().await, "online");
+
+        // Discord refuses the token of a bot that looked alive, then of a stopped one.
+        let rejected = || async {
+            sqlx::query_scalar!(
+                r#"SELECT token_rejected_at IS NOT NULL AS "rejected!" FROM bot_environments
+                   WHERE id = $1"#,
+                bot,
+            )
+            .fetch_one(&db)
+            .await
+            .expect("rejected")
+        };
+        let refused = runtime
+            .noting_rejection::<()>(bot, Err(RuntimeError::TokenRejected))
+            .await;
+        assert!(refused.is_err());
+        assert_eq!(status().await, "error");
+        assert!(rejected().await);
+        runtime.start(bot, false).await.expect("start");
+        assert_eq!(status().await, "online");
+        assert!(!rejected().await, "a bot back online has a valid token");
         assert_eq!(runtime.monitoring_snapshot().await.gateway_sessions, 0);
         let (first, _) = runtime.interaction_target(bot).await.expect("target");
         let (second, _) = runtime.interaction_target(bot).await.expect("target");
@@ -2575,6 +2633,9 @@ mod tests {
 
         runtime.stop(bot).await;
         assert_eq!(status().await, "stopped");
+        runtime.record_token_rejected(bot).await;
+        assert_eq!(status().await, "stopped", "a stopped bot stays stopped");
+        assert!(rejected().await);
         let (after, _) = runtime.interaction_target(bot).await.expect("target");
         assert!(
             !Arc::ptr_eq(&first, &after),

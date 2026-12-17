@@ -65,6 +65,6 @@ export function siteButtonClass(
   return cn(SITE_BUTTON_BASE, SITE_BUTTON_VARIANTS[variant], SITE_BUTTON_SIZES[size], className);
 }
 
-/** Native <select> in the app, matching `Input`. */
+/** Native <select> in the app, matching `Input`; index.css draws its chevron. */
 export const SELECT_CLASS =
   "h-[34px] cursor-pointer rounded-md border border-line-control bg-surface-2 px-2.5 text-[13px] text-ink shadow-raise outline-none transition-colors hover:border-ink-muted focus-visible:border-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-45";

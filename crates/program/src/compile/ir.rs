@@ -273,13 +273,13 @@ pub(crate) enum Step {
     ClearReactions {
         channel_id: String,
         message_id: String,
-        emoji: Option<EmojiRef>,
+        emoji: Option<CompiledEmoji>,
     },
     RemoveUserReaction {
         channel_id: String,
         message_id: String,
         user_id: String,
-        emoji: EmojiRef,
+        emoji: CompiledEmoji,
     },
     EndPoll {
         channel_id: String,
@@ -365,7 +365,7 @@ pub(crate) enum Step {
         member_id: String,
         content: String,
     },
-    React(EmojiRef),
+    React(CompiledEmoji),
     DebugLog {
         message: String,
     },
@@ -595,10 +595,18 @@ pub(crate) struct CompiledPoll {
     pub(crate) allow_multiselect: bool,
 }
 
+/// An emoji an action sends: checked at compile time, or read from variables
+/// when the action runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CompiledEmoji {
+    Fixed(EmojiRef),
+    Template(String),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompiledPollAnswer {
     pub(crate) text: String,
-    pub(crate) emoji: Option<EmojiRef>,
+    pub(crate) emoji: Option<CompiledEmoji>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -680,14 +688,14 @@ pub(crate) enum CompiledButton {
     Action {
         id: String,
         label: Option<String>,
-        emoji: Option<EmojiRef>,
+        emoji: Option<CompiledEmoji>,
         style: ButtonStyle,
         disabled: bool,
     },
     Link {
         url: String,
         label: Option<String>,
-        emoji: Option<EmojiRef>,
+        emoji: Option<CompiledEmoji>,
         disabled: bool,
     },
 }
@@ -697,7 +705,7 @@ pub(crate) struct CompiledSelectOption {
     pub(crate) label: String,
     pub(crate) value: String,
     pub(crate) description: Option<String>,
-    pub(crate) emoji: Option<EmojiRef>,
+    pub(crate) emoji: Option<CompiledEmoji>,
     pub(crate) default: bool,
 }
 

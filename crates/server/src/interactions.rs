@@ -144,6 +144,7 @@ fn runtime_error(error: crate::runtime::RuntimeError) -> ApiError {
         crate::runtime::RuntimeError::Database(error) => ApiError::Database(error),
         crate::runtime::RuntimeError::Crypto(error) => ApiError::Crypto(error),
         crate::runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        error @ crate::runtime::RuntimeError::TokenRejected => ApiError::Discord(error.to_string()),
         crate::runtime::RuntimeError::Discord(error) => ApiError::Discord(error),
     }
 }

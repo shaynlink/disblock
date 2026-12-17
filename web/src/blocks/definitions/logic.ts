@@ -333,7 +333,7 @@ export const logicBlocks = [
   },
   {
     type: "value_decimal",
-    args0: [{ type: "field_input", name: "VALUE", text: "0.0" }],
+    args0: [{ type: "field_optional_number", name: "VALUE", text: "0.0" }],
     tooltip:
       "An exact base-10 decimal. Use it for prices, percentages, and values that must not be rounded by binary floating point.",
   },

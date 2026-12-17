@@ -3,7 +3,7 @@ import { AlertTriangle, Check, CircleCheck, Copy, Info, OctagonAlert, X } from "
 import { NavLink } from "react-router";
 import { type ButtonSize, type ButtonVariant, appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
-import type { BotStatus } from "../types.ts";
+import type { Bot, BotStatus } from "../types.ts";
 
 export function Button({
   variant,
@@ -132,18 +132,23 @@ const STATUS_TEXT: Record<BotStatus, string> = {
 };
 
 /** Bot status: the mark's shape differs per state, so it never relies on colour alone. */
-export function StatusBadge({ status, detail }: { status: BotStatus; detail?: string | null }) {
+export function StatusBadge({
+  bot,
+}: {
+  bot: Pick<Bot, "status" | "status_detail" | "token_rejected">;
+}) {
   const { copy } = useI18n();
+  const status = bot.token_rejected ? "error" : bot.status;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 text-xs leading-4 font-medium",
         STATUS_TEXT[status],
       )}
-      title={detail ?? undefined}
+      title={(bot.token_rejected ? copy.tokenRejected.title : bot.status_detail) ?? undefined}
     >
       <span className={cn("shrink-0", STATUS_MARK[status])} aria-hidden="true" />
-      {copy.status[status]}
+      {bot.token_rejected ? copy.tokenRejected.status : copy.status[status]}
     </span>
   );
 }
@@ -256,12 +261,17 @@ export function Notice({
     <div
       role={tone === "danger" ? "alert" : undefined}
       className={cn(
-        "flex items-start gap-3 rounded-lg px-3.5 py-3 text-[13px] leading-[18px] text-ink",
+        "flex gap-3 rounded-lg px-3.5 py-3 text-[13px] leading-[18px] text-ink",
+        // One message beside its button reads as a row; a titled one starts with its title.
+        title ? "items-start" : "items-center",
         box,
         className,
       )}
     >
-      <Icon className={cn("mt-px size-4 shrink-0", icon)} aria-hidden="true" />
+      <Icon
+        className={cn("size-4 shrink-0", title ? "mt-px" : undefined, icon)}
+        aria-hidden="true"
+      />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
         {children && (

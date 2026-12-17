@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments\n             SET token_rejected_at = COALESCE(token_rejected_at, now()),\n                 status_detail = CASE WHEN status = 'stopped' THEN status_detail ELSE $2 END,\n                 status = CASE WHEN status = 'stopped' THEN status ELSE 'error' END,\n                 updated_at = now()\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b6deb51b1332621e44f21ec7cafbe6eff5a1c4e9acd39cffcf72a320f051a854"
+}

@@ -188,7 +188,7 @@ function BotCard({
               {bot.suspension ? (
                 <Tag tone="danger">{copy.suspension.tag}</Tag>
               ) : (
-                <StatusBadge status={bot.status} detail={bot.status_detail} />
+                <StatusBadge bot={bot} />
               )}
               <span className="text-ink-faint" aria-hidden="true">
                 ·

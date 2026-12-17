@@ -1,11 +1,16 @@
 import * as Blockly from "blockly";
 import type { Locale } from "../data/publicRoutes.ts";
 import { registerBotLanguages } from "./botLanguages.ts";
+import { registerChoicesField } from "./choicesField.ts";
 import { registerColorField } from "./colorField.ts";
 import { registerCollections } from "./collections.ts";
 import { registerConnections } from "./connections.ts";
 import { registerDiscordPickerField } from "./discordPicker.ts";
+import { symbolOf } from "./discordSymbols.ts";
+import { fieldHint } from "./fieldHints.ts";
 import { registerTextFields } from "./multilineField.ts";
+import { registerOptionKinds } from "./optionKinds.ts";
+import { registerTypedFields } from "./typedFields.ts";
 import { registerTranslationsField } from "./translationsField.ts";
 import { triggerBlocks } from "./definitions/triggers.ts";
 import { actionBlocks } from "./definitions/actions.ts";
@@ -73,6 +78,45 @@ export function blockArgs(structure: BlockStructure): BlockArg[][] {
   );
 }
 
+/**
+ * A field as it is drawn: switches for yes/no, numbers apart from texts, and what to type in the
+ * empty ones. Texts with variables offer them, and those that name something on Discord read it
+ * from a pasted mention or link.
+ */
+function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
+  const name = arg.name ?? "";
+  switch (arg.type) {
+    case "field_checkbox":
+      return { ...arg, type: "field_switch" };
+    case "field_number":
+      return { ...arg, type: "field_local_number", locale };
+    case "field_choices":
+    case "field_translations":
+      return { ...arg, locale };
+    case "field_input": {
+      const use = textUse(blockType, name);
+      return {
+        ...arg,
+        type: use === null || use === "fixed" ? "field_typed_text" : "field_template_text",
+        hint: fieldHint(arg.type, name, locale),
+        symbol: symbolOf(name),
+      };
+    }
+    case "field_discord_resource":
+      return {
+        ...arg,
+        hint: fieldHint(arg.type, name, locale),
+        symbol: symbolOf(name),
+      };
+    case "field_hex_color":
+    case "field_multiline_text":
+    case "field_optional_number":
+      return { ...arg, hint: fieldHint(arg.type, name, locale), locale };
+    default:
+      return arg;
+  }
+}
+
 /** A block as Blockly defines it, in one language. */
 function blocklyDefinition(structure: BlockStructure, locale: Locale): Record<string, unknown> {
   const { type } = structure;
@@ -99,15 +143,8 @@ function blocklyDefinition(structure: BlockStructure, locale: Locale): Record<st
           ]),
         };
       }
-      if (arg.type === "field_translations") {
-        return { ...arg, locale };
-      }
-      const use = arg.type === "field_input" ? textUse(type, name) : null;
-      if (use !== null && use !== "fixed") {
-        return { ...arg, type: "field_template_text" };
-      }
       const slot = arg.type === "input_value" ? slotType(type, name) : null;
-      return slot ? { ...arg, check: slotCheck(slot) } : arg;
+      return slot ? { ...arg, check: slotCheck(slot) } : typedField(type, arg, locale);
     });
   });
   return definition;
@@ -180,7 +217,10 @@ function registerParts(): void {
   registerCollections();
   registerDiscordPickerField();
   registerColorField();
+  registerTypedFields();
   registerTextFields();
+  registerChoicesField();
+  registerOptionKinds();
   registerTranslationsField();
   registerBotLanguages();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {

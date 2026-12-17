@@ -211,6 +211,7 @@ export function createDevMockHandler(
   account: MockAccount = "default",
   suspended: BotSuspension["reason"] | null = null,
   gatewayGrace = true,
+  tokenRejected = false,
 ): DevMockHandler {
   const waitlisted = account === "waitlisted";
   const user: User = {
@@ -230,9 +231,10 @@ export function createDevMockHandler(
     application_id: "987654321098765432",
     name: "Disblock Demo Bot",
     avatar: null,
-    enabled: false,
-    status: "stopped",
+    enabled: tokenRejected,
+    status: tokenRejected ? "error" : "stopped",
     status_detail: null,
+    token_rejected: tokenRejected,
     presence: {
       status: "online",
       activity_type: "watching",
@@ -411,6 +413,7 @@ export function createDevMockHandler(
       versions.find((item) => item.detail.id === deployedVersionId)?.detail.version ?? null,
     status: bot.status,
     status_detail: bot.status_detail,
+    token_rejected: bot.token_rejected,
     updated_at: deployments[0]?.created_at ?? bot.created_at,
   });
   // Where the production application can be installed, as its Developer Portal says.
@@ -454,6 +457,7 @@ export function createDevMockHandler(
     enabled: bot.enabled,
     status: bot.status,
     status_detail: bot.status_detail,
+    token_rejected: bot.token_rejected,
     presence: structuredClone(bot.presence),
     created_at: bot.created_at,
     interactions_verified_at: bot.interactions_verified_at,
@@ -492,7 +496,8 @@ export function createDevMockHandler(
       if (method === "PATCH" && path === `/bots/${bot.id}`) {
         const payload = body as { enabled?: boolean } | undefined;
         const enabled = Boolean(payload?.enabled);
-        bot = { ...bot, enabled, status: enabled ? "online" : "stopped" };
+        const running = bot.token_rejected ? "error" : "online";
+        bot = { ...bot, enabled, status: enabled ? running : "stopped" };
         return undefined as T;
       }
       if (method === "POST" && path === `/bots/${bot.id}/resume`) {
@@ -541,10 +546,14 @@ export function createDevMockHandler(
           ...bot,
           status: bot.enabled ? "online" : bot.status,
           status_detail: null,
+          token_rejected: false,
         };
         return botSummary() as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/intents`) {
+        if (bot.token_rejected) {
+          throw new Error("Discord rejected the bot token: it was probably reset");
+        }
         return intents as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/resources`) {
@@ -928,6 +937,11 @@ function mockGatewayGrace(): boolean {
   return new URLSearchParams(window.location.search).get("mockGrace") !== "none";
 }
 
+/** `?mockToken=rejected` previews a bot whose token Discord refuses. */
+function mockTokenRejected(): boolean {
+  return new URLSearchParams(window.location.search).get("mockToken") === "rejected";
+}
+
 /** How long the mock takes to "receive" Discord's PING after a bot connects. */
 const MOCK_ENDPOINT_CHECK_MS = 8000;
 
@@ -993,6 +1007,7 @@ export async function tryDevMockRequest<T>(
     mockAccount(),
     mockSuspended(),
     mockGatewayGrace(),
+    mockTokenRejected(),
   );
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

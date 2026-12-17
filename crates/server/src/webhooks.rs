@@ -374,6 +374,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
         RuntimeError::Database(error) => ApiError::Database(error),
         RuntimeError::Crypto(error) => ApiError::Crypto(error),
         RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        error @ RuntimeError::TokenRejected => ApiError::Discord(error.to_string()),
         RuntimeError::Discord(error) => ApiError::Discord(error),
     }
 }

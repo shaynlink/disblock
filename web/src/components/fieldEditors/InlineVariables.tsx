@@ -1,6 +1,6 @@
 import { Braces, ChevronDown } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { InlineSession } from "../../blocks/fieldSessions.ts";
+import type { EmojiSession, InlineSession } from "../../blocks/fieldSessions.ts";
 import { TextVariables } from "../../blocks/textVariables.ts";
 import { cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
@@ -8,7 +8,7 @@ import { TokenProblems, VariableList } from "./VariableList.tsx";
 import { keepFocus, useSuggestions } from "./useSuggestions.ts";
 
 /** Below a short text typed on its block: one line, that opens into the variables to insert. */
-export function InlineVariables({ session }: { session: InlineSession }) {
+export function InlineVariables({ session }: { session: InlineSession | EmojiSession }) {
   const { copy, locale } = useI18n();
   const text = copy.editor.variables;
   const listId = useId();
@@ -39,6 +39,13 @@ export function InlineVariables({ session }: { session: InlineSession }) {
     }
   }, [session, listId, suggestions.active]);
 
+  const problems = (
+    <TokenProblems tokens={suggestions.settled(reader.read(block, fieldName, value))} />
+  );
+  // The fields sent as typed have none to insert.
+  if (variables.length === 0) {
+    return problems;
+  }
   return (
     <div className="w-[340px] max-w-[82vw] font-sans text-ink" onMouseDown={keepFocus}>
       <button
@@ -70,7 +77,7 @@ export function InlineVariables({ session }: { session: InlineSession }) {
           className="mt-1 max-h-52 border-t border-line"
         />
       )}
-      <TokenProblems tokens={suggestions.settled(reader.read(block, fieldName, value))} />
+      {problems}
     </div>
   );
 }

@@ -9,21 +9,20 @@ use crate::model::{
 };
 use crate::template::MAX_MESSAGE_LEN;
 
-use super::parse::{
-    check_filename, optional_emoji, optional_url, parse_color, parse_id, parse_url,
-};
+use super::parse::{check_filename, optional_url, parse_color, parse_emoji, parse_id, parse_url};
 use super::{
     Checker, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed,
-    CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledMessage, CompiledPoll,
-    CompiledPollAnswer, CompiledSelectOption, ComponentLocation, EmbedLocation, EmbedPart,
-    MAX_ATTACHMENT_CONTENT_LEN, MAX_ATTACHMENTS, MAX_BUTTON_LABEL_LEN, MAX_BUTTON_URL_LEN,
-    MAX_COMPONENT_ROWS, MAX_CUSTOM_ID_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
-    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FIELDS,
-    MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMBEDS,
-    MAX_ENTITY_SELECT_VALUES, MAX_ID_TEMPLATE_LEN, MAX_NAME_LEN, MAX_POLL_ANSWER_LEN,
-    MAX_POLL_ANSWERS, MAX_POLL_HOURS, MAX_POLL_QUESTION_LEN, MAX_ROW_BUTTONS,
-    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_OPTION_VALUE_LEN,
-    MAX_SELECT_OPTIONS, MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN, StepError,
+    CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledMessage,
+    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, ComponentLocation, EmbedLocation,
+    EmbedPart, MAX_ATTACHMENT_CONTENT_LEN, MAX_ATTACHMENTS, MAX_BUTTON_LABEL_LEN,
+    MAX_BUTTON_URL_LEN, MAX_COMPONENT_ROWS, MAX_CUSTOM_ID_LEN, MAX_EMBED_AUTHOR_NAME_LEN,
+    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
+    MAX_EMBED_FIELDS, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
+    MAX_EMBEDS, MAX_EMOJI_TEMPLATE_LEN, MAX_ENTITY_SELECT_VALUES, MAX_ID_TEMPLATE_LEN,
+    MAX_NAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_ANSWERS, MAX_POLL_HOURS, MAX_POLL_QUESTION_LEN,
+    MAX_ROW_BUTTONS, MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN,
+    MAX_SELECT_OPTION_VALUE_LEN, MAX_SELECT_OPTIONS, MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN,
+    StepError,
 };
 
 impl Checker<'_> {
@@ -109,7 +108,7 @@ impl Checker<'_> {
         let mut answers = Vec::with_capacity(spec.answers.len());
         for answer in &spec.answers {
             let text = self.required_text(&answer.text, MAX_POLL_ANSWER_LEN, "poll answer")?;
-            let emoji = optional_emoji(answer.emoji.as_deref())?;
+            let emoji = self.optional_emoji(answer.emoji.as_deref())?;
             answers.push(CompiledPollAnswer { text, emoji });
         }
         Ok(CompiledPoll {
@@ -184,6 +183,25 @@ impl Checker<'_> {
         }
         self.note_template(value);
         Ok(value.to_owned())
+    }
+
+    /// An emoji written as is, or with variables such as `{option.emoji}`.
+    pub(super) fn emoji(&mut self, value: &str) -> Result<CompiledEmoji, StepError> {
+        if !value.contains(['{', '}']) {
+            return parse_emoji(value).map(CompiledEmoji::Fixed);
+        }
+        self.required_text(value.trim(), MAX_EMOJI_TEMPLATE_LEN, "emoji")
+            .map(CompiledEmoji::Template)
+    }
+
+    pub(super) fn optional_emoji(
+        &mut self,
+        value: Option<&str>,
+    ) -> Result<Option<CompiledEmoji>, StepError> {
+        value
+            .filter(|value| !value.trim().is_empty())
+            .map(|value| self.emoji(value))
+            .transpose()
     }
 
     pub(super) fn member_id(&mut self, value: &str) -> Result<String, StepError> {
@@ -434,7 +452,7 @@ impl Checker<'_> {
                 }
                 let label =
                     self.optional_text(label.as_deref(), MAX_BUTTON_LABEL_LEN, "button label")?;
-                let emoji = optional_emoji(emoji.as_deref())?;
+                let emoji = self.optional_emoji(emoji.as_deref())?;
                 if label.is_none() && emoji.is_none() {
                     return Err(StepError::EmptyButton);
                 }
@@ -455,7 +473,7 @@ impl Checker<'_> {
                 let url = parse_url(url, MAX_BUTTON_URL_LEN)?;
                 let label =
                     self.optional_text(label.as_deref(), MAX_BUTTON_LABEL_LEN, "button label")?;
-                let emoji = optional_emoji(emoji.as_deref())?;
+                let emoji = self.optional_emoji(emoji.as_deref())?;
                 if label.is_none() && emoji.is_none() {
                     return Err(StepError::EmptyButton);
                 }
@@ -525,7 +543,7 @@ impl Checker<'_> {
                 MAX_SELECT_OPTION_DESCRIPTION_LEN,
                 "select option description",
             )?;
-            let emoji = optional_emoji(option.emoji.as_deref())?;
+            let emoji = self.optional_emoji(option.emoji.as_deref())?;
             if option.default {
                 defaults += 1;
             }

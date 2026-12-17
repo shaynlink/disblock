@@ -110,6 +110,8 @@ struct BotSummary {
     enabled: bool,
     status: String,
     status_detail: Option<String>,
+    /// Discord refuses the production token: the owner has to replace it.
+    token_rejected: bool,
     presence: BotPresence,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
@@ -128,6 +130,7 @@ struct BotSummaryRow {
     enabled: bool,
     status: String,
     status_detail: Option<String>,
+    token_rejected: bool,
     presence_status: String,
     presence_activity_type: String,
     presence_activity_text: String,
@@ -148,6 +151,7 @@ impl From<BotSummaryRow> for BotSummary {
             enabled: row.enabled,
             status: row.status,
             status_detail: row.status_detail,
+            token_rejected: row.token_rejected,
             presence: BotPresence {
                 status: row.presence_status,
                 activity_type: row.presence_activity_type,
@@ -181,13 +185,14 @@ async fn list(
 ) -> Result<Json<Vec<BotSummary>>, ApiError> {
     let bots = sqlx::query_as!(
         BotSummaryRow,
-        "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+        r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                e.token_rejected_at IS NOT NULL AS "token_rejected!",
                 b.presence_status, b.presence_activity_type, b.presence_activity_text,
                 b.created_at, b.interactions_verified_at, b.suspended_at,
                 b.suspension_reason, b.suspension_note
          FROM bots b
          JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
-         WHERE b.owner_id = $1 ORDER BY b.created_at",
+         WHERE b.owner_id = $1 ORDER BY b.created_at"#,
         user.id,
     )
     .fetch_all(&state.db)
@@ -204,13 +209,14 @@ async fn bot_summary(
 ) -> Result<Option<BotSummaryRow>, sqlx::Error> {
     sqlx::query_as!(
         BotSummaryRow,
-        "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+        r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                e.token_rejected_at IS NOT NULL AS "token_rejected!",
                 b.presence_status, b.presence_activity_type, b.presence_activity_text,
                 b.created_at, b.interactions_verified_at, b.suspended_at,
                 b.suspension_reason, b.suspension_note
          FROM bots b
          JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
-         WHERE b.id = $1 AND b.owner_id = $2",
+         WHERE b.id = $1 AND b.owner_id = $2"#,
         id,
         owner_id,
     )
@@ -225,6 +231,7 @@ async fn get(
 ) -> Result<Json<BotDetail>, ApiError> {
     let row = sqlx::query!(
         r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                  e.token_rejected_at IS NOT NULL AS "token_rejected!",
                   b.presence_status, b.presence_activity_type, b.presence_activity_text,
                   b.created_at, b.interactions_verified_at, b.suspended_at,
                   b.suspension_reason, b.suspension_note, b.workspace,
@@ -249,6 +256,7 @@ async fn get(
             enabled: row.enabled,
             status: row.status,
             status_detail: row.status_detail,
+            token_rejected: row.token_rejected,
             presence: BotPresence {
                 status: row.presence_status,
                 activity_type: row.presence_activity_type,
@@ -469,7 +477,7 @@ async fn replace_token(
     sqlx::query!(
         "UPDATE bot_environments
          SET token_nonce = $2, token_ciphertext = $3, interaction_public_key = $4,
-             updated_at = now()
+             token_rejected_at = NULL, updated_at = now()
          WHERE id = $1 AND slug = 'production'",
         id,
         sealed.nonce,
@@ -787,6 +795,8 @@ struct EnvironmentSummary {
     deployed_version: Option<i32>,
     status: String,
     status_detail: Option<String>,
+    /// Discord refuses the environment's token: the owner has to replace it.
+    token_rejected: bool,
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
 }
@@ -833,13 +843,16 @@ async fn configure_test_environment(
                  token_nonce = EXCLUDED.token_nonce,
                  token_ciphertext = EXCLUDED.token_ciphertext,
                  interaction_public_key = EXCLUDED.interaction_public_key,
-                 status = 'stopped', status_detail = NULL, updated_at = now()
+                 status = 'stopped', status_detail = NULL, token_rejected_at = NULL,
+                 updated_at = now()
              RETURNING id, slug, application_id, deployed_version_id, status, status_detail,
-                       updated_at
+                       token_rejected_at, updated_at
            )
            SELECT u.id AS "id!", u.slug AS "slug!", u.application_id AS "application_id!",
                   u.deployed_version_id, v.version AS "deployed_version?",
-                  u.status AS "status!", u.status_detail, u.updated_at AS "updated_at!"
+                  u.status AS "status!", u.status_detail,
+                  u.token_rejected_at IS NOT NULL AS "token_rejected!",
+                  u.updated_at AS "updated_at!"
            FROM upserted u LEFT JOIN bot_versions v ON v.id = u.deployed_version_id"#,
         environment_id,
         bot_id,
@@ -903,7 +916,8 @@ async fn list_environments(
     let environments = sqlx::query_as!(
         EnvironmentSummary,
         r#"SELECT e.id, e.slug, e.application_id, e.deployed_version_id,
-                  v.version AS "deployed_version?", e.status, e.status_detail, e.updated_at
+                  v.version AS "deployed_version?", e.status, e.status_detail,
+                  e.token_rejected_at IS NOT NULL AS "token_rejected!", e.updated_at
            FROM bot_environments e
            JOIN bots b ON b.id = e.bot_id
            LEFT JOIN bot_versions v ON v.id = e.deployed_version_id
@@ -2346,6 +2360,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
         RuntimeError::Database(error) => ApiError::Database(error),
         RuntimeError::Crypto(error) => ApiError::Crypto(error),
         RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        error @ RuntimeError::TokenRejected => ApiError::BadRequest(error.to_string()),
         RuntimeError::Discord(message) => ApiError::BadRequest(message),
     }
 }
@@ -3017,10 +3032,12 @@ mod tests {
             .expect("summary")
             .expect("owned bot");
         assert_eq!(summary.status, "stopped");
+        assert!(!summary.token_rejected);
 
         // The runtime writes the environment only: the dashboard follows it.
         sqlx::query!(
-            "UPDATE bot_environments SET status = 'error', status_detail = 'token reset'
+            "UPDATE bot_environments
+             SET status = 'error', status_detail = 'token reset', token_rejected_at = now()
              WHERE bot_id = $1 AND slug = 'production'",
             bot,
         )
@@ -3033,6 +3050,7 @@ mod tests {
             .expect("owned bot");
         assert_eq!(summary.status, "error");
         assert_eq!(summary.status_detail.as_deref(), Some("token reset"));
+        assert!(summary.token_rejected);
         assert!(
             bot_summary(&db, bot, Uuid::new_v4())
                 .await

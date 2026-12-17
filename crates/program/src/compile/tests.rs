@@ -790,6 +790,8 @@ fn parses_ids_and_emojis() {
             animated: true,
         })
     );
+    assert_eq!(parse_emoji("1️⃣"), Ok(EmojiRef::Unicode("1️⃣".to_owned())));
+    assert!(parse_emoji("1").is_err());
     assert!(parse_emoji("thumbs up").is_err());
 }
 

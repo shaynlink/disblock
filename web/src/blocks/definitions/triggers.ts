@@ -1,5 +1,6 @@
 import {
   NAME_EXTENSION,
+  OPTION_KIND_EXTENSION,
   SUBCOMMAND_EXTENSION,
   COMMAND_PERMISSION_OPTIONS,
   COMMAND_CONTEXT_OPTIONS,
@@ -377,29 +378,25 @@ export const triggerBlocks = [
       },
       { type: "field_checkbox", name: "REQUIRED", checked: true },
     ],
-    args1: [
-      { type: "field_input", name: "DESCRIPTION", text: "Some text" },
-      { type: "field_input", name: "AUTOCOMPLETE", text: "" },
-    ],
-    args2: [{ type: "input_statement", name: "CHOICES", check: "option_choice" }],
-    args3: [
-      { type: "field_input", name: "MIN_VALUE", text: "" },
-      { type: "field_input", name: "MAX_VALUE", text: "" },
-    ],
+    args1: [{ type: "field_input", name: "DESCRIPTION", text: "Some text" }],
+    args2: [{ type: "field_input", name: "AUTOCOMPLETE", text: "" }],
+    args3: [{ type: "input_statement", name: "CHOICES", check: "option_choice" }],
     args4: [
-      { type: "field_input", name: "MIN_LENGTH", text: "" },
-      { type: "field_input", name: "MAX_LENGTH", text: "" },
+      { type: "field_optional_number", name: "MIN_VALUE", text: "" },
+      { type: "field_optional_number", name: "MAX_VALUE", text: "" },
     ],
     args5: [
-      { type: "field_input", name: "CHANNEL_TYPES", text: "" },
-      { type: "field_input", name: "FILE_TYPES", text: "" },
+      { type: "field_optional_number", name: "MIN_LENGTH", text: "" },
+      { type: "field_optional_number", name: "MAX_LENGTH", text: "" },
     ],
+    args6: [{ type: "field_choices", name: "CHANNEL_TYPES", text: "", list: "channelTypes" }],
+    args7: [{ type: "field_choices", name: "FILE_TYPES", text: "", list: "fileTypes" }],
     previousStatement: "option",
     nextStatement: "option",
-    extensions: [NAME_EXTENSION],
+    extensions: [NAME_EXTENSION, OPTION_KIND_EXTENSION],
     mutator: TRANSLATIONS_MUTATOR,
     tooltip:
-      "Use its value in messages with {option.NAME}. Add fixed choices or comma-separated autocomplete suggestions. Bounds apply to number and text options; channel and attachment filters are comma-separated (for example text,forum or image,.pdf).",
+      "Use its value in messages with {option.NAME}. The block shows what its type can be limited with: choices and comma-separated suggestions for texts and numbers, bounds, channel types or file types.",
   },
   {
     type: "command_option_choice",

@@ -2,13 +2,14 @@
 //! inputs and components for the effects a run emits.
 
 use crate::compile::{
-    CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledMessage,
-    CompiledModalInput, CompiledPoll, MAX_ATTACHMENT_CONTENT_LEN, MAX_BUTTON_LABEL_LEN,
-    MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN,
-    MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
-    MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_VALUE_LEN, MAX_POLL_ANSWER_LEN,
-    MAX_POLL_QUESTION_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN,
-    MAX_SELECT_PLACEHOLDER_LEN,
+    CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmoji,
+    CompiledMessage, CompiledModalInput, CompiledPoll, MAX_ATTACHMENT_CONTENT_LEN,
+    MAX_BUTTON_LABEL_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
+    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN,
+    MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMOJI_TEMPLATE_LEN, MAX_MODAL_LABEL_LEN,
+    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_VALUE_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
+    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
+    parse_emoji,
 };
 use crate::model::Scope;
 use crate::template::{MAX_MESSAGE_LEN, current_unix_seconds, render_max};
@@ -16,7 +17,7 @@ use crate::template::{MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use super::dates::validate_timestamp;
 use super::text::parse_snowflake_or_mention;
 use super::{
-    ChannelTarget, EmojiTarget, InviteTarget, MessagePayload, Random, RenderedAttachment,
+    ChannelTarget, EmojiRef, EmojiTarget, InviteTarget, MessagePayload, Random, RenderedAttachment,
     RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
     RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
     RenderedSelectOption, RoleTarget, RunError, Runner, ScheduledEventTarget, StickerTarget,
@@ -73,6 +74,28 @@ impl<R: Random> Runner<'_, R> {
             Err(RunError::EmptyField(field))
         } else {
             Ok(rendered)
+        }
+    }
+
+    pub(super) fn emoji(&self, compiled: &CompiledEmoji) -> Result<EmojiRef, RunError> {
+        match compiled {
+            CompiledEmoji::Fixed(emoji) => Ok(emoji.clone()),
+            CompiledEmoji::Template(template) => {
+                let rendered = self.render_required(template, MAX_EMOJI_TEMPLATE_LEN, "emoji")?;
+                parse_emoji(&rendered).map_err(|_| RunError::InvalidEmoji(rendered))
+            }
+        }
+    }
+
+    /// An emoji a button, option or answer can go without: variables that
+    /// come out empty leave it out.
+    fn optional_emoji(
+        &self,
+        compiled: Option<&CompiledEmoji>,
+    ) -> Result<Option<EmojiRef>, RunError> {
+        match compiled.map(|emoji| self.emoji(emoji)).transpose() {
+            Err(RunError::EmptyField(_)) => Ok(None),
+            result => result,
         }
     }
 
@@ -232,7 +255,7 @@ impl<R: Random> Runner<'_, R> {
         for answer in &compiled.answers {
             answers.push(RenderedPollAnswer {
                 text: self.render_required(&answer.text, MAX_POLL_ANSWER_LEN, "poll answer")?,
-                emoji: answer.emoji.clone(),
+                emoji: self.optional_emoji(answer.emoji.as_ref())?,
             });
         }
         Ok(RenderedPoll {
@@ -398,13 +421,14 @@ impl<R: Random> Runner<'_, R> {
                         } => {
                             let label =
                                 self.render_optional(label.as_deref(), MAX_BUTTON_LABEL_LEN);
+                            let emoji = self.optional_emoji(emoji.as_ref())?;
                             if label.is_none() && emoji.is_none() {
                                 return Err(RunError::EmptyButton);
                             }
                             RenderedButton::Action {
                                 id: id.clone(),
                                 label,
-                                emoji: emoji.clone(),
+                                emoji,
                                 style: *style,
                                 disabled: *disabled,
                             }
@@ -417,13 +441,14 @@ impl<R: Random> Runner<'_, R> {
                         } => {
                             let label =
                                 self.render_optional(label.as_deref(), MAX_BUTTON_LABEL_LEN);
+                            let emoji = self.optional_emoji(emoji.as_ref())?;
                             if label.is_none() && emoji.is_none() {
                                 return Err(RunError::EmptyButton);
                             }
                             RenderedButton::Link {
                                 url: url.clone(),
                                 label,
-                                emoji: emoji.clone(),
+                                emoji,
                                 disabled: *disabled,
                             }
                         }
@@ -454,7 +479,7 @@ impl<R: Random> Runner<'_, R> {
                             option.description.as_deref(),
                             MAX_SELECT_OPTION_DESCRIPTION_LEN,
                         ),
-                        emoji: option.emoji.clone(),
+                        emoji: self.optional_emoji(option.emoji.as_ref())?,
                         default: option.default,
                     });
                 }

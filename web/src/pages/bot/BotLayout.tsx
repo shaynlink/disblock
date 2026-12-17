@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Play, Square } from "lucide-react";
 import { Link, Outlet, useMatch, useNavigate, useParams } from "react-router";
-import { ApiError, type BillingStatus, api, avatarUrl } from "../../api.ts";
-import { SidebarBot, TopBar } from "../../components/AppChrome.tsx";
+import { ApiError, type BillingStatus, api } from "../../api.ts";
+import { TopBar } from "../../components/AppChrome.tsx";
+import { BotSwitcher } from "../../components/BotSwitcher.tsx";
 import { Button, Notice, StatusBadge } from "../../components/ui.tsx";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
-import type { Bot, BotDetail, DeployedEnvironment, Program } from "../../types.ts";
+import type { Bot, BotDetail, BotIntents, DeployedEnvironment, Program } from "../../types.ts";
 import { usePolling } from "../../usePolling.ts";
 import type { BotOutlet } from "./context.ts";
 
@@ -21,10 +22,15 @@ export function BotLayout() {
   const [loaded, setLoaded] = useState<BotDetail | null>(null);
   const detail = loaded?.id === id ? loaded : null;
   const [bot, setBot] = useState<Bot | null>(null);
+  const [bots, setBots] = useState<Bot[]>([]);
   const [loadedBilling, setLoadedBilling] = useState<{ id: string; status: BillingStatus } | null>(
     null,
   );
   const billing = loadedBilling?.id === id ? loadedBilling.status : null;
+  const [loadedIntents, setLoadedIntents] = useState<{ id: string; intents: BotIntents } | null>(
+    null,
+  );
+  const intents = loadedIntents?.id === id ? loadedIntents.intents : null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -65,16 +71,35 @@ export function BotLayout() {
     };
   }, [id]);
 
-  usePolling(
-    async () => {
-      const current = (await api.bots()).find((item) => item.id === id);
-      if (current) {
-        setBot(current);
-      }
-    },
-    4000,
-    id,
-  );
+  const refreshBots = useCallback(async () => {
+    const listed = await api.bots();
+    setBots(listed);
+    const current = listed.find((item) => item.id === id);
+    if (current) {
+      setBot(current);
+    }
+  }, [id]);
+
+  usePolling(refreshBots, 4000, id);
+
+  // Reading the intents asks Discord with the bot's token, so opening a bot also tells whether
+  // that token still works. A new token is checked again.
+  const tokenRejected = bot?.id === id && bot.token_rejected;
+  useEffect(() => {
+    let active = true;
+    api.botIntents(id).then(
+      (loaded) => active && setLoadedIntents({ id, intents: loaded }),
+      () => {
+        if (active) {
+          setLoadedIntents(null);
+          void refreshBots().catch(() => undefined);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [id, tokenRejected, refreshBots]);
 
   const setEnabled = useCallback(
     async (enabled: boolean) => {
@@ -100,16 +125,13 @@ export function BotLayout() {
     setError(null);
     try {
       await api.resumeBot(id);
-      const current = (await api.bots()).find((item) => item.id === id);
-      if (current) {
-        setBot(current);
-      }
+      await refreshBots();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not resume the bot");
     } finally {
       setBusy(false);
     }
-  }, [id]);
+  }, [id, refreshBots]);
 
   const onProgramSaved = useCallback(
     (workspace: object, program: Program, environment: DeployedEnvironment) => {
@@ -154,7 +176,15 @@ export function BotLayout() {
     );
   }
 
-  const outlet: BotOutlet = { bot, detail, billing, setEnabled, onProgramSaved, onBotUpdated };
+  const outlet: BotOutlet = {
+    bot,
+    detail,
+    billing,
+    intents,
+    setEnabled,
+    onProgramSaved,
+    onBotUpdated,
+  };
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,
     activity: copy.nav.activity,
@@ -164,15 +194,18 @@ export function BotLayout() {
   };
   const pageName = page ? pageLabel[page] : undefined;
   const suspension = bot.suspension;
-  // The Discord settings hold the endpoint itself, so they need no reminder.
-  const endpointMissing =
-    !bot.interactions_verified_at && !(page === "settings" && settingsSection === "discord");
+  // The Discord settings hold the endpoint and the token, so they need no link to them.
+  const onDiscordSettings = page === "settings" && settingsSection === "discord";
+  const endpointMissing = !bot.interactions_verified_at && !onDiscordSettings;
+  const failure =
+    bot.status === "error" && !bot.token_rejected && bot.status_detail ? bot.status_detail : null;
   const flush = isEditor ? "rounded-none" : undefined;
   const hasNotice =
     Boolean(suspension) ||
     Boolean(error) ||
     endpointMissing ||
-    (bot.status === "error" && Boolean(bot.status_detail));
+    bot.token_rejected ||
+    Boolean(failure);
 
   return (
     <>
@@ -184,7 +217,7 @@ export function BotLayout() {
         ]}
         actions={
           <div className="flex items-center gap-3">
-            <StatusBadge status={bot.status} detail={bot.status_detail} />
+            <StatusBadge bot={bot} />
             <Button
               variant="outline"
               size="sm"
@@ -197,7 +230,7 @@ export function BotLayout() {
           </div>
         }
       />
-      <SidebarBot name={bot.name} avatar={avatarUrl(bot.application_id, bot.avatar)} />
+      <BotSwitcher bot={bot} bots={bots.length > 0 ? bots : [bot]} page={page ? `/${page}` : ""} />
       <div className="flex min-h-0 flex-1 flex-col">
         {hasNotice && (
           <div className={isEditor ? "grid" : "mb-6 grid gap-2"}>
@@ -226,6 +259,25 @@ export function BotLayout() {
                 {suspension.note && <p className="mt-1">{copy.suspension.note(suspension.note)}</p>}
               </Notice>
             )}
+            {bot.token_rejected && (
+              <Notice
+                tone="danger"
+                title={copy.tokenRejected.title}
+                className={flush}
+                action={
+                  !onDiscordSettings && (
+                    <Link
+                      to={`/bots/${bot.id}/settings/discord`}
+                      className={appButtonClass("outline", "sm")}
+                    >
+                      {copy.tokenRejected.action}
+                    </Link>
+                  )
+                }
+              >
+                {copy.tokenRejected.body}
+              </Notice>
+            )}
             {endpointMissing && (
               <Notice
                 tone="warning"
@@ -243,9 +295,9 @@ export function BotLayout() {
                 {copy.connectBot.pendingBody}
               </Notice>
             )}
-            {bot.status === "error" && bot.status_detail && (
+            {failure && (
               <Notice tone="danger" className={flush}>
-                {bot.status_detail}
+                {failure}
               </Notice>
             )}
             {error && (

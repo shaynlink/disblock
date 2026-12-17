@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                b.created_at, b.interactions_verified_at, b.suspended_at,\n                b.suspension_reason, b.suspension_note\n         FROM bots b\n         JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n         WHERE b.owner_id = $1 ORDER BY b.created_at",
+  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                b.created_at, b.interactions_verified_at, b.suspended_at,\n                b.suspension_reason, b.suspension_note\n         FROM bots b\n         JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n         WHERE b.owner_id = $1 ORDER BY b.created_at",
   "describe": {
     "columns": [
       {
@@ -82,6 +82,12 @@
       },
       {
         "ordinal": 7,
+        "name": "token_rejected!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "presence_status",
         "type_info": "Text",
         "origin": {
@@ -92,7 +98,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "presence_activity_type",
         "type_info": "Text",
         "origin": {
@@ -103,7 +109,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "presence_activity_text",
         "type_info": "Text",
         "origin": {
@@ -114,7 +120,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -125,7 +131,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "interactions_verified_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,7 +142,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "suspended_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -147,7 +153,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "suspension_reason",
         "type_info": "Text",
         "origin": {
@@ -158,7 +164,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "suspension_note",
         "type_info": "Text",
         "origin": {
@@ -182,6 +188,7 @@
       false,
       false,
       true,
+      null,
       false,
       false,
       false,
@@ -192,5 +199,5 @@
       true
     ]
   },
-  "hash": "d9e2da091f0fa8329b0744c8905de5a6e6c70027d77f3e9ead4b3c6b00fc74f7"
+  "hash": "583f50c5b9b5b01cd86fd602be5d163219a7c68a2393a7c6aa35d00fe8869d5f"
 }

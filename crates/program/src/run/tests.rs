@@ -4932,3 +4932,62 @@ fn storage_transaction_rolls_back_its_own_writes_on_failure() {
         }]
     );
 }
+
+#[test]
+fn reads_button_and_reaction_emojis_from_variables() {
+    let compiled = program(
+        r#"{"handlers":[
+            {"trigger":{"type":"slash_command","name":"poll","description":"Poll",
+              "options":[{"name":"emoji","description":"Emoji","kind":"string"}]},
+             "actions":[
+               {"type":"reply","content":"Vote","components":[{"type":"buttons","buttons":[
+                 {"type":"action","id":"vote","label":"Vote","emoji":"{option.emoji}","style":"primary"}
+               ]}]},
+               {"type":"clear_reactions","channel_id":"123456789012345678",
+                "message_id":"222222222222222222","emoji":"{option.emoji}"}
+             ]}
+        ]}"#,
+    );
+    let run = |emoji: &str| {
+        let options = [("emoji".to_owned(), emoji.to_owned())];
+        run_slash(
+            &compiled,
+            "poll",
+            context(&options, &[]),
+            &SavedVariables::default(),
+        )
+    };
+    let button_emoji = |execution: &Execution| match &execution.effects[0] {
+        Effect::Reply { message, .. } => match &message.components[0] {
+            RenderedComponentRow::Buttons(buttons) => match &buttons[0] {
+                RenderedButton::Action { emoji, .. } => emoji.clone(),
+                other => panic!("unexpected button: {other:?}"),
+            },
+            other => panic!("unexpected row: {other:?}"),
+        },
+        other => panic!("unexpected effect: {other:?}"),
+    };
+
+    let custom = run("<:party:123456789012345678>");
+    let expected = EmojiRef::Custom {
+        name: "party".to_owned(),
+        id: 123_456_789_012_345_678,
+        animated: false,
+    };
+    assert_eq!(custom.error, None);
+    assert_eq!(button_emoji(&custom), Some(expected.clone()));
+    assert!(matches!(
+        &custom.effects[1],
+        Effect::ClearReactions { emoji: Some(emoji), .. } if *emoji == expected
+    ));
+
+    // A button goes without its emoji; clearing reactions must not clear them all.
+    let empty = run("");
+    assert_eq!(button_emoji(&empty), None);
+    assert_eq!(empty.effects.len(), 1);
+    assert_eq!(empty.error, Some(RunError::EmptyField("emoji")));
+
+    let text = run("party");
+    assert!(text.effects.is_empty());
+    assert_eq!(text.error, Some(RunError::InvalidEmoji("party".to_owned())));
+}

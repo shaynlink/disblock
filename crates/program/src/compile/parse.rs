@@ -377,18 +377,8 @@ pub(super) fn parse_http_query(raw: &str) -> Result<Vec<(String, String)>, StepE
     Ok(query)
 }
 
-pub(super) fn optional_emoji(value: Option<&str>) -> Result<Option<EmojiRef>, StepError> {
-    let Some(value) = value else {
-        return Ok(None);
-    };
-    if value.trim().is_empty() {
-        return Ok(None);
-    }
-    parse_emoji(value).map(Some)
-}
-
 /// Accepts `😀`, `name:id`, `<:name:id>` and `<a:name:id>`.
-pub(super) fn parse_emoji(value: &str) -> Result<EmojiRef, StepError> {
+pub(crate) fn parse_emoji(value: &str) -> Result<EmojiRef, StepError> {
     let invalid = || StepError::InvalidEmoji(value.to_owned());
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -421,9 +411,15 @@ pub(super) fn parse_emoji(value: &str) -> Result<EmojiRef, StepError> {
         });
     }
 
-    let looks_like_text = trimmed
-        .chars()
-        .any(|c| c.is_ascii_alphanumeric() || c.is_whitespace());
+    // `1️⃣` is the digit itself, enclosed in a keycap.
+    let keycap = trimmed
+        .strip_suffix('\u{20e3}')
+        .map(|key| key.trim_end_matches('\u{fe0f}'))
+        .is_some_and(|key| key.len() == 1 && key.bytes().all(|b| b.is_ascii_digit()));
+    let looks_like_text = !keycap
+        && trimmed
+            .chars()
+            .any(|c| c.is_ascii_alphanumeric() || c.is_whitespace());
     if looks_like_text || trimmed.len() > 64 {
         return Err(invalid());
     }

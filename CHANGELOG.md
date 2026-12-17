@@ -9,6 +9,19 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- A token Discord refuses is reported: "Invalid token" replaces "Online" in the
+  bot list, the overview and the Environments page, with a link to replace it.
+  The bot is checked when its pages open, when it starts and every hour
+  (`bot_environments.token_rejected_at`).
+- The bot selector opens a menu of your bots, with a button to add one, and
+  keeps the page you are on.
+- Emoji fields list common emojis, found by name in English or French. In
+  actions, buttons, menus and polls they also take variables, such as
+  `{option.emoji}`.
+- Channel types and file types of a command option are ticked in a list. Any
+  other extension can be added.
+- Mentions, message and channel links, and `:names:` pasted in a field are read
+  as the ID or the emoji they stand for.
 - Drafts are saved as you edit, in the browser and in Postgres (`bot_drafts`),
   and the editor no longer asks before leaving. A draft found on another
   device or tab is offered instead of being overwritten, the account export
@@ -211,6 +224,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Block fields look like what they take: numbers are blue figures in a pill,
+  yes/no are switches, colours show themselves, and an empty field says what
+  goes in it. Numbers take a decimal comma in French.
+- A command option only shows, and only sends, what its type can be limited
+  with: bounds for numbers, lengths for texts, channel types for channels and
+  file types for attachments.
 - Blocks are renamed and sorted into 21 categories, in English and French:
   block names now follow the app's language, like the rest of the interface.
 - Values have Scratch-like shapes: round for text, numbers and dates, pointed
@@ -272,6 +291,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- A block pressed while one of its fields was open, or after opening an embed's
+  colour, no longer stays stuck to the mouse.
+- Typing in a long field no longer shows its text twice.
+- The Interactions Endpoint URL no longer overflows its card, selects keep
+  their chevron away from the edge, and one-line notices are centred.
+- `1️⃣` and the other keycap emojis are accepted.
 - Decimals are exact at runtime: 1.2 no longer equals 1.7 once truncated.
 - Escape in a field typed on a block also restores the draft, the preview and
   the warnings.

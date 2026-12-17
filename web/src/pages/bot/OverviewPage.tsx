@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ArrowRight, Check, ExternalLink } from "lucide-react";
 import { Link } from "react-router";
-import { api, avatarUrl, inviteUrl } from "../../api.ts";
+import { avatarUrl, inviteUrl } from "../../api.ts";
 import { formatPresenceActivity } from "../../blocks/activity.ts";
 import {
   type TriggerCategory,
@@ -25,7 +25,6 @@ import {
 import { formatCount, gatewayGraceEnd, serverLimitExceeded } from "../../lib/plan.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
-import type { BotIntents } from "../../types.ts";
 import { useExecutions } from "../../useExecutions.ts";
 import { useBot } from "./context.ts";
 
@@ -99,9 +98,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 export function OverviewPage() {
   const { locale, copy } = useI18n();
   const text = copy.botPages.overview;
-  const { bot, detail, billing, setEnabled } = useBot();
+  const { bot, detail, billing, intents, setEnabled } = useBot();
   const [openedAt] = useState(() => new Date());
-  const [intents, setIntents] = useState<BotIntents | null>(null);
   // The overview reports the live bot, which runs in production.
   const { entries } = useExecutions(bot.id, "production");
 
@@ -113,21 +111,6 @@ export function OverviewPage() {
     dateStyle: "medium",
   });
   const invite = inviteUrl(bot.application_id, programRequiredPermissions(detail.program).bitmask);
-
-  useEffect(() => {
-    if (!needsIntents) {
-      return;
-    }
-    let active = true;
-    api.botIntents(bot.id).then(
-      (loaded) => active && setIntents(loaded),
-      // Without an answer the checklist leaves intents out rather than guessing.
-      () => active && setIntents(null),
-    );
-    return () => {
-      active = false;
-    };
-  }, [bot.id, needsIntents]);
 
   const groups = CATEGORY_ORDER.map((category) => ({
     category,
@@ -165,6 +148,19 @@ export function OverviewPage() {
       ),
     },
   ];
+  if (bot.token_rejected) {
+    checklist.push({
+      key: "token",
+      label: copy.tokenRejected.checklist,
+      done: false,
+      action: (
+        <Link to="settings/discord" className={appButtonClass("outline", "sm")}>
+          {copy.tokenRejected.action}
+        </Link>
+      ),
+    });
+  }
+  // Without an answer from Discord the checklist leaves intents out rather than guessing.
   if (needsIntents && intents) {
     checklist.push({
       key: "intents",
@@ -237,7 +233,9 @@ export function OverviewPage() {
               {bot.name}
             </h1>
             <p className="mt-1 truncate text-sm text-ink-muted">
-              {presence ?? copy.overview.statusText[bot.status]}
+              {bot.token_rejected
+                ? copy.tokenRejected.title
+                : (presence ?? copy.overview.statusText[bot.status])}
             </p>
           </div>
         </div>

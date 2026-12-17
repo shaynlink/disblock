@@ -41,12 +41,15 @@ function timestamp(value: string, locale: string): string {
     : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-function statusLabel(status: string, copy: AppCopy["status"]): string {
-  return status in copy ? copy[status as keyof AppCopy["status"]] : status;
+function statusLabel(environment: BotEnvironment, copy: AppCopy): string {
+  return environment.token_rejected ? copy.tokenRejected.status : copy.status[environment.status];
 }
 
-function statusTone(status: string): TagTone {
-  return status === "online" ? "accent" : status === "error" ? "danger" : "warning";
+function statusTone({ status, token_rejected }: BotEnvironment): TagTone {
+  if (token_rejected || status === "error") {
+    return "danger";
+  }
+  return status === "online" ? "accent" : "warning";
 }
 
 /** The last successful deployment before the live one: what a rollback restores. */
@@ -69,6 +72,7 @@ function EnvironmentCard({
   busy,
   onDeploy,
   onRollback,
+  onConfigureTest,
 }: {
   environment: BotEnvironment;
   latest: BotVersionSummary | undefined;
@@ -76,6 +80,7 @@ function EnvironmentCard({
   busy: boolean;
   onDeploy: (versionId: number) => void;
   onRollback: (deploymentId: number) => void;
+  onConfigureTest: (token: string) => void;
 }) {
   const { locale, copy: appCopy } = useI18n();
   const copy = appCopy.environments;
@@ -90,14 +95,18 @@ function EnvironmentCard({
         description={
           <span className="font-mono text-xs">{copy.application(environment.application_id)}</span>
         }
-        action={
-          <Tag tone={statusTone(environment.status)}>
-            {statusLabel(environment.status, appCopy.status)}
-          </Tag>
-        }
+        action={<Tag tone={statusTone(environment)}>{statusLabel(environment, appCopy)}</Tag>}
       />
       <PanelBody className="flex flex-1 flex-col gap-4">
-        {environment.status_detail && <Notice tone="warning">{environment.status_detail}</Notice>}
+        {environment.status_detail && !environment.token_rejected && (
+          <Notice tone="warning">{environment.status_detail}</Notice>
+        )}
+        {environment.slug === TEST && environment.token_rejected && (
+          <>
+            <Notice tone="danger">{appCopy.tokenRejected.test}</Notice>
+            <TestTokenForm busy={busy} onConfigure={onConfigureTest} />
+          </>
+        )}
         {environment.slug === TEST && (
           <div className="rounded-md border border-line bg-surface-1 p-4">
             <InteractionsEndpoint bot={environment} />
@@ -149,7 +158,8 @@ function EnvironmentCard({
   );
 }
 
-function TestSetupCard({
+/** Connects the application the test environment runs, or gives it a new token. */
+function TestTokenForm({
   busy,
   onConfigure,
 }: {
@@ -158,42 +168,55 @@ function TestSetupCard({
 }) {
   const { copy: appCopy } = useI18n();
   const copy = appCopy.environments;
-  const text = appCopy.botPages.deployments;
   const [token, setToken] = useState("");
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-dashed border-line-strong p-5">
+    <form
+      className="grid grid-cols-1 gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (token.trim()) onConfigure(token);
+      }}
+    >
+      <label className="text-xs font-medium text-ink-muted" htmlFor="test-bot-token">
+        {copy.tokenLabel}
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id="test-bot-token"
+          value={token}
+          onChange={(event) => setToken(event.target.value)}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={copy.tokenPlaceholder}
+          className="min-w-48 flex-1"
+        />
+        <Button type="submit" variant="outline" disabled={busy || !token.trim()}>
+          {busy && <Loader2 className="animate-spin" />}
+          {copy.configure}
+        </Button>
+      </div>
+      <p className="text-xs text-ink-muted">{copy.setupNotice}</p>
+    </form>
+  );
+}
+
+function TestSetupCard({
+  busy,
+  onConfigure,
+}: {
+  busy: boolean;
+  onConfigure: (token: string) => void;
+}) {
+  const { copy } = useI18n();
+  const text = copy.botPages.deployments;
+  return (
+    <section className="flex min-w-0 flex-col justify-between gap-4 rounded-lg border border-dashed border-line-strong p-5">
       <div>
         <h3 className="text-sm leading-5 font-semibold text-ink">{text.testTitle}</h3>
         <p className="mt-1 text-[13px] leading-[18px] text-ink-muted">{text.testBody}</p>
       </div>
-      <form
-        className="mt-auto grid gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (token.trim()) onConfigure(token);
-        }}
-      >
-        <label className="text-xs font-medium text-ink-muted" htmlFor="test-bot-token">
-          {copy.tokenLabel}
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <Input
-            id="test-bot-token"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={copy.tokenPlaceholder}
-            className="min-w-48 flex-1"
-          />
-          <Button type="submit" variant="outline" disabled={busy || !token.trim()}>
-            {busy && <Loader2 className="animate-spin" />}
-            {copy.configure}
-          </Button>
-        </div>
-        <p className="text-xs text-ink-muted">{copy.setupNotice}</p>
-      </form>
+      <TestTokenForm busy={busy} onConfigure={onConfigure} />
     </section>
   );
 }
@@ -333,6 +356,9 @@ export function EnvironmentsPage() {
   const current = environments.find((environment) => environment.slug === selected) ?? production;
   const currentDetails = current ? details[current.slug] : undefined;
 
+  const configureTest = (token: string) =>
+    void run(() => api.configureTestEnvironment(bot.id, token), copy.configureFailed);
+
   const card = (environment: BotEnvironment) => (
     <EnvironmentCard
       environment={environment}
@@ -351,6 +377,7 @@ export function EnvironmentsPage() {
           copy.rollbackFailed,
         )
       }
+      onConfigureTest={configureTest}
     />
   );
 
@@ -383,16 +410,7 @@ export function EnvironmentsPage() {
                 : "lg:grid-cols-2",
             )}
           >
-            {test ? (
-              card(test)
-            ) : (
-              <TestSetupCard
-                busy={busy}
-                onConfigure={(token) =>
-                  void run(() => api.configureTestEnvironment(bot.id, token), copy.configureFailed)
-                }
-              />
-            )}
+            {test ? card(test) : <TestSetupCard busy={busy} onConfigure={configureTest} />}
             {test && (
               <div className="flex flex-col items-center justify-center gap-2 p-2 text-center">
                 <ArrowRight
