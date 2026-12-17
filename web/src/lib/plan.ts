@@ -1,4 +1,5 @@
 import type { BillingStatus, PlanLimits } from "../api.ts";
+import { intlLocale } from "./appLocales.ts";
 import type { AppCopy, AppLocale } from "./i18nCopy.ts";
 
 /** Whether the bot is on Free; `false` until its plan is known. */
@@ -39,7 +40,7 @@ export function serverLimitExceeded(
 }
 
 function numberLocale(locale: AppLocale): string {
-  return locale === "fr" ? "fr-FR" : "en-GB";
+  return intlLocale(locale);
 }
 
 /** `600` → "€6" in English, "6 €" in French; cents only when there are some. */
