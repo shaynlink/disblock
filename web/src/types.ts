@@ -1,3 +1,5 @@
+import type { ProgramCanvas } from "./canvas/canvas.ts";
+
 export interface Subflow {
   name: string;
   parameters?: string[];
@@ -8,6 +10,7 @@ export interface Subflow {
 export interface Program {
   handlers: Handler[];
   subflows?: Subflow[];
+  canvases?: ProgramCanvas[];
 }
 
 export interface Handler {
@@ -342,7 +345,17 @@ export interface PollSpec {
 
 export interface AttachmentSpec {
   filename: string;
+  /** The text of the file. Empty when the file is a canvas. */
   content: string;
+  canvas?: CanvasUse;
+}
+
+/** A canvas drawn for one message, with the values of that message. */
+export interface CanvasUse {
+  id: string;
+  /** By argument name. A missing one takes its default value. */
+  args: Record<string, Expr>;
+  in_embed: boolean;
 }
 
 export type GuildChannelKind = "text" | "voice" | "announcement" | "forum" | "category";
@@ -1111,6 +1124,8 @@ export interface ComponentLocation {
 export interface ErrorLocation {
   handler: number;
   subflow?: number;
+  /** The canvas at fault, among the program's. */
+  canvas?: number;
   option?: number;
   steps?: StepRef[];
   expr?: number[];

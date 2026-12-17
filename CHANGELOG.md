@@ -9,6 +9,16 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- An image editor: draw your own images, at the size you choose, with texts,
+  pictures, shapes, rings, freehand drawings, layers, gradients, shadows,
+  snapping and undo, from scratch or from an example. An image takes arguments,
+  used in its texts and in formulas such as `620 * progress(xp, goal)`, which
+  can drive any position, size, angle or colour, and whether an element is
+  shown. The new "image" block sends it with a message or inside its embed,
+  with a slot for each argument; the preview and the simulator draw it with the
+  block's values. Images are saved in the lightest format that keeps them
+  sharp: lossless WebP, or JPEG for an opaque image too heavy that way. Their
+  memory is bounded across every bot until Discord has received them.
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour
@@ -291,6 +301,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The first reply to an interaction sends its files. They were left out when
+  the bot answered within three seconds.
 - A block pressed while one of its fields was open, or after opening an embed's
   colour, no longer stays stuck to the mouse.
 - Typing in a long field no longer shows its text twice.

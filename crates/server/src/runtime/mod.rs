@@ -1,6 +1,7 @@
 //! Hosts the bots: one gateway connection set per enabled bot, all in this
 //! process, with programs swapped in place when their owner saves them.
 
+mod canvas;
 pub mod commands;
 pub(crate) mod dispatch;
 pub(crate) mod interaction_ack;

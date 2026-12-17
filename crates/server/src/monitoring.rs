@@ -26,7 +26,10 @@ pub fn init(config: Option<&SentryConfig>) -> Option<sentry::ClientInitGuard> {
 }
 
 pub fn init_tracing() {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("info"))
+        // usvg warns each time an image shows an emoji, as no text font has them.
+        .add_directive("usvg=error".parse().expect("a valid filter"));
     tracing_subscriber::registry()
         .with(filter)
         .with(tracing_subscriber::fmt::layer())

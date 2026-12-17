@@ -7,6 +7,7 @@ use rust_decimal::Decimal;
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
+use crate::canvas::CanvasCall;
 use crate::compile::{
     Calc, CompiledHandler, CompiledProgram, HttpBody, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
     MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS,
@@ -229,7 +230,14 @@ pub struct RenderedPollAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedAttachment {
     pub filename: String,
-    pub content: String,
+    pub content: AttachmentContent,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AttachmentContent {
+    Text(String),
+    /// An image to draw.
+    Canvas(CanvasCall),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

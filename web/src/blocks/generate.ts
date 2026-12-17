@@ -1,4 +1,7 @@
 import type * as Blockly from "blockly";
+import { type BotCanvas, canvasFilename, programCanvas } from "../canvas/canvas.ts";
+import { botCanvases } from "./botCanvases.ts";
+import { canvasSlotInput } from "./collectionSlots.ts";
 import { CONTEXT_FIELDS } from "./placeholders.ts";
 import { type TextPart, blockTranslations } from "./translations.ts";
 import { splitChoices } from "./choicesField.ts";
@@ -104,6 +107,8 @@ export interface StatementNode {
   pollBlockId?: string;
   pollAnswerBlockIds?: string[];
   attachmentBlockIds?: string[];
+  /** The values each attached canvas is given, by argument. */
+  attachmentArgs?: Record<string, ExprNode>[];
   modalInputBlockIds?: string[];
 }
 
@@ -121,6 +126,8 @@ export interface SubflowNode {
 export interface ProgramMap {
   handlers: HandlerNode[];
   subflows?: SubflowNode[];
+  /** The canvases the program sends, as the editor holds them. */
+  canvases?: BotCanvas[];
 }
 
 export interface MissingIntent {
@@ -2175,21 +2182,97 @@ function readPoll(block: Blockly.Block): {
 function readAttachments(block: Blockly.Block): {
   attachments: AttachmentSpec[];
   attachmentBlockIds: string[];
+  attachmentArgs: Record<string, ExprNode>[];
 } {
   const blocks = stack(block, "ATTACHMENTS");
-  const attachments = blocks.map((att) => {
-    if (att.type !== "message_attachment") {
+  const attachments: AttachmentSpec[] = [];
+  const attachmentArgs: Record<string, ExprNode>[] = [];
+  for (const att of blocks) {
+    if (att.type === "message_attachment") {
+      attachments.push({ filename: text(att, "FILENAME"), content: text(att, "CONTENT") });
+      attachmentArgs.push({});
+    } else if (att.type === "message_canvas") {
+      const { spec, nodes } = readCanvasUse(att);
+      const others = attachments.map(({ filename }) => filename);
+      attachments.push({ ...spec, filename: uniqueFilename(spec.filename, others) });
+      attachmentArgs.push(nodes);
+    } else {
       throw new GenerateError("Only file blocks can go in the files slot.", att.id);
     }
-    return {
-      filename: text(att, "FILENAME"),
-      content: text(att, "CONTENT"),
-    };
-  });
+  }
   return {
     attachments,
     attachmentBlockIds: blocks.map((att) => att.id),
+    attachmentArgs,
   };
+}
+
+/** An embed names the file it shows, so two of a message cannot share a name. */
+function uniqueFilename(filename: string, others: readonly string[]): string {
+  const [name, extension] = filename.split(".");
+  let unique = filename;
+  for (let number = 2; others.includes(unique); number += 1) {
+    unique = `${name}-${number}.${extension}`;
+  }
+  return unique;
+}
+
+function readCanvasUse(block: Blockly.Block): {
+  spec: AttachmentSpec;
+  nodes: Record<string, ExprNode>;
+} {
+  const id = text(block, "CANVAS");
+  const canvas = botCanvases(block.workspace).find((entry) => entry.id === id);
+  if (!canvas) {
+    throw new GenerateError(
+      id ? "The image this block sends was deleted." : "Choose the image to send.",
+      block.id,
+    );
+  }
+  const args: Record<string, Expr> = {};
+  const nodes: Record<string, ExprNode> = {};
+  for (const arg of canvas.args) {
+    const input = canvasSlotInput(arg);
+    const given = block.getInputTargetBlock(input);
+    const isEmpty =
+      !given?.isEnabled() || (given.type === "value_text" && !text(given, "TEXT").trim());
+    if (!isEmpty) {
+      const { expr, node } = value(block, input);
+      args[arg.name] = expr;
+      nodes[arg.name] = node;
+    }
+  }
+  return {
+    spec: {
+      filename: canvasFilename(canvas),
+      content: "",
+      canvas: { id, args, in_embed: checked(block, "IN_EMBED") },
+    },
+    nodes,
+  };
+}
+
+/** The canvases that messages of the program send. */
+function usedCanvases(workspace: Blockly.Workspace, statements: unknown): BotCanvas[] {
+  const ids = new Set<string>();
+  const collect = (part: unknown): void => {
+    if (typeof part !== "object" || part === null) {
+      return;
+    }
+    for (const [key, entry] of Object.entries(part)) {
+      if (key === "attachments") {
+        for (const file of entry as AttachmentSpec[]) {
+          if (file.canvas) {
+            ids.add(file.canvas.id);
+          }
+        }
+      } else {
+        collect(entry);
+      }
+    }
+  };
+  collect(statements);
+  return botCanvases(workspace).filter((canvas) => ids.has(canvas.id));
 }
 
 function readRichBody(
@@ -2208,13 +2291,14 @@ function readRichBody(
   pollBlockId?: string;
   pollAnswerBlockIds?: string[];
   attachmentBlockIds?: string[];
+  attachmentArgs?: Record<string, ExprNode>[];
 } {
   const embeds = stack(block, "EMBEDS").map(readEmbed);
   const { components, nodes: componentNodes } = readComponents(block);
   const pollResult = allowPollAndFiles ? readPoll(block) : {};
   const attachmentResult = allowPollAndFiles
     ? readAttachments(block)
-    : { attachments: [], attachmentBlockIds: [] };
+    : { attachments: [], attachmentBlockIds: [], attachmentArgs: [] };
   return {
     body: {
       content: text(block, "CONTENT"),
@@ -2230,7 +2314,10 @@ function readRichBody(
     ...(pollResult.pollBlockId ? { pollBlockId: pollResult.pollBlockId } : {}),
     ...(pollResult.pollAnswerBlockIds ? { pollAnswerBlockIds: pollResult.pollAnswerBlockIds } : {}),
     ...(attachmentResult.attachmentBlockIds.length > 0
-      ? { attachmentBlockIds: attachmentResult.attachmentBlockIds }
+      ? {
+          attachmentBlockIds: attachmentResult.attachmentBlockIds,
+          attachmentArgs: attachmentResult.attachmentArgs,
+        }
       : {}),
   };
 }
@@ -2310,6 +2397,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           pollBlockId: rich.pollBlockId,
           pollAnswerBlockIds: rich.pollAnswerBlockIds,
           attachmentBlockIds: rich.attachmentBlockIds,
+          attachmentArgs: rich.attachmentArgs,
         },
       };
     }
@@ -2353,6 +2441,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           pollBlockId: rich.pollBlockId,
           pollAnswerBlockIds: rich.pollAnswerBlockIds,
           attachmentBlockIds: rich.attachmentBlockIds,
+          attachmentArgs: rich.attachmentArgs,
         },
       };
     }
@@ -3859,14 +3948,17 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
       actions: actions.map((entry) => entry.node),
     });
   }
+  const canvases = usedCanvases(workspace, [handlers, subflows]);
   return {
     program: {
       handlers,
       ...(subflows.length > 0 ? { subflows } : {}),
+      ...(canvases.length > 0 ? { canvases: canvases.map(programCanvas) } : {}),
     },
     map: {
       handlers: handlerNodes,
       ...(subflowNodes.length > 0 ? { subflows: subflowNodes } : {}),
+      ...(canvases.length > 0 ? { canvases } : {}),
     },
   };
 }
@@ -3884,6 +3976,9 @@ export function generateProgram(workspace: Blockly.Workspace): Program {
 
 /** Resolve a server `ErrorLocation` to the most specific Blockly block ID. */
 export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): string | null {
+  if (location.canvas !== undefined) {
+    return null;
+  }
   let best: string;
   let list: StatementNode[];
 

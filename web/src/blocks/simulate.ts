@@ -1,4 +1,6 @@
+import { drawCanvas } from "../canvas/resolve.ts";
 import type {
+  AttachmentSpec,
   CommandPermission,
   ComponentRow,
   Embed,
@@ -10,7 +12,7 @@ import type {
   Statement,
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
-import { type PreviewMessage, triggerLabel } from "./preview.ts";
+import { type PreviewAttachment, type PreviewMessage, triggerLabel } from "./preview.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
 
 export const COMMAND_PERMISSION_LABELS: Record<CommandPermission, string> = {
@@ -1846,6 +1848,34 @@ function renderEmbeds(
   return input.watermark ? applyWatermark(rendered, input.watermark.iconUrl) : rendered;
 }
 
+/** A value as it reads in a message. */
+function simValueText(value: SimValue): string {
+  return value === null ? "" : typeof value === "boolean" ? (value ? "yes" : "no") : String(value);
+}
+
+function renderAttachment(
+  { filename, content, canvas: use }: AttachmentSpec,
+  program: Program,
+  input: SimulationInput,
+  state: SimState,
+): PreviewAttachment {
+  const canvas = program.canvases?.find(({ id }) => id === use?.id);
+  if (!use || !canvas) {
+    return { filename, content: renderSimText(content, input, state) };
+  }
+  const values = canvas.args.map(({ name, default: fallback }) => [
+    name,
+    use.args[name]
+      ? simValueText(evalExpr(use.args[name], input, state))
+      : renderSimText(fallback, input, state),
+  ]);
+  return {
+    filename,
+    content,
+    image: { canvas: drawCanvas(canvas, Object.fromEntries(values)), inEmbed: use.in_embed },
+  };
+}
+
 function renderComponents(
   components: ComponentRow[] | undefined,
   input: SimulationInput,
@@ -2789,10 +2819,9 @@ export function simulateHandler(
             ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
             ...("attachments" in stmt && stmt.attachments
               ? {
-                  attachments: stmt.attachments.map((att) => ({
-                    filename: att.filename,
-                    content: renderSimText(att.content, input, state),
-                  })),
+                  attachments: stmt.attachments.map((att) =>
+                    renderAttachment(att, program, input, state),
+                  ),
                 }
               : {}),
             ephemeral:

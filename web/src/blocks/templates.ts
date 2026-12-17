@@ -5,6 +5,8 @@ import {
   type TemplateInfo,
 } from "./templateCatalog.ts";
 
+import type { BotCanvas } from "../canvas/canvas.ts";
+
 export interface TemplateBlockState {
   type: string;
   x?: number;
@@ -19,6 +21,8 @@ export interface WorkspaceState {
     languageVersion: number;
     blocks: TemplateBlockState[];
   };
+  /** The images its blocks send. */
+  disblock_canvases?: BotCanvas[];
 }
 
 /** A template with the blocks it adds, built from the values of its setup fields. */

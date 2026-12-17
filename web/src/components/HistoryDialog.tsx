@@ -308,6 +308,11 @@ function HistoryBody({
                           + subflow: {name}
                         </Tag>
                       ))}
+                      {diff.addedCanvases.map((name) => (
+                        <Tag key={`add-img-${name}`} tone="accent">
+                          + image: {name}
+                        </Tag>
+                      ))}
                       {diff.modifiedHandlers.map((label, i) => (
                         <Tag key={`mod-h-${i}`} tone="warning">
                           ~ {label}
@@ -318,6 +323,11 @@ function HistoryBody({
                           ~ subflow: {name}
                         </Tag>
                       ))}
+                      {diff.modifiedCanvases.map((name) => (
+                        <Tag key={`mod-img-${name}`} tone="warning">
+                          ~ image: {name}
+                        </Tag>
+                      ))}
                       {diff.removedHandlers.map((label, i) => (
                         <Tag key={`rem-h-${i}`} tone="danger">
                           - {label}
@@ -326,6 +336,11 @@ function HistoryBody({
                       {diff.removedSubflows.map((name) => (
                         <Tag key={`rem-sf-${name}`} tone="danger">
                           - subflow: {name}
+                        </Tag>
+                      ))}
+                      {diff.removedCanvases.map((name) => (
+                        <Tag key={`rem-img-${name}`} tone="danger">
+                          - image: {name}
                         </Tag>
                       ))}
                     </div>

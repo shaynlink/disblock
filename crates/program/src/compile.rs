@@ -1,8 +1,10 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::canvas::{Canvas, CanvasError, MAX_CANVASES, MAX_MESSAGE_CANVASES};
 use crate::model::{
     AttachmentSpec, CommandAvailability, CommandOption, CommandPermission, ComponentRow, EmbedSpec,
     Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec, PollSpec, ScheduleUnit,
@@ -27,10 +29,11 @@ mod parse;
 mod triggers;
 
 pub(crate) use self::ir::{
-    AtTimeEntry, AutoModMatcher, Calc, CompiledAttachment, CompiledButton, CompiledComponentRow,
-    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
-    CompiledHandler, CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer,
-    CompiledSelectOption, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
+    AtTimeEntry, AutoModMatcher, Calc, CompiledAttachment, CompiledAttachmentContent,
+    CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
+    CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledMessage, CompiledModalInput,
+    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, HttpBody, MessageMatcher,
+    ReactionMatcher, ScheduleEntry, Step,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -183,6 +186,12 @@ pub enum CompileError {
     TooManyWebhooks,
     #[error("a bot can have at most {MAX_SUBFLOWS} subflows")]
     TooManySubflows,
+    #[error("a bot can have at most {MAX_CANVASES} images")]
+    TooManyCanvases,
+    #[error("two images have the same ID `{0}`")]
+    DuplicateCanvas(String),
+    #[error("image \"{name}\": {reason}")]
+    Canvas { name: String, reason: CanvasError },
     #[error("trigger #{}: {reason}", .handler + 1)]
     Handler {
         handler: usize,
@@ -207,6 +216,9 @@ pub struct ErrorLocation {
     pub handler: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subflow: Option<usize>,
+    /// The canvas at fault: no block is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canvas: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option: Option<usize>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -225,6 +237,7 @@ impl ErrorLocation {
         Self {
             handler,
             subflow: None,
+            canvas: None,
             option: None,
             steps: Vec::new(),
             expr: Vec::new(),
@@ -238,6 +251,7 @@ impl ErrorLocation {
         Self {
             handler: 0,
             subflow: Some(subflow),
+            canvas: None,
             option: None,
             steps: Vec::new(),
             expr: Vec::new(),
@@ -251,6 +265,7 @@ impl ErrorLocation {
         Self {
             handler,
             subflow: None,
+            canvas: None,
             option: Some(option),
             steps: Vec::new(),
             expr: Vec::new(),
@@ -566,6 +581,16 @@ pub enum StepError {
     TooManyAttachments,
     #[error("`{0}` is not a valid attachment filename")]
     InvalidFilename(String),
+    #[error("a file is either a text or an image, not both")]
+    CanvasWithContent,
+    #[error("a message can have at most {MAX_MESSAGE_CANVASES} images")]
+    TooManyMessageCanvases,
+    #[error("the image to send no longer exists")]
+    UnknownCanvas(String),
+    #[error("`{0}` is not an argument of the image")]
+    UnknownCanvasArg(String),
+    #[error("only one image can be shown in the embed, and the message needs an embed")]
+    InvalidCanvasEmbed,
     #[error("auto-archive duration must be 60, 1440, 4320, or 10080 minutes")]
     InvalidArchiveDuration,
     #[error("bulk delete count must be between 2 and 100")]
@@ -1153,6 +1178,7 @@ struct Checker<'a> {
     loop_depth: usize,
     can_show_modal: bool,
     custom_event_names: &'a HashSet<&'a str>,
+    canvases: &'a HashMap<&'a str, Arc<Canvas>>,
     saved: BTreeSet<(Scope, String)>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,
@@ -1191,6 +1217,7 @@ impl Checker<'_> {
             location: Box::new(ErrorLocation {
                 handler: self.handler,
                 subflow: self.subflow,
+                canvas: None,
                 option: None,
                 steps: self.step_refs.clone(),
                 expr: Vec::new(),
@@ -1220,6 +1247,7 @@ impl Checker<'_> {
             location: Box::new(ErrorLocation {
                 handler: self.handler,
                 subflow: self.subflow,
+                canvas: None,
                 option: None,
                 steps: self.step_refs.clone(),
                 expr: if in_call {

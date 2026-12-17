@@ -134,6 +134,7 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   ],
   poll_answer: ["answer {TEXT} emoji {EMOJI}"],
   message_attachment: ["file {FILENAME} containing {CONTENT}"],
+  message_canvas: ["image {CANVAS} shown in the embed {IN_EMBED}"],
   pin_message: ["pin message {MESSAGE_ID} in channel {CHANNEL_ID}"],
   edit_message: [
     "edit message {MESSAGE_ID} in channel {CHANNEL_ID} to {CONTENT}",

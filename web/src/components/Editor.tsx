@@ -25,6 +25,7 @@ import {
   Keyboard,
   LayoutGrid,
   LayoutTemplate,
+  Image as ImageIcon,
   Languages,
   LibraryBig,
   ListTree,
@@ -118,7 +119,10 @@ import {
   sameWorkspace,
 } from "../lib/drafts.ts";
 import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
+import { canvasCommand, hostCanvasStudio, type StudioRequest } from "../blocks/canvasBlock.ts";
 import { hostTranslations } from "../blocks/translationsField.ts";
+import type { BotCanvas } from "../canvas/canvas.ts";
+import { CANVAS_COPY } from "../canvas/copy.ts";
 import { localStore } from "../lib/localStore.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import type {
@@ -166,6 +170,9 @@ const HelperLibraryDialog = lazy(() =>
   import("./HelperLibraryDialog.tsx").then((mod) => ({ default: mod.HelperLibraryDialog })),
 );
 import type { VariableRef } from "./WorkspaceOutlineDialog.tsx";
+const CanvasStudio = lazy(() =>
+  import("./canvas/CanvasStudio.tsx").then((mod) => ({ default: mod.CanvasStudio })),
+);
 const TranslationsDialog = lazy(() =>
   import("./TranslationsDialog.tsx").then((mod) => ({ default: mod.TranslationsDialog })),
 );
@@ -367,6 +374,10 @@ export function Editor({
     DEFAULT_EDITOR_PREFS.blockAliases,
   );
   const [outlineOpen, setOutlineOpen] = useState(false);
+  /** The open canvas editor, and what it was opened for. */
+  const [studio, setStudio] = useState<
+    (StudioRequest & { workspace: Blockly.WorkspaceSvg }) | null
+  >(null);
   /** The open translations: of one command's block, or of all of them without one. */
   const [translations, setTranslations] = useState<{
     workspace: Blockly.Workspace;
@@ -576,6 +587,9 @@ export function Editor({
     const unhostTranslations = hostTranslations((blockId) =>
       setTranslations({ workspace: editor, blockId }),
     );
+    const unhostCanvasStudio = hostCanvasStudio((request) =>
+      setStudio({ workspace: editor, ...request }),
+    );
 
     const syncProgram = () => {
       setSelectedBlock(getSelectedBlockDetails(editor));
@@ -685,6 +699,7 @@ export function Editor({
       resize.disconnect();
       unregisterContextMenu();
       unhostTranslations();
+      unhostCanvasStudio();
       fieldInputs?.removeEventListener("keydown", onFieldKeyDown);
       editor.hideChaff();
       editor.dispose();
@@ -1212,6 +1227,7 @@ export function Editor({
         extractSubflowBlockId !== null ||
         outlineOpen ||
         translations !== null ||
+        studio !== null ||
         isEditableTarget(event.target)
       ) {
         return;
@@ -1264,6 +1280,7 @@ export function Editor({
     searchMode,
     docsOpen,
     shortcutsOpen,
+    studio,
     templatesOpen,
     translations,
   ]);
@@ -1659,6 +1676,20 @@ export function Editor({
     insertBlockState(editor, state);
   }, []);
 
+  const handleAddCanvas = useCallback(
+    (canvas: BotCanvas) => {
+      const editor = workspace.current;
+      if (editor) {
+        const command = canvasCommand(editor, canvas, CANVAS_COPY[locale].commandDescription);
+        void import("../blocks/templateInsert.ts").then(({ appendBelow }) =>
+          appendBelow(editor, command),
+        );
+      }
+      setStudio(null);
+    },
+    [locale],
+  );
+
   const handleInsertHelper = useCallback((state: Blockly.serialization.blocks.State) => {
     const editor = workspace.current;
     if (!editor) return;
@@ -1917,6 +1948,20 @@ export function Editor({
             className="w-7 px-0"
           >
             <Sparkles aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (workspace.current) {
+                setStudio({ workspace: workspace.current, canvasId: null, blockId: null });
+              }
+            }}
+            title={CANVAS_COPY[locale].open}
+            aria-label={CANVAS_COPY[locale].title}
+            className="w-7 px-0"
+          >
+            <ImageIcon aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
@@ -2247,6 +2292,14 @@ export function Editor({
             onCreateMissingTarget={handleCreateMissingTarget}
             onRenameVariable={handleRenameVariable}
             initialRename={outlineRename}
+          />
+        )}
+        {studio && (
+          <CanvasStudio
+            {...studio}
+            locale={locale}
+            onClose={() => setStudio(null)}
+            onAddToProgram={handleAddCanvas}
           />
         )}
         {translations && (

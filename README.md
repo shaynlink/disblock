@@ -18,7 +18,7 @@ changes only when test is promoted.
 
 ## Features
 
-- **326 blocks** over the Discord platform: slash, user and message commands,
+- **327 blocks** over the Discord platform: slash, user and message commands,
   buttons, select menus and modals; member, message, reaction, channel, role,
   thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
   scheduled events, webhooks and server settings.
@@ -36,6 +36,8 @@ changes only when test is promoted.
   `{WEBHOOK_URL}/webhooks/{environment}/{name}` with optional HMAC-SHA256 signatures and a
   custom response; encrypted per-environment secrets (`{secret:NAME}`) that only
   reach outbound requests.
+- **Images**: an image editor with layers, shapes, texts and formulas. Blocks give an
+  image its arguments, and the bot draws it: rank cards, progress bars, welcome banners.
 - **Editor**: blocks shaped by the value they hold, a text editor with Discord
   formatting that suggests the variables available at that point and explains
   those that are not, drafts saved as you work, live Discord preview, a simulator with saved test scenarios,

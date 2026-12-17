@@ -1,3 +1,4 @@
+import type { ProgramCanvas } from "../canvas/canvas.ts";
 import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
 import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
 import {
@@ -167,6 +168,9 @@ export interface ProgramDiff {
   addedSubflows: string[];
   modifiedSubflows: string[];
   removedSubflows: string[];
+  addedCanvases: string[];
+  modifiedCanvases: string[];
+  removedCanvases: string[];
   unchangedCount: number;
   hasChanges: boolean;
 }
@@ -197,12 +201,37 @@ function indexHandlers(handlers: Handler[]): Map<string, { label: string; signat
   return map;
 }
 
-function indexSubflows(subflows: Subflow[] | undefined): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const subflow of subflows ?? []) {
-    map.set(subflow.name, canonicalJson(subflow));
+interface NameChanges {
+  added: string[];
+  modified: string[];
+  removed: string[];
+  unchanged: number;
+}
+
+/** Compares the parts of two programs that go by a name. */
+function compareByName(
+  baseline: readonly (Subflow | ProgramCanvas)[] = [],
+  target: readonly (Subflow | ProgramCanvas)[] = [],
+): NameChanges {
+  const signatures = new Map(baseline.map((part) => [part.name, canonicalJson(part)]));
+  const names = new Set(target.map((part) => part.name));
+  const changes: NameChanges = {
+    added: [],
+    modified: [],
+    removed: [...signatures.keys()].filter((name) => !names.has(name)),
+    unchanged: 0,
+  };
+  for (const part of target) {
+    const before = signatures.get(part.name);
+    if (before === undefined) {
+      changes.added.push(part.name);
+    } else if (before !== canonicalJson(part)) {
+      changes.modified.push(part.name);
+    } else {
+      changes.unchanged += 1;
+    }
   }
-  return map;
+  return changes;
 }
 
 /** Compare a baseline program (e.g. saved version) against a target program (e.g. current workspace). */
@@ -231,45 +260,23 @@ export function diffPrograms(baseline: Program, target: Program): ProgramDiff {
     }
   }
 
-  const baseSubflows = indexSubflows(baseline.subflows);
-  const targetSubflows = indexSubflows(target.subflows);
-  const addedSubflows: string[] = [];
-  const modifiedSubflows: string[] = [];
-  const removedSubflows: string[] = [];
-
-  for (const [name, sig] of targetSubflows) {
-    const prev = baseSubflows.get(name);
-    if (prev === undefined) {
-      addedSubflows.push(name);
-    } else if (prev !== sig) {
-      modifiedSubflows.push(name);
-    } else {
-      unchangedCount += 1;
-    }
-  }
-  for (const name of baseSubflows.keys()) {
-    if (!targetSubflows.has(name)) {
-      removedSubflows.push(name);
-    }
-  }
-
-  const hasChanges =
-    addedHandlers.length > 0 ||
-    modifiedHandlers.length > 0 ||
-    removedHandlers.length > 0 ||
-    addedSubflows.length > 0 ||
-    modifiedSubflows.length > 0 ||
-    removedSubflows.length > 0;
-
-  return {
+  const subflows = compareByName(baseline.subflows, target.subflows);
+  const canvases = compareByName(baseline.canvases, target.canvases);
+  const changes = {
     addedHandlers,
     modifiedHandlers,
     removedHandlers,
-    addedSubflows,
-    modifiedSubflows,
-    removedSubflows,
-    unchangedCount,
-    hasChanges,
+    addedSubflows: subflows.added,
+    modifiedSubflows: subflows.modified,
+    removedSubflows: subflows.removed,
+    addedCanvases: canvases.added,
+    modifiedCanvases: canvases.modified,
+    removedCanvases: canvases.removed,
+  };
+  return {
+    ...changes,
+    unchangedCount: unchangedCount + subflows.unchanged + canvases.unchanged,
+    hasChanges: Object.values(changes).some((names) => names.length > 0),
   };
 }
 

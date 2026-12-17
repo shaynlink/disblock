@@ -89,6 +89,9 @@ describe("programDiff and trigger helpers", () => {
       addedSubflows: ["notify"],
       modifiedSubflows: [],
       removedSubflows: ["legacy_sf"],
+      addedCanvases: [],
+      modifiedCanvases: [],
+      removedCanvases: [],
       unchangedCount: 2,
       hasChanges: true,
     });

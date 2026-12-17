@@ -2447,6 +2447,16 @@
       "trigger": false
     },
     {
+      "type": "message_canvas",
+      "category": "messages",
+      "label": {
+        "en": "image … shown in the embed",
+        "fr": "image … affichée dans l'embed"
+      },
+      "description": "Draw an image made in the image editor and send it with the message. The block has a slot for each value the image takes; an empty one uses its default value.",
+      "trigger": false
+    },
+    {
       "type": "react",
       "category": "messages",
       "label": {

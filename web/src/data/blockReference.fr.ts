@@ -151,6 +151,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   message_poll: "Joint un sondage Discord natif (de 1 à 10 réponses, jusqu'à 32 jours).",
   poll_answer: "Une réponse d'un sondage Discord (jusqu'à 55 caractères).",
   message_attachment: "Joint au message un fichier texte, JSON ou CSV généré.",
+  message_canvas:
+    "Dessine une image créée dans l'éditeur d'images et l'envoie avec le message. Le bloc a un emplacement par valeur que l'image reçoit ; laissé vide, il prend la valeur par défaut.",
   react: "Un emoji unicode, ou un emoji personnalisé écrit nom:id.",
   clear_reactions:
     "Retire toutes les réactions d'un message, ou seulement celles d'un emoji s'il est précisé.",

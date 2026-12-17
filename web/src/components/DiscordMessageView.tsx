@@ -1,19 +1,17 @@
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { ChevronDown, FileText, Vote } from "lucide-react";
-import { type PreviewMessage, previewText } from "../blocks/preview.ts";
+import { type PreviewAttachment, type PreviewMessage, previewText } from "../blocks/preview.ts";
 import { WATERMARK_ICON_PATH } from "../blocks/watermark.ts";
+import type { DrawnCanvas } from "../canvas/resolve.ts";
 import type { Locale } from "../data/publicRoutes.ts";
 import { DISCORD_MESSAGE_COPY, type DiscordMessageCopy } from "../discord/discordMessageCopy.ts";
 import { cn } from "../lib/styles.ts";
-import type {
-  AttachmentSpec,
-  ButtonSpec,
-  ComponentRow,
-  Embed,
-  ModalInputSpec,
-  PollSpec,
-} from "../types.ts";
+import type { ButtonSpec, ComponentRow, Embed, ModalInputSpec, PollSpec } from "../types.ts";
 import { DiscordText } from "./DiscordText.tsx";
+
+const CanvasSvg = lazy(() =>
+  import("./canvas/CanvasSvg.tsx").then((mod) => ({ default: mod.CanvasSvg })),
+);
 
 /*
  * A Discord message drawn as Discord shows it: author, text, embeds, poll, files,
@@ -91,15 +89,18 @@ function EmbedTitle({ embed, locale }: { embed: Embed; locale: Locale }) {
 
 function EmbedPreview({
   embed,
+  image,
   copy,
   locale,
 }: {
   embed: Embed;
+  /** The canvas it shows in place of its own image. */
+  image?: DrawnCanvas;
   copy: DiscordMessageCopy;
   locale: Locale;
 }) {
   const thumbnailUrl = safeImageUrl(embed.thumbnail_url);
-  const imageUrl = safeImageUrl(embed.image_url);
+  const imageUrl = image ? undefined : safeImageUrl(embed.image_url);
   const colour = embedColour(embed.color);
 
   return (
@@ -158,6 +159,7 @@ function EmbedPreview({
           referrerPolicy="no-referrer"
         />
       )}
+      {image && <CanvasImage canvas={image} className="mt-3" />}
       {(embed.footer || embed.timestamp) && (
         <p className="mt-3 flex items-center gap-2 text-[11px] text-[#b5bac1]">
           <EmbedIcon url={embed.footer?.icon_url} />
@@ -314,21 +316,38 @@ function PollPreview({ poll, copy }: { poll: PollSpec; copy: DiscordMessageCopy 
   );
 }
 
-function AttachmentsPreview({ attachments }: { attachments: AttachmentSpec[] }) {
+function CanvasImage({ canvas, className }: { canvas: DrawnCanvas; className?: string }) {
+  return (
+    <Suspense fallback={null}>
+      <CanvasSvg
+        canvas={canvas}
+        role="img"
+        className={cn("mt-2 block h-auto max-h-80 max-w-full rounded-lg", className)}
+        style={{ width: canvas.width }}
+      />
+    </Suspense>
+  );
+}
+
+function AttachmentsPreview({ attachments }: { attachments: PreviewAttachment[] }) {
   return (
     <div className="mt-2 space-y-1.5">
-      {attachments.map((file, index) => (
-        <div
-          key={index}
-          className="flex items-center gap-2 rounded border border-white/10 bg-[#2b2d31] px-3 py-2 text-xs text-[#dbdee1]"
-        >
-          <FileText className="size-4 shrink-0 text-[#949ba4]" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-medium text-[#00a8fc]">{file.filename || "file.txt"}</p>
-            <p className="truncate text-[11px] text-[#949ba4]">{previewText(file.content)}</p>
+      {attachments.map((file, index) =>
+        file.image ? (
+          <CanvasImage key={index} canvas={file.image.canvas} />
+        ) : (
+          <div
+            key={index}
+            className="flex items-center gap-2 rounded border border-white/10 bg-[#2b2d31] px-3 py-2 text-xs text-[#dbdee1]"
+          >
+            <FileText className="size-4 shrink-0 text-[#949ba4]" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium text-[#00a8fc]">{file.filename || "file.txt"}</p>
+              <p className="truncate text-[11px] text-[#949ba4]">{previewText(file.content)}</p>
+            </div>
           </div>
-        </div>
-      ))}
+        ),
+      )}
     </div>
   );
 }
@@ -430,6 +449,11 @@ export function DiscordMessage({
   header?: ReactNode;
 }) {
   const copy = DISCORD_MESSAGE_COPY[locale];
+  const embedded = message.embeds?.length
+    ? message.attachments?.find((file) => file.image?.inEmbed)
+    : undefined;
+  const embeddedImage = embedded?.image?.canvas;
+  const files = message.attachments?.filter((file) => file !== embedded) ?? [];
   return (
     <article className="border-t border-white/10 px-4 py-4 first:border-t-0">
       {header}
@@ -454,12 +478,16 @@ export function DiscordMessage({
             </div>
           )}
           {message.embeds?.map((embed, index) => (
-            <EmbedPreview key={index} embed={embed} copy={copy} locale={locale} />
+            <EmbedPreview
+              key={index}
+              embed={embed}
+              image={index === 0 ? embeddedImage : undefined}
+              copy={copy}
+              locale={locale}
+            />
           ))}
           {message.poll && <PollPreview poll={message.poll} copy={copy} />}
-          {message.attachments && message.attachments.length > 0 && (
-            <AttachmentsPreview attachments={message.attachments} />
-          )}
+          {files.length > 0 && <AttachmentsPreview attachments={files} />}
           {message.components && (
             <ComponentsPreview
               components={message.components}

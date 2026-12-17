@@ -1,15 +1,19 @@
 //! Rendering of message templates, targets, embeds, polls, attachments, modal
 //! inputs and components for the effects a run emits.
 
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use crate::canvas::CanvasCall;
 use crate::compile::{
-    CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmoji,
-    CompiledMessage, CompiledModalInput, CompiledPoll, MAX_ATTACHMENT_CONTENT_LEN,
-    MAX_BUTTON_LABEL_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
-    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN,
-    MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMOJI_TEMPLATE_LEN, MAX_MODAL_LABEL_LEN,
-    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_VALUE_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
-    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
-    parse_emoji,
+    CompiledAttachment, CompiledAttachmentContent, CompiledButton, CompiledComponentRow,
+    CompiledEmbed, CompiledEmoji, CompiledMessage, CompiledModalInput, CompiledPoll,
+    MAX_ATTACHMENT_CONTENT_LEN, MAX_BUTTON_LABEL_LEN, MAX_EMBED_AUTHOR_NAME_LEN,
+    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
+    MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMOJI_TEMPLATE_LEN,
+    MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_VALUE_LEN, MAX_POLL_ANSWER_LEN,
+    MAX_POLL_QUESTION_LEN, MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN,
+    MAX_SELECT_PLACEHOLDER_LEN, parse_emoji,
 };
 use crate::model::Scope;
 use crate::template::{MAX_MESSAGE_LEN, current_unix_seconds, render_max};
@@ -17,9 +21,9 @@ use crate::template::{MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use super::dates::validate_timestamp;
 use super::text::parse_snowflake_or_mention;
 use super::{
-    ChannelTarget, EmojiRef, EmojiTarget, InviteTarget, MessagePayload, Random, RenderedAttachment,
-    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
-    RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
+    AttachmentContent, ChannelTarget, EmojiRef, EmojiTarget, InviteTarget, MessagePayload, Random,
+    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor,
+    RenderedEmbedField, RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
     RenderedSelectOption, RoleTarget, RunError, Runner, ScheduledEventTarget, StickerTarget,
     TaskTarget, WebhookTarget,
 };
@@ -208,12 +212,12 @@ impl<R: Random> Runner<'_, R> {
     }
 
     pub(super) fn message(
-        &self,
+        &mut self,
         compiled: &CompiledMessage,
         require_body: bool,
     ) -> Result<MessagePayload, RunError> {
         let content = self.render_optional(compiled.content.as_deref(), MAX_MESSAGE_LEN);
-        let (embeds, _) = self.embeds(&compiled.embeds)?;
+        let (mut embeds, _) = self.embeds(&compiled.embeds)?;
 
         let mut components = Vec::with_capacity(compiled.components.len());
         for row in &compiled.components {
@@ -226,6 +230,14 @@ impl<R: Random> Runner<'_, R> {
             .map(|poll| self.poll(poll))
             .transpose()?;
         let attachments = self.attachments(&compiled.attachments)?;
+        let in_embed = compiled.attachments.iter().find(|file| {
+            matches!(&file.content, CompiledAttachmentContent::Canvas { in_embed, .. } if *in_embed)
+        });
+        if let Some(file) = in_embed
+            && let Some(embed) = embeds.first_mut()
+        {
+            embed.image_url = Some(format!("attachment://{}", file.filename));
+        }
 
         if require_body
             && content.is_none()
@@ -267,18 +279,29 @@ impl<R: Random> Runner<'_, R> {
     }
 
     pub(super) fn attachments(
-        &self,
+        &mut self,
         compiled: &[CompiledAttachment],
     ) -> Result<Vec<RenderedAttachment>, RunError> {
         let mut rendered = Vec::with_capacity(compiled.len());
         for item in compiled {
+            let content = match &item.content {
+                CompiledAttachmentContent::Text(text) => AttachmentContent::Text(
+                    self.render_required(text, MAX_ATTACHMENT_CONTENT_LEN, "attachment content")?,
+                ),
+                CompiledAttachmentContent::Canvas { canvas, args, .. } => {
+                    let mut values = BTreeMap::new();
+                    for (name, calc) in args {
+                        values.insert(name.clone(), self.eval(calc)?.to_string());
+                    }
+                    AttachmentContent::Canvas(CanvasCall {
+                        canvas: Arc::clone(canvas),
+                        args: values,
+                    })
+                }
+            };
             rendered.push(RenderedAttachment {
                 filename: item.filename.clone(),
-                content: self.render_required(
-                    &item.content,
-                    MAX_ATTACHMENT_CONTENT_LEN,
-                    "attachment content",
-                )?,
+                content,
             });
         }
         Ok(rendered)

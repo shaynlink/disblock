@@ -2,9 +2,9 @@
 //! polls, attachments and modal fields.
 
 use disblock_program::{
-    ButtonStyle, ChannelFilter, EmojiRef, EntitySelectKind, MessagePayload, RenderedAttachment,
-    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll,
-    TextInputStyle,
+    AttachmentContent, ButtonStyle, CANVAS_EXTENSION, CanvasCall, ChannelFilter, EmojiRef,
+    EntitySelectKind, MessagePayload, RenderedAttachment, RenderedButton, RenderedComponentRow,
+    RenderedEmbed, RenderedModalInput, RenderedPoll, TextInputStyle,
 };
 use time::OffsetDateTime;
 use twilight_model::channel::ChannelType;
@@ -22,6 +22,10 @@ use twilight_util::builder::embed::{
 };
 use twilight_util::builder::message::LabelBuilder;
 
+use crate::runtime::canvas::{self, ImageFormat};
+
+const ATTACHMENT_SCHEME: &str = "attachment://";
+
 pub(super) fn allowed_mentions() -> AllowedMentions {
     AllowedMentions {
         parse: vec![MentionType::Users],
@@ -29,18 +33,91 @@ pub(super) fn allowed_mentions() -> AllowedMentions {
     }
 }
 
-pub(super) fn build_attachments(attachments: &[RenderedAttachment]) -> Vec<Attachment> {
-    attachments
-        .iter()
-        .enumerate()
-        .map(|(index, item)| {
-            Attachment::from_bytes(
-                item.filename.clone(),
-                item.content.as_bytes().to_vec(),
-                u64::try_from(index + 1).unwrap_or(1),
-            )
-        })
-        .collect()
+/// The files of a message, ready to be sent. Keep them until it is: those
+/// drawn count in the memory every bot shares.
+#[derive(Default)]
+pub(super) struct MessageFiles {
+    pub attachments: Vec<Attachment>,
+    /// Canvases saved in another format than their name said, with the name
+    /// they got.
+    renamed: Vec<(String, String)>,
+    _memory: Option<canvas::Reservation>,
+}
+
+impl MessageFiles {
+    /// Draws the canvases among the files, with `client` loading their images.
+    pub async fn build(
+        client: &reqwest::Client,
+        attachments: &[RenderedAttachment],
+    ) -> Result<Self, String> {
+        let canvases: Vec<&CanvasCall> = attachments
+            .iter()
+            .filter_map(|item| match &item.content {
+                AttachmentContent::Canvas(call) => Some(call),
+                AttachmentContent::Text(_) => None,
+            })
+            .collect();
+        let mut memory = match canvases.as_slice() {
+            [] => None,
+            canvases => Some(
+                canvas::Reservation::new(canvases)
+                    .await
+                    .map_err(|error| error.to_string())?,
+            ),
+        };
+        let mut files = Self {
+            attachments: Vec::with_capacity(attachments.len()),
+            ..Self::default()
+        };
+        let mut drawn_bytes = 0;
+        for (id, item) in (1..).zip(attachments) {
+            let mut filename = item.filename.clone();
+            let bytes = match &item.content {
+                AttachmentContent::Text(text) => text.as_bytes().to_vec(),
+                AttachmentContent::Canvas(call) => {
+                    let drawn = canvas::draw(client, call)
+                        .await
+                        .map_err(|error| error.to_string())?;
+                    if drawn.format == ImageFormat::Jpeg {
+                        filename = jpeg_name(&filename);
+                        files
+                            .renamed
+                            .push((item.filename.clone(), filename.clone()));
+                    }
+                    drawn_bytes += drawn.bytes.len();
+                    drawn.bytes
+                }
+            };
+            files
+                .attachments
+                .push(Attachment::from_bytes(filename, bytes, id));
+        }
+        if let Some(memory) = &mut memory {
+            // Twilight copies the files in the body of its request.
+            memory.shrink_to(2 * drawn_bytes);
+        }
+        files._memory = memory;
+        Ok(files)
+    }
+
+    /// Makes the embeds show the canvases under the name they were given.
+    pub fn name_in(&self, embeds: &mut [Embed]) {
+        for image in embeds.iter_mut().filter_map(|embed| embed.image.as_mut()) {
+            let shown = image.url.strip_prefix(ATTACHMENT_SCHEME);
+            let renamed = self
+                .renamed
+                .iter()
+                .find(|(name, _)| shown == Some(name.as_str()));
+            if let Some((_, name)) = renamed {
+                image.url = format!("{ATTACHMENT_SCHEME}{name}");
+            }
+        }
+    }
+}
+
+fn jpeg_name(filename: &str) -> String {
+    let stem = filename.strip_suffix(CANVAS_EXTENSION).unwrap_or(filename);
+    format!("{stem}.jpg")
 }
 
 pub(super) fn build_poll(poll: &RenderedPoll) -> Poll {
@@ -134,6 +211,14 @@ pub(super) fn build_rich(payload: &MessagePayload) -> Result<(Vec<Embed>, Vec<Co
     Ok((embeds, components))
 }
 
+/// An image on the web, or a file of the message itself.
+fn image_source(url: &str) -> Result<ImageSource, Box<dyn std::error::Error>> {
+    match url.strip_prefix(ATTACHMENT_SCHEME) {
+        Some(filename) => Ok(ImageSource::attachment(filename)?),
+        None => Ok(ImageSource::url(url)?),
+    }
+}
+
 pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
     let mut builder = EmbedBuilder::new();
     if let Some(title) = &rendered.title {
@@ -178,9 +263,8 @@ pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
         );
     }
     if let Some(image_url) = &rendered.image_url {
-        builder = builder.image(
-            ImageSource::url(image_url).map_err(|error| format!("invalid image URL: {error}"))?,
-        );
+        builder = builder
+            .image(image_source(image_url).map_err(|error| format!("invalid image URL: {error}"))?);
     }
     for field in &rendered.fields {
         let mut field_builder = EmbedFieldBuilder::new(&field.name, &field.value);
@@ -341,4 +425,40 @@ pub(super) fn build_component_row(row: &RenderedComponentRow) -> Result<Componen
         id: None,
         components,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn embeds_follow_a_renamed_canvas() {
+        let files = MessageFiles {
+            renamed: vec![("rank.webp".to_owned(), jpeg_name("rank.webp"))],
+            ..MessageFiles::default()
+        };
+        let embed = |url: &str| {
+            let rendered = RenderedEmbed {
+                title: Some("Rank".to_owned()),
+                image_url: Some(url.to_owned()),
+                ..RenderedEmbed::default()
+            };
+            build_embed(&rendered).expect("a valid embed")
+        };
+        let mut embeds = [
+            embed("attachment://rank.webp"),
+            embed("attachment://other.webp"),
+            embed("https://example.com/rank.webp"),
+        ];
+        files.name_in(&mut embeds);
+        let urls = embeds.map(|embed| embed.image.map(|image| image.url));
+        assert_eq!(
+            urls,
+            [
+                Some("attachment://rank.jpg".to_owned()),
+                Some("attachment://other.webp".to_owned()),
+                Some("https://example.com/rank.webp".to_owned()),
+            ]
+        );
+    }
 }

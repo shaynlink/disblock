@@ -15,7 +15,7 @@ use crate::runtime::interaction_ack::{DeferKind, FirstResponse, InteractionAck};
 
 use super::describe;
 use super::payloads::{
-    allowed_mentions, build_attachments, build_modal_components, build_poll, build_rich,
+    MessageFiles, allowed_mentions, build_modal_components, build_poll, build_rich,
 };
 
 /// Where `Reply` effects go.
@@ -125,12 +125,14 @@ pub(super) struct FirstResponsePlan {
 
 /// An immediate reply, update or modal is sent as is. Anything else first
 /// (a wait, an HTTP call, other REST calls) is deferred, in the form the first
-/// reply or update needs.
+/// reply or update needs. So is a reply with files: an HTTP interaction is
+/// answered in JSON, which holds none, and images take time to draw.
 pub(super) fn first_response_plan(effects: &[Effect], is_component: bool) -> FirstResponsePlan {
-    let immediate = matches!(
-        first_leaf_effect(effects),
-        Some(Effect::Reply { .. } | Effect::UpdateMessage { .. } | Effect::ShowModal { .. })
-    ) || contains_modal(effects);
+    let immediate = match first_leaf_effect(effects) {
+        Some(Effect::Reply { message, .. }) => message.attachments.is_empty(),
+        Some(Effect::UpdateMessage { .. } | Effect::ShowModal { .. }) => true,
+        _ => false,
+    } || contains_modal(effects);
     let fallback = match (find_defer(effects), find_response(effects)) {
         (Some(false), _) if is_component => DeferKind::Update,
         (Some(ephemeral), _) => DeferKind::Message { ephemeral },
@@ -249,9 +251,10 @@ impl Reply<'_> {
         payload: &MessagePayload,
         ephemeral: bool,
     ) -> Result<(), String> {
-        let (embeds, components) = build_rich(payload)?;
+        let (mut embeds, components) = build_rich(payload)?;
         let poll = payload.poll.as_ref().map(build_poll);
-        let attachments = build_attachments(&payload.attachments);
+        let files = MessageFiles::build(&bot.outbound, &payload.attachments).await?;
+        files.name_in(&mut embeds);
         match self {
             Self::Interaction(interaction) => {
                 let first = interaction.settle();
@@ -273,8 +276,8 @@ impl Reply<'_> {
                         if let Some(poll) = poll {
                             builder = builder.poll(poll);
                         }
-                        if !attachments.is_empty() {
-                            builder = builder.attachments(attachments);
+                        if !files.attachments.is_empty() {
+                            builder = builder.attachments(files.attachments);
                         }
                         let response = builder.build();
                         interaction.original_is_source = false;
@@ -290,8 +293,8 @@ impl Reply<'_> {
                         if !components.is_empty() {
                             req = req.components(Some(&components));
                         }
-                        if !attachments.is_empty() {
-                            req = req.attachments(&attachments);
+                        if !files.attachments.is_empty() {
+                            req = req.attachments(&files.attachments);
                         }
                         req.await.map(drop)
                     }
@@ -311,8 +314,8 @@ impl Reply<'_> {
                         if let Some(poll) = poll {
                             req = req.poll(poll);
                         }
-                        if !attachments.is_empty() {
-                            req = req.attachments(&attachments);
+                        if !files.attachments.is_empty() {
+                            req = req.attachments(&files.attachments);
                         }
                         req.await.map(drop)
                     }
@@ -341,8 +344,8 @@ impl Reply<'_> {
                 if let Some(poll) = poll.as_ref() {
                     req = req.poll(poll);
                 }
-                if !attachments.is_empty() {
-                    req = req.attachments(&attachments);
+                if !files.attachments.is_empty() {
+                    req = req.attachments(&files.attachments);
                 }
                 req.await
                     .map(drop)
@@ -432,9 +435,10 @@ impl Reply<'_> {
                 "send or defer the initial interaction response before a follow-up".to_owned(),
             );
         }
-        let (embeds, components) = build_rich(payload)?;
+        let (mut embeds, components) = build_rich(payload)?;
         let poll = payload.poll.as_ref().map(build_poll);
-        let attachments = build_attachments(&payload.attachments);
+        let files = MessageFiles::build(&bot.outbound, &payload.attachments).await?;
+        files.name_in(&mut embeds);
         let client = bot.http.interaction(bot.application_id);
         let mut req = client
             .create_followup(interaction.token)
@@ -451,8 +455,8 @@ impl Reply<'_> {
         if let Some(poll) = poll {
             req = req.poll(poll);
         }
-        if !attachments.is_empty() {
-            req = req.attachments(&attachments);
+        if !files.attachments.is_empty() {
+            req = req.attachments(&files.attachments);
         }
         req.await
             .map(drop)

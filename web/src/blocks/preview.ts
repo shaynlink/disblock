@@ -8,8 +8,16 @@ import type {
   Statement,
   Trigger,
 } from "../types.ts";
+import { type DrawnCanvas, drawCanvas } from "../canvas/resolve.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
+
+/** A file of a message, and the image it is when a canvas draws it. */
+export interface PreviewAttachment {
+  filename: string;
+  content: string;
+  image?: { canvas: DrawnCanvas; inEmbed: boolean };
+}
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -30,7 +38,7 @@ export interface PreviewMessage {
   embeds?: Embed[];
   components?: ComponentRow[];
   poll?: PollSpec;
-  attachments?: AttachmentSpec[];
+  attachments?: PreviewAttachment[];
   modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
   condition?:
@@ -128,12 +136,15 @@ export function triggerLabel(trigger: Trigger): string {
   }
 }
 
+/** A message as its statement writes it, before its images are drawn. */
+type StatementMessage = Omit<PreviewMessage, "attachments"> & { attachments?: AttachmentSpec[] };
+
 function asPreviewMessage(
   statement: Statement,
   handlerIndex: number,
   trigger: string,
   condition: PreviewMessage["condition"],
-): PreviewMessage | null {
+): StatementMessage | null {
   switch (statement.type) {
     case "reply":
       return {
@@ -243,8 +254,8 @@ function collectMessages(
   visitedSubflows: Set<string>,
   nodes?: StatementNode[],
   subflowNodesByName?: Map<string, StatementNode[] | undefined>,
-): PreviewMessage[] {
-  const messages: PreviewMessage[] = [];
+): StatementMessage[] {
+  const messages: StatementMessage[] = [];
   for (let index = 0; index < statements.length; index++) {
     const statement = statements[index]!;
     const node = nodes?.[index];
@@ -380,13 +391,56 @@ export function getPreviewMessages(
       subflowNodesByName,
     ),
   );
-  return watermark ? messages.map((message) => watermarkMessage(message, watermark)) : messages;
+  const shown = messages.map(({ attachments, ...message }): PreviewMessage => ({
+    ...message,
+    ...(attachments
+      ? { attachments: attachments.map((file) => previewAttachment(file, program, map)) }
+      : {}),
+  }));
+  return watermark ? shown.map((message) => watermarkMessage(message, watermark)) : shown;
+}
+
+/**
+ * A file as the preview shows it. The values of an image are only known when the bot runs: those
+ * written on the block are used, and the canvas's test values for the others.
+ */
+function previewAttachment(
+  { filename, content, canvas: use }: AttachmentSpec,
+  program: Program,
+  map: ProgramMap | null | undefined,
+): PreviewAttachment {
+  const canvas = program.canvases?.find(({ id }) => id === use?.id);
+  if (!use || !canvas) {
+    return { filename, content };
+  }
+  const samples = map?.canvases?.find(({ id }) => id === use.id)?.args ?? [];
+  const values = canvas.args.map(({ name, default: fallback }) => {
+    const given = use.args[name] ?? { type: "text", value: fallback };
+    const written =
+      given.type === "text"
+        ? previewText(given.value)
+        : given.type === "number" || given.type === "decimal"
+          ? String(given.value)
+          : "";
+    const isKnown = written !== "" && !written.includes("{");
+    const sample = samples.find((arg) => arg.name === name)?.sample;
+    return [name, isKnown ? written : (sample ?? written)];
+  });
+  return {
+    filename,
+    content,
+    image: {
+      canvas: drawCanvas(canvas, Object.fromEntries(values)),
+      inEmbed: use.in_embed,
+    },
+  };
 }
 
 /** Replace runtime placeholders with stable sample data for the visual preview. */
 export function previewText(value: string): string {
   return value
     .replaceAll("{user.name}", "SampleUser")
+    .replaceAll("{user.avatar}", "https://cdn.discordapp.com/embed/avatars/0.png")
     .replaceAll("{user.id}", "123456789012345678")
     .replaceAll("{user}", "@SampleUser")
     .replaceAll("{channel.id}", "123456789012345679")

@@ -1,5 +1,9 @@
 import type * as Blockly from "blockly";
+import { MAX_MESSAGE_CANVASES } from "../canvas/canvas.ts";
+import { CANVAS_COPY, canvasProblemText } from "../canvas/copy.ts";
+import { canvasProblems } from "../canvas/resolve.ts";
 import type {
+  AttachmentSpec,
   CommandOption,
   ComponentRow,
   Embed,
@@ -24,6 +28,7 @@ import {
   generateProgramWithMap,
 } from "./generate.ts";
 import { blockLocale } from "./blocks.ts";
+import { botCanvases, canvasBlocks } from "./botCanvases.ts";
 import { unavailableVariables } from "./textVariables.ts";
 import {
   type TranslatableText,
@@ -1384,15 +1389,12 @@ function validatePoll(
 
 function validateAttachments(
   v: Validator,
-  attachments: Statement["type"] extends never
-    ? never
-    : { filename: string; content: string }[] | undefined,
+  stmt: { attachments?: AttachmentSpec[]; embeds?: Embed[] },
   node: StatementNode,
+  trigger: Trigger | null,
   triggerLabel: string,
 ): void {
-  if (!attachments || attachments.length === 0) {
-    return;
-  }
+  const attachments = stmt.attachments ?? [];
   if (attachments.length > DISCORD_LIMITS.MAX_ATTACHMENTS) {
     v.push(
       "error",
@@ -1402,9 +1404,40 @@ function validateAttachments(
       `A message can have at most ${DISCORD_LIMITS.MAX_ATTACHMENTS} attachments.`,
     );
   }
+  let canvases = 0;
+  let embedded = 0;
   for (let i = 0; i < attachments.length; i += 1) {
     const att = attachments[i];
     const attBlockId = node.attachmentBlockIds?.[i] ?? node.blockId;
+    if (att.canvas) {
+      canvases += 1;
+      embedded += Number(att.canvas.in_embed);
+      if (canvases > MAX_MESSAGE_CANVASES) {
+        v.push(
+          "error",
+          "structure",
+          attBlockId,
+          triggerLabel,
+          `A message can have at most ${MAX_MESSAGE_CANVASES} images.`,
+        );
+      }
+      if (att.canvas.in_embed && (embedded > 1 || !stmt.embeds?.length)) {
+        v.push(
+          "error",
+          "structure",
+          attBlockId,
+          triggerLabel,
+          embedded > 1
+            ? "Only one image can be shown in the embed."
+            : "To show this image in the embed, add an embed to the message.",
+        );
+      }
+      for (const [name, expr] of Object.entries(att.canvas.args)) {
+        const argNode = node.attachmentArgs?.[i]?.[name];
+        validateExpr(v, expr, argNode, trigger, triggerLabel, 0, attBlockId);
+      }
+      continue;
+    }
     const trimmed = att.filename.trim();
     if (
       !trimmed ||
@@ -2567,7 +2600,7 @@ function validateStatementList(
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
         validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
-        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        validateAttachments(v, stmt, node, trigger, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
@@ -2607,7 +2640,7 @@ function validateStatementList(
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
         validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
-        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        validateAttachments(v, stmt, node, trigger, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
@@ -2647,7 +2680,7 @@ function validateStatementList(
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
         validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
-        validateAttachments(v, stmt.attachments, node, triggerLabel);
+        validateAttachments(v, stmt, node, trigger, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
@@ -6132,6 +6165,25 @@ function validateTrigger(
  * messages describe blocks and stay as they are.
  */
 /** What Discord would refuse, or show twice, in the translations of the commands. */
+/** Points the first block that sends an image at what keeps the bot from drawing it. */
+function validateCanvases(v: Validator, workspace: Blockly.Workspace): void {
+  const copy = CANVAS_COPY[blockLocale()];
+  const blocks = canvasBlocks(workspace).filter((block) => block.isEnabled());
+  for (const canvas of botCanvases(workspace)) {
+    const block = blocks.find((entry) => entry.getFieldValue("CANVAS") === canvas.id);
+    const [problem] = block ? canvasProblems(canvas) : [];
+    if (block && problem) {
+      v.push(
+        "error",
+        "structure",
+        block.id,
+        copy.issueTag,
+        copy.issue(canvas.name, canvasProblemText(problem, canvas, copy)),
+      );
+    }
+  }
+}
+
 function validateTranslations(
   v: Validator,
   workspace: Blockly.Workspace,
@@ -6208,6 +6260,7 @@ export function validateWorkspace(
   }
 
   validateTranslations(v, workspace, editorText.translations);
+  validateCanvases(v, workspace);
 
   let program: Program;
   let map: { handlers: HandlerNode[]; subflows?: SubflowNode[] };

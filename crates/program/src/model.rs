@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::canvas::Canvas;
+
 /// A Discord interaction surface on which a global application command may run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -66,6 +68,9 @@ pub struct Program {
     pub handlers: Vec<Handler>,
     #[serde(default)]
     pub subflows: Vec<Subflow>,
+    /// The images drawn in the editor, sent by the messages that name them.
+    #[serde(default)]
+    pub canvases: Vec<Canvas>,
 }
 
 /// A named sequence of actions that handlers (or other subflows) can call.
@@ -2498,5 +2503,22 @@ pub enum RoleChangeAction {
 #[serde(deny_unknown_fields)]
 pub struct AttachmentSpec {
     pub filename: String,
+    /// The text of the file. Empty when the file is a canvas.
+    #[serde(default)]
     pub content: String,
+    #[serde(default)]
+    pub canvas: Option<CanvasUse>,
+}
+
+/// A canvas drawn for one message, with the values of that message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CanvasUse {
+    pub id: String,
+    /// By argument name. A missing one takes its default value.
+    #[serde(default)]
+    pub args: BTreeMap<String, Expr>,
+    /// Shown as the large image of the first embed instead of below the message.
+    #[serde(default)]
+    pub in_embed: bool,
 }

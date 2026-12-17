@@ -1,6 +1,9 @@
 //! The checked program the runner executes: steps, expressions, compiled
 //! messages and the matchers of each handler.
 
+use std::sync::Arc;
+
+use crate::canvas::Canvas;
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandPermission, CompareOp, DateFormat,
     DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HttpAuth, HttpMethod,
@@ -612,7 +615,17 @@ pub(crate) struct CompiledPollAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompiledAttachment {
     pub(crate) filename: String,
-    pub(crate) content: String,
+    pub(crate) content: CompiledAttachmentContent,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CompiledAttachmentContent {
+    Text(String),
+    Canvas {
+        canvas: Arc<Canvas>,
+        args: Vec<(String, Calc)>,
+        in_embed: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

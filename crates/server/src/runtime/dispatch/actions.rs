@@ -5,8 +5,8 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use disblock_program::{
-    ChannelPermissionPreset, EmojiRef, GuildChannelKind, MessagePayload, MessageTransferKind,
-    PermissionTargetKind, RoleChangeAction, VoiceModAction, WebhookTarget,
+    AttachmentContent, ChannelPermissionPreset, EmojiRef, GuildChannelKind, MessagePayload,
+    MessageTransferKind, PermissionTargetKind, RoleChangeAction, VoiceModAction, WebhookTarget,
 };
 use time::OffsetDateTime;
 use twilight_http::request::AuditLogReason;
@@ -26,7 +26,7 @@ use twilight_model::util::Timestamp;
 use crate::runtime::BotContext;
 
 use super::http_request::{replace_created_placeholders, truncate_str_chars};
-use super::payloads::{build_attachments, build_poll, build_rich};
+use super::payloads::{MessageFiles, build_poll, build_rich};
 use super::reply::Reply;
 use super::{RunCreatedState, describe};
 
@@ -83,7 +83,14 @@ fn apply_created_placeholders<'a>(
         }
     }
     for attachment in &mut updated.attachments {
-        attachment.content = replace_created_placeholders(&attachment.content, created);
+        match &mut attachment.content {
+            AttachmentContent::Text(text) => *text = replace_created_placeholders(text, created),
+            AttachmentContent::Canvas(call) => {
+                for text in call.args.values_mut() {
+                    *text = replace_created_placeholders(text, created);
+                }
+            }
+        }
     }
     Cow::Owned(updated)
 }
@@ -695,11 +702,12 @@ pub(super) async fn send_channel_message(
     http: &twilight_http::Client,
     channel_id: Id<ChannelMarker>,
     message: &MessagePayload,
+    files: &MessageFiles,
     reply_to_message_id: Option<u64>,
 ) -> Result<(), String> {
-    let (embeds, components) = build_rich(message)?;
+    let (mut embeds, components) = build_rich(message)?;
+    files.name_in(&mut embeds);
     let poll = message.poll.as_ref().map(build_poll);
-    let attachments = build_attachments(&message.attachments);
     let mut req = http.create_message(channel_id);
     if let Some(content) = message.content.as_deref() {
         req = req.content(content);
@@ -713,8 +721,8 @@ pub(super) async fn send_channel_message(
     if let Some(poll) = poll.as_ref() {
         req = req.poll(poll);
     }
-    if !attachments.is_empty() {
-        req = req.attachments(&attachments);
+    if !files.attachments.is_empty() {
+        req = req.attachments(&files.attachments);
     }
     if let Some(target_msg_id) = reply_to_message_id {
         let target_msg_id =
@@ -814,6 +822,7 @@ pub(super) async fn transfer_message(
         http,
         destination_channel_id,
         &MessagePayload::text(content),
+        &MessageFiles::default(),
         None,
     )
     .await

@@ -2,27 +2,29 @@
 //! and variable references.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
+use crate::canvas::{CANVAS_EXTENSION, MAX_MESSAGE_CANVASES};
 use crate::model::{
-    AttachmentSpec, ButtonSpec, ChannelFilter, ComponentRow, EmbedFieldSpec, EmbedSpec,
-    EntitySelectKind, PollSpec, Scope, SelectOptionSpec,
+    AttachmentSpec, ButtonSpec, CanvasUse, ChannelFilter, ComponentRow, EmbedFieldSpec, EmbedSpec,
+    EntitySelectKind, Expr, PollSpec, Scope, SelectOptionSpec,
 };
 use crate::template::MAX_MESSAGE_LEN;
 
 use super::parse::{check_filename, optional_url, parse_color, parse_emoji, parse_id, parse_url};
 use super::{
-    Checker, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed,
-    CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledMessage,
-    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, ComponentLocation, EmbedLocation,
-    EmbedPart, MAX_ATTACHMENT_CONTENT_LEN, MAX_ATTACHMENTS, MAX_BUTTON_LABEL_LEN,
-    MAX_BUTTON_URL_LEN, MAX_COMPONENT_ROWS, MAX_CUSTOM_ID_LEN, MAX_EMBED_AUTHOR_NAME_LEN,
-    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
-    MAX_EMBED_FIELDS, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
-    MAX_EMBEDS, MAX_EMOJI_TEMPLATE_LEN, MAX_ENTITY_SELECT_VALUES, MAX_ID_TEMPLATE_LEN,
-    MAX_NAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_ANSWERS, MAX_POLL_HOURS, MAX_POLL_QUESTION_LEN,
-    MAX_ROW_BUTTONS, MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN,
-    MAX_SELECT_OPTION_VALUE_LEN, MAX_SELECT_OPTIONS, MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN,
-    StepError,
+    Calc, Checker, CompiledAttachment, CompiledAttachmentContent, CompiledButton,
+    CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
+    CompiledEmbedFooter, CompiledEmoji, CompiledMessage, CompiledPoll, CompiledPollAnswer,
+    CompiledSelectOption, ComponentLocation, EmbedLocation, EmbedPart, MAX_ATTACHMENT_CONTENT_LEN,
+    MAX_ATTACHMENTS, MAX_BUTTON_LABEL_LEN, MAX_BUTTON_URL_LEN, MAX_COMPONENT_ROWS,
+    MAX_CUSTOM_ID_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
+    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FIELDS,
+    MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMBEDS,
+    MAX_EMOJI_TEMPLATE_LEN, MAX_ENTITY_SELECT_VALUES, MAX_ID_TEMPLATE_LEN, MAX_NAME_LEN,
+    MAX_POLL_ANSWER_LEN, MAX_POLL_ANSWERS, MAX_POLL_HOURS, MAX_POLL_QUESTION_LEN, MAX_ROW_BUTTONS,
+    MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_OPTION_VALUE_LEN,
+    MAX_SELECT_OPTIONS, MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN, StepError,
 };
 
 impl Checker<'_> {
@@ -70,6 +72,13 @@ impl Checker<'_> {
         self.component_loc = None;
         let compiled_poll = poll.map(|spec| self.poll(spec)).transpose()?;
         let compiled_attachments = self.attachments(attachments)?;
+        let in_embed = attachments
+            .iter()
+            .filter(|file| file.canvas.as_ref().is_some_and(|used| used.in_embed))
+            .count();
+        if in_embed > 1 || (in_embed == 1 && compiled_embeds.is_empty()) {
+            return Err(StepError::InvalidCanvasEmbed);
+        }
 
         if require_body
             && content.is_none()
@@ -129,14 +138,57 @@ impl Checker<'_> {
         let mut compiled = Vec::with_capacity(specs.len());
         for spec in specs {
             let filename = check_filename(&spec.filename)?;
-            let content = self.required_text(
-                &spec.content,
-                MAX_ATTACHMENT_CONTENT_LEN,
-                "attachment content",
-            )?;
+            let content = match &spec.canvas {
+                Some(_) if !spec.content.is_empty() => return Err(StepError::CanvasWithContent),
+                Some(used) => self.canvas(used, &filename)?,
+                None => CompiledAttachmentContent::Text(self.required_text(
+                    &spec.content,
+                    MAX_ATTACHMENT_CONTENT_LEN,
+                    "attachment content",
+                )?),
+            };
             compiled.push(CompiledAttachment { filename, content });
         }
+        let canvases = specs.iter().filter(|spec| spec.canvas.is_some());
+        if canvases.count() > MAX_MESSAGE_CANVASES {
+            return Err(StepError::TooManyMessageCanvases);
+        }
         Ok(compiled)
+    }
+
+    fn canvas(
+        &mut self,
+        used: &CanvasUse,
+        filename: &str,
+    ) -> Result<CompiledAttachmentContent, StepError> {
+        let canvas = self
+            .canvases
+            .get(used.id.as_str())
+            .ok_or_else(|| StepError::UnknownCanvas(used.id.clone()))?;
+        if !filename.ends_with(CANVAS_EXTENSION) {
+            return Err(StepError::InvalidFilename(filename.to_owned()));
+        }
+        let unknown = used
+            .args
+            .keys()
+            .find(|name| !canvas.args.iter().any(|arg| arg.name == **name));
+        if let Some(name) = unknown {
+            return Err(StepError::UnknownCanvasArg(name.clone()));
+        }
+        let canvas = Arc::clone(canvas);
+        let mut args: Vec<(String, Calc)> = Vec::with_capacity(canvas.args.len());
+        for arg in &canvas.args {
+            let default = Expr::Text {
+                value: arg.default.clone(),
+            };
+            let value = used.args.get(&arg.name).unwrap_or(&default);
+            args.push((arg.name.clone(), self.expr(value, 0)?));
+        }
+        Ok(CompiledAttachmentContent::Canvas {
+            canvas,
+            args,
+            in_embed: used.in_embed,
+        })
     }
 
     pub(super) fn optional_content(&mut self, content: &str) -> Result<Option<String>, StepError> {

@@ -3,10 +3,10 @@ use std::collections::BTreeSet;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use disblock_program::{
-    ButtonStyle, ChannelFilter, EmojiRef, EntitySelectKind, HttpMethod, MessagePayload,
-    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor,
-    RenderedEmbedField, RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
-    RenderedSelectOption, TextInputStyle, WATERMARK_TEXT, apply_watermark,
+    AttachmentContent, ButtonStyle, ChannelFilter, EmojiRef, EntitySelectKind, HttpMethod,
+    MessagePayload, RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed,
+    RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter, RenderedModalInput, RenderedPoll,
+    RenderedPollAnswer, RenderedSelectOption, TextInputStyle, WATERMARK_TEXT, apply_watermark,
 };
 use twilight_http::request::TryIntoRequest as _;
 use twilight_model::application::interaction::modal::{
@@ -21,7 +21,7 @@ use twilight_util::builder::interaction_response::ModalBuilder;
 
 use super::http_request::{is_sensitive_http_header, replace_created_placeholders};
 use super::interactions::extract_modal_fields;
-use super::payloads::{build_attachments, build_modal_components, build_poll, build_rich};
+use super::payloads::{MessageFiles, build_modal_components, build_poll, build_rich};
 use super::reply::{FirstResponsePlan, first_response_plan};
 use super::secrets::{SecretResolver, is_secret_name, secret_names_for_effects};
 use super::*;
@@ -90,6 +90,27 @@ fn formats_modern_and_legacy_user_tags() {
     let mut legacy = user(None);
     legacy.discriminator = 42;
     assert_eq!(user_tag(&legacy), "ada#0042");
+}
+
+#[test]
+fn defers_a_first_reply_with_files() {
+    let reply = Effect::Reply {
+        message: MessagePayload {
+            attachments: vec![RenderedAttachment {
+                filename: "log.txt".to_owned(),
+                content: AttachmentContent::Text("log".to_owned()),
+            }],
+            ..MessagePayload::default()
+        },
+        ephemeral: true,
+    };
+    assert_eq!(
+        first_response_plan(&[reply], false),
+        FirstResponsePlan {
+            immediate: false,
+            fallback: DeferKind::Message { ephemeral: true },
+        }
+    );
 }
 
 #[test]
@@ -254,13 +275,15 @@ async fn builds_valid_discord_embeds_and_components() {
         }),
         attachments: vec![RenderedAttachment {
             filename: "summary.txt".to_owned(),
-            content: "Hello attachment".to_owned(),
+            content: AttachmentContent::Text("Hello attachment".to_owned()),
         }],
     };
 
     let (embeds, components) = build_rich(&payload).expect("valid rich payload");
     let poll = build_poll(payload.poll.as_ref().unwrap());
-    let attachments = build_attachments(&payload.attachments);
+    let files = MessageFiles::build(&reqwest::Client::new(), &payload.attachments)
+        .await
+        .expect("a text file");
     assert_eq!(embeds.len(), 1);
     assert!(embeds[0].timestamp.is_some());
     assert_eq!(components.len(), 3);
@@ -272,7 +295,7 @@ async fn builds_valid_discord_embeds_and_components() {
         .embeds(&embeds)
         .components(&components)
         .poll(&poll)
-        .attachments(&attachments)
+        .attachments(&files.attachments)
         .try_into_request()
         .expect("twilight accepts built embeds, components, poll, and attachments");
 }
@@ -489,4 +512,48 @@ fn limits_secret_interpolation_to_http_headers_and_bodies() {
         body: None,
     };
     assert!(secret_names_for_effects(&[url_secret]).is_err());
+}
+
+#[tokio::test]
+async fn sends_a_canvas_inside_its_embed() {
+    let canvas: disblock_program::Canvas = serde_json::from_value(serde_json::json!({
+        "id": "rank", "name": "Rank", "width": 64, "height": 32,
+        "background": { "type": "solid", "color": "#5865F2" }
+    }))
+    .expect("a canvas");
+    let payload = MessagePayload {
+        embeds: vec![RenderedEmbed {
+            image_url: Some("attachment://rank.webp".to_owned()),
+            ..RenderedEmbed::default()
+        }],
+        attachments: vec![RenderedAttachment {
+            filename: "rank.webp".to_owned(),
+            content: AttachmentContent::Canvas(disblock_program::CanvasCall {
+                canvas: std::sync::Arc::new(canvas),
+                args: std::collections::BTreeMap::new(),
+            }),
+        }],
+        ..MessagePayload::default()
+    };
+
+    let (mut embeds, _) = build_rich(&payload).expect("an embed that shows the canvas");
+    let files = MessageFiles::build(&reqwest::Client::new(), &payload.attachments)
+        .await
+        .expect("a drawn canvas");
+    files.name_in(&mut embeds);
+    let [file] = files.attachments.as_slice() else {
+        panic!("one file");
+    };
+    let shown = embeds[0].image.as_ref().expect("an image");
+    assert_eq!(shown.url, format!("attachment://{}", file.filename));
+    assert_eq!(
+        imagesize::image_type(&file.file).expect("an image"),
+        imagesize::ImageType::Webp
+    );
+    twilight_http::Client::new(String::new())
+        .create_message(Id::new(1))
+        .embeds(&embeds)
+        .attachments(&files.attachments)
+        .try_into_request()
+        .expect("twilight accepts the canvas and its embed");
 }

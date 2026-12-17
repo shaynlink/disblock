@@ -64,7 +64,7 @@ use self::http_request::{
     OutgoingHttpRequest, perform_http_request_with_policy, replace_created_placeholders,
 };
 use self::interactions::{on_interaction, split_command_options};
-use self::payloads::build_embed;
+use self::payloads::{MessageFiles, build_embed};
 use self::reply::Reply;
 use self::secrets::SecretResolver;
 
@@ -1256,7 +1256,8 @@ async fn perform(
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message = finish_message(bot, message, created_state);
-            send_channel_message(http, channel_id, &message, *reply_to_message_id).await
+            let files = MessageFiles::build(&bot.outbound, &message.attachments).await?;
+            send_channel_message(http, channel_id, &message, &files, *reply_to_message_id).await
         }
         Effect::SendTemporaryMessage {
             channel_id,

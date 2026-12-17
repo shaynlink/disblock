@@ -1,6 +1,8 @@
 import * as Blockly from "blockly";
 import type { Locale } from "../data/publicRoutes.ts";
+import { registerBotCanvases } from "./botCanvases.ts";
 import { registerBotLanguages } from "./botLanguages.ts";
+import { registerCanvasBlock } from "./canvasBlock.ts";
 import { registerChoicesField } from "./choicesField.ts";
 import { registerColorField } from "./colorField.ts";
 import { registerCollections } from "./collections.ts";
@@ -90,6 +92,7 @@ function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
       return { ...arg, type: "field_switch" };
     case "field_number":
       return { ...arg, type: "field_local_number", locale };
+    case "field_canvas":
     case "field_choices":
     case "field_translations":
       return { ...arg, locale };
@@ -223,6 +226,8 @@ function registerParts(): void {
   registerOptionKinds();
   registerTranslationsField();
   registerBotLanguages();
+  registerCanvasBlock();
+  registerBotCanvases();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {
     Blockly.Extensions.register(NAME_EXTENSION, function (this: Blockly.Block) {
       this.getField("NAME")?.setValidator((value: string) => sanitizeName(value) || null);

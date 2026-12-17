@@ -1,3 +1,4 @@
+use crate::canvas::{Measure, Shape};
 use crate::model::{MathOp, ModalInputSpec, Program};
 
 use super::values::compare;
@@ -4990,4 +4991,53 @@ fn reads_button_and_reaction_emojis_from_variables() {
     let text = run("party");
     assert!(text.effects.is_empty());
     assert_eq!(text.error, Some(RunError::InvalidEmoji("party".to_owned())));
+}
+
+#[test]
+fn gives_a_canvas_its_arguments() {
+    let compiled = program(
+        r##"{"canvases":[{"id":"rank","name":"Rank","width":600,"height":200,
+            "args":[
+                {"name":"xp","kind":"number"},
+                {"name":"name","kind":"text","default":"{user.name}"}
+            ],
+            "elements":[
+                {"x":0,"y":0,"width":"6 * xp","height":20,"shape":{"type":"rectangle"}},
+                {"x":0,"y":40,"width":400,"height":50,"shape":{"type":"text","text":"Well done {name}","size":30}}
+            ]}],
+        "handlers":[{"trigger":{"type":"slash_command","name":"rank","description":"Rank"},"actions":[{"type":"reply",
+            "embeds":[{"title":"Rank"}],
+            "attachments":[{"filename":"rank.webp","canvas":{"id":"rank","in_embed":true,"args":{
+                "xp":{"type":"variable","scope":"member","name":"xp"}
+            }}}]}]}]}"##,
+    );
+    let execution = run_slash(
+        &compiled,
+        "rank",
+        Context {
+            user_name: Some("Ada"),
+            ..Context::default()
+        },
+        &SavedVariables {
+            member: HashMap::from([("xp".to_owned(), Value::Number(40))]),
+            ..SavedVariables::default()
+        },
+    );
+    assert_eq!(execution.error, None);
+    let [Effect::Reply { message, .. }] = execution.effects.as_slice() else {
+        panic!("one reply: {:?}", execution.effects);
+    };
+    assert_eq!(
+        message.embeds[0].image_url.as_deref(),
+        Some("attachment://rank.webp")
+    );
+    let AttachmentContent::Canvas(call) = &message.attachments[0].content else {
+        panic!("a canvas: {:?}", message.attachments);
+    };
+    let drawn = call.resolve();
+    assert_eq!(drawn.elements[0].width, Measure::Fixed(240));
+    let Shape::Text { text, .. } = &drawn.elements[1].shape else {
+        panic!("a text: {drawn:?}");
+    };
+    assert_eq!(text, "Well done Ada");
 }
