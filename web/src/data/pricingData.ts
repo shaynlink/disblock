@@ -1,11 +1,11 @@
 import type { Plan, PlanLimits } from "../api.ts";
 import type { FaqItem } from "./landingData.ts";
 import type { Locale } from "./publicRoutes.ts";
-import { formatCount, formatEuros } from "../lib/plan.ts";
+import { cloudSpace, formatCount, formatEuros } from "../lib/plan.ts";
 import { PLAN_GRID } from "./planGrid.ts";
 
 /** When the plans or this page last changed: the sitemap's `lastmod`. */
-export const PRICING_UPDATED = "2026-12-04";
+export const PRICING_UPDATED = "2026-12-17";
 
 /** One row of the plan comparison table: a label and how to show each plan's value. */
 export interface PricingRow {
@@ -100,6 +100,7 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
           label: "Program versions kept",
           value: (limits) => (limits.versions === null ? "All" : `Last ${limits.versions}`),
         },
+        { label: "Cloud images", value: (limits) => cloudSpace(limits, "en") },
         { label: "Custom status", value: (limits) => (limits.presence ? "Included" : "—") },
         {
           label: "“Made with Disblock” footer",
@@ -216,6 +217,7 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
           value: (limits) =>
             limits.versions === null ? "Toutes" : `Les ${limits.versions} dernières`,
         },
+        { label: "Images du Cloud", value: (limits) => cloudSpace(limits, "fr") },
         { label: "Statut personnalisé", value: (limits) => (limits.presence ? "Inclus" : "—") },
         {
           label: "Pied « Made with Disblock »",

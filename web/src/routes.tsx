@@ -44,6 +44,12 @@ export const appRoutes: RouteObject[] = [
       // would leave the router uninitialized while the landing hydrates.
       { index: true, Component: lazy(loadBotsPage) },
       {
+        path: "cloud",
+        lazy: async () => ({
+          Component: (await import("./pages/CloudPage.tsx")).CloudPage,
+        }),
+      },
+      {
         path: "account",
         lazy: async () => ({
           Component: (await import("./pages/AccountPage.tsx")).AccountPage,

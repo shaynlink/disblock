@@ -81,6 +81,7 @@ impl Program {
         }
 
         let canvases = self.check_canvases()?;
+        let media = Arc::new(self.media_ids());
 
         let custom_event_names: HashSet<&str> = self
             .handlers
@@ -104,6 +105,7 @@ impl Program {
                 can_show_modal: true,
                 custom_event_names: &custom_event_names,
                 canvases: &canvases,
+                media: &media,
                 saved: BTreeSet::new(),
                 step_refs: Vec::new(),
                 expr_path: Vec::new(),
@@ -131,6 +133,7 @@ impl Program {
                 &subflows,
                 &custom_event_names,
                 &canvases,
+                &media,
             )?;
         }
 
@@ -248,6 +251,7 @@ pub(super) fn compile_handler(
     subflows: &HashMap<&str, (usize, &Subflow)>,
     custom_event_names: &HashSet<&str>,
     canvases: &HashMap<&str, Arc<Canvas>>,
+    media: &Arc<BTreeSet<String>>,
 ) -> Result<(), CompileFailure> {
     let (kind, label, options) = compile_trigger(compiled, index, &handler.trigger)?;
     if handler.actions.is_empty() {
@@ -265,6 +269,7 @@ pub(super) fn compile_handler(
         can_show_modal: kind.can_open_modal(),
         custom_event_names,
         canvases,
+        media,
         saved: BTreeSet::new(),
         step_refs: Vec::new(),
         expr_path: Vec::new(),

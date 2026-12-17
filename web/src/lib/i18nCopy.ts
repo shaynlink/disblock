@@ -39,6 +39,7 @@ export function persistLocale(locale: AppLocale): void {
 export interface AppCopy {
   nav: {
     bots: string;
+    cloud: string;
     account: string;
     overview: string;
     blocks: string;
@@ -224,6 +225,8 @@ export interface AppCopy {
       unlimitedVariables: string;
       history: (days: string) => string;
       versions: (count: string) => string;
+      /** The space its images can take. */
+      cloud: (space: string) => string;
       unlimitedVersions: string;
       interactionsOnly: string;
       gateway: string;
@@ -952,6 +955,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
   en: {
     nav: {
       bots: "Bots",
+      cloud: "Cloud",
       account: "Account",
       overview: "Overview",
       blocks: "Editor",
@@ -1050,11 +1054,11 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       description: "Download your account data or permanently remove your Disblock account.",
       exportTitle: "Export your data",
       exportDescription:
-        "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included.",
+        "Download a machine-readable JSON copy of your account, bot configuration, execution history, saved variables, and Cloud images, with links to download them for 7 days. Bot tokens are never included.",
       downloadExport: "Download export",
       deleteTitle: "Delete account",
       deleteDescription:
-        "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion.",
+        "This permanently removes your Disblock account and all hosted bots, programs, logs, variables, and Cloud images. Active Stripe subscriptions are cancelled before deletion.",
       deleteAccount: "Delete account",
       gdprWarning:
         "Download an export first. Payment records held by Stripe can remain subject to its legal retention duties.",
@@ -1169,6 +1173,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         unlimitedVariables: "Unlimited saved variables",
         history: (days) => `${days} days of execution history`,
         versions: (count) => `Last ${count} program versions`,
+        cloud: (space) => `${space} of images in your Cloud`,
         unlimitedVersions: "Every program version",
         interactionsOnly: "Interactions: commands, buttons, menus, modals",
         gateway: "Gateway events and scheduled tasks",
@@ -2019,6 +2024,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
   fr: {
     nav: {
       bots: "Bots",
+      cloud: "Cloud",
       account: "Compte",
       overview: "Aperçu",
       blocks: "Éditeur",
@@ -2117,11 +2123,11 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       description: "Téléchargez vos données ou supprimez définitivement votre compte Disblock.",
       exportTitle: "Exporter vos données",
       exportDescription:
-        "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus.",
+        "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution, des variables enregistrées et de vos images Cloud, avec des liens pour les télécharger pendant 7 jours. Les tokens ne sont jamais inclus.",
       downloadExport: "Télécharger l'export",
       deleteTitle: "Supprimer le compte",
       deleteDescription:
-        "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression.",
+        "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux, variables et images Cloud. Les abonnements Stripe actifs sont résiliés avant suppression.",
       deleteAccount: "Supprimer le compte",
       gdprWarning:
         "Effectuez un export au préalable. Les factures conservées par Stripe restent soumises à ses obligations légales.",
@@ -2236,6 +2242,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         unlimitedVariables: "Variables enregistrées illimitées",
         history: (days) => `${days} jours d'historique d'exécution`,
         versions: (count) => `${count} dernières versions du programme`,
+        cloud: (space) => `${space} d'images dans votre Cloud`,
         unlimitedVersions: "Toutes les versions du programme",
         interactionsOnly: "Interactions : commandes, boutons, menus, modales",
         gateway: "Événements gateway et tâches planifiées",

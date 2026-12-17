@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,\n                            source_sha256, ready_at)\n         SELECT $1, owner_id, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now()\n         FROM bots WHERE id = $2\n         RETURNING owner_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "owner_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "media",
+            "name": "owner_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "36a9e8e500a8d7461348fe122f9b0521769aca8288a42e8a9411c8aae400105f"
+}

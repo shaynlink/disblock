@@ -30,7 +30,12 @@ const GENERAL_BURST: NonZeroU32 = NonZeroU32::new(100).expect("non-zero");
 const SENSITIVE_PER_MINUTE: NonZeroU32 = NonZeroU32::new(20).expect("non-zero");
 const SENSITIVE_BURST: NonZeroU32 = NonZeroU32::new(10).expect("non-zero");
 
+/// A page of the Cloud, or the editor, shows many images at once.
+const IMAGES_PER_MINUTE: NonZeroU32 = NonZeroU32::new(1_200).expect("non-zero");
+const IMAGES_BURST: NonZeroU32 = NonZeroU32::new(400).expect("non-zero");
+
 pub struct RateLimits {
+    images: DefaultKeyedRateLimiter<IpAddr>,
     general: DefaultKeyedRateLimiter<IpAddr>,
     sensitive: DefaultKeyedRateLimiter<IpAddr>,
     origin_secret: Option<String>,
@@ -39,6 +44,7 @@ pub struct RateLimits {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Bucket {
     Exempt,
+    Images,
     General,
     Sensitive,
 }
@@ -48,6 +54,9 @@ impl RateLimits {
     /// client IP header it forwards is ignored.
     pub fn new(origin_secret: Option<String>) -> Self {
         Self {
+            images: RateLimiter::keyed(
+                Quota::per_minute(IMAGES_PER_MINUTE).allow_burst(IMAGES_BURST),
+            ),
             general: RateLimiter::keyed(
                 Quota::per_minute(GENERAL_PER_MINUTE).allow_burst(GENERAL_BURST),
             ),
@@ -60,6 +69,7 @@ impl RateLimits {
 
     /// Forget clients whose limits have fully recovered, to bound memory.
     pub fn forget_idle_clients(&self) {
+        self.images.retain_recent();
         self.general.retain_recent();
         self.sensitive.retain_recent();
     }
@@ -94,6 +104,9 @@ fn bucket(method: &Method, path: &str) -> Bucket {
     {
         return Bucket::Exempt;
     }
+    if method == Method::GET && path.starts_with("/api/media/") && path.ends_with("/file") {
+        return Bucket::Images;
+    }
     let sensitive = matches!(
         path,
         "/api/auth/login" | "/api/auth/callback" | "/api/billing/checkout" | "/api/billing/portal"
@@ -126,6 +139,7 @@ pub async fn limit(
     let limits = &state.limits;
     let limiter = match bucket(request.method(), request.uri().path()) {
         Bucket::Exempt => return next.run(request).await,
+        Bucket::Images => &limits.images,
         Bucket::General => &limits.general,
         Bucket::Sensitive => &limits.sensitive,
     };
@@ -173,6 +187,8 @@ mod tests {
         assert_eq!(bucket(&Method::GET, "/api/auth/login"), Bucket::Sensitive);
         assert_eq!(bucket(&Method::POST, "/api/bots"), Bucket::Sensitive);
         assert_eq!(bucket(&Method::GET, "/api/bots"), Bucket::General);
+        assert_eq!(bucket(&Method::GET, "/api/media/42/file"), Bucket::Images);
+        assert_eq!(bucket(&Method::POST, "/api/media"), Bucket::General);
         assert_eq!(
             bucket(&Method::PUT, "/api/bots/42/program"),
             Bucket::Sensitive

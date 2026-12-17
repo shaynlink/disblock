@@ -12,6 +12,7 @@ mod drafts;
 mod error;
 mod guards;
 mod interactions;
+mod media;
 mod monitoring;
 mod plans;
 mod providers;
@@ -46,6 +47,7 @@ use runtime::log::ExecutionLog;
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const CLEANUP_INTERVAL: Duration = Duration::from_hours(1);
 const BOT_MAINTENANCE_INTERVAL: Duration = Duration::from_hours(1);
+const MEDIA_SWEEP_INTERVAL: Duration = Duration::from_mins(5);
 const ADMISSION_INTERVAL: Duration = Duration::from_mins(1);
 const LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -56,6 +58,8 @@ pub struct AppState {
     pub http: reqwest::Client,
     pub cipher: TokenCipher,
     pub runtime: Runtime,
+    /// Where the images of the Cloud are, when it is open.
+    pub storage: Option<media::ObjectStorage>,
     pub limits: Arc<ratelimit::RateLimits>,
     pub posthog: analytics::PosthogClient,
 }
@@ -68,6 +72,8 @@ enum StartupError {
     Schema(#[from] schema::SchemaError),
     #[error("http client: {0}")]
     Http(#[from] reqwest::Error),
+    #[error("image storage: {0}")]
+    Storage(#[from] media::StorageError),
     #[error("server: {0}")]
     Io(#[from] std::io::Error),
     #[error("runtime: {0}")]
@@ -144,11 +150,25 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
-    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url)?;
+    let storage = config
+        .storage
+        .as_ref()
+        .map(media::ObjectStorage::new)
+        .transpose()?;
+    let runtime = Runtime::new(
+        db.clone(),
+        cipher.clone(),
+        log,
+        &config.public_url,
+        storage.clone(),
+    )?;
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
     tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
+    if let Some(storage) = &storage {
+        tokio::spawn(sweep_media(db.clone(), storage.clone()));
+    }
 
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -162,6 +182,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         http,
         cipher,
         runtime: runtime.clone(),
+        storage,
         limits: Arc::new(ratelimit::RateLimits::new(config.origin_secret.clone())),
         posthog,
     };
@@ -236,6 +257,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bots::routes())
         .merge(drafts::routes())
+        .merge(media::routes())
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())
@@ -323,6 +345,17 @@ async fn cleanup(db: PgPool) {
     }
 }
 
+/// Delete the files of deleted images, and uploads that never came.
+async fn sweep_media(db: PgPool, storage: media::ObjectStorage) {
+    let mut interval = tokio::time::interval(MEDIA_SWEEP_INTERVAL);
+    loop {
+        interval.tick().await;
+        if let Err(error) = media::sweep(&db, &storage).await {
+            tracing::error!(%error, "image cleanup failed");
+        }
+    }
+}
+
 /// Keep running bots within their plan: server counts, and the end of the
 /// gateway grace period for Free bots.
 async fn maintain_bots(runtime: Runtime) {
@@ -394,7 +427,8 @@ mod tests {
         let (log, log_writer) = ExecutionLog::spawn(db.clone());
         let cipher = TokenCipher::new(&[7_u8; 32]);
         let public_url = "http://localhost:5173".to_owned();
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url).expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher.clone(), log, &public_url, None).expect("runtime");
         let config = Arc::new(Config {
             database_url: String::new(),
             database_max_connections: 2,
@@ -407,6 +441,7 @@ mod tests {
             discord_client_secret: "secret".to_owned(),
             encryption_key: [7_u8; 32],
             stripe: None,
+            storage: None,
             sentry: None,
             origin_secret: None,
             port: 0,
@@ -425,6 +460,7 @@ mod tests {
                 .expect("http client"),
             cipher,
             runtime,
+            storage: None,
             limits: Arc::new(RateLimits::new(None)),
             posthog: crate::analytics::PosthogClient::disabled(),
         };

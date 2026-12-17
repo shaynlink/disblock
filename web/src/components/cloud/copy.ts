@@ -1,0 +1,149 @@
+import type { AppLocale } from "../../lib/i18nCopy.ts";
+import type { ImportProblem } from "../../lib/mediaImport.ts";
+
+export interface CloudCopy {
+  title: string;
+  description: string;
+  import: string;
+  importing: (done: number, total: number) => string;
+  dropHint: string;
+  search: string;
+  noMatch: (query: string) => string;
+  emptyTitle: string;
+  emptyText: string;
+  more: string;
+  usage: (used: string, quota: string) => string;
+  files: (count: string, quota: string) => string;
+  usageLabel: string;
+  quotaNote: string;
+  upgrade: string;
+  couldNotLoad: string;
+  retry: string;
+  failed: (name: string, reason: string) => string;
+  problems: Record<ImportProblem, string>;
+  rename: (name: string) => string;
+  renameTitle: string;
+  nameLabel: string;
+  save: string;
+  cancel: string;
+  delete: (name: string) => string;
+  deleteTitle: string;
+  deleteText: (name: string) => string;
+  checkingUses: string;
+  notUsed: string;
+  used: string;
+  usedLive: string;
+  usedDraft: string;
+  confirmDelete: string;
+  choose: string;
+  chooseTitle: string;
+  remove: string;
+  missing: string;
+  pick: (name: string) => string;
+  fieldHint: string;
+  fieldLabel: string;
+}
+
+const CLOUD_COPY: Record<AppLocale, CloudCopy> = {
+  en: {
+    title: "Cloud",
+    description: "Import your images once, then show them in the messages of any of your bots.",
+    import: "Import images",
+    importing: (done, total) => `Importing ${done} of ${total}…`,
+    dropHint: "Or drop them here. They are reduced to 2048 pixels and stay private to you.",
+    search: "Search an image",
+    noMatch: (query) => `No image is named “${query}”.`,
+    emptyTitle: "No image yet",
+    emptyText: "Import a logo, a banner or a photo: it can then be picked in your blocks.",
+    more: "Show more",
+    usage: (used, quota) => `${used} of ${quota}`,
+    files: (count, quota) => `${count} of ${quota} images`,
+    usageLabel: "Space used",
+    quotaNote: "Your account's space grows with each bot on a paid plan.",
+    upgrade: "See plans",
+    couldNotLoad: "Your images could not be loaded.",
+    retry: "Try again",
+    failed: (name, reason) => `${name}: ${reason}`,
+    problems: {
+      notAnImage: "this file is not an image that can be used. SVG files are not accepted.",
+      tooHeavy: "this file is heavier than 50 MB.",
+      encoding: "your browser could not prepare this image.",
+      upload: "the upload did not finish. Try again.",
+      full: "your Cloud is full. Delete images, or upgrade a bot.",
+    },
+    rename: (name) => `Rename ${name}`,
+    renameTitle: "Rename the image",
+    nameLabel: "Name",
+    save: "Save",
+    cancel: "Cancel",
+    delete: (name) => `Delete ${name}`,
+    deleteTitle: "Delete this image?",
+    deleteText: (name) => `“${name}” will be deleted for good.`,
+    checkingUses: "Checking which bots show it…",
+    notUsed: "None of your bots shows it.",
+    used: "These bots show it. Their messages will be sent without it:",
+    usedLive: "live",
+    usedDraft: "in the editor",
+    confirmDelete: "Delete",
+    choose: "Choose from my Cloud",
+    chooseTitle: "Choose an image",
+    remove: "Remove the image",
+    missing: "Deleted image",
+    pick: (name) => `Use ${name}`,
+    fieldHint: "Or type an address starting with https://.",
+    fieldLabel: "Image address",
+  },
+  fr: {
+    title: "Cloud",
+    description:
+      "Importez vos images une fois, puis montrez-les dans les messages de tous vos bots.",
+    import: "Importer des images",
+    importing: (done, total) => `Import de ${done} sur ${total}…`,
+    dropHint: "Ou déposez-les ici. Elles sont réduites à 2048 pixels et restent privées.",
+    search: "Rechercher une image",
+    noMatch: (query) => `Aucune image ne s'appelle « ${query} ».`,
+    emptyTitle: "Pas encore d'image",
+    emptyText: "Importez un logo, une bannière ou une photo : vos blocs pourront l'utiliser.",
+    more: "Afficher plus",
+    usage: (used, quota) => `${used} sur ${quota}`,
+    files: (count, quota) => `${count} images sur ${quota}`,
+    usageLabel: "Espace utilisé",
+    quotaNote: "L'espace de votre compte grandit avec chaque bot sur une offre payante.",
+    upgrade: "Voir les offres",
+    couldNotLoad: "Vos images n'ont pas pu être chargées.",
+    retry: "Réessayer",
+    failed: (name, reason) => `${name} : ${reason}`,
+    problems: {
+      notAnImage: "ce fichier n'est pas une image utilisable. Les fichiers SVG sont refusés.",
+      tooHeavy: "ce fichier pèse plus de 50 Mo.",
+      encoding: "votre navigateur n'a pas pu préparer cette image.",
+      upload: "l'envoi n'a pas abouti. Réessayez.",
+      full: "votre Cloud est plein. Supprimez des images ou améliorez l'offre d'un bot.",
+    },
+    rename: (name) => `Renommer ${name}`,
+    renameTitle: "Renommer l'image",
+    nameLabel: "Nom",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    delete: (name) => `Supprimer ${name}`,
+    deleteTitle: "Supprimer cette image ?",
+    deleteText: (name) => `« ${name} » sera supprimée définitivement.`,
+    checkingUses: "Recherche des bots qui la montrent…",
+    notUsed: "Aucun de vos bots ne la montre.",
+    used: "Ces bots la montrent. Leurs messages partiront sans elle :",
+    usedLive: "en ligne",
+    usedDraft: "dans l'éditeur",
+    confirmDelete: "Supprimer",
+    choose: "Choisir dans mon Cloud",
+    chooseTitle: "Choisir une image",
+    remove: "Retirer l'image",
+    missing: "Image supprimée",
+    pick: (name) => `Utiliser ${name}`,
+    fieldHint: "Ou tapez une adresse qui commence par https://.",
+    fieldLabel: "Adresse de l'image",
+  },
+};
+
+export function cloudCopy(locale: AppLocale): CloudCopy {
+  return CLOUD_COPY[locale];
+}

@@ -64,7 +64,7 @@ use self::http_request::{
     OutgoingHttpRequest, perform_http_request_with_policy, replace_created_placeholders,
 };
 use self::interactions::{on_interaction, split_command_options};
-use self::payloads::{MessageFiles, build_embed};
+use self::payloads::{MessageFiles, build_embeds};
 use self::reply::Reply;
 use self::secrets::SecretResolver;
 
@@ -1256,7 +1256,7 @@ async fn perform(
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message = finish_message(bot, message, created_state);
-            let files = MessageFiles::build(&bot.outbound, &message.attachments).await?;
+            let files = MessageFiles::of(bot, &message).await?;
             send_channel_message(http, channel_id, &message, &files, *reply_to_message_id).await
         }
         Effect::SendTemporaryMessage {
@@ -1266,8 +1266,15 @@ async fn perform(
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message = finish_message(bot, message, created_state);
-            send_temporary_channel_message(&bot.http, channel_id, &message, *delete_after_seconds)
-                .await
+            let files = MessageFiles::of(bot, &message).await?;
+            send_temporary_channel_message(
+                &bot.http,
+                channel_id,
+                &message,
+                &files,
+                *delete_after_seconds,
+            )
+            .await
         }
         Effect::TransferMessage {
             kind,
@@ -1402,16 +1409,17 @@ async fn perform(
             if bot.watermarks() && !embeds.is_empty() {
                 bot.watermark(embeds.to_mut());
             }
-            let built_embeds = embeds
-                .iter()
-                .map(build_embed)
-                .collect::<Result<Vec<_>, _>>()?;
+            let files = MessageFiles::build(&bot.pictures, bot.id, &[], &embeds).await?;
+            let built_embeds = build_embeds(&embeds, &files)?;
             let mut msg = http.create_forum_thread(channel_id, title).message();
             if let Some(content) = content.as_deref() {
                 msg = msg.content(content);
             }
             if !built_embeds.is_empty() {
                 msg = msg.embeds(&built_embeds);
+            }
+            if !files.attachments.is_empty() {
+                msg = msg.attachments(&files.attachments);
             }
             msg.await
                 .map(drop)
@@ -1953,7 +1961,8 @@ async fn perform(
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
             let message = finish_message(bot, message, created_state);
-            perform_edit_message(http, channel_id, message_id, &message).await
+            let files = MessageFiles::of(bot, &message).await?;
+            perform_edit_message(http, channel_id, message_id, &message, &files).await
         }
         Effect::ClearReactions {
             channel_id,
@@ -2111,6 +2120,7 @@ async fn perform(
                 .map(|target| resolve_channel_target(target, created_channel))
                 .transpose()?;
             let message = finish_message(bot, message, created_state);
+            let files = MessageFiles::of(bot, &message).await?;
             perform_execute_webhook(
                 http,
                 guild_id()?,
@@ -2121,6 +2131,7 @@ async fn perform(
                     username: username.as_deref(),
                     avatar_url: avatar_url.as_deref(),
                     message: &message,
+                    files: &files,
                 },
             )
             .await

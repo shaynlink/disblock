@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { BillingStatus, Plan } from "../api.ts";
 import {
   allowsGateway,
+  formatBytes,
   formatCount,
   formatEuros,
   gatewayGraceEnd,
@@ -24,6 +25,7 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
       saved_variables: 5,
       history_days: 7,
       versions: 10,
+      cloud: { bytes: 20_000_000, files: 50 },
       gateway: plan !== "free",
       presence: plan !== "free",
       watermark: plan === "free",
@@ -38,6 +40,15 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
     ...overrides,
   };
 }
+
+describe("sizes", () => {
+  it("writes them in the units and words of each language", () => {
+    expect(formatBytes(20_000_000, "en")).toBe("20 MB");
+    expect(formatBytes(5_020_000_000, "en")).toBe("5 GB");
+    expect(formatBytes(5_420_000_000, "fr").replace(/\s/g, " ")).toBe("5,4 Go");
+    expect(formatBytes(84_300, "fr").replace(/\s/g, " ")).toBe("84 ko");
+  });
+});
 
 describe("plan hints", () => {
   it("knows a Free bot only once its plan is loaded", () => {

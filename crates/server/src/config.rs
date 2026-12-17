@@ -29,6 +29,8 @@ pub struct Config {
     pub encryption_key: [u8; 32],
     /// Stripe is optional locally, but its four values must be configured as a set.
     pub stripe: Option<StripeConfig>,
+    /// Where the images of the Cloud are stored; the Cloud is closed without it.
+    pub storage: Option<StorageConfig>,
     /// Error tracking is disabled until a DSN is explicitly configured.
     pub sentry: Option<SentryConfig>,
     /// Shared with the Cloudflare Worker, which then vouches for client IPs.
@@ -67,6 +69,17 @@ pub struct StripeConfig {
     pub credits: [String; 3],
     /// Optional Stripe Coupon ID granting the referred-user first-month discount (#33).
     pub referral_coupon_id: Option<String>,
+}
+
+/// A private bucket of an S3-compatible object storage, Cloudflare R2 in
+/// production, and the key that reads and writes its objects.
+#[derive(Clone)]
+pub struct StorageConfig {
+    /// `https://<account>.r2.cloudflarestorage.com`. Browsers upload to it.
+    pub endpoint: reqwest::Url,
+    pub bucket: String,
+    pub access_key_id: String,
+    pub secret_access_key: String,
 }
 
 /// Optional PostHog ingestion and HogQL Query API configuration.
@@ -163,6 +176,7 @@ impl Config {
         };
 
         let stripe = stripe_from_env()?;
+        let storage = storage_from(env_non_empty)?;
         let sentry = sentry_from_env()?;
         let origin_secret = env::var("ORIGIN_SECRET")
             .ok()
@@ -192,6 +206,7 @@ impl Config {
             discord_client_secret: required("DISCORD_CLIENT_SECRET")?,
             encryption_key,
             stripe,
+            storage,
             sentry,
             origin_secret,
             port,
@@ -285,6 +300,55 @@ fn webhook_origin(public_url: &str, raw: &str) -> Result<WebhookOrigin, ConfigEr
         url: url.as_str().trim_end_matches('/').to_owned(),
         authority,
     })
+}
+
+/// The object storage variables, all set or all unset.
+fn storage_from(
+    lookup: impl Fn(&str) -> Option<String>,
+) -> Result<Option<StorageConfig>, ConfigError> {
+    let values = [
+        "R2_ENDPOINT",
+        "R2_BUCKET",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+    ]
+    .map(lookup);
+    if values.iter().all(Option::is_none) {
+        return Ok(None);
+    }
+    let [
+        Some(endpoint),
+        Some(bucket),
+        Some(access_key_id),
+        Some(secret_access_key),
+    ] = values
+    else {
+        return Err(ConfigError::Invalid {
+            name: "R2_*",
+            reason: "the endpoint, bucket, access key ID and secret access key must be set together",
+        });
+    };
+    let invalid = ConfigError::Invalid {
+        name: "R2_ENDPOINT",
+        reason: "must be an https origin such as https://<account>.r2.cloudflarestorage.com, without the bucket",
+    };
+    let Ok(endpoint) = reqwest::Url::parse(&endpoint) else {
+        return Err(invalid);
+    };
+    let loopback = matches!(
+        endpoint.host_str(),
+        Some("localhost" | "127.0.0.1" | "[::1]")
+    );
+    let secure = endpoint.scheme() == "https" || (endpoint.scheme() == "http" && loopback);
+    if !secure || endpoint.path() != "/" || endpoint.query().is_some() {
+        return Err(invalid);
+    }
+    Ok(Some(StorageConfig {
+        endpoint,
+        bucket,
+        access_key_id,
+        secret_access_key,
+    }))
 }
 
 fn sentry_from_env() -> Result<Option<SentryConfig>, ConfigError> {
@@ -566,7 +630,7 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 mod tests {
     use super::{
         STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, public_origin,
-        stripe_from, stripe_prefixes, webhook_origin,
+        storage_from, stripe_from, stripe_prefixes, webhook_origin,
     };
 
     #[test]
@@ -704,6 +768,30 @@ mod tests {
                 stripe_from(|name| if name == missing { None } else { valid(name) }).is_err(),
                 "{missing} is required with the others"
             );
+        }
+    }
+
+    #[test]
+    fn reads_the_object_storage_or_none() {
+        let read = |endpoint: &str, missing: &str| {
+            storage_from(|name| match name {
+                _ if name == missing => None,
+                "R2_ENDPOINT" => Some(endpoint.to_owned()),
+                _ => Some(name.to_lowercase()),
+            })
+        };
+        assert!(storage_from(|_| None).expect("unset").is_none());
+        let endpoint = "https://account.r2.cloudflarestorage.com";
+        let storage = read(endpoint, "").expect("complete").expect("configured");
+        assert_eq!(storage.bucket, "r2_bucket");
+        assert!(read(endpoint, "R2_SECRET_ACCESS_KEY").is_err());
+        assert!(read("http://127.0.0.1:9000", "").is_ok());
+        for refused in [
+            "http://account.r2.cloudflarestorage.com",
+            "https://account.r2.cloudflarestorage.com/bucket",
+            "account.r2.cloudflarestorage.com",
+        ] {
+            assert!(read(refused, "").is_err(), "{refused} was accepted");
         }
     }
 

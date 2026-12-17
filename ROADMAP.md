@@ -43,7 +43,7 @@ premium hosting by the week. Disblock stays at about 55–60% of BotGhost.
 | Pro | €6/month, €60/year per bot | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, unlimited saved variables, 25,000 executions, 2,500 servers. |
 | Ultra | €20/month, €200/year per bot | Pro with 100,000 executions, unlimited servers, longer history, priority support. |
 | Max | €50/month, €500/year per bot | Pro with 1,000,000 executions (fair use), unlimited servers, the longest history, priority support. |
-| Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: extra executions in V1 (1,000 for €0.50); blob and SQL storage, media rendering and other platforms later. Never billed after the fact. |
+| Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: extra executions in V1 (1,000 for €0.50); Cloud storage beyond the plans' quotas, SQL storage, media rendering and other platforms later. Never billed after the fact. |
 
 Free on HTTP interactions: Discord can deliver interactions to an
 Interactions Endpoint URL instead of the gateway. A bot whose program uses no
@@ -67,10 +67,10 @@ Startups, AWS Activate), and Cloudflare Workers for the interactions runtime.
 
 Reusable bot secrets are now available per bot: `{secret:NAME}` is encrypted
 like a bot token, never returned after it is saved, and can be used only in
-outbound HTTP headers, bodies and authentication. Later platforms and storage,
-priced through credits: blob storage on R2, per-bot SQL tables driven by blocks,
-a media engine for generated images
-(welcome banners and other Canva-style renders), and other platforms (Telegram,
+outbound HTTP headers, bodies and authentication. Images are drawn in the image
+editor, and stored in the Cloud (R2, with a quota per plan). Later platforms and
+storage, priced through credits: Cloud space beyond the quotas, files other than
+images, per-bot SQL tables driven by blocks, and other platforms (Telegram,
 Facebook Messenger, IFTTT-style webhooks), which first need a platform layer
 in the program format.
 

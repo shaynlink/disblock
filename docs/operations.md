@@ -159,6 +159,50 @@ Billing"); staging uses test-mode prices with the same amounts.
      `customer.subscription.deleted` the bot is back on Free;
   5. the ledger query above returns no row.
 
+## Cloud images
+
+Images that users import are in a private Cloudflare R2 bucket, one per
+environment; their names, sizes and owners are in Postgres (`media`). Setup:
+
+1. Create the bucket, without public access, and an R2 API token with "Object
+   Read & Write" on that bucket only.
+2. Allow the app's origin to upload. In the bucket's settings, CORS policy:
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://disblock.org"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["*"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   Images are displayed with plain `<img>` requests, which need no CORS rule.
+3. Add an object lifecycle rule that deletes objects under `incoming/` after one
+   day: uploads that were never completed. The server removes them too.
+4. Set `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY` on Fly, and `R2_ENDPOINT` as a GitHub variable: the
+   web build adds it to the security policy, without which browsers refuse to
+   upload. `scripts/configure-secrets.sh production --only storage` does both.
+
+Deleting an image, or an account, queues its files in `media_deletions`. A task
+empties the queue every 5 minutes and retries what failed, so this count stays
+near zero:
+
+```sql
+SELECT count(*) FROM media_deletions;
+```
+
+Database backups do not contain the files. After restoring an older database,
+images deleted since then are listed again without their file: they show as
+missing, and can be deleted.
+
+Locally, put a development bucket's values in `.env` and allow
+`http://localhost:5173` in its CORS policy. Without them, `?mock=1` shows the
+Cloud page with sample quotas.
+
 ## Public site build
 
 `vp build` prerenders every public page (landing, pricing, templates,

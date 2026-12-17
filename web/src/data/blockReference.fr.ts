@@ -172,8 +172,10 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   embed_field: "Ajoute un champ à l'embed (25 au maximum).",
   embed_author: "Définit l'en-tête auteur de l'embed.",
   embed_footer: "Définit le texte de pied de l'embed.",
-  embed_image: "Grande image affichée en bas de l'embed (http:// ou https://).",
-  embed_thumbnail: "Petite image affichée en haut à droite de l'embed (http:// ou https://).",
+  embed_image:
+    "Grande image affichée en bas de l'embed : une image de votre Cloud, ou une adresse (http:// ou https://).",
+  embed_thumbnail:
+    "Petite image affichée en haut à droite de l'embed : une image de votre Cloud, ou une adresse (http:// ou https://).",
   embed_url: "Rend le titre de l'embed cliquable (http:// ou https://).",
 
   // Interactions · Components

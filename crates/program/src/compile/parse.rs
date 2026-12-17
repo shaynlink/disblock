@@ -3,6 +3,7 @@
 
 use base64::Engine;
 
+use crate::media::media_id;
 use crate::model::WebhookSignatureAlgorithm;
 use crate::run::EmojiRef;
 
@@ -175,6 +176,24 @@ pub(super) fn parse_url(value: &str, max_len: usize) -> Result<String, StepError
         return Err(StepError::InvalidUrl(value.to_owned()));
     }
     Ok(trimmed.to_owned())
+}
+
+/// The address of an image, or one of the Cloud.
+pub(super) fn parse_image(value: &str, max_len: usize) -> Result<String, StepError> {
+    if media_id(value).is_some() {
+        return Ok(value.trim().to_owned());
+    }
+    parse_url(value, max_len)
+}
+
+pub(super) fn optional_image(
+    value: Option<&str>,
+    max_len: usize,
+) -> Result<Option<String>, StepError> {
+    value
+        .filter(|value| !value.trim().is_empty())
+        .map(|value| parse_image(value, max_len))
+        .transpose()
 }
 
 pub(super) const MAX_HTTP_URL_LEN: usize = 2_048;

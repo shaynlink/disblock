@@ -17,7 +17,7 @@
 #   --overwrite               Prompt for existing mutable values too.
 #   --help                    Show this help.
 #
-# Sections: github, fly, cloudflare, stripe, sentry, site
+# Sections: github, fly, cloudflare, storage, stripe, sentry, site
 #
 # Examples:
 #   scripts/configure-secrets.sh production --only stripe
@@ -46,7 +46,7 @@ usage() {
     '  --overwrite               Prompt for existing mutable values too.' \
     '  --help                    Show this help.' \
     '' \
-    'Sections: github, fly, cloudflare, stripe, sentry, site'
+    'Sections: github, fly, cloudflare, storage, stripe, sentry, site'
 }
 
 die() {
@@ -71,8 +71,8 @@ validate_sections() {
   read -r -a parsed <<<"$sections"
   for section in "${parsed[@]}"; do
     case "$section" in
-      github|fly|cloudflare|stripe|sentry|site) ;;
-      *) die "unknown section '$section' (choose github, fly, cloudflare, stripe, sentry or site)" ;;
+      github|fly|cloudflare|storage|stripe|sentry|site) ;;
+      *) die "unknown section '$section' (choose github, fly, cloudflare, storage, stripe, sentry or site)" ;;
     esac
   done
 }
@@ -368,6 +368,38 @@ if selected cloudflare; then
       echo "Rerun with --only cloudflare after the first Worker deploy." >&2
     fi
   fi
+fi
+
+if selected storage; then
+  echo "== $target: Cloudflare R2 bucket of the Cloud images ($app)"
+  storage_names=(R2_ENDPOINT R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY)
+  storage_values=()
+  storage_missing=()
+  for name in "${storage_names[@]}"; do
+    if [ "$overwrite" = false ] && has_fly_secret "$name"; then
+      echo "$name already set: kept."
+      continue
+    fi
+    case "$name" in
+      R2_ENDPOINT) value="$(ask_visible "$name (https://<account>.r2.cloudflarestorage.com, Enter to keep or skip)")" ;;
+      R2_BUCKET) value="$(ask_visible "$name (Enter to keep or skip)")" ;;
+      *) value="$(ask_secret "$name (Enter to keep or skip)")" ;;
+    esac
+    if [ -n "$value" ]; then
+      storage_values+=("$name=$value")
+    elif ! has_fly_secret "$name"; then
+      storage_missing+=("$name")
+    fi
+  done
+  if [ "${#storage_missing[@]}" -gt 0 ]; then
+    echo "Storage not changed: configuration would be incomplete (missing: ${storage_missing[*]})." >&2
+  elif [ "${#storage_values[@]}" -gt 0 ]; then
+    for entry in "${storage_values[@]}"; do
+      stage_fly_secret "${entry%%=*}" "${entry#*=}"
+    done
+  fi
+  # The web build allows browsers to upload to this address.
+  set_github_variable R2_ENDPOINT "R2_ENDPOINT (the same address, for the web build)"
 fi
 
 if selected stripe; then

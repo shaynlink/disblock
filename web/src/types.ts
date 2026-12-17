@@ -988,6 +988,8 @@ export interface User {
   admitted: boolean;
   /** 1 for the next account let in; null once admitted. */
   waitlist_position: number | null;
+  /** Whether the server stores images. */
+  cloud: boolean;
 }
 
 export type BotStatus = "stopped" | "starting" | "online" | "error";

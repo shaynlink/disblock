@@ -13,6 +13,7 @@ const admitted: User = {
   avatar: null,
   admitted: true,
   waitlist_position: null,
+  cloud: true,
 };
 
 function render(user: User | null, locale: AppLocale = "en"): string {

@@ -21,12 +21,14 @@ describe("security headers", () => {
       appLoaderScript: "start();",
       posthogHost: "https://eu.i.posthog.com/",
       sentryDsn: "https://key@o12.ingest.de.sentry.io/34",
+      storageEndpoint: "https://account.r2.cloudflarestorage.com/",
     });
     expect(policy).toContain(
       `script-src 'self' ${await scriptHash("start();")} 'wasm-unsafe-eval'`,
     );
     expect(policy).toContain("https://eu-assets.i.posthog.com");
     expect(policy).toMatch(/connect-src [^;]*https:\/\/o12\.ingest\.de\.sentry\.io/);
+    expect(policy).toMatch(/connect-src [^;]*https:\/\/account\.r2\.cloudflarestorage\.com(;| )/);
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).not.toContain("'unsafe-inline' 'wasm");
     expect(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
@@ -34,6 +36,7 @@ describe("security headers", () => {
     const bare = await contentSecurityPolicy({ appLoaderScript: "start();" });
     expect(bare).not.toContain("posthog");
     expect(bare).not.toContain("sentry");
+    expect(bare).not.toContain("r2.");
   });
 
   it("derives PostHog's assets host for PostHog Cloud only", () => {

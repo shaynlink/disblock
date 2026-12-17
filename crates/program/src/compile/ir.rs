@@ -1,6 +1,7 @@
 //! The checked program the runner executes: steps, expressions, compiled
 //! messages and the matchers of each handler.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::canvas::Canvas;
@@ -624,6 +625,7 @@ pub(crate) enum CompiledAttachmentContent {
     Canvas {
         canvas: Arc<Canvas>,
         args: Vec<(String, Calc)>,
+        media: Arc<BTreeSet<String>>,
         in_embed: bool,
     },
 }

@@ -25,7 +25,7 @@ export interface LegalCopy {
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-12-14",
-  privacy: "2026-12-16",
+  privacy: "2026-12-17",
   terms: "2026-12-03",
 };
 
@@ -53,7 +53,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
       title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated November 27, 2026",
+      updatedLabel: "Beta notice — Last updated December 17, 2026",
       intro:
         "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
       sections: [
@@ -67,6 +67,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
             "Session authentication: an HTTP-only session cookie (disblock_session) valid for 30 days. Only a SHA-256 hash of the session token is stored in our database.",
             "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
             "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
+            "Cloud images: the images you import, with the name, size, dimensions and SHA-256 hash of each. Metadata such as the place or camera of a photo is removed before they are stored.",
           ],
         },
         {
@@ -78,13 +79,13 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "3. Retention and deletion",
           paragraphs: [
-            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
+            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database. A Cloud image you delete, and every image of a deleted account, is erased from our storage within minutes; signed links already issued to you expire on their own.",
           ],
         },
         {
           heading: "4. Hosting, processors & international transfers",
           paragraphs: [
-            "Disblock's web interface is delivered worldwide by Cloudflare. Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; privacy-first product analytics and campaign/referral attribution are processed on PostHog EU Cloud (Frankfurt) without advertising cookies; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
+            "Disblock's web interface is delivered worldwide by Cloudflare, which also stores your Cloud images (Cloudflare R2). Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; privacy-first product analytics and campaign/referral attribution are processed on PostHog EU Cloud (Frankfurt) without advertising cookies; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
             "Personal data of users in the European Economic Area, the United Kingdom, and Switzerland is therefore transferred to the United States. These transfers rely on the EU–U.S. Data Privacy Framework where the provider is certified, and otherwise on the European Commission's Standard Contractual Clauses included in each provider's data processing agreement.",
           ],
         },
@@ -169,7 +170,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
       title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 27 novembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 17 décembre 2026",
       intro:
         "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
       sections: [
@@ -183,6 +184,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
             "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base.",
             "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
             "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
+            "Images Cloud : les images que vous importez, avec le nom, le poids, les dimensions et l'empreinte SHA-256 de chacune. Les métadonnées, comme le lieu ou l'appareil d'une photo, sont retirées avant leur stockage.",
           ],
         },
         {
@@ -194,13 +196,13 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "3. Durée de conservation et suppression",
           paragraphs: [
-            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base.",
+            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base. Une image Cloud supprimée, comme toutes celles d'un compte supprimé, est effacée de notre stockage en quelques minutes ; les liens signés qui vous ont été remis expirent d'eux-mêmes.",
           ],
         },
         {
           heading: "4. Hébergement, sous-traitants et transferts internationaux",
           paragraphs: [
-            "L'interface web est distribuée dans le monde entier par Cloudflare. L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; la mesure d'audience respectueuse de la vie privée et l'attribution de campagnes/parrainages sont traitées sur PostHog EU Cloud (Francfort) sans cookies publicitaires ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
+            "L'interface web est distribuée dans le monde entier par Cloudflare, qui stocke aussi vos images Cloud (Cloudflare R2). L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; la mesure d'audience respectueuse de la vie privée et l'attribution de campagnes/parrainages sont traitées sur PostHog EU Cloud (Francfort) sans cookies publicitaires ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
             "Les données personnelles des utilisateurs de l'Espace économique européen, du Royaume-Uni et de la Suisse sont donc transférées aux États-Unis. Ces transferts reposent sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) lorsque le prestataire y est certifié, et à défaut sur les clauses contractuelles types de la Commission européenne prévues dans l'accord de traitement des données de chaque prestataire.",
           ],
         },

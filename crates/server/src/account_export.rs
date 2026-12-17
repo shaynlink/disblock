@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
+use crate::media::{self, ObjectStorage};
 
 /// Rows read per query.
 const PAGE: i64 = 1_000;
@@ -103,7 +104,15 @@ pub async fn export_account(
             sender,
             buffer: Vec::with_capacity(CHUNK),
         };
-        match write_export(&state.db, user.id, &head, &mut writer).await {
+        match write_export(
+            &state.db,
+            state.storage.as_ref(),
+            user.id,
+            &head,
+            &mut writer,
+        )
+        .await
+        {
             Ok(()) | Err(Stopped::Closed) => {}
             Err(Stopped::Database(error)) => {
                 tracing::error!(user = %user.id, %error, "account export stopped");
@@ -146,6 +155,7 @@ async fn head(db: &PgPool, user_id: Uuid) -> Result<Map<String, Value>, sqlx::Er
 
 async fn write_export(
     db: &PgPool,
+    storage: Option<&ObjectStorage>,
     user_id: Uuid,
     head: &Map<String, Value>,
     out: &mut Writer,
@@ -193,7 +203,9 @@ async fn write_export(
     ))
     .await?;
     write_ledger(db, user_id, out).await?;
-    out.raw("]}}").await?;
+    out.raw(r#"]},"media":["#).await?;
+    write_media(db, storage, user_id, out).await?;
+    out.raw("]}").await?;
     out.flush().await
 }
 
@@ -312,6 +324,50 @@ async fn write_ledger(db: &PgPool, user_id: Uuid, out: &mut Writer) -> Result<()
     }
 }
 
+/// The images of the Cloud: what they are, and where to download each file.
+async fn write_media(
+    db: &PgPool,
+    storage: Option<&ObjectStorage>,
+    user_id: Uuid,
+    out: &mut Writer,
+) -> Result<(), Stopped> {
+    let mut after = (FIRST_TIME, Uuid::nil());
+    let mut first = true;
+    loop {
+        let page = sqlx::query!(
+            r#"SELECT m.id, m.created_at, m.content_type, jsonb_build_object(
+                 'id', m.id, 'name', m.name, 'content_type', m.content_type, 'bytes', m.bytes,
+                 'width', m.width, 'height', m.height, 'sha256', encode(m.sha256, 'hex'),
+                 'created_at', m.created_at
+               ) AS "row!: Json<Map<String, Value>>"
+               FROM media m
+               WHERE m.owner_id = $1 AND m.ready_at IS NOT NULL
+                 AND (m.created_at, m.id) > ($2, $3)
+               ORDER BY m.created_at, m.id
+               LIMIT $4"#,
+            user_id,
+            after.0,
+            after.1,
+            PAGE,
+        )
+        .fetch_all(db)
+        .await?;
+        let full = is_full(page.len());
+        let last = page.last().map(|last| (last.created_at, last.id));
+        for media in page {
+            let mut row = media.row.0;
+            let url = storage
+                .map(|storage| media::export_url(storage, user_id, media.id, &media.content_type));
+            row.insert("download_url".to_owned(), url.into());
+            write_item(out, &mut first, &Value::Object(row)).await?;
+        }
+        match last {
+            Some(last) if full => after = last,
+            _ => return Ok(()),
+        }
+    }
+}
+
 /// Whether a page holds as many rows as asked for, so another may follow.
 fn is_full(rows: usize) -> bool {
     i64::try_from(rows).is_ok_and(|rows| rows == PAGE)
@@ -330,7 +386,7 @@ mod tests {
     use super::*;
 
     /// The whole document `write_export` sends, read back from its channel.
-    async fn exported(db: &PgPool, user_id: Uuid) -> Value {
+    async fn exported(db: &PgPool, storage: Option<&ObjectStorage>, user_id: Uuid) -> Value {
         let head = head(db, user_id).await.expect("head");
         let (sender, mut receiver) = mpsc::channel::<Result<Bytes, sqlx::Error>>(BUFFERED_CHUNKS);
         let reader = tokio::spawn(async move {
@@ -345,7 +401,9 @@ mod tests {
             buffer: Vec::new(),
         };
         assert!(
-            write_export(db, user_id, &head, &mut writer).await.is_ok(),
+            write_export(db, storage, user_id, &head, &mut writer)
+                .await
+                .is_ok(),
             "the export completes"
         );
         drop(writer);
@@ -424,7 +482,20 @@ mod tests {
         .await
         .expect("ledger");
 
-        let document = exported(&db, user).await;
+        sqlx::query!(
+            "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,
+                                source_sha256, ready_at)
+             VALUES ($1, $1, 'cat', 'image/webp', 10, 8, 9, sha256(''), sha256(''), now()),
+                    ($2, $1, 'awaited', 'image/webp', 10, NULL, NULL, NULL, sha256('b'), NULL)",
+            user,
+            quiet,
+        )
+        .execute(&db)
+        .await
+        .expect("media");
+
+        let (storage, _) = crate::test_support::object_storage().await;
+        let document = exported(&db, Some(&storage), user).await;
         assert_eq!(document["format"], "disblock-account-export-v1");
         assert_eq!(document["account"]["username"], "tester");
         let bots = document["bots"].as_array().expect("bots");
@@ -461,6 +532,16 @@ mod tests {
                 .len(),
             2
         );
+        let media = document["media"].as_array().expect("media");
+        assert_eq!(media.len(), 1);
+        assert_eq!(media[0]["name"], "cat");
+        assert_eq!(
+            (&media[0]["width"], &media[0]["height"]),
+            (&8.into(), &9.into())
+        );
+        let url = media[0]["download_url"].as_str().expect("an address");
+        assert!(url.contains(&format!("/images/media/{user}/{user}?")));
+        assert!(url.contains("X-Amz-Expires=604800"));
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -473,9 +554,10 @@ mod tests {
         .execute(&db)
         .await
         .expect("user");
-        let document = exported(&db, user).await;
+        let document = exported(&db, None, user).await;
         assert_eq!(document["bots"], Value::Array(Vec::new()));
         assert_eq!(document["credits"]["balance_cents"], 0);
         assert_eq!(document["credits"]["ledger"], Value::Array(Vec::new()));
+        assert_eq!(document["media"], Value::Array(Vec::new()));
     }
 }

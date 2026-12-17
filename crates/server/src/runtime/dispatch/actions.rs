@@ -100,8 +100,9 @@ pub(super) async fn perform_edit_message(
     channel_id: Id<ChannelMarker>,
     message_id: Id<MessageMarker>,
     message: &MessagePayload,
+    files: &MessageFiles,
 ) -> Result<(), String> {
-    let (embeds, components) = build_rich(message)?;
+    let (embeds, components) = build_rich(message, files)?;
     let mut req = http
         .update_message(channel_id, message_id)
         .content(message.content.as_deref());
@@ -110,6 +111,10 @@ pub(super) async fn perform_edit_message(
     }
     if !components.is_empty() {
         req = req.components(Some(&components));
+    }
+    if !files.attachments.is_empty() {
+        // They replace those of the images shown until now.
+        req = req.attachments(&files.attachments).keep_attachment_ids(&[]);
     }
     req.await
         .map(drop)
@@ -288,6 +293,7 @@ pub(super) struct WebhookExecution<'a> {
     pub(super) username: Option<&'a str>,
     pub(super) avatar_url: Option<&'a str>,
     pub(super) message: &'a MessagePayload,
+    pub(super) files: &'a MessageFiles,
 }
 
 pub(super) async fn perform_execute_webhook(
@@ -298,7 +304,7 @@ pub(super) async fn perform_execute_webhook(
     let (webhook_id, token) =
         resolve_webhook_credentials(http, guild_id, exec.target, exec.last_created).await?;
     let token = token.ok_or_else(|| "this webhook has no execution token".to_owned())?;
-    let (embeds, _) = build_rich(exec.message)?;
+    let (embeds, _) = build_rich(exec.message, exec.files)?;
     let mut req = http.execute_webhook(webhook_id, &token);
     if let Some(thread_id) = exec.thread_id {
         req = req.thread_id(thread_id);
@@ -314,6 +320,9 @@ pub(super) async fn perform_execute_webhook(
     }
     if !embeds.is_empty() {
         req = req.embeds(&embeds);
+    }
+    if !exec.files.attachments.is_empty() {
+        req = req.attachments(&exec.files.attachments);
     }
     req.await
         .map(drop)
@@ -705,8 +714,7 @@ pub(super) async fn send_channel_message(
     files: &MessageFiles,
     reply_to_message_id: Option<u64>,
 ) -> Result<(), String> {
-    let (mut embeds, components) = build_rich(message)?;
-    files.name_in(&mut embeds);
+    let (embeds, components) = build_rich(message, files)?;
     let poll = message.poll.as_ref().map(build_poll);
     let mut req = http.create_message(channel_id);
     if let Some(content) = message.content.as_deref() {
@@ -738,9 +746,10 @@ pub(super) async fn send_temporary_channel_message(
     http: &std::sync::Arc<twilight_http::Client>,
     channel_id: Id<ChannelMarker>,
     message: &MessagePayload,
+    files: &MessageFiles,
     delete_after_seconds: u32,
 ) -> Result<(), String> {
-    let (embeds, components) = build_rich(message)?;
+    let (embeds, components) = build_rich(message, files)?;
     let mut req = http.create_message(channel_id);
     if let Some(content) = message.content.as_deref() {
         req = req.content(content);
@@ -750,6 +759,9 @@ pub(super) async fn send_temporary_channel_message(
     }
     if !components.is_empty() {
         req = req.components(&components);
+    }
+    if !files.attachments.is_empty() {
+        req = req.attachments(&files.attachments);
     }
     let created = req
         .await

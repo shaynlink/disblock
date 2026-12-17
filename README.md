@@ -148,12 +148,14 @@ Fly.io             ──  crates/server: Axum API, signed Discord interactions,
                        origin, WEBHOOK_URL), durable tasks, and every bot's
                        gateway connection
 Neon               ──  Postgres
+Cloudflare R2      ──  Cloud images: uploaded by the browser with a signed,
+                       short-lived URL, checked then served by the API
 ```
 
 | Path | What it is |
 | --- | --- |
 | `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
-| `crates/server` | API, Discord login, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
+| `crates/server` | API, Discord login, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history, Cloud images. |
 | `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
 | `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
@@ -169,6 +171,12 @@ Notes on the runtime:
 - Bot tokens and secrets are encrypted with AES-256-GCM, bound to the bot's
   id (and to the secret's name).
 - User content can only mention users, never `@everyone` or roles.
+- Cloud images never pass through the API on their way in: the browser reduces
+  them and uploads to `incoming/` in R2 with a signed URL, valid for 5 minutes
+  and for that size and type only. The server then reads the file, checks its
+  real type, weight and dimensions, copies only the parts that draw the
+  picture (no metadata survives) and only then stores it. Programs name an image by its id (`media:<id>`), and a bot reads
+  only the images of its owner, within the memory budget of drawn images.
 - Incoming webhooks answer only on `WEBHOOK_URL`, a host that never receives
   the app's session cookie, and their responses, written by bot programs, are
   sandboxed (`Content-Security-Policy: sandbox`, `nosniff`, no `Set-Cookie`).
@@ -377,6 +385,11 @@ fly certs add hooks.your-domain
 fly deploy
 fly scale count 1
 ```
+
+Cloud images also need `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY` ([docs/operations.md](docs/operations.md#cloud-images)).
+Without them the Cloud page is hidden and the rest works; setting only some of
+them is refused at startup.
 
 Set `WEBHOOK_URL` in `fly.toml` to `https://hooks.your-domain`, and point that
 name at the Fly app (a DNS-only `CNAME` to `disblock-api.fly.dev`, not

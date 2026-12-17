@@ -1,5 +1,7 @@
 import type * as Blockly from "blockly";
 import { MAX_MESSAGE_CANVASES } from "../canvas/canvas.ts";
+import { mediaId } from "../lib/media.ts";
+import { embedMediaIds } from "./embedMedia.ts";
 import { CANVAS_COPY, canvasProblemText } from "../canvas/copy.ts";
 import { canvasProblems } from "../canvas/resolve.ts";
 import type {
@@ -296,6 +298,11 @@ export function isValidHttpUrl(
     return trimmed.length > "http://".length;
   }
   return false;
+}
+
+/** The address of an image of a message: on the web, or in the Cloud. */
+export function isValidImageUrl(value: string): boolean {
+  return mediaId(value) !== null || isValidHttpUrl(value);
 }
 
 export function isValidImageDataUri(value: string): boolean {
@@ -951,22 +958,22 @@ function validateEmbeds(
         "Embed title URL must start with http:// or https://.",
       );
     }
-    if (embed.thumbnail_url !== undefined && !isValidHttpUrl(embed.thumbnail_url)) {
+    if (embed.thumbnail_url !== undefined && !isValidImageUrl(embed.thumbnail_url)) {
       v.push(
         "error",
         "structure",
         node?.thumbnailBlockId ?? embedBlockId,
         triggerLabel,
-        "Thumbnail URL must start with http:// or https://.",
+        "The thumbnail must be an image of your Cloud, or a URL starting with http:// or https://.",
       );
     }
-    if (embed.image_url !== undefined && !isValidHttpUrl(embed.image_url)) {
+    if (embed.image_url !== undefined && !isValidImageUrl(embed.image_url)) {
       v.push(
         "error",
         "structure",
         node?.imageBlockId ?? embedBlockId,
         triggerLabel,
-        "Image URL must start with http:// or https://.",
+        "The image must be an image of your Cloud, or a URL starting with http:// or https://.",
       );
     }
     if (embed.author) {
@@ -987,13 +994,13 @@ function validateEmbeds(
           "Author link URL must start with http:// or https://.",
         );
       }
-      if (embed.author.icon_url && !isValidHttpUrl(embed.author.icon_url)) {
+      if (embed.author.icon_url && !isValidImageUrl(embed.author.icon_url)) {
         v.push(
           "error",
           "structure",
           authorBlockId,
           triggerLabel,
-          "Author icon URL must start with http:// or https://.",
+          "The author icon must be an image of your Cloud, or a URL starting with http:// or https://.",
         );
       }
     }
@@ -1006,13 +1013,13 @@ function validateEmbeds(
         footerBlockId,
         triggerLabel,
       );
-      if (embed.footer.icon_url && !isValidHttpUrl(embed.footer.icon_url)) {
+      if (embed.footer.icon_url && !isValidImageUrl(embed.footer.icon_url)) {
         v.push(
           "error",
           "structure",
           footerBlockId,
           triggerLabel,
-          "Footer icon URL must start with http:// or https://.",
+          "The footer icon must be an image of your Cloud, or a URL starting with http:// or https://.",
         );
       }
     }
@@ -1402,6 +1409,20 @@ function validateAttachments(
       node.attachmentBlockIds?.[DISCORD_LIMITS.MAX_ATTACHMENTS] ?? node.blockId,
       triggerLabel,
       `A message can have at most ${DISCORD_LIMITS.MAX_ATTACHMENTS} attachments.`,
+    );
+  }
+  const shown = embedMediaIds(stmt.embeds).size;
+  if (
+    shown > 0 &&
+    attachments.length <= DISCORD_LIMITS.MAX_ATTACHMENTS &&
+    attachments.length + shown > DISCORD_LIMITS.MAX_ATTACHMENTS
+  ) {
+    v.push(
+      "error",
+      "discord_limit",
+      node.blockId,
+      triggerLabel,
+      `A message can have at most ${DISCORD_LIMITS.MAX_ATTACHMENTS} files, the images of your Cloud included.`,
     );
   }
   let canvases = 0;

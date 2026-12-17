@@ -42,9 +42,10 @@ V1 is the version that can be sold and promoted publicly:
 5. Operations are ready: backups, alerts, error tracking, a runbook
    ([docs/operations.md](operations.md)).
 
-Out of V1: other platforms (Telegram, Facebook, IFTTT), SQL and blob storage,
-the media engine, teams, the template marketplace, the hosting move. They stay
-in ROADMAP.md.
+Out of V1: other platforms (Telegram, Facebook, IFTTT), SQL storage, files
+other than images, teams, the template marketplace, the hosting move. They
+stay in ROADMAP.md. The image editor and the Cloud (images imported once and
+shown by any bot of the account) joined V1 on 17 December 2026.
 
 ## 2. Rules for every agent
 
@@ -82,13 +83,20 @@ amounts; the web app reads them from `GET /billing/plans`.
 | Saved variables | 5 | unlimited | unlimited | unlimited |
 | Execution history kept | 7 days | 30 days | 90 days | 180 days |
 | Version history | last 10 | last 50 | unlimited | unlimited |
+| Cloud images, per account | 20 MB, 50 images | + 5 GB, 10,000 images per bot | + 20 GB, 40,000 images per bot | + 50 GB, 100,000 images per bot |
 | Bot presence (status) | no | yes | yes | yes |
 | Embed footer watermark | yes | removed | removed | removed |
 | Support | community | community | priority | priority |
 
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
   In V1 they buy extra executions only (1,000 executions = €0.50), spent when
-  a bot passes its monthly executions; storage and media use them after V1.
+  a bot passes its monthly executions; storage beyond the quotas uses them
+  after V1.
+- Cloud: the space belongs to the account, not to a bot. Every account has the
+  Free space, and each bot on a paid plan adds its own. Sizes are decimal
+  (1 GB = 1,000,000,000 bytes). One image is at most 4 MiB and 2048 pixels a
+  side, after the browser reduced it. When a plan ends nothing is deleted:
+  images are still shown, and imports wait until there is room.
 - Free bots never sleep: a bot that only handles interactions holds no
   connection and costs nothing while idle.
 - Servers: Discord cannot stop a bot from being invited, so a bot over its

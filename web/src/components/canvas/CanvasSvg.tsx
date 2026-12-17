@@ -3,7 +3,8 @@ import type { CanvasElement, Paint, Stroke } from "../../canvas/canvas.ts";
 import type { Frame } from "../../canvas/edit.ts";
 import { BASELINE, fitText, FONT_FAMILIES, LINE_HEIGHT, textWidth } from "../../canvas/layout.ts";
 import { arcPath, pointsPath } from "../../canvas/paths.ts";
-import type { DrawnCanvas } from "../../canvas/resolve.ts";
+import { type DrawnCanvas, isCanvasImage } from "../../canvas/resolve.ts";
+import { imageSource } from "../../lib/media.ts";
 import { useCanvasFonts } from "./useCanvasFonts.ts";
 
 /*
@@ -178,7 +179,7 @@ function ImageShape({
 }: PartProps<"image"> & { clipId: string }) {
   const url = shape.url.trim();
   const [failed, setFailed] = useState<string | null>(null);
-  const missing = !url.startsWith("https://") || failed === url;
+  const missing = !isCanvasImage(url) || failed === url;
   const outline: Outline =
     shape.mask === "ellipse" ? { type: "ellipse" } : { type: "rectangle", radius: shape.radius };
   return (
@@ -196,7 +197,7 @@ function ImageShape({
           <g clipPath={`url(#${clipId})`}>
             <image
               {...frame}
-              href={url}
+              href={imageSource(url)}
               preserveAspectRatio={`xMidYMid ${shape.fit === "cover" ? "slice" : "meet"}`}
               onError={() => setFailed(url)}
             />

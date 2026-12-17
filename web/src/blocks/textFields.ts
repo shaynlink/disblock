@@ -96,6 +96,18 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
   },
 };
 
+/** The fields that hold the address of an image a message shows. */
+const IMAGE_FIELDS: ReadonlySet<string> = new Set([
+  "embed_author.ICON_URL",
+  "embed_footer.ICON_URL",
+  "embed_image.URL",
+  "embed_thumbnail.URL",
+]);
+
+export function isImageField(blockType: string, field: string): boolean {
+  return IMAGE_FIELDS.has(`${blockType}.${field}`);
+}
+
 const USES: ReadonlyMap<string, TextUse> = new Map(
   (Object.keys(NAMED_USES) as Exclude<TextUse, "id">[]).flatMap((use) =>
     Object.entries(NAMED_USES[use]).flatMap(([type, fields]) =>

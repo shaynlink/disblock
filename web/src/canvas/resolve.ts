@@ -35,9 +35,15 @@ import {
   templatePieces,
   valueNumber,
 } from "./formula.ts";
+import { mediaId } from "../lib/media.ts";
 
 /** Shown in place of a colour that is none. */
 const FALLBACK_COLOR = "#4E5058";
+
+/** Whether the bot can load an image: on the web, or in its owner's Cloud. */
+export function isCanvasImage(address: string): boolean {
+  return address.startsWith("https://") || mediaId(address) !== null;
+}
 
 /** A canvas ready to be drawn: numbers, colours and texts, without the hidden elements. */
 export interface DrawnCanvas extends Pick<BotCanvas, "id" | "width" | "height"> {
@@ -176,7 +182,7 @@ function problemFinder(names: ReadonlySet<string>, found: (problem: ElementProbl
       return color;
     },
     url: (url) => {
-      if (!template(url) && url !== "" && !url.startsWith("https://")) {
+      if (!template(url) && url !== "" && !isCanvasImage(url)) {
         found({ kind: "image", value: url });
       }
       return url;

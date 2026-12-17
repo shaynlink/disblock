@@ -9,7 +9,9 @@ import {
 import type { PreviewMessage } from "../blocks/preview.ts";
 import { applyWatermark, planWatermark } from "../blocks/watermark.ts";
 import type { Plan } from "../api.ts";
+import { mediaId } from "../lib/media.ts";
 import type { Bot as BotRecord, BotResources, ButtonStyle } from "../types.ts";
+import { ChosenMedia, MediaPickerButton } from "./cloud/MediaPicker.tsx";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
 import type * as Blockly from "blockly";
@@ -249,24 +251,16 @@ export function EmbedBuilderDialog({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1">
-              <span className="font-medium">Thumbnail URL</span>
-              <Input
-                value={spec.thumbnailUrl}
-                onChange={(event) =>
-                  setSpec((prev) => ({ ...prev, thumbnailUrl: event.target.value }))
-                }
-                placeholder="https://…"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="font-medium">Image URL</span>
-              <Input
-                value={spec.imageUrl}
-                onChange={(event) => setSpec((prev) => ({ ...prev, imageUrl: event.target.value }))}
-                placeholder="https://…"
-              />
-            </label>
+            <ImageAddress
+              label="Thumbnail URL"
+              value={spec.thumbnailUrl}
+              onChange={(thumbnailUrl) => setSpec((prev) => ({ ...prev, thumbnailUrl }))}
+            />
+            <ImageAddress
+              label="Image URL"
+              value={spec.imageUrl}
+              onChange={(imageUrl) => setSpec((prev) => ({ ...prev, imageUrl }))}
+            />
           </div>
 
           <label className="flex items-center gap-2">
@@ -462,5 +456,38 @@ export function EmbedBuilderDialog({
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** An image of the web, by its address, or one of the Cloud, by its name. */
+function ImageAddress({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const media = mediaId(value);
+  return (
+    <div className="space-y-1.5">
+      {media ? (
+        <div className="space-y-1">
+          <span className="font-medium">{label}</span>
+          <ChosenMedia id={media} label={label} onRemove={() => onChange("")} />
+        </div>
+      ) : (
+        <label className="space-y-1">
+          <span className="font-medium">{label}</span>
+          <Input
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder="https://…"
+          />
+        </label>
+      )}
+      <MediaPickerButton onPick={onChange} />
+    </div>
   );
 }

@@ -6,6 +6,7 @@ use serde_json::json;
 use thiserror::Error;
 
 use crate::crypto::CryptoError;
+use crate::media::StorageError;
 use crate::plans::Plan;
 
 #[derive(Debug, Error)]
@@ -38,10 +39,20 @@ pub enum ApiError {
     BillingUnavailable,
     #[error("billing provider did not answer, try again in a moment")]
     BillingProvider(String),
+    #[error("the Cloud is not configured")]
+    CloudUnavailable,
+    #[error("the image storage did not answer, try again in a moment")]
+    Storage(String),
     #[error("internal error")]
     Database(#[from] sqlx::Error),
     #[error("internal error")]
     Crypto(#[from] CryptoError),
+}
+
+impl From<StorageError> for ApiError {
+    fn from(error: StorageError) -> Self {
+        Self::Storage(error.to_string())
+    }
 }
 
 impl ApiError {
@@ -53,8 +64,10 @@ impl ApiError {
             Self::BadRequest(_) | Self::ProgramError { .. } => StatusCode::BAD_REQUEST,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::PlanRequired { .. } => StatusCode::PAYMENT_REQUIRED,
-            Self::Discord(_) | Self::BillingProvider(_) => StatusCode::BAD_GATEWAY,
-            Self::BillingUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            Self::Discord(_) | Self::BillingProvider(_) | Self::Storage(_) => {
+                StatusCode::BAD_GATEWAY
+            }
+            Self::BillingUnavailable | Self::CloudUnavailable => StatusCode::SERVICE_UNAVAILABLE,
             Self::Database(_) | Self::Crypto(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -66,6 +79,7 @@ impl IntoResponse for ApiError {
             Self::Database(error) => tracing::error!(%error, "database error"),
             Self::Crypto(error) => tracing::error!(%error, "crypto error"),
             Self::Discord(error) => tracing::warn!(%error, "discord error"),
+            Self::Storage(error) => tracing::warn!(%error, "image storage error"),
             Self::BillingProvider(error) => tracing::warn!(%error, "billing provider error"),
             _ => {}
         }

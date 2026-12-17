@@ -17,7 +17,7 @@ export const LEGAL_ENTITY = {
 } as const;
 
 export const LEGAL_HOSTS = [
-  "Cloudflare, Inc. — web delivery",
+  "Cloudflare, Inc. — web delivery and image storage",
   "Fly.io, Inc. — API and bot runtime",
   "Neon, Inc. — PostgreSQL database",
 ] as const;

@@ -14,11 +14,14 @@ use resvg::usvg::{ImageHrefResolver, ImageKind, Options, Resolvers, Tree};
 use thiserror::Error;
 use tokio::sync::{Semaphore, SemaphorePermit};
 use tokio::task::JoinSet;
+use uuid::Uuid;
 
 use super::outbound;
+use super::pictures::{CACHE_BYTES, CloudImage, Pictures, cloud_id};
+use crate::media::MAX_FILE_BYTES;
 
 const IMAGE_TIMEOUT: Duration = Duration::from_secs(4);
-const MAX_IMAGE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_IMAGE_BYTES: usize = MAX_FILE_BYTES;
 const MAX_IMAGE_SIDE: usize = 4_096;
 const MAX_IMAGE_PIXELS: usize = 8_000_000;
 const JPEG_QUALITY: u8 = 90;
@@ -26,8 +29,11 @@ const JPEG_QUALITY: u8 = 90;
 const MAX_LOSSLESS_BYTES: usize = 10 * 1024 * 1024 / MAX_MESSAGE_CANVASES;
 
 const KIB: usize = 1_024;
-/// What the files of canvases can take in memory across every bot.
-const MEMORY_KIB: u32 = 128 * 1_024;
+/// What images can take in memory across every bot.
+const TOTAL_KIB: u32 = 128 * 1_024;
+/// What is left for the messages being sent, next to the images kept between
+/// them. No message can wait for more than this.
+const MEMORY_KIB: u32 = TOTAL_KIB - (CACHE_BYTES / KIB) as u32;
 static MEMORY: Semaphore = Semaphore::const_new(MEMORY_KIB as usize);
 /// Canvases being drawn: this is processor time every bot shares.
 static RENDERS: Semaphore = Semaphore::const_new(2);
@@ -68,18 +74,20 @@ impl From<reqwest::Error> for ImageError {
     }
 }
 
-/// Memory set aside for the canvases of one message, given back when dropped.
+/// Memory set aside for the images of one message, given back when dropped.
 #[derive(Debug)]
 pub struct Reservation(SemaphorePermit<'static>);
 
 impl Reservation {
-    /// Waits until the canvases of a message can be held in memory.
+    /// Waits until the canvases of a message, and the `images` of the Cloud
+    /// it sends as they are, can be held in memory.
     ///
     /// It covers them all at once: a message that waited for more while holding
     /// some could wait for another that does the same.
-    pub async fn new(calls: &[&CanvasCall]) -> Result<Self, CanvasError> {
+    pub async fn new(calls: &[&CanvasCall], images: usize) -> Result<Self, CanvasError> {
+        let canvases: usize = calls.iter().map(|call| most_bytes(&call.canvas)).sum();
         MEMORY
-            .acquire_many(kib(calls.iter().map(|call| most_bytes(&call.canvas)).sum()))
+            .acquire_many(kib(canvases + images * MAX_FILE_BYTES))
             .await
             .map(Self)
             .map_err(|_| CanvasError::Interrupted)
@@ -124,9 +132,22 @@ pub struct Drawn {
 /// is left out: a welcome matters more than its picture.
 ///
 /// The caller holds a [`Reservation`] that covers the canvas.
-pub async fn draw(client: &reqwest::Client, call: &CanvasCall) -> Result<Drawn, CanvasError> {
+pub async fn draw(
+    pictures: &Pictures,
+    bot_id: Uuid,
+    call: &CanvasCall,
+) -> Result<Drawn, CanvasError> {
     let canvas = call.resolve();
-    let images = load_images(client, &canvas).await;
+    let mut images = load_images(&pictures.web, &canvas).await;
+    let cloud = pictures.load_cloud(bot_id, canvas.image_urls()).await;
+    for url in canvas.image_urls() {
+        let image = cloud_id(url).and_then(|id| cloud.get(&id));
+        if let Some(CloudImage { bytes, .. }) = image
+            && let Ok(image) = read_image(Arc::clone(bytes))
+        {
+            images.insert(url.to_owned(), image);
+        }
+    }
     let _render = RENDERS
         .acquire()
         .await
@@ -164,12 +185,13 @@ async fn load_images(client: &reqwest::Client, canvas: &Canvas) -> Images {
     images
 }
 
-/// The address of each image, with the largest side it is shown at.
+/// The address of each image of the web, with the largest side it is shown at.
 fn image_sides(canvas: &Canvas) -> HashMap<&str, u32> {
     let mut sides = HashMap::new();
     for element in &canvas.elements {
         if let Shape::Image { url, .. } = &element.shape
             && !url.trim().is_empty()
+            && cloud_id(url).is_none()
         {
             let shown = element.width.get().max(element.height.get()) as u32;
             let side = sides.entry(url.as_str()).or_insert(shown);
@@ -216,28 +238,28 @@ async fn load_image(client: &reqwest::Client, url: &str) -> Result<ImageKind, Im
         }
         bytes.extend_from_slice(&chunk);
     }
-    read_image(bytes)
+    read_image(Arc::new(bytes))
 }
 
 /// Checks an image's size before anything decodes it.
-fn read_image(bytes: Vec<u8>) -> Result<ImageKind, ImageError> {
+fn read_image(bytes: Arc<Vec<u8>>) -> Result<ImageKind, ImageError> {
     use imagesize::ImageType;
 
-    let size = imagesize::blob_size(&bytes).map_err(|_| ImageError::Format)?;
+    let size = imagesize::blob_size(bytes.as_slice()).map_err(|_| ImageError::Format)?;
     if size.width > MAX_IMAGE_SIDE
         || size.height > MAX_IMAGE_SIDE
         || size.width * size.height > MAX_IMAGE_PIXELS
     {
         return Err(ImageError::TooLarge);
     }
-    let kind = match imagesize::image_type(&bytes).map_err(|_| ImageError::Format)? {
+    let kind = match imagesize::image_type(bytes.as_slice()).map_err(|_| ImageError::Format)? {
         ImageType::Png => ImageKind::PNG,
         ImageType::Jpeg => ImageKind::JPEG,
         ImageType::Gif => ImageKind::GIF,
         ImageType::Webp => ImageKind::WEBP,
         _ => return Err(ImageError::Format),
     };
-    Ok(kind(Arc::new(bytes)))
+    Ok(kind(bytes))
 }
 
 fn render(canvas: &Canvas, images: &Images) -> Result<Pixmap, CanvasError> {
@@ -328,7 +350,7 @@ mod tests {
     fn red_square() -> ImageKind {
         let mut pixmap = Pixmap::new(8, 8).expect("a size");
         pixmap.fill(Color::from_rgba8(255, 0, 0, 255));
-        read_image(pixmap.encode_png().expect("a PNG image")).expect("a valid image")
+        read_image(Arc::new(pixmap.encode_png().expect("a PNG image"))).expect("a valid image")
     }
 
     const BACKGROUND: [u8; 3] = [0x10, 0x20, 0x30];
@@ -467,8 +489,11 @@ mod tests {
         let call = CanvasCall {
             canvas: Arc::new(canvas(serde_json::json!([]))),
             args: std::collections::BTreeMap::new(),
+            media: Arc::default(),
         };
-        let mut reservation = Reservation::new(&[&call, &call]).await.expect("memory");
+        let image = Reservation::new(&[], 1).await.expect("memory");
+        assert_eq!(image.0.num_permits(), MAX_FILE_BYTES / KIB);
+        let mut reservation = Reservation::new(&[&call, &call], 0).await.expect("memory");
         assert_eq!(reservation.0.num_permits(), 625);
         reservation.shrink_to(10 * KIB);
         assert_eq!(reservation.0.num_permits(), 10);
@@ -488,7 +513,9 @@ mod tests {
     #[test]
     fn refuses_files_that_are_not_images() {
         assert!(matches!(
-            read_image(b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec()),
+            read_image(Arc::new(
+                b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec()
+            )),
             Err(ImageError::Format)
         ));
     }

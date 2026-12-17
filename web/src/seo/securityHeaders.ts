@@ -1,8 +1,8 @@
 /**
  * The security headers of every page and asset, which the build adds to `dist/_headers`
  * (Cloudflare Workers Static Assets). The Content-Security-Policy allows the inline app
- * loader by its hash, and the analytics and error-tracking origins the build is
- * configured with.
+ * loader by its hash, and the analytics, error-tracking and image storage origins the build
+ * is configured with.
  */
 export interface SecurityHeaderSources {
   /** The source of the inline script every page starts the app with. */
@@ -11,6 +11,8 @@ export interface SecurityHeaderSources {
   posthogHost?: string;
   /** `VITE_SENTRY_DSN`, when error tracking is built in. */
   sentryDsn?: string;
+  /** `VITE_R2_ENDPOINT`, when the Cloud is open: browsers upload images to it. */
+  storageEndpoint?: string;
 }
 
 /** Blockly's sprites, cursors and sounds. */
@@ -40,6 +42,7 @@ export function sentryOrigin(dsn: string): string {
 export async function contentSecurityPolicy(sources: SecurityHeaderSources): Promise<string> {
   const posthog = sources.posthogHost ? posthogOrigins(sources.posthogHost) : [];
   const sentry = sources.sentryDsn ? [sentryOrigin(sources.sentryDsn)] : [];
+  const storage = sources.storageEndpoint ? [new URL(sources.storageEndpoint).origin] : [];
   const directives: Array<[string, string[]]> = [
     ["default-src", ["'self'"]],
     [
@@ -52,7 +55,7 @@ export async function contentSecurityPolicy(sources: SecurityHeaderSources): Pro
     ["img-src", ["'self'", "data:", "blob:", "https:"]],
     ["font-src", ["'self'", "data:"]],
     ["media-src", ["'self'", BLOCKLY_MEDIA]],
-    ["connect-src", ["'self'", BLOCKLY_MEDIA, ...posthog, ...sentry]],
+    ["connect-src", ["'self'", BLOCKLY_MEDIA, ...posthog, ...sentry, ...storage]],
     // The local store's worker, and Sentry Replay's compression worker.
     ["worker-src", ["'self'", "blob:"]],
     ["object-src", ["'none'"]],

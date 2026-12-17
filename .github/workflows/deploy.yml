@@ -116,6 +116,8 @@ jobs:
           VITE_SENTRY_ENVIRONMENT: ${{ env.TARGET }}
           VITE_POSTHOG_KEY: ${{ vars.POSTHOG_PROJECT_API_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+          # Where browsers upload Cloud images: allowed by the security policy.
+          VITE_R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
           # Canonical links, the sitemap and the public help links.
           VITE_SITE_URL: ${{ vars.SITE_URL }}
           VITE_SUPPORT_DISCORD_URL: ${{ vars.SUPPORT_DISCORD_URL }}

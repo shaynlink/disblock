@@ -32,7 +32,7 @@ export const BLOCK_CATEGORY_SLUG_LIST = [
 export type BlockCategorySlug = (typeof BLOCK_CATEGORY_SLUG_LIST)[number];
 
 /** When the block reference last changed: bump it with `blockReference.json` (sitemap `lastmod`). */
-export const BLOCK_REFERENCE_UPDATED = "2026-12-16";
+export const BLOCK_REFERENCE_UPDATED = "2026-12-17";
 
 export function isBlockCategorySlug(value: string): value is BlockCategorySlug {
   return (BLOCK_CATEGORY_SLUG_LIST as readonly string[]).includes(value);

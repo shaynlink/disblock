@@ -5,6 +5,7 @@ import { WATERMARK_ICON_PATH } from "../blocks/watermark.ts";
 import type { DrawnCanvas } from "../canvas/resolve.ts";
 import type { Locale } from "../data/publicRoutes.ts";
 import { DISCORD_MESSAGE_COPY, type DiscordMessageCopy } from "../discord/discordMessageCopy.ts";
+import { imageSource } from "../lib/media.ts";
 import { cn } from "../lib/styles.ts";
 import type { ButtonSpec, ComponentRow, Embed, ModalInputSpec, PollSpec } from "../types.ts";
 import { DiscordText } from "./DiscordText.tsx";
@@ -38,7 +39,7 @@ export type DiscordMessageBody = Pick<
   "content" | "embeds" | "poll" | "attachments" | "components" | "modal"
 >;
 
-function safeImageUrl(value: string | undefined): string | undefined {
+function safeLink(value: string | undefined): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -59,7 +60,7 @@ function embedColour(value: string | undefined): string | undefined {
  * it. A path on this site is the Disblock icon of the watermark.
  */
 function EmbedIcon({ url }: { url: string | undefined }) {
-  const src = url === WATERMARK_ICON_PATH ? url : safeImageUrl(url);
+  const src = url === WATERMARK_ICON_PATH ? url : imageSource(url);
   return src ? (
     <img
       src={src}
@@ -73,7 +74,7 @@ function EmbedIcon({ url }: { url: string | undefined }) {
 
 function EmbedTitle({ embed, locale }: { embed: Embed; locale: Locale }) {
   const title = <DiscordText text={previewText(embed.title ?? "")} inline locale={locale} />;
-  const url = safeImageUrl(embed.url);
+  const url = safeLink(embed.url);
   return (
     <p className="font-semibold text-white">
       {url ? (
@@ -99,8 +100,8 @@ function EmbedPreview({
   copy: DiscordMessageCopy;
   locale: Locale;
 }) {
-  const thumbnailUrl = safeImageUrl(embed.thumbnail_url);
-  const imageUrl = image ? undefined : safeImageUrl(embed.image_url);
+  const thumbnailUrl = imageSource(embed.thumbnail_url);
+  const imageUrl = image ? undefined : imageSource(embed.image_url);
   const colour = embedColour(embed.color);
 
   return (

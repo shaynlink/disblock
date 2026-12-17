@@ -56,6 +56,25 @@ export function formatCount(count: number, locale: AppLocale): string {
   return new Intl.NumberFormat(numberLocale(locale)).format(count);
 }
 
+const BYTE_UNITS = ["kilobyte", "megabyte", "gigabyte"] as const;
+
+/** `20000000` → "20 MB" in English, "20 Mo" in French. */
+export function formatBytes(bytes: number, locale: AppLocale): string {
+  const power = bytes >= 1e9 ? 3 : bytes >= 1e6 ? 2 : 1;
+  const amount = bytes / 1_000 ** power;
+  return new Intl.NumberFormat(numberLocale(locale), {
+    style: "unit",
+    unit: BYTE_UNITS[power - 1],
+    maximumFractionDigits: amount < 10 ? 1 : 0,
+  }).format(amount);
+}
+
+/** The images a plan's bot lets its account keep, as the plan cards and the pricing page say. */
+export function cloudSpace({ cloud, price_month_cents }: PlanLimits, locale: AppLocale): string {
+  const space = formatBytes(cloud.bytes, locale);
+  return price_month_cents === 0 ? space : `+ ${space}`;
+}
+
 /** What a plan includes, as the plan cards list it. */
 export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocale): string[] {
   const features = copy.billing.features;
@@ -73,6 +92,7 @@ export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocal
     limits.versions == null
       ? features.unlimitedVersions
       : features.versions(count(limits.versions)),
+    features.cloud(cloudSpace(limits, locale)),
     ...(limits.presence ? [features.presence] : []),
     ...(limits.watermark ? [] : [features.noWatermark]),
     ...(limits.priority_support ? [features.prioritySupport] : []),

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_subscriptions\n           (bot_id, stripe_subscription_id, stripe_customer_id, status, plan, source_event_created_at)\n         VALUES ($1, 'sub_1', 'cus_1', 'active', 'pro', now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "31a16bd29fc4bd879363be881db79c9b345a4ec3b16c2d6937474fd40b05211b"
+}

@@ -9,12 +9,13 @@ mod formula;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::media::media_id;
 use crate::template::MAX_MESSAGE_LEN;
 
 pub use formula::{Formula, FormulaError, FormulaValue};
@@ -312,7 +313,7 @@ pub enum ElementError {
     Formula(String, FormulaError),
     #[error("`{0}` is not a colour such as #5865F2")]
     InvalidColor(String),
-    #[error("`{0}` is not an image address starting with https://")]
+    #[error("`{0}` is neither an image address starting with https:// nor an image of your Cloud")]
     InvalidImage(String),
     #[error("its text is longer than {MAX_CANVAS_TEXT_LEN} characters")]
     TextTooLong,
@@ -538,7 +539,8 @@ impl Visitor for Check<'_> {
         let too_long = url.chars().count() > MAX_CANVAS_ARG_LEN;
         let dynamic = self.template(url)?;
         // An empty address shows the fill, as an image that fails to load.
-        if too_long || !(dynamic || url.is_empty() || url.starts_with("https://")) {
+        let known = url.is_empty() || url.starts_with("https://") || media_id(url).is_some();
+        if too_long || !(dynamic || known) {
             return Err(ElementError::InvalidImage(url.clone()));
         }
         Ok(())
@@ -565,6 +567,8 @@ pub struct CanvasCall {
     pub canvas: Arc<Canvas>,
     /// By argument name. A missing one reads as empty.
     pub args: BTreeMap<String, String>,
+    /// The images of the Cloud the program names: the only ones shown.
+    pub media: Arc<BTreeSet<String>>,
 }
 
 impl CanvasCall {
@@ -586,7 +590,10 @@ impl CanvasCall {
                 (arg.name.as_str(), value)
             })
             .collect();
-        let mut resolve = Resolve { values };
+        let mut resolve = Resolve {
+            values,
+            media: &self.media,
+        };
         let mut canvas = self.canvas.as_ref().clone();
         if let Some(background) = &mut canvas.background {
             let Ok(()) = resolve.paint(background);
@@ -607,6 +614,7 @@ impl CanvasCall {
 
 struct Resolve<'a> {
     values: BTreeMap<&'a str, FormulaValue>,
+    media: &'a BTreeSet<String>,
 }
 
 impl Resolve<'_> {
@@ -656,6 +664,9 @@ impl Visitor for Resolve<'_> {
 
     fn image(&mut self, url: &mut String) -> Result<(), Self::Error> {
         self.render(url, MAX_CANVAS_ARG_LEN);
+        if media_id(url).is_some_and(|id| !self.media.contains(id)) {
+            url.clear();
+        }
         Ok(())
     }
 

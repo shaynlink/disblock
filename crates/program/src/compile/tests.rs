@@ -2619,3 +2619,61 @@ fn refuses_canvas_uses_that_do_not_match() {
         "{too_many}"
     );
 }
+
+const CLOUD_IMAGE: &str = "0b9a3c52-7d4e-4f7a-9c1d-2e5f60718293";
+
+fn compile_embeds(embeds: serde_json::Value) -> Result<CompiledProgram, CompileFailure> {
+    serde_json::from_value::<Program>(serde_json::json!({
+        "handlers": [{
+            "trigger": { "type": "slash_command", "name": "hi", "description": "Hi" },
+            "actions": [{ "type": "reply", "content": "", "embeds": embeds }]
+        }]
+    }))
+    .expect("a program")
+    .compile_diagnosed()
+}
+
+#[test]
+fn embeds_show_images_of_the_cloud() {
+    let image = format!("media:{CLOUD_IMAGE}");
+    compile_embeds(serde_json::json!([{
+        "image_url": image,
+        "thumbnail_url": image,
+        "author": { "name": "A", "icon_url": image },
+        "footer": { "text": "F", "icon_url": image }
+    }]))
+    .expect("a valid program");
+
+    for refused in [
+        serde_json::json!([{ "image_url": "media:unknown" }]),
+        // An image is not a page to open.
+        serde_json::json!([{ "title": "A", "url": image }]),
+    ] {
+        compile_embeds(refused).expect_err("an invalid address");
+    }
+}
+
+#[test]
+fn counts_the_images_of_embeds_as_files() {
+    let embeds = |images: usize| {
+        let image = |at: usize| format!("media:{at:08}{}", &CLOUD_IMAGE[8..]);
+        (0..images)
+            .map(|at| serde_json::json!({ "image_url": image(at / 2), "thumbnail_url": image(at) }))
+            .collect::<Vec<_>>()
+    };
+    compile_embeds(embeds(10).into()).expect("ten files");
+    let mut too_many = embeds(10);
+    too_many[0]["author"] =
+        serde_json::json!({ "name": "A", "icon_url": format!("media:{}", CLOUD_IMAGE) });
+    let failure = compile_embeds(too_many.into()).expect_err("eleven files");
+    assert!(matches!(
+        failure.error,
+        CompileError::Handler {
+            reason: HandlerError::Step {
+                reason: StepError::TooManyMessageFiles,
+                ..
+            },
+            ..
+        }
+    ));
+}

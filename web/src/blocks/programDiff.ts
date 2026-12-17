@@ -1,5 +1,6 @@
 import type { ProgramCanvas } from "../canvas/canvas.ts";
 import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
+import { embedMediaIds } from "./embedMedia.ts";
 import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
 import {
   DISBLOCK_BOT_PERMISSIONS,
@@ -335,7 +336,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant("EMBED_LINKS");
           }
-          if (stmt.attachments && stmt.attachments.length > 0) {
+          if (stmt.attachments?.length || embedMediaIds(stmt.embeds).size > 0) {
             grant("ATTACH_FILES");
           }
           break;
@@ -346,6 +347,9 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant("EMBED_LINKS");
+          }
+          if (embedMediaIds(stmt.embeds).size > 0) {
+            grant("ATTACH_FILES");
           }
           break;
         case "create_thread":

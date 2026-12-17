@@ -52,14 +52,16 @@ export const messageBlocks = [
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    tooltip: "Large image shown at the bottom of the embed (http:// or https://).",
+    tooltip:
+      "Large image shown at the bottom of the embed: one from your Cloud, or an address (http:// or https://).",
   },
   {
     type: "embed_thumbnail",
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    tooltip: "Small image shown at the top-right of the embed (http:// or https://).",
+    tooltip:
+      "Small image shown at the top-right of the embed: one from your Cloud, or an address (http:// or https://).",
   },
   {
     type: "embed_url",

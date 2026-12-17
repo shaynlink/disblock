@@ -79,6 +79,8 @@ struct Me {
     admitted: bool,
     /// 1 for the next account let in; absent once admitted.
     waitlist_position: Option<i64>,
+    /// Whether this server stores images.
+    cloud: bool,
 }
 
 async fn me(State(state): State<AppState>, user: CurrentUser) -> Result<Json<Me>, ApiError> {
@@ -87,6 +89,7 @@ async fn me(State(state): State<AppState>, user: CurrentUser) -> Result<Json<Me>
         user,
         admitted: waitlist_position.is_none(),
         waitlist_position,
+        cloud: state.storage.is_some(),
     }))
 }
 

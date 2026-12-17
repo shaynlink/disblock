@@ -30,6 +30,7 @@ import {
 import { type CanvasCopy, layerName } from "../../canvas/copy.ts";
 import { changeArg, moveLayer } from "../../canvas/edit.ts";
 import { cn } from "../../lib/styles.ts";
+import { MediaPickerButton } from "../cloud/MediaPicker.tsx";
 import { CompactInput, LABEL, Section, SelectField } from "./CanvasFields.tsx";
 import { IconButton } from "./CanvasInspector.tsx";
 
@@ -121,6 +122,12 @@ function ArgRow({
           value={arg.sample}
           onChange={(event) => onChange({ sample: event.target.value }, "sample")}
         />
+        {arg.kind === "image" && (
+          <MediaPickerButton
+            label={`${copy.argSample}: ${arg.name}`}
+            onPick={(sample) => onChange({ sample }, "media")}
+          />
+        )}
         <button
           type="button"
           aria-expanded={isOpen}

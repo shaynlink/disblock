@@ -2573,7 +2573,7 @@
         "en": "large image URL …",
         "fr": "grande image URL …"
       },
-      "description": "Large image shown at the bottom of the embed (http:// or https://).",
+      "description": "Large image shown at the bottom of the embed: one from your Cloud, or an address (http:// or https://).",
       "trigger": false
     },
     {
@@ -2583,7 +2583,7 @@
         "en": "small image URL …",
         "fr": "petite image URL …"
       },
-      "description": "Small image shown at the top-right of the embed (http:// or https://).",
+      "description": "Small image shown at the top-right of the embed: one from your Cloud, or an address (http:// or https://).",
       "trigger": false
     },
     {

@@ -10,6 +10,7 @@ pub mod log;
 mod metrics;
 mod outbound;
 mod permits;
+mod pictures;
 mod quota;
 mod sessions;
 mod tasks;
@@ -57,10 +58,12 @@ use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
 use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
+use crate::media::ObjectStorage;
 use crate::plans::{BotPlan, Plan};
 use commands::{CommandKey, GuildTargets, Installation};
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
+use pictures::Pictures;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
 const EVENTS: EventTypeFlags = EventTypeFlags::READY
@@ -132,6 +135,8 @@ pub struct BotContext {
     pub http: Arc<Client>,
     /// Sends the "HTTP request" blocks; shared by every bot.
     outbound: reqwest::Client,
+    /// Loads the images it shows; shared by every bot.
+    pictures: Arc<Pictures>,
     /// The bot is in more servers than its plan allows: it answers
     /// interactions with an upgrade notice and ignores gateway events.
     pub over_server_limit: AtomicBool,
@@ -364,6 +369,7 @@ struct Inner {
     guards: Arc<GuardShared>,
     watermark_icon: Option<Arc<str>>,
     outbound: reqwest::Client,
+    pictures: Arc<Pictures>,
 }
 
 #[derive(Clone)]
@@ -472,8 +478,10 @@ impl Runtime {
         cipher: TokenCipher,
         log: ExecutionLog,
         public_url: &str,
+        storage: Option<ObjectStorage>,
     ) -> reqwest::Result<Self> {
         let outbound = outbound::client()?;
+        let pictures = Arc::new(Pictures::new(outbound.clone(), db.clone(), storage));
         let (suspensions, requested) = mpsc::unbounded_channel();
         let runtime = Self {
             inner: Arc::new(Inner {
@@ -492,6 +500,7 @@ impl Runtime {
                 }),
                 watermark_icon: watermark_icon(public_url),
                 outbound,
+                pictures,
             }),
         };
         tokio::spawn(runtime.clone().suspend_requested(requested));
@@ -651,6 +660,7 @@ impl Runtime {
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
+            pictures: Arc::clone(&self.inner.pictures),
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
@@ -1086,6 +1096,7 @@ impl Runtime {
             rate: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
+            pictures: Arc::clone(&self.inner.pictures),
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
@@ -2514,6 +2525,7 @@ mod tests {
             TokenCipher::new(&[7; 32]),
             log,
             "http://localhost",
+            None,
         )
         .expect("runtime");
         let statuses = || async {
@@ -2593,7 +2605,8 @@ mod tests {
         .expect("environment");
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher, log, "http://localhost", None).expect("runtime");
         let status = || async {
             sqlx::query_scalar!("SELECT status FROM bot_environments WHERE id = $1", bot)
                 .fetch_one(&db)

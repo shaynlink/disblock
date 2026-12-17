@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.created_at, m.content_type, jsonb_build_object(\n                 'id', m.id, 'name', m.name, 'content_type', m.content_type, 'bytes', m.bytes,\n                 'width', m.width, 'height', m.height, 'sha256', encode(m.sha256, 'hex'),\n                 'created_at', m.created_at\n               ) AS \"row!: Json<Map<String, Value>>\"\n               FROM media m\n               WHERE m.owner_id = $1 AND m.ready_at IS NOT NULL\n                 AND (m.created_at, m.id) > ($2, $3)\n               ORDER BY m.created_at, m.id\n               LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "media",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "media",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "content_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media",
+            "name": "content_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "row!: Json<Map<String, Value>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "3327d6d657d7c07da72caa93a4d470aef0f0e72bb90963155b4d1def669bb77f"
+}

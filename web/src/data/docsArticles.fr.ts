@@ -566,6 +566,28 @@ export const DOCS_FR: DocArticles = {
         ],
       },
       {
+        id: "cloud",
+        heading: "Les images de votre Cloud",
+        blocks: [
+          {
+            type: "p",
+            text: "Ouvrez **Cloud** dans la barre latérale pour importer vos images une seule fois et les afficher dans les messages de tous vos bots. Les formats PNG, JPEG, WebP et les autres que lit votre navigateur sont acceptés, sauf le SVG ; elles sont réduites à 2048 pixels, et une image animée ne garde que sa première image.",
+          },
+          {
+            type: "list",
+            items: [
+              "Pour l'image, la miniature, l'icône de l'auteur ou du pied d'un embed, cliquez sur le champ, puis sur **Choisir dans mon Cloud**. L'Embed Builder et l'éditeur d'images ont le même bouton.",
+              "Le bot envoie l'image en fichier avec son message : aucun lien public n'y mène, et le bot d'un autre compte ne peut pas l'utiliser.",
+              "Supprimer une image vous indique quels bots l'affichent. Leurs prochains messages partent sans elle.",
+            ],
+          },
+          {
+            type: "p",
+            text: "L'espace de votre compte dépend des [offres](plans-and-billing#plans) de ses bots.",
+          },
+        ],
+      },
+      {
         id: "placeholders",
         heading: "Placeholders",
         blocks: [
@@ -823,6 +845,7 @@ export const DOCS_FR: DocArticles = {
               ["Variables sauvegardées", "5", "Illimitées", "Illimitées", "Illimitées"],
               ["Historique d'exécution", "7 jours", "30 jours", "90 jours", "180 jours"],
               ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
+              ["Images Cloud", "20 Mo", "+ 5 Go", "+ 20 Go", "+ 50 Go"],
               ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
               ["Pied « Made with Disblock »", "Oui", "—", "—", "—"],
               ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
@@ -844,6 +867,7 @@ export const DOCS_FR: DocArticles = {
               "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
               "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
               "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
+              "Le Cloud appartient à votre compte : 20 Mo et 50 images, auxquels chaque bot payant ajoute son espace (Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
               "Un bot Free ajoute **Made with Disblock** au pied du dernier embed de chaque message, après le texte du pied ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent, et passer le bot à une offre payante le retire.",
@@ -952,9 +976,9 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions et variables sauvegardées. Les tokens ne sont jamais inclus.",
+              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions et variables sauvegardées, avec des liens pour télécharger vos images Cloud pendant 7 jours. Les tokens ne sont jamais inclus.",
               "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal.",
-              "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible.",
+              "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux, variables et images Cloud, et résilie d'abord tout abonnement. C'est irréversible.",
             ],
           },
           {

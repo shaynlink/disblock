@@ -18,6 +18,7 @@ use crate::compile::{
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
     MAX_WEBHOOK_NAME_LEN, Step,
 };
+use crate::media::media_id;
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
     EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, HttpPagination,
@@ -211,6 +212,17 @@ impl MessagePayload {
             attachments: Vec::new(),
         }
     }
+
+    /// Whether it is sent with files: its own, or images of the Cloud that
+    /// its embeds show.
+    #[must_use]
+    pub fn has_files(&self) -> bool {
+        !self.attachments.is_empty()
+            || self
+                .embeds
+                .iter()
+                .any(|embed| embed.images().any(|url| media_id(url).is_some()))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -264,6 +276,20 @@ pub struct RenderedEmbed {
     pub image_url: Option<String>,
     pub fields: Vec<RenderedEmbedField>,
     pub timestamp: bool,
+}
+
+impl RenderedEmbed {
+    /// The addresses of the images it shows.
+    pub fn images(&self) -> impl Iterator<Item = &str> {
+        [
+            self.image_url.as_deref(),
+            self.thumbnail_url.as_deref(),
+            self.author.as_ref().and_then(|it| it.icon_url.as_deref()),
+            self.footer.as_ref().and_then(|it| it.icon_url.as_deref()),
+        ]
+        .into_iter()
+        .flatten()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

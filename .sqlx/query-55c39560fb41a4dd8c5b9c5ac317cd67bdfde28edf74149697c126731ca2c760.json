@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,\n                            source_sha256, created_at, ready_at)\n         SELECT gen_random_uuid(), $1, 'Photo ' || n, 'image/webp', 10, 1, 1,\n                sha256(n::text::bytea), sha256(n::text::bytea),\n                timestamptz '2026-01-01' + (n / 7) * interval '1 microsecond', now()\n         FROM generate_series(1, 100) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "55c39560fb41a4dd8c5b9c5ac317cd67bdfde28edf74149697c126731ca2c760"
+}

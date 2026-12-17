@@ -579,6 +579,10 @@ pub enum StepError {
     InvalidPollDuration,
     #[error("a message can have at most {MAX_ATTACHMENTS} attachments")]
     TooManyAttachments,
+    #[error(
+        "a message can have at most {MAX_ATTACHMENTS} files, counting the images of your Cloud in its embeds"
+    )]
+    TooManyMessageFiles,
     #[error("`{0}` is not a valid attachment filename")]
     InvalidFilename(String),
     #[error("a file is either a text or an image, not both")]
@@ -1179,6 +1183,8 @@ struct Checker<'a> {
     can_show_modal: bool,
     custom_event_names: &'a HashSet<&'a str>,
     canvases: &'a HashMap<&'a str, Arc<Canvas>>,
+    /// The images of the Cloud the program names.
+    media: &'a Arc<BTreeSet<String>>,
     saved: BTreeSet<(Scope, String)>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,

@@ -13,6 +13,7 @@
 mod canvas;
 mod capabilities;
 mod compile;
+mod media;
 mod model;
 mod run;
 mod template;
@@ -31,6 +32,7 @@ pub use compile::{
     HandlerError, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec,
     SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
+pub use media::{MEDIA_SCHEME, media_id};
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, CanvasUse, ChannelFilter, ChannelPermissionPreset,
     CommandAvailability, CommandContext, CommandIntegrationType, CommandOption,

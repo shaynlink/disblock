@@ -318,7 +318,8 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     verticalAligns: { start: "Top", center: "Middle", end: "Bottom" },
 
     url: "Address of the picture",
-    urlHint: "An https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument.",
+    urlHint:
+      "An image of your Cloud, an https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument.",
     fit: "Fit",
     fits: { cover: "Fill", contain: "Show whole" },
     mask: "Cut-out",
@@ -366,7 +367,8 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     elementProblems: {
       formula: (source, problem) => `in “${source}”, ${problem}`,
       color: (value) => `“${value}” is not a colour such as #5865F2.`,
-      image: (value) => `“${value}” is not a picture address starting with https://.`,
+      image: (value) =>
+        `“${value}” is neither an address starting with https:// nor an image of your Cloud.`,
       textTooLong: `its text is longer than ${MAX_CANVAS_TEXT_LENGTH} characters.`,
       path: `a drawing has between 2 and ${MAX_CANVAS_PATH_POINTS} points.`,
     },
@@ -544,7 +546,8 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     verticalAligns: { start: "Haut", center: "Milieu", end: "Bas" },
 
     url: "Adresse de la photo",
-    urlHint: "Un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo.",
+    urlHint:
+      "Une image de votre Cloud, un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo.",
     fit: "Cadrage",
     fits: { cover: "Remplir", contain: "Montrer en entier" },
     mask: "Découpe",
@@ -592,7 +595,8 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     elementProblems: {
       formula: (source, problem) => `dans « ${source} », ${problem}`,
       color: (value) => `« ${value} » n'est pas une couleur comme #5865F2.`,
-      image: (value) => `« ${value} » n'est pas une adresse de photo qui commence par https://.`,
+      image: (value) =>
+        `« ${value} » n'est ni une adresse qui commence par https://, ni une image de votre Cloud.`,
       textTooLong: `son texte dépasse ${MAX_CANVAS_TEXT_LENGTH} caractères.`,
       path: `un dessin a entre 2 et ${MAX_CANVAS_PATH_POINTS} points.`,
     },
