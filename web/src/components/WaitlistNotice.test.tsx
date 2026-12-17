@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import { APP_COPY, type AppLocale } from "../lib/i18nCopy.ts";
+import { type CopySourceLocale } from "../lib/appLocales.ts";
+import { APP_COPY } from "../lib/i18nCopy.ts";
 import { UserContext } from "../lib/session.ts";
 import { I18nContext } from "../lib/useI18n.ts";
 import type { User } from "../types.ts";
@@ -15,7 +16,7 @@ const admitted: User = {
   waitlist_position: null,
 };
 
-function render(user: User | null, locale: AppLocale = "en"): string {
+function render(user: User | null, locale: CopySourceLocale = "en"): string {
   return renderToStaticMarkup(
     <I18nContext.Provider value={{ locale, setLocale: () => {}, copy: APP_COPY[locale] }}>
       <UserContext.Provider value={user}>
