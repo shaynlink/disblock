@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.id, e.slug, e.application_id, e.deployed_version_id,\n                  v.version AS \"deployed_version?\", e.status, e.status_detail, e.updated_at\n           FROM bot_environments e\n           JOIN bots b ON b.id = e.bot_id\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE e.bot_id = $1 AND b.owner_id = $2 ORDER BY e.slug",
+  "query": "SELECT e.id, e.slug, e.application_id, e.deployed_version_id,\n                  v.version AS \"deployed_version?\", e.status, e.status_detail,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\", e.updated_at\n           FROM bot_environments e\n           JOIN bots b ON b.id = e.bot_id\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE e.bot_id = $1 AND b.owner_id = $2 ORDER BY e.slug",
   "describe": {
     "columns": [
       {
@@ -82,6 +82,12 @@
       },
       {
         "ordinal": 7,
+        "name": "token_rejected!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "updated_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -106,8 +112,9 @@
       true,
       false,
       true,
+      null,
       false
     ]
   },
-  "hash": "c6d85eb5629cb63e19aab12848c532bc21bf863aac601001f42b579b8ced255f"
+  "hash": "c2a2ecb973047c2822456e0155df0b3e15fb9913a625a6aea087a4f35b6953a9"
 }

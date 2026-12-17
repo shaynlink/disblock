@@ -1003,6 +1003,8 @@ export interface Bot {
   enabled: boolean;
   status: BotStatus;
   status_detail: string | null;
+  /** Discord refuses the production token: the owner has to replace it. */
+  token_rejected: boolean;
   presence: BotPresence;
   created_at: string;
   /** When Discord first reached the bot's Interactions Endpoint URL. */
@@ -1147,8 +1149,10 @@ export interface BotEnvironment {
   deployed_version_id: number | null;
   /** The number the owner sees for `deployed_version_id`. */
   deployed_version: number | null;
-  status: string;
+  status: BotStatus;
   status_detail: string | null;
+  /** Discord refuses this environment's token: the owner has to replace it. */
+  token_rejected: boolean;
   updated_at: string;
 }
 

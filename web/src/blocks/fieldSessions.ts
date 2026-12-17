@@ -36,8 +36,38 @@ export interface ResourceSession extends Session {
   pick: (value: string) => void;
 }
 
+/** An emoji, typed on the block or picked below. */
+export interface EmojiSession extends Session {
+  kind: "emoji";
+  input: HTMLInputElement;
+  pick: (emoji: string) => void;
+}
+
+/** A `#RRGGBB` colour, typed on the block or picked below. */
+export interface ColourSession extends Session {
+  kind: "colour";
+  input: HTMLInputElement;
+  change: (colour: string) => void;
+  close: () => void;
+}
+
+/** Several values of a predefined list, ticked in the drop-down itself. */
+export interface ChoicesSession extends Session {
+  kind: "choices";
+  list: ChoiceList;
+  change: (values: readonly string[]) => void;
+  close: () => void;
+}
+
 export type DiscordResourceKind = "channel" | "role" | "member";
-export type FieldSession = TextSession | InlineSession | ResourceSession;
+export type ChoiceList = "channelTypes" | "fileTypes";
+export type FieldSession =
+  | TextSession
+  | InlineSession
+  | ResourceSession
+  | EmojiSession
+  | ColourSession
+  | ChoicesSession;
 
 type Host = (session: FieldSession | null) => void;
 
@@ -60,6 +90,9 @@ export function hasFieldHost(): boolean {
 /**
  * Opens the drop-down on a field. The host draws before it is placed, so that Blockly knows its
  * size, and it is placed again whenever that size changes.
+ *
+ * `takesFocus` is false for what is typed on the block: its input already holds the focus, and
+ * Blockly throws when a second owner asks for it, leaving the block stuck to the mouse.
  */
 export function openFieldSession(
   session: FieldSession,

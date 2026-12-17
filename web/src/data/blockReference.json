@@ -133,7 +133,7 @@
         "en": "option … text required",
         "fr": "option … texte obligatoire"
       },
-      "description": "Use its value in messages with {option.NAME}. Add fixed choices or comma-separated autocomplete suggestions. Bounds apply to number and text options; channel and attachment filters are comma-separated (for example text,forum or image,.pdf).",
+      "description": "Use its value in messages with {option.NAME}. The block shows what its type can be limited with: choices and comma-separated suggestions for texts and numbers, bounds, channel types or file types.",
       "trigger": false
     },
     {

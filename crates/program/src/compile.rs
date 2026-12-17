@@ -15,8 +15,8 @@ use self::commands::check_name;
 use self::messages::check_component_id;
 use self::parse::{
     check_archive_duration, decode_sticker_file, is_http_token_char, optional_guild_icon,
-    optional_url, parse_automod_keywords, parse_color, parse_emoji, parse_http_headers,
-    parse_http_query, required_emoji_image, validate_http_url_template,
+    optional_url, parse_automod_keywords, parse_color, parse_http_headers, parse_http_query,
+    required_emoji_image, validate_http_url_template,
 };
 
 mod commands;
@@ -28,10 +28,11 @@ mod triggers;
 
 pub(crate) use self::ir::{
     AtTimeEntry, AutoModMatcher, Calc, CompiledAttachment, CompiledButton, CompiledComponentRow,
-    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledHandler,
-    CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer, CompiledSelectOption,
-    HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
+    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
+    CompiledHandler, CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer,
+    CompiledSelectOption, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
 };
+pub(crate) use self::parse::parse_emoji;
 
 const MAX_HANDLERS: usize = 200;
 const MAX_SUBFLOWS: usize = 50;
@@ -87,6 +88,7 @@ pub(crate) const MAX_TIMEOUT_SECONDS: u32 = 28 * 24 * 60 * 60;
 /// Scheduled triggers run at most once every 30 days.
 const MAX_SCHEDULE_SECONDS: u32 = 30 * 24 * 60 * 60;
 const MAX_ID_TEMPLATE_LEN: usize = 100;
+pub(crate) const MAX_EMOJI_TEMPLATE_LEN: usize = 100;
 const MAX_AUDIT_REASON_LEN: usize = 512;
 const MAX_CUSTOM_ID_LEN: usize = 100;
 const MAX_EMBEDS: usize = 10;
@@ -2071,12 +2073,8 @@ impl Checker<'_> {
                 message_id,
                 emoji,
             } => {
-                let emoji = emoji
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(parse_emoji)
-                    .transpose()
+                let emoji = self
+                    .optional_emoji(emoji.as_deref())
                     .map_err(|err| self.fail(err))?;
                 Step::ClearReactions {
                     channel_id: self.id_or_template(channel_id)?,
@@ -2093,7 +2091,7 @@ impl Checker<'_> {
                 channel_id: self.id_or_template(channel_id)?,
                 message_id: self.id_or_template(message_id)?,
                 user_id: self.id_or_template(user_id)?,
-                emoji: parse_emoji(emoji).map_err(|reason| self.fail(reason))?,
+                emoji: self.emoji(emoji).map_err(|reason| self.fail(reason))?,
             },
             Statement::EndPoll {
                 channel_id,
@@ -2363,7 +2361,7 @@ impl Checker<'_> {
             },
             Statement::React { emoji } => {
                 self.require(trigger.has_message(), "react")?;
-                Step::React(parse_emoji(emoji).map_err(|reason| self.fail(reason))?)
+                Step::React(self.emoji(emoji).map_err(|reason| self.fail(reason))?)
             }
             Statement::DebugLog { message } => Step::DebugLog {
                 message: self

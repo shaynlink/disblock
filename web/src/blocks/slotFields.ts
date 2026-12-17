@@ -5,6 +5,7 @@
  */
 import * as Blockly from "blockly";
 import { collectionSlots } from "./collectionSlots.ts";
+import { showAllOptionLimits } from "./optionKinds.ts";
 import { slotDefault } from "./slotDefaults.ts";
 import { withMovedTranslations } from "./translations.ts";
 import { type SlotType, VALUE_SIGNATURES } from "./valueTypes.ts";
@@ -77,6 +78,7 @@ export function redrawProgram(workspace: Blockly.WorkspaceSvg): void {
   Blockly.Events.disable();
   try {
     Blockly.serialization.workspaces.load(state, workspace);
+    showAllOptionLimits(workspace);
   } finally {
     Blockly.Events.enable();
   }

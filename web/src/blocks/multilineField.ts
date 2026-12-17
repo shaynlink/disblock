@@ -1,7 +1,9 @@
 import * as Blockly from "blockly";
 import { hasFieldHost, openFieldSession } from "./fieldSessions.ts";
+import { FieldTypedText, type FieldTypedTextConfig } from "./typedFields.ts";
+import { typedSlotNumber } from "./typedValue.ts";
 
-interface FieldMultilineTextConfig extends Blockly.FieldTextInputFromJsonConfig {
+interface FieldMultilineTextConfig extends FieldTypedTextConfig {
   maxLength?: number;
 }
 
@@ -18,7 +20,7 @@ export function formatMultilinePreview(raw: string, maxChars = 48): string {
 }
 
 /** A text of several lines. Clicking it opens the text editor, drawn by the editor page. */
-export class FieldMultilineText extends Blockly.FieldTextInput {
+export class FieldMultilineText extends FieldTypedText {
   readonly maxLength: number;
 
   constructor(
@@ -52,7 +54,7 @@ export class FieldMultilineText extends Blockly.FieldTextInput {
       Blockly.Events.setGroup(outer);
     };
     const close = () => {
-      Blockly.DropDownDiv.hideIfOwner(this);
+      Blockly.DropDownDiv.hideIfOwner(this, true);
     };
     openFieldSession(
       {
@@ -74,26 +76,28 @@ export class FieldMultilineText extends Blockly.FieldTextInput {
 }
 
 /** A one-line text, typed on the block, that can hold variables. */
-export class FieldTemplateText extends Blockly.FieldTextInput {
-  static override fromJson(options: Blockly.FieldTextInputFromJsonConfig): FieldTemplateText {
+export class FieldTemplateText extends FieldTypedText {
+  static override fromJson(options: FieldTypedTextConfig): FieldTemplateText {
     return new FieldTemplateText(options.text, undefined, options);
   }
 
-  protected override showEditor_(event?: Event, quietInput?: boolean): void {
-    super.showEditor_(event, quietInput);
+  protected override render_(): void {
+    super.render_();
+    // A slot that takes any value reads `5` as a number: it shows there.
     const block = this.getSourceBlock();
-    // On phones, Blockly asks for the text in a dialog of its own instead.
-    if (!block || !(this.htmlInput_ instanceof HTMLInputElement)) {
+    this.fieldGroup_?.classList.toggle(
+      "number-field",
+      block !== null && typedSlotNumber(block) !== null,
+    );
+  }
+
+  protected override openHelp_(block: Blockly.Block, input: HTMLInputElement): void {
+    if (this.symbol === "emoji") {
+      super.openHelp_(block, input);
       return;
     }
     openFieldSession(
-      {
-        kind: "inline",
-        container: document.createElement("div"),
-        field: this,
-        block,
-        input: this.htmlInput_,
-      },
+      { kind: "inline", container: document.createElement("div"), field: this, block, input },
       false,
     );
   }

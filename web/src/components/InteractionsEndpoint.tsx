@@ -42,13 +42,13 @@ export function InteractionsEndpoint({ bot }: { bot: Pick<Bot, "id" | "applicati
   };
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-1.5">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-1.5">
         <span className="text-xs font-medium text-ink-muted">
           {copy.settings.interactionsEndpointLabel}
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="min-w-0 flex-1 overflow-x-auto rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs text-ink">
+          <code className="min-w-0 flex-[1_1_200px] rounded-xs bg-surface-3 px-2 py-1.5 font-mono text-xs break-all text-ink">
             {endpoint}
           </code>
           <Button type="button" variant="outline" size="sm" onClick={copyEndpoint}>

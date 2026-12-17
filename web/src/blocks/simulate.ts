@@ -1861,9 +1861,25 @@ function renderComponents(
           buttons: row.buttons.map((button) => ({
             ...button,
             ...(button.label ? { label: renderSimText(button.label, input, state) } : {}),
+            ...(button.emoji ? { emoji: renderSimText(button.emoji, input, state) } : {}),
           })),
         }
-      : row,
+      : row.type === "select_menu"
+        ? {
+            ...row,
+            ...(row.placeholder
+              ? { placeholder: renderSimText(row.placeholder, input, state) }
+              : {}),
+            options: row.options.map((option) => ({
+              ...option,
+              label: renderSimText(option.label, input, state),
+              ...(option.description
+                ? { description: renderSimText(option.description, input, state) }
+                : {}),
+              ...(option.emoji ? { emoji: renderSimText(option.emoji, input, state) } : {}),
+            })),
+          }
+        : row,
   );
 }
 
@@ -1881,6 +1897,7 @@ function renderPoll(
     answers: poll.answers.map((answer) => ({
       ...answer,
       text: renderSimText(answer.text, input, state),
+      ...(answer.emoji ? { emoji: renderSimText(answer.emoji, input, state) } : {}),
     })),
   };
 }
@@ -2816,13 +2833,13 @@ export function simulateHandler(
           const user = renderSimText(stmt.user_id, input, state);
           actions.push({
             type: stmt.type,
-            summary: `Removed ${stmt.emoji} reaction from ${user || "user"}`,
+            summary: `Removed ${renderSimText(stmt.emoji, input, state)} reaction from ${user || "user"}`,
           });
           pushTrace(
             blockId,
             stmt.type,
             "ran",
-            `Removed ${stmt.emoji} reaction from ${user || "user"}`,
+            `Removed ${renderSimText(stmt.emoji, input, state)} reaction from ${user || "user"}`,
           );
           break;
         }

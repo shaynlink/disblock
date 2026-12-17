@@ -48,7 +48,10 @@ export interface AppCopy {
     settings: string;
     main: string;
     bot: string;
-    backToAllBots: string;
+    switchBot: string;
+    yourBots: string;
+    allBots: string;
+    addBot: string;
     docsAndHelp: string;
     signOut: string;
     languageGroup: string;
@@ -485,6 +488,20 @@ export interface AppCopy {
         more: (count: number) => string;
       };
     };
+    /** What opens below a colour, an emoji or a list on a block. */
+    fields: {
+      colour: { label: string; presets: string; custom: string; clear: string };
+      emoji: { label: string; custom: string; noMatch: (query: string) => string };
+      choices: {
+        title: Record<"channelTypes" | "fileTypes", string>;
+        hint: Record<"channelTypes" | "fileTypes", string>;
+        custom: string;
+        add: string;
+        remove: (value: string) => string;
+        invalid: string;
+        full: (max: number) => string;
+      };
+    };
     /** Save state, sync and the errors shown next to the Save button. */
     status: {
       /** Saved and deployed to production. */
@@ -913,6 +930,14 @@ export interface AppCopy {
       description: string;
     };
   };
+  tokenRejected: {
+    status: string;
+    title: string;
+    body: string;
+    action: string;
+    test: string;
+    checklist: string;
+  };
   suspension: {
     title: string;
     rateLimit: string;
@@ -936,7 +961,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       settings: "Settings",
       main: "Main",
       bot: "Bot",
-      backToAllBots: "Back to all bots",
+      switchBot: "Switch bot",
+      yourBots: "Your bots",
+      allBots: "All bots",
+      addBot: "Add a bot",
       docsAndHelp: "Docs & Help",
       signOut: "Sign out",
       languageGroup: "Interface language",
@@ -1468,6 +1496,31 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           more: (count) => `${count} more: refine your search.`,
         },
       },
+      fields: {
+        colour: {
+          label: "Colour",
+          presets: "Common colours",
+          custom: "Another colour",
+          clear: "No colour",
+        },
+        emoji: {
+          label: "Emoji",
+          custom: "Type a name to search, or paste a server emoji (<:name:ID>).",
+          noMatch: (query) => `No emoji in this list matches “${query}”. You can paste any other.`,
+        },
+        choices: {
+          title: { channelTypes: "Channel types", fileTypes: "File types" },
+          hint: {
+            channelTypes: "Members can only choose these channels. Tick none to allow them all.",
+            fileTypes: "Members can only send these files. Tick none to allow them all.",
+          },
+          custom: "Another type: .psd, .svg…",
+          add: "Add",
+          remove: (value) => `Remove ${value}`,
+          invalid: "Type an extension, such as .psd. Discord does not filter by this MIME type.",
+          full: (max) => `Discord takes ${max} types at most.`,
+        },
+      },
       status: {
         savedLive: "Saved and live",
         savedTest: "Saved and live in test",
@@ -1944,6 +1997,14 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         description: "What this bot uses this month, and what each plan includes.",
       },
     },
+    tokenRejected: {
+      status: "Invalid token",
+      title: "Discord rejects this bot's token",
+      body: "It was reset, or the bot was deleted from the Developer Portal. Until you replace it, the bot cannot act on Discord and its changes do not go live.",
+      action: "Replace the token",
+      test: "Discord rejects the token of the test application. Paste its current token to bring it back.",
+      checklist: "Give the bot a valid token",
+    },
     suspension: {
       title: "Disblock suspended this bot",
       rateLimit:
@@ -1967,7 +2028,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       settings: "Paramètres",
       main: "Principal",
       bot: "Bot",
-      backToAllBots: "Retour aux bots",
+      switchBot: "Changer de bot",
+      yourBots: "Vos bots",
+      allBots: "Tous les bots",
+      addBot: "Ajouter un bot",
       docsAndHelp: "Docs & Aide",
       signOut: "Se déconnecter",
       languageGroup: "Langue de l'interface",
@@ -2503,6 +2567,34 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           more: (count) => `${count} de plus : précisez votre recherche.`,
         },
       },
+      fields: {
+        colour: {
+          label: "Couleur",
+          presets: "Couleurs courantes",
+          custom: "Autre couleur",
+          clear: "Sans couleur",
+        },
+        emoji: {
+          label: "Emoji",
+          custom: "Tapez un nom pour chercher, ou collez un emoji de serveur (<:nom:ID>).",
+          noMatch: (query) =>
+            `Aucun emoji de cette liste ne correspond à « ${query} ». Vous pouvez en coller un autre.`,
+        },
+        choices: {
+          title: { channelTypes: "Types de salon", fileTypes: "Types de fichier" },
+          hint: {
+            channelTypes:
+              "Les membres ne peuvent choisir que ces salons. Ne cochez rien pour tous les autoriser.",
+            fileTypes:
+              "Les membres ne peuvent envoyer que ces fichiers. Ne cochez rien pour tous les autoriser.",
+          },
+          custom: "Autre type : .psd, .svg…",
+          add: "Ajouter",
+          remove: (value) => `Retirer ${value}`,
+          invalid: "Tapez une extension, par exemple .psd. Discord ne filtre pas par ce type MIME.",
+          full: (max) => `Discord accepte ${max} types au maximum.`,
+        },
+      },
       status: {
         savedLive: "Enregistré et en ligne",
         savedTest: "Enregistré et en ligne en test",
@@ -2998,6 +3090,14 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         title: "Offre et usage",
         description: "Ce que ce bot consomme ce mois-ci, et ce que comprend chaque offre.",
       },
+    },
+    tokenRejected: {
+      status: "Token invalide",
+      title: "Discord refuse le token de ce bot",
+      body: "Il a été réinitialisé, ou le bot a été supprimé du Developer Portal. Tant que vous ne l'avez pas remplacé, le bot ne peut pas agir sur Discord et vos modifications ne sont pas mises en ligne.",
+      action: "Remplacer le token",
+      test: "Discord refuse le token de l'application de test. Collez son token actuel pour la remettre en service.",
+      checklist: "Donner un token valide au bot",
     },
     suspension: {
       title: "Disblock a suspendu ce bot",

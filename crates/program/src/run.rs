@@ -884,6 +884,8 @@ pub enum RunError {
     EmbedTooLarge,
     #[error("a button ended up with neither a label nor an emoji")]
     EmptyButton,
+    #[error("`{0}` is not a unicode emoji or a custom emoji written `name:id`")]
+    InvalidEmoji(String),
     #[error("{0} ended up empty after replacing placeholders")]
     EmptyField(&'static str),
     #[error("the member ID is invalid after replacing placeholders")]
@@ -1810,10 +1812,13 @@ impl<R: Random> Runner<'_, R> {
             } => {
                 let channel_id = self.channel_target(channel_id)?;
                 let message_id = self.snowflake_id(message_id)?;
+                // Without an emoji every reaction goes: a variable that came out
+                // empty must not widen what is cleared.
+                let emoji = emoji.as_ref().map(|emoji| self.emoji(emoji)).transpose()?;
                 self.emit(Effect::ClearReactions {
                     channel_id,
                     message_id,
-                    emoji: emoji.clone(),
+                    emoji,
                 })?;
             }
             Step::RemoveUserReaction {
@@ -1825,11 +1830,12 @@ impl<R: Random> Runner<'_, R> {
                 let channel_id = self.channel_target(channel_id)?;
                 let message_id = self.snowflake_id(message_id)?;
                 let user_id = self.snowflake_id(user_id)?;
+                let emoji = self.emoji(emoji)?;
                 self.emit(Effect::RemoveUserReaction {
                     channel_id,
                     message_id,
                     user_id,
-                    emoji: emoji.clone(),
+                    emoji,
                 })?;
             }
             Step::EndPoll {
@@ -2047,7 +2053,7 @@ impl<R: Random> Runner<'_, R> {
                 content: self.render_required(content, MAX_MESSAGE_LEN, "direct message")?,
             })?,
             Step::React(emoji) => self.emit(Effect::React {
-                emoji: emoji.clone(),
+                emoji: self.emoji(emoji)?,
             })?,
             Step::DebugLog { message } => {
                 let message = redact_server_templates(message);

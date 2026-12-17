@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "WITH upserted AS (\n             INSERT INTO bot_environments\n                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext,\n                  interaction_public_key)\n             VALUES ($1, $2, 'test', $3, $4, $5, $6)\n             ON CONFLICT (bot_id, slug) DO UPDATE\n             SET application_id = EXCLUDED.application_id,\n                 token_nonce = EXCLUDED.token_nonce,\n                 token_ciphertext = EXCLUDED.token_ciphertext,\n                 interaction_public_key = EXCLUDED.interaction_public_key,\n                 status = 'stopped', status_detail = NULL, updated_at = now()\n             RETURNING id, slug, application_id, deployed_version_id, status, status_detail,\n                       updated_at\n           )\n           SELECT u.id AS \"id!\", u.slug AS \"slug!\", u.application_id AS \"application_id!\",\n                  u.deployed_version_id, v.version AS \"deployed_version?\",\n                  u.status AS \"status!\", u.status_detail, u.updated_at AS \"updated_at!\"\n           FROM upserted u LEFT JOIN bot_versions v ON v.id = u.deployed_version_id",
+  "query": "WITH upserted AS (\n             INSERT INTO bot_environments\n                 (id, bot_id, slug, application_id, token_nonce, token_ciphertext,\n                  interaction_public_key)\n             VALUES ($1, $2, 'test', $3, $4, $5, $6)\n             ON CONFLICT (bot_id, slug) DO UPDATE\n             SET application_id = EXCLUDED.application_id,\n                 token_nonce = EXCLUDED.token_nonce,\n                 token_ciphertext = EXCLUDED.token_ciphertext,\n                 interaction_public_key = EXCLUDED.interaction_public_key,\n                 status = 'stopped', status_detail = NULL, token_rejected_at = NULL,\n                 updated_at = now()\n             RETURNING id, slug, application_id, deployed_version_id, status, status_detail,\n                       token_rejected_at, updated_at\n           )\n           SELECT u.id AS \"id!\", u.slug AS \"slug!\", u.application_id AS \"application_id!\",\n                  u.deployed_version_id, v.version AS \"deployed_version?\",\n                  u.status AS \"status!\", u.status_detail,\n                  u.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  u.updated_at AS \"updated_at!\"\n           FROM upserted u LEFT JOIN bot_versions v ON v.id = u.deployed_version_id",
   "describe": {
     "columns": [
       {
@@ -82,6 +82,12 @@
       },
       {
         "ordinal": 7,
+        "name": "token_rejected!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "updated_at!",
         "type_info": "Timestamptz",
         "origin": {
@@ -110,8 +116,9 @@
       true,
       false,
       true,
+      null,
       false
     ]
   },
-  "hash": "47e936ac3b71299688e8c6c9d3786fdbb0fda03e49e5f4f5d860b2a78412184a"
+  "hash": "3e477d089077d64ae21ef74373788ff4e96fb30a12b9133fb5b75a0d5d6dfca0"
 }

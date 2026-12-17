@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { type FieldSession, hostFieldSessions } from "../../blocks/fieldSessions.ts";
 import type { BotResources } from "../../types.ts";
+import { ChoicesPicker } from "./ChoicesPicker.tsx";
+import { ColourPicker } from "./ColourPicker.tsx";
+import { EmojiPicker } from "./EmojiPicker.tsx";
 import { InlineVariables } from "./InlineVariables.tsx";
 import { ResourcePicker } from "./ResourcePicker.tsx";
 import { TextEditor } from "./TextEditor.tsx";
@@ -43,5 +46,11 @@ function FieldHelp({
       return <InlineVariables session={session} />;
     case "resource":
       return <ResourcePicker session={session} resources={resources} />;
+    case "emoji":
+      return <EmojiPicker session={session} />;
+    case "colour":
+      return <ColourPicker session={session} />;
+    case "choices":
+      return <ChoicesPicker session={session} />;
   }
 }

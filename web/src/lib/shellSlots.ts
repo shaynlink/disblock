@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-/** DOM nodes in the app shell that pages fill through portals (see `AppChrome.tsx`). */
+/** DOM nodes in the app shell that pages fill through portals (see `AppChrome.tsx` and `BotSwitcher.tsx`). */
 export interface ShellSlots {
   crumbs: HTMLElement | null;
   actions: HTMLElement | null;

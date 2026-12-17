@@ -21,15 +21,12 @@ import {
 } from "../blocks/translations.ts";
 import { botLanguages } from "../blocks/botLanguages.ts";
 import { DISCORD_LOCALES } from "../discord/discordLimits.ts";
-import { cn } from "../lib/styles.ts";
+import { SELECT_CLASS, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { Tag } from "./Tag.tsx";
 import { Button, Dialog, Input, Notice, Switch } from "./ui.tsx";
 
 const ALL_COMMANDS = "";
-
-const SELECT_CLASS =
-  "h-[34px] max-w-full cursor-pointer rounded-md border border-line-control bg-surface-2 px-2.5 text-sm text-ink shadow-raise hover:border-ink-muted";
 
 function textsOf(commands: readonly TranslatableCommand[]): TranslatableText[] {
   return commands.flatMap((command) => command.groups.flatMap((group) => group.texts));
@@ -197,7 +194,7 @@ function LanguageSelect({
       {...labels}
       value={value}
       onChange={(event) => onPick(event.target.value)}
-      className={cn(SELECT_CLASS, className)}
+      className={cn(SELECT_CLASS, "max-w-full", className)}
     >
       <option value="" disabled>
         {placeholder}
@@ -422,7 +419,7 @@ export function TranslationsDialog({
                   aria-label={copy.commandLabel}
                   value={commandKey}
                   onChange={(event) => choose({ commandKey: event.target.value })}
-                  className={SELECT_CLASS}
+                  className={cn(SELECT_CLASS, "max-w-full")}
                 >
                   <option value={ALL_COMMANDS}>{copy.allCommands}</option>
                   {commands.map((command) => (

@@ -316,6 +316,9 @@ export function isValidBase64(value: string, maxBytes?: number): boolean {
   }
 }
 
+/** Same limit as the server. */
+const MAX_EMOJI_TEMPLATE_LENGTH = 100;
+
 export function isValidDiscordEmoji(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) {
@@ -337,10 +340,18 @@ export function isValidDiscordEmoji(value: string): boolean {
     const id = withoutPrefix.slice(colon + 1);
     return /^[a-zA-Z0-9_]{2,32}$/.test(name) && isValidSnowflakeId(id);
   }
-  if (/[a-zA-Z0-9\s]/.test(trimmed)) {
+  // `1️⃣` is the digit itself, enclosed in a keycap.
+  if (/[a-zA-Z0-9\s]/.test(trimmed) && !/^\d\u{fe0f}*\u{20e3}$/u.test(trimmed)) {
     return false;
   }
   return utf8Encoder.encode(trimmed).length <= 64;
+}
+
+/** An emoji an action uses: as is, or from variables, which the bot reads as it runs. */
+function isEmojiOrTemplate(value: string): boolean {
+  return /\{[^{}]+\}/.test(value)
+    ? value.trim().length <= MAX_EMOJI_TEMPLATE_LENGTH
+    : isValidDiscordEmoji(value);
 }
 
 function triggerSummary(trigger: Trigger): string {
@@ -1110,7 +1121,7 @@ function validateComponents(
           btnBlockId,
           triggerLabel,
         );
-        if (btn.emoji && !isValidDiscordEmoji(btn.emoji)) {
+        if (btn.emoji && !isEmojiOrTemplate(btn.emoji)) {
           v.push(
             "error",
             "structure",
@@ -1250,7 +1261,7 @@ function validateComponents(
           optBlockId,
           triggerLabel,
         );
-        if (option.emoji && !isValidDiscordEmoji(option.emoji)) {
+        if (option.emoji && !isEmojiOrTemplate(option.emoji)) {
           v.push(
             "error",
             "structure",
@@ -1359,7 +1370,7 @@ function validatePoll(
       ansBlockId,
       triggerLabel,
     );
-    if (answer.emoji && !isValidDiscordEmoji(answer.emoji)) {
+    if (answer.emoji && !isEmojiOrTemplate(answer.emoji)) {
       v.push(
         "error",
         "structure",
@@ -3057,7 +3068,7 @@ function validateStatementList(
             `React cannot be used with "${triggerLabel}".`,
           );
         }
-        if (checkIntrinsic && !isValidDiscordEmoji(stmt.emoji)) {
+        if (checkIntrinsic && !isEmojiOrTemplate(stmt.emoji)) {
           v.push(
             "error",
             "structure",
@@ -3943,7 +3954,7 @@ function validateStatementList(
         }
         v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
         v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
-        if (stmt.emoji && !isValidDiscordEmoji(stmt.emoji)) {
+        if (stmt.emoji && !isEmojiOrTemplate(stmt.emoji)) {
           v.push(
             "error",
             "structure",
@@ -3960,7 +3971,7 @@ function validateStatementList(
         v.checkIdOrTemplate(stmt.channel_id, "Channel ID", blockId, triggerLabel);
         v.checkIdOrTemplate(stmt.message_id, "Message ID", blockId, triggerLabel);
         v.checkIdOrTemplate(stmt.user_id, "User ID", blockId, triggerLabel);
-        if (!isValidDiscordEmoji(stmt.emoji)) {
+        if (!isEmojiOrTemplate(stmt.emoji)) {
           v.push(
             "error",
             "structure",

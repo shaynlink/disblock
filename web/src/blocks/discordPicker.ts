@@ -1,6 +1,7 @@
 import * as Blockly from "blockly";
 import type { BotResources } from "../types.ts";
 import { type DiscordResourceKind, openFieldSession } from "./fieldSessions.ts";
+import { FieldTypedText, type FieldTypedTextConfig } from "./typedFields.ts";
 
 let currentResources: BotResources | null = null;
 
@@ -12,7 +13,7 @@ export function getDiscordPickerResources(): BotResources | null {
   return currentResources;
 }
 
-interface FieldDiscordResourceConfig extends Blockly.FieldTextInputFromJsonConfig {
+interface FieldDiscordResourceConfig extends FieldTypedTextConfig {
   resource?: DiscordResourceKind;
 }
 
@@ -82,7 +83,7 @@ export function discordChoices(
  * A Discord ID, shown by name when it is on one of the bot's servers. Clicking it lists what is
  * there, and typing an ID or a variable always works.
  */
-export class FieldDiscordResource extends Blockly.FieldTextInput {
+export class FieldDiscordResource extends FieldTypedText {
   readonly resourceKind: DiscordResourceKind;
 
   constructor(
@@ -118,13 +119,7 @@ export class FieldDiscordResource extends Blockly.FieldTextInput {
     return raw;
   }
 
-  protected override showEditor_(event?: Event, quietInput?: boolean): void {
-    super.showEditor_(event, quietInput);
-    const block = this.getSourceBlock();
-    // On phones, Blockly asks for the text in a dialog of its own instead.
-    if (!block || !(this.htmlInput_ instanceof HTMLInputElement)) {
-      return;
-    }
+  protected override openHelp_(block: Blockly.Block, input: HTMLInputElement): void {
     // From the name it showed to the ID it edits, the field changes width.
     this.forceRerender();
     this.resizeEditor_();
@@ -135,12 +130,8 @@ export class FieldDiscordResource extends Blockly.FieldTextInput {
         field: this,
         block,
         resource: this.resourceKind,
-        input: this.htmlInput_,
-        pick: (value) => {
-          this.setEditorValue_(value);
-          Blockly.WidgetDiv.hideIfOwner(this);
-          Blockly.DropDownDiv.hideIfOwner(this);
-        },
+        input,
+        pick: (value) => this.pick_(value),
       },
       false,
     );

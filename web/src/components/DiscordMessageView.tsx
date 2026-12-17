@@ -258,6 +258,7 @@ export function ComponentsPreview({
                 event.target.value = "";
               }
             }}
+            data-theme="night"
             className="h-9 w-full cursor-pointer rounded border border-white/15 bg-[#1e1f22] px-2.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
           >
             <option value="" disabled>

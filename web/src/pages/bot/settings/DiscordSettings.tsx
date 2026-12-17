@@ -62,10 +62,11 @@ function IntentsPanel() {
     }
   }, [bot.id]);
 
+  // A replaced token can read what the rejected one could not.
   useEffect(() => {
     const timer = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(timer);
-  }, [refresh]);
+  }, [refresh, bot.token_rejected]);
 
   const rows = [
     {
@@ -98,7 +99,7 @@ function IntentsPanel() {
       />
       {error && (
         <PanelBody className="pb-0">
-          <Notice tone="danger">{error}</Notice>
+          <Notice tone="danger">{bot.token_rejected ? copy.tokenRejected.title : error}</Notice>
         </PanelBody>
       )}
       <ul className="divide-y divide-line">
@@ -161,7 +162,7 @@ function TokenPanel() {
   };
 
   return (
-    <Panel>
+    <Panel className={bot.token_rejected ? "order-first" : undefined}>
       <PanelHeader
         title={copy.settings.tokenTitle}
         description={copy.settings.tokenDescription}
