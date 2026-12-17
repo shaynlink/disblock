@@ -136,7 +136,7 @@
   "verticalAligns.center": "बीच",
   "verticalAligns.end": "नीचे",
   "url": "तस्वीर का पता",
-  "urlHint": "PNG, JPEG, GIF या WebP फ़ाइल का https:// लिंक, या कोई तस्वीर वाला आर्गुमेंट।",
+  "urlHint": "PNG, JPEG, GIF या WebP फ़ाइल का https:// लिंक, या कोई तस्वीर वाला आर्गुमेंट। आपके Cloud की इमेज भी चलेगी।",
   "fit": "फ़िट",
   "fits.cover": "भरें",
   "fits.contain": "पूरा दिखाएँ",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "“{name}” का डिफ़ॉल्ट वैल्यू बहुत लंबा है।",
   "elementProblems.formula(source,problem)": "“{source}” में, {problem}",
   "elementProblems.color(value)": "“{value}” #5865F2 जैसा रंग नहीं है।",
-  "elementProblems.image(value)": "“{value}” https:// से शुरू होने वाला तस्वीर का पता नहीं है।",
+  "elementProblems.image(value)": "“{value}” न तो https:// से शुरू होने वाला पता है, न ही आपके Cloud की इमेज।",
   "elementProblems.textTooLong": "इसका टेक्स्ट {maxCanvasTextLength} अक्षरों से लंबा है।",
   "elementProblems.path": "एक ड्रॉइंग में 2 से {maxCanvasPathPoints} पॉइंट होने चाहिए।",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {फ़ॉर्मूला खाली है।} tooLong {फ़ॉर्मूला {max} अक्षरों से लंबा है।} tooDeep {बहुत अधिक नेस्टेड कोष्ठक हैं।} unexpected {“{what}” यहाँ अपेक्षित नहीं है।} unexpectedEnd {फ़ॉर्मूला बहुत जल्दी रुक जाता है।} unknownName {“{what}” इस इमेज का आर्गुमेंट नहीं है।} unknownFunction {“{what}” एक फ़ंक्शन नहीं है।} other {“{what}” {count, plural, one {# मान} other {# मान}} नहीं लेता।}}"

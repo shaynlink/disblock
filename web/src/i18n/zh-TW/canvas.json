@@ -136,7 +136,7 @@
   "verticalAligns.center": "中間",
   "verticalAligns.end": "底部",
   "url": "圖片位址",
-  "urlHint": "指向 PNG、JPEG、GIF 或 WebP 檔案的 https:// 連結，或一個圖片引數。",
+  "urlHint": "指向 PNG、JPEG、GIF 或 WebP 檔案的 https:// 連結，或一個圖片引數。也可以使用你 Cloud 中的圖片。",
   "fit": "適配方式",
   "fits.cover": "填滿",
   "fits.contain": "完整顯示",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "「{name}」的預設值太長。",
   "elementProblems.formula(source,problem)": "在「{source}」中，{problem}",
   "elementProblems.color(value)": "「{value}」不是顏色，例如 #5865F2。",
-  "elementProblems.image(value)": "「{value}」不是以 https:// 開頭的圖片位址。",
+  "elementProblems.image(value)": "「{value}」既不是以 https:// 開頭的網址，也不是你 Cloud 中的圖片。",
   "elementProblems.textTooLong": "其文字超過 {maxCanvasTextLength} 個字元。",
   "elementProblems.path": "繪圖的點數必須介於 2 到 {maxCanvasPathPoints} 之間。",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {公式是空的。} tooLong {公式超過 {max} 個字元。} tooDeep {括號巢狀過多。} unexpected {這裡不應出現「{what}」。} unexpectedEnd {公式提早結束。} unknownName {「{what}」不是此圖片的引數。} unknownFunction {「{what}」不是函式。} other {「{what}」不接受 {count, plural, other {# 個值}}。}}"

@@ -396,6 +396,7 @@ impl<R: Random> Runner<'_, R> {
             url: self
                 .render_optional(Some(&compiled.url), MAX_URL_LEN)
                 .unwrap_or_default(),
+            media: Arc::clone(&compiled.media),
             description: self
                 .render_optional(compiled.description.as_deref(), MAX_IMAGE_DESCRIPTION_LEN),
             spoiler: compiled.spoiler,
@@ -430,7 +431,12 @@ impl<R: Random> Runner<'_, R> {
                 CompiledAttachmentContent::Text(text) => AttachmentContent::Text(
                     self.render_required(text, MAX_ATTACHMENT_CONTENT_LEN, "attachment content")?,
                 ),
-                CompiledAttachmentContent::Canvas { canvas, args, .. } => {
+                CompiledAttachmentContent::Canvas {
+                    canvas,
+                    args,
+                    media,
+                    ..
+                } => {
                     let mut values = BTreeMap::new();
                     for (name, calc) in args {
                         values.insert(name.clone(), self.eval(calc)?.to_string());
@@ -438,6 +444,7 @@ impl<R: Random> Runner<'_, R> {
                     AttachmentContent::Canvas(CanvasCall {
                         canvas: Arc::clone(canvas),
                         args: values,
+                        media: Arc::clone(media),
                     })
                 }
             };

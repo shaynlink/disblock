@@ -483,6 +483,9 @@ impl French for StepError {
             Self::TooManyAttachments => {
                 format!("un message peut avoir au plus {MAX_ATTACHMENTS} fichiers")
             }
+            Self::TooManyMessageFiles => format!(
+                "un message peut avoir au plus {MAX_ATTACHMENTS} fichiers, en comptant les images de votre Cloud qu'il affiche"
+            ),
             Self::InvalidFilename(name) => format!("`{name}` n'est pas un nom de fichier valide"),
             Self::CanvasWithContent => {
                 "un fichier est soit un texte, soit une image, pas les deux".to_owned()

@@ -10,6 +10,7 @@ import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
 export interface AppCopy {
   nav: {
     bots: string;
+    cloud: string;
     account: string;
     overview: string;
     blocks: string;
@@ -210,6 +211,8 @@ export interface AppCopy {
       unlimitedVariables: string;
       history: (days: string) => string;
       versions: (count: string) => string;
+      /** The space its images can take. */
+      cloud: (space: string) => string;
       unlimitedVersions: string;
       interactionsOnly: string;
       gateway: string;
@@ -1172,6 +1175,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
   en: {
     nav: {
       bots: "Bots",
+      cloud: "Cloud",
       account: "Account",
       overview: "Overview",
       blocks: "Editor",
@@ -1272,11 +1276,11 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       description: "Download your account data or permanently remove your Disblock account.",
       exportTitle: "Export your data",
       exportDescription:
-        "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included.",
+        "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included. It also links to your Cloud images for 7 days.",
       downloadExport: "Download export",
       deleteTitle: "Delete account",
       deleteDescription:
-        "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion.",
+        "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion. Your Cloud images are deleted too.",
       deleteAccount: "Delete account",
       gdprWarning:
         "Download an export first. Payment records held by Stripe can remain subject to its legal retention duties.",
@@ -1413,6 +1417,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         unlimitedVariables: "Unlimited saved variables",
         history: message.en("{days} days of execution history", "days"),
         versions: message.en("Last {count} program versions", "count"),
+        cloud: message.en("{space} of images in your Cloud", "space"),
         unlimitedVersions: "Every program version",
         interactionsOnly: "Interactions: commands, buttons, menus, modals",
         gateway: "Gateway events and scheduled tasks",
@@ -2655,6 +2660,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
   fr: {
     nav: {
       bots: "Bots",
+      cloud: "Cloud",
       account: "Compte",
       overview: "Aperçu",
       blocks: "Éditeur",
@@ -2755,11 +2761,11 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       description: "Téléchargez vos données ou supprimez définitivement votre compte Disblock.",
       exportTitle: "Exporter vos données",
       exportDescription:
-        "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus.",
+        "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus. Elle contient aussi des liens vers vos images Cloud, valables 7 jours.",
       downloadExport: "Télécharger l'export",
       deleteTitle: "Supprimer le compte",
       deleteDescription:
-        "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression.",
+        "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression. Vos images Cloud sont supprimées aussi.",
       deleteAccount: "Supprimer le compte",
       gdprWarning:
         "Effectuez un export au préalable. Les factures conservées par Stripe restent soumises à ses obligations légales.",
@@ -2896,6 +2902,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         unlimitedVariables: "Variables enregistrées illimitées",
         history: message.fr("{days} jours d'historique d'exécution", "days"),
         versions: message.fr("{count} dernières versions du programme", "count"),
+        cloud: message.fr("{space} d'images dans votre Cloud", "space"),
         unlimitedVersions: "Toutes les versions du programme",
         interactionsOnly: "Interactions : commandes, boutons, menus, modales",
         gateway: "Événements gateway et tâches planifiées",

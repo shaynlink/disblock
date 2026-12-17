@@ -43,7 +43,9 @@ impl French for ElementError {
                 format!("`{color}` n'est pas une couleur comme #5865F2")
             }
             Self::InvalidImage(url) => {
-                format!("`{url}` n'est pas une adresse d'image qui commence par https://")
+                format!(
+                    "`{url}` n'est ni une adresse d'image qui commence par https://, ni une image de votre Cloud"
+                )
             }
             Self::TextTooLong => {
                 format!("son texte dépasse {MAX_CANVAS_TEXT_LEN} caractères")

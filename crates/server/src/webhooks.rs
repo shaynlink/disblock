@@ -771,7 +771,8 @@ mod tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
         let public_url = "http://localhost:5173";
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, public_url).expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher.clone(), log, public_url, None).expect("runtime");
         let state = AppState {
             db: db.clone(),
             config: Arc::new(Config {
@@ -786,6 +787,7 @@ mod tests {
                 discord_client_secret: "secret".to_owned(),
                 encryption_key: [11; 32],
                 stripe: None,
+                storage: None,
                 sentry: None,
                 origin_secret: None,
                 private_origin: false,
@@ -798,6 +800,7 @@ mod tests {
             http: reqwest::Client::new(),
             cipher,
             runtime,
+            storage: None,
             limits: Arc::new(RateLimits::new(None)),
             environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             posthog: crate::analytics::PosthogClient::disabled(),

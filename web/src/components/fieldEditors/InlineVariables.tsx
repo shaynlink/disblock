@@ -1,6 +1,6 @@
 import { Braces, ChevronDown } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { EmojiSession, InlineSession } from "../../blocks/fieldSessions.ts";
+import type { EmojiSession, ImageSession, InlineSession } from "../../blocks/fieldSessions.ts";
 import { TextVariables } from "../../blocks/textVariables.ts";
 import { cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
@@ -8,7 +8,11 @@ import { TokenProblems, VariableList } from "./VariableList.tsx";
 import { keepFocus, useSuggestions } from "./useSuggestions.ts";
 
 /** Below a short text typed on its block: one line, that opens into the variables to insert. */
-export function InlineVariables({ session }: { session: InlineSession | EmojiSession }) {
+export function InlineVariables({
+  session,
+}: {
+  session: InlineSession | EmojiSession | ImageSession;
+}) {
   const { copy, locale } = useI18n();
   const text = copy.editor.variables;
   const listId = useId();

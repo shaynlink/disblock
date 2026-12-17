@@ -136,7 +136,7 @@
   "verticalAligns.center": "Midden",
   "verticalAligns.end": "Onder",
   "url": "Adres van de afbeelding",
-  "urlHint": "Een https://-link naar een PNG-, JPEG-, GIF- of WebP-bestand, of een afbeeldingsargument.",
+  "urlHint": "Een https://-link naar een PNG-, JPEG-, GIF- of WebP-bestand, of een afbeeldingsargument. Een afbeelding uit je Cloud kan ook.",
   "fit": "Passen",
   "fits.cover": "Vullen",
   "fits.contain": "Geheel tonen",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "De standaardwaarde van “{name}” is te lang.",
   "elementProblems.formula(source,problem)": "in “{source}”, {problem}",
   "elementProblems.color(value)": "“{value}” is geen kleur zoals #5865F2.",
-  "elementProblems.image(value)": "“{value}” is geen afbeeldingsadres dat begint met https://.",
+  "elementProblems.image(value)": "‘{value}’ is geen adres dat met https:// begint en ook geen afbeelding uit je Cloud.",
   "elementProblems.textTooLong": "de tekst is langer dan {maxCanvasTextLength} tekens.",
   "elementProblems.path": "een tekening heeft tussen 2 en {maxCanvasPathPoints} punten.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {de formule is leeg.} tooLong {de formule is langer dan {max} tekens.} tooDeep {er zitten te veel geneste haakjes.} unexpected {“{what}” is hier niet verwacht.} unexpectedEnd {de formule stopt te vroeg.} unknownName {“{what}” is geen argument van deze afbeelding.} unknownFunction {“{what}” is geen functie.} other {“{what}” accepteert {count, plural, one {# waarde} other {# waarden}} niet.}}"

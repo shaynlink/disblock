@@ -5,8 +5,9 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use disblock_program::{
     AttachmentContent, ButtonStyle, ChannelFilter, EmojiRef, EntitySelectKind, HttpMethod,
     MessagePayload, RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed,
-    RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter, RenderedModalInput, RenderedPoll,
-    RenderedPollAnswer, RenderedSelectOption, TextInputStyle, WATERMARK_TEXT, apply_watermark,
+    RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter, RenderedImage,
+    RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, TextInputStyle,
+    WATERMARK_TEXT, apply_watermark,
 };
 use twilight_http::request::TryIntoRequest as _;
 use twilight_model::application::interaction::modal::{
@@ -25,6 +26,9 @@ use super::payloads::{MessageFiles, RichMessage, build_modal_components, build_p
 use super::reply::{FirstResponsePlan, first_response_plan};
 use super::secrets::{SecretResolver, is_secret_name, secret_names_for_effects};
 use super::*;
+use crate::pictures::Pictures;
+use disblock_core::storage::media_key;
+use disblock_core::test_support;
 
 fn user(avatar: Option<ImageHash>) -> User {
     User {
@@ -48,11 +52,6 @@ fn user(avatar: Option<ImageHash>) -> User {
         system: None,
         verified: None,
     }
-}
-
-pub(super) fn file_client() -> reqwest::Client {
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    reqwest::Client::new()
 }
 
 fn reply(ephemeral: bool) -> Effect {
@@ -159,6 +158,18 @@ fn defers_a_component_wait_as_a_silent_update() {
     );
 }
 
+/// The files of a message that shows no image of a Cloud.
+pub(super) async fn files_of(payload: &MessagePayload) -> MessageFiles {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let db = sqlx::postgres::PgPoolOptions::new()
+        .connect_lazy("postgres://localhost/unused")
+        .expect("a pool");
+    let pictures = Pictures::new(reqwest::Client::new(), db, None);
+    MessageFiles::build(&pictures, uuid::Uuid::nil(), payload)
+        .await
+        .expect("files")
+}
+
 #[tokio::test]
 async fn watermarked_embeds_stay_valid_for_discord() {
     let mut payload = MessagePayload {
@@ -173,7 +184,7 @@ async fn watermarked_embeds_stay_valid_for_discord() {
         Some("https://disblock.org/disblock-icon.png"),
     );
 
-    let embeds = build_rich(&payload)
+    let embeds = build_rich(&payload, &MessageFiles::default())
         .expect("valid watermarked embed")
         .embeds;
     let footer = embeds[0].footer.as_ref().expect("footer");
@@ -282,13 +293,11 @@ async fn builds_valid_discord_embeds_and_components() {
         layout: false,
     };
 
+    let files = files_of(&payload).await;
     let RichMessage {
         embeds, components, ..
-    } = build_rich(&payload).expect("valid rich payload");
+    } = build_rich(&payload, &files).expect("valid rich payload");
     let poll = build_poll(payload.poll.as_ref().unwrap());
-    let files = MessageFiles::build(&file_client(), &payload)
-        .await
-        .expect("a text file");
     assert_eq!(embeds.len(), 1);
     assert!(embeds[0].timestamp.is_some());
     assert_eq!(components.len(), 3);
@@ -525,6 +534,119 @@ fn limits_secret_interpolation_to_http_headers_and_bodies() {
     assert!(secret_names_for_effects(&[url_secret]).is_err());
 }
 
+#[sqlx::test(migrations = "../../migrations")]
+async fn sends_the_images_of_the_cloud_with_the_message(db: sqlx::PgPool) {
+    let (storage, objects) = test_support::object_storage().await;
+    let bot = test_support::bot_with_environments(&db).await.bot;
+    let [image, gone] = [uuid::Uuid::new_v4(), uuid::Uuid::new_v4()];
+    let owner = sqlx::query_scalar!(
+        "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,
+                            source_sha256, ready_at)
+         SELECT $1, owner_id, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now()
+         FROM bots WHERE id = $2
+         RETURNING owner_id",
+        image,
+        bot,
+    )
+    .fetch_one(&db)
+    .await
+    .expect("image");
+    let file = test_support::png(8, 8, 200);
+    objects.put(&media_key(owner, image), file.clone());
+    let pictures = Pictures::new(reqwest::Client::new(), db, Some(storage));
+
+    let shown = format!("media:{image}");
+    let canvas: disblock_program::Canvas = serde_json::from_value(serde_json::json!({
+        "id": "card", "name": "Card", "width": 64, "height": 64,
+        "background": { "type": "solid", "color": "#000000" },
+        "elements": [{ "x": 0, "y": 0, "width": 64, "height": 64,
+                       "shape": { "type": "image", "url": shown } }]
+    }))
+    .expect("a canvas");
+    let embed = |image: &str, thumbnail: &str| RenderedEmbed {
+        image_url: Some(image.to_owned()),
+        thumbnail_url: Some(thumbnail.to_owned()),
+        ..RenderedEmbed::default()
+    };
+    let missing = format!("media:{gone}");
+    let payload = MessagePayload {
+        embeds: vec![
+            embed(&shown, &shown),
+            embed("attachment://card.webp", &missing),
+            embed(&missing, &missing),
+        ],
+        attachments: vec![RenderedAttachment {
+            filename: "card.webp".to_owned(),
+            content: AttachmentContent::Canvas(disblock_program::CanvasCall {
+                canvas: std::sync::Arc::new(canvas),
+                args: BTreeMap::new(),
+                media: std::sync::Arc::new(BTreeSet::from([image.to_string()])),
+            }),
+        }],
+        ..MessagePayload::default()
+    };
+    let files = MessageFiles::build(&pictures, bot, &payload)
+        .await
+        .expect("files");
+    let [card, photo] = files.attachments.as_slice() else {
+        panic!("the canvas, and the image once");
+    };
+    assert_eq!(photo.file, file);
+    assert_eq!(photo.filename, format!("image-{image}.png"));
+    assert_ne!(card.id, photo.id);
+
+    // The canvas shows the colour of the image.
+    let mut decoder =
+        image_webp::WebPDecoder::new(std::io::Cursor::new(&card.file)).expect("a WebP image");
+    let mut pixels = vec![0; decoder.output_buffer_size().expect("a size")];
+    decoder.read_image(&mut pixels).expect("pixels");
+    assert!(pixels[0] > 180, "red is {}", pixels[0]);
+
+    // The embed that only showed a deleted image is left out.
+    let embeds = build_rich(&payload, &files).expect("embeds").embeds;
+    assert_eq!(embeds.len(), 2);
+    let address = format!("attachment://{}", photo.filename);
+    assert_eq!(embeds[0].image.as_ref().expect("an image").url, address);
+    assert_eq!(embeds[0].thumbnail.as_ref().expect("an image").url, address);
+    assert!(embeds[1].thumbnail.is_none());
+
+    // An HTTP interaction cannot be answered with files: it is deferred first.
+    let update = Effect::UpdateMessage {
+        message: payload.clone(),
+    };
+    assert!(!first_response_plan(&[update], true).immediate);
+
+    // A layout shows the images its program names, and no other.
+    let layout_image = |named: bool| RenderedImage {
+        url: shown.clone(),
+        media: std::sync::Arc::new(named.then(|| image.to_string()).into_iter().collect()),
+        description: None,
+        spoiler: false,
+    };
+    let layout = |named: bool| MessagePayload {
+        content: Some("Look".to_owned()),
+        components: vec![RenderedComponentRow::Container {
+            color: None,
+            spoiler: false,
+            components: vec![RenderedComponentRow::Gallery(vec![layout_image(named)])],
+        }],
+        layout: true,
+        ..MessagePayload::default()
+    };
+    for (named, sent) in [(true, 1), (false, 0)] {
+        let payload = layout(named);
+        assert_eq!(payload.has_files(), named);
+        let files = MessageFiles::build(&pictures, bot, &payload)
+            .await
+            .expect("files");
+        assert_eq!(files.attachments.len(), sent);
+        let components = build_rich(&payload, &files).expect("a layout").components;
+        assert_eq!(components.len(), 1 + sent);
+        let json = serde_json::to_string(&components).expect("json");
+        assert_eq!(json.contains(&address), named, "{json}");
+    }
+}
+
 #[tokio::test]
 async fn sends_a_canvas_inside_its_embed() {
     let canvas: disblock_program::Canvas = serde_json::from_value(serde_json::json!({
@@ -542,16 +664,14 @@ async fn sends_a_canvas_inside_its_embed() {
             content: AttachmentContent::Canvas(disblock_program::CanvasCall {
                 canvas: std::sync::Arc::new(canvas),
                 args: std::collections::BTreeMap::new(),
+                media: std::sync::Arc::default(),
             }),
         }],
         ..MessagePayload::default()
     };
 
-    let mut message = build_rich(&payload).expect("an embed that shows the canvas");
-    let files = MessageFiles::build(&file_client(), &payload)
-        .await
-        .expect("a drawn canvas");
-    files.name_in(&mut message);
+    let files = files_of(&payload).await;
+    let message = build_rich(&payload, &files).expect("an embed that shows the canvas");
     let [file] = files.attachments.as_slice() else {
         panic!("one file");
     };
@@ -573,7 +693,8 @@ async fn sends_a_canvas_inside_its_embed() {
         layout: true,
         ..payload
     };
-    let message = build_rich(&layout).expect("a layout that shows the canvas");
+    let files = files_of(&layout).await;
+    let message = build_rich(&layout, &files).expect("a layout that shows the canvas");
     let [Component::MediaGallery(gallery)] = message.components.as_slice() else {
         panic!("the canvas is shown as an image");
     };

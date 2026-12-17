@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM media WHERE owner_id = $1 AND source_sha256 = $2 AND ready_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aaeb8d889e19b13fc597ca012bec7a483354f0eb2183c5405cf72f733546b393"
+}

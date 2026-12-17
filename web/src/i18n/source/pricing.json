@@ -85,14 +85,18 @@
     "fr": "Versions du programme conservées"
   },
   "table.rows.11.label": {
+    "en": "Cloud images",
+    "fr": "Images du Cloud"
+  },
+  "table.rows.12.label": {
     "en": "Custom status",
     "fr": "Statut personnalisé"
   },
-  "table.rows.12.label": {
+  "table.rows.13.label": {
     "en": "“Made with Disblock” footer",
     "fr": "Pied « Made with Disblock »"
   },
-  "table.rows.13.label": {
+  "table.rows.14.label": {
     "en": "Support",
     "fr": "Support"
   },

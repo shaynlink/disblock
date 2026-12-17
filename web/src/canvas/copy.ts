@@ -321,7 +321,8 @@ export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
     verticalAligns: { start: "Top", center: "Middle", end: "Bottom" },
 
     url: "Address of the picture",
-    urlHint: "An https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument.",
+    urlHint:
+      "An https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument. An image of your Cloud works too.",
     fit: "Fit",
     fits: { cover: "Fill", contain: "Show whole" },
     mask: "Cut-out",
@@ -380,7 +381,10 @@ export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
     elementProblems: {
       formula: message.en("in “{source}”, {problem}", "source", "problem"),
       color: message.en("“{value}” is not a colour such as #5865F2.", "value"),
-      image: message.en("“{value}” is not a picture address starting with https://.", "value"),
+      image: message.en(
+        "“{value}” is neither an address starting with https:// nor an image of your Cloud.",
+        "value",
+      ),
       textTooLong: filled.en("its text is longer than {maxCanvasTextLength} characters.", {
         maxCanvasTextLength: MAX_CANVAS_TEXT_LENGTH,
       }),
@@ -550,7 +554,8 @@ export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
     verticalAligns: { start: "Haut", center: "Milieu", end: "Bas" },
 
     url: "Adresse de la photo",
-    urlHint: "Un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo.",
+    urlHint:
+      "Un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo. Une image de votre Cloud convient aussi.",
     fit: "Cadrage",
     fits: { cover: "Remplir", contain: "Montrer en entier" },
     mask: "Découpe",
@@ -613,7 +618,7 @@ export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
       formula: message.fr("dans « {source} », {problem}", "source", "problem"),
       color: message.fr("« {value} » n'est pas une couleur comme #5865F2.", "value"),
       image: message.fr(
-        "« {value} » n'est pas une adresse de photo qui commence par https://.",
+        "« {value} » n'est ni une adresse qui commence par https://, ni une image de votre Cloud.",
         "value",
       ),
       textTooLong: filled.fr("son texte dépasse {maxCanvasTextLength} caractères.", {

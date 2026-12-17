@@ -136,7 +136,7 @@
   "verticalAligns.center": "Midt",
   "verticalAligns.end": "Bund",
   "url": "Adresse på billedet",
-  "urlHint": "Et https://-link til en PNG-, JPEG-, GIF- eller WebP-fil, eller et billedargument.",
+  "urlHint": "Et https://-link til en PNG-, JPEG-, GIF- eller WebP-fil, eller et billedargument. Et billede fra din Cloud virker også.",
   "fit": "Tilpasning",
   "fits.cover": "Fyld",
   "fits.contain": "Vis hele",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Standardværdien for “{name}” er for lang.",
   "elementProblems.formula(source,problem)": "i “{source}”, {problem}",
   "elementProblems.color(value)": "“{value}” er ikke en farve som #5865F2.",
-  "elementProblems.image(value)": "“{value}” er ikke en billedadresse, der starter med https://.",
+  "elementProblems.image(value)": "“{value}” er hverken en adresse, der starter med https://, eller et billede fra din Cloud.",
   "elementProblems.textTooLong": "dens tekst er længere end {maxCanvasTextLength} tegn.",
   "elementProblems.path": "en tegning har mellem 2 og {maxCanvasPathPoints} punkter.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formlen er tom.} tooLong {formlen er længere end {max} tegn.} tooDeep {der er for mange indlejrede parenteser.} unexpected {“{what}” forventes ikke her.} unexpectedEnd {formlen stopper for tidligt.} unknownName {“{what}” er ikke et argument for dette billede.} unknownFunction {“{what}” er ikke en funktion.} other {“{what}” tager ikke {count, plural, one {# værdi} other {# værdier}}.}}"

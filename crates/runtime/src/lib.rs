@@ -14,6 +14,7 @@ mod metrics;
 pub mod outbound;
 pub mod pending;
 mod permits;
+mod pictures;
 mod quota;
 mod schedules;
 pub mod servers;
@@ -70,10 +71,12 @@ use disblock_core::crypto::{CryptoError, TokenCipher};
 use disblock_core::events;
 use disblock_core::guards::{self, Admission, RateDecision, RateWindow, RunBlock, Settings};
 use disblock_core::plans::{BotPlan, Plan};
+use disblock_core::storage::ObjectStorage;
 use disblock_core::suspension::SuspensionReason;
 use dispatch::temporary_voice;
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
+use pictures::Pictures;
 use schedules::Timer;
 use voice::VoiceChange;
 
@@ -199,6 +202,8 @@ pub struct BotContext {
     pub http: Arc<Client>,
     /// Sends the "HTTP request" blocks; shared by every bot.
     outbound: reqwest::Client,
+    /// Loads the images it shows; shared by every bot.
+    pictures: Arc<Pictures>,
     /// The bot is in more servers than its plan allows: it answers
     /// interactions with an upgrade notice and ignores gateway events.
     pub over_server_limit: AtomicBool,
@@ -478,6 +483,7 @@ struct Inner {
     task_wakeups: Arc<tasks::Wakeups>,
     watermark_icon: Option<Arc<str>>,
     outbound: reqwest::Client,
+    pictures: Arc<Pictures>,
 }
 
 #[derive(Clone)]
@@ -612,8 +618,10 @@ impl Runtime {
         cipher: TokenCipher,
         log: ExecutionLog,
         public_url: &str,
+        storage: Option<ObjectStorage>,
     ) -> reqwest::Result<Self> {
         let outbound = outbound::client()?;
+        let pictures = Arc::new(Pictures::new(outbound.clone(), db.clone(), storage));
         let (suspensions, requested) = mpsc::unbounded_channel();
         let runtime = Self {
             inner: Arc::new(Inner {
@@ -635,6 +643,7 @@ impl Runtime {
                 task_wakeups: Arc::default(),
                 watermark_icon: watermark_icon(public_url),
                 outbound,
+                pictures,
             }),
         };
         tokio::spawn(Self::suspend_requested(
@@ -828,6 +837,7 @@ impl Runtime {
             page_turns: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
+            pictures: Arc::clone(&self.inner.pictures),
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
@@ -1304,6 +1314,7 @@ impl Runtime {
             page_turns: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
+            pictures: Arc::clone(&self.inner.pictures),
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
@@ -2691,8 +2702,14 @@ mod tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let db = PgPool::connect_lazy("postgres://localhost/unused").expect("pool");
         let (log, writer) = ExecutionLog::spawn(db.clone());
-        let runtime =
-            Runtime::new(db, TokenCipher::new(&[7; 32]), log, "http://localhost").expect("runtime");
+        let runtime = Runtime::new(
+            db,
+            TokenCipher::new(&[7; 32]),
+            log,
+            "http://localhost",
+            None,
+        )
+        .expect("runtime");
         runtime.shutdown().await;
         drop(runtime);
         tokio::time::timeout(Duration::from_secs(1), writer)
@@ -2994,6 +3011,7 @@ mod tests {
             TokenCipher::new(&[7; 32]),
             log,
             "http://localhost",
+            None,
         )
         .expect("runtime");
         let statuses = || async {
@@ -3068,7 +3086,8 @@ mod tests {
         .expect("environment");
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher, log, "http://localhost", None).expect("runtime");
         let (bot, _) = runtime
             .interaction_target(fixture.production)
             .await
@@ -3184,7 +3203,8 @@ mod tests {
         .expect("environment");
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher, log, "http://localhost", None).expect("runtime");
         let status = || async {
             sqlx::query_scalar!("SELECT status FROM bot_environments WHERE id = $1", bot)
                 .fetch_one(&db)
@@ -3276,7 +3296,8 @@ mod tests {
         .expect("environment");
         let _ = rustls::crypto::ring::default_provider().install_default();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher, log, "http://localhost", None).expect("runtime");
         let choose = async |activity_type: &str, activity_text: &str| {
             sqlx::query(
                 "UPDATE bots SET presence_activity_type = $2, presence_activity_text = $3

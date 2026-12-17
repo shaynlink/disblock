@@ -1,0 +1,178 @@
+{
+  "title": {
+    "en": "Cloud",
+    "fr": "Cloud"
+  },
+  "description": {
+    "en": "Import your images once, then show them in the messages of any of your bots.",
+    "fr": "Importez vos images une fois, puis montrez-les dans les messages de tous vos bots."
+  },
+  "import": {
+    "en": "Import images",
+    "fr": "Importer des images"
+  },
+  "importing(done,total)": {
+    "en": "Importing {done} of {total}…",
+    "fr": "Import de {done} sur {total}…"
+  },
+  "dropHint": {
+    "en": "Or drop them here. They are reduced to 2048 pixels and stay private to you.",
+    "fr": "Ou déposez-les ici. Elles sont réduites à 2048 pixels et restent privées."
+  },
+  "search": {
+    "en": "Search for an image",
+    "fr": "Rechercher une image"
+  },
+  "noMatch(query)": {
+    "en": "No image is named “{query}”.",
+    "fr": "Aucune image ne s'appelle « {query} »."
+  },
+  "emptyTitle": {
+    "en": "No image yet",
+    "fr": "Pas encore d'image"
+  },
+  "emptyText": {
+    "en": "Import a logo, a banner or a photo: it can then be picked in your blocks.",
+    "fr": "Importez un logo, une bannière ou une photo : vos blocs pourront l'utiliser."
+  },
+  "more": {
+    "en": "Show more",
+    "fr": "Afficher plus"
+  },
+  "usage(used,quota)": {
+    "en": "{used} of {quota}",
+    "fr": "{used} sur {quota}"
+  },
+  "files(count,quota)": {
+    "en": "{count} of {quota} images",
+    "fr": "{count} images sur {quota}"
+  },
+  "usageLabel": {
+    "en": "Space used",
+    "fr": "Espace utilisé"
+  },
+  "quotaNote": {
+    "en": "Your account's space grows with each bot on a paid plan.",
+    "fr": "L'espace de votre compte grandit avec chaque bot sur une offre payante."
+  },
+  "upgrade": {
+    "en": "See plans",
+    "fr": "Voir les offres"
+  },
+  "couldNotLoad": {
+    "en": "Your images could not be loaded.",
+    "fr": "Vos images n'ont pas pu être chargées."
+  },
+  "retry": {
+    "en": "Try again",
+    "fr": "Réessayer"
+  },
+  "failed(name,reason)": {
+    "en": "{name}: {reason}",
+    "fr": "{name} : {reason}"
+  },
+  "problems.notAnImage": {
+    "en": "this file is not an image that can be used. SVG files are not accepted.",
+    "fr": "ce fichier n'est pas une image utilisable. Les fichiers SVG sont refusés."
+  },
+  "problems.tooHeavy": {
+    "en": "this file is heavier than 50 MB.",
+    "fr": "ce fichier pèse plus de 50 Mo."
+  },
+  "problems.encoding": {
+    "en": "your browser could not prepare this image.",
+    "fr": "votre navigateur n'a pas pu préparer cette image."
+  },
+  "problems.upload": {
+    "en": "the upload did not finish. Try again.",
+    "fr": "l'envoi n'a pas abouti. Réessayez."
+  },
+  "problems.full": {
+    "en": "your Cloud is full. Delete images, or upgrade a bot.",
+    "fr": "votre Cloud est plein. Supprimez des images ou améliorez l'offre d'un bot."
+  },
+  "rename(name)": {
+    "en": "Rename {name}",
+    "fr": "Renommer {name}"
+  },
+  "renameTitle": {
+    "en": "Rename the image",
+    "fr": "Renommer l'image"
+  },
+  "nameLabel": {
+    "en": "Name",
+    "fr": "Nom"
+  },
+  "save": {
+    "en": "Save",
+    "fr": "Enregistrer"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "delete(name)": {
+    "en": "Delete {name}",
+    "fr": "Supprimer {name}"
+  },
+  "deleteTitle": {
+    "en": "Delete this image?",
+    "fr": "Supprimer cette image ?"
+  },
+  "deleteText(name)": {
+    "en": "“{name}” will be deleted for good.",
+    "fr": "« {name} » sera supprimée définitivement."
+  },
+  "checkingUses": {
+    "en": "Checking which bots show it…",
+    "fr": "Recherche des bots qui la montrent…"
+  },
+  "notUsed": {
+    "en": "None of your bots shows it.",
+    "fr": "Aucun de vos bots ne la montre."
+  },
+  "used": {
+    "en": "These bots show it. Their messages will be sent without it:",
+    "fr": "Ces bots la montrent. Leurs messages partiront sans elle :"
+  },
+  "usedLive": {
+    "en": "live",
+    "fr": "en ligne"
+  },
+  "usedDraft": {
+    "en": "in the editor",
+    "fr": "dans l'éditeur"
+  },
+  "confirmDelete": {
+    "en": "Delete",
+    "fr": "Supprimer"
+  },
+  "choose": {
+    "en": "Choose from my Cloud",
+    "fr": "Choisir dans mon Cloud"
+  },
+  "chooseTitle": {
+    "en": "Choose an image",
+    "fr": "Choisir une image"
+  },
+  "remove": {
+    "en": "Remove the image",
+    "fr": "Retirer l'image"
+  },
+  "missing": {
+    "en": "Deleted image",
+    "fr": "Image supprimée"
+  },
+  "pick(name)": {
+    "en": "Use {name}",
+    "fr": "Utiliser {name}"
+  },
+  "fieldHint": {
+    "en": "Or type an address starting with https://.",
+    "fr": "Ou tapez une adresse qui commence par https://."
+  },
+  "fieldLabel": {
+    "en": "Image address",
+    "fr": "Adresse de l'image"
+  }
+}

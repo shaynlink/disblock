@@ -14,6 +14,7 @@ mod drafts;
 mod environment_locks;
 mod interactions;
 mod mcp;
+mod media;
 mod monitoring;
 mod oauth;
 mod outgoing_webhooks;
@@ -43,6 +44,7 @@ use tower_http::trace::TraceLayer;
 
 use config::Config;
 use disblock_core::crypto::TokenCipher;
+use disblock_core::storage::{ObjectStorage, StorageError};
 use disblock_core::{plans, signals};
 use disblock_runtime::Runtime;
 use disblock_runtime::log::ExecutionLog;
@@ -54,6 +56,7 @@ const BOT_MAINTENANCE_INTERVAL: Duration = Duration::from_hours(1);
 /// Longer than the five idle minutes after which Neon suspends its compute: a
 /// pass every minute kept the database running, and billed, day and night.
 const ADMISSION_INTERVAL: Duration = Duration::from_hours(1);
+const MEDIA_SWEEP_INTERVAL: Duration = Duration::from_hours(1);
 const LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
@@ -63,6 +66,8 @@ pub struct AppState {
     pub http: reqwest::Client,
     pub cipher: TokenCipher,
     pub runtime: Runtime,
+    /// Where the images of the Cloud are, when it is open.
+    pub storage: Option<ObjectStorage>,
     pub limits: Arc<ratelimit::RateLimits>,
     pub environments: Arc<environment_locks::EnvironmentLocks>,
     pub posthog: analytics::PosthogClient,
@@ -76,6 +81,8 @@ enum StartupError {
     Schema(#[from] schema::SchemaError),
     #[error("http client: {0}")]
     Http(#[from] reqwest::Error),
+    #[error("image storage: {0}")]
+    Storage(#[from] StorageError),
     #[error("server: {0}")]
     Io(#[from] std::io::Error),
     #[error("runtime: {0}")]
@@ -152,7 +159,18 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
-    let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url)?;
+    let storage = config
+        .storage
+        .as_ref()
+        .map(ObjectStorage::new)
+        .transpose()?;
+    let runtime = Runtime::new(
+        db.clone(),
+        cipher.clone(),
+        log,
+        &config.public_url,
+        storage.clone(),
+    )?;
     runtime.set_feed_origin(&config.webhook.url);
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
@@ -160,6 +178,9 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         tokio::spawn(maintain_bots(runtime.clone())),
         tokio::spawn(admit_waiting(runtime.clone())),
     ];
+    if let Some(storage) = &storage {
+        tokio::spawn(sweep_media(db.clone(), storage.clone()));
+    }
     // Holds the HTTP client only, not the runtime: nothing to stop before the log.
     tokio::spawn(outgoing_webhooks::delivery::run(
         db.clone(),
@@ -180,6 +201,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         http,
         cipher,
         runtime: runtime.clone(),
+        storage,
         limits: Arc::new(ratelimit::RateLimits::new(config.origin_secret.clone())),
         posthog,
     };
@@ -288,6 +310,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(bots::routes())
         .merge(bot_analytics::routes())
         .merge(drafts::routes())
+        .merge(media::routes())
         .merge(assistant::routes())
         .merge(personal_tokens::routes())
         .merge(outgoing_webhooks::routes())
@@ -408,6 +431,17 @@ async fn cleanup(db: PgPool) {
     }
 }
 
+/// Delete the files of deleted images, and uploads that never came.
+async fn sweep_media(db: PgPool, storage: ObjectStorage) {
+    let mut interval = tokio::time::interval(MEDIA_SWEEP_INTERVAL);
+    loop {
+        interval.tick().await;
+        if let Err(error) = media::sweep(&db, &storage).await {
+            tracing::error!(%error, "image cleanup failed");
+        }
+    }
+}
+
 /// Keep running bots within their plan: server counts, and the end of the
 /// gateway grace period for Free bots.
 async fn maintain_bots(runtime: Runtime) {
@@ -467,7 +501,8 @@ mod tests {
         let (log, log_writer) = ExecutionLog::spawn(db.clone());
         let cipher = TokenCipher::new(&[7_u8; 32]);
         let public_url = "http://localhost:5173".to_owned();
-        let runtime = Runtime::new(db.clone(), cipher.clone(), log, &public_url).expect("runtime");
+        let runtime =
+            Runtime::new(db.clone(), cipher.clone(), log, &public_url, None).expect("runtime");
         let config = Arc::new(Config {
             database_url: String::new(),
             database_max_connections: 2,
@@ -480,6 +515,7 @@ mod tests {
             discord_client_secret: "secret".to_owned(),
             encryption_key: [7_u8; 32],
             stripe: None,
+            storage: None,
             sentry: None,
             origin_secret: None,
             private_origin: false,
@@ -500,6 +536,7 @@ mod tests {
                 .expect("http client"),
             cipher,
             runtime,
+            storage: None,
             limits: Arc::new(RateLimits::new(None)),
             posthog: crate::analytics::PosthogClient::disabled(),
         };

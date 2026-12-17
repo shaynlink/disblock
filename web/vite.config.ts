@@ -75,6 +75,7 @@ interface SeoModules {
     appLoaderScript: string;
     posthogHost?: string;
     sentryDsn?: string;
+    storageEndpoint?: string;
   }) => Promise<string>;
   securityTxt: (siteUrl: string, email: string, builtAt: Date) => string;
   contactEmail: (value: string | undefined) => string | null;
@@ -383,6 +384,7 @@ function disblockSeoPlugin(): Plugin {
               ? appEnv.VITE_POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"
               : undefined,
             sentryDsn: appEnv.VITE_SENTRY_DSN?.trim() || undefined,
+            storageEndpoint: appEnv.VITE_R2_ENDPOINT?.trim() || undefined,
           })}`,
         );
       } finally {

@@ -20,6 +20,18 @@ record which versions passed production checks.
   runs. Each run has a trace of its actions with their durations and the one
   that failed, recorded from this version on. Monitoring shows the connection,
   the last run and failure, waiting tasks and deployments.
+- A Cloud for your images: import them once, find, rename and delete them, and
+  pick them in the image fields of the blocks, the Embed Builder and the image
+  editor. They are reduced to 2048 pixels and encoded in WebP by the browser
+  (JPEG or PNG where it cannot), then uploaded straight to private storage
+  (Cloudflare R2) with a signed URL valid for minutes. The server checks their
+  real type, weight and dimensions, refuses SVG and removes their metadata; a
+  file imported twice is stored once. Bots send them as files with their
+  messages, and only those of their owner. Deleting an image tells which bots
+  show it. Each account has 20 MB, and every paid bot adds 100 MB (Nano),
+  500 MB (Starter), 5 GB (Pro), 20 GB (Ultra) or 50 GB (Max). The account export
+  links to them, and deleting the account erases them (`media`,
+  `media_deletions`, `R2_*` settings).
 
 ### Changed
 

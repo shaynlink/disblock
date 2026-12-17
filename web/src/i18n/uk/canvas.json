@@ -136,7 +136,7 @@
   "verticalAligns.center": "По середині",
   "verticalAligns.end": "Знизу",
   "url": "Адреса зображення",
-  "urlHint": "Посилання https:// на файл PNG, JPEG, GIF або WebP чи аргумент-зображення.",
+  "urlHint": "Посилання https:// на файл PNG, JPEG, GIF або WebP чи аргумент-зображення. Підійде й зображення з вашого Cloud.",
   "fit": "Підгонка",
   "fits.cover": "Заповнити",
   "fits.contain": "Показати повністю",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Значення за замовчуванням для «{name}» занадто довге.",
   "elementProblems.formula(source,problem)": "у «{source}», {problem}",
   "elementProblems.color(value)": "«{value}» — не колір на кшталт #5865F2.",
-  "elementProblems.image(value)": "«{value}» — не адреса зображення, що починається з https://.",
+  "elementProblems.image(value)": "«{value}» — це не адреса, що починається з https://, і не зображення з вашого Cloud.",
   "elementProblems.textTooLong": "його текст довший за {maxCanvasTextLength} символів.",
   "elementProblems.path": "малюнок має містити від 2 до {maxCanvasPathPoints} точок.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {формула порожня.} tooLong {формула довша за {max} символів.} tooDeep {забагато вкладених дужок.} unexpected {«{what}» тут не очікується.} unexpectedEnd {формула обривається занадто рано.} unknownName {«{what}» не є аргументом цього зображення.} unknownFunction {«{what}» не є функцією.} other {«{what}» не приймає {count, plural, one {# значення} few {# значення} many {# значень} other {# значення}}.}}"

@@ -44,6 +44,10 @@ pub enum ApiError {
     BillingUnavailable,
     #[error("billing provider did not answer, try again in a moment")]
     BillingProvider(String),
+    #[error("the Cloud is not configured")]
+    CloudUnavailable,
+    #[error("the image storage did not answer, try again in a moment")]
+    Storage(String),
     #[error("internal error")]
     Database(#[from] sqlx::Error),
     #[error("internal error")]
@@ -70,8 +74,10 @@ impl ApiError {
             Self::Conflict(_) | Self::VersionConflict { .. } => StatusCode::CONFLICT,
             Self::NotOnline { reason, .. } => reason.status(),
             Self::PlanRequired { .. } => StatusCode::PAYMENT_REQUIRED,
-            Self::Discord(_) | Self::BillingProvider(_) => StatusCode::BAD_GATEWAY,
-            Self::BillingUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            Self::Discord(_) | Self::BillingProvider(_) | Self::Storage(_) => {
+                StatusCode::BAD_GATEWAY
+            }
+            Self::BillingUnavailable | Self::CloudUnavailable => StatusCode::SERVICE_UNAVAILABLE,
             Self::Database(_) | Self::Crypto(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -83,6 +89,7 @@ impl ApiError {
             Self::Crypto(error) => tracing::error!(%error, "crypto error"),
             Self::Discord(error) => tracing::warn!(%error, "discord error"),
             Self::BillingProvider(error) => tracing::warn!(%error, "billing provider error"),
+            Self::Storage(error) => tracing::warn!(%error, "image storage error"),
             Self::NotOnline { reason, .. } => reason.log(),
             _ => {}
         }
@@ -107,6 +114,10 @@ impl French for ApiError {
             Self::BillingUnavailable => "la facturation n'est pas configurée".to_owned(),
             Self::BillingProvider(_) => {
                 "le service de paiement n'a pas répondu, réessayez dans un instant".to_owned()
+            }
+            Self::CloudUnavailable => "le Cloud n'est pas configuré".to_owned(),
+            Self::Storage(_) => {
+                "le stockage des images n'a pas répondu, réessayez dans un instant".to_owned()
             }
             Self::Database(_) | Self::Crypto(_) => "erreur interne".to_owned(),
         }

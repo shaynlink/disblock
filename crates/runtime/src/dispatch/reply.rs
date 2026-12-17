@@ -139,17 +139,14 @@ pub(super) struct FirstResponsePlan {
 
 /// An immediate reply, update or modal is sent as is. Anything else first
 /// (a wait, an HTTP call, other REST calls) is deferred, in the form the first
-/// reply or update needs. So is a reply with files: an HTTP interaction is
-/// answered in JSON, which holds none, and images take time to draw.
+/// reply or update needs. So is a message with files: an HTTP interaction is
+/// answered in JSON, which holds none, and images take time to load and draw.
 pub(super) fn first_response_plan(effects: &[Effect], is_component: bool) -> FirstResponsePlan {
     let immediate = match first_leaf_effect(effects) {
-        Some(Effect::Reply { message, .. }) => message.attachments.is_empty(),
-        Some(
-            Effect::Confirm { .. }
-            | Effect::Paginate { .. }
-            | Effect::UpdateMessage { .. }
-            | Effect::ShowModal { .. },
-        ) => true,
+        Some(Effect::Reply { message, .. } | Effect::UpdateMessage { message }) => {
+            !message.has_files()
+        }
+        Some(Effect::Confirm { .. } | Effect::Paginate { .. } | Effect::ShowModal { .. }) => true,
         _ => false,
     } || contains_modal(effects);
     let fallback = match (find_defer(effects), find_response(effects)) {
@@ -297,10 +294,9 @@ impl Reply<'_> {
         payload: &MessagePayload,
         ephemeral: bool,
     ) -> Result<(), Bilingual> {
-        let mut rich = build_rich(payload)?;
+        let files = MessageFiles::of(bot, payload).await?;
+        let rich = build_rich(payload, &files)?;
         let poll = payload.poll.as_ref().map(build_poll);
-        let files = MessageFiles::build(&bot.outbound, payload).await?;
-        files.name_in(&mut rich);
         match self {
             Self::Interaction(interaction) => {
                 let first = interaction.settle();
@@ -434,7 +430,8 @@ impl Reply<'_> {
             ));
         }
         let source_was_layout = interaction.source_is_layout;
-        let rich = build_rich_for(payload, source_was_layout)?;
+        let files = MessageFiles::of(bot, payload).await?;
+        let rich = build_rich_for(payload, source_was_layout, &files)?;
         let mut first = interaction.settle();
         if interaction.state == ReplyState::Pending && rich.layout && !source_was_layout {
             // A first response cannot clear the text and embeds the message has,
@@ -461,6 +458,9 @@ impl Reply<'_> {
                         .content(rich.content.unwrap_or(""))
                         .embeds(rich.embeds);
                 }
+                if !files.attachments.is_empty() {
+                    builder = builder.attachments(files.attachments);
+                }
                 let response = builder.build();
                 interaction.original_is_source = true;
                 interaction.state = ReplyState::Sent;
@@ -476,6 +476,10 @@ impl Reply<'_> {
                 }
                 if !keeps_body {
                     req = req.content(rich.content).embeds(Some(&rich.embeds));
+                }
+                if !files.attachments.is_empty() {
+                    // They replace those of the images shown until now.
+                    req = req.attachments(&files.attachments).keep_attachment_ids(&[]);
                 }
                 req.await.map(drop)
             }
@@ -495,6 +499,10 @@ impl Reply<'_> {
                 }
                 if !keeps_body {
                     req = req.content(rich.content).embeds(Some(&rich.embeds));
+                }
+                if !files.attachments.is_empty() {
+                    // They replace those of the images shown until now.
+                    req = req.attachments(&files.attachments).keep_attachment_ids(&[]);
                 }
                 req.await.map(drop)
             }
@@ -522,10 +530,9 @@ impl Reply<'_> {
                 "envoyez ou différez la première réponse avant une réponse de plus",
             ));
         }
-        let mut rich = build_rich(payload)?;
+        let files = MessageFiles::of(bot, payload).await?;
+        let rich = build_rich(payload, &files)?;
         let poll = payload.poll.as_ref().map(build_poll);
-        let files = MessageFiles::build(&bot.outbound, payload).await?;
-        files.name_in(&mut rich);
         let client = bot.http.interaction(bot.application_id);
         let mut req = client
             .create_followup(interaction.token)
@@ -580,7 +587,8 @@ impl Reply<'_> {
         } else {
             interaction.reply_is_layout
         };
-        let rich = build_rich_for(payload, target_is_layout)?;
+        let files = MessageFiles::of(bot, payload).await?;
+        let rich = build_rich_for(payload, target_is_layout, &files)?;
         let client = bot.http.interaction(bot.application_id);
         let mut request = client
             .update_response(interaction.token)
@@ -590,6 +598,11 @@ impl Reply<'_> {
         }
         if !rich.keeps_body() {
             request = request.content(rich.content).embeds(Some(&rich.embeds));
+        }
+        if !files.attachments.is_empty() {
+            request = request
+                .attachments(&files.attachments)
+                .keep_attachment_ids(&[]);
         }
         request.await.map(drop).map_err(|error| {
             describe(

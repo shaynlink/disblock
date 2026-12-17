@@ -136,7 +136,7 @@
   "verticalAligns.center": "Orta",
   "verticalAligns.end": "Alt",
   "url": "Görselin adresi",
-  "urlHint": "Bir PNG, JPEG, GIF ya da WebP dosyasına https:// bağlantısı ya da bir görsel argümanı.",
+  "urlHint": "Bir PNG, JPEG, GIF ya da WebP dosyasına https:// bağlantısı ya da bir görsel argümanı. Cloud’undaki bir görsel de olur.",
   "fit": "Sığdırma",
   "fits.cover": "Doldur",
   "fits.contain": "Tümünü göster",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "“{name}” değerinin varsayılan değeri çok uzun.",
   "elementProblems.formula(source,problem)": "“{source}” içinde, {problem}",
   "elementProblems.color(value)": "“{value}” #5865F2 gibi bir renk değil.",
-  "elementProblems.image(value)": "“{value}” https:// ile başlayan bir görsel adresi değil.",
+  "elementProblems.image(value)": "“{value}” ne https:// ile başlayan bir adres ne de Cloud’undaki bir görsel.",
   "elementProblems.textTooLong": "metni {maxCanvasTextLength} karakterden uzun.",
   "elementProblems.path": "bir çizimin 2 ile {maxCanvasPathPoints} arasında noktası olmalı.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formül boş.} tooLong {formül {max} karakterden uzun.} tooDeep {çok fazla iç içe parantez var.} unexpected {“{what}” burada beklenmiyor.} unexpectedEnd {formül çok erken bitiyor.} unknownName {“{what}” bu görselin bir argümanı değil.} unknownFunction {“{what}” bir işlev değil.} other {“{what}” {count, plural, one {# değer} other {# değer}} almıyor.}}"

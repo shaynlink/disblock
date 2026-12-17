@@ -136,7 +136,7 @@
   "verticalAligns.center": "Vidurys",
   "verticalAligns.end": "Apačia",
   "url": "Paveikslėlio adresas",
-  "urlHint": "https:// nuoroda į PNG, JPEG, GIF arba WebP failą arba paveikslėlio argumentas.",
+  "urlHint": "https:// nuoroda į PNG, JPEG, GIF arba WebP failą arba paveikslėlio argumentas. Tinka ir paveikslėlis iš jūsų „Cloud“.",
   "fit": "Pritaikymas",
   "fits.cover": "Užpildyti",
   "fits.contain": "Rodyti visą",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Numatytoji „{name}“ reikšmė per ilga.",
   "elementProblems.formula(source,problem)": "„{source}“: {problem}",
   "elementProblems.color(value)": "„{value}“ nėra spalva, pavyzdžiui, #5865F2.",
-  "elementProblems.image(value)": "„{value}“ nėra paveikslėlio adresas, prasidedantis https://.",
+  "elementProblems.image(value)": "„{value}“ nėra nei adresas, prasidedantis https://, nei paveikslėlis iš jūsų „Cloud“.",
   "elementProblems.textTooLong": "jo tekstas ilgesnis nei {maxCanvasTextLength} simbolių.",
   "elementProblems.path": "piešinį sudaro nuo 2 iki {maxCanvasPathPoints} taškų.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formulė tuščia.} tooLong {formulė ilgesnė nei {max} simbolių.} tooDeep {per daug įdėtų skliaustų.} unexpected {„{what}“ čia netikėtas.} unexpectedEnd {formulė baigiasi per anksti.} unknownName {„{what}“ nėra šio paveikslėlio argumentas.} unknownFunction {„{what}“ nėra funkcija.} other {„{what}“ nepriima {count, plural, one {# reikšmės} few {# reikšmės} other {# reikšmių}}.}}"

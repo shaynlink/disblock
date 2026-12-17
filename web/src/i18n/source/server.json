@@ -65,6 +65,12 @@
   "billing provider did not answer, try again in a moment": {
     "en": "billing provider did not answer, try again in a moment"
   },
+  "the Cloud is not configured": {
+    "en": "the Cloud is not configured"
+  },
+  "the image storage did not answer, try again in a moment": {
+    "en": "the image storage did not answer, try again in a moment"
+  },
   "internal error": {
     "en": "internal error"
   },
@@ -95,6 +101,18 @@
   "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to {needed_name}": {
     "en": "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to {needed_name}",
     "fr": "l'offre {0} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à {needed_name}"
+  },
+  "the bucket name or endpoint is not valid": {
+    "en": "the bucket name or endpoint is not valid"
+  },
+  "there is no such file": {
+    "en": "there is no such file"
+  },
+  "the file is larger than expected": {
+    "en": "the file is larger than expected"
+  },
+  "the storage answered {0}": {
+    "en": "the storage answered {0}"
   },
   "a bot can have at most {MAX_HANDLERS} triggers": {
     "en": "a bot can have at most {MAX_HANDLERS} triggers"
@@ -545,6 +563,9 @@
   },
   "a message can have at most {MAX_ATTACHMENTS} attachments": {
     "en": "a message can have at most {MAX_ATTACHMENTS} attachments"
+  },
+  "a message can have at most {MAX_ATTACHMENTS} files, counting the images of your Cloud it shows": {
+    "en": "a message can have at most {MAX_ATTACHMENTS} files, counting the images of your Cloud it shows"
   },
   "`{0}` is not a valid attachment filename": {
     "en": "`{0}` is not a valid attachment filename"
@@ -2083,6 +2104,9 @@
   "http client: {0}": {
     "en": "http client: {0}"
   },
+  "image storage: {0}": {
+    "en": "image storage: {0}"
+  },
   "server: {0}": {
     "en": "server: {0}"
   },
@@ -2212,8 +2236,8 @@
   "`{0}` is not a colour such as #5865F2": {
     "en": "`{0}` is not a colour such as #5865F2"
   },
-  "`{0}` is not an image address starting with https://": {
-    "en": "`{0}` is not an image address starting with https://"
+  "`{0}` is neither an image address starting with https:// nor an image of your Cloud": {
+    "en": "`{0}` is neither an image address starting with https:// nor an image of your Cloud"
   },
   "its text is longer than {MAX_CANVAS_TEXT_LEN} characters": {
     "en": "its text is longer than {MAX_CANVAS_TEXT_LEN} characters"
@@ -2413,10 +2437,6 @@
     "en": "failed while reading HTTP response: {e}",
     "fr": "la lecture de la réponse HTTP a échoué : {e}"
   },
-  "`{url}` is not the address of an image: it must start with http:// or https://": {
-    "en": "`{url}` is not the address of an image: it must start with http:// or https://",
-    "fr": "`{url}` n'est pas l'adresse d'une image : elle doit commencer par http:// ou https://"
-  },
   "invalid author icon URL: {error}": {
     "en": "invalid author icon URL: {error}",
     "fr": "URL de l'icône de l'auteur non valide : {error}"
@@ -2432,6 +2452,10 @@
   "invalid image URL: {error}": {
     "en": "invalid image URL: {error}",
     "fr": "URL de l'image non valide : {error}"
+  },
+  "`{url}` is not the address of an image: it must start with http:// or https://": {
+    "en": "`{url}` is not the address of an image: it must start with http:// or https://",
+    "fr": "`{url}` n'est pas l'adresse d'une image : elle doit commencer par http:// ou https://"
   },
   "invalid embed: {error}": {
     "en": "invalid embed: {error}",
@@ -2592,6 +2616,42 @@
   "user wallet balance cannot drop below zero": {
     "en": "user wallet balance cannot drop below zero",
     "fr": "le solde de crédits de l'utilisateur ne peut pas passer sous zéro"
+  },
+  "this file is not a WebP, PNG or JPEG image": {
+    "en": "this file is not a WebP, PNG or JPEG image"
+  },
+  "this image is damaged": {
+    "en": "this image is damaged"
+  },
+  "animated images are not supported": {
+    "en": "animated images are not supported"
+  },
+  "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": {
+    "en": "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels"
+  },
+  "unknown page": {
+    "en": "unknown page",
+    "fr": "page inconnue"
+  },
+  "the Cloud opens once your account leaves the waiting list": {
+    "en": "the Cloud opens once your account leaves the waiting list",
+    "fr": "le Cloud s'ouvre quand votre compte quitte la liste d'attente"
+  },
+  "your Cloud is full: delete images, or upgrade a bot to get more room": {
+    "en": "your Cloud is full: delete images, or upgrade a bot to get more room",
+    "fr": "votre Cloud est plein : supprimez des images, ou passez un bot à une offre supérieure pour avoir plus de place"
+  },
+  "the image was not uploaded, try again": {
+    "en": "the image was not uploaded, try again",
+    "fr": "l'image n'a pas été envoyée, réessayez"
+  },
+  "the image is heavier than announced": {
+    "en": "the image is heavier than announced",
+    "fr": "l'image est plus lourde qu'annoncé"
+  },
+  "an image needs a name": {
+    "en": "an image needs a name",
+    "fr": "une image a besoin d'un nom"
   },
   "this application is not registered on Disblock, connect it again from the application": {
     "en": "this application is not registered on Disblock, connect it again from the application"

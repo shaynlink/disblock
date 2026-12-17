@@ -52,14 +52,16 @@ export const messageBlocks = [
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    tooltip: "Large image shown at the bottom of the embed (http:// or https://).",
+    tooltip:
+      "Large image shown at the bottom of the embed (http:// or https://). An image of your Cloud works too.",
   },
   {
     type: "embed_thumbnail",
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    tooltip: "Small image shown at the top-right of the embed (http:// or https://).",
+    tooltip:
+      "Small image shown at the top-right of the embed (http:// or https://). An image of your Cloud works too.",
   },
   {
     type: "embed_url",
@@ -201,7 +203,7 @@ export const messageBlocks = [
     previousStatement: ["layout_image", "section_accessory"],
     nextStatement: "layout_image",
     tooltip:
-      "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out.",
+      "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out. An image of your Cloud works too.",
   },
   {
     type: "layout_gallery",

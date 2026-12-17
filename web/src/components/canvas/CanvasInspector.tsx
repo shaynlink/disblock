@@ -34,7 +34,10 @@ import { type CanvasCopy, elementProblemText, layerName } from "../../canvas/cop
 import { type Edge, EDGES, type Layering, resizeCanvas } from "../../canvas/edit.ts";
 import { templatePieces } from "../../canvas/formula.ts";
 import { SIZE_PRESETS } from "../../canvas/presets.ts";
+import { isCanvasImage } from "../../canvas/resolve.ts";
+import { mediaId } from "../../lib/media.ts";
 import { cn } from "../../lib/styles.ts";
+import { ChosenMedia, MediaPickerButton } from "../cloud/MediaPicker.tsx";
 import { Segmented, Switch } from "../ui.tsx";
 import {
   ColorField,
@@ -273,21 +276,34 @@ function ShapeFields({
       );
     case "image": {
       const isFixed = !templatePieces(shape.url).some(({ kind }) => kind === "formula");
+      const media = mediaId(shape.url);
       return (
         <>
-          <TemplateField
-            label={copy.url}
-            value={shape.url}
-            hint={copy.urlHint}
-            args={context.args.filter(({ kind }) => kind === "image")}
-            problem={
-              isFixed && shape.url !== "" && !shape.url.startsWith("https://")
-                ? elementProblemText({ kind: "image", value: shape.url }, copy)
-                : null
-            }
-            context={context}
-            onChange={(url) => onChange({ ...shape, url }, "url")}
-          />
+          {media ? (
+            <div className="grid gap-1">
+              <span className={LABEL}>{copy.url}</span>
+              <ChosenMedia
+                id={media}
+                label={copy.url}
+                onRemove={() => onChange({ ...shape, url: "" }, "media")}
+              />
+            </div>
+          ) : (
+            <TemplateField
+              label={copy.url}
+              value={shape.url}
+              hint={copy.urlHint}
+              args={context.args.filter(({ kind }) => kind === "image")}
+              problem={
+                isFixed && shape.url !== "" && !isCanvasImage(shape.url)
+                  ? elementProblemText({ kind: "image", value: shape.url }, copy)
+                  : null
+              }
+              context={context}
+              onChange={(url) => onChange({ ...shape, url }, "url")}
+            />
+          )}
+          <MediaPickerButton onPick={(url) => onChange({ ...shape, url }, "media")} />
           <div className="grid grid-cols-2 gap-2">
             <SelectField
               label={copy.mask}

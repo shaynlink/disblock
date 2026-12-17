@@ -139,7 +139,7 @@ const MAX_POLL_ANSWERS: usize = 10;
 pub(crate) const MAX_POLL_QUESTION_LEN: usize = 300;
 pub(crate) const MAX_POLL_ANSWER_LEN: usize = 55;
 const MAX_POLL_HOURS: u32 = 768;
-const MAX_ATTACHMENTS: usize = 10;
+pub const MAX_ATTACHMENTS: usize = 10;
 const MAX_ATTACHMENT_FILENAME_LEN: usize = 100;
 pub(crate) const MAX_ATTACHMENT_CONTENT_LEN: usize = 50_000;
 pub(crate) const MAX_THREAD_NAME_LEN: usize = 100;
@@ -667,6 +667,10 @@ pub enum StepError {
     InvalidPollDuration,
     #[error("a message can have at most {MAX_ATTACHMENTS} attachments")]
     TooManyAttachments,
+    #[error(
+        "a message can have at most {MAX_ATTACHMENTS} files, counting the images of your Cloud it shows"
+    )]
+    TooManyMessageFiles,
     #[error("`{0}` is not a valid attachment filename")]
     InvalidFilename(String),
     #[error("a file is either a text or an image, not both")]
@@ -1384,6 +1388,17 @@ impl TriggerKind {
     }
 }
 
+/// What a program declares, for the statements that name it.
+#[derive(Clone, Copy)]
+struct Declared<'a> {
+    subflows: &'a HashMap<&'a str, (usize, &'a Subflow)>,
+    feed_urls: &'a HashSet<&'a str>,
+    custom_event_names: &'a HashSet<&'a str>,
+    canvases: &'a HashMap<&'a str, Arc<Canvas>>,
+    /// The images of the Cloud the program names.
+    media: &'a Arc<BTreeSet<String>>,
+}
+
 /// Walks one handler's statements, keeping track of where it is for errors.
 struct Checker<'a> {
     handler: usize,
@@ -1392,14 +1407,11 @@ struct Checker<'a> {
     subflow: Option<usize>,
     trigger: TriggerKind,
     options: &'a [CommandOption],
-    subflows: &'a HashMap<&'a str, (usize, &'a Subflow)>,
+    declared: Declared<'a>,
     subflow_stack: Vec<usize>,
     steps: usize,
     loop_depth: usize,
     can_show_modal: bool,
-    feed_urls: &'a HashSet<&'a str>,
-    custom_event_names: &'a HashSet<&'a str>,
-    canvases: &'a HashMap<&'a str, Arc<Canvas>>,
     saved: BTreeSet<(Scope, String)>,
     warnings: bool,
     warned_members: BTreeSet<u64>,
@@ -2916,7 +2928,11 @@ impl Checker<'_> {
                 if check_name(event_name).is_err() {
                     return Err(self.fail(StepError::InvalidCustomEventName(event_name.clone())));
                 }
-                if !self.custom_event_names.contains(event_name.as_str()) {
+                if !self
+                    .declared
+                    .custom_event_names
+                    .contains(event_name.as_str())
+                {
                     return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
                 }
                 Step::ScheduleTask {
@@ -2948,7 +2964,7 @@ impl Checker<'_> {
                 if check_name(name).is_err() {
                     return Err(self.fail(StepError::InvalidCustomEventName(name.clone())));
                 }
-                if !self.custom_event_names.contains(name.as_str()) {
+                if !self.declared.custom_event_names.contains(name.as_str()) {
                     return Err(self.fail(StepError::UnknownCustomEvent(name.clone())));
                 }
                 Step::EmitCustomEvent {
@@ -3215,7 +3231,11 @@ impl Checker<'_> {
                 if check_name(event_name).is_err() {
                     return Err(self.fail(StepError::InvalidCustomEventName(event_name.clone())));
                 }
-                if !self.custom_event_names.contains(event_name.as_str()) {
+                if !self
+                    .declared
+                    .custom_event_names
+                    .contains(event_name.as_str())
+                {
                     return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
                 }
                 let seconds = self.check_expr(seconds)?;
@@ -3234,7 +3254,7 @@ impl Checker<'_> {
                 }
             }
             Statement::RssSubscription { url, enabled } => {
-                if !self.feed_urls.contains(url.as_str()) {
+                if !self.declared.feed_urls.contains(url.as_str()) {
                     return Err(self.fail(StepError::UnknownFeed));
                 }
                 Step::RssSubscription {
@@ -3243,7 +3263,11 @@ impl Checker<'_> {
                 }
             }
             Statement::RssRead { url, event_name } => {
-                if !self.custom_event_names.contains(event_name.as_str()) {
+                if !self
+                    .declared
+                    .custom_event_names
+                    .contains(event_name.as_str())
+                {
                     return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
                 }
                 Step::RssRead {
@@ -3404,7 +3428,7 @@ impl Checker<'_> {
         arguments: &[Expr],
         nesting: usize,
     ) -> Result<Step, CompileFailure> {
-        let Some(&(sub_idx, subflow)) = self.subflows.get(name) else {
+        let Some(&(sub_idx, subflow)) = self.declared.subflows.get(name) else {
             return Err(self.fail(StepError::UnknownSubflow(name.to_owned())));
         };
         if self.subflow_stack.contains(&sub_idx) {

@@ -51,6 +51,13 @@ export interface ColourSession extends Session {
   close: () => void;
 }
 
+/** The address of an image, typed on the block or picked in the Cloud. */
+export interface ImageSession extends Session {
+  kind: "image";
+  input: HTMLInputElement;
+  close: () => void;
+}
+
 /** Several values of a predefined list, ticked in the drop-down itself. */
 export interface ChoicesSession extends Session {
   kind: "choices";
@@ -67,6 +74,7 @@ export type FieldSession =
   | ResourceSession
   | EmojiSession
   | ColourSession
+  | ImageSession
   | ChoicesSession;
 
 type Host = (session: FieldSession | null) => void;

@@ -548,8 +548,8 @@
     "fr": "Adresse de la photo"
   },
   "urlHint": {
-    "en": "An https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument.",
-    "fr": "Un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo."
+    "en": "An https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument. An image of your Cloud works too.",
+    "fr": "Un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo. Une image de votre Cloud convient aussi."
   },
   "fit": {
     "en": "Fit",
@@ -746,8 +746,8 @@
     "fr": "« {value} » n'est pas une couleur comme #5865F2."
   },
   "elementProblems.image(value)": {
-    "en": "“{value}” is not a picture address starting with https://.",
-    "fr": "« {value} » n'est pas une adresse de photo qui commence par https://."
+    "en": "“{value}” is neither an address starting with https:// nor an image of your Cloud.",
+    "fr": "« {value} » n'est ni une adresse qui commence par https://, ni une image de votre Cloud."
   },
   "elementProblems.textTooLong": {
     "en": "its text is longer than {maxCanvasTextLength} characters.",

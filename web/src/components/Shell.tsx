@@ -7,6 +7,7 @@ import {
   Bot,
   ChartLine,
   CreditCard,
+  Images,
   LayoutDashboard,
   LogOut,
   Moon,
@@ -139,6 +140,7 @@ function Sidebar({
   ];
   const workspaceItems: NavItem[] = [
     { to: "/", label: copy.nav.bots, icon: <Bot />, end: true },
+    ...(user.cloud ? [{ to: "/cloud", label: copy.nav.cloud, icon: <Images /> }] : []),
     { to: "/account", label: copy.nav.account, icon: <UserRound /> },
   ];
 
@@ -297,6 +299,7 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
   const { copy } = useI18n();
   const isBotRoute = Boolean(useMatch("/bots/:id/*"));
   const isEditor = Boolean(useMatch("/bots/:id/blocks"));
+  const isCloud = Boolean(useMatch("/cloud"));
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [sidebarBot, setSidebarBot] = useState<HTMLElement | null>(null);
@@ -309,9 +312,9 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
 
   useEffect(() => {
     if (!isBotRoute) {
-      document.title = copy.nav.yourBotsTitle;
+      document.title = isCloud ? `${copy.nav.cloud} — Disblock` : copy.nav.yourBotsTitle;
     }
-  }, [copy.nav.yourBotsTitle, isBotRoute]);
+  }, [copy.nav, isBotRoute, isCloud]);
 
   return (
     <UserContext.Provider value={user}>

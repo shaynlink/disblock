@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO media_deletions (object_key) VALUES ($1)\n                     ON CONFLICT (object_key) DO UPDATE SET delete_after = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d97f75931d3b5a44d391a10680ffaed279aa8e427dce56b839802a2fc70605c7"
+}

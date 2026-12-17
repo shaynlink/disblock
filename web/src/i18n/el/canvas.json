@@ -136,7 +136,7 @@
   "verticalAligns.center": "Μέση",
   "verticalAligns.end": "Κάτω",
   "url": "Διεύθυνση της εικόνας",
-  "urlHint": "Ένας σύνδεσμος https:// προς αρχείο PNG, JPEG, GIF ή WebP, ή ένα όρισμα εικόνας.",
+  "urlHint": "Ένας σύνδεσμος https:// προς αρχείο PNG, JPEG, GIF ή WebP, ή ένα όρισμα εικόνας. Μπορείτε να βάλετε και εικόνα από το Cloud σας.",
   "fit": "Προσαρμογή",
   "fits.cover": "Γέμισμα",
   "fits.contain": "Εμφάνιση ολόκληρου",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Η προεπιλεγμένη τιμή του «{name}» είναι πολύ μεγάλη.",
   "elementProblems.formula(source,problem)": "στο «{source}», {problem}",
   "elementProblems.color(value)": "Το «{value}» δεν είναι χρώμα όπως το #5865F2.",
-  "elementProblems.image(value)": "Το «{value}» δεν είναι διεύθυνση εικόνας που ξεκινά με https://.",
+  "elementProblems.image(value)": "Το «{value}» δεν είναι ούτε διεύθυνση που αρχίζει με https:// ούτε εικόνα από το Cloud σας.",
   "elementProblems.textTooLong": "το κείμενό του είναι μεγαλύτερο από {maxCanvasTextLength} χαρακτήρες.",
   "elementProblems.path": "ένα σχέδιο έχει από 2 έως {maxCanvasPathPoints} σημεία.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {ο τύπος είναι κενός.} tooLong {ο τύπος είναι μεγαλύτερος από {max} χαρακτήρες.} tooDeep {υπάρχουν πάρα πολλές φωλιασμένες παρενθέσεις.} unexpected {το «{what}» δεν αναμένεται εδώ.} unexpectedEnd {ο τύπος σταματά πολύ νωρίς.} unknownName {το «{what}» δεν είναι όρισμα αυτής της εικόνας.} unknownFunction {το «{what}» δεν είναι συνάρτηση.} other {το «{what}» δεν δέχεται {count, plural, one {# τιμή} other {# τιμές}}.}}"

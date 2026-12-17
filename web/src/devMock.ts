@@ -2,13 +2,15 @@ import type {
   AccountBilling,
   AccountReferral,
   BillingStatus,
+  MediaUploadRequest,
   Plan,
   PlanOffer,
   ProgramCheck,
   ProgramFormat,
   PromoRedeemResult,
 } from "./api.ts";
-import { PLANS } from "./api.ts";
+import { ApiError, PLANS } from "./api.ts";
+import { type Media, mediaAddress, type MediaPage, type MediaUse } from "./lib/media.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { PLAN_GRID, gridLimits } from "./data/planGrid.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
@@ -181,6 +183,7 @@ export function createDevMockHandler(
     avatar: null,
     admitted: !waitlisted,
     waitlist_position: waitlisted ? 3 : null,
+    cloud: true,
   };
 
   let creditCapCents: number | null = null;
@@ -589,6 +592,75 @@ export function createDevMockHandler(
     interactions_verified_at: bot.interactions_verified_at,
     suspension: bot.suspension && { ...bot.suspension },
   });
+
+  const cloud = new Map<string, Media>();
+  const awaited = new Map<string, MediaUploadRequest>();
+  const sources = new Map<string, string>();
+  /** The Cloud. The files themselves are not mocked: tests answer for the storage. */
+  const mockCloud = (method: string, path: string, body: unknown): unknown => {
+    const url = new URL(path, "http://mock");
+    const [, , id, action] = url.pathname.split("/");
+    if (!id && method === "GET") {
+      const search = (url.searchParams.get("q") ?? "").toLowerCase();
+      const items = [...cloud.values()].toReversed();
+      const page: MediaPage = {
+        items: items.filter(({ name }) => name.toLowerCase().includes(search)),
+        next: null,
+        usage: {
+          bytes: items.reduce((total, { bytes }) => total + bytes, 0),
+          files: items.length,
+          quota: gridLimits("free").cloud,
+        },
+      };
+      return page;
+    }
+    if (!id && method === "POST") {
+      const upload = body as MediaUploadRequest;
+      const known = cloud.get(sources.get(upload.source_sha256) ?? "");
+      if (known) {
+        return { media: known };
+      }
+      const uploadId = crypto.randomUUID();
+      awaited.set(uploadId, upload);
+      return { upload: { id: uploadId, url: `/mock-storage/${uploadId}` } };
+    }
+    const upload = awaited.get(id ?? "");
+    if (id && upload && action === "complete") {
+      awaited.delete(id);
+      sources.set(upload.source_sha256, id);
+      const media: Media = {
+        id,
+        name: upload.name,
+        content_type: upload.content_type,
+        bytes: upload.bytes,
+        width: 640,
+        height: 480,
+        created_at: new Date().toISOString(),
+      };
+      cloud.set(id, media);
+      return media;
+    }
+    const media = cloud.get(id ?? "");
+    if (!media) {
+      throw new ApiError(404, "not found");
+    }
+    if (action === "uses") {
+      const isUsed = JSON.stringify([bot.workspace, mockDraft.read()]).includes(
+        mediaAddress(media.id),
+      );
+      const uses: MediaUse[] = isUsed ? [{ bot_id: bot.id, bot_name: bot.name, live: false }] : [];
+      return uses;
+    }
+    if (method === "PATCH") {
+      media.name = (body as { name: string }).name;
+      return { ...media };
+    }
+    if (method === "DELETE") {
+      cloud.delete(media.id);
+      return null;
+    }
+    return media;
+  };
 
   return {
     async request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -1175,6 +1247,12 @@ export function createDevMockHandler(
       }
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
+      }
+      if (path === "/media" || path.startsWith("/media/") || path.startsWith("/media?")) {
+        const answer = mockCloud(method, path, body);
+        if (answer !== undefined) {
+          return answer as T;
+        }
       }
       throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
     },

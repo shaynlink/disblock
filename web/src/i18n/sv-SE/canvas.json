@@ -136,7 +136,7 @@
   "verticalAligns.center": "Mitten",
   "verticalAligns.end": "Nederst",
   "url": "Bildens adress",
-  "urlHint": "En https://-länk till en PNG-, JPEG-, GIF- eller WebP-fil, eller ett bildargument.",
+  "urlHint": "En https://-länk till en PNG-, JPEG-, GIF- eller WebP-fil, eller ett bildargument. En bild från din Cloud fungerar också.",
   "fit": "Anpassning",
   "fits.cover": "Fyll",
   "fits.contain": "Visa hela",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Standardvärdet för ”{name}” är för långt.",
   "elementProblems.formula(source,problem)": "i ”{source}”, {problem}",
   "elementProblems.color(value)": "”{value}” är inte en färg som #5865F2.",
-  "elementProblems.image(value)": "”{value}” är inte en bildadress som börjar med https://.",
+  "elementProblems.image(value)": "”{value}” är varken en adress som börjar med https:// eller en bild från din Cloud.",
   "elementProblems.textTooLong": "dess text är längre än {maxCanvasTextLength} tecken.",
   "elementProblems.path": "en ritning har mellan 2 och {maxCanvasPathPoints} punkter.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formeln är tom.} tooLong {formeln är längre än {max} tecken.} tooDeep {det finns för många kapslade parenteser.} unexpected {”{what}” förväntas inte här.} unexpectedEnd {formeln slutar för tidigt.} unknownName {”{what}” är inte ett argument för den här bilden.} unknownFunction {”{what}” är inte en funktion.} other {”{what}” tar inte {count, plural, one {# värde} other {# värden}}.}}"

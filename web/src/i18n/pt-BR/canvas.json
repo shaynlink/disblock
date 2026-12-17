@@ -136,7 +136,7 @@
   "verticalAligns.center": "Meio",
   "verticalAligns.end": "Base",
   "url": "Endereço da imagem",
-  "urlHint": "Um link https:// para um arquivo PNG, JPEG, GIF ou WebP, ou um argumento de imagem.",
+  "urlHint": "Um link https:// para um arquivo PNG, JPEG, GIF ou WebP, ou um argumento de imagem. Uma imagem do seu Cloud também serve.",
   "fit": "Ajuste",
   "fits.cover": "Preencher",
   "fits.contain": "Mostrar inteiro",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "O valor padrão de “{name}” é longo demais.",
   "elementProblems.formula(source,problem)": "em “{source}”, {problem}",
   "elementProblems.color(value)": "“{value}” não é uma cor, como #5865F2.",
-  "elementProblems.image(value)": "“{value}” não é um endereço de imagem que começa com https://.",
+  "elementProblems.image(value)": "“{value}” não é um endereço que começa com https:// nem uma imagem do seu Cloud.",
   "elementProblems.textTooLong": "seu texto tem mais de {maxCanvasTextLength} caracteres.",
   "elementProblems.path": "um desenho tem entre 2 e {maxCanvasPathPoints} pontos.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {a fórmula está vazia.} tooLong {a fórmula tem mais de {max} caracteres.} tooDeep {há parênteses aninhados demais.} unexpected {“{what}” não é esperado aqui.} unexpectedEnd {a fórmula termina cedo demais.} unknownName {“{what}” não é um argumento desta imagem.} unknownFunction {“{what}” não é uma função.} other {“{what}” não aceita {count, plural, one {# valor} other {# valores}}.}}"

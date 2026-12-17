@@ -264,6 +264,7 @@ async fn a_free_bot_marks_its_layouts(db: PgPool) {
 async fn leaves_out_images_without_an_address_and_names_files_apart() {
     let image = |url: &str| RenderedImage {
         url: url.to_owned(),
+        media: Arc::default(),
         description: None,
         spoiler: false,
     };
@@ -285,14 +286,13 @@ async fn leaves_out_images_without_an_address_and_names_files_apart() {
         layout: true,
         ..MessagePayload::default()
     };
-    let rich = build_rich(&payload).expect("a layout");
+    let files = tests::files_of(&payload).await;
+    let rich = build_rich(&payload, &files).expect("a layout");
     let components = serde_json::to_value(&rich.components).expect("json");
     assert_eq!(Json::from(kinds(&components)), json!([10, 13, 13, 12, 10]));
     assert_eq!(components[1]["file"]["url"], "attachment://my_file.txt");
     assert_eq!(components[2]["file"]["url"], "attachment://2-my_file.txt");
-    let names: Vec<_> = MessageFiles::build(&tests::file_client(), &payload)
-        .await
-        .expect("two text files")
+    let names: Vec<_> = files
         .attachments
         .into_iter()
         .map(|file| file.filename)
@@ -300,6 +300,8 @@ async fn leaves_out_images_without_an_address_and_names_files_apart() {
     assert_eq!(names, ["my_file.txt", "2-my_file.txt"]);
 
     payload.components = vec![RenderedComponentRow::Gallery(vec![image("not a link")])];
-    let error = build_rich(&payload).err().expect("not an address");
+    let error = build_rich(&payload, &MessageFiles::default())
+        .err()
+        .expect("not an address");
     assert!(error.en.contains("`not a link`"), "{}", error.en);
 }
