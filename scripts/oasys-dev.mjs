@@ -147,6 +147,14 @@ async function applyAppSecret() {
   });
 }
 
+/** Environment variables from a Secret are read only when the API pod starts. */
+async function refreshAppSecret() {
+  await applyAppSecret();
+  console.log("[sync] .env changed: restarting API to load updated app secrets");
+  await run("kubectl", ["rollout", "restart", "deployment/api", "-n", NAMESPACE]);
+  await run("kubectl", ["rollout", "status", "deployment/api", "-n", NAMESPACE, "--timeout=300s"]);
+}
+
 /** Create the project's role and database from the script Oasys renders. */
 async function provisionDatabase() {
   const primary = "cnpg.io/cluster=oasys-postgres,cnpg.io/instanceRole=primary";
@@ -212,11 +220,29 @@ Logs      KUBECONFIG=${kubeconfig} kubectl -n ${NAMESPACE} logs -f deploy/api
 if (!args.has("--once")) {
   let timer;
   let running = Promise.resolve();
+  let sourcesDirty = false;
+  let secretsDirty = false;
   const watcher = watch(REPO_ROOT, { recursive: true }, (_event, file) => {
-    if (file && IGNORED_EVENT.test(file)) return;
+    const changed = file?.replaceAll("\\", "/");
+    if (changed === ".env") {
+      secretsDirty = true;
+    } else if (changed && IGNORED_EVENT.test(changed)) {
+      return;
+    } else {
+      sourcesDirty = true;
+    }
     clearTimeout(timer);
     timer = setTimeout(() => {
-      running = running.then(sync).catch((error) => console.error(`[sync] ${error.message}`));
+      const syncSources = sourcesDirty;
+      const syncSecrets = secretsDirty;
+      sourcesDirty = false;
+      secretsDirty = false;
+      running = running
+        .then(async () => {
+          if (syncSources) await sync();
+          if (syncSecrets) await refreshAppSecret();
+        })
+        .catch((error) => console.error(`[sync] ${error.message}`));
     }, 200);
   });
   process.on("SIGINT", () => {

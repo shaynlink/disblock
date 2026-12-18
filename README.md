@@ -284,6 +284,8 @@ pnpm dev:oasys
 The app is at <https://disblock.oasys> and incoming webhooks at
 <https://hooks.disblock.oasys>. The command copies source changes to the pods until
 Ctrl+C: Vite hot-reloads the web app, and the API rebuilds, migrates and restarts.
+Changing `.env` updates the `disblock-app` Kubernetes Secret and rolls the API so its
+environment variables are reloaded; the secret file itself is never copied to a pod.
 The first start compiles the whole server. New or changed SQL queries need
 `cargo sqlx prepare --workspace`, and a changed `web/pnpm-lock.yaml` needs
 `kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
