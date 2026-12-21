@@ -191,10 +191,31 @@ async function applyAdminSecret() {
   const appEnv = { ...process.env };
   await mergeEnvFile(resolve(REPO_ROOT, ".env"), appEnv);
   const adminEnv = await loadAdminEnv();
-  const adminToken = (adminEnv.ADMIN_TOKEN_PRODUCTION || "").trim();
+  let adminToken = (adminEnv.ADMIN_TOKEN_PRODUCTION || "").trim();
   const flyAccessToken = (appEnv.OASYS_FLY_DEPLOY_TOKEN || "").trim();
   if (!adminToken) {
-    throw new Error("ADMIN_TOKEN_PRODUCTION is missing from admin/.env.local or admin/.env");
+    const { output: existingAdminToken } = await run(
+      "kubectl",
+      [
+        "get",
+        "secret",
+        "disblock-admin",
+        "-n",
+        NAMESPACE,
+        "--ignore-not-found",
+        "-o",
+        "jsonpath={.data.ADMIN_TOKEN}",
+      ],
+      { capture: true },
+    );
+    adminToken = existingAdminToken
+      ? Buffer.from(existingAdminToken, "base64").toString("utf8")
+      : "";
+    if (!adminToken) {
+      throw new Error(
+        "ADMIN_TOKEN_PRODUCTION is missing from admin/.env.local or admin/.env, and no existing Oasys admin token can be reused",
+      );
+    }
   }
   if (!flyAccessToken) {
     const { output: existingTunnelToken } = await run(
