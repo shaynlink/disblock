@@ -86,7 +86,7 @@ spec:
             - { name: cache, mountPath: /cache }
         - name: production-admin-proxy
           image: flyio/flyctl:latest
-          command: ["flyctl", "proxy", "8081:8081", "-a", "disblock-api", "--quiet"]
+          command: ["/flyctl", "proxy", "8081:8081", "-a", "disblock-api", "--quiet"]
           env:
             - name: FLY_ACCESS_TOKEN
               valueFrom: { secretKeyRef: { name: disblock-admin, key: FLY_ACCESS_TOKEN } }
