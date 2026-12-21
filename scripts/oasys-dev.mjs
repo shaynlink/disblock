@@ -13,7 +13,7 @@ import { REPO_ROOT, mergeEnvFile } from "./lib/adminEnv.mjs";
 const NAMESPACE = "disblock-dev";
 const PLATFORM = "oasys-platform";
 const MANIFEST = "oasys.yaml";
-const HOSTS = ["disblock.oasys", "hooks.disblock.oasys"];
+const HOSTS = ["disblock.oasys", "hooks.disblock.oasys", "admin.disblock.oasys"];
 const OVERLAY = "deploy/oasys/dev.yaml";
 const oasysHome = process.env.OASYS_HOME ?? resolve(homedir(), ".oasys");
 const kubeconfig = resolve(oasysHome, "cri/kubeconfig");
@@ -79,6 +79,7 @@ function run(command, commandArgs, { input, capture = false, allowFailure = fals
 async function sync() {
   // Mount point of the pod's own packages, inside a share it cannot write to.
   await mkdir(resolve(workspace, "web/node_modules"), { recursive: true });
+  await mkdir(resolve(workspace, "admin/node_modules"), { recursive: true });
   await run("rsync", [
     "-a",
     "--delete",
@@ -147,6 +148,32 @@ async function applyAppSecret() {
   });
 }
 
+/**
+ * The browser never sees either value: Vite uses ADMIN_TOKEN only when proxying
+ * `/admin` to the production API, while the Fly sidecar consumes its own token.
+ */
+async function applyAdminSecret() {
+  const appEnv = { ...process.env };
+  await mergeEnvFile(resolve(REPO_ROOT, ".env"), appEnv);
+  const adminEnv = await loadAdminEnv();
+  const adminToken = (adminEnv.ADMIN_TOKEN_PRODUCTION || "").trim();
+  const flyAccessToken = (appEnv.FLY_ACCESS_TOKEN || appEnv.FLY_API_TOKEN || "").trim();
+  if (!adminToken) {
+    throw new Error("ADMIN_TOKEN_PRODUCTION is missing from admin/.env.local or admin/.env");
+  }
+  if (!flyAccessToken) {
+    throw new Error("FLY_ACCESS_TOKEN or FLY_API_TOKEN is missing from .env");
+  }
+  await run("kubectl", ["apply", "--server-side", "--field-manager=disblock-admin", "-f", "-"], {
+    input: JSON.stringify({
+      apiVersion: "v1",
+      kind: "Secret",
+      metadata: { name: "disblock-admin", namespace: NAMESPACE },
+      stringData: { ADMIN_TOKEN: adminToken, FLY_ACCESS_TOKEN: flyAccessToken },
+    }),
+  });
+}
+
 /** Create the project's role and database from the script Oasys renders. */
 async function provisionDatabase() {
   const primary = "cnpg.io/cluster=oasys-postgres,cnpg.io/instanceRole=primary";
@@ -200,11 +227,13 @@ await sync();
 if (!args.has("--sync-only")) {
   await applyEnvironment();
   await applyAppSecret();
+  await applyAdminSecret();
   await provisionDatabase();
   await run("kubectl", ["apply", "--server-side", "--field-manager=disblock-dev", "-f", OVERLAY]);
   console.log(`
 App       https://disblock.oasys
 Webhooks  https://hooks.disblock.oasys
+Admin     https://admin.disblock.oasys (Oasys SSO required; production data)
 Logs      KUBECONFIG=${kubeconfig} kubectl -n ${NAMESPACE} logs -f deploy/api
 `);
 }

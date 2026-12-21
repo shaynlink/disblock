@@ -42,3 +42,11 @@ workloads:
     port: 5173
     routes:
       - disblock.oasys
+  # Its public route is replaced by the SSO-protected Ingress in
+  # deploy/oasys/dev.yaml. Keeping it here makes Oasys provision DNS and a
+  # certificate containing admin.disblock.oasys.
+  - name: admin
+    image: docker.io/library/node:26-bookworm-slim
+    port: 5174
+    routes:
+      - admin.disblock.oasys

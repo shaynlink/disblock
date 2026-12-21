@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
     ""
   ).trim();
   const proxyTarget = (process.env.ADMIN_PROXY_TARGET || "http://127.0.0.1:8081").trim();
+  const host = (process.env.ADMIN_UI_HOST || "127.0.0.1").trim();
   const port = Number(process.env.ADMIN_UI_PORT || 5174);
 
   return {
@@ -70,8 +71,9 @@ export default defineConfig(({ mode }) => {
     },
     plugins: lazyPlugins(() => [react(), tailwindcss(), requireAdminTokenPlugin(adminToken)]),
     server: {
-      // Loopback only: never expose the authenticated admin proxy to the LAN.
-      host: "127.0.0.1",
+      // Local development stays loopback-only. The Oasys deployment opts in to
+      // a pod listener, whose public Ingress is protected by Oasys SSO.
+      host,
       port,
       strictPort: true,
       proxy: {
