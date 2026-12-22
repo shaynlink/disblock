@@ -284,6 +284,11 @@ that URL followed by `/interactions` in the Developer Portal. The URL changes
 whenever the tunnel stops, so repeat that manual update for each development
 session.
 
+The private admin API is bound only to `127.0.0.1:18081` while Oasys is
+running; it has no public route. After provisioning your own local admin token
+through the existing Disblock controls, run `pnpm admin:oasys` to open the
+admin UI and proxy it to that private listener.
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash

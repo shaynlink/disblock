@@ -15,6 +15,8 @@ network {
     vmnet_internal  = true
     expose_ports = [
       { service = "api", host_port = 18080, target_port = 8080 },
+      # Private admin API: Oasys binds this to 127.0.0.1 only.
+      { service = "api", host_port = 18081, target_port = 8081 },
       { service = "web", host_port = 15173, target_port = 5173 },
     ]
   }
@@ -34,12 +36,13 @@ secret "app" {
 app "api" {
   image    = "docker.io/library/rust:1.98-slim-bookworm"
   port     = 8080
+  ports    = [8081]
   env_from = ["secret.app"]
   env = {
     PUBLIC_URL            = "https://disblock.oasys"
     WEBHOOK_URL           = "https://hooks.disblock.oasys"
     PORT                  = "8080"
-    ADMIN_PORT            = "0"
+    ADMIN_PORT            = "8081"
     RUST_LOG              = "info,disblock_server=debug"
     SSL_CERT_FILE         = "/etc/ssl/certs/ca-certificates.crt"
     CARGO_HOME            = "/cache/cargo"
