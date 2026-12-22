@@ -193,7 +193,9 @@ async fn write_export(
     ))
     .await?;
     write_ledger(db, user_id, out).await?;
-    out.raw("]}}").await?;
+    out.raw(r#"]},"api_access":"#).await?;
+    out.value(&api_access(db, user_id).await?).await?;
+    out.raw("}").await?;
     out.flush().await
 }
 
@@ -312,6 +314,34 @@ async fn write_ledger(db: &PgPool, user_id: Uuid, out: &mut Writer) -> Result<()
     }
 }
 
+/// The account's personal tokens and the applications it authorized, without
+/// anything that could open the API.
+async fn api_access(db: &PgPool, user_id: Uuid) -> Result<Value, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT jsonb_build_object(
+             'tokens', (
+               SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                 'name', t.name, 'scopes', t.scopes, 'bot_ids', t.bot_ids,
+                 'created_at', t.created_at, 'expires_at', t.expires_at,
+                 'last_used_at', t.last_used_at
+               ) ORDER BY t.created_at, t.id), '[]'::jsonb)
+               FROM personal_access_tokens t WHERE t.user_id = $1
+             ),
+             'applications', (
+               SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                 'client_id', c.id, 'name', c.name, 'scopes', g.scopes, 'bot_ids', g.bot_ids,
+                 'created_at', g.created_at, 'last_used_at', g.last_used_at
+               ) ORDER BY g.created_at, g.id), '[]'::jsonb)
+               FROM oauth_grants g JOIN oauth_clients c ON c.id = g.client_id
+               WHERE g.user_id = $1
+             )
+           ) AS "access!""#,
+        user_id,
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// Whether a page holds as many rows as asked for, so another may follow.
 fn is_full(rows: usize) -> bool {
     i64::try_from(rows).is_ok_and(|rows| rows == PAGE)
@@ -423,8 +453,35 @@ mod tests {
         .execute(&db)
         .await
         .expect("ledger");
+        sqlx::query!(
+            "INSERT INTO personal_access_tokens (id, user_id, name, token_hash, hint, scopes)
+             VALUES ($1, $1, 'CI', 'secret-hash', 'abcd', ARRAY['bots:read'])",
+            user,
+        )
+        .execute(&db)
+        .await
+        .expect("token");
+        sqlx::query!(
+            "INSERT INTO oauth_clients (id, name, redirect_uris)
+             VALUES ('app', 'Assistant', ARRAY['http://localhost/'])"
+        )
+        .execute(&db)
+        .await
+        .expect("application");
+        sqlx::query!(
+            "INSERT INTO oauth_grants (id, user_id, client_id, scopes, resource)
+             VALUES ($1, $1, 'app', ARRAY['logs:read'], 'https://disblock.test/api/v1')",
+            user,
+        )
+        .execute(&db)
+        .await
+        .expect("grant");
 
         let document = exported(&db, user).await;
+        let access = &document["api_access"];
+        assert_eq!(access["tokens"][0]["name"], "CI");
+        assert_eq!(access["applications"][0]["name"], "Assistant");
+        assert!(!document.to_string().contains("secret-hash"));
         assert_eq!(document["format"], "disblock-account-export-v1");
         assert_eq!(document["account"]["username"], "tester");
         let bots = document["bots"].as_array().expect("bots");
@@ -477,5 +534,9 @@ mod tests {
         assert_eq!(document["bots"], Value::Array(Vec::new()));
         assert_eq!(document["credits"]["balance_cents"], 0);
         assert_eq!(document["credits"]["ledger"], Value::Array(Vec::new()));
+        assert_eq!(
+            document["api_access"],
+            serde_json::json!({ "tokens": [], "applications": [] })
+        );
     }
 }

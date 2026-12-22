@@ -272,6 +272,7 @@ export function robotsTxt(siteUrl: string): string {
     `Allow: /`,
     `Disallow: /api/`,
     `Disallow: /bots/`,
+    `Disallow: /oauth/`,
     ``,
     `Sitemap: ${siteUrl}/sitemap.xml`,
     ``,

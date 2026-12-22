@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   Gift,
+  KeyRound,
   Loader2,
   Tag as TagIcon,
   Trash2,
@@ -155,6 +156,19 @@ export function AccountPage() {
             <Link to="/account/billing" className={appButtonClass("outline")}>
               <Wallet />
               {copy.accountBilling.open}
+            </Link>
+          }
+        />
+      </Panel>
+
+      <Panel>
+        <PanelHeader
+          title={copy.apiAccess.title}
+          description={copy.apiAccess.panelDescription}
+          action={
+            <Link to="/account/api" className={appButtonClass("outline")}>
+              <KeyRound />
+              {copy.apiAccess.open}
             </Link>
           }
         />

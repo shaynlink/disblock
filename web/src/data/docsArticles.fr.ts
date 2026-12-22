@@ -952,7 +952,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions et variables sauvegardées. Les tokens ne sont jamais inclus.",
+              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées et accès à l'API. Les tokens ne sont jamais inclus.",
               "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal.",
               "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible.",
             ],

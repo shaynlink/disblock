@@ -11,6 +11,8 @@ import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type { RemoteDraft, RemoteDraftState } from "./lib/drafts.ts";
 import type {
+  AppConnection,
+  AuthorizationReview,
   Bot,
   BotSuspension,
   BotDeployment,
@@ -28,6 +30,8 @@ import type {
   Installation,
   EnvironmentCommand,
   ExecutionEntry,
+  NewPersonalToken,
+  PersonalToken,
   Program,
   RestoredProgram,
   SavedProgram,
@@ -284,6 +288,30 @@ export function createDevMockHandler(
   // reusable secret plaintext after the simulated save completes.
   const botSecrets = new Map<string, string>();
   let nextVersionId = 3;
+
+  let personalTokens: PersonalToken[] = [
+    {
+      id: "33333333-3333-3333-3333-333333333331",
+      name: "Deploys from GitHub",
+      hint: "x7Qa",
+      scopes: ["bots:read", "deploy:test"],
+      bot_ids: [DEMO_BOT_ID],
+      created_at: hoursAgo(24 * 20),
+      expires_at: hoursAgo(-24 * 70),
+      last_used_at: hoursAgo(3),
+    },
+  ];
+  let appConnections: AppConnection[] = [
+    {
+      id: "33333333-3333-3333-3333-333333333332",
+      client_name: "Demo assistant",
+      client_host: "assistant.example.com",
+      scopes: ["bots:read", "logs:read"],
+      bot_ids: null,
+      created_at: hoursAgo(24 * 5),
+      last_used_at: hoursAgo(1),
+    },
+  ];
 
   const intents: BotIntents = { members: true, message_content: true };
 
@@ -815,6 +843,47 @@ export function createDevMockHandler(
               : null,
         };
         return status as T;
+      }
+      if (method === "GET" && path === "/account/tokens") {
+        return structuredClone(personalTokens) as T;
+      }
+      if (method === "POST" && path === "/account/tokens") {
+        const { expires_in_days: days, ...asked } = body as NewPersonalToken;
+        const created: PersonalToken = {
+          ...asked,
+          id: crypto.randomUUID(),
+          hint: "mock",
+          created_at: hoursAgo(0),
+          expires_at: days === null ? null : hoursAgo(-24 * days),
+          last_used_at: null,
+        };
+        personalTokens = [created, ...personalTokens];
+        return { ...created, token: "disblock_pat_not-a-real-token-mock" } as T;
+      }
+      if (method === "DELETE" && path.startsWith("/account/tokens/")) {
+        personalTokens = personalTokens.filter((token) => !path.endsWith(token.id));
+        return undefined as T;
+      }
+      if (method === "GET" && path === "/account/connections") {
+        return structuredClone(appConnections) as T;
+      }
+      if (method === "DELETE" && path.startsWith("/account/connections/")) {
+        appConnections = appConnections.filter((connection) => !path.endsWith(connection.id));
+        return undefined as T;
+      }
+      if (path.startsWith("/oauth/authorization")) {
+        if (method === "POST") {
+          return { redirect_to: "#answered" } as T;
+        }
+        const verified = new URLSearchParams(path.split("?")[1]).has("verified");
+        const review: AuthorizationReview = {
+          client_name: "Demo assistant",
+          client_host: verified ? "assistant.example.com" : null,
+          returns_to: verified ? "assistant.example.com" : null,
+          scopes: ["bots:read", "logs:read", "programs:write", "deploy:production"],
+          username: user.username,
+        };
+        return review as T;
       }
       if (method === "GET" && path === "/billing/account") {
         const account: AccountBilling = {

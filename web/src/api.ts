@@ -2,6 +2,9 @@ import * as Sentry from "@sentry/react";
 import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./discord/permissions.ts";
 import type { RemoteDraftState } from "./lib/drafts.ts";
 import type {
+  AppConnection,
+  AuthorizationDecision,
+  AuthorizationReview,
   Bot,
   BotCapabilities,
   BotDeployment,
@@ -9,6 +12,7 @@ import type {
   BotEnvironment,
   CommandTarget,
   CommandTargetInput,
+  CreatedPersonalToken,
   EnvironmentInstallation,
   Installation,
   BotIntents,
@@ -22,6 +26,8 @@ import type {
   ErrorLocation,
   ExecutionEntry,
   EnvironmentCommand,
+  NewPersonalToken,
+  PersonalToken,
   Program,
   RestoredProgram,
   SavedProgram,
@@ -132,6 +138,8 @@ export interface ApiErrorDetails {
   code?: string;
   /** The lowest plan that allows the refused request. */
   plan?: Plan;
+  /** Where to report a faulty authorization request to its application. */
+  redirectTo?: string;
 }
 
 export class ApiError extends Error {
@@ -139,6 +147,7 @@ export class ApiError extends Error {
   readonly location?: ErrorLocation;
   readonly code?: string;
   readonly plan?: Plan;
+  readonly redirectTo?: string;
 
   constructor(status: number, message: string, details: ApiErrorDetails = {}) {
     super(message);
@@ -146,6 +155,7 @@ export class ApiError extends Error {
     this.location = details.location;
     this.code = details.code;
     this.plan = details.plan;
+    this.redirectTo = details.redirectTo;
   }
 
   /** The request needs a higher plan for this bot. */
@@ -168,6 +178,7 @@ export function parseErrorBody(payload: unknown): { message?: string } & ApiErro
     message: typeof body.error === "string" ? body.error : undefined,
     code: typeof body.code === "string" ? body.code : undefined,
     plan: isPlan(body.plan) ? body.plan : undefined,
+    redirectTo: typeof body.redirect_to === "string" ? body.redirect_to : undefined,
     location:
       body.location && typeof body.location === "object"
         ? (body.location as ErrorLocation)
@@ -392,6 +403,17 @@ export const api = {
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
   referral: () => request<AccountReferral>("GET", "/account/referral"),
   redeemPromo: (code: string) => request<PromoRedeemResult>("POST", "/account/promo", { code }),
+  personalTokens: () => request<PersonalToken[]>("GET", "/account/tokens"),
+  createPersonalToken: (token: NewPersonalToken) =>
+    request<CreatedPersonalToken>("POST", "/account/tokens", token),
+  revokePersonalToken: (id: string) => request<void>("DELETE", `/account/tokens/${id}`),
+  appConnections: () => request<AppConnection[]>("GET", "/account/connections"),
+  disconnectApp: (id: string) => request<void>("DELETE", `/account/connections/${id}`),
+  /** `query` is the query string the application sent its user with, `?` included. */
+  reviewAuthorization: (query: string) =>
+    request<AuthorizationReview>("GET", `/oauth/authorization${query}`),
+  answerAuthorization: (query: string, decision: AuthorizationDecision) =>
+    request<{ redirect_to: string }>("POST", `/oauth/authorization${query}`, decision),
 };
 
 export const LOGIN_URL = "/api/auth/login";

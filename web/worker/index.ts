@@ -2,7 +2,8 @@
  * Serves the web app and forwards /api to the Rust server on Fly.io, so the
  * browser sees a single origin: session cookies stay first-party and no CORS
  * is needed. Discord's outgoing interaction webhooks (/interactions/:botId)
- * are forwarded too, so the endpoint URL bots register lives on this origin.
+ * are forwarded too, so the endpoint URL bots register lives on this origin,
+ * and so are the OAuth discovery documents (/.well-known/oauth-*).
  * Incoming webhooks (/webhooks/:botId/:name) are deliberately not: bot programs
  * write their responses, so they are served from WEBHOOK_URL, another host.
  *

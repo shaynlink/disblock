@@ -7,7 +7,7 @@ pub(crate) mod interaction_ack;
 pub mod interaction_keys;
 pub mod log;
 mod metrics;
-mod outbound;
+pub(crate) mod outbound;
 mod permits;
 mod quota;
 mod sessions;
@@ -495,6 +495,11 @@ impl Runtime {
         };
         tokio::spawn(runtime.clone().suspend_requested(requested));
         Ok(runtime)
+    }
+
+    /// The HTTP client for addresses users choose: it reaches public ones only.
+    pub fn outbound(&self) -> &reqwest::Client {
+        &self.inner.outbound
     }
 
     /// Read the cost guards again, after an admin changed them.

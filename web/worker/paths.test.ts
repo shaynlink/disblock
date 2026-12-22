@@ -28,14 +28,20 @@ describe("static probe paths", () => {
 });
 
 describe("proxied paths", () => {
-  it.each(["/api", "/api/health", "/interactions", "/interactions/123"])(
-    "sends %s to the API origin",
-    (path) => {
-      expect(isProxiedPath(path)).toBe(true);
-    },
-  );
+  it.each([
+    "/api",
+    "/api/health",
+    "/interactions",
+    "/interactions/123",
+    "/.well-known/oauth-authorization-server",
+    "/.well-known/oauth-protected-resource/api/v1",
+  ])("sends %s to the API origin", (path) => {
+    expect(isProxiedPath(path)).toBe(true);
+  });
 
   it("does not capture an ordinary static path", () => {
     expect(isProxiedPath("/docs/security")).toBe(false);
+    expect(isProxiedPath("/oauth/authorize")).toBe(false);
+    expect(isProxiedPath("/.well-known/security.txt")).toBe(false);
   });
 });

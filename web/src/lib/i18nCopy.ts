@@ -1,7 +1,7 @@
 import type { TextRole } from "../blocks/translations.ts";
 import type { ValueType } from "../blocks/valueTypes.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
-import type { Scope } from "../types.ts";
+import type { ApiScope, Scope } from "../types.ts";
 import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
 
 export type AppLocale = "en" | "fr";
@@ -231,6 +231,78 @@ export interface AppCopy {
       noWatermark: string;
       prioritySupport: string;
     };
+  };
+  apiAccess: {
+    title: string;
+    description: string;
+    panelDescription: string;
+    open: string;
+    scopes: Record<ApiScope, { label: string; hint: string }>;
+    sensitive: string;
+    permissions: string;
+    bots: string;
+    allBots: string;
+    allBotsHint: string;
+    chosenBots: string;
+    chosenBotsHint: string;
+    noBots: string;
+    allBotsShort: string;
+    deletedBots: string;
+    appsTitle: string;
+    appsDescription: string;
+    appsEmpty: string;
+    disconnect: string;
+    disconnectTitle: (name: string) => string;
+    disconnectDescription: string;
+    tokensTitle: string;
+    tokensDescription: string;
+    tokensEmpty: string;
+    newToken: string;
+    newTokenDescription: string;
+    tokenName: string;
+    tokenNamePlaceholder: string;
+    expiry: string;
+    expiryDays: (days: string) => string;
+    expiryNever: string;
+    createToken: string;
+    createdTitle: string;
+    createdNotice: string;
+    tokenValue: string;
+    done: string;
+    revoke: string;
+    revokeTitle: (name: string) => string;
+    revokeDescription: string;
+    cancel: string;
+    createdOn: (date: string) => string;
+    expiresOn: (date: string) => string;
+    expired: string;
+    neverExpires: string;
+    lastUsed: (date: string) => string;
+    neverUsed: string;
+    failed: string;
+  };
+  authorize: {
+    title: (name: string) => string;
+    signedInAs: (username: string) => string;
+    verified: (host: string) => string;
+    unverified: string;
+    returnsToSite: (address: string) => string;
+    returnsToComputer: string;
+    never: string;
+    revocable: string;
+    allow: string;
+    deny: string;
+    chooseOne: string;
+    signInTitle: string;
+    signInDescription: string;
+    signIn: string;
+    invalidTitle: string;
+    returnToApp: string;
+    backToDisblock: string;
+    allowedTitle: string;
+    deniedTitle: string;
+    answered: string;
+    failed: string;
   };
   accountBilling: {
     title: string;
@@ -1176,6 +1248,108 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         noWatermark: "No “Made with Disblock” footer",
         prioritySupport: "Priority support",
       },
+    },
+    apiAccess: {
+      title: "API and applications",
+      description:
+        "What can act on your bots besides you: the applications you connected and your own tokens.",
+      panelDescription: "Connected applications and personal tokens for the Disblock API.",
+      open: "Manage access",
+      scopes: {
+        "bots:read": {
+          label: "Read your bots",
+          hint: "Their name, programs, versions and settings.",
+        },
+        "logs:read": {
+          label: "Read activity",
+          hint: "Execution history, errors and usage.",
+        },
+        "programs:write": {
+          label: "Edit programs",
+          hint: "Save new versions, without putting them online.",
+        },
+        "webhooks:manage": {
+          label: "Manage webhooks",
+          hint: "Create, change and delete webhooks.",
+        },
+        "deploy:test": {
+          label: "Deploy to test",
+          hint: "Put a version online in the test environment.",
+        },
+        "deploy:production": {
+          label: "Deploy to production",
+          hint: "Change what your live bots do for their members.",
+        },
+      },
+      sensitive: "Sensitive",
+      permissions: "Permissions",
+      bots: "Bots",
+      allBots: "All your bots",
+      allBotsHint: "Including those you add later.",
+      chosenBots: "Only some bots",
+      chosenBotsHint: "Tick the bots to share.",
+      noBots: "You have no bot yet.",
+      allBotsShort: "All bots",
+      deletedBots: "Deleted bots",
+      appsTitle: "Connected applications",
+      appsDescription: "Applications you allowed to use the Disblock API in your name.",
+      appsEmpty: "No application is connected.",
+      disconnect: "Disconnect",
+      disconnectTitle: (name) => `Disconnect ${name}?`,
+      disconnectDescription:
+        "It loses its access at once. You can connect it again from the application.",
+      tokensTitle: "Personal tokens",
+      tokensDescription:
+        "For your scripts and continuous integration. A token works like a password: keep it secret.",
+      tokensEmpty: "No token yet.",
+      newToken: "New token",
+      newTokenDescription: "Give it only what it needs.",
+      tokenName: "Name",
+      tokenNamePlaceholder: "Deploys from GitHub",
+      expiry: "Expiration",
+      expiryDays: (days) => `${days} days`,
+      expiryNever: "Never",
+      createToken: "Create token",
+      createdTitle: "Your new token",
+      createdNotice: "Copy it now: it will not be shown again.",
+      tokenValue: "Token",
+      done: "Done",
+      revoke: "Revoke",
+      revokeTitle: (name) => `Revoke ${name}?`,
+      revokeDescription: "Whatever uses this token stops working at once. This cannot be undone.",
+      cancel: "Cancel",
+      createdOn: (date) => `Created ${date}`,
+      expiresOn: (date) => `Expires ${date}`,
+      expired: "Expired",
+      neverExpires: "Does not expire",
+      lastUsed: (date) => `Last used ${date}`,
+      neverUsed: "Never used",
+      failed: "Something went wrong, please try again.",
+    },
+    authorize: {
+      title: (name) => `Allow ${name} to use your Disblock account?`,
+      signedInAs: (username) => `Signed in as ${username}`,
+      verified: (host) => `Published by ${host}`,
+      unverified:
+        "This application chose its own name and Disblock did not check it. Continue only if you just started this from an application you trust.",
+      returnsToSite: (address) => `You will return to ${address}`,
+      returnsToComputer: "You will return to a program on this computer",
+      never: "It never sees your bots' Discord tokens or secrets, nor your billing.",
+      revocable: "You can disconnect it at any time from your account.",
+      allow: "Allow",
+      deny: "Deny",
+      chooseOne: "Choose at least one permission and one bot.",
+      signInTitle: "Sign in to continue",
+      signInDescription:
+        "An application asks for access to your Disblock account. Sign in to see what it asks for.",
+      signIn: "Sign in with Discord",
+      invalidTitle: "This request cannot be approved",
+      returnToApp: "Return to the application",
+      backToDisblock: "Go to Disblock",
+      allowedTitle: "Access allowed",
+      deniedTitle: "Access denied",
+      answered: "Return to the application. You can close this page.",
+      failed: "Disblock is unreachable, please try again.",
     },
     accountBilling: {
       title: "Credits and usage",
@@ -2243,6 +2417,110 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         noWatermark: "Sans pied « Made with Disblock »",
         prioritySupport: "Support prioritaire",
       },
+    },
+    apiAccess: {
+      title: "API et applications",
+      description:
+        "Ce qui peut agir sur vos bots en dehors de vous : les applications connectées et vos propres jetons.",
+      panelDescription: "Applications connectées et jetons personnels pour l'API Disblock.",
+      open: "Gérer les accès",
+      scopes: {
+        "bots:read": {
+          label: "Lire vos bots",
+          hint: "Leur nom, leurs programmes, leurs versions et leurs réglages.",
+        },
+        "logs:read": {
+          label: "Lire l'activité",
+          hint: "L'historique d'exécution, les erreurs et la consommation.",
+        },
+        "programs:write": {
+          label: "Modifier les programmes",
+          hint: "Enregistrer de nouvelles versions, sans les mettre en ligne.",
+        },
+        "webhooks:manage": {
+          label: "Gérer les webhooks",
+          hint: "Créer, modifier et supprimer des webhooks.",
+        },
+        "deploy:test": {
+          label: "Déployer en test",
+          hint: "Mettre une version en ligne dans l'environnement de test.",
+        },
+        "deploy:production": {
+          label: "Déployer en production",
+          hint: "Changer ce que vos bots en ligne font pour leurs membres.",
+        },
+      },
+      sensitive: "Sensible",
+      permissions: "Permissions",
+      bots: "Bots",
+      allBots: "Tous vos bots",
+      allBotsHint: "Y compris ceux que vous ajouterez plus tard.",
+      chosenBots: "Certains bots seulement",
+      chosenBotsHint: "Cochez les bots à partager.",
+      noBots: "Vous n'avez pas encore de bot.",
+      allBotsShort: "Tous les bots",
+      deletedBots: "Bots supprimés",
+      appsTitle: "Applications connectées",
+      appsDescription: "Les applications autorisées à utiliser l'API Disblock en votre nom.",
+      appsEmpty: "Aucune application n'est connectée.",
+      disconnect: "Déconnecter",
+      disconnectTitle: (name) => `Déconnecter ${name} ?`,
+      disconnectDescription:
+        "Elle perd son accès immédiatement. Vous pourrez la reconnecter depuis l'application.",
+      tokensTitle: "Jetons personnels",
+      tokensDescription:
+        "Pour vos scripts et votre intégration continue. Un jeton vaut un mot de passe : gardez-le secret.",
+      tokensEmpty: "Aucun jeton pour l'instant.",
+      newToken: "Nouveau jeton",
+      newTokenDescription: "Ne lui donnez que ce dont il a besoin.",
+      tokenName: "Nom",
+      tokenNamePlaceholder: "Déploiements depuis GitHub",
+      expiry: "Expiration",
+      expiryDays: (days) => `${days} jours`,
+      expiryNever: "Jamais",
+      createToken: "Créer le jeton",
+      createdTitle: "Votre nouveau jeton",
+      createdNotice: "Copiez-le maintenant : il ne sera plus affiché.",
+      tokenValue: "Jeton",
+      done: "Terminé",
+      revoke: "Révoquer",
+      revokeTitle: (name) => `Révoquer ${name} ?`,
+      revokeDescription:
+        "Ce qui utilise ce jeton cesse de fonctionner immédiatement. Cette action est irréversible.",
+      cancel: "Annuler",
+      createdOn: (date) => `Créé le ${date}`,
+      expiresOn: (date) => `Expire le ${date}`,
+      expired: "Expiré",
+      neverExpires: "N'expire pas",
+      lastUsed: (date) => `Dernière utilisation le ${date}`,
+      neverUsed: "Jamais utilisé",
+      failed: "Une erreur est survenue, réessayez.",
+    },
+    authorize: {
+      title: (name) => `Autoriser ${name} à utiliser votre compte Disblock ?`,
+      signedInAs: (username) => `Connecté en tant que ${username}`,
+      verified: (host) => `Publiée par ${host}`,
+      unverified:
+        "Cette application a choisi son nom elle-même et Disblock ne l'a pas vérifié. Continuez seulement si vous venez de lancer cette demande depuis une application de confiance.",
+      returnsToSite: (address) => `Vous reviendrez sur ${address}`,
+      returnsToComputer: "Vous reviendrez sur un programme de cet ordinateur",
+      never:
+        "Elle ne voit jamais les tokens Discord ni les secrets de vos bots, ni votre facturation.",
+      revocable: "Vous pourrez la déconnecter à tout moment depuis votre compte.",
+      allow: "Autoriser",
+      deny: "Refuser",
+      chooseOne: "Choisissez au moins une permission et un bot.",
+      signInTitle: "Connectez-vous pour continuer",
+      signInDescription:
+        "Une application demande l'accès à votre compte Disblock. Connectez-vous pour voir ce qu'elle demande.",
+      signIn: "Se connecter avec Discord",
+      invalidTitle: "Cette demande ne peut pas être approuvée",
+      returnToApp: "Revenir à l'application",
+      backToDisblock: "Aller sur Disblock",
+      allowedTitle: "Accès autorisé",
+      deniedTitle: "Accès refusé",
+      answered: "Revenez à l'application. Vous pouvez fermer cette page.",
+      failed: "Disblock est injoignable, réessayez.",
     },
     accountBilling: {
       title: "Crédits et consommation",

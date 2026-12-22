@@ -1,3 +1,4 @@
+mod access;
 mod account_export;
 mod admin;
 mod admin_tokens;
@@ -13,8 +14,11 @@ mod error;
 mod guards;
 mod interactions;
 mod monitoring;
+mod oauth;
+mod personal_tokens;
 mod plans;
 mod providers;
+mod public_api;
 mod ratelimit;
 mod referrals;
 mod runtime;
@@ -236,11 +240,20 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bots::routes())
         .merge(drafts::routes())
+        .merge(personal_tokens::routes())
+        .merge(oauth::account_routes())
+        .merge(
+            Router::new()
+                .merge(oauth::client_routes())
+                .merge(public_api::routes())
+                .layer(oauth::cors()),
+        )
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())
         // Outside /api: the Worker never forwards these from the app's host.
         .merge(webhooks::routes())
+        .merge(oauth::discovery_routes().layer(oauth::cors()))
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -305,8 +318,8 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and the execution history each bot's plan no
-/// longer keeps.
+/// Drop expired sessions and API access, and the execution history each bot's
+/// plan no longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
     loop {
@@ -316,6 +329,9 @@ async fn cleanup(db: PgPool) {
             .await
         {
             tracing::error!(%error, "session cleanup failed");
+        }
+        if let Err(error) = oauth::delete_expired(&db).await {
+            tracing::error!(%error, "OAuth cleanup failed");
         }
         if let Err(error) = plans::delete_expired_executions(&db).await {
             tracing::error!(%error, "execution history cleanup failed");
@@ -431,7 +447,7 @@ mod tests {
         (state, log_writer)
     }
 
-    async fn spawn_public(state: AppState) -> SocketAddr {
+    pub(crate) async fn spawn_public(state: AppState) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind public");
         let addr = listener.local_addr().expect("public addr");
         let app = build_public_app(state);

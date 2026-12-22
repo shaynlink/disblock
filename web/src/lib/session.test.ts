@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SESSION_HINT_KEY,
   adoptSignInReturn,
   readSessionHint,
   rendersPublicPageFirst,
 } from "./session.ts";
+import { rememberPendingAuthorization } from "./pendingAuthorization.ts";
 
 afterEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
 });
 
@@ -27,6 +30,28 @@ describe("adoptSignInReturn", () => {
     window.history.replaceState(null, "", "/?signed_in=1&utm_source=discord");
     adoptSignInReturn();
     expect(window.location.search).toBe("?utm_source=discord");
+  });
+
+  it("returns to the application's request the visitor signed in for, once", () => {
+    rememberPendingAuthorization("?client_id=a&state=b");
+    window.history.replaceState(null, "", "/?signed_in=1");
+    adoptSignInReturn();
+    expect(`${window.location.pathname}${window.location.search}`).toBe(
+      "/oauth/authorize?client_id=a&state=b",
+    );
+
+    window.history.replaceState(null, "", "/?signed_in=1");
+    adoptSignInReturn();
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it("forgets an application's request left aside", () => {
+    vi.useFakeTimers();
+    rememberPendingAuthorization("?client_id=a");
+    vi.advanceTimersByTime(11 * 60 * 1000);
+    window.history.replaceState(null, "", "/?signed_in=1");
+    adoptSignInReturn();
+    expect(window.location.pathname).toBe("/");
   });
 
   it("leaves a visitor without it signed out", () => {

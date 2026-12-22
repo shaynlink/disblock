@@ -13,6 +13,7 @@ use axum::response::{IntoResponse, Response};
 use governor::clock::{Clock, DefaultClock};
 use governor::{DefaultKeyedRateLimiter, Quota, RateLimiter};
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::AppState;
 
@@ -29,10 +30,18 @@ const GENERAL_BURST: NonZeroU32 = NonZeroU32::new(100).expect("non-zero");
 /// Sign in, bot creation, program saves and billing call Discord or Stripe.
 const SENSITIVE_PER_MINUTE: NonZeroU32 = NonZeroU32::new(20).expect("non-zero");
 const SENSITIVE_BURST: NonZeroU32 = NonZeroU32::new(10).expect("non-zero");
+/// Hosted applications call the public API and renew their tokens for all their
+/// users from a few addresses: the limit that counts there is the account's.
+const PUBLIC_API_PER_MINUTE: NonZeroU32 = NonZeroU32::new(3_000).expect("non-zero");
+const PUBLIC_API_BURST: NonZeroU32 = NonZeroU32::new(500).expect("non-zero");
+const ACCOUNT_PER_MINUTE: NonZeroU32 = NonZeroU32::new(120).expect("non-zero");
+const ACCOUNT_BURST: NonZeroU32 = NonZeroU32::new(60).expect("non-zero");
 
 pub struct RateLimits {
     general: DefaultKeyedRateLimiter<IpAddr>,
     sensitive: DefaultKeyedRateLimiter<IpAddr>,
+    public_api: DefaultKeyedRateLimiter<IpAddr>,
+    accounts: DefaultKeyedRateLimiter<Uuid>,
     origin_secret: Option<String>,
 }
 
@@ -41,6 +50,7 @@ enum Bucket {
     Exempt,
     General,
     Sensitive,
+    PublicApi,
 }
 
 impl RateLimits {
@@ -54,6 +64,12 @@ impl RateLimits {
             sensitive: RateLimiter::keyed(
                 Quota::per_minute(SENSITIVE_PER_MINUTE).allow_burst(SENSITIVE_BURST),
             ),
+            public_api: RateLimiter::keyed(
+                Quota::per_minute(PUBLIC_API_PER_MINUTE).allow_burst(PUBLIC_API_BURST),
+            ),
+            accounts: RateLimiter::keyed(
+                Quota::per_minute(ACCOUNT_PER_MINUTE).allow_burst(ACCOUNT_BURST),
+            ),
             origin_secret,
         }
     }
@@ -62,6 +78,16 @@ impl RateLimits {
     pub fn forget_idle_clients(&self) {
         self.general.retain_recent();
         self.sensitive.retain_recent();
+        self.public_api.retain_recent();
+        self.accounts.retain_recent();
+    }
+
+    /// Count a request to the public API against the account its token stands
+    /// for, or say how long to wait.
+    pub fn check_account(&self, user_id: Uuid) -> Result<(), Duration> {
+        self.accounts
+            .check_key(&user_id)
+            .map_err(|not_until| not_until.wait_time_from(DefaultClock::default().now()))
     }
 
     /// The browser's address: the one the Worker vouches for, else Fly's edge
@@ -94,9 +120,20 @@ fn bucket(method: &Method, path: &str) -> Bucket {
     {
         return Bucket::Exempt;
     }
+    if path.starts_with("/api/v1/")
+        || path.starts_with("/.well-known/")
+        || matches!(path, "/api/oauth/token" | "/api/oauth/revoke")
+    {
+        return Bucket::PublicApi;
+    }
     let sensitive = matches!(
         path,
-        "/api/auth/login" | "/api/auth/callback" | "/api/billing/checkout" | "/api/billing/portal"
+        "/api/auth/login"
+            | "/api/auth/callback"
+            | "/api/billing/checkout"
+            | "/api/billing/portal"
+            | "/api/oauth/authorization"
+            | "/api/oauth/register"
     ) || (method == Method::POST && path == "/api/bots")
         || (method == Method::PUT && path.ends_with("/program"))
         || (method == Method::DELETE && path == "/api/account");
@@ -128,6 +165,7 @@ pub async fn limit(
         Bucket::Exempt => return next.run(request).await,
         Bucket::General => &limits.general,
         Bucket::Sensitive => &limits.sensitive,
+        Bucket::PublicApi => &limits.public_api,
     };
     let ip = limits.client_ip(request.headers(), peer);
 
@@ -140,8 +178,13 @@ pub async fn limit(
     }
 }
 
+/// What `Retry-After` says: at least a second.
+pub(crate) fn retry_after_seconds(wait: Duration) -> u64 {
+    wait.as_secs().max(1)
+}
+
 fn too_many_requests(wait: Duration) -> Response {
-    let seconds = wait.as_secs().max(1);
+    let seconds = retry_after_seconds(wait);
     let mut response = (
         StatusCode::TOO_MANY_REQUESTS,
         Json(json!({
@@ -180,6 +223,12 @@ mod tests {
         assert_eq!(
             bucket(&Method::GET, "/api/bots/42/executions"),
             Bucket::General
+        );
+        assert_eq!(bucket(&Method::GET, "/api/v1/bots"), Bucket::PublicApi);
+        assert_eq!(bucket(&Method::POST, "/api/oauth/token"), Bucket::PublicApi);
+        assert_eq!(
+            bucket(&Method::POST, "/api/oauth/register"),
+            Bucket::Sensitive
         );
     }
 

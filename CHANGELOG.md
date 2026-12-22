@@ -9,6 +9,18 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- API access, step 1: Disblock is now an OAuth 2.1 server for other
+  applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
+  and rotating refresh tokens. Applications identify themselves by a metadata
+  document or register themselves. The account chooses the permissions and the
+  bots it gives on `/oauth/authorize`; "Deploy to production" is never ticked
+  in advance.
+- **Account → API and applications** lists the connected applications and
+  personal tokens for scripts, and revokes either at once. The account export
+  includes them, without the tokens.
+- The first routes of the public API, `GET /api/v1/me` and `GET /api/v1/bots`,
+  open to these tokens only, never to the session cookie, and limited to 120
+  requests a minute per account.
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour

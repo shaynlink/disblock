@@ -1272,3 +1272,71 @@ export interface BotSecretSummary {
   name: string;
   updated_at: string;
 }
+
+/** What a token of the public API may do (`crates/server/src/access.rs`). */
+export type ApiScope =
+  | "bots:read"
+  | "logs:read"
+  | "programs:write"
+  | "webhooks:manage"
+  | "deploy:test"
+  | "deploy:production";
+
+export const API_SCOPES: readonly ApiScope[] = [
+  "bots:read",
+  "logs:read",
+  "programs:write",
+  "webhooks:manage",
+  "deploy:test",
+  "deploy:production",
+];
+
+/** The permissions and bots given to a token or an application. */
+export interface GivenAccess {
+  scopes: ApiScope[];
+  /** `null` for every bot of the account. */
+  bot_ids: string[] | null;
+}
+
+export interface PersonalToken extends GivenAccess {
+  id: string;
+  name: string;
+  /** The token's last characters. */
+  hint: string;
+  created_at: string;
+  expires_at: string | null;
+  last_used_at: string | null;
+}
+
+export interface CreatedPersonalToken extends PersonalToken {
+  /** The token itself, only in the answer to its creation. */
+  token: string;
+}
+
+export interface NewPersonalToken extends GivenAccess {
+  name: string;
+  /** `null` for a token that does not expire. */
+  expires_in_days: number | null;
+}
+
+/** An application the account authorized. */
+export interface AppConnection extends GivenAccess {
+  id: string;
+  client_name: string;
+  client_host: string | null;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What an application asks for, before the account answers. */
+export interface AuthorizationReview {
+  client_name: string;
+  /** The site that vouches for the application, if one does. */
+  client_host: string | null;
+  /** Where the answer goes; `null` for a program on this computer. */
+  returns_to: string | null;
+  scopes: ApiScope[];
+  username: string;
+}
+
+export type AuthorizationDecision = { approved: false } | ({ approved: true } & GivenAccess);

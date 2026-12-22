@@ -107,6 +107,12 @@ in the program format.
 
 | Feature | Status |
 | --- | --- |
+| API access: OAuth 2.1 server, personal tokens, permissions limited to chosen bots | done ([docs/api-access.md](docs/api-access.md)) |
+| Public API to read and validate programs, and a CLI | to do |
+| MCP server and skills for Claude Code and Codex | to do |
+| Program changes and deployments through the API, which needs a program to blocks converter | to do |
+| Outgoing webhooks, from Pro | to do |
+| WebMCP in the editor | to do |
 | Teams: workspaces and members (a "Team" plan) | to do |
 | Community template marketplace | to do |
 | Webhooks and external API calls from blocks | done |

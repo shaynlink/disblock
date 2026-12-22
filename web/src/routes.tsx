@@ -8,6 +8,7 @@ import {
   SUPPORTED_LOCALES,
   publicRoutePath,
 } from "./data/publicRoutes.ts";
+import { AUTHORIZE_PATH } from "./lib/pendingAuthorization.ts";
 
 const loadBotsPage = () =>
   import("./pages/BotsPage.tsx").then((mod) => ({ default: mod.BotsPage }));
@@ -37,6 +38,13 @@ const docsIndexRoutes: RouteObject[] = SUPPORTED_LOCALES.map((locale) => ({
 export const appRoutes: RouteObject[] = [
   ...docsIndexRoutes,
   {
+    // Where applications send their users: outside the app's shell, signed in or not.
+    path: AUTHORIZE_PATH,
+    lazy: async () => ({
+      Component: (await import("./pages/AuthorizePage.tsx")).AuthorizePage,
+    }),
+  },
+  {
     path: "/",
     element: <App />,
     children: [
@@ -53,6 +61,12 @@ export const appRoutes: RouteObject[] = [
         path: "account/billing",
         lazy: async () => ({
           Component: (await import("./pages/AccountBillingPage.tsx")).AccountBillingPage,
+        }),
+      },
+      {
+        path: "account/api",
+        lazy: async () => ({
+          Component: (await import("./pages/AccountApiPage.tsx")).AccountApiPage,
         }),
       },
       ...publicRoutes,
