@@ -34,7 +34,6 @@ secret "app" {
 app "api" {
   image    = "docker.io/library/rust:1.98-slim-bookworm"
   port     = 8080
-  route    = "hooks.disblock.oasys"
   env_from = ["secret.app"]
   env = {
     PUBLIC_URL            = "https://disblock.oasys"
@@ -84,6 +83,22 @@ app "api" {
     migrate = ["bash", "-lc", "MIGRATION_DATABASE_URL=\"$DATABASE_URL\" /cache/disblock-server migrate"]
     run     = ["/cache/disblock-server"]
   }
+}
+
+# These endpoints deliberately use hosts separate from the web UI. Oasys keeps
+# their request bodies streaming end-to-end, so Discord signatures remain valid.
+router "discord-webhooks" {
+  kind    = "webhook"
+  host    = "hooks.disblock.oasys"
+  service = "api"
+  path    = "/"
+}
+
+router "discord-interactions" {
+  kind    = "interaction"
+  host    = "interactions.disblock.oasys"
+  service = "api"
+  path    = "/interactions"
 }
 
 app "web" {
