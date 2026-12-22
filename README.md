@@ -272,12 +272,12 @@ pnpm dev:oasys
 ```
 
 The app is at <https://disblock.oasys> and incoming webhooks at
-<https://hooks.disblock.oasys>. The command copies source changes to the pods until
-Ctrl+C: Vite hot-reloads the web app, and the API rebuilds, migrates and restarts.
-The first start compiles the whole server. New or changed SQL queries need
-`cargo sqlx prepare --workspace`, and a changed `web/pnpm-lock.yaml` needs
-`kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
-`.oasys` host, so commands and buttons do not arrive there without a tunnel.
+<https://hooks.disblock.oasys>. The HCL manifest owns source synchronization,
+writable build caches, dependency installation, readiness checks and the
+`build → migrate → run` loop; Ctrl+C only stops source synchronization. The
+first start compiles the whole server. New or changed SQL queries still need
+`cargo sqlx prepare --workspace`. Discord cannot reach a `.oasys` host, so
+commands and buttons do not arrive there without a tunnel.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node ./scripts/dev.mjs",
-    "dev:oasys": "node ./scripts/oasys-dev.mjs",
+    "dev:oasys": "oasys dev --file oasys.hcl",
     "admin": "node ./scripts/admin.mjs",
     "admin-token": "node ./scripts/admin-token.mjs",
     "production-readiness": "node ./scripts/production-readiness.mjs",
