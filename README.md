@@ -289,6 +289,10 @@ running; it has no public route. After provisioning your own local admin token
 through the existing Disblock controls, run `pnpm admin:oasys` to open the
 admin UI and proxy it to that private listener.
 
+In a second terminal, run `pnpm watch:secrets:oasys` when editing `.env`.
+It updates only the declared Kubernetes app Secret and rolls only the API
+workload that consumes it; generated encryption material is retained.
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash

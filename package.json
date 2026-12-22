@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node ./scripts/dev.mjs",
     "dev:oasys": "oasys dev --file oasys.hcl",
+    "watch:secrets:oasys": "oasys watch secrets --file oasys.hcl",
     "admin": "node ./scripts/admin.mjs",
     "admin:oasys": "ADMIN_PORT=18081 node ./scripts/admin.mjs local",
     "admin-token": "node ./scripts/admin-token.mjs",
