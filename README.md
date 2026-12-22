@@ -293,6 +293,21 @@ In a second terminal, run `pnpm watch:secrets:oasys` when editing `.env`.
 It updates only the declared Kubernetes app Secret and rolls only the API
 workload that consumes it; generated encryption material is retained.
 
+For a second Git worktree, use this branch-local loop instead of `pnpm
+dev:oasys`:
+
+```bash
+pnpm dev:branch:oasys
+# in another terminal, after the generated manifest exists
+pnpm watch:branch:secrets:oasys
+```
+
+It creates an ignored `oasys.branch.yaml` with a branch-specific namespace,
+separate generated secrets and free loopback ports. Public UI routes, Discord
+routers and the Quick Tunnel are intentionally removed: this prevents a
+feature branch from receiving live Discord deliveries. Use regular
+`pnpm dev:oasys` when you need the shared local Discord tunnel.
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash
