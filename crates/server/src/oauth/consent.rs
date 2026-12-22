@@ -246,7 +246,7 @@ async fn review(
         scheme => Some(format!("{scheme}:")),
     };
     Ok(Json(Review {
-        client_host: request.client.verified_host(),
+        client_host: request.client.verified_host(&state.config.public_url),
         client_name: request.client.name,
         returns_to,
         scopes: request.scopes,

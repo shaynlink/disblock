@@ -16,6 +16,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::AppState;
+use crate::plans::Plan;
 
 /// Header the Cloudflare Worker sets with the shared origin secret.
 const ORIGIN_SECRET_HEADER: &str = "x-disblock-origin-secret";
@@ -34,14 +35,13 @@ const SENSITIVE_BURST: NonZeroU32 = NonZeroU32::new(10).expect("non-zero");
 /// users from a few addresses: the limit that counts there is the account's.
 const PUBLIC_API_PER_MINUTE: NonZeroU32 = NonZeroU32::new(3_000).expect("non-zero");
 const PUBLIC_API_BURST: NonZeroU32 = NonZeroU32::new(500).expect("non-zero");
-const ACCOUNT_PER_MINUTE: NonZeroU32 = NonZeroU32::new(120).expect("non-zero");
-const ACCOUNT_BURST: NonZeroU32 = NonZeroU32::new(60).expect("non-zero");
 
 pub struct RateLimits {
     general: DefaultKeyedRateLimiter<IpAddr>,
     sensitive: DefaultKeyedRateLimiter<IpAddr>,
     public_api: DefaultKeyedRateLimiter<IpAddr>,
-    accounts: DefaultKeyedRateLimiter<Uuid>,
+    /// The accounts calling the public API, one limiter per plan.
+    accounts: [DefaultKeyedRateLimiter<Uuid>; Plan::ALL.len()],
     origin_secret: Option<String>,
 }
 
@@ -67,9 +67,9 @@ impl RateLimits {
             public_api: RateLimiter::keyed(
                 Quota::per_minute(PUBLIC_API_PER_MINUTE).allow_burst(PUBLIC_API_BURST),
             ),
-            accounts: RateLimiter::keyed(
-                Quota::per_minute(ACCOUNT_PER_MINUTE).allow_burst(ACCOUNT_BURST),
-            ),
+            accounts: Plan::ALL.map(|plan| {
+                RateLimiter::keyed(Quota::per_minute(plan.limits().api_requests_per_minute))
+            }),
             origin_secret,
         }
     }
@@ -79,13 +79,15 @@ impl RateLimits {
         self.general.retain_recent();
         self.sensitive.retain_recent();
         self.public_api.retain_recent();
-        self.accounts.retain_recent();
+        for accounts in &self.accounts {
+            accounts.retain_recent();
+        }
     }
 
     /// Count a request to the public API against the account its token stands
-    /// for, or say how long to wait.
-    pub fn check_account(&self, user_id: Uuid) -> Result<(), Duration> {
-        self.accounts
+    /// for, or say how long to wait. `plan` is the account's best one.
+    pub fn check_account(&self, user_id: Uuid, plan: Plan) -> Result<(), Duration> {
+        self.accounts[plan as usize]
             .check_key(&user_id)
             .map_err(|not_until| not_until.wait_time_from(DefaultClock::default().now()))
     }

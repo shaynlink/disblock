@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::access::hash_token;
+use crate::plans::Plan;
 use crate::tests::{spawn_public, test_state};
 
 const REDIRECT: &str = "http://localhost:3118/callback";
@@ -609,7 +610,7 @@ async fn an_account_has_its_own_request_limit(db: PgPool) {
         .await
         .expect("created body");
     let token = text(&created, "token");
-    while app.state.limits.check_account(app.user).is_ok() {}
+    while app.state.limits.check_account(app.user, Plan::Free).is_ok() {}
     let limited = app
         .call(Method::GET, "/api/v1/me")
         .bearer_auth(token)

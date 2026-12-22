@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT s.plan\n         FROM bots b\n         JOIN bot_subscriptions s ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n         WHERE b.owner_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "plan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a77b31d3642c624aa00272e35a6da892eaa524203440119168c4e7a922726a59"
+}

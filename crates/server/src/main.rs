@@ -450,6 +450,11 @@ mod tests {
     pub(crate) async fn spawn_public(state: AppState) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind public");
         let addr = listener.local_addr().expect("public addr");
+        serve_public(listener, state);
+        addr
+    }
+
+    pub(crate) fn serve_public(listener: TcpListener, state: AppState) {
         let app = build_public_app(state);
         tokio::spawn(async move {
             let _ = axum::serve(
@@ -458,7 +463,6 @@ mod tests {
             )
             .await;
         });
-        addr
     }
 
     async fn spawn_admin(state: AppState) -> SocketAddr {

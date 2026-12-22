@@ -55,6 +55,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     presence: false,
     watermark: true,
     priority_support: false,
+    api_requests_per_minute: 60,
   },
   pro: {
     price_month_cents: 600,
@@ -68,6 +69,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     presence: true,
     watermark: false,
     priority_support: false,
+    api_requests_per_minute: 120,
   },
   ultra: {
     price_month_cents: 2_000,
@@ -81,6 +83,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     presence: true,
     watermark: false,
     priority_support: true,
+    api_requests_per_minute: 300,
   },
   max: {
     price_month_cents: 5_000,
@@ -94,6 +97,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     presence: true,
     watermark: false,
     priority_support: true,
+    api_requests_per_minute: 600,
   },
 };
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";

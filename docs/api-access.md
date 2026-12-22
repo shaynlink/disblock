@@ -2,7 +2,7 @@
 
 How applications and scripts reach an account's bots. The code is in
 `crates/server/src/access.rs`, `oauth/`, `personal_tokens.rs` and
-`public_api.rs`.
+`public_api.rs`, and the `disblock` command in `crates/cli`.
 
 ## Tokens
 
@@ -36,10 +36,68 @@ access to Discord tokens, secret values, billing or account deletion.
 | --- | --- |
 | `GET /api/v1/me` | any |
 | `GET /api/v1/bots` | `bots:read` |
+| `GET /api/v1/bots/{id}`: plan, environments and the version online in each | `bots:read` |
+| `GET /api/v1/bots/{id}/program?environment=production`: the program online | `bots:read` |
+| `GET /api/v1/bots/{id}/versions`: as many as the bot's plan keeps | `bots:read` |
+| `GET /api/v1/bots/{id}/versions/{version}`: one version and its program | `bots:read` |
+| `POST /api/v1/bots/{id}/validate`: check a program, save nothing | `bots:read` |
+| `GET /api/v1/bots/{id}/logs?environment=&success=&limit=&before=` | `logs:read` |
+| `GET /api/v1/bots/{id}/stats?environment=&days=14`: 1 to 30 days | `logs:read` |
 
-The other scopes can be granted already, but no route uses them yet. An account
-can make 120 requests a minute, whatever the number of tokens; past that the
-answer is `429` with `Retry-After`.
+The other scopes can be granted already, but no route uses them yet. `v1` may
+gain routes and fields; none is renamed or removed.
+
+**Errors** are JSON objects with `error`, a sentence, and `code`, a stable name:
+`bad_request`, `not_found`, `not_deployed`… A bot the token does not reach is
+`not_found`, like one that does not exist.
+
+**Logs** come latest first, at most 100 at once. `next` is what to send as
+`before` for older runs; it is `null` on the last page.
+
+**Validation** answers `200` with `{"valid": false, "errors": […]}` when the
+program is refused. The body is `{"program_version": 2, "program": {…}}`, which
+is also what the version routes return, so what is read can be sent back. The
+check is the one that saving runs, and stops at the first error:
+
+| `code` | Meaning |
+| --- | --- |
+| `invalid_format` | The JSON is not a program |
+| `invalid_program` | The program breaks a rule of Disblock or Discord |
+| `plan_required` | The bot needs the plan named in `plan` |
+
+`location` says where, with positions counted from 0.
+
+**Limits** apply to the account, whatever the number of tokens, and follow the
+best plan among its bots: 60 requests a minute in Free, 120 in Pro, 300 in Ultra
+and 600 in Max. Past that the answer is `429` with `Retry-After`. The numbers
+are in `crates/server/src/plans.rs` and `plan-grid.json`.
+
+## Command line
+
+`cargo install --path crates/cli` installs `disblock`.
+
+| Command | Does |
+| --- | --- |
+| `disblock login` | Sign in through the browser; `--with-token` reads a personal token from the standard input |
+| `disblock logout`, `whoami` | End the sign-in, show the account in use |
+| `disblock bots`, `status <bot>`, `versions <bot>` | List bots, show one, list its versions |
+| `disblock pull <bot> [--env test \| --version 12] [-o bot.json]` | Read a program |
+| `disblock validate <bot> bot.json` | Check a program; the exit code is 1 when it is refused |
+| `disblock logs <bot> [--failed] [--follow]` | Show runs, oldest first |
+| `disblock stats <bot> [--days 7]` | Count runs and failures |
+
+`<bot>` is an ID or a name. `--json` prints the API's answers, one run per line
+for `logs`. `--url` or `DISBLOCK_URL` names another server, which must use HTTPS
+unless it is on this computer.
+
+In CI, set `DISBLOCK_TOKEN` to a personal token limited to `bots:read` and the
+bot to check; nothing is written to the disk. Otherwise the tokens are in
+`~/.config/disblock/credentials.json` (`%APPDATA%\disblock` on Windows),
+readable by its owner only. `DISBLOCK_CONFIG_DIR` changes the folder.
+
+The command is an OAuth client the server knows as `disblock-cli`. The consent
+page shows Disblock's own host for it, and its answers only go to a port of the
+user's computer.
 
 ## Connecting an application
 

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO personal_access_tokens (id, user_id, name, token_hash, hint, scopes, bot_ids)\n             VALUES ($1, $2, 'test', $3, 'hint', $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "TextArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c9299b5cddfc2d358a91c390a3e29c51865070277bf4cbf829b778ffd558653d"
+}

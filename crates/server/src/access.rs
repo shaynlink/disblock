@@ -23,7 +23,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::admin::bearer_token;
 use crate::error::ApiError;
-use crate::{oauth, ratelimit};
+use crate::{oauth, plans, ratelimit};
 
 /// Prefixes tell the tokens apart, and let secret scanners find leaked ones.
 pub const PERSONAL_TOKEN_PREFIX: &str = "disblock_pat_";
@@ -154,6 +154,13 @@ impl Access {
             Err(AccessError::InsufficientScope(scope))
         }
     }
+
+    /// Whether the token was given `bot_id`, among the account's own bots.
+    pub fn reaches(&self, bot_id: Uuid) -> bool {
+        self.bot_ids
+            .as_ref()
+            .is_none_or(|bot_ids| bot_ids.contains(&bot_id))
+    }
 }
 
 #[derive(Debug, Error)]
@@ -233,9 +240,10 @@ impl FromRequestParts<AppState> for Access {
             .await?
             .ok_or(AccessError::InvalidToken { metadata_url })?;
         // Counted per account, so more tokens do not buy more requests.
+        let plan = plans::best_plan(&state.db, access.user_id).await?;
         state
             .limits
-            .check_account(access.user_id)
+            .check_account(access.user_id, plan)
             .map_err(|wait| AccessError::RateLimited(ratelimit::retry_after_seconds(wait)))?;
         Ok(access)
     }

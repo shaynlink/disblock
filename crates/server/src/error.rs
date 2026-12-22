@@ -45,7 +45,7 @@ pub enum ApiError {
 }
 
 impl ApiError {
-    fn status(&self) -> StatusCode {
+    pub fn status(&self) -> StatusCode {
         match self {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
@@ -58,17 +58,22 @@ impl ApiError {
             Self::Database(_) | Self::Crypto(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
-}
 
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        match &self {
+    /// Log the cause of the errors whose response does not tell it.
+    pub fn log(&self) {
+        match self {
             Self::Database(error) => tracing::error!(%error, "database error"),
             Self::Crypto(error) => tracing::error!(%error, "crypto error"),
             Self::Discord(error) => tracing::warn!(%error, "discord error"),
             Self::BillingProvider(error) => tracing::warn!(%error, "billing provider error"),
             _ => {}
         }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        self.log();
         let body = match &self {
             Self::ProgramError { message, location } => json!({
                 "error": message,

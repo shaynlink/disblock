@@ -53,6 +53,8 @@ export interface PlanLimits {
   presence: boolean;
   watermark: boolean;
   priority_support: boolean;
+  /** Requests to the public API, for the whole account: its best plan counts. */
+  api_requests_per_minute: number;
 }
 
 export interface PlanOffer {

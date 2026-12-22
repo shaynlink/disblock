@@ -108,7 +108,7 @@ in the program format.
 | Feature | Status |
 | --- | --- |
 | API access: OAuth 2.1 server, personal tokens, permissions limited to chosen bots | done ([docs/api-access.md](docs/api-access.md)) |
-| Public API to read and validate programs, and a CLI | to do |
+| Public API to read and validate programs, and a CLI | done ([docs/api-access.md](docs/api-access.md)) |
 | MCP server and skills for Claude Code and Codex | to do |
 | Program changes and deployments through the API, which needs a program to blocks converter | to do |
 | Outgoing webhooks, from Pro | to do |

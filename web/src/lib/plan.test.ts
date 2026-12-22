@@ -28,6 +28,7 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
       presence: plan !== "free",
       watermark: plan === "free",
       priority_support: plan === "ultra" || plan === "max",
+      api_requests_per_minute: 60,
     },
     status: null,
     cancel_at_period_end: false,

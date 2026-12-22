@@ -63,7 +63,7 @@ async fn list(
                 };
                 Connection {
                     id: row.id,
-                    client_host: client.verified_host(),
+                    client_host: client.verified_host(&state.config.public_url),
                     client_name: client.name,
                     scopes: access::scopes_from_names(&row.scopes),
                     bot_ids: row.bot_ids,

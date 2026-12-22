@@ -19,8 +19,14 @@ tagged release yet: everything below ships with the V1 described in
   personal tokens for scripts, and revokes either at once. The account export
   includes them, without the tokens.
 - The first routes of the public API, `GET /api/v1/me` and `GET /api/v1/bots`,
-  open to these tokens only, never to the session cookie, and limited to 120
-  requests a minute per account.
+  open to these tokens only, never to the session cookie.
+- API access, step 2: the public API reads a bot, its versions, the program
+  online, its runs and its usage, and checks a program without saving it.
+  Requests are limited per account by its best plan: 60 a minute in Free, 120
+  in Pro, 300 in Ultra and 600 in Max.
+- The `disblock` command (`crates/cli`) signs in through the browser or with a
+  personal token, reads bots and programs, follows runs, and checks a program
+  in CI with an exit code. See [docs/api-access.md](docs/api-access.md).
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour

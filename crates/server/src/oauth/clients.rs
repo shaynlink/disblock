@@ -25,6 +25,10 @@ const MAX_REDIRECT_URIS: usize = 20;
 const MAX_REDIRECT_URI_LEN: usize = 2_000;
 const MAX_NAME_CHARS: usize = 80;
 
+/// Disblock's own command line tool. It is part of the product, so it neither
+/// registers nor publishes a document.
+const CLI_CLIENT_ID: &str = "disblock-cli";
+
 /// Schemes a browser gives a meaning of its own: a redirect there would run a
 /// script or open a document instead of returning to an application.
 const REFUSED_SCHEMES: [&str; 12] = [
@@ -54,10 +58,25 @@ pub struct Client {
 }
 
 impl Client {
+    /// The command line tool, which listens on the user's own computer.
+    fn cli() -> Self {
+        Self {
+            id: CLI_CLIENT_ID.to_owned(),
+            name: "Disblock CLI".to_owned(),
+            redirect_uris: vec!["http://127.0.0.1/callback".to_owned()],
+        }
+    }
+
     /// The site that vouches for the application: the host of its metadata
-    /// document. A registered client chose its name freely, so it has none.
-    pub fn verified_host(&self) -> Option<String> {
-        metadata_url(&self.id).ok()?.host_str().map(str::to_owned)
+    /// document, or Disblock itself, at `public_url`, for its own tool. A
+    /// registered client chose its name freely, so it has none.
+    pub fn verified_host(&self, public_url: &str) -> Option<String> {
+        let url = if self.id == CLI_CLIENT_ID {
+            Url::parse(public_url).ok()?
+        } else {
+            metadata_url(&self.id).ok()?
+        };
+        url.host_str().map(str::to_owned)
     }
 
     pub fn allows_redirect(&self, presented: &str) -> bool {
@@ -81,6 +100,21 @@ pub enum ClientError {
 
 /// The client a request names, reading its metadata document when it has one.
 pub async fn resolve(state: &AppState, client_id: &str) -> Result<Client, ClientError> {
+    if client_id == CLI_CLIENT_ID {
+        let client = Client::cli();
+        sqlx::query!(
+            "INSERT INTO oauth_clients (id, name, redirect_uris) VALUES ($1, $2, $3)
+             ON CONFLICT (id) DO UPDATE
+             SET name = EXCLUDED.name, redirect_uris = EXCLUDED.redirect_uris,
+                 last_used_at = now()",
+            client.id,
+            client.name,
+            &client.redirect_uris,
+        )
+        .execute(&state.db)
+        .await?;
+        return Ok(client);
+    }
     if client_id.starts_with("https://") {
         return resolve_metadata(state, client_id).await;
     }
@@ -454,7 +488,10 @@ mod tests {
         let client = parse_metadata(id, document.to_string().as_bytes()).expect("client");
         assert_eq!(client.name, "Example app");
         assert_eq!(client.redirect_uris, ["http://localhost/callback"]);
-        assert_eq!(client.verified_host().as_deref(), Some("example.com"));
+        assert_eq!(
+            client.verified_host("https://disblock.test").as_deref(),
+            Some("example.com")
+        );
 
         let other =
             json!({ "client_id": "https://evil.test/c", "redirect_uris": ["https://a.test/"] });
@@ -481,6 +518,7 @@ mod tests {
 
     #[tokio::test]
     async fn fetches_a_metadata_document_of_a_reasonable_size() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let http = reqwest::Client::new();
         let url = serve("{}").await;
         assert_eq!(fetch_metadata(&http, url).await.expect("document"), b"{}");

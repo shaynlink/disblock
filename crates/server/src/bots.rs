@@ -943,7 +943,7 @@ impl EnvironmentQuery {
     }
 }
 
-async fn environment_id(
+pub async fn environment_id(
     db: &PgPool,
     bot_id: Uuid,
     owner_id: Uuid,
@@ -1554,7 +1554,7 @@ fn summarize_program(program: &Program) -> String {
 }
 
 /// Check a program before it is saved, and return the bot's plan.
-async fn validate_program_for_bot(
+pub async fn validate_program_for_bot(
     state: &AppState,
     bot_id: Uuid,
     owner_id: Uuid,
@@ -1926,8 +1926,9 @@ struct TriggerUsageStat {
     avg_duration_ms: i32,
 }
 
+/// Also part of the public API (`public_api`): fields may be added, not changed.
 #[derive(Debug, Serialize)]
-struct BotUsageStats {
+pub struct BotUsageStats {
     days: i32,
     total_runs: i64,
     success_runs: i64,
@@ -2239,7 +2240,7 @@ async fn delete_webhook_secret(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn compute_bot_usage_stats(
+pub async fn compute_bot_usage_stats(
     db: &PgPool,
     environment_id: Uuid,
     days: i32,
