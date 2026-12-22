@@ -596,7 +596,7 @@ export function createDevMockHandler(
   const cloud = new Map<string, Media>();
   const awaited = new Map<string, MediaUploadRequest>();
   const sources = new Map<string, string>();
-  /** The Cloud. The files themselves are not mocked: tests answer for the storage. */
+  /** The Cloud. The dev server keeps the files themselves (`mockStoragePlugin`). */
   const mockCloud = (method: string, path: string, body: unknown): unknown => {
     const url = new URL(path, "http://mock");
     const [, , id, action] = url.pathname.split("/");

@@ -257,7 +257,7 @@ missing, and can be deleted.
 
 Locally, put a development bucket's values in `.env` and allow
 `http://localhost:5173` in its CORS policy. Without them, `?mock=1` shows the
-Cloud page with sample quotas.
+Cloud page with sample quotas; the dev server keeps the imported images in memory.
 
 ## Public site build
 

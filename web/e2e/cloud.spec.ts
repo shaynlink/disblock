@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 import { DEMO_BOT_ID, watchPageErrors } from "./helpers.ts";
 
 interface Upload {
@@ -6,8 +6,8 @@ interface Upload {
   body: Buffer;
 }
 
-/** Answers for the storage, and shows what was uploaded in place of every image. */
-async function storeUploads(page: Page): Promise<Upload[]> {
+/** What the page uploads to the storage, which the dev server stands for. */
+async function watchUploads(page: Page): Promise<Upload[]> {
   const uploads: Upload[] = [];
   await page.route("**/mock-storage/**", async (route) => {
     const request = route.request();
@@ -15,16 +15,14 @@ async function storeUploads(page: Page): Promise<Upload[]> {
       type: request.headers()["content-type"],
       body: request.postDataBuffer() ?? Buffer.alloc(0),
     });
-    await route.fulfill({ status: 200 });
+    await route.continue();
   });
-  await page.route("**/api/media/*/file", (route) =>
-    route.fulfill({
-      contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>',
-    }),
-  );
   return uploads;
 }
+
+/** The width of the picture an image shows: 0 while there is none. */
+const shownWidth = (image: Locator) =>
+  image.evaluate<number, { naturalWidth: number }>(({ naturalWidth }) => naturalWidth);
 
 /** A picture as a camera makes it: larger than what is kept. */
 async function picture(page: Page, colour: string): Promise<Buffer> {
@@ -44,7 +42,7 @@ const jpeg = (name: string, buffer: Buffer) => ({ name, mimeType: "image/jpeg", 
 
 test("images are imported, found, renamed and deleted", async ({ page }) => {
   const errors = watchPageErrors(page);
-  const uploads = await storeUploads(page);
+  const uploads = await watchUploads(page);
   await page.goto("/cloud?mock=1");
   await expect(page.getByText("No image yet")).toBeVisible();
 
@@ -61,6 +59,7 @@ test("images are imported, found, renamed and deleted", async ({ page }) => {
     .getByRole("listitem")
     .filter({ has: page.locator("img") });
   await expect(cards).toHaveCount(2);
+  await expect.poll(() => shownWidth(cards.first().locator("img"))).toBe(2_048);
   const refused = page.getByRole("alert");
   await expect(refused).toContainText("drawing.svg: this file is not an image");
   await expect(refused).toContainText("notes.png: this file is not an image");
@@ -143,7 +142,6 @@ const PROGRAM = {
 
 test("an image of the Cloud is shown by an embed and a drawn image", async ({ page }) => {
   const errors = watchPageErrors(page);
-  await storeUploads(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
   await expect(page.locator(".blocklySvg").first()).toBeVisible();
@@ -171,9 +169,9 @@ test("an image of the Cloud is shown by an embed and a drawn image", async ({ pa
   expect(address).toMatch(/^media:[0-9a-f-]{36}$/);
   const source = `/api/media/${address.slice("media:".length)}/file`;
   await expect(page.locator(".blocklyWorkspace").getByText("Beach").first()).toBeVisible();
-  await expect(
-    page.locator(`aside img[src="${source}"], article img[src="${source}"]`),
-  ).toHaveCount(1);
+  const shown = page.locator(`aside img[src="${source}"], article img[src="${source}"]`);
+  await expect(shown).toHaveCount(1);
+  await expect.poll(() => shownWidth(shown)).toBe(2_048);
 
   await page.getByRole("button", { name: "Embed Builder" }).click();
   const builder = page.getByRole("dialog", { name: "Visual Embed & Rich Message Studio" });

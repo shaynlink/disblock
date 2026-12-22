@@ -439,6 +439,61 @@ function blocklyReloadPlugin(): Plugin {
   };
 }
 
+const MOCK_FILE_MAX_BYTES = 4 * 1024 * 1024;
+const MOCK_FILES = 50;
+
+/**
+ * The storage of the Cloud for `?mock=1`: takes the images the page uploads, as R2 does, and
+ * serves them where the API would. In memory, for as long as the dev server runs. Images it
+ * does not hold are left to the API.
+ */
+function mockStoragePlugin(): Plugin {
+  const files = new Map<string, { type: string; body: Buffer }>();
+  return {
+    name: "disblock-mock-storage",
+    apply: "serve",
+    configureServer({ middlewares }) {
+      middlewares.use((request, response, next) => {
+        const { pathname } = new URL(request.url ?? "/", "http://localhost");
+        const stored = /^\/api\/media\/([0-9a-f-]{36})\/file$/.exec(pathname);
+        const file = stored && files.get(stored[1]);
+        if (request.method === "GET" && file) {
+          response.setHeader("Content-Type", file.type);
+          response.setHeader("X-Content-Type-Options", "nosniff");
+          response.end(file.body);
+          return;
+        }
+        const uploaded = /^\/mock-storage\/([0-9a-f-]{36})$/.exec(pathname);
+        if (request.method !== "PUT" || !uploaded) {
+          next();
+          return;
+        }
+        const type = request.headers["content-type"] ?? "";
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        request.on("data", (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes <= MOCK_FILE_MAX_BYTES) {
+            chunks.push(chunk);
+          }
+        });
+        request.on("end", () => {
+          if (bytes > MOCK_FILE_MAX_BYTES || !/^image\/(webp|png|jpeg)$/.test(type)) {
+            response.statusCode = 400;
+          } else {
+            files.set(uploaded[1], { type, body: Buffer.concat(chunks) });
+            const [oldest] = files.keys();
+            if (files.size > MOCK_FILES) {
+              files.delete(oldest);
+            }
+          }
+          response.end();
+        });
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   define: releaseDefines,
@@ -479,6 +534,7 @@ export default defineConfig({
     disblockSeoPlugin(),
     devKeepAlivePlugin(),
     blocklyReloadPlugin(),
+    mockStoragePlugin(),
     // Release and source maps upload, only when CI provides an auth token.
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [
