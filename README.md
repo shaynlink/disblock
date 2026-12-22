@@ -277,7 +277,12 @@ writable build caches, dependency installation, readiness checks and the
 `build → migrate → run` loop; Ctrl+C only stops source synchronization. The
 first start compiles the whole server. New or changed SQL queries still need
 `cargo sqlx prepare --workspace`. Discord cannot reach a `.oasys` host, so
-commands and buttons do not arrive there without a tunnel.
+commands and buttons do not arrive there without a tunnel. After `pnpm dev:oasys`
+is running, use `oasys tunnel quick discord --file oasys.hcl`; it prints a
+temporary `trycloudflare.com` URL. Set Discord's Interactions Endpoint URL to
+that URL followed by `/interactions` in the Developer Portal. The URL changes
+whenever the tunnel stops, so repeat that manual update for each development
+session.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 

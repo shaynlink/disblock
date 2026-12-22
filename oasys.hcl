@@ -101,6 +101,13 @@ router "discord-interactions" {
   path    = "/interactions"
 }
 
+# Deliberately opt-in: this creates a temporary public trycloudflare.com URL
+# only for Discord delivery endpoints, never the browser application or admin.
+tunnel "discord" {
+  provider = "cloudflare"
+  routers  = ["discord-webhooks", "discord-interactions"]
+}
+
 app "web" {
   image  = "docker.io/library/node:26-bookworm-slim"
   port   = 5173
