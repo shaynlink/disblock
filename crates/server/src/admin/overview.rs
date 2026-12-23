@@ -262,6 +262,10 @@ async fn update_settings(
     Settings::update(&state.db, admin.id, settings).await?;
     state.runtime.refresh_settings().await?;
     tracing::info!(admin = %admin.id, ?settings, "cost guards changed");
+    // The settings are saved: a failed admission is retried by the hourly pass.
+    if let Err(error) = state.runtime.admit_waiting().await {
+        tracing::error!(%error, "waiting list admission failed");
+    }
     Ok(Json(settings))
 }
 

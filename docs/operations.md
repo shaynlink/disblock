@@ -230,13 +230,30 @@ Zone settings to check once in the Cloudflare dashboard, for each zone:
 | Speed → Rocket Loader | Off | It defers inline scripts: the page's loader would no longer start the app after the first paint. |
 | Compression | Plan default | Free compresses with Zstandard, Pro and Business with Brotli; a Compression Rule can choose Zstandard on paid plans. |
 
+## Database compute
+
+Neon suspends a compute after five minutes without a query, and bills it (or
+counts it against the plan's quota) the rest of the time. Staging and production
+are branches of one project: they share that quota, and reaching it stops both.
+Background work therefore never polls the database more often than every hour:
+
+- the hourly passes (sessions, history, server counts, waiting list) start
+  together, so they wake the compute once;
+- a bot's scheduler sleeps until its next pending task is due, and is woken when
+  a run stores a new one;
+- the dashboard stops refreshing in a hidden tab, and after ten minutes without
+  any input in a visible one.
+
+`/api/health` does not query the database, since Fly calls it every 15 seconds:
+it stays green while the database refuses queries. Those errors reach Sentry.
+
 ## Cost guards
 
 The Free plan's capacity is set from the local admin app (`admin/`), which reaches
 the API's private `:8081` listener (`fly-local-6pn` on Fly, `127.0.0.1` locally)
 through a WireGuard `fly proxy` tunnel. Public `/api/admin/*` routes do not exist
-(`404`), and port `8081` is never listed in `[http_service]`. Changes apply within
-a minute and are recorded in `admin_audit`. Defaults and their meaning are in
+(`404`), and port `8081` is never listed in `[http_service]`. Changes apply at
+once and are recorded in `admin_audit`. Defaults and their meaning are in
 docs/v1-blueprint.md, section 3.
 
 - **Admin tokens (CLI only)**: admin access uses per-user Bearer tokens stored as
@@ -289,9 +306,10 @@ docs/v1-blueprint.md, section 3.
 - **Waiting list**: an account signing up while Free sign-ups are closed, the
   cap on active Free bots is reached, or others are already waiting is
   created with `admitted_at` unset. It can build and simulate bots, which do
-  not run (interactions get a "paused" notice). Every minute, while sign-ups
-  are open, the oldest waiting accounts whose Free bots fit under the cap are
-  let in and their enabled bots start. "Let in" on the admin page admits the
+  not run (interactions get a "paused" notice). Every hour, and as soon as an
+  admin changes the settings, while sign-ups are open, the oldest waiting
+  accounts whose Free bots fit under the cap are let in and their enabled bots
+  start. "Let in" on the admin page admits the
   next accounts whatever the cap. A bot with a paid plan always runs, and its
   first active subscription admits its owner.
 - **Active Free bots** count enabled, unsuspended bots without an active

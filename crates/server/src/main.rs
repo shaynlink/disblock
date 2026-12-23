@@ -46,7 +46,9 @@ use runtime::log::ExecutionLog;
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const CLEANUP_INTERVAL: Duration = Duration::from_hours(1);
 const BOT_MAINTENANCE_INTERVAL: Duration = Duration::from_hours(1);
-const ADMISSION_INTERVAL: Duration = Duration::from_mins(1);
+/// Longer than the five idle minutes after which Neon suspends its compute: a
+/// pass every minute kept the database running, and billed, day and night.
+const ADMISSION_INTERVAL: Duration = Duration::from_hours(1);
 const LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
@@ -148,7 +150,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
-    tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
+    tokio::spawn(admit_waiting(runtime.clone()));
 
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -334,30 +336,18 @@ async fn maintain_bots(runtime: Runtime) {
     }
 }
 
-/// Every minute: read the cost guards again, then let waiting accounts in by
-/// order of arrival as room frees up under the Free capacity, and start their
-/// bots.
-async fn admit_waiting(db: PgPool, runtime: Runtime) {
+/// Every hour: read the cost guards again, then let waiting accounts in as
+/// room frees up under the Free capacity. A change made on the admin page does
+/// both at once.
+async fn admit_waiting(runtime: Runtime) {
     let mut interval = tokio::time::interval(ADMISSION_INTERVAL);
     loop {
         interval.tick().await;
-        // Admins change the cost guards from the admin page: read them again.
         if let Err(error) = runtime.refresh_settings().await {
             tracing::error!(%error, "could not read the cost guards");
         }
-        match guards::admit_waiting(&db, guards::Admission::UpToCap).await {
-            Ok(admitted) => {
-                if !admitted.is_empty() {
-                    tracing::info!(
-                        count = admitted.len(),
-                        "let accounts in from the waiting list"
-                    );
-                }
-                for owner_id in admitted {
-                    runtime.start_bots_of(owner_id).await;
-                }
-            }
-            Err(error) => tracing::error!(%error, "waiting list admission failed"),
+        if let Err(error) = runtime.admit_waiting().await {
+            tracing::error!(%error, "waiting list admission failed");
         }
     }
 }
@@ -483,6 +473,39 @@ mod tests {
         .await
         .expect("token");
         (user_id, token_id)
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn raising_the_cap_lets_waiting_accounts_in_at_once(db: PgPool) {
+        let (state, _log_writer) = test_state(db.clone());
+        let token = "disblock_adm_alice_token_0123456789abcdef";
+        let (waiting, _) = insert_user_with_token(&db, "1001", "alice", token).await;
+        let admin_addr = spawn_admin(state.clone()).await;
+        let admitted_with_cap = async |cap: i32| {
+            let response = state
+                .http
+                .put(format!("http://{admin_addr}/admin/settings"))
+                .bearer_auth(token)
+                .json(&json!({
+                    "free_signups_open": true,
+                    "max_active_free_bots": cap,
+                    "free_executions_per_minute": 60,
+                    "paid_executions_per_minute": 600,
+                    "suspend_after_minutes": 5
+                }))
+                .send()
+                .await
+                .expect("update settings");
+            assert_eq!(response.status(), StatusCode::OK);
+            sqlx::query_scalar!("SELECT admitted_at FROM users WHERE id = $1", waiting)
+                .fetch_one(&db)
+                .await
+                .expect("account")
+                .is_some()
+        };
+
+        assert!(!admitted_with_cap(0).await, "no room yet");
+        assert!(admitted_with_cap(1).await, "the hourly pass is not awaited");
     }
 
     #[sqlx::test(migrations = "../../migrations")]
