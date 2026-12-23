@@ -109,8 +109,8 @@ in the program format.
 | --- | --- |
 | API access: OAuth 2.1 server, personal tokens, permissions limited to chosen bots | done ([docs/api-access.md](docs/api-access.md)) |
 | Public API to read and validate programs, and a CLI | done ([docs/api-access.md](docs/api-access.md)) |
-| MCP server and skills for Claude Code and Codex | done, reading only ([docs/api-access.md](docs/api-access.md#mcp-server)) |
-| Program changes and deployments through the API, which needs a program to blocks converter | to do |
+| MCP server and skills for Claude Code and Codex | done ([docs/api-access.md](docs/api-access.md#mcp-server)) |
+| Program changes and deployments through the API, the CLI and assistants, opened as blocks in the editor | done ([docs/api-access.md](docs/api-access.md)) |
 | Outgoing webhooks, from Pro | to do |
 | WebMCP in the editor | to do |
 | Teams: workspaces and members (a "Team" plan) | to do |

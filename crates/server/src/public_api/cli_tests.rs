@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::access::hash_token;
+use crate::public_api::tests::{hold, program};
 use crate::test_support::{EnvironmentFixture, bot_with_environments};
 use crate::tests::{serve_public, test_state};
 
@@ -124,7 +125,9 @@ async fn answer_consent(http: reqwest::Client, address: String, approved: bool) 
         .post(api)
         .header("cookie", format!("disblock_session={SESSION}"))
         .json(&json!({
-            "approved": approved, "scopes": ["bots:read", "logs:read"], "bot_ids": null,
+            "approved": approved,
+            "scopes": ["bots:read", "logs:read", "programs:write", "deploy:test"],
+            "bot_ids": null,
         }))
         .send()
         .await
@@ -151,7 +154,10 @@ async fn signs_in_renews_and_signs_out(db: PgPool) {
     ));
     assert!(terminal.text(&["login"]).await.starts_with("Signed in to"));
     let whoami = terminal.text(&["whoami"]).await;
-    assert!(whoami.contains("bots:read, logs:read"), "{whoami}");
+    assert!(
+        whoami.contains("bots:read, logs:read, programs:write, deploy:test"),
+        "{whoami}"
+    );
 
     let before = terminal.credentials();
     terminal.expire();
@@ -277,6 +283,63 @@ async fn reads_and_checks_bots(db: PgPool) {
         .expect("answer");
     assert!(!valid);
     assert!(message.contains("Not Valid"), "{message}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn pushes_and_deploys_a_program(db: PgPool) {
+    let terminal = Terminal::new(db, true).await;
+    hold(&terminal.db, &terminal.state, &terminal.fixture).await;
+    terminal.text(&["login"]).await;
+    let id = terminal.fixture.bot.to_string();
+    let file = terminal.folder.path().join("bot.json");
+    let path = file.to_str().expect("path");
+
+    // A program alone does not say which version it was made from.
+    fs::write(&file, program().to_string()).expect("file");
+    assert!(matches!(
+        terminal.run(&["push", &id, path]).await,
+        Err(CliError::NoBase(_))
+    ));
+    let saved = terminal.text(&["push", &id, path, "--base", "0"]).await;
+    assert_eq!(saved, "Saved v1, not online yet\n");
+    let written: Value = serde_json::from_slice(&fs::read(&file).expect("file")).expect("JSON");
+    assert_eq!(written, program(), "the file stays as it was");
+
+    // A pulled file can be pushed again and again.
+    terminal
+        .text(&["pull", &id, "--version", "1", "-o", path])
+        .await;
+    terminal.text(&["push", &id, path]).await;
+    let saved = terminal.text(&["push", &id, path]).await;
+    assert_eq!(saved, "Saved v3, not online yet\n");
+    let written: Value = serde_json::from_slice(&fs::read(&file).expect("file")).expect("JSON");
+    assert_eq!(written["version"], 3);
+    assert_eq!(written.get("base_version"), None);
+    assert!(matches!(
+        terminal.run(&["push", &id, path, "--base", "2"]).await,
+        Err(CliError::Outdated(_))
+    ));
+
+    assert!(matches!(
+        terminal.run(&["promote", &id]).await,
+        Err(CliError::NothingToPromote)
+    ));
+    let deployed = terminal.text(&["deploy", &id, "3"]).await;
+    assert!(deployed.starts_with("v3 is deployed in test"), "{deployed}");
+    // Production was not ticked when signing in.
+    assert!(matches!(
+        terminal.run(&["promote", &id]).await,
+        Err(CliError::Api { status: 403, .. })
+    ));
+    sqlx::query!("UPDATE oauth_grants SET scopes = array_append(scopes, 'deploy:production')")
+        .execute(&terminal.db)
+        .await
+        .expect("permission");
+    let promoted = terminal.text(&["promote", &id]).await;
+    assert!(
+        promoted.starts_with("v3 is deployed in production"),
+        "{promoted}"
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]

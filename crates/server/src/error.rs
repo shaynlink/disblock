@@ -2,7 +2,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use disblock_program::ErrorLocation;
-use serde_json::json;
+use serde_json::{Value, json};
 use thiserror::Error;
 
 use crate::crypto::CryptoError;
@@ -25,6 +25,12 @@ pub enum ApiError {
     },
     #[error("{0}")]
     Conflict(String),
+    /// The program to save was made from an older version than `latest`.
+    #[error("version {latest} was saved in the meantime")]
+    VersionConflict { latest: i32 },
+    /// `version` is saved, and could not go online.
+    #[error("{reason}")]
+    NotOnline { version: i32, reason: Box<Self> },
     /// The bot's plan does not allow this; `plan` is the first one that does.
     #[error("{message}")]
     PlanRequired {
@@ -51,7 +57,8 @@ impl ApiError {
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::BadRequest(_) | Self::ProgramError { .. } => StatusCode::BAD_REQUEST,
-            Self::Conflict(_) => StatusCode::CONFLICT,
+            Self::Conflict(_) | Self::VersionConflict { .. } => StatusCode::CONFLICT,
+            Self::NotOnline { reason, .. } => reason.status(),
             Self::PlanRequired { .. } => StatusCode::PAYMENT_REQUIRED,
             Self::Discord(_) | Self::BillingProvider(_) => StatusCode::BAD_GATEWAY,
             Self::BillingUnavailable => StatusCode::SERVICE_UNAVAILABLE,
@@ -66,15 +73,15 @@ impl ApiError {
             Self::Crypto(error) => tracing::error!(%error, "crypto error"),
             Self::Discord(error) => tracing::warn!(%error, "discord error"),
             Self::BillingProvider(error) => tracing::warn!(%error, "billing provider error"),
+            Self::NotOnline { reason, .. } => reason.log(),
             _ => {}
         }
     }
 }
 
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        self.log();
-        let body = match &self {
+impl ApiError {
+    fn body(&self) -> Value {
+        match self {
             Self::ProgramError { message, location } => json!({
                 "error": message,
                 "location": location,
@@ -89,8 +96,25 @@ impl IntoResponse for ApiError {
                 "plan": plan,
                 "location": location,
             }),
+            Self::VersionConflict { latest } => json!({
+                "error": self.to_string(),
+                "code": "version_conflict",
+                "version": latest,
+            }),
+            // The editor goes on from the version it just saved.
+            Self::NotOnline { version, reason } => {
+                let mut body = reason.body();
+                body["version"] = json!(version);
+                body
+            }
             _ => json!({ "error": self.to_string() }),
-        };
-        (self.status(), Json(body)).into_response()
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        self.log();
+        (self.status(), Json(self.body())).into_response()
     }
 }

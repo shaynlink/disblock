@@ -207,6 +207,7 @@ pub enum Trigger {
     /// Custom emojis or stickers in a server are updated.
     GuildExpressionsUpdate { kind: ExpressionEventKind },
     /// An AutoMod rule executes on a message or member.
+    #[serde(rename = "automod_execution")]
     AutoModExecution {
         #[serde(default)]
         rule_id: Option<String>,
@@ -1274,6 +1275,7 @@ const fn default_http_ok_status() -> u16 {
 
 /// One branch of a `switch` statement.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct SwitchCase {
     pub value: Expr,
     #[serde(default, rename = "then")]
@@ -1336,7 +1338,7 @@ pub enum MessageTransferKind {
 
 /// Authentication added to an outbound HTTP request without exposing it in a response.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum HttpAuth {
     Bearer { token: String },
     Basic { credentials: String },

@@ -77,6 +77,15 @@ impl Scope {
 /// What an application gets to ask for when it does not say: reading.
 pub const DEFAULT_SCOPES: [Scope; 2] = [Scope::BotsRead, Scope::LogsRead];
 
+/// What the tools of the MCP server use.
+pub const MCP_SCOPES: [Scope; 5] = [
+    Scope::BotsRead,
+    Scope::LogsRead,
+    Scope::ProgramsWrite,
+    Scope::DeployTest,
+    Scope::DeployProduction,
+];
+
 /// The scopes in their canonical order, each once.
 pub fn normalized(mut scopes: Vec<Scope>) -> Vec<Scope> {
     scopes.sort_unstable();
@@ -168,11 +177,17 @@ impl Access {
         let public_url = &state.config.public_url;
         let metadata_url = resource.metadata_url(public_url);
         let Some(token) = bearer_token(headers) else {
-            return Err(AccessError::MissingToken { metadata_url });
+            return Err(AccessError::MissingToken {
+                resource,
+                metadata_url,
+            });
         };
         let access = authenticate(&state.db, token, &resource.identifier(public_url))
             .await?
-            .ok_or(AccessError::InvalidToken { metadata_url })?;
+            .ok_or(AccessError::InvalidToken {
+                resource,
+                metadata_url,
+            })?;
         // Counted per account, so more tokens do not buy more requests.
         let plan = plans::best_plan(&state.db, access.user_id).await?;
         state
@@ -194,9 +209,15 @@ impl Access {
 pub enum AccessError {
     /// No bearer token was sent; the metadata URL says how to get one.
     #[error("send a Disblock token in the Authorization header")]
-    MissingToken { metadata_url: String },
+    MissingToken {
+        resource: Resource,
+        metadata_url: String,
+    },
     #[error("this token is invalid, expired or revoked")]
-    InvalidToken { metadata_url: String },
+    InvalidToken {
+        resource: Resource,
+        metadata_url: String,
+    },
     #[error("this token lacks the `{}` permission", .0.as_str())]
     InsufficientScope(Scope),
     #[error("too many requests, try again in {0} s")]
@@ -230,18 +251,26 @@ impl IntoResponse for AccessError {
         self.log();
         // The challenges of RFC 6750, with the metadata URL of RFC 9728 and the
         // scopes to ask for first.
-        let scope = scope_names(&DEFAULT_SCOPES).join(" ");
+        let first = |resource: &Resource| scope_names(resource.first_scopes()).join(" ");
         let (status, challenge) = match &self {
-            Self::MissingToken { metadata_url } => (
+            Self::MissingToken {
+                resource,
+                metadata_url,
+            } => (
                 StatusCode::UNAUTHORIZED,
                 Some(format!(
-                    r#"Bearer resource_metadata="{metadata_url}", scope="{scope}""#
+                    r#"Bearer resource_metadata="{metadata_url}", scope="{}""#,
+                    first(resource)
                 )),
             ),
-            Self::InvalidToken { metadata_url } => (
+            Self::InvalidToken {
+                resource,
+                metadata_url,
+            } => (
                 StatusCode::UNAUTHORIZED,
                 Some(format!(
-                    r#"Bearer error="invalid_token", resource_metadata="{metadata_url}", scope="{scope}""#
+                    r#"Bearer error="invalid_token", resource_metadata="{metadata_url}", scope="{}""#,
+                    first(resource)
                 )),
             ),
             Self::InsufficientScope(scope) => (

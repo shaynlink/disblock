@@ -142,6 +142,7 @@ export interface ApiErrorDetails {
   plan?: Plan;
   /** Where to report a faulty authorization request to its application. */
   redirectTo?: string;
+  version?: number;
 }
 
 export class ApiError extends Error {
@@ -150,6 +151,8 @@ export class ApiError extends Error {
   readonly code?: string;
   readonly plan?: Plan;
   readonly redirectTo?: string;
+  /** The bot's latest version, when a save conflicts with it or could not go online. */
+  readonly version?: number;
 
   constructor(status: number, message: string, details: ApiErrorDetails = {}) {
     super(message);
@@ -158,11 +161,17 @@ export class ApiError extends Error {
     this.code = details.code;
     this.plan = details.plan;
     this.redirectTo = details.redirectTo;
+    this.version = details.version;
   }
 
   /** The request needs a higher plan for this bot. */
   get planRequired(): boolean {
     return this.code === "plan_required";
+  }
+
+  /** Someone else saved `version` since the bot was opened. */
+  get versionConflict(): boolean {
+    return this.code === "version_conflict";
   }
 }
 
@@ -181,6 +190,7 @@ export function parseErrorBody(payload: unknown): { message?: string } & ApiErro
     code: typeof body.code === "string" ? body.code : undefined,
     plan: isPlan(body.plan) ? body.plan : undefined,
     redirectTo: typeof body.redirect_to === "string" ? body.redirect_to : undefined,
+    version: typeof body.version === "number" ? body.version : undefined,
     location:
       body.location && typeof body.location === "object"
         ? (body.location as ErrorLocation)
@@ -304,23 +314,37 @@ export const api = {
   botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
   botResources: (id: string, environment = "production") =>
     request<BotResources>("GET", inEnvironment(`/bots/${id}/resources`, environment)),
-  saveProgram: (id: string, workspace: object, program: Program, sourceTemplate?: string | null) =>
+  /** `baseVersion`: the version the blocks were opened from; a later one makes the save fail. */
+  saveProgram: (
+    id: string,
+    workspace: object,
+    program: Program,
+    baseVersion: number | null,
+    sourceTemplate: string | null,
+  ) =>
     request<SavedProgram>("PUT", `/bots/${id}/program`, {
       version: 2,
       workspace,
       program,
+      base_version: baseVersion,
       ...(sourceTemplate ? { source_template: sourceTemplate } : {}),
     }),
   draft: (id: string) => request<RemoteDraftState>("GET", `/bots/${id}/draft`),
   /** `leaving`: the page is closing, the request must outlive it. */
-  saveDraft: (id: string, workspace: object, leaving = false) =>
-    request<{ updated_at: string }>("PUT", `/bots/${id}/draft`, { workspace }, leaving),
+  saveDraft: (id: string, workspace: object, baseVersion: number | null, leaving = false) =>
+    request<{ updated_at: string }>(
+      "PUT",
+      `/bots/${id}/draft`,
+      { workspace, base_version: baseVersion },
+      leaving,
+    ),
   deleteDraft: (id: string) => request<void>("DELETE", `/bots/${id}/draft`),
   botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
   botVersion: (id: string, versionId: number) =>
     request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),
-  restoreBotVersion: (id: string, versionId: number) =>
-    request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
+  /** `workspace`: the blocks made for a version that has none. */
+  restoreBotVersion: (id: string, versionId: number, workspace: object) =>
+    request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`, { workspace }),
   botEnvironments: (id: string) => request<BotEnvironment[]>("GET", `/bots/${id}/environments`),
   configureTestEnvironment: (id: string, token: string) =>
     request<BotEnvironment>("PUT", `/bots/${id}/environments/test/token`, { token }),

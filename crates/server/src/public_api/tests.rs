@@ -106,6 +106,26 @@ impl Harness {
         }
     }
 
+    /// Give the bot tokens that open, and suspend it: a deployment then does all
+    /// its work but the calls to Discord.
+    pub async fn hold(&self) {
+        hold(&self.db, &self.state, &self.fixture).await;
+    }
+
+    async fn save(&self, token: &str, body: Value) -> (StatusCode, Value) {
+        let path = format!("/bots/{}/versions", self.fixture.bot);
+        self.call(Method::POST, token, &path, Some(body)).await
+    }
+
+    async fn deploy(&self, token: &str, environment: &str, version: i32) -> (StatusCode, Value) {
+        let path = format!(
+            "/bots/{}/environments/{environment}/deployments",
+            self.fixture.bot
+        );
+        let body = json!({ "version": version });
+        self.call(Method::POST, token, &path, Some(body)).await
+    }
+
     async fn subscribe(&self, plan: &str) {
         sqlx::query!(
             "INSERT INTO bot_subscriptions
@@ -118,6 +138,34 @@ impl Harness {
         .await
         .expect("subscription");
     }
+}
+
+pub async fn hold(db: &PgPool, state: &AppState, fixture: &EnvironmentFixture) {
+    for (environment, application) in [
+        (fixture.production, "200000000000000001"),
+        (fixture.test, "200000000000000002"),
+    ] {
+        let sealed = state.cipher.seal(environment, "bot-token").expect("sealed");
+        sqlx::query!(
+            "UPDATE bot_environments
+             SET token_nonce = $2, token_ciphertext = $3, application_id = $4 WHERE id = $1",
+            environment,
+            sealed.nonce,
+            sealed.ciphertext,
+            application,
+        )
+        .execute(db)
+        .await
+        .expect("token");
+    }
+    sqlx::query!(
+        "UPDATE bots SET suspended_at = now(), suspension_reason = 'admin', enabled = true
+         WHERE id = $1",
+        fixture.bot,
+    )
+    .execute(db)
+    .await
+    .expect("suspension");
 }
 
 pub fn program() -> Value {
@@ -299,6 +347,285 @@ async fn validation_says_what_to_fix_and_saves_nothing(db: PgPool) {
         .await
         .expect("versions");
     assert_eq!(saved, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn saves_a_version_without_putting_it_online(db: PgPool) {
+    let api = Harness::new(db).await;
+    let every = [Scope::BotsRead, Scope::ProgramsWrite];
+    let token = api.token(api.owner, &every, None).await;
+    sqlx::query!(
+        "INSERT INTO bot_drafts (bot_id, workspace) VALUES ($1, '{}')",
+        api.fixture.bot,
+    )
+    .execute(&api.db)
+    .await
+    .expect("draft");
+
+    let new = json!({ "program": program(), "base_version": 0 });
+    let (status, first) = api.save(&token, new.clone()).await;
+    assert_eq!(
+        (status, &first["version"]),
+        (StatusCode::CREATED, &json!(1))
+    );
+    let (status, conflict) = api.save(&token, new).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(conflict["code"], "version_conflict");
+    assert_eq!(conflict["version"], 1);
+    // What is read back is accepted as it is, with the version it starts from.
+    let versions = format!("/bots/{}/versions", api.fixture.bot);
+    let (_, mut read) = api.get(&token, &format!("{versions}/1")).await;
+    read["base_version"] = read["version"].clone();
+    assert_eq!(api.save(&token, read).await.0, StatusCode::CREATED);
+    // Neither older nor imaginary versions are a start.
+    for base in [1, 3] {
+        let body = json!({ "program": program(), "base_version": base });
+        assert_eq!(api.save(&token, body).await.0, StatusCode::CONFLICT);
+    }
+
+    let row = sqlx::query!(
+        r#"SELECT (SELECT count(*) FROM bot_versions WHERE workspace IS NULL) AS "saved!",
+                  (SELECT count(*) FROM bot_drafts) AS "drafts!",
+                  (SELECT count(*) FROM bot_environments WHERE deployed_version_id IS NOT NULL)
+                    AS "online!""#
+    )
+    .fetch_one(&api.db)
+    .await
+    .expect("counts");
+    assert_eq!((row.saved, row.drafts, row.online), (2, 1, 0));
+
+    let refused = async |change: fn(&mut Value)| {
+        let mut body = json!({ "program": program(), "base_version": 2 });
+        change(&mut body);
+        api.save(&token, body).await
+    };
+    let (status, error) =
+        refused(|body| body["program"]["handlers"][0]["trigger"]["name"] = json!("Not Valid"))
+            .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["code"], "invalid_program");
+    assert_eq!(error["location"]["handler"], 0);
+    let (status, error) = refused(|body| {
+        body["program"]["handlers"][0]["trigger"] =
+            json!({ "type": "schedule", "interval": 1, "unit": "hours" });
+        body["program"]["handlers"][0]["actions"] = json!([{
+            "type": "send_message", "channel_id": "123456789012345678", "content": "Hi",
+        }]);
+    })
+    .await;
+    assert_eq!(status, StatusCode::PAYMENT_REQUIRED, "{error}");
+    assert_eq!(error["plan"], "pro");
+    let (_, error) = refused(|body| {
+        body["program"]["handlers"][0]["actions"] = json!([{
+            "type": "return", "value": { "type": "number", "value": 9_007_199_254_740_993_i64 },
+        }]);
+    })
+    .await;
+    assert_eq!(error["code"], "invalid_format");
+    let (_, error) = refused(|body| {
+        body["program"]["handlers"][0]["actions"] = json!([{
+            "type": "switch",
+            "value": { "type": "text", "value": "a" },
+            "cases": [{ "value": { "type": "text", "value": "a" }, "actions": [] }],
+        }]);
+    })
+    .await;
+    let message = error["error"].as_str().expect("message");
+    assert!(
+        message.starts_with("trigger #1, action #1: unknown field `actions`"),
+        "{message}"
+    );
+    let (status, error) = api.save(&token, json!({ "program": program() })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_editor_opens_what_the_api_saved(db: PgPool) {
+    let api = Harness::new(db).await;
+    api.hold().await;
+    let token = api.token(api.owner, &[Scope::ProgramsWrite], None).await;
+    sqlx::query!(
+        "INSERT INTO sessions (token_hash, user_id, expires_at)
+         VALUES ($1, $2, now() + interval '1 day')",
+        hash_token("session"),
+        api.owner,
+    )
+    .execute(&api.db)
+    .await
+    .expect("session");
+    let editor = async |method: Method, path: &str, body: Option<Value>| {
+        let bot = api.fixture.bot;
+        let mut request = api
+            .state
+            .http
+            .request(
+                method,
+                format!("http://{}/api/bots/{bot}{path}", api.address),
+            )
+            .header("cookie", "disblock_session=session");
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let response = request.send().await.expect("response");
+        (
+            response.status(),
+            response.json::<Value>().await.expect("JSON body"),
+        )
+    };
+    let save = |base: i32| {
+        Some(json!({
+            "version": 2, "workspace": { "saved": base }, "program": program(),
+            "base_version": base,
+        }))
+    };
+
+    let (status, saved) = editor(Method::PUT, "/program", save(0)).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved, json!({ "environment": "test", "version": 1 }));
+    let (_, bot) = editor(Method::GET, "", None).await;
+    assert_eq!(bot["latest_version"], 1);
+    assert_eq!(bot["unopened_version"], Value::Null);
+
+    let new = json!({ "program": program(), "base_version": 1 });
+    assert_eq!(api.save(&token, new).await.0, StatusCode::CREATED);
+    let (_, bot) = editor(Method::GET, "", None).await;
+    assert_eq!(bot["latest_version"], 2);
+    assert_eq!(
+        bot["unopened_version"]["program"]["handlers"][0]["trigger"]["name"],
+        "ping"
+    );
+    assert_eq!(
+        bot["workspace"],
+        json!({ "saved": 0 }),
+        "the last blocks stay"
+    );
+
+    assert_eq!(bot["unopened_version"]["online"], false);
+    // The editor saves to test: that is where being online counts.
+    let every = [Scope::DeployTest, Scope::DeployProduction];
+    let deployer = api.token(api.owner, &every, None).await;
+    for (environment, online) in [("production", false), ("test", true)] {
+        api.deploy(&deployer, environment, 2).await;
+        let (_, bot) = editor(Method::GET, "", None).await;
+        assert_eq!(bot["unopened_version"]["online"], online, "{environment}");
+    }
+
+    // An editor opened before that version does not undo it unknowingly.
+    let (status, conflict) = editor(Method::PUT, "/program", save(1)).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        (&conflict["code"], &conflict["version"]),
+        (&json!("version_conflict"), &json!(2))
+    );
+    let (status, _) = editor(Method::PUT, "/program", save(2)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, bot) = editor(Method::GET, "", None).await;
+    assert_eq!(bot["unopened_version"], Value::Null);
+
+    let (_, versions) = editor(Method::GET, "/versions", None).await;
+    assert_eq!(
+        [0, 1, 2].map(|index| versions[index]["has_blocks"].clone()),
+        [json!(true), json!(false), json!(true)]
+    );
+    let restore = format!("/versions/{}/restore", versions[1]["id"]);
+    let blocks = json!({ "made": "by the editor" });
+    let (status, restored) =
+        editor(Method::POST, &restore, Some(json!({ "workspace": blocks }))).await;
+    assert_eq!(status, StatusCode::OK, "{restored}");
+    assert_eq!(restored["workspace"], blocks);
+    assert_eq!(restored["version"]["has_blocks"], true);
+    let (status, restored) = editor(Method::POST, &restore, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(restored["workspace"], Value::Null);
+
+    // A version that cannot go online is saved all the same, and says so.
+    sqlx::query!("UPDATE bot_environments SET token_ciphertext = '\\x00'")
+        .execute(&api.db)
+        .await
+        .expect("broken token");
+    let (status, failed) = editor(Method::PUT, "/program", save(5)).await;
+    assert!(status.is_client_error() || status.is_server_error());
+    assert_eq!(failed["version"], 6);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn writing_takes_its_own_permission(db: PgPool) {
+    let api = Harness::new(db).await;
+    api.insert_version(1, None).await;
+    api.hold().await;
+    let other = bot_with_environments(&api.db).await.bot;
+    let stranger = owner_of(&api.db, other).await;
+    for (scope, environment) in [
+        (Scope::ProgramsWrite, None),
+        (Scope::DeployTest, Some("test")),
+        (Scope::DeployProduction, Some("production")),
+    ] {
+        let send = async |token: &str| match environment {
+            Some(environment) => api.deploy(token, environment, 1).await.0,
+            None => {
+                let body = json!({ "program": program(), "base_version": 1 });
+                api.save(token, body).await.0
+            }
+        };
+        let rest: Vec<Scope> = Scope::ALL.into_iter().filter(|s| *s != scope).collect();
+        let denied = api.token(api.owner, &rest, None).await;
+        assert_eq!(send(&denied).await, StatusCode::FORBIDDEN, "{scope:?}");
+        let foreign = api.token(stranger, &[scope], None).await;
+        assert_eq!(send(&foreign).await, StatusCode::NOT_FOUND, "{scope:?}");
+        let limited = api.token(api.owner, &[scope], Some(&[other])).await;
+        assert_eq!(send(&limited).await, StatusCode::NOT_FOUND, "{scope:?}");
+        let allowed = api.token(api.owner, &[scope], None).await;
+        assert!(send(&allowed).await.is_success(), "{scope:?}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn deploys_a_version_to_one_environment(db: PgPool) {
+    let api = Harness::new(db).await;
+    api.insert_version(1, Some(api.fixture.production)).await;
+    api.insert_version(2, None).await;
+    api.hold().await;
+    let scopes = [Scope::BotsRead, Scope::DeployTest, Scope::DeployProduction];
+    let token = api.token(api.owner, &scopes, None).await;
+    let online = async || {
+        let (_, bot) = api.get(&token, &format!("/bots/{}", api.fixture.bot)).await;
+        [0, 1].map(|index| bot["environments"][index]["version"].clone())
+    };
+
+    let (status, test) = api.deploy(&token, "test", 2).await;
+    assert_eq!(status, StatusCode::OK, "{test}");
+    assert_eq!(
+        (&test["name"], &test["version"]),
+        (&json!("test"), &json!(2))
+    );
+    assert_eq!(online().await, [json!(1), json!(2)]);
+    api.deploy(&token, "production", 2).await;
+    assert_eq!(online().await, [json!(2), json!(2)]);
+    // Going back to an older version is a deployment like another.
+    api.deploy(&token, "production", 1).await;
+    assert_eq!(online().await, [json!(1), json!(2)]);
+
+    for (environment, version, message) in [
+        ("test", 3, "version 3"),
+        ("staging", 1, "`test` or `production`"),
+    ] {
+        let (status, error) = api.deploy(&token, environment, version).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(
+            error["error"]
+                .as_str()
+                .is_some_and(|text| text.contains(message))
+        );
+    }
+    sqlx::query!("DELETE FROM bot_environments WHERE slug = 'test'")
+        .execute(&api.db)
+        .await
+        .expect("deleted");
+    let (_, error) = api.deploy(&token, "test", 1).await;
+    assert_eq!(
+        error["error"],
+        "this bot has no test environment: add it on Disblock first"
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]

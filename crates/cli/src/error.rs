@@ -17,6 +17,16 @@ pub enum CliError {
         code: Option<String>,
         message: String,
     },
+    #[error(
+        "{}: read it with `disblock pull --version` and make your changes again, \
+         or save over it by giving its number to `--base`",
+        plain(.0)
+    )]
+    Outdated(String),
+    #[error("{} does not say which version it was made from: use `--base`", .0.display())]
+    NoBase(PathBuf),
+    #[error("nothing is online in the test environment")]
+    NothingToPromote,
     #[error("cannot reach {server}: {source}")]
     Unreachable {
         server: String,

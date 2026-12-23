@@ -34,6 +34,21 @@ tagged release yet: everything below ships with the V1 described in
   the server and three skills to Claude Code and Codex, and **Account → API and
   applications** shows how to connect. See
   [docs/api-access.md](docs/api-access.md#mcp-server).
+- API access, step 4: the public API, the `disblock` command (`push`, `deploy`,
+  `promote`) and the MCP server (`save_version`, `deploy_to_test`,
+  `deploy_to_production`) save programs and put them online. Saving never
+  deploys, and is refused when someone saved a version in the meantime.
+  Production is a permission of its own, never ticked in advance.
+- A version saved through the API opens as blocks in the editor, made from its
+  program (`web/src/blocks/fromProgram.ts`), with the blocks that did not change
+  where they were. The editor says what no block can show, and the history can
+  load or restore such a version.
+- The editor no longer overwrites a version saved elsewhere since the bot was
+  opened: it offers to open it, or to replace it. A draft made from an older
+  version is offered instead of being opened.
+- Blocks say more of what programs could already do: "switch" takes 1 to 10
+  cases with + and −, a follow-up message takes the same content as a reply, and
+  timeouts take a unit.
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour
@@ -316,6 +331,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Many deployments at once no longer freeze the server: they queue before they
+  take a database connection (`crates/server/src/environment_locks.rs`).
+- A misspelt field in a "switch" case or in an HTTP request's authentication is
+  refused instead of being dropped with what it holds.
+- The "AutoMod acts" trigger can be saved: the server expected another name and
+  refused every program that used it.
 - A block pressed while one of its fields was open, or after opening an embed's
   colour, no longer stays stuck to the mouse.
 - Typing in a long field no longer shows its text twice.

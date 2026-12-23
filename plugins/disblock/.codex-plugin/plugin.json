@@ -1,7 +1,7 @@
 {
   "name": "disblock",
-  "version": "0.1.0",
-  "description": "Read, debug and check the Discord bots you build with Disblock",
+  "version": "0.2.0",
+  "description": "Fix, change and deploy the Discord bots you build with Disblock",
   "author": { "name": "Disblock", "url": "https://disblock.org" },
   "homepage": "https://disblock.org",
   "repository": "https://github.com/shaynlink/disblock",
@@ -10,11 +10,11 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Disblock",
-    "shortDescription": "Read, debug and check your Discord bots",
-    "longDescription": "Connects your Disblock account so that Codex can read your bots, their programs and their runs, find why a run failed, and check a program before you save it. It changes nothing on its own.",
+    "shortDescription": "Fix, change and deploy your Discord bots",
+    "longDescription": "Connects your Disblock account so that Codex can read your bots, their programs and their runs, find why a run failed, save a change as a new version and try it in the test environment. Deploying to production is a permission of its own, which you tick yourself.",
     "developerName": "Disblock",
     "category": "Developer Tools",
-    "capabilities": ["Read"],
+    "capabilities": ["Read", "Write"],
     "websiteURL": "https://disblock.org"
   }
 }

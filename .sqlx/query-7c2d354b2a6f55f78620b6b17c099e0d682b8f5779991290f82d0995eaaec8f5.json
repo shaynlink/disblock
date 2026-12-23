@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\"\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE b.id = $1 AND b.owner_id = $2",
+  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\",\n                  latest.version AS \"latest_version?\",\n                  CASE WHEN latest.workspace IS NULL THEN latest.program END\n                    AS \"unopened_program: DbJson<Program>\",\n                  CASE WHEN t.id IS NULL THEN e.deployed_version_id ELSE t.deployed_version_id END\n                    = latest.id AS online\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_environments t ON t.bot_id = b.id AND t.slug = 'test'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           LEFT JOIN LATERAL (\n             SELECT id, version, workspace, program FROM bot_versions\n             WHERE bot_id = b.id ORDER BY version DESC LIMIT 1\n           ) latest ON true\n           WHERE b.id = $1 AND b.owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -195,6 +195,29 @@
             "name": "program"
           }
         }
+      },
+      {
+        "ordinal": 18,
+        "name": "latest_version?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "unopened_program: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 20,
+        "name": "online",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -221,8 +244,11 @@
       true,
       true,
       false,
-      true
+      true,
+      true,
+      null,
+      null
     ]
   },
-  "hash": "726b2f088efff785af127f9edbe7b736122d4160001e2976ad8769052c268486"
+  "hash": "7c2d354b2a6f55f78620b6b17c099e0d682b8f5779991290f82d0995eaaec8f5"
 }

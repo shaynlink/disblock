@@ -1025,6 +1025,16 @@ export interface BotDetail extends Bot {
   workspace: object;
   program_version: number;
   program: Program;
+  /** The version a save starts from. */
+  latest_version: number | null;
+  /** The latest version when it was saved without blocks: `workspace` is older than it. */
+  unopened_version: UnopenedVersion | null;
+}
+
+export interface UnopenedVersion {
+  program: Program;
+  /** The environment the editor saves to runs it already. */
+  online: boolean;
 }
 
 export interface CapabilityRequirement {
@@ -1133,11 +1143,13 @@ export interface BotVersionSummary {
   summary: string;
   handler_count: number;
   subflow_count: number;
+  /** Not when it was saved through the public API. */
+  has_blocks: boolean;
   created_at: string;
 }
 
 export interface BotVersionDetail extends BotVersionSummary {
-  workspace: object;
+  workspace: object | null;
   program: Program;
 }
 
@@ -1214,10 +1226,11 @@ export type DeployedEnvironment = "production" | "test";
 
 export interface SavedProgram {
   environment: DeployedEnvironment;
+  version: number;
 }
 
 export interface RestoredProgram {
-  workspace: object;
+  workspace: object | null;
   program: Program;
   version: BotVersionSummary;
   environment: DeployedEnvironment;

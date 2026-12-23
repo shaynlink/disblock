@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments SET token_ciphertext = '\\x00'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "3e0a6d336f36394fa7a08ec9fa4d27081c3cf83d43f5eeb18a98240e82785d21"
+}

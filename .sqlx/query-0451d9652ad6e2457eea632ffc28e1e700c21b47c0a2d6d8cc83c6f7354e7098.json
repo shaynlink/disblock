@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE oauth_grants SET scopes = array_append(scopes, 'deploy:production')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "0451d9652ad6e2457eea632ffc28e1e700c21b47c0a2d6d8cc83c6f7354e7098"
+}

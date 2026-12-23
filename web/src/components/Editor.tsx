@@ -64,6 +64,12 @@ import { RENDERER_NAME } from "../blocks/connections.ts";
 import { appendBlock, loadProgram, redrawProgram } from "../blocks/slotFields.ts";
 import { buildToolbox } from "../blocks/toolbox.ts";
 import {
+  type OpenedProgram,
+  openProgram,
+  spreadStacks,
+  type WorkspaceState,
+} from "../blocks/fromProgram.ts";
+import {
   type BlockCatalogEntry,
   describeWorkspaceBlock,
   type WorkspaceBlockSummary,
@@ -125,9 +131,10 @@ import type {
   BotDetail,
   BotIntents,
   BotResources,
+  BotVersionDetail,
   DeployedEnvironment,
   Program,
-  RestoredProgram,
+  SavedProgram,
   Scope,
 } from "../types.ts";
 import type { BlockSearchMode } from "./BlockSearchDialog.tsx";
@@ -179,7 +186,20 @@ type SaveState =
   | { kind: "saving" }
   | { kind: "saved"; environment: DeployedEnvironment }
   /** `upgrade`: the server refused the save because the bot's plan doesn't allow it. */
-  | { kind: "error"; message: string; upgrade?: boolean };
+  | { kind: "error"; message: string; upgrade?: boolean }
+  /** `version` was saved elsewhere since these blocks were opened. */
+  | { kind: "conflict"; version: number };
+
+/** What to say of a version whose blocks were just made from its program. */
+interface OpenedVersion {
+  version: number;
+  /** Whether the bot runs it already; `null` when the user opened it from the history. */
+  online: boolean | null;
+  /** The triggers and subflows whose blocks do not say all that the program does. */
+  incomplete: string[];
+  /** Why there are no blocks for it: those on screen are older. */
+  failure: string | null;
+}
 
 type IntentsState =
   | { kind: "loading" }
@@ -229,6 +249,21 @@ function DraftState({ status }: { status: DraftStatus }) {
       {label}
     </span>
   );
+}
+
+/** The blocks of a version saved without any, or why there are none. */
+function openVersion(
+  program: Program,
+  before: object | null,
+): { opened: OpenedProgram | null; failure: string | null } {
+  try {
+    return { opened: openProgram(program, before as WorkspaceState | null), failure: null };
+  } catch (error) {
+    if (error instanceof GenerateError) {
+      return { opened: null, failure: error.message };
+    }
+    throw error;
+  }
 }
 
 function hasBlocks(workspace: object): boolean {
@@ -292,8 +327,8 @@ export function Editor({
   plan?: Plan | null;
   /** The bot can save gateway triggers: a paid plan, or Free within its grace. */
   allowsGateway?: boolean;
-  /** A save or a restore went live in `environment`. */
-  onSaved: (workspace: object, program: Program, environment: DeployedEnvironment) => void;
+  /** A save or a restore went live. */
+  onSaved: (workspace: object, program: Program, saved: SavedProgram) => void;
 }) {
   const { copy, locale } = useI18n();
   const navigate = useNavigate();
@@ -391,6 +426,7 @@ export function Editor({
   const [draftStatus, setDraftStatus] = useState<DraftStatus>("none");
   /** A diverged copy of the draft, from another device or an older session. */
   const [offeredDraft, setOfferedDraft] = useState<StoredDraft | null>(null);
+  const [openedVersion, setOpenedVersion] = useState<OpenedVersion | null>(null);
   const drafts = useMemo(
     () =>
       new DraftSync({
@@ -411,6 +447,9 @@ export function Editor({
   // The workspace is loaded once per bot: later saves update `bot.workspace`
   // through `onSaved`, and must not reload the editor under the user.
   const initialWorkspace = useRef(bot.workspace);
+  const initialVersion = useRef({ number: bot.latest_version, unopened: bot.unopened_version });
+  /** The bot's own blocks as first shown, which its drafts differ from. */
+  const openedWorkspace = useRef<object | null>(null);
 
   /** The language the blocks are drawn in when the canvas is built. */
   const injectionLocale = useRef(locale);
@@ -529,11 +568,29 @@ export function Editor({
     workspace.current = editor;
 
     const saved = initialWorkspace.current;
-    loadProgram(hasBlocks(saved) ? saved : starterWorkspace, editor);
-    // The starter template counts as unsaved, so the first save registers it.
+    const { number: latest, unopened } = initialVersion.current;
+    drafts.startFrom(latest);
+    const before = hasBlocks(saved) ? saved : null;
+    const made = unopened && openVersion(unopened.program, before);
+    loadProgram(made?.opened?.workspace ?? before ?? starterWorkspace, editor);
+    if (made?.opened) {
+      spreadStacks(editor, made.opened.placed);
+    }
+    if (made && latest !== null) {
+      setOpenedVersion({
+        version: latest,
+        online: unopened.online,
+        incomplete: made.opened?.incomplete ?? [],
+        failure: made.failure,
+      });
+    }
+    // The starter template counts as unsaved, so the first save registers it. So does a version
+    // that is not online yet: saving is what puts it there.
+    const live = before !== null && (!unopened || (unopened.online && made?.opened !== null));
     draftBaseline.current = JSON.stringify(Blockly.serialization.workspaces.save(editor));
-    savedSnapshot.current = hasBlocks(saved) ? draftBaseline.current : "";
-    setDirty(!hasBlocks(saved));
+    savedSnapshot.current = live ? draftBaseline.current : "";
+    openedWorkspace.current = made?.opened?.workspace ?? before;
+    setDirty(!live);
     setHasCustomBlocks(hasCustomWorkspaceBlocks(editor));
     setCanUndo(editor.getUndoStack().length > 0);
     setCanRedo(editor.getRedoStack().length > 0);
@@ -1015,8 +1072,10 @@ export function Editor({
         bot.id,
         versionedWorkspace,
         program,
+        drafts.baseVersion,
         appliedTemplateRef.current,
       );
+      drafts.startFrom(saved.version);
       trackEvent("program_saved", {
         bot_id: bot.id,
         handlers: program.handlers.length,
@@ -1025,6 +1084,7 @@ export function Editor({
       savedSnapshot.current = published;
       void drafts.clear();
       setOfferedDraft(null);
+      setOpenedVersion(null);
       // Blocks edited while the request ran are a new draft on top of what was saved.
       const current = Blockly.serialization.workspaces.save(editor);
       draftBaseline.current = JSON.stringify(current);
@@ -1034,8 +1094,16 @@ export function Editor({
       }
       setDirty(editedMeanwhile);
       setSave({ kind: "saved", environment: saved.environment });
-      onSaved(versionedWorkspace, program, saved.environment);
+      onSaved(versionedWorkspace, program, saved);
     } catch (error) {
+      if (error instanceof ApiError && error.version !== undefined) {
+        if (error.versionConflict) {
+          setSave({ kind: "conflict", version: error.version });
+          return;
+        }
+        // Saved, but not online: the next save starts from it.
+        drafts.startFrom(error.version);
+      }
       const message = error instanceof Error ? error.message : editorCopy.current.status.saveFailed;
       const upgrade = error instanceof ApiError && error.planRequired;
       if (error instanceof ApiError && error.location) {
@@ -1309,13 +1377,20 @@ export function Editor({
   );
 
   const loadWorkspaceIntoEditor = useCallback(
-    (nextWorkspace: object, saved?: { program: Program; environment: DeployedEnvironment }) => {
+    (
+      nextWorkspace: object,
+      placed: readonly string[] = [],
+      saved?: SavedProgram & { program: Program },
+    ) => {
       const editor = workspace.current;
       if (!editor) {
         return;
       }
       clearSaveWarning(editor);
       loadProgram(nextWorkspace, editor);
+      if (placed.length > 0) {
+        spreadStacks(editor, placed);
+      }
       Blockly.svgResize(editor);
       const serialized = Blockly.serialization.workspaces.save(editor);
       if (saved) {
@@ -1323,7 +1398,8 @@ export function Editor({
         draftBaseline.current = savedSnapshot.current;
         setDirty(false);
         setSave({ kind: "saved", environment: saved.environment });
-        onSaved(serialized, saved.program, saved.environment);
+        drafts.startFrom(saved.version);
+        onSaved(serialized, saved.program, saved);
       } else {
         setDirty(JSON.stringify(serialized) !== savedSnapshot.current);
         setSave({ kind: "idle" });
@@ -1336,7 +1412,7 @@ export function Editor({
       syncPreview(editor);
       setOutline(analyzeWorkspace(editor));
     },
-    [clearSaveWarning, onSaved, syncIntentWarnings, syncPreview, syncValidationWarnings],
+    [clearSaveWarning, drafts, onSaved, syncIntentWarnings, syncPreview, syncValidationWarnings],
   );
 
   // The draft opens by itself, unless blocks were edited while it was being read.
@@ -1345,9 +1421,9 @@ export function Editor({
     if (!editor) {
       return;
     }
-    const program = initialWorkspace.current;
+    const program = openedWorkspace.current;
     const differs = (draft: StoredDraft | null) =>
-      draft && !(hasBlocks(program) && sameWorkspace(draft.workspace, program)) ? draft : null;
+      draft && !(program && sameWorkspace(draft.workspace, program)) ? draft : null;
     const draft = differs(apply);
     const onScreen = () => JSON.stringify(Blockly.serialization.workspaces.save(editor));
     if (drafts.edited || onScreen() !== draftBaseline.current) {
@@ -1373,23 +1449,60 @@ export function Editor({
     };
   }, [drafts]);
 
+  /** The blocks of an older version, made from its program when it has none. */
+  const blocksOf = useCallback((version: BotVersionDetail): OpenedProgram => {
+    const editor = workspace.current;
+    if (version.workspace || !editor) {
+      return { workspace: { ...version.workspace }, placed: [], incomplete: [] };
+    }
+    return openProgram(version.program, Blockly.serialization.workspaces.save(editor));
+  }, []);
+
+  const showOpenedVersion = useCallback((version: BotVersionDetail, incomplete: string[]) => {
+    setOpenedVersion(
+      incomplete.length > 0
+        ? { version: version.version, online: null, incomplete, failure: null }
+        : null,
+    );
+  }, []);
+
   const handleLoadDraftVersion = useCallback(
-    (draftWorkspace: object) => {
-      loadWorkspaceIntoEditor(draftWorkspace);
+    (version: BotVersionDetail) => {
+      const opened = blocksOf(version);
+      loadWorkspaceIntoEditor(opened.workspace, opened.placed);
+      showOpenedVersion(version, opened.incomplete);
     },
-    [loadWorkspaceIntoEditor],
+    [blocksOf, loadWorkspaceIntoEditor, showOpenedVersion],
   );
 
-  const handleRestoredVersion = useCallback(
-    (restored: RestoredProgram) => {
+  const handleRestoreVersion = useCallback(
+    async (version: BotVersionDetail) => {
+      const opened = blocksOf(version);
+      const restored = await api.restoreBotVersion(bot.id, version.id, opened.workspace);
       void drafts.clear();
       setOfferedDraft(null);
-      loadWorkspaceIntoEditor(restored.workspace, {
+      loadWorkspaceIntoEditor(restored.workspace ?? opened.workspace, opened.placed, {
         program: restored.program,
         environment: restored.environment,
+        version: restored.version.version,
       });
+      showOpenedVersion(version, opened.incomplete);
     },
-    [drafts, loadWorkspaceIntoEditor],
+    [blocksOf, bot.id, drafts, loadWorkspaceIntoEditor, showOpenedVersion],
+  );
+
+  const openSavedVersion = useCallback(() => {
+    // The blocks on screen stay in the draft, offered once the bot is opened again.
+    drafts.flush(true);
+    window.location.reload();
+  }, [drafts]);
+
+  const saveOverVersion = useCallback(
+    (version: number) => {
+      drafts.startFrom(version);
+      void saveProgram();
+    },
+    [drafts, saveProgram],
   );
 
   const handleImportWorkspace = useCallback(
@@ -1800,6 +1913,53 @@ export function Editor({
           }
         >
           {copy.editor.draft.body}
+        </Notice>
+      )}
+      {openedVersion && (
+        <Notice
+          tone={openedVersion.failure || openedVersion.incomplete.length > 0 ? "warning" : "info"}
+          className="rounded-none border-b border-line px-4"
+          title={copy.editor.openedVersion.title(openedVersion.version)}
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setOpenedVersion(null)}>
+              {copy.editor.openedVersion.dismiss}
+            </Button>
+          }
+        >
+          {openedVersion.failure ? (
+            copy.editor.openedVersion.failure(openedVersion.failure)
+          ) : (
+            <>
+              {openedVersion.online !== null &&
+                (openedVersion.online
+                  ? copy.editor.openedVersion.online
+                  : copy.editor.openedVersion.notOnline)}
+              {openedVersion.incomplete.length > 0 && (
+                <p className="font-medium">
+                  {copy.editor.openedVersion.incomplete(openedVersion.incomplete.join(", "))}
+                </p>
+              )}
+            </>
+          )}
+        </Notice>
+      )}
+      {save.kind === "conflict" && (
+        <Notice
+          tone="warning"
+          className="rounded-none border-b border-line px-4"
+          title={copy.editor.conflict.title(save.version)}
+          action={
+            <>
+              <Button variant="ghost" size="sm" onClick={() => saveOverVersion(save.version)}>
+                {copy.editor.conflict.replace}
+              </Button>
+              <Button variant="outline" size="sm" onClick={openSavedVersion}>
+                {copy.editor.conflict.open(save.version)}
+              </Button>
+            </>
+          }
+        >
+          {copy.editor.conflict.body}
         </Notice>
       )}
       <h1 className="sr-only">{copy.editor.blockEditorTitle}</h1>
@@ -2276,7 +2436,7 @@ export function Editor({
             currentProgram={preview.program}
             onClose={() => setHistoryOpen(false)}
             onLoadDraft={handleLoadDraftVersion}
-            onRestored={handleRestoredVersion}
+            onRestore={handleRestoreVersion}
           />
         )}
         {templatesOpen && (

@@ -5,7 +5,7 @@
     {
       "name": "disblock",
       "source": "./plugins/disblock",
-      "description": "Read, debug and check the Discord bots you build with Disblock"
+      "description": "Fix, change and deploy the Discord bots you build with Disblock"
     }
   ]
 }

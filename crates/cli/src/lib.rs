@@ -1,5 +1,5 @@
-//! The `disblock` command: reads bots through the public API, checks programs
-//! before they are saved, and follows what bots do.
+//! The `disblock` command: reads bots through the public API, saves and deploys
+//! new versions of their programs, and follows what they do.
 //!
 //! The binary only gathers the process's surroundings in an [`Environment`], so
 //! the server's tests run the real commands against the real API.
@@ -19,7 +19,7 @@ use clap::{Args, Parser, Subcommand};
 pub use error::CliError;
 pub use login::open_browser;
 
-/// Read, check and follow your Disblock bots.
+/// Read, change, deploy and follow your Disblock bots.
 #[derive(Debug, Parser)]
 #[command(name = "disblock", version)]
 pub struct Cli {
@@ -58,6 +58,14 @@ enum Command {
     /// Check a program against Discord's limits and the bot's plan. Nothing is
     /// saved; the exit code is 1 when the program is refused.
     Validate(ValidateArgs),
+    /// Save a program as the bot's next version, without putting it online. It
+    /// is refused when the bot changed since the program was pulled.
+    Push(PushArgs),
+    /// Put a saved version online, in the test environment unless told
+    /// otherwise.
+    Deploy(DeployArgs),
+    /// Put the version online in the test environment online in production.
+    Promote(BotArgs),
     /// Show the latest runs of a bot.
     Logs(LogsArgs),
     /// Show how often a bot ran and failed.
@@ -102,6 +110,29 @@ struct ValidateArgs {
     bot: BotArgs,
     /// The program, as `disblock pull` writes it; `-` for the standard input.
     file: PathBuf,
+}
+
+#[derive(Debug, Args)]
+struct PushArgs {
+    #[command(flatten)]
+    bot: BotArgs,
+    /// The program, as `disblock pull` writes it; `-` for the standard input.
+    /// The version saved is then written in the file, ready for the next push.
+    file: PathBuf,
+    /// The version the program was made from, instead of the one in the file; 0
+    /// for a bot without versions.
+    #[arg(long)]
+    base: Option<i32>,
+}
+
+#[derive(Debug, Args)]
+struct DeployArgs {
+    #[command(flatten)]
+    bot: BotArgs,
+    /// The number of the version, as `disblock versions` lists them.
+    version: i32,
+    #[arg(long, default_value = "test")]
+    env: String,
 }
 
 #[derive(Debug, Args)]

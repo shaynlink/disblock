@@ -627,6 +627,22 @@ export interface AppCopy {
         localTitle: string;
       };
     };
+    /** The banner over a version saved without blocks, which were made from its program. */
+    openedVersion: {
+      title: (version: number) => string;
+      online: string;
+      notOnline: string;
+      incomplete: (parts: string) => string;
+      failure: (reason: string) => string;
+      dismiss: string;
+    };
+    /** The banner over blocks a later version was saved without. */
+    conflict: {
+      title: (version: number) => string;
+      body: string;
+      open: (version: number) => string;
+      replace: string;
+    };
     panes: {
       label: string;
       blocks: string;
@@ -1301,7 +1317,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       deletedBots: "Deleted bots",
       assistantTitle: "Connect an assistant",
       assistantDescription:
-        "Let your AI assistant read your bots, find why a run failed and check a program. It cannot change your bots.",
+        "Let your AI assistant find why a run failed, save a change as a new version and try it in test. It deploys to production only if you tick that permission.",
       assistantCommand: (assistant) => `Command for ${assistant}`,
       claudeCodeHint:
         "Run this in a terminal, then type /mcp in Claude Code to sign in. It also installs skills to fix and change bots.",
@@ -1750,6 +1766,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           localTitle:
             "Your account could not be reached. The draft is safe in this browser and will be sent as soon as possible.",
         },
+      },
+      openedVersion: {
+        title: (version) => `Version ${version} was saved through the API`,
+        online:
+          "It is live. Its blocks were made from its program: arrange them as you like, your bot only changes when you save.",
+        notOnline:
+          "Its blocks were made from its program. It is not live yet: save to put it live.",
+        incomplete: (parts) =>
+          `The blocks cannot show everything it does in ${parts}. Saving them drops what is missing.`,
+        failure: (reason) =>
+          `It has no blocks: ${reason}. Those below are from the version before it, and saving them replaces it.`,
+        dismiss: "Got it",
+      },
+      conflict: {
+        title: (version) => `Version ${version} was saved while you were editing`,
+        body: "Your blocks do not have its changes. Open it to see them: your blocks stay in a draft you can go back to.",
+        open: (version) => `Open version ${version}`,
+        replace: "Replace it with mine",
       },
       panes: {
         label: "Editor panes",
@@ -2481,7 +2515,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       deletedBots: "Bots supprimés",
       assistantTitle: "Connecter un assistant",
       assistantDescription:
-        "Votre assistant IA peut lire vos bots, trouver pourquoi une exécution a échoué et vérifier un programme. Il ne peut pas modifier vos bots.",
+        "Votre assistant IA peut trouver pourquoi une exécution a échoué, enregistrer un changement comme nouvelle version et l'essayer en test. Il ne déploie en production que si vous cochez cette permission.",
       assistantCommand: (assistant) => `Commande pour ${assistant}`,
       claudeCodeHint:
         "Lancez cette commande dans un terminal, puis tapez /mcp dans Claude Code pour vous connecter. Elle installe aussi des skills pour réparer et modifier des bots.",
@@ -2942,6 +2976,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           localTitle:
             "Votre compte est injoignable. Le brouillon est en sécurité dans ce navigateur et sera envoyé dès que possible.",
         },
+      },
+      openedVersion: {
+        title: (version) => `La version ${version} a été enregistrée par l'API`,
+        online:
+          "Elle est en ligne. Ses blocs ont été créés à partir de son programme : rangez-les comme vous voulez, votre bot ne change que si vous enregistrez.",
+        notOnline:
+          "Ses blocs ont été créés à partir de son programme. Elle n'est pas encore en ligne : enregistrez pour l'y mettre.",
+        incomplete: (parts) =>
+          `Les blocs ne montrent pas tout ce qu'elle fait dans ${parts}. Les enregistrer retire ce qui manque.`,
+        failure: (reason) =>
+          `Elle n'a pas de blocs : ${reason}. Ceux ci-dessous viennent de la version précédente, et les enregistrer la remplace.`,
+        dismiss: "Compris",
+      },
+      conflict: {
+        title: (version) => `La version ${version} a été enregistrée pendant vos modifications`,
+        body: "Vos blocs n'ont pas ses changements. Ouvrez-la pour les voir : vos blocs restent dans un brouillon que vous pourrez reprendre.",
+        open: (version) => `Ouvrir la version ${version}`,
+        replace: "La remplacer par la mienne",
       },
       panes: {
         label: "Volets de l'éditeur",

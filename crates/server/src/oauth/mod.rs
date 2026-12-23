@@ -26,7 +26,7 @@ use sqlx::PgPool;
 use tower_http::cors::{Any, CorsLayer};
 
 use crate::AppState;
-use crate::access::{DEFAULT_SCOPES, Scope};
+use crate::access::{DEFAULT_SCOPES, MCP_SCOPES, Scope};
 
 const RESOURCE_METADATA_PREFIX: &str = "/.well-known/oauth-protected-resource";
 
@@ -54,6 +54,15 @@ impl Resource {
         match self {
             Self::Api => "Disblock API",
             Self::Mcp => "Disblock",
+        }
+    }
+
+    /// What applications ask for when nothing tells them more. The consent page
+    /// lets the account refuse a part of it.
+    pub const fn first_scopes(self) -> &'static [Scope] {
+        match self {
+            Self::Api => &DEFAULT_SCOPES,
+            Self::Mcp => &MCP_SCOPES,
         }
     }
 
@@ -147,7 +156,7 @@ fn resource_metadata(resource: Resource, issuer: &str) -> Json<Value> {
     // its tools use.
     let scopes: &[Scope] = match resource {
         Resource::Api => &Scope::ALL,
-        Resource::Mcp => &DEFAULT_SCOPES,
+        Resource::Mcp => &MCP_SCOPES,
     };
     Json(json!({
         "resource": resource.identifier(issuer),

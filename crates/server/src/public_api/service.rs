@@ -22,6 +22,8 @@ const DEFAULT_STATS_DAYS: i32 = 14;
 const MAX_STATS_DAYS: i32 = 30;
 /// Serde lists every block it knows when it meets an unknown one.
 const MAX_FORMAT_ERROR_CHARS: usize = 300;
+/// The largest whole number JavaScript holds exactly.
+const MAX_EXACT_INTEGER: u64 = 9_007_199_254_740_991;
 
 /// An error of the public API: always a JSON object with `error`, for people,
 /// and `code`, for programs.
@@ -31,8 +33,12 @@ pub enum PublicError {
     Api(ApiError),
     /// The path, query or body does not have the expected form.
     Malformed(String),
+    /// The program cannot be saved on the bot, or not go online.
+    Program(Box<ProgramIssue>),
     /// The environment exists but runs no program.
     NotDeployed,
+    /// What a deployment names does not exist.
+    Missing(String),
 }
 
 impl From<AccessError> for PublicError {
@@ -43,7 +49,25 @@ impl From<AccessError> for PublicError {
 
 impl From<ApiError> for PublicError {
     fn from(error: ApiError) -> Self {
-        Self::Api(error)
+        match error {
+            ApiError::ProgramError { message, location } => Self::Program(Box::new(ProgramIssue {
+                code: "invalid_program",
+                message,
+                location: Some(location),
+                plan: None,
+            })),
+            ApiError::PlanRequired {
+                message,
+                plan,
+                location,
+            } => Self::Program(Box::new(ProgramIssue {
+                code: "plan_required",
+                message,
+                location,
+                plan: Some(plan),
+            })),
+            error => Self::Api(error),
+        }
     }
 }
 
@@ -59,6 +83,8 @@ impl PublicError {
         match self {
             Self::Access(error) => (error.code(), error.to_string()),
             Self::Malformed(message) => ("bad_request", message.clone()),
+            Self::Missing(message) => ("not_found", message.clone()),
+            Self::Program(issue) => (issue.code, issue.message.clone()),
             Self::NotDeployed => (
                 "not_deployed",
                 "no version is online in this environment".to_owned(),
@@ -67,6 +93,7 @@ impl PublicError {
                 let code = match error {
                     ApiError::NotFound => "not_found",
                     ApiError::BadRequest(_) => "bad_request",
+                    ApiError::VersionConflict { .. } => "version_conflict",
                     ApiError::Discord(_) => "discord_unavailable",
                     _ => "internal_error",
                 };
@@ -80,7 +107,7 @@ impl PublicError {
         match self {
             Self::Access(error) => error.log(),
             Self::Api(error) => error.log(),
-            Self::Malformed(_) | Self::NotDeployed => {}
+            Self::Malformed(_) | Self::Program(_) | Self::NotDeployed | Self::Missing(_) => {}
         }
     }
 }
@@ -175,7 +202,15 @@ pub async fn bot(state: &AppState, access: &Access, id: Uuid) -> Result<BotDetai
     .fetch_optional(&state.db)
     .await?
     .ok_or(ApiError::NotFound)?;
-    let environments = sqlx::query_as!(
+    Ok(BotDetail {
+        bot,
+        plan: bot_plan(state, access, id).await?,
+        environments: environments(state, id).await?,
+    })
+}
+
+async fn environments(state: &AppState, id: Uuid) -> Result<Vec<Environment>, sqlx::Error> {
+    sqlx::query_as!(
         Environment,
         r#"SELECT e.slug AS name, e.application_id, v.version AS "version?", e.status,
                   e.status_detail, e.token_rejected_at IS NOT NULL AS "token_rejected!",
@@ -187,12 +222,7 @@ pub async fn bot(state: &AppState, access: &Access, id: Uuid) -> Result<BotDetai
         id,
     )
     .fetch_all(&state.db)
-    .await?;
-    Ok(BotDetail {
-        bot,
-        plan: bot_plan(state, access, id).await?,
-        environments,
-    })
+    .await
 }
 
 async fn bot_plan(state: &AppState, access: &Access, id: Uuid) -> Result<Plan, PublicError> {
@@ -325,13 +355,13 @@ pub struct ValidationResult {
 /// Why a program cannot be saved on the bot.
 #[derive(Debug, Serialize)]
 pub struct ProgramIssue {
-    code: &'static str,
-    message: String,
+    pub code: &'static str,
+    pub message: String,
     /// Where in the program, counted from 0; `null` when it is as a whole.
-    location: Option<Box<ErrorLocation>>,
+    pub location: Option<Box<ErrorLocation>>,
     /// The first plan that allows the program, with `plan_required`.
     #[serde(skip_serializing_if = "Option::is_none")]
-    plan: Option<Plan>,
+    pub plan: Option<Plan>,
 }
 
 /// Check a program as saving it on the bot would, and save nothing. The check
@@ -345,38 +375,100 @@ pub async fn validate(
     check(access, Scope::BotsRead, id)?;
     // A bot of another account is not found, whatever the program.
     bot_plan(state, access, id).await?;
-    let issue = match read_program(body) {
-        Ok(program) => {
-            match bots::validate_program_for_bot(state, id, access.user_id, &program).await {
-                Ok(_) => None,
-                Err(ApiError::ProgramError { message, location }) => Some(ProgramIssue {
-                    code: "invalid_program",
-                    message,
-                    location: Some(location),
-                    plan: None,
-                }),
-                Err(ApiError::PlanRequired {
-                    message,
-                    plan,
-                    location,
-                }) => Some(ProgramIssue {
-                    code: "plan_required",
-                    message,
-                    location,
-                    plan: Some(plan),
-                }),
-                Err(error) => return Err(error.into()),
-            }
-        }
-        Err(issue) => Some(*issue),
+    let checked = match read_program(&body) {
+        Ok(program) => bots::validate_program_for_bot(state, id, access.user_id, &program)
+            .await
+            .map(drop)
+            .map_err(PublicError::from),
+        Err(issue) => Err(PublicError::Program(issue)),
+    };
+    let errors = match checked {
+        Ok(()) => Vec::new(),
+        Err(PublicError::Program(issue)) => vec![*issue],
+        Err(error) => return Err(error),
     };
     Ok(ValidationResult {
-        valid: issue.is_none(),
-        errors: issue.into_iter().collect(),
+        valid: errors.is_empty(),
+        errors,
     })
 }
 
-fn read_program(body: Validation) -> Result<Program, Box<ProgramIssue>> {
+/// A program to save, with the version it was made from.
+#[derive(Debug, Deserialize)]
+pub struct NewVersion {
+    #[serde(flatten)]
+    pub program: Validation,
+    /// 0 for a bot without versions. Saving fails when a later one exists.
+    pub base_version: i32,
+}
+
+/// Save a program as the bot's latest version. It goes online nowhere.
+pub async fn save_version(
+    state: &AppState,
+    access: &Access,
+    id: Uuid,
+    body: NewVersion,
+) -> Result<Version, PublicError> {
+    check(access, Scope::ProgramsWrite, id)?;
+    // A bot of another account is not found, whatever the program.
+    bot_plan(state, access, id).await?;
+    let program = read_program(&body.program).map_err(PublicError::Program)?;
+    let saved =
+        bots::save_without_blocks(state, id, access.user_id, &program, body.base_version).await?;
+    Ok(Version {
+        version: saved.version,
+        summary: saved.summary,
+        created_at: saved.created_at,
+    })
+}
+
+/// Put a saved version online in an environment, in place of the one there.
+pub async fn deploy(
+    state: &AppState,
+    access: &Access,
+    id: Uuid,
+    environment: &str,
+    version: i32,
+) -> Result<Environment, PublicError> {
+    let scope = match environment {
+        "production" => Scope::DeployProduction,
+        "test" => Scope::DeployTest,
+        _ => {
+            return Err(PublicError::Missing(
+                "versions go online in `test` or `production`".to_owned(),
+            ));
+        }
+    };
+    check(access, scope, id)?;
+    // A bot of another account is not found, whatever the rest.
+    bot_plan(state, access, id).await?;
+    let version_id = sqlx::query_scalar!(
+        "SELECT v.id FROM bot_versions v JOIN bots b ON b.id = v.bot_id
+         WHERE v.bot_id = $1 AND v.version = $2 AND b.owner_id = $3",
+        id,
+        version,
+        access.user_id,
+    )
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| PublicError::Missing(format!("this bot has no version {version}")))?;
+    let find = async || -> Result<Environment, PublicError> {
+        let found = environments(state, id).await?;
+        found
+            .into_iter()
+            .find(|found| found.name == environment)
+            .ok_or_else(|| {
+                PublicError::Missing(format!(
+                    "this bot has no {environment} environment: add it on Disblock first"
+                ))
+            })
+    };
+    find().await?;
+    bots::deploy_version_id(state, access.user_id, id, environment, version_id).await?;
+    find().await
+}
+
+fn read_program(body: &Validation) -> Result<Program, Box<ProgramIssue>> {
     let malformed = |message: String, location: Option<ErrorLocation>| {
         Box::new(ProgramIssue {
             code: "invalid_format",
@@ -394,6 +486,12 @@ fn read_program(body: Validation) -> Result<Program, Box<ProgramIssue>> {
             None,
         ));
     }
+    if let Some(number) = inexact_integer(&body.program) {
+        return Err(malformed(
+            format!("{number} is too large: whole numbers go up to {MAX_EXACT_INTEGER}"),
+            None,
+        ));
+    }
     Program::deserialize(&body.program).map_err(|error| {
         let (place, location, error) = faulty_part(&body.program)
             .map_or((String::new(), None, error), |part| {
@@ -401,6 +499,22 @@ fn read_program(body: Validation) -> Result<Program, Box<ProgramIssue>> {
             });
         malformed(format!("{place}{}", format_error(&error)), location)
     })
+}
+
+/// A whole number the editor could not open: browsers would round it.
+fn inexact_integer(value: &Value) -> Option<&serde_json::Number> {
+    match value {
+        Value::Number(number) => {
+            let exact = number.is_f64()
+                || number
+                    .as_i64()
+                    .is_some_and(|number| number.unsigned_abs() <= MAX_EXACT_INTEGER);
+            (!exact).then_some(number)
+        }
+        Value::Array(items) => items.iter().find_map(inexact_integer),
+        Value::Object(entries) => entries.values().find_map(inexact_integer),
+        _ => None,
+    }
 }
 
 /// The first trigger or subflow that cannot be read, since serde only says what

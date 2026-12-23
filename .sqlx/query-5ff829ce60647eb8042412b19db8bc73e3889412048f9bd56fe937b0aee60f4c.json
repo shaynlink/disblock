@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)\n           SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3, $4, $5, $6\n           FROM bot_versions\n           WHERE bot_id = $1\n           RETURNING id, version, summary, handler_count, subflow_count, created_at",
+  "query": "SELECT id, version, summary, handler_count, subflow_count,\n                  workspace IS NOT NULL AS \"has_blocks!\", created_at\n           FROM bot_versions\n           WHERE bot_id = $1\n           ORDER BY version DESC\n           LIMIT $2",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,12 @@
       },
       {
         "ordinal": 5,
+        "name": "has_blocks!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -73,11 +79,7 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Text",
-        "Int4",
-        "Int4",
-        "Jsonb",
-        "Jsonb"
+        "Int8"
       ]
     },
     "nullable": [
@@ -86,8 +88,9 @@
       false,
       false,
       false,
+      null,
       false
     ]
   },
-  "hash": "39c7d10cdd7dbeaf759435846936ae2cf09e7374f593f933715e1f0d3e52c9d4"
+  "hash": "5ff829ce60647eb8042412b19db8bc73e3889412048f9bd56fe937b0aee60f4c"
 }

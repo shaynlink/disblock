@@ -6,6 +6,8 @@ export interface StoredDraft {
   savedAt: string;
   /** The account's draft this copy was last in step with (its `updated_at`), if any. */
   revision: string | null;
+  /** The bot's version the blocks were made from, when it is known. */
+  baseVersion: number | null;
   /** The copy holds edits the account has not received. */
   pending: boolean;
 }
@@ -13,6 +15,7 @@ export interface StoredDraft {
 /** The account's copy of the draft, as the API returns it. */
 export interface RemoteDraft {
   workspace: object;
+  base_version: number | null;
   updated_at: string;
 }
 
@@ -26,7 +29,11 @@ export interface RemoteDraftState {
 export interface DraftRemote {
   load(): Promise<RemoteDraftState>;
   /** `leaving`: the page is closing, the request must outlive it. */
-  save(workspace: object, leaving: boolean): Promise<{ updated_at: string }>;
+  save(
+    workspace: object,
+    baseVersion: number | null,
+    leaving: boolean,
+  ): Promise<{ updated_at: string }>;
   remove(): Promise<void>;
   /** The same request may work later (network, server), as opposed to being refused. */
   isRetryable(error: unknown): boolean;
@@ -61,6 +68,7 @@ function parseDraft(value: unknown): StoredDraft | null {
     workspace: value.workspace,
     savedAt: typeof value.savedAt === "string" ? value.savedAt : "",
     revision: typeof value.revision === "string" ? value.revision : null,
+    baseVersion: typeof value.baseVersion === "number" ? value.baseVersion : null,
     // A copy from before drafts reached the account was never sent to it.
     pending: value.pending !== false,
   };
@@ -134,11 +142,37 @@ export interface DraftResolution {
  *
  * Clocks of two devices cannot be compared, so revisions decide whenever they can: a local copy
  * last in step with the account's current draft is that draft, plus any edit made since.
+ *
+ * A copy made from an older version than `latestVersion` is only offered: another device, the API
+ * or an assistant saved the bot since, and the copy does not have those changes.
  */
 export function resolveDrafts(
   local: StoredDraft | null,
   remote: RemoteDraftState | null,
+  latestVersion: number | null = null,
 ): DraftResolution {
+  const found = chooseDraft(local, remote);
+  return found.apply && isOutdated(found.apply, remote, latestVersion)
+    ? { apply: null, offer: found.apply }
+    : found;
+}
+
+function isOutdated(
+  draft: StoredDraft,
+  remote: RemoteDraftState | null,
+  latestVersion: number | null,
+): boolean {
+  if (draft.baseVersion !== null && latestVersion !== null) {
+    return draft.baseVersion < latestVersion;
+  }
+  // The server's clock dates both the account's draft and the program.
+  return (
+    remote?.draft?.updated_at === draft.revision &&
+    isAfter(remote?.program_saved_at ?? null, draft.revision)
+  );
+}
+
+function chooseDraft(local: StoredDraft | null, remote: RemoteDraftState | null): DraftResolution {
   // Offline, this browser's copy is all there is.
   if (!remote) {
     return { apply: local, offer: null };
@@ -147,6 +181,7 @@ export function resolveDrafts(
     workspace: remote.draft.workspace,
     savedAt: remote.draft.updated_at,
     revision: remote.draft.updated_at,
+    baseVersion: remote.draft.base_version,
     pending: false,
   };
   if (!local || (!local.pending && local.revision !== account?.revision)) {
@@ -176,6 +211,7 @@ function isAfter(left: string | null, right: string | null): boolean {
 interface Edit {
   workspace: object;
   savedAt: string;
+  baseVersion: number | null;
 }
 
 export interface DraftSyncOptions {
@@ -196,6 +232,7 @@ export interface DraftSyncOptions {
 export class DraftSync {
   private readonly options: Required<DraftSyncOptions>;
   private latest: Edit | null = null;
+  private base: number | null = null;
   /** The last edit the account confirmed. */
   private synced: Edit | null = null;
   private revision: string | null = null;
@@ -236,7 +273,16 @@ export class DraftSync {
     // Unreachable: a draft may be there, and clearing must then remove it.
     this.remoteExists ||= found ? found.draft !== null : true;
     this.revision ??= found?.draft?.updated_at ?? local?.revision ?? null;
-    return resolveDrafts(local, found);
+    return resolveDrafts(local, found, this.base);
+  }
+
+  /** The bot's version the blocks on screen are made from, or were saved as. */
+  get baseVersion(): number | null {
+    return this.base;
+  }
+
+  startFrom(version: number | null): void {
+    this.base = version;
   }
 
   /** There is a draft in progress. */
@@ -246,7 +292,11 @@ export class DraftSync {
 
   /** The editor opened `draft`: from now on it is the latest edit. */
   adopt(draft: StoredDraft): void {
-    this.latest = { workspace: draft.workspace, savedAt: draft.savedAt };
+    this.latest = {
+      workspace: draft.workspace,
+      savedAt: draft.savedAt,
+      baseVersion: draft.baseVersion,
+    };
     if (draft.pending) {
       this.options.onStatus("saving");
       this.startTimers();
@@ -257,7 +307,11 @@ export class DraftSync {
   }
 
   schedule(workspace: object): void {
-    this.latest = { workspace, savedAt: new Date().toISOString() };
+    this.latest = {
+      workspace,
+      savedAt: new Date().toISOString(),
+      baseVersion: this.base,
+    };
     this.options.onStatus("saving");
     this.startTimers();
   }
@@ -364,7 +418,11 @@ export class DraftSync {
         if (edit) {
           // Set first: a request that fails on the way back may still have been applied.
           this.remoteExists = true;
-          const { updated_at } = await this.options.remote.save(edit.workspace, leaving);
+          const { updated_at } = await this.options.remote.save(
+            edit.workspace,
+            edit.baseVersion,
+            leaving,
+          );
           this.revision = updated_at;
           this.remoteSaved(edit);
         } else {

@@ -13,7 +13,8 @@ use crate::credentials::{Credential, Store};
 use crate::error::CliError;
 use crate::output::{self, date, plain, table};
 use crate::{
-    Cli, Command, Environment, LoginArgs, LogsArgs, PullArgs, StatsArgs, ValidateArgs, login,
+    Cli, Command, DeployArgs, Environment, LoginArgs, LogsArgs, PullArgs, PushArgs, StatsArgs,
+    ValidateArgs, login,
 };
 
 /// The most runs the API gives at once.
@@ -50,6 +51,9 @@ pub async fn run(
         Command::Versions(args) => session.versions(&args.bot).await?,
         Command::Pull(args) => session.pull(&args).await?,
         Command::Validate(args) => return session.validate(&args).await,
+        Command::Push(args) => session.push(&args).await?,
+        Command::Deploy(args) => session.deploy(&args).await?,
+        Command::Promote(args) => session.promote(&args.bot).await?,
         Command::Logs(args) => session.logs(&args).await?,
         Command::Stats(args) => session.stats(&args).await?,
     }
@@ -350,10 +354,7 @@ impl Session<'_> {
         let Some(path) = &args.output else {
             return Ok(output::json(self.out, &answer)?);
         };
-        std::fs::write(path, format!("{answer:#}\n")).map_err(|source| CliError::Write {
-            path: path.clone(),
-            source,
-        })?;
+        write_document(path, &answer)?;
         let version: Version = parse(self.server, &answer)?;
         eprintln!("Wrote v{} to {}", version.version, path.display());
         Ok(())
@@ -374,6 +375,89 @@ impl Session<'_> {
             }
         }
         Ok(result.valid)
+    }
+
+    async fn push(&mut self, args: &PushArgs) -> Result<(), CliError> {
+        let mut document = read_program(&args.file)?;
+        let pulled = document["version"].clone();
+        document["base_version"] = match args.base {
+            Some(base) => json!(base),
+            None if pulled.is_i64() => pulled.clone(),
+            None => return Err(CliError::NoBase(args.file.clone())),
+        };
+        let id = self.bot_id(&args.bot.bot).await?;
+        let answer = self
+            .api
+            .post(&["bots", &id, "versions"], &document)
+            .await
+            .map_err(|error| match error {
+                CliError::Api {
+                    code: Some(code),
+                    message,
+                    ..
+                } if code == "version_conflict" => CliError::Outdated(message),
+                error => error,
+            })?;
+        let saved: Version = parse(self.server, &answer)?;
+        // The next push starts from this version. A file that never named one
+        // stays as its author wrote it.
+        if pulled.is_i64() && args.file != Path::new("-") {
+            for field in ["version", "summary", "created_at"] {
+                document[field] = answer[field].clone();
+            }
+            if let Some(fields) = document.as_object_mut() {
+                fields.remove("base_version");
+            }
+            write_document(&args.file, &document)?;
+        }
+        if self.json {
+            return Ok(output::json(self.out, &answer)?);
+        }
+        writeln!(self.out, "Saved v{}, not online yet", saved.version)?;
+        Ok(())
+    }
+
+    async fn deploy(&mut self, args: &DeployArgs) -> Result<(), CliError> {
+        let id = self.bot_id(&args.bot.bot).await?;
+        self.put_online(&id, args.version, &args.env).await
+    }
+
+    async fn promote(&mut self, bot: &str) -> Result<(), CliError> {
+        let id = self.bot_id(bot).await?;
+        let detail: BotDetail = parse(self.server, &self.api.get(&["bots", &id], &[]).await?)?;
+        let version = detail
+            .environments
+            .iter()
+            .find(|environment| environment.name == "test")
+            .and_then(|environment| environment.version)
+            .ok_or(CliError::NothingToPromote)?;
+        self.put_online(&id, version, "production").await
+    }
+
+    async fn put_online(
+        &mut self,
+        id: &str,
+        version: i32,
+        environment: &str,
+    ) -> Result<(), CliError> {
+        let answer = self
+            .api
+            .post(
+                &["bots", id, "environments", environment, "deployments"],
+                &json!({ "version": version }),
+            )
+            .await?;
+        if self.json {
+            return Ok(output::json(self.out, &answer)?);
+        }
+        let online: EnvironmentStatus = parse(self.server, &answer)?;
+        writeln!(
+            self.out,
+            "v{version} is deployed in {} ({})",
+            plain(&online.name),
+            plain(&online.status),
+        )?;
+        Ok(())
     }
 
     async fn logs(&mut self, args: &LogsArgs) -> Result<(), CliError> {
@@ -517,7 +601,14 @@ const fn on_or_off(enabled: bool) -> &'static str {
     if enabled { "on" } else { "off" }
 }
 
-/// The program to check, whether the file holds a version, as `pull` writes it,
+fn write_document(path: &Path, document: &Value) -> Result<(), CliError> {
+    std::fs::write(path, format!("{document:#}\n")).map_err(|source| CliError::Write {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+/// The program to send, whether the file holds a version, as `pull` writes it,
 /// or the program alone.
 fn read_program(path: &Path) -> Result<Value, CliError> {
     let read = || -> std::io::Result<Vec<u8>> {

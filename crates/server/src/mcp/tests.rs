@@ -69,10 +69,22 @@ async fn an_assistant_reads_and_checks_a_bot(db: PgPool) {
     let client = connect(&api, &token).await;
 
     let tools = client.list_all_tools().await.expect("tools");
-    assert_eq!(tools.len(), 8);
+    assert_eq!(tools.len(), 11);
     for tool in &tools {
         let annotations = tool.annotations.as_ref().expect("annotations");
-        assert_eq!(annotations.read_only_hint, Some(true), "{}", tool.name);
+        let writes = ["save_version", "deploy_to_test", "deploy_to_production"];
+        assert_eq!(
+            annotations.read_only_hint,
+            Some(!writes.contains(&tool.name.as_ref())),
+            "{}",
+            tool.name
+        );
+        assert_eq!(
+            annotations.destructive_hint.unwrap_or_default(),
+            tool.name == "deploy_to_production",
+            "{}",
+            tool.name
+        );
         assert!(annotations.title.is_some(), "{}", tool.name);
         assert!(tool.description.is_some(), "{}", tool.name);
     }
@@ -154,6 +166,51 @@ async fn a_tool_that_fails_says_why(db: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn an_assistant_saves_and_deploys(db: PgPool) {
+    let api = Harness::new(db).await;
+    api.insert_version(1, Some(api.fixture.production)).await;
+    api.hold().await;
+    let bot = api.fixture.bot;
+    let token = api
+        .token(
+            api.owner,
+            &[Scope::BotsRead, Scope::ProgramsWrite, Scope::DeployTest],
+            None,
+        )
+        .await;
+    let client = connect(&api, &token).await;
+
+    let mut changed = program();
+    changed["handlers"][0]["actions"][0]["content"] = json!("Pong!");
+    let save = json!({ "bot": "bot", "program": changed, "base_version": 1 });
+    let saved = read(&client, "save_version", save.clone()).await;
+    assert_eq!(saved["version"], 2);
+    let (failed, text) = call(&client, "save_version", save).await;
+    assert!(failed && text.contains("(version_conflict)"), "{text}");
+
+    let deploy = json!({ "bot": bot, "version": 2 });
+    let test = read(&client, "deploy_to_test", deploy.clone()).await;
+    assert_eq!(
+        (&test["name"], &test["version"]),
+        (&json!("test"), &json!(2))
+    );
+    let (failed, text) = call(&client, "deploy_to_production", deploy).await;
+    assert!(failed && text.contains("(insufficient_scope)"), "{text}");
+
+    changed["handlers"][0]["trigger"]["name"] = json!("Not Valid");
+    let (failed, text) = call(
+        &client,
+        "save_version",
+        json!({ "bot": bot, "program": changed, "base_version": 2 }),
+    )
+    .await;
+    assert!(failed);
+    let issue: Value = serde_json::from_str(&text).expect("issue");
+    assert_eq!(issue["code"], "invalid_program");
+    assert_eq!(issue["location"]["handler"], 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_client_without_a_token_learns_how_to_get_one(db: PgPool) {
     let api = Harness::new(db).await;
     let public_url = &api.state.config.public_url;
@@ -170,7 +227,10 @@ async fn a_client_without_a_token_learns_how_to_get_one(db: PgPool) {
     let metadata = format!("{public_url}/.well-known/oauth-protected-resource/mcp");
     assert_eq!(
         response.headers()["www-authenticate"],
-        format!(r#"Bearer resource_metadata="{metadata}", scope="bots:read logs:read""#)
+        format!(
+            "Bearer resource_metadata=\"{metadata}\", \
+             scope=\"bots:read logs:read programs:write deploy:test deploy:production\""
+        )
     );
     let document: Value = api
         .state
@@ -188,7 +248,13 @@ async fn a_client_without_a_token_learns_how_to_get_one(db: PgPool) {
     assert_eq!(document["resource"], format!("{public_url}/mcp"));
     assert_eq!(
         document["scopes_supported"],
-        json!(["bots:read", "logs:read"])
+        json!([
+            "bots:read",
+            "logs:read",
+            "programs:write",
+            "deploy:test",
+            "deploy:production"
+        ])
     );
 
     // A web application asks first whether it may call.

@@ -21,9 +21,10 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::access::Access;
 use crate::bots::BotUsageStats;
+use crate::error::ApiError;
 use service::{
-    Bot, BotDetail, Logs, LogsQuery, Me, PublicError, StatsQuery, Validation, ValidationResult,
-    Version, VersionProgram, production,
+    Bot, BotDetail, Environment, Logs, LogsQuery, Me, NewVersion, PublicError, StatsQuery,
+    Validation, ValidationResult, Version, VersionProgram, production,
 };
 
 type PathOf<T> = WithRejection<Path<T>, PublicError>;
@@ -35,10 +36,17 @@ pub fn routes() -> Router<AppState> {
         .route("/v1/bots", routing::get(list_bots))
         .route("/v1/bots/{id}", routing::get(get_bot))
         .route("/v1/bots/{id}/program", routing::get(deployed_program))
-        .route("/v1/bots/{id}/versions", routing::get(list_versions))
+        .route(
+            "/v1/bots/{id}/versions",
+            routing::get(list_versions).post(save_version),
+        )
         .route(
             "/v1/bots/{id}/versions/{version}",
             routing::get(get_version),
+        )
+        .route(
+            "/v1/bots/{id}/environments/{environment}/deployments",
+            routing::post(deploy),
         )
         .route("/v1/bots/{id}/validate", routing::post(validate))
         .route("/v1/bots/{id}/logs", routing::get(logs))
@@ -67,16 +75,30 @@ impl From<JsonRejection> for PublicError {
 impl IntoResponse for PublicError {
     fn into_response(self) -> Response {
         let (code, message) = self.describe();
+        let mut body = json!({ "error": message, "code": code });
         let status = match self {
             Self::Access(error) => return error.into_response(),
             Self::Malformed(_) => StatusCode::BAD_REQUEST,
-            Self::NotDeployed => StatusCode::NOT_FOUND,
+            Self::NotDeployed | Self::Missing(_) => StatusCode::NOT_FOUND,
+            Self::Program(issue) => {
+                body["location"] = json!(issue.location);
+                match issue.plan {
+                    Some(plan) => {
+                        body["plan"] = json!(plan);
+                        StatusCode::PAYMENT_REQUIRED
+                    }
+                    None => StatusCode::UNPROCESSABLE_ENTITY,
+                }
+            }
             Self::Api(error) => {
                 error.log();
+                if let ApiError::VersionConflict { latest } = error {
+                    body["version"] = json!(latest);
+                }
                 error.status()
             }
         };
-        (status, Json(json!({ "error": message, "code": code }))).into_response()
+        (status, Json(body)).into_response()
     }
 }
 
@@ -122,6 +144,32 @@ async fn list_versions(
     WithRejection(Path(id), _): PathOf<Uuid>,
 ) -> Result<Json<Vec<Version>>, PublicError> {
     Ok(Json(service::versions(&state, &access, id).await?))
+}
+
+async fn save_version(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path(id), _): PathOf<Uuid>,
+    WithRejection(Json(body), _): WithRejection<Json<NewVersion>, PublicError>,
+) -> Result<(StatusCode, Json<Version>), PublicError> {
+    let version = service::save_version(&state, &access, id, body).await?;
+    Ok((StatusCode::CREATED, Json(version)))
+}
+
+#[derive(Debug, Deserialize)]
+struct Deployment {
+    version: i32,
+}
+
+/// Answers with the environment as it is now.
+async fn deploy(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, environment)), _): PathOf<(Uuid, String)>,
+    WithRejection(Json(body), _): WithRejection<Json<Deployment>, PublicError>,
+) -> Result<Json<Environment>, PublicError> {
+    let environment = service::deploy(&state, &access, id, &environment, body.version).await?;
+    Ok(Json(environment))
 }
 
 async fn get_version(

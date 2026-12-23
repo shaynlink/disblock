@@ -41,7 +41,7 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
   logic_if: { slots: { CONDITION: boolean } },
   logic_if_only: { slots: { CONDITION: boolean } },
   logic_if_elseif: { slots: { COND1: boolean, COND2: boolean } },
-  logic_switch_three: { slots: { VALUE: any, CASE1: any, CASE2: any, CASE3: any } },
+  logic_switch_three: { slots: { VALUE: any } },
   logic_ternary: { output: null, slots: { CONDITION: boolean, WHEN_TRUE: any, WHEN_FALSE: any } },
   logic_is_empty: { output: boolean, slots: { VALUE: any } },
   logic_is_defined: { output: boolean, slots: { VALUE: any } },

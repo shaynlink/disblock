@@ -15,6 +15,12 @@ const BLOCK_TEXT: Record<Locale, Readonly<Record<string, readonly string[]>>> = 
   fr: BLOCK_TEXT_FR,
 };
 
+/** What the switch block says before each of its values, and before the actions of that value. */
+export const SWITCH_CASE_TEXT: Readonly<Record<Locale, readonly [string, string]>> = {
+  en: ["if it is", "then"],
+  fr: ["si c'est", "alors"],
+};
+
 /** The lines of a block, `{FIELD}` marking each field and input. */
 export function blockLines(type: string, locale: Locale): readonly string[] {
   const lines = BLOCK_TEXT[locale][type];

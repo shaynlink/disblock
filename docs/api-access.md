@@ -45,10 +45,12 @@ access to Discord tokens, secret values, billing or account deletion.
 | `GET /api/v1/bots/{id}/versions`: as many as the bot's plan keeps | `bots:read` |
 | `GET /api/v1/bots/{id}/versions/{version}`: one version and its program | `bots:read` |
 | `POST /api/v1/bots/{id}/validate`: check a program, save nothing | `bots:read` |
+| `POST /api/v1/bots/{id}/versions`: save a version, put nothing online | `programs:write` |
+| `POST /api/v1/bots/{id}/environments/{environment}/deployments`: put a version online | `deploy:test` or `deploy:production` |
 | `GET /api/v1/bots/{id}/logs?environment=&success=&limit=&before=` | `logs:read` |
 | `GET /api/v1/bots/{id}/stats?environment=&days=14`: 1 to 30 days | `logs:read` |
 
-The other scopes can be granted already, but no route uses them yet. `v1` may
+`webhooks:manage` can be granted already, but no route uses it yet. `v1` may
 gain routes and fields; none is renamed or removed.
 
 **Errors** are JSON objects with `error`, a sentence, and `code`, a stable name:
@@ -71,6 +73,25 @@ check is the one that saving runs, and stops at the first error:
 
 `location` says where, with positions counted from 0.
 
+**Saving** takes the same body plus `base_version`, the latest version the
+program was made from: `0` for a bot without versions. It answers `201` with the
+new version. A refused program answers `422`, or `402` for `plan_required`, with
+the fields above. When the bot has a later version, the answer is `409
+version_conflict` with its number in `version`, and nothing is saved: read that
+version and make the change again from it.
+
+**Deploying** takes `{"version": 12}` and answers with the environment. The
+commands are registered on Discord first; if Discord refuses, what was online
+stays. An older version is deployed the same way, which is how to go back.
+
+A version saved here has a program but no blocks. The editor makes them when it
+opens the bot (`web/src/blocks/fromProgram.ts`), says that the version came from
+the API, and names what no block can show. The blocks of the version before it
+are kept for the parts that did not change. While the version is not online, the
+editor shows it as not live yet, and saving there puts it online. A save in the
+editor is refused in the same way when a later version exists, and offers to
+open it or to replace it.
+
 **Limits** apply to the account, whatever the number of tokens, and follow the
 best plan among its bots: 60 requests a minute in Free, 120 in Pro, 300 in Ultra
 and 600 in Max. Past that the answer is `429` with `Retry-After`. The numbers
@@ -87,12 +108,19 @@ are in `crates/server/src/plans.rs` and `plan-grid.json`.
 | `disblock bots`, `status <bot>`, `versions <bot>` | List bots, show one, list its versions |
 | `disblock pull <bot> [--env test \| --version 12] [-o bot.json]` | Read a program |
 | `disblock validate <bot> bot.json` | Check a program; the exit code is 1 when it is refused |
+| `disblock push <bot> bot.json [--base 12]` | Save a program as a new version, without putting it online |
+| `disblock deploy <bot> <version> [--env production]` | Put a version online, in test unless told otherwise |
+| `disblock promote <bot>` | Put the version online in test online in production |
 | `disblock logs <bot> [--failed] [--follow]` | Show runs, oldest first |
 | `disblock stats <bot> [--days 7]` | Count runs and failures |
 
 `<bot>` is an ID or a name. `--json` prints the API's answers, one run per line
 for `logs`. `--url` or `DISBLOCK_URL` names another server, which must use HTTPS
 unless it is on this computer.
+
+`pull` writes the version's number in the file. `push` sends it as the base, then
+writes the new number, so that the next push starts from it. It is refused when
+someone saved a version since. `--base` gives the number for a file without one.
 
 In CI, set `DISBLOCK_TOKEN` to a personal token limited to `bots:read` and the
 bot to check; nothing is written to the disk. Otherwise the tokens are in
@@ -116,9 +144,15 @@ tools, with the same permissions and the same request limits.
 | `validate_program`: check a program, save nothing | `bots:read` |
 | `describe_program_format`: what a program may contain, then the exact schema of the names asked for | any |
 | `get_logs`, `get_stats` | `logs:read` |
+| `save_version`: save a program made from `base_version`, put nothing online | `programs:write` |
+| `deploy_to_test` | `deploy:test` |
+| `deploy_to_production` | `deploy:production` |
 
 `bot` is an ID or a name. A tool that fails answers with the API's sentence and
-`code`, which the assistant reads. Every tool only reads, and is declared so.
+`code`, which the assistant reads. The tools that only read are declared so, and
+`deploy_to_production` is declared destructive: assistants ask before calling it.
+The consent page ticks everything an assistant asks for except "Deploy to
+production".
 
 The format comes from `crates/program` (`json_schema` and `PLACEHOLDERS`), so a
 new block is described as soon as it exists; its doc comment is its description.
@@ -146,9 +180,9 @@ sends a personal token in the `Authorization` header.
 
 | Skill | For |
 | --- | --- |
-| `fix-bot` | Find why a bot fails or stays silent, from its runs and its program |
-| `change-bot` | Design a change and check it, then give the steps to follow in the editor |
-| `check-program-in-ci` | Keep a program in a repository and check it with the `disblock` command |
+| `fix-bot` | Find why a bot fails or stays silent, from its runs and its program, and repair it |
+| `change-bot` | Make a change, check it, save it and try it in the test environment |
+| `check-program-in-ci` | Keep a program in a repository, check it and deploy it with the `disblock` command |
 
 Both installers read the repository's default branch. After changing the plugin,
 raise `version` in its two manifests, `.claude-plugin/plugin.json` and

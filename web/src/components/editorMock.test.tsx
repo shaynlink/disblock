@@ -627,7 +627,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         workspace: {},
         program: { handlers: [] },
       }),
-    ).resolves.toEqual({ environment: "production" });
+    ).resolves.toEqual({ environment: "production", version: 3 });
 
     const versions = await mock.request<BotVersionSummary[]>(
       "GET",

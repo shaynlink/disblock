@@ -10,6 +10,7 @@ mod config;
 mod credits;
 mod crypto;
 mod drafts;
+mod environment_locks;
 mod error;
 mod guards;
 mod interactions;
@@ -62,6 +63,7 @@ pub struct AppState {
     pub cipher: TokenCipher,
     pub runtime: Runtime,
     pub limits: Arc<ratelimit::RateLimits>,
+    pub environments: Arc<environment_locks::EnvironmentLocks>,
     pub posthog: analytics::PosthogClient,
 }
 
@@ -162,6 +164,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         analytics::PosthogClient::spawn(config.posthog.as_ref(), http.clone());
 
     let state = AppState {
+        environments: Arc::new(environment_locks::EnvironmentLocks::new(&db)),
         db,
         config: config.clone(),
         http,
@@ -434,6 +437,7 @@ mod tests {
             providers: Default::default(),
         });
         let state = AppState {
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             db,
             config,
             http: reqwest::Client::builder()

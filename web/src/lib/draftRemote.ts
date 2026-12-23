@@ -5,7 +5,8 @@ import type { DraftRemote } from "./drafts.ts";
 export function draftRemote(botId: string): DraftRemote {
   return {
     load: () => api.draft(botId),
-    save: (workspace, leaving) => api.saveDraft(botId, workspace, leaving),
+    save: (workspace, baseVersion, leaving) =>
+      api.saveDraft(botId, workspace, baseVersion, leaving),
     remove: () => api.deleteDraft(botId),
     isRetryable: (error) =>
       !(error instanceof ApiError) || error.status >= 500 || error.status === 429,
