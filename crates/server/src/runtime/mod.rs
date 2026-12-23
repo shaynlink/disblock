@@ -55,7 +55,9 @@ use twilight_model::oauth::{Application, ApplicationFlags};
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
-use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
+use crate::guards::{
+    self, Admission, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason,
+};
 use crate::plans::{BotPlan, Plan};
 use commands::{CommandKey, GuildTargets, Installation};
 use interaction_ack::AckReceiver;
@@ -150,6 +152,7 @@ pub struct BotContext {
     /// interpolate encrypted HTTP secrets immediately before an outbound request.
     cipher: TokenCipher,
     log: ExecutionLog,
+    task_wakeups: Arc<tasks::Wakeups>,
 }
 
 impl BotContext {
@@ -361,6 +364,7 @@ struct Inner {
     events: Arc<permits::EventPermits>,
     interaction_keys: interaction_keys::InteractionKeys,
     guards: Arc<GuardShared>,
+    task_wakeups: Arc<tasks::Wakeups>,
     watermark_icon: Option<Arc<str>>,
     outbound: reqwest::Client,
 }
@@ -489,6 +493,7 @@ impl Runtime {
                     settings: RwLock::new(Settings::DEFAULT),
                     suspensions,
                 }),
+                task_wakeups: Arc::default(),
                 watermark_icon: watermark_icon(public_url),
                 outbound,
             }),
@@ -580,6 +585,23 @@ impl Runtime {
         Ok(application.verify_key)
     }
 
+    /// Let waiting accounts in by order of arrival while the Free capacity has
+    /// room, and start their bots. One pass only: the place it keeps for an
+    /// account without bots yet is not counted by the next one.
+    pub async fn admit_waiting(&self) -> Result<(), sqlx::Error> {
+        let admitted = guards::admit_waiting(&self.inner.db, Admission::UpToCap).await?;
+        if !admitted.is_empty() {
+            tracing::info!(
+                count = admitted.len(),
+                "let accounts in from the waiting list"
+            );
+        }
+        for owner_id in admitted {
+            self.start_bots_of(owner_id).await;
+        }
+        Ok(())
+    }
+
     /// Start the enabled bots of an account let in from the waiting list.
     pub async fn start_bots_of(&self, owner_id: Uuid) {
         let ids = match sqlx::query_scalar!(
@@ -653,6 +675,7 @@ impl Runtime {
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
+            task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
         if !needs_gateway_worker(&loaded.program) {
             let (program, _) = watch::channel(Arc::new(loaded.program));
@@ -1088,6 +1111,7 @@ impl Runtime {
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
+            task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
         Ok((context, Arc::new(loaded.program)))
     }
@@ -1977,8 +2001,10 @@ async fn run_scheduler(
 ) {
     let mut timers: HashMap<ScheduleSpec, CancellationToken> = HashMap::new();
     let mut at_time_timers: HashMap<AtTimeSpec, CancellationToken> = HashMap::new();
-    let mut due_tasks = tokio::time::interval(Duration::from_secs(1));
-    due_tasks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let task_wakeup = bot.task_wakeups.of(bot.environment_id);
+    // When to look for due tasks: now, for those stored before this start,
+    // then when the next one is due. `None` while no task is pending.
+    let mut next_tasks = Some(tokio::time::Instant::now());
     sync_schedule_timers(&bot, &program, &cancel, &mut timers);
     sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
 
@@ -1991,21 +2017,19 @@ async fn run_scheduler(
                 }
                 sync_schedule_timers(&bot, &program, &cancel, &mut timers);
                 sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
+                next_tasks = Some(tokio::time::Instant::now());
             }
-            _ = due_tasks.tick(), if program.borrow().uses_dynamic_tasks() => {
-                match tasks::claim_due(&bot.db, bot.environment_id, 25).await {
-                    Ok(tasks) => {
-                        let current = program.borrow().clone();
-                        for task in tasks {
-                            let bot = bot.clone();
-                            let program = current.clone();
-                            tokio::spawn(async move {
-                                dispatch::on_dynamic_task(&bot, &program, task.event_name, task.payload.0).await;
-                            });
-                        }
+            () = task_wakeup.notified() => next_tasks = Some(tokio::time::Instant::now()),
+            () = sleep_until_tasks(next_tasks), if program.borrow().uses_dynamic_tasks() => {
+                let current = program.borrow().clone();
+                let delay = match run_due_tasks(&bot, &current).await {
+                    Ok(delay) => delay,
+                    Err(error) => {
+                        tracing::error!(bot = %bot.id, %error, "failed to claim dynamic tasks");
+                        Some(tasks::RETRY_DELAY)
                     }
-                    Err(error) => tracing::error!(bot = %bot.id, %error, "failed to claim dynamic tasks"),
-                }
+                };
+                next_tasks = delay.map(|delay| tokio::time::Instant::now() + delay);
             }
         }
     }
@@ -2016,6 +2040,29 @@ async fn run_scheduler(
     for (_, token) in at_time_timers {
         token.cancel();
     }
+}
+
+/// Wait until `at`, or forever when no task is pending.
+async fn sleep_until_tasks(at: Option<tokio::time::Instant>) {
+    match at {
+        Some(at) => tokio::time::sleep_until(at).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Run the tasks that are due, and tell how long until the next one.
+async fn run_due_tasks(
+    bot: &Arc<BotContext>,
+    program: &Arc<CompiledProgram>,
+) -> Result<Option<Duration>, sqlx::Error> {
+    for task in tasks::claim_due(&bot.db, bot.environment_id, 25).await? {
+        let bot = Arc::clone(bot);
+        let program = Arc::clone(program);
+        tokio::spawn(async move {
+            dispatch::on_dynamic_task(&bot, &program, task.event_name, task.payload.0).await;
+        });
+    }
+    tasks::next_delay(&bot.db, bot.environment_id).await
 }
 
 fn sync_schedule_timers(
@@ -2546,6 +2593,117 @@ mod tests {
             ]
         );
         assert!(runtime.clear_commands(bot).await.is_err());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn wakes_the_scheduler_for_a_task_stored_while_it_sleeps(db: PgPool) {
+        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": {"type": "member_join"},
+            "actions": [{
+                "type": "debounce", "scope": "member", "key": "k",
+                "seconds": {"type": "number", "value": 5},
+                "event_name": "later", "payload": {"type": "empty_object"}
+            }]
+        }, {
+            "trigger": {"type": "custom_event", "name": "later"},
+            "actions": [{"type": "debug_log", "message": "late"}]
+        }]}))
+        .expect("program");
+        let version = sqlx::query_scalar!(
+            "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+             VALUES ($1, 1, 'v1', 0, 0, '{}', '{\"handlers\": []}') RETURNING id",
+            fixture.bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("version");
+        let cipher = TokenCipher::new(&[7; 32]);
+        let token = cipher.seal(fixture.production, "token").expect("seal");
+        sqlx::query!(
+            "UPDATE bot_environments
+             SET application_id = '1', token_nonce = $2, token_ciphertext = $3, deployed_version_id = $4
+             WHERE id = $1",
+            fixture.production,
+            token.nonce,
+            token.ciphertext,
+            version,
+        )
+        .execute(&db)
+        .await
+        .expect("environment");
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let (bot, _) = runtime
+            .interaction_target(fixture.production)
+            .await
+            .expect("target");
+        let program = program.compile().expect("valid program");
+        assert!(program.uses_dynamic_tasks());
+        let (_program, programs) = watch::channel(Arc::new(program));
+        let cancel = CancellationToken::new();
+        let scheduler = tokio::spawn(run_scheduler(Arc::clone(&bot), programs, cancel.clone()));
+        let executed = async |task: Uuid| {
+            for _ in 0..100 {
+                let done = sqlx::query_scalar!(
+                    r#"SELECT executed_at IS NOT NULL AS "done!" FROM bot_scheduled_tasks
+                       WHERE id = $1"#,
+                    task,
+                )
+                .fetch_one(&db)
+                .await
+                .expect("task");
+                if done {
+                    return true;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            false
+        };
+
+        // Let the first look, which finds nothing, put the scheduler to sleep.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let due = OffsetDateTime::now_utc().unix_timestamp() + 1;
+        let task = tasks::schedule(
+            &db,
+            fixture.production,
+            due,
+            "later",
+            disblock_program::Value::Null(()),
+        )
+        .await
+        .expect("schedule");
+        tokio::time::sleep(Duration::from_millis(1_500)).await;
+        let asleep = tasks::next_delay(&db, fixture.production)
+            .await
+            .expect("pending");
+        assert!(
+            asleep.is_some(),
+            "without a wake-up nothing reads the database"
+        );
+        bot.task_wakeups.of(fixture.production).notify_one();
+        assert!(executed(task).await, "a wake-up runs the task that is due");
+
+        // A wake-up before the due time makes the scheduler wait for it.
+        let due = OffsetDateTime::now_utc().unix_timestamp() + 2;
+        let task = tasks::schedule(
+            &db,
+            fixture.production,
+            due,
+            "later",
+            disblock_program::Value::Null(()),
+        )
+        .await
+        .expect("schedule");
+        bot.task_wakeups.of(fixture.production).notify_one();
+        assert!(
+            executed(task).await,
+            "the scheduler wakes when the task is due"
+        );
+
+        cancel.cancel();
+        scheduler.await.expect("scheduler");
     }
 
     #[sqlx::test(migrations = "../../migrations")]

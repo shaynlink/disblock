@@ -1098,6 +1098,7 @@ async fn perform(
             )
             .await
             .map_err(|error| format!("could not schedule task: {error}"))?;
+            bot.task_wakeups.of(bot.environment_id).notify_one();
             let write = VariableWrite {
                 scope: *result_scope,
                 name: result_name.clone(),
@@ -1163,7 +1164,8 @@ async fn perform(
             },
         )
         .await
-        .map_err(|error| format!("could not debounce task: {error}")),
+        .map_err(|error| format!("could not debounce task: {error}"))
+        .inspect(|()| bot.task_wakeups.of(bot.environment_id).notify_one()),
         Effect::DebugLog { message } => {
             tracing::debug!(bot = %bot.id, message, "flow debug log");
             Ok(())

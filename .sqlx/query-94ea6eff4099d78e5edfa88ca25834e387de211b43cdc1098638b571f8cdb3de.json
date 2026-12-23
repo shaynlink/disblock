@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXTRACT(EPOCH FROM min(run_at) - now())::float8 FROM bot_scheduled_tasks WHERE environment_id = $1 AND cancelled_at IS NULL AND executed_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "extract",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "94ea6eff4099d78e5edfa88ca25834e387de211b43cdc1098638b571f8cdb3de"
+}
