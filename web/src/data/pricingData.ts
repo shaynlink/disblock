@@ -101,6 +101,10 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
           value: (limits) => formatCount(limits.api_requests_per_minute, "en"),
         },
         {
+          label: "Outgoing webhooks",
+          value: (limits) => formatCount(limits.outgoing_webhooks, "en"),
+        },
+        {
           label: "Program versions kept",
           value: (limits) => (limits.versions === null ? "All" : `Last ${limits.versions}`),
         },
@@ -218,6 +222,10 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
         {
           label: "Requêtes API par minute",
           value: (limits) => formatCount(limits.api_requests_per_minute, "fr"),
+        },
+        {
+          label: "Webhooks sortants",
+          value: (limits) => formatCount(limits.outgoing_webhooks, "fr"),
         },
         {
           label: "Versions du programme conservées",

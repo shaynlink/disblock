@@ -48,6 +48,8 @@ pub struct Limits {
     pub priority_support: bool,
     /// Requests to the public API, for the whole account: its best plan counts.
     pub api_requests_per_minute: NonZeroU32,
+    /// The addresses told what happens to the bot.
+    pub outgoing_webhooks: i64,
 }
 
 const fn per_minute(requests: u32) -> NonZeroU32 {
@@ -73,6 +75,7 @@ impl Plan {
                 watermark: true,
                 priority_support: false,
                 api_requests_per_minute: per_minute(60),
+                outgoing_webhooks: 1,
             },
             Self::Pro => Limits {
                 price_month_cents: 600,
@@ -87,6 +90,7 @@ impl Plan {
                 watermark: false,
                 priority_support: false,
                 api_requests_per_minute: per_minute(120),
+                outgoing_webhooks: 3,
             },
             Self::Ultra => Limits {
                 price_month_cents: 2_000,
@@ -101,6 +105,7 @@ impl Plan {
                 watermark: false,
                 priority_support: true,
                 api_requests_per_minute: per_minute(300),
+                outgoing_webhooks: 10,
             },
             Self::Max => Limits {
                 price_month_cents: 5_000,
@@ -115,6 +120,7 @@ impl Plan {
                 watermark: false,
                 priority_support: true,
                 api_requests_per_minute: per_minute(600),
+                outgoing_webhooks: 25,
             },
         }
     }
@@ -475,6 +481,10 @@ mod tests {
         assert_eq!(
             Plan::ALL.map(|plan| plan.limits().api_requests_per_minute.get()),
             [60, 120, 300, 600]
+        );
+        assert_eq!(
+            Plan::ALL.map(|plan| plan.limits().outgoing_webhooks),
+            [1, 3, 10, 25]
         );
 
         assert_eq!(FREE_BOTS_PER_ACCOUNT, 3);

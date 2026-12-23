@@ -20,6 +20,11 @@ Use the tools of the `disblock` MCP server. The ones below only read, so check f
    from 0. When a version broke the bot, read the previous version too and compare the handler.
 5. Give the cause with its evidence: the error, how often, and the exact action in the program.
 
+When the question is about an outgoing webhook, the requests Disblock sends to the user's own server,
+use `list_webhooks` and `list_webhook_deliveries` instead: each delivery says what the address
+answered. Once the address is repaired, `replay_webhook_delivery` sends one again, which the user has
+to ask for.
+
 A trigger that never appears in the runs never reached the bot. Check that its command is online
 in the environment the user tests, and that the bot is in the server.
 

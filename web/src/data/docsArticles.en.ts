@@ -663,6 +663,24 @@ export const DOCS_EN: DocArticles = {
           },
         ],
       },
+      {
+        id: "outgoing-webhooks",
+        heading: "Hear about it on your own server",
+        blocks: [
+          {
+            type: "p",
+            text: "**Settings → Outgoing webhooks** lists addresses Disblock calls when something happens to the bot: a deployment that succeeded or failed, errors gathered every 5 minutes, a token Discord refuses, the monthly run limit, or a suspension. **Send a test** tries the address right away.",
+          },
+          {
+            type: "p",
+            text: "Each request is a signed JSON POST in the [Standard Webhooks](https://www.standardwebhooks.com) format, whose libraries check the signature with the secret shown when you create the webhook. Your server has 10 seconds to answer with a 2xx status.",
+          },
+          {
+            type: "p",
+            text: "Otherwise Disblock tries again up to 6 times over a day and a half. **Show deliveries** says what your server answered, and **Send again** repeats a delivery. After 3 days without a success, the webhook is turned off until you turn it on again.",
+          },
+        ],
+      },
     ],
   },
   "discord-setup": {
@@ -810,6 +828,7 @@ export const DOCS_EN: DocArticles = {
               ["Program versions", "Last 10", "Last 50", "All", "All"],
               ["Custom status", "—", "Included", "Included", "Included"],
               ["“Made with Disblock” footer", "Yes", "—", "—", "—"],
+              ["Outgoing webhooks", "1", "3", "10", "25"],
               ["Priority support", "—", "—", "Included", "Included"],
             ],
           },
@@ -937,7 +956,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables and API access. Tokens are never included.",
+              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included.",
               "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
               "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
             ],

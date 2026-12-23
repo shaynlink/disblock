@@ -1,6 +1,6 @@
 {
   "name": "disblock",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fix, change and deploy the Discord bots you build with Disblock",
   "author": { "name": "Disblock", "url": "https://disblock.org" },
   "homepage": "https://disblock.org",

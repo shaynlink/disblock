@@ -26,13 +26,17 @@ import type {
   ErrorLocation,
   ExecutionEntry,
   EnvironmentCommand,
+  NewOutgoingWebhook,
   NewPersonalToken,
+  OutgoingWebhook,
+  OutgoingWebhookWithSecret,
   PersonalToken,
   Program,
   RestoredProgram,
   SavedProgram,
   SetWebhookSecretResponse,
   User,
+  WebhookDelivery,
 } from "./types.ts";
 
 export type Plan = "free" | "pro" | "ultra" | "max";
@@ -55,6 +59,8 @@ export interface PlanLimits {
   priority_support: boolean;
   /** Requests to the public API, for the whole account: its best plan counts. */
   api_requests_per_minute: number;
+  /** The addresses told what happens to the bot. */
+  outgoing_webhooks: number;
 }
 
 export interface PlanOffer {
@@ -391,6 +397,28 @@ export const api = {
     request<ExecutionEntry[]>("GET", inEnvironment(`/bots/${id}/executions`, environment)),
   botStats: (id: string, environment: string, days = 14) =>
     request<BotUsageStats>("GET", inEnvironment(`/bots/${id}/stats?days=${days}`, environment)),
+  outgoingWebhooks: (id: string) =>
+    request<OutgoingWebhook[]>("GET", `/bots/${id}/outgoing-webhooks`),
+  createOutgoingWebhook: (id: string, webhook: NewOutgoingWebhook) =>
+    request<OutgoingWebhookWithSecret>("POST", `/bots/${id}/outgoing-webhooks`, webhook),
+  updateOutgoingWebhook: (
+    id: string,
+    webhookId: string,
+    changes: Partial<NewOutgoingWebhook> & { enabled?: boolean },
+  ) => request<OutgoingWebhook>("PATCH", `/bots/${id}/outgoing-webhooks/${webhookId}`, changes),
+  deleteOutgoingWebhook: (id: string, webhookId: string) =>
+    request<void>("DELETE", `/bots/${id}/outgoing-webhooks/${webhookId}`),
+  renewOutgoingWebhookSecret: (id: string, webhookId: string) =>
+    request<OutgoingWebhookWithSecret>("POST", `/bots/${id}/outgoing-webhooks/${webhookId}/secret`),
+  testOutgoingWebhook: (id: string, webhookId: string) =>
+    request<WebhookDelivery>("POST", `/bots/${id}/outgoing-webhooks/${webhookId}/test`),
+  webhookDeliveries: (id: string, webhookId: string) =>
+    request<WebhookDelivery[]>("GET", `/bots/${id}/outgoing-webhooks/${webhookId}/deliveries`),
+  replayWebhookDelivery: (id: string, webhookId: string, deliveryId: string) =>
+    request<WebhookDelivery>(
+      "POST",
+      `/bots/${id}/outgoing-webhooks/${webhookId}/deliveries/${deliveryId}/replay`,
+    ),
   botWebhooks: (id: string, environment: string) =>
     request<BotWebhookSummary[]>("GET", inEnvironment(`/bots/${id}/webhooks`, environment)),
   setWebhookSecret: (

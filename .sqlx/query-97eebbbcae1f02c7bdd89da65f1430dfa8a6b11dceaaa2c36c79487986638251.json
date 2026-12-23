@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE webhook_deliveries\n         SET attempts = $1, next_attempt_at = now() - interval '1 hour' WHERE attempts > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "97eebbbcae1f02c7bdd89da65f1430dfa8a6b11dceaaa2c36c79487986638251"
+}

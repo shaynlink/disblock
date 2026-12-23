@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH previous AS (\n                 SELECT token_rejected_at FROM bot_environments WHERE id = $1 FOR UPDATE\n               )\n               UPDATE bot_environments e\n               SET token_rejected_at = COALESCE(e.token_rejected_at, now()),\n                   status_detail = CASE WHEN e.status = 'stopped' THEN e.status_detail ELSE $2 END,\n                   status = CASE WHEN e.status = 'stopped' THEN e.status ELSE 'error' END,\n                   updated_at = now()\n               FROM previous\n               WHERE e.id = $1\n               RETURNING e.bot_id, e.slug, previous.token_rejected_at IS NULL AS \"is_new!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bot_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "bot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "is_new!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "d2d86ab85fa6f990f9654639048e97abb9fb0d6ee9c67f30dbaae565f7210428"
+}

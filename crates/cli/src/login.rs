@@ -21,7 +21,8 @@ use crate::error::CliError;
 const CLIENT_ID: &str = "disblock-cli";
 /// What this version of the tool uses. The account may still refuse a part, and
 /// the consent page leaves production out unless its box is ticked.
-const SCOPES: &str = "bots:read logs:read programs:write deploy:test deploy:production";
+const SCOPES: &str =
+    "bots:read logs:read programs:write webhooks:manage deploy:test deploy:production";
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(600);
 const CALLBACK_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_CALLBACK_BYTES: usize = 8 * 1024;

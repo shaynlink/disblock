@@ -1,34 +1,9 @@
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import type { ApiScope, Bot, GivenAccess } from "../types.ts";
+import { CHOICE_CLASS } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { Choice } from "./Choice.tsx";
 import { Tag } from "./Tag.tsx";
-
-const CHOICE = "mt-0.5 size-4 shrink-0 accent-[var(--spark)]";
-
-function Choice({
-  control,
-  label,
-  hint,
-  tag,
-}: {
-  control: ReactNode;
-  label: string;
-  hint?: string;
-  tag?: ReactNode;
-}) {
-  return (
-    <label className="flex cursor-pointer items-start gap-2.5 text-sm">
-      {control}
-      <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-2 font-medium">
-          {label}
-          {tag}
-        </span>
-        {hint && <span className="block text-xs text-ink-muted">{hint}</span>}
-      </span>
-    </label>
-  );
-}
 
 /** Chooses the permissions and the bots given to a token or an application. */
 export function AccessPicker({
@@ -63,7 +38,7 @@ export function AccessPicker({
             control={
               <input
                 type="checkbox"
-                className={CHOICE}
+                className={CHOICE_CLASS}
                 checked={value.scopes.includes(scope)}
                 onChange={(event) =>
                   onChange({
@@ -87,7 +62,7 @@ export function AccessPicker({
             <input
               type="radio"
               name={name}
-              className={CHOICE}
+              className={CHOICE_CLASS}
               checked={chosen === null}
               onChange={() => onChange({ ...value, bot_ids: null })}
             />
@@ -100,7 +75,7 @@ export function AccessPicker({
             <input
               type="radio"
               name={name}
-              className={CHOICE}
+              className={CHOICE_CLASS}
               checked={chosen !== null}
               disabled={bots.length === 0}
               onChange={() => onChange({ ...value, bot_ids: [] })}
@@ -116,7 +91,7 @@ export function AccessPicker({
                 control={
                   <input
                     type="checkbox"
-                    className={CHOICE}
+                    className={CHOICE_CLASS}
                     checked={chosen.includes(bot.id)}
                     onChange={(event) =>
                       onChange({

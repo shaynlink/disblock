@@ -14,6 +14,10 @@ use crate::AppState;
 use crate::access::{Access, AccessError, Scope};
 use crate::bots::{self, BotUsageStats};
 use crate::error::ApiError;
+use crate::outgoing_webhooks::events::EventKind;
+use crate::outgoing_webhooks::{
+    self, Delivery, NewWebhook, Webhook, WebhookChanges, WebhookRef, WebhookWithSecret,
+};
 use crate::plans::{BotPlan, Plan};
 
 const DEFAULT_LOGS: i64 = 50;
@@ -94,6 +98,7 @@ impl PublicError {
                     ApiError::NotFound => "not_found",
                     ApiError::BadRequest(_) => "bad_request",
                     ApiError::VersionConflict { .. } => "version_conflict",
+                    ApiError::Conflict(_) => "conflict",
                     ApiError::Discord(_) => "discord_unavailable",
                     _ => "internal_error",
                 };
@@ -696,4 +701,113 @@ pub async fn stats(
     let environment_id =
         bots::environment_id(&state.db, id, access.user_id, &query.environment).await?;
     Ok(bots::compute_bot_usage_stats(&state.db, environment_id, days).await?)
+}
+
+/// Failed runs carry what `logs:read` protects: a token without it cannot have
+/// them sent to an address it chooses.
+fn check_events(access: &Access, events: &[EventKind]) -> Result<(), AccessError> {
+    if events.contains(&EventKind::RunsFailed) {
+        access.require(Scope::LogsRead)?;
+    }
+    Ok(())
+}
+
+/// The webhook a token names on a bot it reaches.
+fn webhook_ref(access: &Access, bot_id: Uuid, id: Uuid) -> Result<WebhookRef, PublicError> {
+    check(access, Scope::WebhooksManage, bot_id)?;
+    Ok(WebhookRef {
+        owner_id: access.user_id,
+        bot_id,
+        id,
+    })
+}
+
+pub async fn webhooks(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+) -> Result<Vec<Webhook>, PublicError> {
+    check(access, Scope::WebhooksManage, bot_id)?;
+    Ok(outgoing_webhooks::list(state, access.user_id, bot_id).await?)
+}
+
+pub async fn create_webhook(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    new: NewWebhook,
+) -> Result<WebhookWithSecret, PublicError> {
+    check(access, Scope::WebhooksManage, bot_id)?;
+    check_events(access, &new.events)?;
+    Ok(outgoing_webhooks::create(state, access.user_id, bot_id, new).await?)
+}
+
+pub async fn update_webhook(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    id: Uuid,
+    changes: WebhookChanges,
+) -> Result<Webhook, PublicError> {
+    let webhook = webhook_ref(access, bot_id, id)?;
+    match &changes.events {
+        Some(events) => check_events(access, events)?,
+        None if changes.url.is_some() || changes.enabled == Some(true) => {
+            let events = outgoing_webhooks::find(state, webhook).await?.events;
+            check_events(access, &events)?;
+        }
+        None => {}
+    }
+    Ok(outgoing_webhooks::update(state, webhook, changes).await?)
+}
+
+pub async fn delete_webhook(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    id: Uuid,
+) -> Result<(), PublicError> {
+    let webhook = webhook_ref(access, bot_id, id)?;
+    Ok(outgoing_webhooks::delete(state, webhook).await?)
+}
+
+pub async fn renew_webhook_secret(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    id: Uuid,
+) -> Result<WebhookWithSecret, PublicError> {
+    let webhook = webhook_ref(access, bot_id, id)?;
+    Ok(outgoing_webhooks::renew_secret(state, webhook).await?)
+}
+
+pub async fn test_webhook(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    id: Uuid,
+) -> Result<Delivery, PublicError> {
+    let webhook = webhook_ref(access, bot_id, id)?;
+    Ok(outgoing_webhooks::test(state, webhook).await?)
+}
+
+pub async fn webhook_deliveries(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    id: Uuid,
+) -> Result<Vec<Delivery>, PublicError> {
+    let webhook = webhook_ref(access, bot_id, id)?;
+    Ok(outgoing_webhooks::deliveries(state, webhook).await?)
+}
+
+pub async fn replay_webhook_delivery(
+    state: &AppState,
+    access: &Access,
+    bot_id: Uuid,
+    id: Uuid,
+    delivery_id: Uuid,
+) -> Result<Delivery, PublicError> {
+    let webhook = webhook_ref(access, bot_id, id)?;
+    Ok(outgoing_webhooks::replay(state, webhook, delivery_id).await?)
 }

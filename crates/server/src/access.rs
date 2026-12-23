@@ -78,13 +78,7 @@ impl Scope {
 pub const DEFAULT_SCOPES: [Scope; 2] = [Scope::BotsRead, Scope::LogsRead];
 
 /// What the tools of the MCP server use.
-pub const MCP_SCOPES: [Scope; 5] = [
-    Scope::BotsRead,
-    Scope::LogsRead,
-    Scope::ProgramsWrite,
-    Scope::DeployTest,
-    Scope::DeployProduction,
-];
+pub const MCP_SCOPES: [Scope; 6] = Scope::ALL;
 
 /// The scopes in their canonical order, each once.
 pub fn normalized(mut scopes: Vec<Scope>) -> Vec<Scope> {

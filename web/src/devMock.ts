@@ -30,13 +30,16 @@ import type {
   Installation,
   EnvironmentCommand,
   ExecutionEntry,
+  NewOutgoingWebhook,
   NewPersonalToken,
+  OutgoingWebhook,
   PersonalToken,
   Program,
   RestoredProgram,
   SavedProgram,
   SetWebhookSecretResponse,
   User,
+  WebhookDelivery,
 } from "./types.ts";
 
 const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
@@ -56,6 +59,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     watermark: true,
     priority_support: false,
     api_requests_per_minute: 60,
+    outgoing_webhooks: 1,
   },
   pro: {
     price_month_cents: 600,
@@ -70,6 +74,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     watermark: false,
     priority_support: false,
     api_requests_per_minute: 120,
+    outgoing_webhooks: 3,
   },
   ultra: {
     price_month_cents: 2_000,
@@ -84,6 +89,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     watermark: false,
     priority_support: true,
     api_requests_per_minute: 300,
+    outgoing_webhooks: 10,
   },
   max: {
     price_month_cents: 5_000,
@@ -98,6 +104,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     watermark: false,
     priority_support: true,
     api_requests_per_minute: 600,
+    outgoing_webhooks: 25,
   },
 };
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
@@ -231,9 +238,6 @@ export function createDevMockHandler(
     admitted: !waitlisted,
     waitlist_position: waitlisted ? 3 : null,
   };
-
-  const hoursAgo = (hours: number): string =>
-    new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
 
   let bot: BotDetail = {
     id: DEMO_BOT_ID,
@@ -930,6 +934,15 @@ export function createDevMockHandler(
         };
         return status as T;
       }
+      const outgoingMatch =
+        /^\/bots\/[^/]+\/outgoing-webhooks(?:\/([^/]+)(?:\/(secret|test|deliveries)(?:\/([^/]+)\/replay)?)?)?$/.exec(
+          path,
+        );
+      if (outgoingMatch) {
+        const [, webhookId, part, deliveryId] = outgoingMatch;
+        const answer = await mockOutgoingWebhooks(method, webhookId, part, deliveryId, body);
+        return structuredClone(answer) as T;
+      }
       if (method === "GET" && path === "/account/tokens") {
         return structuredClone(personalTokens) as T;
       }
@@ -1074,6 +1087,116 @@ let singletonHandler: DevMockHandler | null = null;
 
 /** The mock user: an admitted account, or (`?mockAccount=waitlisted`) on the waiting list. */
 export type MockAccount = "default" | "waitlisted";
+
+function hoursAgo(hours: number): string {
+  return new Date(Date.now() - hours * 3_600_000).toISOString();
+}
+
+let outgoingWebhooks: OutgoingWebhook[] = [
+  {
+    id: "22222222-2222-2222-2222-222222222222",
+    url: "https://status.example.com/disblock",
+    events: ["deployment.failed", "runs.failed"],
+    enabled: true,
+    over_limit: false,
+    gave_up_at: null,
+    failing_since: hoursAgo(5),
+    created_at: hoursAgo(400),
+  },
+];
+const webhookDeliveries = new Map<string, WebhookDelivery[]>([
+  [
+    "22222222-2222-2222-2222-222222222222",
+    [
+      {
+        id: "33333333-3333-3333-3333-333333333333",
+        event: "runs.failed",
+        status: "pending",
+        attempts: 4,
+        response_status: 503,
+        error: "the address answered 503",
+        created_at: hoursAgo(5),
+        next_attempt_at: hoursAgo(-2),
+      },
+      {
+        id: "44444444-4444-4444-4444-444444444444",
+        event: "deployment.failed",
+        status: "delivered",
+        attempts: 1,
+        response_status: 204,
+        error: null,
+        created_at: hoursAgo(30),
+        next_attempt_at: null,
+      },
+    ],
+  ],
+]);
+
+/** The outgoing webhooks of the demo bot; what is sent arrives at once. */
+async function mockOutgoingWebhooks(
+  method: string,
+  webhookId: string | undefined,
+  part: string | undefined,
+  deliveryId: string | undefined,
+  body: unknown,
+): Promise<unknown> {
+  const secret = "whsec_not-a-real-secret-mock";
+  const found = outgoingWebhooks.find((webhook) => webhook.id === webhookId);
+  if (!webhookId) {
+    if (method === "GET") {
+      return outgoingWebhooks;
+    }
+    const created: OutgoingWebhook = {
+      ...(body as NewOutgoingWebhook),
+      id: crypto.randomUUID(),
+      enabled: true,
+      over_limit: false,
+      gave_up_at: null,
+      failing_since: null,
+      created_at: hoursAgo(0),
+    };
+    outgoingWebhooks = [...outgoingWebhooks, created];
+    return { ...created, secret };
+  }
+  if (!found) {
+    const { ApiError } = await import("./api.ts");
+    throw new ApiError(404, "not found");
+  }
+  if (part === "secret") {
+    return { ...found, secret };
+  }
+  const deliveries = webhookDeliveries.get(found.id) ?? [];
+  if (part === "deliveries" && method === "GET") {
+    return deliveries;
+  }
+  if (part) {
+    const replayed = deliveries.find((delivery) => delivery.id === deliveryId);
+    const delivery: WebhookDelivery = {
+      id: replayed?.id ?? crypto.randomUUID(),
+      event: replayed?.event ?? "webhook.test",
+      status: "delivered",
+      attempts: 1,
+      response_status: 204,
+      error: null,
+      created_at: replayed?.created_at ?? hoursAgo(0),
+      next_attempt_at: null,
+    };
+    webhookDeliveries.set(
+      found.id,
+      replayed
+        ? deliveries.map((item) => (item === replayed ? delivery : item))
+        : [delivery, ...deliveries],
+    );
+    return delivery;
+  }
+  if (method === "DELETE") {
+    outgoingWebhooks = outgoingWebhooks.filter((webhook) => webhook !== found);
+    return undefined;
+  }
+  const updated = { ...found, ...(body as Partial<OutgoingWebhook>) };
+  outgoingWebhooks = outgoingWebhooks.map((webhook) => (webhook === found ? updated : webhook));
+  return updated;
+}
 
 /** `?mockSuspended=rate_limit|admin` previews a suspended bot. */
 function mockSuspended(): BotSuspension["reason"] | null {

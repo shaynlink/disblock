@@ -1,3 +1,5 @@
+mod webhooks;
+
 use std::io::{Read as _, Write};
 use std::path::Path;
 use std::time::Duration;
@@ -56,6 +58,7 @@ pub async fn run(
         Command::Promote(args) => session.promote(&args.bot).await?,
         Command::Logs(args) => session.logs(&args).await?,
         Command::Stats(args) => session.stats(&args).await?,
+        Command::Webhooks(command) => session.webhooks(&command).await?,
     }
     Ok(true)
 }

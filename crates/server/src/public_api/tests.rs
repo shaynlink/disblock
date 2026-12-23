@@ -55,7 +55,7 @@ impl Harness {
         token
     }
 
-    async fn call(
+    pub async fn call(
         &self,
         method: Method,
         token: &str,
@@ -74,7 +74,7 @@ impl Harness {
         (response.status(), response.json().await.expect("JSON body"))
     }
 
-    async fn get(&self, token: &str, path: &str) -> (StatusCode, Value) {
+    pub async fn get(&self, token: &str, path: &str) -> (StatusCode, Value) {
         self.call(Method::GET, token, path, None).await
     }
 
@@ -117,7 +117,12 @@ impl Harness {
         self.call(Method::POST, token, &path, Some(body)).await
     }
 
-    async fn deploy(&self, token: &str, environment: &str, version: i32) -> (StatusCode, Value) {
+    pub async fn deploy(
+        &self,
+        token: &str,
+        environment: &str,
+        version: i32,
+    ) -> (StatusCode, Value) {
         let path = format!(
             "/bots/{}/environments/{environment}/deployments",
             self.fixture.bot

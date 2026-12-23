@@ -75,6 +75,9 @@ export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocal
       : features.versions(count(limits.versions)),
     ...(limits.presence ? [features.presence] : []),
     ...(limits.watermark ? [] : [features.noWatermark]),
+    limits.outgoing_webhooks === 1
+      ? features.outgoingWebhook
+      : features.outgoingWebhooks(count(limits.outgoing_webhooks)),
     ...(limits.priority_support ? [features.prioritySupport] : []),
   ];
 }

@@ -17,6 +17,7 @@ mod interactions;
 mod mcp;
 mod monitoring;
 mod oauth;
+mod outgoing_webhooks;
 mod personal_tokens;
 mod plans;
 mod providers;
@@ -155,6 +156,11 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
+    tokio::spawn(outgoing_webhooks::delivery::run(
+        db.clone(),
+        cipher.clone(),
+        runtime.outbound().clone(),
+    ));
     tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
 
     let http = reqwest::Client::builder()
@@ -245,6 +251,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(bots::routes())
         .merge(drafts::routes())
         .merge(personal_tokens::routes())
+        .merge(outgoing_webhooks::routes())
         .merge(oauth::account_routes())
         .merge(
             Router::new()
@@ -323,8 +330,8 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and API access, and the execution history each bot's
-/// plan no longer keeps.
+/// Drop expired sessions and API access, old webhook deliveries, and the
+/// execution history each bot's plan no longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
     loop {
@@ -340,6 +347,9 @@ async fn cleanup(db: PgPool) {
         }
         if let Err(error) = plans::delete_expired_executions(&db).await {
             tracing::error!(%error, "execution history cleanup failed");
+        }
+        if let Err(error) = outgoing_webhooks::delivery::delete_expired(&db).await {
+            tracing::error!(%error, "webhook delivery cleanup failed");
         }
     }
 }

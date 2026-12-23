@@ -138,6 +138,10 @@ fn bucket(method: &Method, path: &str) -> Bucket {
             | "/api/oauth/authorization"
             | "/api/oauth/register"
     ) || (method == Method::POST && path == "/api/bots")
+        // They call an address the user chose.
+        || (method == Method::POST
+            && path.contains("/outgoing-webhooks/")
+            && (path.ends_with("/test") || path.ends_with("/replay")))
         || (method == Method::PUT && path.ends_with("/program"))
         || (method == Method::DELETE && path == "/api/account");
     if sensitive {
@@ -218,6 +222,16 @@ mod tests {
         );
         assert_eq!(bucket(&Method::GET, "/api/auth/login"), Bucket::Sensitive);
         assert_eq!(bucket(&Method::POST, "/api/bots"), Bucket::Sensitive);
+        for (path, expected) in [
+            ("/api/bots/1/outgoing-webhooks", Bucket::General),
+            ("/api/bots/1/outgoing-webhooks/2/test", Bucket::Sensitive),
+            (
+                "/api/bots/1/outgoing-webhooks/2/deliveries/3/replay",
+                Bucket::Sensitive,
+            ),
+        ] {
+            assert_eq!(bucket(&Method::POST, path), expected, "{path}");
+        }
         assert_eq!(bucket(&Method::GET, "/api/bots"), Bucket::General);
         assert_eq!(
             bucket(&Method::PUT, "/api/bots/42/program"),

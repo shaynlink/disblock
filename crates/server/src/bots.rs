@@ -23,6 +23,7 @@ use crate::auth::CurrentUser;
 use crate::crypto::Sealed;
 use crate::error::ApiError;
 use crate::guards::{self, Suspension};
+use crate::outgoing_webhooks::events;
 use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
 use crate::runtime::commands::{self, CommandKey, GuildTargets, Installation};
 use crate::runtime::{
@@ -1496,10 +1497,10 @@ async fn record_deployment(
     environment_id: Uuid,
     version_id: i64,
     deployed_by: Uuid,
-    outcome: Result<(), &str>,
+    result: Result<(), &str>,
     payload: &serde_json::Value,
 ) -> Result<(), sqlx::Error> {
-    let (outcome, detail) = match outcome {
+    let (outcome, detail) = match result {
         Ok(()) => ("succeeded", None),
         Err(detail) => ("failed", Some(detail)),
     };
@@ -1515,8 +1516,8 @@ async fn record_deployment(
         payload,
     )
     .execute(&mut **tx)
-    .await
-    .map(drop)
+    .await?;
+    events::deployment(tx, environment_id, version_id, result).await
 }
 
 fn summarize_program(program: &Program) -> String {

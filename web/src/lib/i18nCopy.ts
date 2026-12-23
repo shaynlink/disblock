@@ -1,7 +1,7 @@
 import type { TextRole } from "../blocks/translations.ts";
 import type { ValueType } from "../blocks/valueTypes.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
-import type { ApiScope, Scope } from "../types.ts";
+import type { ApiScope, Scope, WebhookDeliveryStatus, WebhookEvent } from "../types.ts";
 import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
 
 export type AppLocale = "en" | "fr";
@@ -229,6 +229,8 @@ export interface AppCopy {
       gateway: string;
       presence: string;
       noWatermark: string;
+      outgoingWebhook: string;
+      outgoingWebhooks: (count: string) => string;
       prioritySupport: string;
     };
   };
@@ -287,6 +289,50 @@ export interface AppCopy {
     neverExpires: string;
     lastUsed: (date: string) => string;
     neverUsed: string;
+    failed: string;
+  };
+  outgoingWebhooks: {
+    title: string;
+    description: string;
+    add: string;
+    empty: string;
+    overLimit: string;
+    seePlans: string;
+    used: (count: string, allowed: string) => string;
+    events: Record<WebhookEvent, { label: string; hint: string }>;
+    testEvent: string;
+    enabled: string;
+    gaveUp: (date: string) => string;
+    failing: (date: string) => string;
+    test: string;
+    edit: string;
+    renew: string;
+    delete: string;
+    showDeliveries: string;
+    hideDeliveries: string;
+    deliveriesTitle: string;
+    refresh: string;
+    noDelivery: string;
+    statuses: Record<WebhookDeliveryStatus, string>;
+    answered: (status: number) => string;
+    nextAttempt: (date: string) => string;
+    replay: string;
+    editTitle: string;
+    formDescription: string;
+    address: string;
+    addressHint: string;
+    eventsTitle: string;
+    create: string;
+    save: string;
+    cancel: string;
+    done: string;
+    secretTitle: string;
+    secretNotice: string;
+    secret: string;
+    renewTitle: string;
+    renewDescription: string;
+    deleteTitle: string;
+    deleteDescription: (url: string) => string;
     failed: string;
   };
   authorize: {
@@ -1014,6 +1060,7 @@ export interface AppCopy {
         general: string;
         discord: string;
         integrations: string;
+        webhooks: string;
       };
       identityTitle: string;
       identityDescription: string;
@@ -1270,6 +1317,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         gateway: "Gateway events and scheduled tasks",
         presence: "Custom status and activity",
         noWatermark: "No “Made with Disblock” footer",
+        outgoingWebhook: "1 outgoing webhook",
+        outgoingWebhooks: (count) => `${count} outgoing webhooks`,
         prioritySupport: "Priority support",
       },
     },
@@ -1360,6 +1409,80 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       lastUsed: (date) => `Last used ${date}`,
       neverUsed: "Never used",
       failed: "Something went wrong, please try again.",
+    },
+    outgoingWebhooks: {
+      title: "Outgoing webhooks",
+      description:
+        "Addresses Disblock calls when something happens to this bot, in test and in production. Each request is signed, and sent again when the address does not answer.",
+      add: "New webhook",
+      empty: "No webhook yet. Add one to hear about deployments, errors or a refused token.",
+      overLimit:
+        "This webhook receives nothing: the bot's plan has fewer. Turn another one off, or upgrade the bot.",
+      seePlans: "See the plans",
+      used: (count, allowed) => `${count} of ${allowed} used`,
+      events: {
+        "deployment.succeeded": {
+          label: "Deployment succeeded",
+          hint: "A version went online in an environment.",
+        },
+        "deployment.failed": {
+          label: "Deployment failed",
+          hint: "A version could not go online, and why.",
+        },
+        "runs.failed": {
+          label: "Errors",
+          hint: "The runs that failed, gathered into one message every 5 minutes at most.",
+        },
+        "token.rejected": {
+          label: "Token refused",
+          hint: "Discord no longer accepts the bot's token.",
+        },
+        "quota.reached": {
+          label: "Run limit reached",
+          hint: "The bot used all its runs this month, and its credits.",
+        },
+        "bot.suspended": {
+          label: "Bot suspended",
+          hint: "Disblock stopped the bot, and why.",
+        },
+      },
+      testEvent: "Test",
+      enabled: "Send events",
+      gaveUp: (date) =>
+        `Disblock turned this webhook off on ${date}: its address kept failing. Fix it, then turn the webhook on again.`,
+      failing: (date) => `Nothing got through since ${date}. Disblock keeps trying.`,
+      test: "Send a test",
+      edit: "Edit",
+      renew: "New secret",
+      delete: "Delete",
+      showDeliveries: "Show deliveries",
+      hideDeliveries: "Hide deliveries",
+      deliveriesTitle: "Latest deliveries, kept for 30 days",
+      refresh: "Refresh",
+      noDelivery: "Nothing was sent yet.",
+      statuses: { pending: "Waiting", delivered: "Delivered", failed: "Failed" },
+      answered: (status) => `Answered ${status}`,
+      nextAttempt: (date) => `next attempt on ${date}`,
+      replay: "Send again",
+      editTitle: "Edit the webhook",
+      formDescription: "Your server receives a JSON POST request for each event you choose.",
+      address: "Address",
+      addressHint: "It starts with https:// and can be reached from the Internet.",
+      eventsTitle: "Events",
+      create: "Create webhook",
+      save: "Save",
+      cancel: "Cancel",
+      done: "Done",
+      secretTitle: "Signing secret",
+      secretNotice:
+        "Copy this secret now: it is not shown again. Your server uses it to check that a request comes from Disblock.",
+      secret: "Secret",
+      renewTitle: "Make a new signing secret?",
+      renewDescription:
+        "The current secret stops at once: until your server has the new one, it will refuse the requests.",
+      deleteTitle: "Delete this webhook?",
+      deleteDescription: (url) => `${url} will not be called again, and its deliveries are erased.`,
+      failed: "Something went wrong, try again.",
     },
     authorize: {
       title: (name) => `Allow ${name} to use your Disblock account?`,
@@ -2211,7 +2334,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         tabs: {
           general: "General",
           discord: "Discord connection",
-          integrations: "Secrets and webhooks",
+          integrations: "Secrets and incoming webhooks",
+          webhooks: "Outgoing webhooks",
         },
         identityTitle: "Discord application",
         identityDescription: "The application this bot belongs to on the Discord Developer Portal.",
@@ -2468,6 +2592,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         gateway: "Événements gateway et tâches planifiées",
         presence: "Statut et activité personnalisés",
         noWatermark: "Sans pied « Made with Disblock »",
+        outgoingWebhook: "1 webhook sortant",
+        outgoingWebhooks: (count) => `${count} webhooks sortants`,
         prioritySupport: "Support prioritaire",
       },
     },
@@ -2559,6 +2685,83 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       neverExpires: "N'expire pas",
       lastUsed: (date) => `Dernière utilisation le ${date}`,
       neverUsed: "Jamais utilisé",
+      failed: "Une erreur est survenue, réessayez.",
+    },
+    outgoingWebhooks: {
+      title: "Webhooks sortants",
+      description:
+        "Les adresses que Disblock appelle quand quelque chose arrive à ce bot, en test comme en production. Chaque requête est signée, et renvoyée si l'adresse ne répond pas.",
+      add: "Nouveau webhook",
+      empty:
+        "Aucun webhook. Ajoutez-en un pour être prévenu des déploiements, des erreurs ou d'un token refusé.",
+      overLimit:
+        "Ce webhook ne reçoit rien : l'offre du bot en compte moins. Désactivez-en un autre, ou améliorez l'offre du bot.",
+      seePlans: "Voir les offres",
+      used: (count, allowed) => `${count} sur ${allowed} utilisés`,
+      events: {
+        "deployment.succeeded": {
+          label: "Déploiement réussi",
+          hint: "Une version est en ligne dans un environnement.",
+        },
+        "deployment.failed": {
+          label: "Déploiement échoué",
+          hint: "Une version n'a pas pu être mise en ligne, et pourquoi.",
+        },
+        "runs.failed": {
+          label: "Erreurs",
+          hint: "Les exécutions échouées, regroupées en un message toutes les 5 minutes au plus.",
+        },
+        "token.rejected": {
+          label: "Token refusé",
+          hint: "Discord n'accepte plus le token du bot.",
+        },
+        "quota.reached": {
+          label: "Limite d'exécutions atteinte",
+          hint: "Le bot a utilisé toutes ses exécutions du mois, et ses crédits.",
+        },
+        "bot.suspended": {
+          label: "Bot suspendu",
+          hint: "Disblock a arrêté le bot, et pourquoi.",
+        },
+      },
+      testEvent: "Test",
+      enabled: "Envoyer les événements",
+      gaveUp: (date) =>
+        `Disblock a désactivé ce webhook le ${date} : son adresse échouait toujours. Corrigez-la, puis réactivez le webhook.`,
+      failing: (date) => `Rien n'est arrivé depuis le ${date}. Disblock continue d'essayer.`,
+      test: "Envoyer un test",
+      edit: "Modifier",
+      renew: "Nouveau secret",
+      delete: "Supprimer",
+      showDeliveries: "Voir les envois",
+      hideDeliveries: "Masquer les envois",
+      deliveriesTitle: "Derniers envois, gardés 30 jours",
+      refresh: "Actualiser",
+      noDelivery: "Rien n'a encore été envoyé.",
+      statuses: { pending: "En attente", delivered: "Reçu", failed: "Échoué" },
+      answered: (status) => `Réponse ${status}`,
+      nextAttempt: (date) => `prochain essai le ${date}`,
+      replay: "Renvoyer",
+      editTitle: "Modifier le webhook",
+      formDescription:
+        "Votre serveur reçoit une requête POST en JSON pour chaque événement choisi.",
+      address: "Adresse",
+      addressHint: "Elle commence par https:// et est accessible depuis Internet.",
+      eventsTitle: "Événements",
+      create: "Créer le webhook",
+      save: "Enregistrer",
+      cancel: "Annuler",
+      done: "Terminé",
+      secretTitle: "Secret de signature",
+      secretNotice:
+        "Copiez ce secret maintenant : il ne sera plus affiché. Il permet à votre serveur de vérifier qu'une requête vient de Disblock.",
+      secret: "Secret",
+      renewTitle: "Créer un nouveau secret de signature ?",
+      renewDescription:
+        "Le secret actuel cesse aussitôt de servir : votre serveur refusera les requêtes tant qu'il n'a pas le nouveau.",
+      deleteTitle: "Supprimer ce webhook ?",
+      deleteDescription: (url) =>
+        `${url} ne sera plus appelée, et l'historique de ses envois est effacé.`,
       failed: "Une erreur est survenue, réessayez.",
     },
     authorize: {
@@ -3438,7 +3641,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         tabs: {
           general: "Général",
           discord: "Connexion Discord",
-          integrations: "Secrets et webhooks",
+          integrations: "Secrets et webhooks entrants",
+          webhooks: "Webhooks sortants",
         },
         identityTitle: "Application Discord",
         identityDescription:

@@ -1,8 +1,8 @@
 # API access
 
 How applications and scripts reach an account's bots. The code is in
-`crates/server/src/access.rs`, `oauth/`, `personal_tokens.rs`, `public_api/` and
-`mcp/`, the `disblock` command in `crates/cli`, and the plugin for assistants in
+`crates/server/src/access.rs`, `oauth/`, `personal_tokens.rs`, `public_api/`,
+`mcp/` and `outgoing_webhooks/`, the `disblock` command in `crates/cli`, and the plugin for assistants in
 `plugins/disblock`.
 
 ## Tokens
@@ -27,7 +27,7 @@ token opens both.
 | `bots:read` | Read bots, their programs, versions and settings |
 | `logs:read` | Read execution history, errors and usage |
 | `programs:write` | Save new versions, without putting them online |
-| `webhooks:manage` | Create, change and delete webhooks |
+| `webhooks:manage` | Create, change and delete outgoing webhooks |
 | `deploy:test` | Put a version online in the test environment |
 | `deploy:production` | Put a version online in production |
 
@@ -49,9 +49,9 @@ access to Discord tokens, secret values, billing or account deletion.
 | `POST /api/v1/bots/{id}/environments/{environment}/deployments`: put a version online | `deploy:test` or `deploy:production` |
 | `GET /api/v1/bots/{id}/logs?environment=&success=&limit=&before=` | `logs:read` |
 | `GET /api/v1/bots/{id}/stats?environment=&days=14`: 1 to 30 days | `logs:read` |
+| `/api/v1/bots/{id}/webhooks…`: see [Outgoing webhooks](#outgoing-webhooks) | `webhooks:manage` |
 
-`webhooks:manage` can be granted already, but no route uses it yet. `v1` may
-gain routes and fields; none is renamed or removed.
+`v1` may gain routes and fields; none is renamed or removed.
 
 **Errors** are JSON objects with `error`, a sentence, and `code`, a stable name:
 `bad_request`, `not_found`, `not_deployed`… A bot the token does not reach is
@@ -113,8 +113,14 @@ are in `crates/server/src/plans.rs` and `plan-grid.json`.
 | `disblock promote <bot>` | Put the version online in test online in production |
 | `disblock logs <bot> [--failed] [--follow]` | Show runs, oldest first |
 | `disblock stats <bot> [--days 7]` | Count runs and failures |
+| `disblock webhooks list <bot>` | List the outgoing webhooks |
+| `disblock webhooks create <bot> <address> --events deployment.failed,runs.failed` | Add one, and print its secret once |
+| `disblock webhooks update <bot> <webhook> [--address …] [--events …] [--on \| --off]` | Change one |
+| `disblock webhooks delete`, `renew-secret`, `test`, `deliveries` `<bot> <webhook>` | Remove one, replace its secret, try it, show what was sent |
+| `disblock webhooks replay <bot> <webhook> <delivery>` | Send a delivery again |
 
-`<bot>` is an ID or a name. `--json` prints the API's answers, one run per line
+`<bot>` is an ID or a name. A sign-in made before `disblock webhooks` existed does
+not cover it: run `disblock login` again. `--json` prints the API's answers, one run per line
 for `logs`. `--url` or `DISBLOCK_URL` names another server, which must use HTTPS
 unless it is on this computer.
 
@@ -144,6 +150,8 @@ tools, with the same permissions and the same request limits.
 | `validate_program`: check a program, save nothing | `bots:read` |
 | `describe_program_format`: what a program may contain, then the exact schema of the names asked for | any |
 | `get_logs`, `get_stats` | `logs:read` |
+| `list_webhooks`, `list_webhook_deliveries` | `webhooks:manage` |
+| `replay_webhook_delivery`: send a delivery again | `webhooks:manage` |
 | `save_version`: save a program made from `base_version`, put nothing online | `programs:write` |
 | `deploy_to_test` | `deploy:test` |
 | `deploy_to_production` | `deploy:production` |
@@ -151,7 +159,8 @@ tools, with the same permissions and the same request limits.
 `bot` is an ID or a name. A tool that fails answers with the API's sentence and
 `code`, which the assistant reads. The tools that only read are declared so, and
 `deploy_to_production` is declared destructive: assistants ask before calling it.
-The consent page ticks everything an assistant asks for except "Deploy to
+No tool creates a webhook or renews its secret, because the secret would end up
+in the conversation. The consent page ticks everything an assistant asks for except "Deploy to
 production".
 
 The format comes from `crates/program` (`json_schema` and `PLACEHOLDERS`), so a
@@ -187,6 +196,75 @@ sends a personal token in the `Authorization` header.
 Both installers read the repository's default branch. After changing the plugin,
 raise `version` in its two manifests, `.claude-plugin/plugin.json` and
 `.codex-plugin/plugin.json`, and run `claude plugin validate plugins/disblock`.
+
+## Outgoing webhooks
+
+A bot tells addresses of its owner what happens to it: 1 in Free, 3 in Pro, 10 in
+Ultra, 25 in Max. They are managed in **Settings → Outgoing webhooks**, through
+the API or with `disblock webhooks`. The code is in
+`crates/server/src/outgoing_webhooks/`.
+
+| Route, under `/api/v1/bots/{id}/webhooks` | Does |
+| --- | --- |
+| `GET`, `POST` | List, create with `{"url", "events"}` |
+| `PATCH /{webhook}`, `DELETE /{webhook}` | Change `url`, `events` or `enabled`; delete |
+| `POST /{webhook}/secret` | Replace the signing secret; the former one stops at once |
+| `POST /{webhook}/test` | Send a `webhook.test` event |
+| `GET /{webhook}/deliveries` | The last 50 deliveries |
+| `POST /{webhook}/deliveries/{delivery}/replay` | Send a delivery again |
+
+The address uses HTTPS and a public host. Creating a webhook and renewing its
+secret are the only answers that hold `secret`. Sending `runs.failed` somewhere
+also needs `logs:read`, since it carries errors of the runs. A bot that leaves
+a better plan keeps its webhooks, but only the oldest ones that are on, as many as
+the new plan has, receive anything; `over_limit` marks the others.
+
+### Events
+
+The body is `{"type", "timestamp", "data"}`. `data.bot` holds the bot's `id` and
+`name`, and the rest depends on the event:
+
+| `type` | When | `data` |
+| --- | --- | --- |
+| `deployment.succeeded` | A version went online | `environment`, `version` |
+| `deployment.failed` | A version could not go online | `environment`, `version`, `reason` |
+| `runs.failed` | Runs failed | `since`, `until`, `total`, `failures` |
+| `token.rejected` | Discord began refusing the token | `environment` |
+| `quota.reached` | The month's runs and the credits are used up; again only if credits bought since run out too | `monthly_runs` |
+| `bot.suspended` | Disblock stopped the bot | `reason` (`rate_limit` or `admin`), `note` |
+
+`runs.failed` gathers the failures of 5 minutes in one event. `failures` groups
+them by `environment`, `trigger` and `error`, with `count` and `last_at`, at most
+20 groups; `total` counts every failure.
+
+### Checking the signature
+
+Requests follow [Standard Webhooks](https://www.standardwebhooks.com), whose
+libraries check them in most languages.
+
+| Header | Holds |
+| --- | --- |
+| `webhook-id` | The delivery's ID, the same at each attempt |
+| `webhook-timestamp` | When this attempt was sent, in Unix seconds |
+| `webhook-signature` | `v1,` then the Base64 HMAC-SHA256 of `{id}.{timestamp}.{body}` |
+
+The key is what follows `whsec_` in the secret, decoded from Base64. Sign the
+body as received, before parsing it; compare in constant time; and refuse a
+timestamp more than 5 minutes away. An event can arrive twice: remember
+`webhook-id`. A replay keeps it.
+
+### Retries
+
+Any `2xx` answer within 10 seconds is a success. Redirects are not followed.
+Otherwise the delivery is tried again after 1 minute, 5 minutes, 30 minutes,
+2 hours, 8 hours and 24 hours, then fails. Events of one webhook leave one at a
+time, and one being retried does not hold back the next ones, so order is not
+guaranteed: use `timestamp`.
+
+Disblock turns a webhook off when a delivery used all its attempts and nothing
+got through for 3 days, or at once when the address answers `410 Gone`. Its
+waiting deliveries fail. `gave_up_at` says when; setting `enabled` to `true`
+starts it again. Deliveries are kept for 30 days.
 
 ## Connecting an application
 

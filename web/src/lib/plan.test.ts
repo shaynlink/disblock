@@ -29,6 +29,7 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
       watermark: plan === "free",
       priority_support: plan === "ultra" || plan === "max",
       api_requests_per_minute: 60,
+      outgoing_webhooks: plan === "free" ? 1 : 3,
     },
     status: null,
     cancel_at_period_end: false,
@@ -83,10 +84,12 @@ describe("plan hints", () => {
     expect(free).toContain("Interactions: commands, buttons, menus, modals");
     expect(free).toContain("Up to 50 servers");
     expect(free).not.toContain("Custom status and activity");
+    expect(free).toContain("1 outgoing webhook");
 
     const ultra = planFeatures(status("ultra").limits, APP_COPY.fr, "fr");
     expect(ultra).toContain("Événements gateway et tâches planifiées");
     expect(ultra).toContain("Serveurs illimités");
+    expect(ultra).toContain("3 webhooks sortants");
     expect(ultra).toContain("Support prioritaire");
   });
 });

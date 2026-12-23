@@ -1332,6 +1332,62 @@ export interface NewPersonalToken extends GivenAccess {
   expires_in_days: number | null;
 }
 
+/** What an outgoing webhook can be told, in the server's order. */
+export type WebhookEvent =
+  | "deployment.succeeded"
+  | "deployment.failed"
+  | "runs.failed"
+  | "token.rejected"
+  | "quota.reached"
+  | "bot.suspended";
+
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  "deployment.succeeded",
+  "deployment.failed",
+  "runs.failed",
+  "token.rejected",
+  "quota.reached",
+  "bot.suspended",
+];
+
+export interface NewOutgoingWebhook {
+  url: string;
+  events: WebhookEvent[];
+}
+
+/** An address Disblock calls when something happens to the bot. */
+export interface OutgoingWebhook extends NewOutgoingWebhook {
+  id: string;
+  enabled: boolean;
+  /** On, but past what the bot's plan has: it receives nothing. */
+  over_limit: boolean;
+  /** When Disblock turned it off, because its address kept failing. */
+  gave_up_at: string | null;
+  /** The first failure since a delivery last got through. */
+  failing_since: string | null;
+  created_at: string;
+}
+
+export interface OutgoingWebhookWithSecret extends OutgoingWebhook {
+  /** The signing secret, only in the answer to its creation. */
+  secret: string;
+}
+
+export type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
+
+export interface WebhookDelivery {
+  id: string;
+  event: WebhookEvent | "webhook.test";
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  /** `null` when the address did not answer. */
+  response_status: number | null;
+  error: string | null;
+  created_at: string;
+  /** `null` once it is over. */
+  next_attempt_at: string | null;
+}
+
 /** An application the account authorized. */
 export interface AppConnection extends GivenAccess {
   id: string;

@@ -22,6 +22,7 @@ use crate::AppState;
 use crate::access::Access;
 use crate::bots::BotUsageStats;
 use crate::error::ApiError;
+use crate::outgoing_webhooks::{Delivery, NewWebhook, Webhook, WebhookChanges, WebhookWithSecret};
 use service::{
     Bot, BotDetail, Environment, Logs, LogsQuery, Me, NewVersion, PublicError, StatsQuery,
     Validation, ValidationResult, Version, VersionProgram, production,
@@ -51,6 +52,30 @@ pub fn routes() -> Router<AppState> {
         .route("/v1/bots/{id}/validate", routing::post(validate))
         .route("/v1/bots/{id}/logs", routing::get(logs))
         .route("/v1/bots/{id}/stats", routing::get(stats))
+        .route(
+            "/v1/bots/{id}/webhooks",
+            routing::get(list_webhooks).post(create_webhook),
+        )
+        .route(
+            "/v1/bots/{id}/webhooks/{webhook}",
+            routing::patch(update_webhook).delete(delete_webhook),
+        )
+        .route(
+            "/v1/bots/{id}/webhooks/{webhook}/secret",
+            routing::post(renew_webhook_secret),
+        )
+        .route(
+            "/v1/bots/{id}/webhooks/{webhook}/test",
+            routing::post(test_webhook),
+        )
+        .route(
+            "/v1/bots/{id}/webhooks/{webhook}/deliveries",
+            routing::get(list_webhook_deliveries),
+        )
+        .route(
+            "/v1/bots/{id}/webhooks/{webhook}/deliveries/{delivery}/replay",
+            routing::post(replay_webhook_delivery),
+        )
 }
 
 impl From<PathRejection> for PublicError {
@@ -205,4 +230,79 @@ async fn stats(
     WithRejection(Query(query), _): QueryOf<StatsQuery>,
 ) -> Result<Json<BotUsageStats>, PublicError> {
     Ok(Json(service::stats(&state, &access, id, &query).await?))
+}
+
+async fn list_webhooks(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path(id), _): PathOf<Uuid>,
+) -> Result<Json<Vec<Webhook>>, PublicError> {
+    Ok(Json(service::webhooks(&state, &access, id).await?))
+}
+
+/// Answers with the signing secret, this once.
+async fn create_webhook(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path(id), _): PathOf<Uuid>,
+    WithRejection(Json(body), _): WithRejection<Json<NewWebhook>, PublicError>,
+) -> Result<(StatusCode, Json<WebhookWithSecret>), PublicError> {
+    let created = service::create_webhook(&state, &access, id, body).await?;
+    Ok((StatusCode::CREATED, Json(created)))
+}
+
+async fn update_webhook(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, webhook)), _): PathOf<(Uuid, Uuid)>,
+    WithRejection(Json(body), _): WithRejection<Json<WebhookChanges>, PublicError>,
+) -> Result<Json<Webhook>, PublicError> {
+    let webhook = service::update_webhook(&state, &access, id, webhook, body).await?;
+    Ok(Json(webhook))
+}
+
+async fn delete_webhook(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, webhook)), _): PathOf<(Uuid, Uuid)>,
+) -> Result<StatusCode, PublicError> {
+    service::delete_webhook(&state, &access, id, webhook).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Answers with the new signing secret, this once.
+async fn renew_webhook_secret(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, webhook)), _): PathOf<(Uuid, Uuid)>,
+) -> Result<Json<WebhookWithSecret>, PublicError> {
+    let renewed = service::renew_webhook_secret(&state, &access, id, webhook).await?;
+    Ok(Json(renewed))
+}
+
+async fn test_webhook(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, webhook)), _): PathOf<(Uuid, Uuid)>,
+) -> Result<(StatusCode, Json<Delivery>), PublicError> {
+    let queued = service::test_webhook(&state, &access, id, webhook).await?;
+    Ok((StatusCode::ACCEPTED, Json(queued)))
+}
+
+async fn list_webhook_deliveries(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, webhook)), _): PathOf<(Uuid, Uuid)>,
+) -> Result<Json<Vec<Delivery>>, PublicError> {
+    let deliveries = service::webhook_deliveries(&state, &access, id, webhook).await?;
+    Ok(Json(deliveries))
+}
+
+async fn replay_webhook_delivery(
+    State(state): State<AppState>,
+    access: Access,
+    WithRejection(Path((id, webhook, delivery)), _): PathOf<(Uuid, Uuid, Uuid)>,
+) -> Result<(StatusCode, Json<Delivery>), PublicError> {
+    let queued = service::replay_webhook_delivery(&state, &access, id, webhook, delivery).await?;
+    Ok((StatusCode::ACCEPTED, Json(queued)))
 }

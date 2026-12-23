@@ -158,6 +158,13 @@ async fn write_export(
              'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,
              'status_detail', pe.status_detail, 'workspace', b.workspace, 'draft', d.workspace,
              'program', pv.program,
+             'outgoing_webhooks', COALESCE((
+               SELECT jsonb_agg(jsonb_build_object(
+                 'url', w.url, 'events', w.events, 'enabled', w.enabled,
+                 'created_at', w.created_at
+               ) ORDER BY w.created_at, w.id)
+               FROM outgoing_webhooks w WHERE w.bot_id = b.id
+             ), '[]'),
              'created_at', b.created_at, 'updated_at', b.updated_at
            ) AS "bot!: Json<Map<String, Value>>"
            FROM bots b
@@ -477,7 +484,23 @@ mod tests {
         .await
         .expect("grant");
 
+        crate::test_support::outgoing_webhook(
+            &db,
+            bot,
+            "https://example.com/hook",
+            &[crate::outgoing_webhooks::events::EventKind::RunsFailed],
+        )
+        .await;
+
         let document = exported(&db, user).await;
+        let webhook = &document["bots"][0]["outgoing_webhooks"][0];
+        assert_eq!(webhook["url"], "https://example.com/hook");
+        assert_eq!(webhook["events"][0], "runs.failed");
+        assert!(!document.to_string().contains("secret_ciphertext"));
+        assert_eq!(
+            document["bots"][1]["outgoing_webhooks"],
+            Value::Array(Vec::new())
+        );
         let access = &document["api_access"];
         assert_eq!(access["tokens"][0]["name"], "CI");
         assert_eq!(access["applications"][0]["name"], "Assistant");

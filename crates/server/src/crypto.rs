@@ -95,6 +95,24 @@ impl TokenCipher {
         self.open_aad(&aad, nonce, ciphertext)
     }
 
+    /// Seal the secret an outgoing webhook signs with, bound to that webhook.
+    pub fn seal_outgoing_webhook_secret(
+        &self,
+        webhook_id: Uuid,
+        secret: &str,
+    ) -> Result<Sealed, CryptoError> {
+        self.seal_aad(&outgoing_webhook_aad(webhook_id), secret)
+    }
+
+    pub fn open_outgoing_webhook_secret(
+        &self,
+        webhook_id: Uuid,
+        nonce: &[u8],
+        ciphertext: &[u8],
+    ) -> Result<String, CryptoError> {
+        self.open_aad(&outgoing_webhook_aad(webhook_id), nonce, ciphertext)
+    }
+
     fn seal_aad(&self, aad: &[u8], plaintext: &str) -> Result<Sealed, CryptoError> {
         let nonce = Nonce::generate();
         let ciphertext = self
@@ -131,6 +149,10 @@ impl TokenCipher {
 
 fn webhook_aad(environment_id: Uuid, webhook_name: &str) -> Vec<u8> {
     format!("webhook:{environment_id}:{webhook_name}").into_bytes()
+}
+
+fn outgoing_webhook_aad(webhook_id: Uuid) -> Vec<u8> {
+    format!("outgoing-webhook:{webhook_id}").into_bytes()
 }
 
 fn bot_secret_aad(environment_id: Uuid, name: &str) -> Vec<u8> {

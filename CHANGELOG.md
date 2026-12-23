@@ -39,6 +39,13 @@ tagged release yet: everything below ships with the V1 described in
   `deploy_to_production`) save programs and put them online. Saving never
   deploys, and is refused when someone saved a version in the meantime.
   Production is a permission of its own, never ticked in advance.
+- API access, step 5: outgoing webhooks tell your own server about
+  deployments, failed runs gathered every 5 minutes, a refused token, the run
+  limit and a suspension. Requests are signed in the Standard Webhooks format,
+  retried for a day and a half, and can be sent again. They are managed in
+  **Settings → Outgoing webhooks**, `/api/v1/bots/{id}/webhooks` and
+  `disblock webhooks`; assistants can read and replay deliveries. See
+  [docs/api-access.md](docs/api-access.md#outgoing-webhooks).
 - A version saved through the API opens as blocks in the editor, made from its
   program (`web/src/blocks/fromProgram.ts`), with the blocks that did not change
   where they were. The editor says what no block can show, and the history can

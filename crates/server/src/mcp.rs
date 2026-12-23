@@ -174,6 +174,27 @@ struct StatsArguments {
     days: Option<i32>,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+struct WebhookArguments {
+    /// The bot's ID, or its name.
+    bot: String,
+    /// The webhook's ID, as `list_webhooks` gives it.
+    #[schemars(with = "String")]
+    webhook: Uuid,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct ReplayArguments {
+    /// The bot's ID, or its name.
+    bot: String,
+    /// The webhook's ID, as `list_webhooks` gives it.
+    #[schemars(with = "String")]
+    webhook: Uuid,
+    /// The delivery's ID, as `list_webhook_deliveries` gives it.
+    #[schemars(with = "String")]
+    delivery: Uuid,
+}
+
 #[tool_router]
 impl Tools {
     /// List the Discord bots this connection reaches, with their IDs.
@@ -411,6 +432,84 @@ impl Tools {
                     days: arguments.days,
                 };
                 service::stats(&self.state, access, id, &query).await
+            }
+            .await,
+        ))
+    }
+
+    /// List the addresses Disblock calls when something happens to a bot, with
+    /// the events each asks for and whether it is failing. Webhooks are created
+    /// and changed on the bot's settings page or with the `disblock` command,
+    /// never here: their signing secret must not enter a conversation.
+    #[tool(annotations(
+        title = "List webhooks",
+        read_only_hint = true,
+        open_world_hint = false
+    ))]
+    async fn list_webhooks(
+        &self,
+        Parameters(arguments): Parameters<BotArguments>,
+        Extension(parts): Extension<Parts>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let access = caller(&parts)?;
+        Ok(answer(
+            async {
+                let id = self.bot_id(access, &arguments.bot).await?;
+                service::webhooks(&self.state, access, id).await
+            }
+            .await,
+        ))
+    }
+
+    /// Read what a webhook was sent lately: the event, whether its address
+    /// accepted it, the HTTP status or the error, and the next attempt.
+    #[tool(annotations(
+        title = "Read webhook deliveries",
+        read_only_hint = true,
+        open_world_hint = false
+    ))]
+    async fn list_webhook_deliveries(
+        &self,
+        Parameters(arguments): Parameters<WebhookArguments>,
+        Extension(parts): Extension<Parts>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let access = caller(&parts)?;
+        Ok(answer(
+            async {
+                let id = self.bot_id(access, &arguments.bot).await?;
+                service::webhook_deliveries(&self.state, access, id, arguments.webhook).await
+            }
+            .await,
+        ))
+    }
+
+    /// Send a webhook delivery again, with the same ID and content, once its
+    /// address is fixed. It leaves within seconds: read the deliveries again to
+    /// see the result.
+    #[tool(annotations(
+        title = "Send a delivery again",
+        read_only_hint = false,
+        destructive_hint = false,
+        idempotent_hint = false,
+        open_world_hint = true
+    ))]
+    async fn replay_webhook_delivery(
+        &self,
+        Parameters(arguments): Parameters<ReplayArguments>,
+        Extension(parts): Extension<Parts>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let access = caller(&parts)?;
+        Ok(answer(
+            async {
+                let id = self.bot_id(access, &arguments.bot).await?;
+                service::replay_webhook_delivery(
+                    &self.state,
+                    access,
+                    id,
+                    arguments.webhook,
+                    arguments.delivery,
+                )
+                .await
             }
             .await,
         ))

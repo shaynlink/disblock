@@ -672,6 +672,24 @@ export const DOCS_FR: DocArticles = {
           },
         ],
       },
+      {
+        id: "outgoing-webhooks",
+        heading: "Être prévenu sur votre serveur",
+        blocks: [
+          {
+            type: "p",
+            text: "**Paramètres → Webhooks sortants** liste les adresses que Disblock appelle quand quelque chose arrive au bot : un déploiement réussi ou échoué, les erreurs regroupées toutes les 5 minutes, un token refusé par Discord, la limite d'exécutions du mois ou une suspension. **Envoyer un test** essaie l'adresse tout de suite.",
+          },
+          {
+            type: "p",
+            text: "Chaque requête est un POST JSON signé au format [Standard Webhooks](https://www.standardwebhooks.com), dont les bibliothèques vérifient la signature avec le secret affiché à la création du webhook. Votre serveur a 10 secondes pour répondre avec un statut 2xx.",
+          },
+          {
+            type: "p",
+            text: "Sinon, Disblock réessaie jusqu'à 6 fois en un jour et demi. **Voir les envois** montre ce que votre serveur a répondu, et **Renvoyer** répète un envoi. Après 3 jours sans succès, le webhook est désactivé jusqu'à ce que vous le réactiviez.",
+          },
+        ],
+      },
     ],
   },
   "discord-setup": {
@@ -825,6 +843,7 @@ export const DOCS_FR: DocArticles = {
               ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
               ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
               ["Pied « Made with Disblock »", "Oui", "—", "—", "—"],
+              ["Webhooks sortants", "1", "3", "10", "25"],
               ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
             ],
           },
@@ -952,7 +971,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées et accès à l'API. Les tokens ne sont jamais inclus.",
+              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées, webhooks sortants et accès à l'API. Les tokens et les secrets ne sont jamais inclus.",
               "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal.",
               "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible.",
             ],

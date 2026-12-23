@@ -15,6 +15,7 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
+use uuid::Uuid;
 
 pub use error::CliError;
 pub use login::open_browser;
@@ -70,6 +71,78 @@ enum Command {
     Logs(LogsArgs),
     /// Show how often a bot ran and failed.
     Stats(StatsArgs),
+    /// Manage the addresses Disblock calls when something happens to a bot,
+    /// from Pro.
+    #[command(subcommand)]
+    Webhooks(WebhooksCommand),
+}
+
+#[derive(Debug, Subcommand)]
+enum WebhooksCommand {
+    /// List the webhooks of a bot.
+    List(BotArgs),
+    /// Add a webhook, and show its signing secret this once.
+    Create(WebhookCreateArgs),
+    /// Change the address or the events of a webhook, or turn it on or off.
+    Update(WebhookUpdateArgs),
+    /// Delete a webhook and what it was sent.
+    Delete(WebhookArgs),
+    /// Sign with a new secret, shown this once; the old one stops at once.
+    RenewSecret(WebhookArgs),
+    /// Send a test event.
+    Test(WebhookArgs),
+    /// Show what a webhook was sent lately.
+    Deliveries(WebhookArgs),
+    /// Send a delivery again, with the same ID and content.
+    Replay(ReplayArgs),
+}
+
+#[derive(Debug, Args)]
+struct WebhookArgs {
+    #[command(flatten)]
+    bot: BotArgs,
+    /// The webhook's ID, as `disblock webhooks list` shows it.
+    webhook: Uuid,
+}
+
+#[derive(Debug, Args)]
+struct WebhookCreateArgs {
+    #[command(flatten)]
+    bot: BotArgs,
+    /// The address to call, starting with https://.
+    address: String,
+    /// The events to send, separated by commas: deployment.succeeded,
+    /// deployment.failed, runs.failed, token.rejected, quota.reached and
+    /// bot.suspended.
+    #[arg(long, required = true, value_delimiter = ',')]
+    events: Vec<String>,
+}
+
+#[derive(Debug, Args)]
+#[command(group = clap::ArgGroup::new("changes").required(true).multiple(true))]
+struct WebhookUpdateArgs {
+    #[command(flatten)]
+    webhook: WebhookArgs,
+    /// The address to call from now on, starting with https://.
+    #[arg(long, group = "changes")]
+    address: Option<String>,
+    /// The events to send from now on, separated by commas.
+    #[arg(long, group = "changes", value_delimiter = ',')]
+    events: Vec<String>,
+    /// Turn it on again.
+    #[arg(long, group = "changes")]
+    on: bool,
+    /// Send nothing until it is turned on again.
+    #[arg(long, group = "changes", conflicts_with = "on")]
+    off: bool,
+}
+
+#[derive(Debug, Args)]
+struct ReplayArgs {
+    #[command(flatten)]
+    webhook: WebhookArgs,
+    /// The delivery's ID, as `disblock webhooks deliveries` shows it.
+    delivery: Uuid,
 }
 
 #[derive(Debug, Args)]

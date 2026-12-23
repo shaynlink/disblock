@@ -56,6 +56,7 @@ use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
 use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
+use crate::outgoing_webhooks::events;
 use crate::plans::{BotPlan, Plan};
 use commands::{CommandKey, GuildTargets, Installation};
 use interaction_ack::AckReceiver;
@@ -1433,22 +1434,35 @@ impl Runtime {
     /// Remember that Discord refuses the environment's token. A bot that looked
     /// alive is in error; a stopped one stays stopped.
     async fn record_token_rejected(&self, id: Uuid) {
+        if let Err(error) = self.save_token_rejected(id).await {
+            tracing::error!(environment = %id, %error, "failed to save the refused token");
+        }
+    }
+
+    async fn save_token_rejected(&self, id: Uuid) -> Result<(), sqlx::Error> {
         let detail = RuntimeError::TokenRejected.to_string();
-        let result = sqlx::query!(
-            "UPDATE bot_environments
-             SET token_rejected_at = COALESCE(token_rejected_at, now()),
-                 status_detail = CASE WHEN status = 'stopped' THEN status_detail ELSE $2 END,
-                 status = CASE WHEN status = 'stopped' THEN status ELSE 'error' END,
-                 updated_at = now()
-             WHERE id = $1",
+        let mut tx = self.inner.db.begin().await?;
+        let rejected = sqlx::query!(
+            r#"WITH previous AS (
+                 SELECT token_rejected_at FROM bot_environments WHERE id = $1 FOR UPDATE
+               )
+               UPDATE bot_environments e
+               SET token_rejected_at = COALESCE(e.token_rejected_at, now()),
+                   status_detail = CASE WHEN e.status = 'stopped' THEN e.status_detail ELSE $2 END,
+                   status = CASE WHEN e.status = 'stopped' THEN e.status ELSE 'error' END,
+                   updated_at = now()
+               FROM previous
+               WHERE e.id = $1
+               RETURNING e.bot_id, e.slug, previous.token_rejected_at IS NULL AS "is_new!""#,
             id,
             detail,
         )
-        .execute(&self.inner.db)
-        .await;
-        if let Err(error) = result {
-            tracing::error!(environment = %id, %error, "failed to save the refused token");
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(rejected) = rejected.filter(|rejected| rejected.is_new) {
+            events::token_rejected(&mut tx, rejected.bot_id, &rejected.slug).await?;
         }
+        tx.commit().await
     }
 
     /// Gateway workers report their state through their environment. This
@@ -2619,10 +2633,23 @@ mod tests {
             .await
             .expect("rejected")
         };
-        let refused = runtime
-            .noting_rejection::<()>(bot, Err(RuntimeError::TokenRejected))
-            .await;
-        assert!(refused.is_err());
+        crate::test_support::subscribe(&db, bot, Some("pro")).await;
+        let webhook = crate::test_support::outgoing_webhook(
+            &db,
+            bot,
+            "https://example.com",
+            &[events::EventKind::TokenRejected],
+        )
+        .await;
+        for _ in 0..2 {
+            let refused = runtime
+                .noting_rejection::<()>(bot, Err(RuntimeError::TokenRejected))
+                .await;
+            assert!(refused.is_err());
+        }
+        let told = crate::test_support::queued_events(&db, webhook).await;
+        assert_eq!(told.len(), 1, "told once, however many calls fail");
+        assert_eq!(told[0].1["environment"], "production");
         assert_eq!(status().await, "error");
         assert!(rejected().await);
         runtime.start(bot, false).await.expect("start");

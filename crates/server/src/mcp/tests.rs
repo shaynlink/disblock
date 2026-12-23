@@ -69,10 +69,15 @@ async fn an_assistant_reads_and_checks_a_bot(db: PgPool) {
     let client = connect(&api, &token).await;
 
     let tools = client.list_all_tools().await.expect("tools");
-    assert_eq!(tools.len(), 11);
+    assert_eq!(tools.len(), 14);
     for tool in &tools {
         let annotations = tool.annotations.as_ref().expect("annotations");
-        let writes = ["save_version", "deploy_to_test", "deploy_to_production"];
+        let writes = [
+            "save_version",
+            "deploy_to_test",
+            "deploy_to_production",
+            "replay_webhook_delivery",
+        ];
         assert_eq!(
             annotations.read_only_hint,
             Some(!writes.contains(&tool.name.as_ref())),
@@ -229,7 +234,7 @@ async fn a_client_without_a_token_learns_how_to_get_one(db: PgPool) {
         response.headers()["www-authenticate"],
         format!(
             "Bearer resource_metadata=\"{metadata}\", \
-             scope=\"bots:read logs:read programs:write deploy:test deploy:production\""
+             scope=\"bots:read logs:read programs:write webhooks:manage deploy:test deploy:production\""
         )
     );
     let document: Value = api
@@ -252,6 +257,7 @@ async fn a_client_without_a_token_learns_how_to_get_one(db: PgPool) {
             "bots:read",
             "logs:read",
             "programs:write",
+            "webhooks:manage",
             "deploy:test",
             "deploy:production"
         ])

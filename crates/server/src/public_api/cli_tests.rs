@@ -15,7 +15,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::access::hash_token;
 use crate::public_api::tests::{hold, program};
-use crate::test_support::{EnvironmentFixture, bot_with_environments};
+use crate::test_support::{EnvironmentFixture, bot_with_environments, subscribe};
 use crate::tests::{serve_public, test_state};
 
 const SESSION: &str = "cli-session";
@@ -380,4 +380,94 @@ async fn shows_runs_oldest_first_without_terminal_codes(db: PgPool) {
         stats.starts_with("150 runs in 14 days, 75 failed (50 %)"),
         "{stats}"
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn manages_webhooks(db: PgPool) {
+    let mut terminal = Terminal::new(db, true).await;
+    let owner = sqlx::query_scalar!(
+        "SELECT owner_id FROM bots WHERE id = $1",
+        terminal.fixture.bot
+    )
+    .fetch_one(&terminal.db)
+    .await
+    .expect("owner");
+    let token = "disblock_pat_webhooks";
+    sqlx::query!(
+        "INSERT INTO personal_access_tokens (id, user_id, name, token_hash, hint, scopes)
+         VALUES ($1, $2, 'test', $3, 'hint', '{bots:read,logs:read,webhooks:manage}')",
+        Uuid::new_v4(),
+        owner,
+        hash_token(token),
+    )
+    .execute(&terminal.db)
+    .await
+    .expect("token");
+    terminal.environment.token = Some(token.to_owned());
+    subscribe(&terminal.db, terminal.fixture.bot, Some("pro")).await;
+    let bot = terminal.fixture.bot.to_string();
+
+    let none = terminal.text(&["webhooks", "list", "bot"]).await;
+    assert_eq!(none, "No webhook\n");
+    let created = terminal
+        .text(&[
+            "--json",
+            "webhooks",
+            "create",
+            "bot",
+            "https://example.com/hook",
+            "--events",
+            "bot.suspended,runs.failed",
+        ])
+        .await;
+    let created: Value = serde_json::from_str(&created).expect("JSON");
+    assert_eq!(created["events"], json!(["runs.failed", "bot.suspended"]));
+    let id = created["id"].as_str().expect("id");
+    let listed = terminal.text(&["webhooks", "list", &bot]).await;
+    assert!(listed.contains("https://example.com/hook"), "{listed}");
+
+    let renewed = terminal
+        .text(&["webhooks", "renew-secret", "bot", id])
+        .await;
+    assert!(renewed.contains("Signing secret: whsec_"), "{renewed}");
+    terminal.text(&["webhooks", "test", "bot", id]).await;
+    let off = terminal
+        .text(&[
+            "webhooks",
+            "update",
+            "bot",
+            id,
+            "--off",
+            "--events",
+            "token.rejected",
+            "--address",
+            "https://example.com/new",
+        ])
+        .await;
+    assert!(
+        off.contains("is off: token.rejected to https://example.com/new"),
+        "{off}"
+    );
+    let deliveries = terminal.text(&["webhooks", "deliveries", "bot", id]).await;
+    assert!(
+        deliveries.contains("the webhook was turned off"),
+        "{deliveries}"
+    );
+    let delivery = deliveries
+        .lines()
+        .nth(1)
+        .and_then(|line| line.split_whitespace().next())
+        .expect("delivery");
+    terminal
+        .text(&["webhooks", "update", "bot", id, "--on"])
+        .await;
+    let replayed = terminal
+        .text(&["webhooks", "replay", "bot", id, delivery])
+        .await;
+    assert!(replayed.contains(delivery), "{replayed}");
+    terminal.text(&["webhooks", "delete", "bot", id]).await;
+    assert!(matches!(
+        terminal.run(&["webhooks", "test", "bot", id]).await,
+        Err(CliError::Api { status: 404, .. })
+    ));
 }

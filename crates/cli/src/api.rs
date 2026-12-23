@@ -51,7 +51,8 @@ pub fn unreachable(server: &str, source: reqwest::Error) -> CliError {
     }
 }
 
-/// Read a JSON answer, or the error the API describes.
+/// Read a JSON answer, `null` when there is nothing to say, or the error the
+/// API describes.
 pub async fn read(server: &str, response: Response) -> Result<Value, CliError> {
     #[derive(Deserialize)]
     struct Failure {
@@ -64,6 +65,9 @@ pub async fn read(server: &str, response: Response) -> Result<Value, CliError> {
         .bytes()
         .await
         .map_err(|source| unreachable(server, source))?;
+    if status == StatusCode::NO_CONTENT {
+        return Ok(Value::Null);
+    }
     if status.is_success() {
         return serde_json::from_slice(&body)
             .map_err(|_| CliError::UnexpectedAnswer(server.to_owned()));
@@ -125,6 +129,14 @@ impl<'a> Api<'a> {
 
     pub async fn post(&mut self, path: &[&str], body: &Value) -> Result<Value, CliError> {
         self.call(Method::POST, path, &[], Some(body)).await
+    }
+
+    pub async fn patch(&mut self, path: &[&str], body: &Value) -> Result<Value, CliError> {
+        self.call(Method::PATCH, path, &[], Some(body)).await
+    }
+
+    pub async fn delete(&mut self, path: &[&str]) -> Result<(), CliError> {
+        self.call(Method::DELETE, path, &[], None).await.map(drop)
     }
 
     async fn call(

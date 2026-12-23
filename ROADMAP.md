@@ -111,7 +111,7 @@ in the program format.
 | Public API to read and validate programs, and a CLI | done ([docs/api-access.md](docs/api-access.md)) |
 | MCP server and skills for Claude Code and Codex | done ([docs/api-access.md](docs/api-access.md#mcp-server)) |
 | Program changes and deployments through the API, the CLI and assistants, opened as blocks in the editor | done ([docs/api-access.md](docs/api-access.md)) |
-| Outgoing webhooks, from Pro | to do |
+| Outgoing webhooks | done ([docs/api-access.md](docs/api-access.md#outgoing-webhooks)) |
 | WebMCP in the editor | to do |
 | Teams: workspaces and members (a "Team" plan) | to do |
 | Community template marketplace | to do |
