@@ -53,7 +53,8 @@ changes only when test is promoted.
 - **API access**: other applications connect to an account through OAuth 2.1,
   and scripts use personal tokens. Both are limited to the permissions and bots
   the account chooses, and revoked from its page. The public API reads bots and
-  checks programs, and the `disblock` command does the same from a terminal. See
+  checks programs, and the `disblock` command does the same from a terminal.
+  Claude Code, Codex and ChatGPT connect to its MCP server. See
   [docs/api-access.md](docs/api-access.md).
 - **Public site**: pricing, templates, a block reference generated from the
   editor's catalog, a help center, and free Discord tools under `/tools`
@@ -158,7 +159,8 @@ Neon               ──  Postgres
 | --- | --- |
 | `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
 | `crates/cli` | The `disblock` command: reads bots, checks programs and follows runs through the public API. |
-| `crates/server` | API, Discord login, OAuth server and public API, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
+| `plugins/disblock` | The plugin for Claude Code and Codex: the MCP server's address and the skills. `.claude-plugin` and `.agents/plugins` list it for their installers. |
+| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
 | `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
 | `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
@@ -203,7 +205,7 @@ Apart from drafts, nothing in it is sent to the server.
 
 | Document | What it covers |
 | --- | --- |
-| [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API and the `disblock` command |
+| [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API, the `disblock` command, the MCP server and its plugin |
 | [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the order of the work. |
 | [CHANGELOG.md](CHANGELOG.md) | Notable changes, in the Keep a Changelog format. |
 | [docs/v1-blueprint.md](docs/v1-blueprint.md) | The V1 definition, plans and prices, workstreams A to I and their status, and the release checklist. |

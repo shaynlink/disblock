@@ -14,16 +14,16 @@ use crate::tests::{spawn_public, test_state};
 
 const PING: &str = r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ping","description":"Ping"},"actions":[{"type":"reply","content":"Pong","ephemeral":false}]}]}"#;
 
-struct Harness {
-    db: PgPool,
-    state: AppState,
-    address: SocketAddr,
-    fixture: EnvironmentFixture,
-    owner: Uuid,
+pub struct Harness {
+    pub db: PgPool,
+    pub state: AppState,
+    pub address: SocketAddr,
+    pub fixture: EnvironmentFixture,
+    pub owner: Uuid,
 }
 
 impl Harness {
-    async fn new(db: PgPool) -> Self {
+    pub async fn new(db: PgPool) -> Self {
         let (state, _log_writer) = test_state(db.clone());
         let address = spawn_public(state.clone()).await;
         let fixture = bot_with_environments(&db).await;
@@ -37,7 +37,7 @@ impl Harness {
         }
     }
 
-    async fn token(&self, owner: Uuid, scopes: &[Scope], bots: Option<&[Uuid]>) -> String {
+    pub async fn token(&self, owner: Uuid, scopes: &[Scope], bots: Option<&[Uuid]>) -> String {
         let id = Uuid::new_v4();
         let token = format!("disblock_pat_{id}");
         sqlx::query!(
@@ -83,7 +83,7 @@ impl Harness {
         self.call(Method::POST, token, &path, Some(body)).await
     }
 
-    async fn insert_version(&self, version: i32, environment: Option<Uuid>) {
+    pub async fn insert_version(&self, version: i32, environment: Option<Uuid>) {
         let id = sqlx::query_scalar!(
             "INSERT INTO bot_versions (bot_id, version, summary, workspace, program)
              VALUES ($1, $2, 'Ping', '{\"private\":true}', $3) RETURNING id",
@@ -120,7 +120,7 @@ impl Harness {
     }
 }
 
-fn program() -> Value {
+pub fn program() -> Value {
     serde_json::from_str(PING).expect("program")
 }
 

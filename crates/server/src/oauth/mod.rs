@@ -26,9 +26,55 @@ use sqlx::PgPool;
 use tower_http::cors::{Any, CorsLayer};
 
 use crate::AppState;
-use crate::access::Scope;
+use crate::access::{DEFAULT_SCOPES, Scope};
 
-const RESOURCE_METADATA_PATH: &str = "/.well-known/oauth-protected-resource/api/v1";
+const RESOURCE_METADATA_PREFIX: &str = "/.well-known/oauth-protected-resource";
+
+/// What a token opens. A token is issued for one of them (RFC 8707) and does
+/// not open the other; a personal token opens both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resource {
+    /// The public API, for programs.
+    Api,
+    /// The MCP server, for assistants.
+    Mcp,
+}
+
+impl Resource {
+    const ALL: [Self; 2] = [Self::Api, Self::Mcp];
+
+    pub const fn path(self) -> &'static str {
+        match self {
+            Self::Api => "/api/v1",
+            Self::Mcp => "/mcp",
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Api => "Disblock API",
+            Self::Mcp => "Disblock",
+        }
+    }
+
+    /// The URL applications name it by.
+    pub fn identifier(self, public_url: &str) -> String {
+        format!("{public_url}{}", self.path())
+    }
+
+    /// Where it says which server issues its tokens (RFC 9728).
+    pub fn metadata_url(self, public_url: &str) -> String {
+        format!("{public_url}{RESOURCE_METADATA_PREFIX}{}", self.path())
+    }
+
+    /// The resource named `identifier`, if it is one of Disblock's.
+    fn named(identifier: &str, public_url: &str) -> Option<Self> {
+        let identifier = identifier.trim_end_matches('/');
+        Self::ALL
+            .into_iter()
+            .find(|resource| resource.identifier(public_url) == identifier)
+    }
+}
 
 /// Clients registered through RFC 7591 that no grant uses are forgotten after
 /// this long, as are the cached documents of the others.
@@ -49,12 +95,18 @@ pub fn client_routes() -> Router<AppState> {
 }
 
 pub fn discovery_routes() -> Router<AppState> {
-    Router::new()
-        .route(
-            "/.well-known/oauth-authorization-server",
-            routing::get(server_metadata),
+    let router = Router::new().route(
+        "/.well-known/oauth-authorization-server",
+        routing::get(server_metadata),
+    );
+    Resource::ALL.into_iter().fold(router, |router, resource| {
+        router.route(
+            &format!("{RESOURCE_METADATA_PREFIX}{}", resource.path()),
+            routing::get(async move |State(state): State<AppState>| {
+                resource_metadata(resource, &state.config.public_url)
+            }),
         )
-        .route(RESOURCE_METADATA_PATH, routing::get(resource_metadata))
+    })
 }
 
 /// Let applications running in a browser call the routes that read no cookie.
@@ -68,16 +120,6 @@ pub fn cors() -> CorsLayer {
             HeaderName::from_static("mcp-protocol-version"),
         ])
         .expose_headers([header::WWW_AUTHENTICATE, header::RETRY_AFTER])
-}
-
-/// The identifier of the public API, which tokens are issued for (RFC 8707).
-pub fn api_resource(public_url: &str) -> String {
-    format!("{public_url}/api/v1")
-}
-
-/// Where the API says which server issues its tokens.
-pub fn resource_metadata_url(public_url: &str) -> String {
-    format!("{public_url}{RESOURCE_METADATA_PATH}")
 }
 
 async fn server_metadata(State(state): State<AppState>) -> Json<Value> {
@@ -100,13 +142,18 @@ async fn server_metadata(State(state): State<AppState>) -> Json<Value> {
     }))
 }
 
-async fn resource_metadata(State(state): State<AppState>) -> Json<Value> {
-    let issuer = &state.config.public_url;
+fn resource_metadata(resource: Resource, issuer: &str) -> Json<Value> {
+    // Assistants ask for every scope listed here: the MCP server lists those
+    // its tools use.
+    let scopes: &[Scope] = match resource {
+        Resource::Api => &Scope::ALL,
+        Resource::Mcp => &DEFAULT_SCOPES,
+    };
     Json(json!({
-        "resource": api_resource(issuer),
-        "resource_name": "Disblock API",
+        "resource": resource.identifier(issuer),
+        "resource_name": resource.name(),
         "authorization_servers": [issuer],
-        "scopes_supported": Scope::ALL,
+        "scopes_supported": scopes,
         "bearer_methods_supported": ["header"],
     }))
 }

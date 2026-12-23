@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bots SET name = 'My Bot'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "4ace1cb00509175618d7fb9687c4deadcf7160a6a70710bb4a960d834e5679ce"
+}

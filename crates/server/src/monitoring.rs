@@ -25,8 +25,14 @@ pub fn init(config: Option<&SentryConfig>) -> Option<sentry::ClientInitGuard> {
     })
 }
 
+/// The MCP library reports each request as a connection that opens and closes,
+/// with the client's details, and each method it does not offer as a warning.
+/// `RUST_LOG` may still name `rmcp` to see them.
+const QUIET_LIBRARIES: &str = "rmcp=error";
+
 pub fn init_tracing() {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let level = std::env::var("RUST_LOG").unwrap_or_default();
+    let filter = log_filter(&level).unwrap_or_else(|_| EnvFilter::new(directives("info")));
     tracing_subscriber::registry()
         .with(filter)
         .with(tracing_subscriber::fmt::layer())
@@ -41,4 +47,35 @@ pub fn init_tracing() {
                 .with_filter(LevelFilter::INFO),
         )
         .init();
+}
+
+/// The later directive for a target replaces the earlier one.
+fn directives(level: &str) -> String {
+    format!("{QUIET_LIBRARIES},{level}")
+}
+
+fn log_filter(level: &str) -> Result<EnvFilter, tracing_subscriber::filter::ParseError> {
+    let level = match level.trim() {
+        "" => "info",
+        level => level,
+    };
+    EnvFilter::try_new(directives(level))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_mcp_library_stays_quiet_unless_asked() {
+        for (level, expected) in [
+            ("", "rmcp=error,info"),
+            ("info", "rmcp=error,info"),
+            ("info,rmcp=debug", "rmcp=debug,info"),
+        ] {
+            let filter = log_filter(level).expect("valid filter");
+            assert_eq!(filter.to_string(), expected, "{level}");
+        }
+        assert!(log_filter("disblock_server=loud").is_err());
+    }
 }

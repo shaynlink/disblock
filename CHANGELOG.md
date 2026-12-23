@@ -27,6 +27,13 @@ tagged release yet: everything below ships with the V1 described in
 - The `disblock` command (`crates/cli`) signs in through the browser or with a
   personal token, reads bots and programs, follows runs, and checks a program
   in CI with an exit code. See [docs/api-access.md](docs/api-access.md).
+- API access, step 3: an MCP server at `/mcp` lets Claude Code, Codex, ChatGPT
+  and other assistants read bots, programs and runs, look up the program format
+  and check a program. It signs in through the same consent page, keeps no
+  session, and changes nothing. The `disblock` plugin (`plugins/disblock`) adds
+  the server and three skills to Claude Code and Codex, and **Account → API and
+  applications** shows how to connect. See
+  [docs/api-access.md](docs/api-access.md#mcp-server).
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour

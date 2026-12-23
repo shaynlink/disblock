@@ -248,6 +248,14 @@ export interface AppCopy {
     noBots: string;
     allBotsShort: string;
     deletedBots: string;
+    assistantTitle: string;
+    assistantDescription: string;
+    assistantCommand: (assistant: string) => string;
+    claudeCodeHint: string;
+    codexHint: string;
+    otherAssistants: string;
+    otherAssistantsHint: string;
+    serverAddress: string;
     appsTitle: string;
     appsDescription: string;
     appsEmpty: string;
@@ -1291,6 +1299,17 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noBots: "You have no bot yet.",
       allBotsShort: "All bots",
       deletedBots: "Deleted bots",
+      assistantTitle: "Connect an assistant",
+      assistantDescription:
+        "Let your AI assistant read your bots, find why a run failed and check a program. It cannot change your bots.",
+      assistantCommand: (assistant) => `Command for ${assistant}`,
+      claudeCodeHint:
+        "Run this in a terminal, then type /mcp in Claude Code to sign in. It also installs skills to fix and change bots.",
+      codexHint:
+        "Run this in a terminal: your browser opens to sign in. It also installs the skills.",
+      otherAssistants: "ChatGPT and others",
+      otherAssistantsHint: "Add this address as an MCP server or a connector in the assistant.",
+      serverAddress: "MCP server address",
       appsTitle: "Connected applications",
       appsDescription: "Applications you allowed to use the Disblock API in your name.",
       appsEmpty: "No application is connected.",
@@ -2460,6 +2479,18 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       noBots: "Vous n'avez pas encore de bot.",
       allBotsShort: "Tous les bots",
       deletedBots: "Bots supprimés",
+      assistantTitle: "Connecter un assistant",
+      assistantDescription:
+        "Votre assistant IA peut lire vos bots, trouver pourquoi une exécution a échoué et vérifier un programme. Il ne peut pas modifier vos bots.",
+      assistantCommand: (assistant) => `Commande pour ${assistant}`,
+      claudeCodeHint:
+        "Lancez cette commande dans un terminal, puis tapez /mcp dans Claude Code pour vous connecter. Elle installe aussi des skills pour réparer et modifier des bots.",
+      codexHint:
+        "Lancez cette commande dans un terminal : votre navigateur s'ouvre pour vous connecter. Elle installe aussi les skills.",
+      otherAssistants: "ChatGPT et autres",
+      otherAssistantsHint:
+        "Ajoutez cette adresse comme serveur MCP ou comme connecteur dans l'assistant.",
+      serverAddress: "Adresse du serveur MCP",
       appsTitle: "Applications connectées",
       appsDescription: "Les applications autorisées à utiliser l'API Disblock en votre nom.",
       appsEmpty: "Aucune application n'est connectée.",

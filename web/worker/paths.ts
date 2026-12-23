@@ -22,6 +22,8 @@ export function isProxiedPath(pathname: string): boolean {
     pathname.startsWith("/api/") ||
     pathname === "/interactions" ||
     pathname.startsWith("/interactions/") ||
+    // The MCP server assistants connect to.
+    pathname === "/mcp" ||
     OAUTH_DISCOVERY.test(pathname)
   );
 }

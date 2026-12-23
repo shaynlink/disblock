@@ -35,6 +35,8 @@ describe("proxied paths", () => {
     "/interactions/123",
     "/.well-known/oauth-authorization-server",
     "/.well-known/oauth-protected-resource/api/v1",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/mcp",
   ])("sends %s to the API origin", (path) => {
     expect(isProxiedPath(path)).toBe(true);
   });
@@ -42,6 +44,7 @@ describe("proxied paths", () => {
   it("does not capture an ordinary static path", () => {
     expect(isProxiedPath("/docs/security")).toBe(false);
     expect(isProxiedPath("/oauth/authorize")).toBe(false);
+    expect(isProxiedPath("/mcp-guide")).toBe(false);
     expect(isProxiedPath("/.well-known/security.txt")).toBe(false);
   });
 });

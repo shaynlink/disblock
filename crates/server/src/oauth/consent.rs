@@ -12,9 +12,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
 
+use super::Resource;
 use super::clients::{self, Client, ClientError};
 use crate::AppState;
-use crate::access::{self, Scope};
+use crate::access::{self, DEFAULT_SCOPES, Scope};
 use crate::auth::CurrentUser;
 use crate::error::ApiError;
 
@@ -23,8 +24,6 @@ const CODE_SECONDS: i32 = 60;
 const CODE_PREFIX: &str = "disblock_ac_";
 /// The length of a SHA-256 digest in unpadded base64url.
 const CHALLENGE_LEN: usize = 43;
-/// What an application that names no scope asks for: reading only.
-const DEFAULT_SCOPES: [Scope; 2] = [Scope::BotsRead, Scope::LogsRead];
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/oauth/authorization", routing::get(review).post(decide))
@@ -180,16 +179,12 @@ async fn validate(
                 "a PKCE code_challenge with the S256 method is required",
             )
         })?;
-    let resource = super::api_resource(&state.config.public_url);
-    if query
-        .resource
-        .is_some_and(|asked| asked.trim_end_matches('/') != resource)
-    {
-        return Err(invalid(
-            "invalid_target",
-            "this resource does not exist on Disblock",
-        ));
-    }
+    let public_url = &state.config.public_url;
+    let resource = match query.resource.as_deref() {
+        None => Resource::Api,
+        Some(asked) => Resource::named(asked, public_url)
+            .ok_or_else(|| invalid("invalid_target", "this resource does not exist on Disblock"))?,
+    };
     let scopes = match query.scope.as_deref().map(str::trim) {
         None | Some("") => DEFAULT_SCOPES.to_vec(),
         // Scopes of other servers are left out, as RFC 6749 allows: the token
@@ -209,7 +204,7 @@ async fn validate(
         redirect,
         scopes,
         code_challenge,
-        resource,
+        resource: resource.identifier(public_url),
     })
 }
 

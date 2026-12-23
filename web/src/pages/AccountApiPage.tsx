@@ -3,6 +3,7 @@ import { Loader2, Plus, Trash2, Unplug } from "lucide-react";
 import { ApiError, api } from "../api.ts";
 import { AccessPicker } from "../components/AccessPicker.tsx";
 import { TopBar } from "../components/AppChrome.tsx";
+import { ConnectAssistant } from "../components/ConnectAssistant.tsx";
 import { Tag } from "../components/Tag.tsx";
 import {
   Button,
@@ -103,6 +104,8 @@ export function AccountApiPage() {
         )
       ) : (
         <>
+          <ConnectAssistant />
+
           <Panel>
             <PanelHeader title={text.appsTitle} description={text.appsDescription} />
             <PanelBody>

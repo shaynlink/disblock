@@ -1,8 +1,9 @@
 # API access
 
 How applications and scripts reach an account's bots. The code is in
-`crates/server/src/access.rs`, `oauth/`, `personal_tokens.rs` and
-`public_api.rs`, and the `disblock` command in `crates/cli`.
+`crates/server/src/access.rs`, `oauth/`, `personal_tokens.rs`, `public_api/` and
+`mcp/`, the `disblock` command in `crates/cli`, and the plugin for assistants in
+`plugins/disblock`.
 
 ## Tokens
 
@@ -13,8 +14,11 @@ How applications and scripts reach an account's bots. The code is in
 | OAuth refresh token | `disblock_rt_` | 60 days, replaced at each use |
 
 Postgres only holds their SHA-256 hashes. They are sent as
-`Authorization: Bearer …` and open `/api/v1/*` only. The session cookie does
-not open `/api/v1/*`, and these tokens open no other route.
+`Authorization: Bearer …` and open `/api/v1/*` and `/mcp` only. The session
+cookie opens neither, and these tokens open no other route.
+
+An OAuth access token opens the one of the two it was requested for; a personal
+token opens both.
 
 ## Permissions
 
@@ -99,6 +103,57 @@ The command is an OAuth client the server knows as `disblock-cli`. The consent
 page shows Disblock's own host for it, and its answers only go to a port of the
 user's computer.
 
+## MCP server
+
+Assistants connect to `{PUBLIC_URL}/mcp`, `https://disblock.org/mcp` in
+production. The server (`crates/server/src/mcp.rs`) gives the public API as
+tools, with the same permissions and the same request limits.
+
+| Tool | Scope |
+| --- | --- |
+| `list_bots`, `get_bot`, `list_versions` | `bots:read` |
+| `get_program`: the program online, or a saved version | `bots:read` |
+| `validate_program`: check a program, save nothing | `bots:read` |
+| `describe_program_format`: what a program may contain, then the exact schema of the names asked for | any |
+| `get_logs`, `get_stats` | `logs:read` |
+
+`bot` is an ID or a name. A tool that fails answers with the API's sentence and
+`code`, which the assistant reads. Every tool only reads, and is declared so.
+
+The format comes from `crates/program` (`json_schema` and `PLACEHOLDERS`), so a
+new block is described as soon as it exists; its doc comment is its description.
+
+The server keeps no session: it speaks the 2026-07-28 version of the protocol
+and the older ones. Without a token it answers `401` with the address of
+`/.well-known/oauth-protected-resource/mcp` and the scopes to ask for.
+
+### Connecting an assistant
+
+**Account → API and applications** shows these. The first two install the plugin,
+which holds the server's address and the skills:
+
+```bash
+claude plugin marketplace add shaynlink/disblock && claude plugin install disblock@disblock
+```
+
+```bash
+codex plugin marketplace add shaynlink/disblock && codex plugin add disblock@disblock && codex mcp login disblock
+```
+
+In Claude Code, `/mcp` then opens the sign-in. ChatGPT and others take the
+address of the server alone. An assistant that cannot sign in through the browser
+sends a personal token in the `Authorization` header.
+
+| Skill | For |
+| --- | --- |
+| `fix-bot` | Find why a bot fails or stays silent, from its runs and its program |
+| `change-bot` | Design a change and check it, then give the steps to follow in the editor |
+| `check-program-in-ci` | Keep a program in a repository and check it with the `disblock` command |
+
+Both installers read the repository's default branch. After changing the plugin,
+raise `version` in its two manifests, `.claude-plugin/plugin.json` and
+`.codex-plugin/plugin.json`, and run `claude plugin validate plugins/disblock`.
+
 ## Connecting an application
 
 An application starts from `/api/v1/me` without a token: the `401` names
@@ -111,8 +166,8 @@ server, whose addresses are in `/.well-known/oauth-authorization-server`.
    Every client is public: there is no client secret.
 2. **Ask.** Send the user to `/oauth/authorize` with `response_type=code`,
    `code_challenge_method=S256`, and optionally `scope`, `state` and
-   `resource={PUBLIC_URL}/api/v1`. Without `scope`, the request is for
-   `bots:read logs:read`.
+   `resource`: `{PUBLIC_URL}/api/v1`, the default, or `{PUBLIC_URL}/mcp`.
+   Without `scope`, the request is for `bots:read logs:read`.
 3. **Exchange.** The code lasts 60 seconds and works once at
    `POST /api/oauth/token`. The answer's `scope` is what the user left ticked.
 4. **Renew** with `grant_type=refresh_token`, keeping the new refresh token.

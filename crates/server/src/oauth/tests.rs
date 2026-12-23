@@ -73,8 +73,13 @@ impl Harness {
 
     /// Approve the application and return the code it receives.
     async fn approve(&self, client_id: &str, scopes: &[&str], bots: Option<&[Uuid]>) -> String {
+        self.approve_for(&authorization(client_id, &scopes.join(" ")), scopes, bots)
+            .await
+    }
+
+    async fn approve_for(&self, path: &str, scopes: &[&str], bots: Option<&[Uuid]>) -> String {
         let response = self
-            .as_user(Method::POST, &authorization(client_id, &scopes.join(" ")))
+            .as_user(Method::POST, path)
             .json(&json!({ "approved": true, "scopes": scopes, "bot_ids": bots }))
             .send()
             .await
@@ -140,6 +145,10 @@ fn authorization_with(parameters: &[(&str, &str)]) -> String {
 }
 
 fn authorization(client_id: &str, scope: &str) -> String {
+    authorization_for("/api/v1", client_id, scope)
+}
+
+fn authorization_for(resource: &str, client_id: &str, scope: &str) -> String {
     authorization_with(&[
         ("client_id", client_id),
         ("redirect_uri", REDIRECT),
@@ -148,7 +157,7 @@ fn authorization(client_id: &str, scope: &str) -> String {
         ("state", "a&b"),
         ("code_challenge", CHALLENGE),
         ("code_challenge_method", "S256"),
-        ("resource", "http://localhost:5173/api/v1"),
+        ("resource", &format!("{ISSUER}{resource}")),
     ])
 }
 
@@ -635,7 +644,7 @@ async fn applications_discover_the_server(db: PgPool) {
     assert_eq!(
         unauthorized.headers()["www-authenticate"],
         format!(
-            r#"Bearer resource_metadata="{ISSUER}/.well-known/oauth-protected-resource/api/v1""#
+            r#"Bearer resource_metadata="{ISSUER}/.well-known/oauth-protected-resource/api/v1", scope="bots:read logs:read""#
         )
         .as_str()
     );
@@ -699,4 +708,36 @@ async fn cleanup_keeps_what_is_still_usable(db: PgPool) {
         .expect("age clients");
     super::delete_expired(&db).await.expect("cleanup");
     assert_eq!(grants(&db).await, 1, "a client in use is kept");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_token_opens_only_the_resource_it_was_issued_for(db: PgPool) {
+    let app = Harness::new(&db).await;
+    let client = app.register().await;
+    let mcp_status = async |token: String| {
+        app.call(Method::POST, "/mcp")
+            .bearer_auth(token)
+            .header("accept", "application/json, text/event-stream")
+            .json(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
+            .send()
+            .await
+            .expect("response")
+            .status()
+    };
+    for (resource, api, mcp) in [
+        ("/mcp", StatusCode::UNAUTHORIZED, StatusCode::OK),
+        ("/api/v1", StatusCode::OK, StatusCode::UNAUTHORIZED),
+    ] {
+        let path = authorization_for(resource, &client, "bots:read");
+        let code = app.approve_for(&path, &["bots:read"], None).await;
+        let (status, tokens) = app.exchange(&client, &code).await;
+        assert_eq!(status, StatusCode::OK);
+        let token = text(&tokens, "access_token");
+        assert_eq!(
+            app.status_with(token, "/api/v1/me").await,
+            api,
+            "{resource}"
+        );
+        assert_eq!(mcp_status(token.to_owned()).await, mcp, "{resource}");
+    }
 }

@@ -36,6 +36,8 @@ test.describe("API access (mock mode)", () => {
     await page.goto("/account?mock=1");
     await page.getByRole("link", { name: "Manage access" }).click();
     await expect(page).toHaveURL(/\/account\/api/);
+    await expect(page.getByLabel("MCP server address")).toHaveValue(/^http.*\/mcp$/);
+    await expect(page.getByLabel("Command for Codex")).toHaveValue(/codex mcp login disblock$/);
 
     await page.getByRole("button", { name: "New token" }).click();
     const dialog = page.getByRole("dialog");

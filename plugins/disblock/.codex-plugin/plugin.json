@@ -1,0 +1,20 @@
+{
+  "name": "disblock",
+  "version": "0.1.0",
+  "description": "Read, debug and check the Discord bots you build with Disblock",
+  "author": { "name": "Disblock", "url": "https://disblock.org" },
+  "homepage": "https://disblock.org",
+  "repository": "https://github.com/shaynlink/disblock",
+  "keywords": ["discord", "bot", "disblock"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Disblock",
+    "shortDescription": "Read, debug and check your Discord bots",
+    "longDescription": "Connects your Disblock account so that Codex can read your bots, their programs and their runs, find why a run failed, and check a program before you save it. It changes nothing on its own.",
+    "developerName": "Disblock",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://disblock.org"
+  }
+}

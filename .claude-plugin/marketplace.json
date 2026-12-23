@@ -1,0 +1,11 @@
+{
+  "name": "disblock",
+  "owner": { "name": "Disblock", "url": "https://disblock.org" },
+  "plugins": [
+    {
+      "name": "disblock",
+      "source": "./plugins/disblock",
+      "description": "Read, debug and check the Discord bots you build with Disblock"
+    }
+  ]
+}

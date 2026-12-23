@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "disblock": {
+      "type": "http",
+      "url": "https://disblock.org/mcp"
+    }
+  }
+}

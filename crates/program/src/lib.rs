@@ -14,6 +14,7 @@ mod capabilities;
 mod compile;
 mod model;
 mod run;
+mod schema;
 mod template;
 mod value;
 mod watermark;
@@ -45,6 +46,7 @@ pub use run::{
     RunError, SavedVariables, ScheduledEventTarget, StickerTarget, TaskTarget, VariableWrite,
     WebhookTarget,
 };
-pub use template::{Context, MAX_MESSAGE_LEN};
+pub use schema::json_schema;
+pub use template::{Context, MAX_MESSAGE_LEN, PLACEHOLDERS};
 pub use value::Value;
 pub use watermark::{WATERMARK_TEXT, apply_watermark};

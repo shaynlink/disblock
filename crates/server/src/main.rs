@@ -13,6 +13,7 @@ mod drafts;
 mod error;
 mod guards;
 mod interactions;
+mod mcp;
 mod monitoring;
 mod oauth;
 mod personal_tokens;
@@ -254,6 +255,7 @@ fn build_public_app(state: AppState) -> Router {
         // Outside /api: the Worker never forwards these from the app's host.
         .merge(webhooks::routes())
         .merge(oauth::discovery_routes().layer(oauth::cors()))
+        .merge(mcp::routes(&state))
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),

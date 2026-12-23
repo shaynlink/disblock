@@ -9,7 +9,7 @@
 use axum::Json;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -23,7 +23,8 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::admin::bearer_token;
 use crate::error::ApiError;
-use crate::{oauth, plans, ratelimit};
+use crate::oauth::Resource;
+use crate::{plans, ratelimit};
 
 /// Prefixes tell the tokens apart, and let secret scanners find leaked ones.
 pub const PERSONAL_TOKEN_PREFIX: &str = "disblock_pat_";
@@ -72,6 +73,9 @@ impl Scope {
         Self::ALL.into_iter().find(|scope| scope.as_str() == name)
     }
 }
+
+/// What an application gets to ask for when it does not say: reading.
+pub const DEFAULT_SCOPES: [Scope; 2] = [Scope::BotsRead, Scope::LogsRead];
 
 /// The scopes in their canonical order, each once.
 pub fn normalized(mut scopes: Vec<Scope>) -> Vec<Scope> {
@@ -155,6 +159,29 @@ impl Access {
         }
     }
 
+    /// The caller of `resource`, counted against its account's request limit.
+    pub async fn read(
+        state: &AppState,
+        headers: &HeaderMap,
+        resource: Resource,
+    ) -> Result<Self, AccessError> {
+        let public_url = &state.config.public_url;
+        let metadata_url = resource.metadata_url(public_url);
+        let Some(token) = bearer_token(headers) else {
+            return Err(AccessError::MissingToken { metadata_url });
+        };
+        let access = authenticate(&state.db, token, &resource.identifier(public_url))
+            .await?
+            .ok_or(AccessError::InvalidToken { metadata_url })?;
+        // Counted per account, so more tokens do not buy more requests.
+        let plan = plans::best_plan(&state.db, access.user_id).await?;
+        state
+            .limits
+            .check_account(access.user_id, plan)
+            .map_err(|wait| AccessError::RateLimited(ratelimit::retry_after_seconds(wait)))?;
+        Ok(access)
+    }
+
     /// Whether the token was given `bot_id`, among the account's own bots.
     pub fn reaches(&self, bot_id: Uuid) -> bool {
         self.bot_ids
@@ -178,39 +205,58 @@ pub enum AccessError {
     Database(#[from] sqlx::Error),
 }
 
+impl AccessError {
+    /// The error's stable name, for programs.
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::MissingToken { .. } => "missing_token",
+            Self::InvalidToken { .. } => "invalid_token",
+            Self::InsufficientScope(_) => "insufficient_scope",
+            Self::RateLimited(_) => "rate_limited",
+            Self::Database(_) => "internal_error",
+        }
+    }
+
+    /// Log the cause of the errors whose response does not tell it.
+    pub fn log(&self) {
+        if let Self::Database(error) = self {
+            tracing::error!(%error, "database error");
+        }
+    }
+}
+
 impl IntoResponse for AccessError {
     fn into_response(self) -> Response {
-        // The challenges of RFC 6750, with the metadata URL of RFC 9728.
-        let (status, code, challenge) = match &self {
+        self.log();
+        // The challenges of RFC 6750, with the metadata URL of RFC 9728 and the
+        // scopes to ask for first.
+        let scope = scope_names(&DEFAULT_SCOPES).join(" ");
+        let (status, challenge) = match &self {
             Self::MissingToken { metadata_url } => (
                 StatusCode::UNAUTHORIZED,
-                "missing_token",
-                Some(format!(r#"Bearer resource_metadata="{metadata_url}""#)),
+                Some(format!(
+                    r#"Bearer resource_metadata="{metadata_url}", scope="{scope}""#
+                )),
             ),
             Self::InvalidToken { metadata_url } => (
                 StatusCode::UNAUTHORIZED,
-                "invalid_token",
                 Some(format!(
-                    r#"Bearer error="invalid_token", resource_metadata="{metadata_url}""#
+                    r#"Bearer error="invalid_token", resource_metadata="{metadata_url}", scope="{scope}""#
                 )),
             ),
             Self::InsufficientScope(scope) => (
                 StatusCode::FORBIDDEN,
-                "insufficient_scope",
                 Some(format!(
                     r#"Bearer error="insufficient_scope", scope="{}""#,
                     scope.as_str()
                 )),
             ),
-            Self::RateLimited(_) => (StatusCode::TOO_MANY_REQUESTS, "rate_limited", None),
-            Self::Database(error) => {
-                tracing::error!(%error, "database error");
-                (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", None)
-            }
+            Self::RateLimited(_) => (StatusCode::TOO_MANY_REQUESTS, None),
+            Self::Database(_) => (StatusCode::INTERNAL_SERVER_ERROR, None),
         };
         let mut response = (
             status,
-            Json(json!({ "error": self.to_string(), "code": code })),
+            Json(json!({ "error": self.to_string(), "code": self.code() })),
         )
             .into_response();
         let headers = response.headers_mut();
@@ -231,21 +277,7 @@ impl FromRequestParts<AppState> for Access {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let resource = oauth::api_resource(&state.config.public_url);
-        let metadata_url = oauth::resource_metadata_url(&state.config.public_url);
-        let Some(token) = bearer_token(&parts.headers) else {
-            return Err(AccessError::MissingToken { metadata_url });
-        };
-        let access = authenticate(&state.db, token, &resource)
-            .await?
-            .ok_or(AccessError::InvalidToken { metadata_url })?;
-        // Counted per account, so more tokens do not buy more requests.
-        let plan = plans::best_plan(&state.db, access.user_id).await?;
-        state
-            .limits
-            .check_account(access.user_id, plan)
-            .map_err(|wait| AccessError::RateLimited(ratelimit::retry_after_seconds(wait)))?;
-        Ok(access)
+        Self::read(state, &parts.headers, Resource::Api).await
     }
 }
 

@@ -122,7 +122,8 @@ fn bucket(method: &Method, path: &str) -> Bucket {
     {
         return Bucket::Exempt;
     }
-    if path.starts_with("/api/v1/")
+    if path == "/mcp"
+        || path.starts_with("/api/v1/")
         || path.starts_with("/.well-known/")
         || matches!(path, "/api/oauth/token" | "/api/oauth/revoke")
     {
@@ -227,6 +228,7 @@ mod tests {
             Bucket::General
         );
         assert_eq!(bucket(&Method::GET, "/api/v1/bots"), Bucket::PublicApi);
+        assert_eq!(bucket(&Method::POST, "/mcp"), Bucket::PublicApi);
         assert_eq!(bucket(&Method::POST, "/api/oauth/token"), Bucket::PublicApi);
         assert_eq!(
             bucket(&Method::POST, "/api/oauth/register"),
