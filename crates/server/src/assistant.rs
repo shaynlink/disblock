@@ -10,9 +10,9 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
 use crate::mcp::format;
 use crate::public_api::service::{self, ProgramIssue, PublicError, Validation};
+use disblock_core::error::ApiError;
 
 pub fn routes() -> Router<AppState> {
     Router::new()

@@ -9,9 +9,10 @@ use uuid::Uuid;
 
 use super::{AdminIdentity, AdminUser};
 use crate::AppState;
-use crate::error::ApiError;
-use crate::guards::{self, Admission, Settings, Suspension, SuspensionReason};
-use crate::plans::Plan;
+use disblock_core::error::ApiError;
+use disblock_core::guards::{self, Admission, Settings};
+use disblock_core::plans::Plan;
+use disblock_core::suspension::{Suspension, SuspensionReason};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -494,7 +495,7 @@ mod tests {
     use uuid::Uuid;
 
     use super::{PlanBots, plan_bots};
-    use crate::plans::Plan;
+    use disblock_core::plans::Plan;
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn counts_bots_per_plan(db: PgPool) {

@@ -353,7 +353,7 @@ async fn claim_one(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::bot_with_environments;
+    use disblock_core::test_support::bot_with_environments;
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn only_the_scheduling_environment_claims_its_tasks(db: PgPool) {

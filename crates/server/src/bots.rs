@@ -20,16 +20,17 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::crypto::Sealed;
-use crate::error::ApiError;
-use crate::guards::{self, Suspension};
-use crate::outgoing_webhooks::events;
-use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
 use crate::runtime::commands::{self, CommandKey, GuildTargets, Installation};
 use crate::runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
     load_guild_targets, program_commands,
 };
+use disblock_core::crypto::Sealed;
+use disblock_core::error::ApiError;
+use disblock_core::events;
+use disblock_core::guards;
+use disblock_core::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
+use disblock_core::suspension::Suspension;
 
 const MAX_EXECUTIONS: i64 = 100;
 
@@ -3026,7 +3027,7 @@ mod tests {
         .expect("user");
 
         let bot = Uuid::new_v4();
-        let cipher = crate::crypto::TokenCipher::new(&[7; 32]);
+        let cipher = disblock_core::crypto::TokenCipher::new(&[7; 32]);
         let verified = VerifiedBotToken {
             token: "bot-token".to_owned(),
             application_id: "200000000000000001".to_owned(),
@@ -3111,7 +3112,10 @@ mod tests {
 
     /// An owner with a bot added the way `create` adds one, its token sealed
     /// with `cipher`.
-    async fn insert_owned_bot(db: &PgPool, cipher: &crate::crypto::TokenCipher) -> (Uuid, Uuid) {
+    async fn insert_owned_bot(
+        db: &PgPool,
+        cipher: &disblock_core::crypto::TokenCipher,
+    ) -> (Uuid, Uuid) {
         let owner = Uuid::new_v4();
         sqlx::query!(
             "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')",
@@ -3138,7 +3142,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn bots_report_their_production_status(db: PgPool) {
-        let cipher = crate::crypto::TokenCipher::new(&[7; 32]);
+        let cipher = disblock_core::crypto::TokenCipher::new(&[7; 32]);
         let (owner, bot) = insert_owned_bot(&db, &cipher).await;
         let summary = bot_summary(&db, bot, owner)
             .await
@@ -3242,10 +3246,10 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn stores_secrets_encrypted_per_environment_and_cascades_on_bot_delete(db: PgPool) {
-        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
 
         let plaintext = "never-store-this-plaintext";
-        let cipher = crate::crypto::TokenCipher::new(&[9; 32]);
+        let cipher = disblock_core::crypto::TokenCipher::new(&[9; 32]);
         let sealed = cipher
             .seal_bot_secret(fixture.test, "weather_api", plaintext)
             .expect("seal secret");
@@ -3318,7 +3322,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn aggregates_usage_stats_by_day_and_trigger(db: PgPool) {
-        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
 
         sqlx::query!(
             "INSERT INTO executions (bot_id, environment_id, trigger, success, error, duration_ms, created_at)
@@ -3360,8 +3364,8 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn refuses_an_execution_filed_under_another_bot_s_environment(db: PgPool) {
-        let first = crate::test_support::bot_with_environments(&db).await;
-        let second = crate::test_support::bot_with_environments(&db).await;
+        let first = disblock_core::test_support::bot_with_environments(&db).await;
+        let second = disblock_core::test_support::bot_with_environments(&db).await;
 
         let refused = sqlx::query!(
             "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms)

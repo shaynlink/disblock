@@ -15,9 +15,9 @@ use time::Duration;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::error::ApiError;
-use crate::guards;
 use crate::referrals::{self, SignupAttribution};
+use disblock_core::error::ApiError;
+use disblock_core::guards;
 
 const SESSION_COOKIE: &str = "disblock_session";
 const STATE_COOKIE: &str = "disblock_oauth_state";

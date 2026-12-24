@@ -14,9 +14,9 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
-use super::signals;
-use crate::guards::SuspensionReason;
 use crate::plans::Plan;
+use crate::signals;
+use crate::suspension::SuspensionReason;
 
 /// The shortest time between two gatherings of the failed runs.
 pub const RUNS_WINDOW: Duration = Duration::from_mins(5);

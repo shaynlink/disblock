@@ -278,6 +278,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Errors, plans, encryption, credits, cost guards and webhook events are a crate
+  of their own, `crates/core`, without the loops they had with each other.
 - The server image is built once, by CI, and staging and production deploy that
   same image: Fly no longer compiles anything, and going back means deploying an
   earlier commit's image. Lints, tests and the release build run side by side.

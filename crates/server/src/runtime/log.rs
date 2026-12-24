@@ -8,7 +8,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
-use crate::outgoing_webhooks::signals;
+use disblock_core::signals;
 
 const CHANNEL_CAPACITY: usize = 10_000;
 const BATCH_SIZE: usize = 500;

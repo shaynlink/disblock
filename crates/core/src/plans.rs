@@ -7,10 +7,9 @@ use std::num::NonZeroU32;
 use disblock_program::{CompiledProgram, ErrorLocation, Program, Transport};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use thiserror::Error;
 use time::OffsetDateTime;
 use uuid::Uuid;
-
-use crate::error::ApiError;
 
 /// A Free account hosts this many Free bots; paid bots do not count.
 pub const FREE_BOTS_PER_ACCOUNT: i64 = 3;
@@ -167,6 +166,15 @@ impl Plan {
     }
 }
 
+/// The bot's plan does not allow this; `plan` is the first one that does.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("{message}")]
+pub struct PlanRequired {
+    pub message: String,
+    pub plan: Plan,
+    pub location: Option<Box<ErrorLocation>>,
+}
+
 /// A bot's current plan and the end of its gateway grace period.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BotPlan {
@@ -219,11 +227,11 @@ impl BotPlan {
     }
 
     /// Refuse a custom status and activity on a plan without presence.
-    pub fn check_presence(&self) -> Result<(), ApiError> {
+    pub fn check_presence(&self) -> Result<(), PlanRequired> {
         if self.plan.limits().presence {
             return Ok(());
         }
-        Err(ApiError::PlanRequired {
+        Err(PlanRequired {
             message: "a custom status needs Pro: upgrade this bot to set its presence".to_owned(),
             plan: Plan::Pro,
             location: None,
@@ -237,7 +245,7 @@ impl BotPlan {
         program: &Program,
         compiled: &CompiledProgram,
         now: OffsetDateTime,
-    ) -> Result<(), ApiError> {
+    ) -> Result<(), PlanRequired> {
         if let Some((handler, transport)) = program
             .handlers
             .iter()
@@ -253,7 +261,7 @@ impl BotPlan {
                     "Free bots answer interactions only: upgrade this bot to Pro to use gateway events"
                 }
             };
-            return Err(ApiError::PlanRequired {
+            return Err(PlanRequired {
                 message: message.to_owned(),
                 plan: Plan::Pro,
                 location: Some(Box::new(ErrorLocation {
@@ -266,7 +274,7 @@ impl BotPlan {
         if let Some(limit) = self.plan.limits().saved_variables
             && variables > limit
         {
-            return Err(ApiError::PlanRequired {
+            return Err(PlanRequired {
                 message: format!(
                     "the {} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
                     self.plan.name()
@@ -354,9 +362,8 @@ mod tests {
 
     use super::{
         BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS,
-        FREE_BOTS_PER_ACCOUNT, Plan, delete_expired_executions, free_bot_count,
+        FREE_BOTS_PER_ACCOUNT, Plan, PlanRequired, delete_expired_executions, free_bot_count,
     };
-    use crate::error::ApiError;
 
     const JOIN: &str = r#"{"type":"member_join"}"#;
     const HOURLY: &str = r#"{"type":"schedule","interval":1,"unit":"hours"}"#;
@@ -400,9 +407,9 @@ mod tests {
         }
     }
 
-    fn refused_handler(result: Result<(), ApiError>) -> Option<usize> {
+    fn refused_handler(result: Result<(), PlanRequired>) -> Option<usize> {
         match result {
-            Err(ApiError::PlanRequired {
+            Err(PlanRequired {
                 plan: Plan::Pro,
                 location,
                 ..
@@ -557,7 +564,7 @@ mod tests {
     fn presence_needs_a_paid_plan() {
         assert!(matches!(
             free(Some(Duration::days(30))).check_presence(),
-            Err(ApiError::PlanRequired {
+            Err(PlanRequired {
                 plan: Plan::Pro,
                 ..
             })

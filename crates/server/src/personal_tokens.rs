@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::access::{self, PERSONAL_TOKEN_PREFIX, Scope};
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 const MAX_TOKENS: i64 = 50;
 const MAX_NAME_CHARS: usize = 100;

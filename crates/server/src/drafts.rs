@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 pub fn routes() -> Router<AppState> {
     Router::new().route(
@@ -140,7 +140,7 @@ async fn store_draft(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::bot_with_environments;
+    use disblock_core::test_support::bot_with_environments;
 
     async fn owner_of(db: &PgPool, bot: Uuid) -> Uuid {
         sqlx::query_scalar!("SELECT owner_id FROM bots WHERE id = $1", bot)

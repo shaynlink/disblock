@@ -16,7 +16,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::plans::Plan;
+use disblock_core::plans::Plan;
 
 /// Header the Cloudflare Worker sets with the shared origin secret.
 const ORIGIN_SECRET_HEADER: &str = "x-disblock-origin-secret";

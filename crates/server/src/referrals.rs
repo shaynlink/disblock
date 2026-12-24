@@ -13,8 +13,8 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::credits;
-use crate::error::ApiError;
+use disblock_core::credits;
+use disblock_core::error::ApiError;
 
 pub const REFERRAL_REWARD_CENTS: i64 = 500;
 pub const MAX_REWARDED_REFERRALS_PER_YEAR: i64 = 20;

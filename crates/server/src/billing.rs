@@ -21,13 +21,13 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::auth::CurrentUser;
 use crate::config::{PlanPrices, StripeConfig};
-use crate::credits::{self, Wallet};
-use crate::error::ApiError;
-use crate::guards;
-use crate::plans::{
+use crate::referrals;
+use disblock_core::credits::{self, Wallet};
+use disblock_core::error::ApiError;
+use disblock_core::guards;
+use disblock_core::plans::{
     BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits, Plan,
 };
-use crate::referrals;
 
 const STRIPE_API: &str = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION: &str = "2026-02-25.clover";
@@ -1421,7 +1421,7 @@ mod status_tests {
             }
         );
         assert_eq!(
-            crate::guards::waitlist_position(&db, owner)
+            disblock_core::guards::waitlist_position(&db, owner)
                 .await
                 .expect("position"),
             None

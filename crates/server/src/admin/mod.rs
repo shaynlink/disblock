@@ -19,7 +19,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::admin_tokens;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -131,7 +131,7 @@ mod tests {
 
     use super::{authenticate_token, bearer_token, csv_cell};
     use crate::admin_tokens::hash_token;
-    use crate::error::ApiError;
+    use disblock_core::error::ApiError;
 
     #[test]
     fn extracts_bearer_token() {

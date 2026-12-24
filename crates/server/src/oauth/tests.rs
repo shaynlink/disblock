@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::access::hash_token;
-use crate::plans::Plan;
 use crate::tests::{spawn_public, test_state};
+use disblock_core::plans::Plan;
 
 const REDIRECT: &str = "http://localhost:3118/callback";
 /// The verifier and challenge of RFC 7636, appendix B.

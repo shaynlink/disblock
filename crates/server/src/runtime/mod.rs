@@ -54,13 +54,12 @@ use twilight_model::id::marker::{ApplicationMarker, GuildMarker, UserMarker};
 use twilight_model::oauth::{Application, ApplicationFlags};
 use uuid::Uuid;
 
-use crate::crypto::{CryptoError, TokenCipher};
-use crate::guards::{
-    self, Admission, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason,
-};
-use crate::outgoing_webhooks::events;
-use crate::plans::{BotPlan, Plan};
 use commands::{CommandKey, GuildTargets, Installation};
+use disblock_core::crypto::{CryptoError, TokenCipher};
+use disblock_core::events;
+use disblock_core::guards::{self, Admission, RateDecision, RateWindow, RunBlock, Settings};
+use disblock_core::plans::{BotPlan, Plan};
+use disblock_core::suspension::SuspensionReason;
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 
@@ -2616,7 +2615,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn wakes_the_scheduler_for_a_task_stored_while_it_sleeps(db: PgPool) {
-        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
         let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
             "trigger": {"type": "member_join"},
             "actions": [{
@@ -2791,8 +2790,8 @@ mod tests {
             .await
             .expect("rejected")
         };
-        crate::test_support::subscribe(&db, bot, Some("pro")).await;
-        let webhook = crate::test_support::outgoing_webhook(
+        disblock_core::test_support::subscribe(&db, bot, Some("pro")).await;
+        let webhook = disblock_core::test_support::outgoing_webhook(
             &db,
             bot,
             "https://example.com",
@@ -2805,7 +2804,7 @@ mod tests {
                 .await;
             assert!(refused.is_err());
         }
-        let told = crate::test_support::queued_events(&db, webhook).await;
+        let told = disblock_core::test_support::queued_events(&db, webhook).await;
         assert_eq!(told.len(), 1, "told once, however many calls fail");
         assert_eq!(told[0].1["environment"], "production");
         assert_eq!(status().await, "error");

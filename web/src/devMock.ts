@@ -46,7 +46,7 @@ import type {
 
 const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
 
-/** The server's plan catalog (`crates/server/src/plans.rs`), for local development. */
+/** The server's plan catalog (`crates/core/src/plans.rs`), for local development. */
 const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free: {
     price_month_cents: 0,

@@ -95,7 +95,7 @@ open it or to replace it.
 **Limits** apply to the account, whatever the number of tokens, and follow the
 best plan among its bots: 60 requests a minute in Free, 120 in Pro, 300 in Ultra
 and 600 in Max. Past that the answer is `429` with `Retry-After`. The numbers
-are in `crates/server/src/plans.rs` and `plan-grid.json`.
+are in `crates/core/src/plans.rs` and `plan-grid.json`.
 
 ## Command line
 

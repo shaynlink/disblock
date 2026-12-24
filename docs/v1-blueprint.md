@@ -69,7 +69,7 @@ in ROADMAP.md.
 
 Change an amount here first, then in code and copy.
 
-Every paid plan is sold per bot. `crates/server/src/plans.rs` holds these
+Every paid plan is sold per bot. `crates/core/src/plans.rs` holds these
 amounts; the web app reads them from `GET /billing/plans`.
 
 | Item | Free | Pro | Ultra | Max |
@@ -215,7 +215,7 @@ Goal: the plans of section 3, enforced by the server, sold through Stripe.
 
 Tasks:
 1. Plan model per bot (Free, Pro, Ultra, Max); migrations; limits from one
-   Rust module (`crates/server/src/plans.rs`, used by `billing.rs` and
+   Rust module (`crates/core/src/plans.rs`, used by `billing.rs` and
    `runtime/quota.rs`) with the amounts of section 3.
 2. Save-time checks: refuse gateway triggers, scheduled tasks, presence and
    extra variables on Free bots, with an error on the offending block and an

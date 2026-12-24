@@ -35,7 +35,7 @@ use twilight_model::id::{AnonymizableId, Id};
 use twilight_model::user::User;
 use twilight_util::builder::interaction_response::{AutocompleteBuilder, ChannelMessageBuilder};
 
-use crate::guards::RateDecision;
+use disblock_core::guards::RateDecision;
 
 use super::interaction_ack::{self, AckReceiver, DeferKind, InteractionAck};
 use super::log::Record;

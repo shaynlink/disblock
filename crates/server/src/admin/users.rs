@@ -14,11 +14,12 @@ use uuid::Uuid;
 
 use super::{AdminUser, csv_cell};
 use crate::AppState;
-use crate::credits;
-use crate::error::ApiError;
-use crate::guards::{self, Suspension, SuspensionReason};
-use crate::outgoing_webhooks::events;
-use crate::plans::Plan;
+use disblock_core::credits;
+use disblock_core::error::ApiError;
+use disblock_core::events;
+use disblock_core::guards;
+use disblock_core::plans::Plan;
+use disblock_core::suspension::{Suspension, SuspensionReason};
 
 const MAX_NOTE_CHARS: usize = 2_000;
 const MAX_BAN_REASON_CHARS: usize = 500;
@@ -1047,8 +1048,8 @@ mod tests {
     use uuid::Uuid;
 
     use super::{UsersQuery, load_user_dossier, query_users};
-    use crate::credits;
-    use crate::guards;
+    use disblock_core::credits;
+    use disblock_core::guards;
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn filters_users_and_builds_complete_dossier(db: PgPool) {

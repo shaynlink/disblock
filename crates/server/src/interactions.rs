@@ -13,9 +13,9 @@ use twilight_model::http::interaction::{InteractionResponse, InteractionResponse
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::error::ApiError;
 use crate::runtime::interaction_ack::ACK_TIMEOUT;
 use crate::runtime::interaction_keys::InteractionKeys;
+use disblock_core::error::ApiError;
 
 const SIGNATURE_HEADER: &str = "x-signature-ed25519";
 const TIMESTAMP_HEADER: &str = "x-signature-timestamp";
@@ -178,8 +178,8 @@ mod tests {
         SIGNATURE_HEADER, TIMESTAMP_HEADER, authenticate, interaction_kind, is_fresh_timestamp,
         pong, verify_signature,
     };
-    use crate::error::ApiError;
     use crate::runtime::interaction_keys::InteractionKeys;
+    use disblock_core::error::ApiError;
 
     const NOW: i64 = 1_800_000_000;
     const PING: &str = r#"{"id":"1","application_id":"2","type":1,"token":"token","version":1}"#;
