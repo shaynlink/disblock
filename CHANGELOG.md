@@ -352,6 +352,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The landing page fits every screen: it no longer scrolls sideways on small
+  phones, its header no longer runs over at tablet width, and its comparison
+  shows both products on a phone. Prices, lists and buttons of the plan cards
+  line up.
 - Many deployments at once no longer freeze the server: they queue before they
   take a database connection (`crates/server/src/environment_locks.rs`).
 - A misspelt field in a "switch" case or in an HTTP request's authentication is
