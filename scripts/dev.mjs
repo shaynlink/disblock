@@ -463,6 +463,8 @@ const apiChild = start("api", "cargo", [
   "--watch",
   "crates/core",
   "--watch",
+  "crates/runtime",
+  "--watch",
   "crates/program",
   "--watch",
   "Cargo.toml",

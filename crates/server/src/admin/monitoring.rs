@@ -12,8 +12,8 @@ use time::OffsetDateTime;
 use super::AdminUser;
 use crate::AppState;
 use crate::providers::{self, ProviderReport};
-use crate::runtime::RuntimeSnapshot;
 use disblock_core::error::ApiError;
+use disblock_runtime::RuntimeSnapshot;
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/admin/monitoring", routing::get(get_monitoring))

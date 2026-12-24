@@ -2,12 +2,12 @@
 //! process, with programs swapped in place when their owner saves them.
 
 pub mod commands;
-pub(crate) mod dispatch;
-pub(crate) mod interaction_ack;
+pub mod dispatch;
+pub mod interaction_ack;
 pub mod interaction_keys;
 pub mod log;
 mod metrics;
-pub(crate) mod outbound;
+pub mod outbound;
 mod permits;
 mod quota;
 mod sessions;

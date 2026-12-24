@@ -20,17 +20,17 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::runtime::commands::{self, CommandKey, GuildTargets, Installation};
-use crate::runtime::{
-    BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
-    load_guild_targets, program_commands,
-};
 use disblock_core::crypto::Sealed;
 use disblock_core::error::ApiError;
 use disblock_core::events;
 use disblock_core::guards;
 use disblock_core::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
 use disblock_core::suspension::Suspension;
+use disblock_runtime::commands::{self, CommandKey, GuildTargets, Installation};
+use disblock_runtime::{
+    BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
+    load_guild_targets, program_commands,
+};
 
 const MAX_EXECUTIONS: i64 = 100;
 
@@ -2474,7 +2474,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::intents_from_flags;
+    use disblock_runtime::intents_from_flags;
     use twilight_model::oauth::ApplicationFlags;
 
     fn deployed_commands() -> Vec<Command> {
