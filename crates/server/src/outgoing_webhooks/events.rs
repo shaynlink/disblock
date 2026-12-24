@@ -5,6 +5,8 @@
 //! that happened is lost if the process stops. A bot without a webhook for the
 //! event costs an index lookup and writes nothing.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -12,20 +14,23 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
+use super::signals;
 use crate::guards::SuspensionReason;
 use crate::plans::Plan;
 
-/// How long the failed runs of a bot are gathered before they are told.
-pub const RUNS_WINDOW_MINUTES: i32 = 5;
-/// Runs are recorded a moment after they end: the newest wait for the next window.
-const RUNS_SETTLE_SECONDS: f64 = 10.0;
-/// After a pause longer than this, older failures are no longer news.
-const RUNS_LOOKBACK_MINUTES: i32 = 60;
+/// The shortest time between two gatherings of the failed runs.
+pub const RUNS_WINDOW: Duration = Duration::from_mins(5);
+/// Runs are recorded a moment after they end: the newest wait for the next
+/// gathering.
+pub const RUNS_SETTLE: Duration = Duration::from_secs(10);
+/// Older failures are no longer news. Longer than the hour between two passes
+/// that catch up.
+const RUNS_LOOKBACK_MINUTES: i32 = 90;
 /// The distinct failures one delivery details, the most frequent first.
 const MAX_FAILURES: i64 = 20;
 const MAX_ERROR_CHARS: i32 = 500;
 /// The webhooks looked at in one transaction.
-const RUNS_BATCH: i64 = 20;
+const RUNS_BATCH: usize = 20;
 
 /// An event a webhook can ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -113,7 +118,7 @@ async fn emit(
     data: Value,
 ) -> Result<(), sqlx::Error> {
     let (plans, limits) = plan_limits();
-    sqlx::query!(
+    let queued = sqlx::query!(
         "INSERT INTO webhook_deliveries (id, webhook_id, event, payload)
          SELECT gen_random_uuid(), w.id, $2,
                 jsonb_set($3, '{data,bot}', jsonb_build_object('id', b.id, 'name', b.name))
@@ -135,8 +140,11 @@ async fn emit(
         FREE,
     )
     .execute(conn)
-    .await
-    .map(drop)
+    .await?;
+    if queued.rows_affected() > 0 {
+        signals::QUEUED.send();
+    }
+    Ok(())
 }
 
 /// A deployment ended, `outcome` saying why when it failed.
@@ -202,7 +210,7 @@ pub async fn bot_suspended(
 
 /// Queue a delivery that only checks the address answers.
 pub async fn test(conn: &mut PgConnection, webhook_id: Uuid) -> Result<Uuid, sqlx::Error> {
-    sqlx::query_scalar!(
+    let id = sqlx::query_scalar!(
         "INSERT INTO webhook_deliveries (id, webhook_id, event, payload)
          SELECT gen_random_uuid(), w.id, $2,
                 jsonb_set($3, '{data,bot}', jsonb_build_object('id', b.id, 'name', b.name))
@@ -214,36 +222,48 @@ pub async fn test(conn: &mut PgConnection, webhook_id: Uuid) -> Result<Uuid, sql
         payload(TEST_EVENT, &json!({})),
     )
     .fetch_one(conn)
-    .await
+    .await?;
+    signals::QUEUED.send();
+    Ok(id)
 }
 
 /// Tell the runs that failed since each webhook was last told, one delivery per
-/// webhook and per window however many failed. Returns how many webhooks were
-/// looked at.
-pub async fn gather_failed_runs(db: &PgPool) -> Result<usize, sqlx::Error> {
+/// webhook however many failed.
+pub async fn gather_failed_runs(db: &PgPool) -> Result<(), sqlx::Error> {
+    let until = sqlx::query_scalar!(
+        r#"SELECT now() - make_interval(secs => $1) AS "until!""#,
+        RUNS_SETTLE.as_secs_f64(),
+    )
+    .fetch_one(db)
+    .await?;
+    while gather_batch(db, until).await? == RUNS_BATCH {}
+    Ok(())
+}
+
+/// Tell the runs that failed before `until` to the webhooks that wait the
+/// longest. Returns how many were looked at.
+async fn gather_batch(db: &PgPool, until: OffsetDateTime) -> Result<usize, sqlx::Error> {
     let (plans, limits) = plan_limits();
     let mut tx = db.begin().await?;
     let due = sqlx::query!(
         r#"SELECT w.id, w.bot_id,
-                  greatest(w.runs_seen_until, now() - make_interval(mins => $2)) AS "since!",
-                  now() - make_interval(secs => $3) AS "until!"
+                  greatest(w.runs_seen_until, $1::timestamptz - make_interval(mins => $2)) AS "since!"
            FROM outgoing_webhooks w
            LEFT JOIN bot_subscriptions s
              ON s.bot_id = w.bot_id AND s.status IN ('active', 'trialing')
-           JOIN unnest($5::text[], $6::int8[]) AS allowed(plan, webhooks)
-             ON allowed.plan = COALESCE(s.plan, $7)
+           JOIN unnest($4::text[], $5::int8[]) AS allowed(plan, webhooks)
+             ON allowed.plan = COALESCE(s.plan, $6)
            WHERE w.enabled AND 'runs.failed' = ANY(w.events)
              AND (SELECT count(*) FROM outgoing_webhooks older
                   WHERE older.bot_id = w.bot_id AND older.enabled
                     AND (older.created_at, older.id) < (w.created_at, w.id)) < allowed.webhooks
-             AND w.runs_seen_until <= now() - make_interval(mins => $1, secs => $3)
+             AND w.runs_seen_until < $1
            ORDER BY w.runs_seen_until
-           LIMIT $4
+           LIMIT $3
            FOR UPDATE OF w SKIP LOCKED"#,
-        RUNS_WINDOW_MINUTES,
+        until,
         RUNS_LOOKBACK_MINUTES,
-        RUNS_SETTLE_SECONDS,
-        RUNS_BATCH,
+        RUNS_BATCH as i64,
         &plans,
         &limits,
         FREE,
@@ -264,7 +284,7 @@ pub async fn gather_failed_runs(db: &PgPool) -> Result<usize, sqlx::Error> {
                LIMIT $5"#,
             webhook.bot_id,
             webhook.since,
-            webhook.until,
+            until,
             MAX_ERROR_CHARS,
             MAX_FAILURES,
         )
@@ -273,7 +293,7 @@ pub async fn gather_failed_runs(db: &PgPool) -> Result<usize, sqlx::Error> {
         if let Some(first) = failures.first() {
             let data = json!({
                 "since": rfc3339(webhook.since),
-                "until": rfc3339(webhook.until),
+                "until": rfc3339(until),
                 "total": first.total,
                 "failures": failures
                     .iter()
@@ -302,7 +322,7 @@ pub async fn gather_failed_runs(db: &PgPool) -> Result<usize, sqlx::Error> {
         sqlx::query!(
             "UPDATE outgoing_webhooks SET runs_seen_until = $2 WHERE id = $1",
             webhook.id,
-            webhook.until,
+            until,
         )
         .execute(&mut *tx)
         .await?;

@@ -17,14 +17,23 @@ use serde_json::Value;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use tokio::task::JoinSet;
+use tokio::time::Instant;
 use uuid::Uuid;
 
-use super::events::gather_failed_runs;
+use super::events::{RUNS_SETTLE, RUNS_WINDOW, gather_failed_runs};
+use super::signals;
 use crate::crypto::TokenCipher;
 use crate::runtime::outbound::{self, Refused};
 
-const POLL_INTERVAL: Duration = Duration::from_secs(2);
-const GATHER_INTERVAL: Duration = Duration::from_secs(15);
+/// The shortest pause between two looks at the queue.
+const MIN_DELAY: Duration = Duration::from_secs(1);
+/// The longest wait on this machine's clock before reading the database's again.
+const MAX_DELAY: Duration = Duration::from_hours(24);
+/// The pause after the database did not answer.
+const RETRY_DELAY: Duration = Duration::from_mins(1);
+/// A signal is sent from inside a transaction: the queue is looked at again
+/// until it is surely committed.
+const COMMIT_GRACE: Duration = Duration::from_secs(10);
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
 /// The webhooks served at the same time.
 const CONCURRENCY: usize = 8;
@@ -55,16 +64,60 @@ struct Failure {
     reason: String,
 }
 
+/// When the failed runs are gathered: soon after the first failure, then at
+/// most once per window while there are more.
+#[derive(Default)]
+struct Gathering {
+    last_failure: Option<Instant>,
+    last: Option<Instant>,
+}
+
+impl Gathering {
+    /// When to gather next; `None` while every failure was looked at.
+    fn next(&self) -> Option<Instant> {
+        let settled = self.last_failure? + RUNS_SETTLE;
+        match self.last {
+            Some(last) if settled <= last => None,
+            Some(last) => Some(settled.max(last + RUNS_WINDOW)),
+            None => Some(settled),
+        }
+    }
+}
+
 /// Send what is due, for as long as the process runs. `http` refuses private
 /// addresses and follows no redirect: owners choose the addresses.
+///
+/// The database is only read when a signal, a retry or a gathering is due.
 pub async fn run(db: PgPool, cipher: TokenCipher, http: reqwest::Client) {
-    let mut poll = tokio::time::interval(POLL_INTERVAL);
-    let mut gather = tokio::time::interval(GATHER_INTERVAL);
+    let mut queued = signals::QUEUED.listen();
+    let mut runs_failed = signals::RUNS_FAILED.listen();
+    let started = Instant::now();
+    let mut gathering = Gathering {
+        last_failure: Some(started),
+        last: None,
+    };
+    let mut committed = started;
+    // When to look at the queue: now, for what was left before this start,
+    // then when the next attempt is due. `None` while nothing is pending.
+    let mut next_look = Some(started);
     let mut sending: JoinSet<Uuid> = JoinSet::new();
     let mut busy: HashSet<Uuid> = HashSet::new();
     loop {
         tokio::select! {
-            _ = poll.tick() => {}
+            // The senders live as long as the process.
+            _ = queued.changed() => committed = Instant::now() + COMMIT_GRACE,
+            _ = runs_failed.changed() => {
+                gathering.last_failure = Some(Instant::now());
+                continue;
+            }
+            () = sleep_until(next_look) => {}
+            () = sleep_until(gathering.next()) => {
+                gathering.last = Some(Instant::now());
+                if let Err(error) = gather_failed_runs(&db).await {
+                    tracing::error!(%error, "could not gather the failed runs for webhooks");
+                    gathering.last_failure = gathering.last;
+                }
+            }
             Some(done) = sending.join_next() => match done {
                 Ok(webhook_id) => {
                     busy.remove(&webhook_id);
@@ -78,17 +131,14 @@ pub async fn run(db: PgPool, cipher: TokenCipher, http: reqwest::Client) {
                     }
                 }
             },
-            _ = gather.tick() => {
-                if let Err(error) = gather_failed_runs(&db).await {
-                    tracing::error!(%error, "could not gather the failed runs for webhooks");
-                }
-            }
         }
         let free = CONCURRENCY.saturating_sub(sending.len());
         if free == 0 {
+            // The first delivery to end makes room, and looks again.
+            next_look = None;
             continue;
         }
-        match take_due(&db, &busy, free).await {
+        let delay = match take_due(&db, &busy, free).await {
             Ok(attempts) => {
                 for attempt in attempts {
                     busy.insert(attempt.webhook_id);
@@ -101,10 +151,49 @@ pub async fn run(db: PgPool, cipher: TokenCipher, http: reqwest::Client) {
                         webhook_id
                     });
                 }
+                next_delay(&db, &busy).await
             }
-            Err(error) => tracing::error!(%error, "could not read the webhook deliveries due"),
-        }
+            Err(error) => Err(error),
+        };
+        let now = Instant::now();
+        next_look = match delay {
+            Ok(_) if now < committed => Some(now + MIN_DELAY),
+            Ok(delay) => delay.map(|delay| now + delay),
+            Err(error) => {
+                tracing::error!(%error, "could not read the webhook deliveries due");
+                Some(now + RETRY_DELAY)
+            }
+        };
     }
+}
+
+/// Wait until `at`, or forever without one.
+async fn sleep_until(at: Option<Instant>) {
+    match at {
+        Some(at) => tokio::time::sleep_until(at).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// How long until the next attempt of a webhook that is not `busy`, on the
+/// database's clock; `None` when none is pending.
+pub(super) async fn next_delay(
+    db: &PgPool,
+    busy: &HashSet<Uuid>,
+) -> Result<Option<Duration>, sqlx::Error> {
+    let busy: Vec<Uuid> = busy.iter().copied().collect();
+    let seconds = sqlx::query_scalar!(
+        "SELECT EXTRACT(EPOCH FROM min(d.next_attempt_at) - now())::float8
+         FROM webhook_deliveries d
+         JOIN outgoing_webhooks w ON w.id = d.webhook_id AND w.enabled
+         WHERE d.status = 'pending' AND d.webhook_id <> ALL($1)",
+        &busy,
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(seconds.map(|seconds| {
+        Duration::from_secs_f64(seconds.clamp(MIN_DELAY.as_secs_f64(), MAX_DELAY.as_secs_f64()))
+    }))
 }
 
 /// Take the oldest delivery due of up to `count` webhooks that are not `busy`.
@@ -342,4 +431,34 @@ pub async fn delete_expired(db: &PgPool) -> Result<u64, sqlx::Error> {
     .execute(db)
     .await?;
     Ok(deleted.rows_affected())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn gathers_soon_after_a_failure_then_once_per_window() {
+        let start = Instant::now();
+        let mut gathering = Gathering::default();
+        assert_eq!(gathering.next(), None, "nothing failed");
+
+        gathering.last_failure = Some(start);
+        let first = start + RUNS_SETTLE;
+        assert_eq!(gathering.next(), Some(first));
+        gathering.last = Some(first);
+        assert_eq!(gathering.next(), None, "every failure was looked at");
+
+        // Too recent for the first gathering, or soon after it.
+        for failure in [
+            start + Duration::from_secs(5),
+            start + Duration::from_secs(60),
+        ] {
+            gathering.last_failure = Some(failure);
+            assert_eq!(gathering.next(), Some(first + RUNS_WINDOW));
+        }
+        let later = start + Duration::from_hours(1);
+        gathering.last_failure = Some(later);
+        assert_eq!(gathering.next(), Some(later + RUNS_SETTLE));
+    }
 }

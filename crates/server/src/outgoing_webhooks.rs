@@ -6,6 +6,7 @@
 
 pub mod delivery;
 pub mod events;
+pub mod signals;
 #[cfg(test)]
 mod tests;
 
@@ -428,6 +429,7 @@ pub async fn replay(
     )
     .execute(&state.db)
     .await?;
+    signals::QUEUED.send();
     delivery_by_id(state, webhook.id, delivery_id).await
 }
 

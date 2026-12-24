@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use tokio::net::TcpListener;
 use uuid::Uuid;
 
-use super::delivery::{self, MAX_ATTEMPTS, deliver, signature, take_due};
+use super::delivery::{self, MAX_ATTEMPTS, deliver, next_delay, signature, take_due};
 use super::events::{self, EventKind, gather_failed_runs};
 use crate::access::Scope;
 use crate::guards::{self, SuspensionReason};
@@ -236,17 +236,18 @@ async fn failed_runs_are_told_together(db: PgPool) {
     .await
     .expect("executions");
 
+    gather_failed_runs(&db).await.expect("gather");
     assert_eq!(
-        gather_failed_runs(&db).await.expect("gather"),
+        queued_events(&db, webhook).await.len(),
         0,
-        "too early"
+        "nothing failed since the webhook exists"
     );
     sqlx::query!("UPDATE outgoing_webhooks SET runs_seen_until = now() - interval '6 minutes'")
         .execute(&db)
         .await
         .expect("later");
-    assert_eq!(gather_failed_runs(&db).await.expect("gather"), 1);
-    assert_eq!(gather_failed_runs(&db).await.expect("gather"), 0);
+    gather_failed_runs(&db).await.expect("gather");
+    gather_failed_runs(&db).await.expect("gather again");
 
     let told = queued_events(&db, webhook).await;
     assert_eq!(told.len(), 1);
@@ -261,7 +262,7 @@ async fn failed_runs_are_told_together(db: PgPool) {
     assert_eq!(failures[0]["environment"], "production");
     assert_eq!(failures[1]["environment"], "test");
 
-    // A window without failure tells nothing, and is not looked at again.
+    // Without failure, nothing is told.
     sqlx::query!("DELETE FROM executions")
         .execute(&db)
         .await
@@ -270,8 +271,7 @@ async fn failed_runs_are_told_together(db: PgPool) {
         .execute(&db)
         .await
         .expect("later");
-    assert_eq!(gather_failed_runs(&db).await.expect("gather"), 1);
-    assert_eq!(gather_failed_runs(&db).await.expect("gather"), 0);
+    gather_failed_runs(&db).await.expect("gather");
     assert_eq!(queued_events(&db, webhook).await.len(), 1);
 }
 
@@ -517,7 +517,52 @@ async fn the_worker_sends_what_is_queued(db: PgPool) {
     })
     .await
     .expect("the five deliveries");
+
+    // The queue is empty: the worker sleeps until an event wakes it, even one
+    // whose transaction ends later.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let mut tx = api.db.begin().await.expect("transaction");
+    events::test(&mut tx, webhook).await.expect("test event");
+    tokio::time::sleep(std::time::Duration::from_millis(1_500)).await;
+    assert_eq!(receiver.received().len(), 5, "not committed yet");
+    tx.commit().await.expect("commit");
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while receiver.received().len() < 6 {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the event that woke the worker");
     worker.abort();
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_worker_waits_for_the_next_attempt(db: PgPool) {
+    let bot = bot_with_environments(&db).await;
+    subscribe(&db, bot.bot, Some("pro")).await;
+    let nobody = HashSet::new();
+    let next = async |busy: &HashSet<Uuid>| next_delay(&db, busy).await.expect("next");
+    assert_eq!(next(&nobody).await, None, "nothing is pending");
+
+    let webhook = outgoing_webhook(
+        &db,
+        bot.bot,
+        "https://example.com",
+        &[EventKind::BotSuspended],
+    )
+    .await;
+    suspend(&db, bot.bot).await;
+    assert_eq!(
+        next(&nobody).await,
+        Some(std::time::Duration::from_secs(1)),
+        "due now"
+    );
+    assert_eq!(next(&HashSet::from([webhook])).await, None, "being sent");
+
+    // Taken: its next attempt is the first retry, a minute later.
+    assert_eq!(take_due(&db, &nobody, 1).await.expect("due").len(), 1);
+    let delay = next(&nobody).await.expect("a retry");
+    assert!((50..=60).contains(&delay.as_secs()), "{delay:?}");
 }
 
 impl Harness {

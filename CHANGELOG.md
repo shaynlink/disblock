@@ -351,6 +351,12 @@ tagged release yet: everything below ships with the V1 described in
   refused instead of being dropped with what it holds.
 - The "AutoMod acts" trigger can be saved: the server expected another name and
   refused every program that used it.
+- An idle server lets the database go to sleep. The waiting list was checked
+  every minute, and the delayed tasks of each bot that uses them every second,
+  which kept Neon running day and night until its quota ran out. The waiting
+  list is now checked every hour and whenever an admin changes the cost guards;
+  delayed tasks are read when the next one is due. A dashboard left open stops
+  refreshing after ten minutes without input, and refreshes on the next one.
 - A block pressed while one of its fields was open, or after opening an embed's
   colour, no longer stays stuck to the mouse.
 - Typing in a long field no longer shows its text twice.

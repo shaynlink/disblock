@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments\n             SET application_id = '1', token_nonce = $2, token_ciphertext = $3, deployed_version_id = $4\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7aa370e9028d3142c8f55d9a7bc571ec96612c60174571e9a2799d5f3566c352"
+}

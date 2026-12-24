@@ -271,8 +271,8 @@ The body is `{"type", "timestamp", "data"}`. `data.bot` holds the bot's `id` and
 | `quota.reached` | The month's runs and the credits are used up; again only if credits bought since run out too | `monthly_runs` |
 | `bot.suspended` | Disblock stopped the bot | `reason` (`rate_limit` or `admin`), `note` |
 
-`runs.failed` gathers the failures of 5 minutes in one event. `failures` groups
-them by `environment`, `trigger` and `error`, with `count` and `last_at`, at most
+`runs.failed` tells the first failure within seconds, then gathers the next ones:
+one event every 5 minutes at most. `failures` groups them by `environment`, `trigger` and `error`, with `count` and `last_at`, at most
 20 groups; `total` counts every failure.
 
 ### Checking the signature
