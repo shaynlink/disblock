@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  SERVER_IMAGE: ghcr.io/${{ github.repository_owner }}/disblock-server
+  ON_MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
 jobs:
   migrations:
     name: Append-only migrations
@@ -38,8 +42,22 @@ jobs:
           package-manager-cache: false
       - run: node --test scripts/production-readiness.test.mjs
 
-  server:
-    name: Rust server
+  lint:
+    name: Rust lints
+    runs-on: ubuntu-24.04
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: Rust tests
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -59,13 +77,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - run: cargo fmt --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - run: cargo build --release --locked -p disblock-server
       - run: cargo install --locked sqlx-cli --version 0.9.1 --no-default-features --features postgres,rustls
       # The offline query data must match the queries and the migrated schema.
       - name: Offline query data is up to date
@@ -74,6 +87,43 @@ jobs:
         run: |
           sqlx migrate run
           cargo sqlx prepare --workspace --check -- --all-targets
+
+  # The release build. On main it is kept as `candidate-<commit>`, which `release`
+  # turns into the image to deploy; on a pull request it only has to succeed.
+  image:
+    name: Server image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-args: RELEASE_VERSION=${{ github.sha }}
+          push: ${{ env.ON_MAIN == 'true' }}
+          load: true
+          tags: ${{ env.SERVER_IMAGE }}:candidate-${{ github.sha }}
+          # One plain manifest: its digest stays the same in Fly's registry.
+          provenance: false
+          cache-from: type=registry,ref=${{ env.SERVER_IMAGE }}:buildcache
+          # Only main writes the cache, so a pull request cannot alter what is deployed.
+          cache-to: ${{ env.ON_MAIN == 'true' && format('type=registry,ref={0}:buildcache,mode=max', env.SERVER_IMAGE) || '' }}
+      # The server answers an unknown command without any configuration.
+      - name: The image starts
+        run: |
+          output=$(docker run --rm "$SERVER_IMAGE:candidate-$GITHUB_SHA" smoke-test 2>&1 || true)
+          echo "$output"
+          grep -q "unknown command .smoke-test." <<<"$output"
 
   audit:
     name: Dependency advisories
@@ -140,3 +190,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - run: pnpm run test
+
+  # Names the image after its commit once every check passed. The deploy workflow
+  # only takes images named this way, so nothing untested can be deployed.
+  release:
+    name: Deployable image
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [migrations, operations, lint, test, image, audit, web, admin]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - run: |
+          docker buildx imagetools create --prefer-index=false \
+            --tag "$SERVER_IMAGE:$GITHUB_SHA" "$SERVER_IMAGE:candidate-$GITHUB_SHA"

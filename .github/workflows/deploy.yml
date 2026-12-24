@@ -11,9 +11,15 @@ on:
         required: true
         type: choice
         options: [staging, production]
+      version:
+        description: Full commit hash to deploy, to go back to an earlier release (default, the latest commit)
+        required: false
+        type: string
 
 permissions:
   contents: read
+  # The server image CI built.
+  packages: read
 
 concurrency:
   group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'staging' }}
@@ -23,19 +29,28 @@ jobs:
   deploy:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'staging' }}
     # Secrets reach only the steps that use them: never `pnpm install`, whose
     # dependencies run their own scripts.
     env:
       TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'staging' }}
-      RELEASE_VERSION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      RELEASE_VERSION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.version || github.sha }}
+      SERVER_IMAGE: ghcr.io/${{ github.repository_owner }}/disblock-server
       FLY_APP: ${{ vars.FLY_APP }}
       HEALTH_URL: ${{ vars.HEALTH_URL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       SENTRY_ORG: ${{ vars.SENTRY_ORG || 'nvbes' }}
     steps:
+      - name: Validate the version
+        run: |
+          if ! [[ "$RELEASE_VERSION" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::version must be a full commit hash of 40 characters"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.RELEASE_VERSION }}
@@ -84,6 +99,26 @@ jobs:
             echo "::error::GitHub variables missing for production:$missing (scripts/configure-secrets.sh production sets them)"
             exit 1
           fi
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Find the image CI built
+        run: |
+          if ! docker buildx imagetools inspect "$SERVER_IMAGE:$RELEASE_VERSION"; then
+            echo "::error::no server image for $RELEASE_VERSION: only commits whose CI passed on main can be deployed"
+            exit 1
+          fi
+      # Fly cannot read the GitHub registry: it gets the same image, unchanged.
+      - name: Copy the image to Fly
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl auth docker
+          docker buildx imagetools create --prefer-index=false \
+            --tag "registry.fly.io/$FLY_APP:$RELEASE_VERSION" "$SERVER_IMAGE:$RELEASE_VERSION"
       - name: Deploy API
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
@@ -92,9 +127,8 @@ jobs:
           if [ "$TARGET" = production ]; then config=fly.toml; fi
           # One machine only: each bot holds a single Discord gateway session,
           # and a second machine would answer every event twice.
-          flyctl deploy --remote-only --config "$config" --app "$FLY_APP" \
-            --ha=false \
-            --build-arg RELEASE_VERSION="$RELEASE_VERSION"
+          flyctl deploy --config "$config" --app "$FLY_APP" --ha=false \
+            --image "registry.fly.io/$FLY_APP:$RELEASE_VERSION"
       - name: Verify API health
         run: |
           curl --fail --show-error --silent --retry 6 --retry-all-errors \

@@ -278,6 +278,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- The server image is built once, by CI, and staging and production deploy that
+  same image: Fly no longer compiles anything, and going back means deploying an
+  earlier commit's image. Lints, tests and the release build run side by side.
+  See [docs/operations.md](docs/operations.md#server-image).
 - Staging is private: Cloudflare Access guards its address, the server refuses
   requests that skip the Worker (`PRIVATE_ORIGIN`), and the machine stops when
   nobody uses it. It is no longer probed every 15 minutes, and

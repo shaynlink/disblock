@@ -5,6 +5,7 @@
 //! through `disblock-server migrate` (Fly runs it before each deploy).
 
 use std::env;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use sqlx::PgPool;
@@ -12,7 +13,13 @@ use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgPoolOptions;
 use thiserror::Error;
 
-pub static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
+/// The database may have newer migrations than this build, when an earlier
+/// release is deployed again: they stay.
+pub static MIGRATOR: LazyLock<Migrator> = LazyLock::new(|| {
+    let mut migrator = sqlx::migrate!("../../migrations");
+    migrator.set_ignore_missing(true);
+    migrator
+});
 
 /// Postgres error code of an undefined table.
 const UNDEFINED_TABLE: &str = "42P01";
@@ -87,6 +94,19 @@ mod tests {
             ensure_up_to_date(&db).await,
             Err(SchemaError::NotMigrated)
         ));
+        MIGRATOR.run(&db).await.expect("migrate");
+        assert!(ensure_up_to_date(&db).await.is_ok());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn an_earlier_release_accepts_a_newer_schema(db: PgPool) {
+        sqlx::query(
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time)
+             VALUES (99991231235959, 'from a later release', true, '\\x00', 0)",
+        )
+        .execute(&db)
+        .await
+        .expect("newer migration");
         MIGRATOR.run(&db).await.expect("migrate");
         assert!(ensure_up_to_date(&db).await.is_ok());
     }
