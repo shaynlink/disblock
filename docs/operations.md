@@ -12,6 +12,30 @@ these files.
 | Availability alerts | `.github/workflows/health.yml` | Every 15 minutes |
 | Backup and restoration | `.github/workflows/database-backup.yml`, `restore-drill.yml` | Daily 03:17 UTC; manual restore drill |
 
+## Server image
+
+CI builds the server image once per commit of `main`, next to the lints and the
+tests, and pushes it to `ghcr.io/shaynlink/disblock-server` as
+`candidate-<commit>`. When every job passed, the `release` job also names it
+`<commit>`. The deploy workflow only takes images named that way, copies the
+same manifest to the target app's Fly registry and deploys it: staging and
+production run the same binary, and Fly compiles nothing.
+
+## Roll back
+
+Run the **Deploy** workflow with the target and, as `version`, the full hash of
+the commit to go back to:
+
+```bash
+gh workflow run deploy.yml -f target=production -f version=<commit>
+```
+
+It deploys the image CI built for that commit and rebuilds the web app from it.
+The database keeps its newer schema: `migrate` accepts migrations the older
+image does not know. Check first that the older release works with them; a
+dropped or renamed column needs a new release instead. Commits older than the
+first image in the registry cannot be deployed this way.
+
 ## One-time setup
 
 Create GitHub Environments named `staging`, `production` and `restore-drill`.
@@ -413,7 +437,7 @@ review the users/bots counts from the job log. The workflow runs `pg_restore
 1. A failed deployment, probe or backup sends a link to the exact GitHub run.
    A production deployment remains protected by the GitHub Environment gate.
 2. For an API outage, check the Fly health check and Sentry issue/trace, then
-   roll back with `fly releases rollback --app disblock-api`.
+   [roll back](#roll-back) to the last good commit.
 3. For data loss, first create a Neon branch from the relevant restore point.
    Use the restore drill workflow on that branch; do not restore directly over
    production. Validate row counts and application health before any cutover.
