@@ -277,6 +277,34 @@ function devKeepAlivePlugin(): Plugin {
   };
 }
 
+/**
+ * Reloads the page when a module the blocks are registered from changes. Blockly keeps its
+ * registries across a hot update and refuses a name it already holds, so running these modules
+ * a second time breaks the editor.
+ */
+function blocklyReloadPlugin(): Plugin {
+  const registersBlocks = /\/src\/blocks\/blocks\.ts$/;
+  return {
+    name: "disblock-blockly-reload",
+    apply: "serve",
+    hotUpdate({ modules }) {
+      if (this.environment.name !== "client") {
+        return;
+      }
+      const reached = new Set(modules);
+      for (const module of reached) {
+        if (module.file && registersBlocks.test(module.file)) {
+          this.environment.hot.send({ type: "full-reload" });
+          return [];
+        }
+        for (const importer of module.importers) {
+          reached.add(importer);
+        }
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   test: {
@@ -315,6 +343,7 @@ export default defineConfig({
     tailwindcss(),
     disblockSeoPlugin(),
     devKeepAlivePlugin(),
+    blocklyReloadPlugin(),
     // Release and source maps upload, only when CI provides an auth token.
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [

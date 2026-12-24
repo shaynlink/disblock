@@ -297,6 +297,16 @@ tagged release yet: everything below ships with the V1 described in
   list is now checked every hour and whenever an admin changes the cost guards;
   delayed tasks are read when the next one is due. A dashboard left open stops
   refreshing after ten minutes without input, and refreshes on the next one.
+- The editor no longer fails when the browser or a password manager fills a
+  field in: the key events they send name no key.
+- Sentry lists different server errors as different issues. They all carried the
+  same stack, the SDK's own, and ended up in one. Page code that could not be
+  fetched ahead of time, Session Replay included, is no longer an error, and
+  the end-to-end tests report nothing.
+- `pnpm production-readiness` requires `SENTRY_AUTH_TOKEN`, and a deploy without
+  it warns: production had none, so its errors only showed minified code.
+- In development, changing a block's code reloads the editor instead of
+  breaking it.
 - A block pressed while one of its fields was open, or after opening an embed's
   colour, no longer stays stuck to the mouse.
 - Typing in a long field no longer shows its text twice.

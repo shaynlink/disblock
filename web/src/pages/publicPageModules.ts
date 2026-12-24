@@ -146,10 +146,13 @@ export async function loadPublicPage(locale: Locale, page: PublicPageKind): Prom
   ]);
 }
 
-/** Starts downloading the page `pathname` leads to, if it is a public page. */
+/**
+ * Starts downloading the page `pathname` leads to, if it is a public page. A failure is left to
+ * the page itself, which reports it if the visitor does open it.
+ */
 export function prefetchPublicPage(pathname: string): void {
   const route = publicRouteFromPath(pathname);
   if (route) {
-    void loadPublicPage(route.locale, route.page);
+    loadPublicPage(route.locale, route.page).catch(() => undefined);
   }
 }
