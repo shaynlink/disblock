@@ -12,9 +12,12 @@ import {
 const loadBotsPage = () =>
   import("./pages/BotsPage.tsx").then((mod) => ({ default: mod.BotsPage }));
 
-/** Starts fetching the bots list, the first page a returning signed-in visitor sees. */
+/**
+ * Starts fetching the bots list, the first page a returning signed-in visitor sees. A failure
+ * is left to the page itself, which reports it when it renders.
+ */
 export function preloadBotsPage(): void {
-  void loadBotsPage();
+  loadBotsPage().catch(() => undefined);
 }
 
 const publicRoutes: RouteObject[] = SUPPORTED_LOCALES.flatMap((locale) =>

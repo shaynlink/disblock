@@ -428,7 +428,7 @@ if selected sentry; then
   else
     echo "SENTRY_ORG already set: kept."
   fi
-  set_github_secret SENTRY_AUTH_TOKEN "SENTRY_AUTH_TOKEN (organization token with release access, optional)"
+  set_github_secret SENTRY_AUTH_TOKEN "SENTRY_AUTH_TOKEN (organization token with release access; without it, Sentry shows minified code)"
 fi
 
 if selected site; then

@@ -23,5 +23,7 @@ export default defineConfig({
     url: "http://localhost:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // Over the one in `.env.local`: what a test breaks on purpose is not an issue to triage.
+    env: { VITE_SENTRY_DSN: "" },
   },
 });
