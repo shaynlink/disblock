@@ -721,6 +721,7 @@ mod tests {
                 stripe: None,
                 sentry: None,
                 origin_secret: None,
+                private_origin: false,
                 port: 8080,
                 admin_host: "127.0.0.1".to_owned(),
                 admin_port: None,

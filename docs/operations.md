@@ -42,9 +42,9 @@ uses `hooks.disblock.org`, a DNS-only `CNAME` to `disblock-api.fly.dev` with
 its certificate from `fly certs add hooks.disblock.org`; staging uses its Fly
 origin directly. The server refuses webhook requests under any other host.
 
-At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
-the scheduled probes. They should be the direct Fly origins so an unhealthy
-worker cannot mask a failed API.
+At repository scope, set `PRODUCTION_HEALTH_URL` for the scheduled probes. It
+should be the direct Fly origin so an unhealthy worker cannot mask a failed API.
+Staging has no probe: it would wake the machine every 15 minutes.
 
 Before the first production promotion, run `pnpm production-readiness
 --preflight`. It reads only GitHub and Fly resource metadata (never secret
@@ -52,6 +52,30 @@ values) and requires the deploy workflow's production variables and secrets
 plus the runtime's Fly secrets. Run `pnpm production-readiness` after deploy:
 it also requires exactly one healthy Fly machine. A non-zero exit is a release
 blocker. Add `--json` for a CI-friendly report.
+
+## Private staging
+
+Staging is closed to the public and sleeps when nobody uses it.
+
+- **Access**: a Cloudflare Access application covers
+  `disblock-staging.shaynlink.workers.dev` and asks for a one-time code sent to
+  the allowed address. Add or remove people in Zero Trust → Access →
+  Applications → **Disblock staging**.
+- **Open paths**: a second application, **Disblock staging callbacks**, lets
+  `/interactions/*` and `/api/stripe/webhook` through, since Discord and Stripe
+  cannot sign in. The server checks their signatures.
+- **Fly address**: with `PRIVATE_ORIGIN=true`, `disblock-api-staging.fly.dev`
+  answers `403` to anything the Worker did not forward, except `/api/health` and
+  incoming webhooks (`/webhooks/*`). It relies on `ORIGIN_SECRET`: the server
+  does not start without it.
+- **Sleep**: Fly stops the machine after a few minutes without a request and
+  starts it on the next one, which takes a few seconds. While it is stopped,
+  staging bots are offline and their scheduled tasks wait. Discord gives an
+  interaction three seconds, so the first command after a pause may fail: open
+  the staging site first. A dashboard left open counts as use until it stops
+  refreshing, ten minutes after the last input.
+- **Command line and assistants**: the `disblock` command and MCP clients cannot
+  sign in through Access. Test them locally.
 
 ## Public support and status
 
@@ -302,7 +326,8 @@ docs/v1-blueprint.md, section 3.
   node scripts/admin.mjs staging      # or `production`, or omit for local dev
   ```
 
-  This opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
+  This wakes the staging machine and keeps it up while the admin app is open,
+  opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
   Vite server (`127.0.0.1:5174`), injects `Authorization: Bearer <token>` on
   proxied `/admin/*` requests (never exposed to the browser), and closes the
   tunnel when you quit.

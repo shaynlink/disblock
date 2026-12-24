@@ -23,3 +23,8 @@ codegen-units = 1
 # Keep file and line tables so Sentry stack traces of the server are readable.
 debug = "line-tables-only"
 strip = "none"
+
+# As a single unit the server is optimized on one core for many minutes, long
+# enough for the remote image builder to drop the build.
+[profile.release.package.disblock-server]
+codegen-units = 16

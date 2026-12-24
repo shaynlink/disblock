@@ -33,6 +33,9 @@ pub struct Config {
     pub sentry: Option<SentryConfig>,
     /// Shared with the Cloudflare Worker, which then vouches for client IPs.
     pub origin_secret: Option<String>,
+    /// Answer only what the Worker forwards (`PRIVATE_ORIGIN=true`), so whatever
+    /// guards the Worker cannot be bypassed through the Fly address.
+    pub private_origin: bool,
     pub port: u16,
     /// Bind address for the private admin listener (`fly-local-6pn` on Fly, `127.0.0.1` locally).
     pub admin_host: String,
@@ -176,6 +179,10 @@ impl Config {
                 reason: "must be at least 32 characters (openssl rand -hex 32)",
             });
         }
+        let private_origin = private_origin(
+            env::var("PRIVATE_ORIGIN").ok().as_deref(),
+            origin_secret.is_some(),
+        )?;
 
         let database_max_connections =
             database_max_connections(env::var("DATABASE_MAX_CONNECTIONS").ok().as_deref())?;
@@ -194,6 +201,7 @@ impl Config {
             stripe,
             sentry,
             origin_secret,
+            private_origin,
             port,
             admin_host,
             admin_port,
@@ -209,6 +217,21 @@ impl Config {
 
     pub fn oauth_redirect_uri(&self) -> String {
         format!("{}/api/auth/callback", self.public_url)
+    }
+}
+
+/// Read `PRIVATE_ORIGIN`. Without the shared secret the Worker cannot be told
+/// from anyone else, and the server would refuse every request.
+fn private_origin(raw: Option<&str>, has_origin_secret: bool) -> Result<bool, ConfigError> {
+    let invalid = |reason| ConfigError::Invalid {
+        name: "PRIVATE_ORIGIN",
+        reason,
+    };
+    match raw.map(str::trim) {
+        None | Some("" | "false") => Ok(false),
+        Some("true") if has_origin_secret => Ok(true),
+        Some("true") => Err(invalid("needs ORIGIN_SECRET, shared with the Worker")),
+        Some(_) => Err(invalid("must be true or false")),
     }
 }
 
@@ -565,8 +588,8 @@ fn required(name: &'static str) -> Result<String, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, public_origin,
-        stripe_from, stripe_prefixes, webhook_origin,
+        STRIPE_VARIABLES, admin_from, database_max_connections, posthog_from, private_origin,
+        public_origin, stripe_from, stripe_prefixes, webhook_origin,
     };
 
     #[test]
@@ -589,6 +612,24 @@ mod tests {
             "disblock.org",
         ] {
             assert!(public_origin(refused).is_err(), "{refused} was accepted");
+        }
+    }
+
+    #[test]
+    fn a_private_origin_needs_the_shared_secret() {
+        for (raw, has_secret, expected) in [
+            (None, false, Some(false)),
+            (Some(""), true, Some(false)),
+            (Some("false"), false, Some(false)),
+            (Some("true"), true, Some(true)),
+            (Some("true"), false, None),
+            (Some("yes"), true, None),
+        ] {
+            assert_eq!(
+                private_origin(raw, has_secret).ok(),
+                expected,
+                "{raw:?}, secret: {has_secret}"
+            );
         }
     }
 

@@ -21,6 +21,7 @@ mod oauth;
 mod outgoing_webhooks;
 mod personal_tokens;
 mod plans;
+mod private_origin;
 mod providers;
 mod public_api;
 mod ratelimit;
@@ -275,6 +276,10 @@ fn build_public_app(state: AppState) -> Router {
             state.clone(),
             ratelimit::limit,
         ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            private_origin::refuse_direct_requests,
+        ))
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(API_RESPONSE_POLICY),
@@ -435,6 +440,7 @@ mod tests {
             stripe: None,
             sentry: None,
             origin_secret: None,
+            private_origin: false,
             port: 0,
             admin_host: "127.0.0.1".to_owned(),
             admin_port: Some(0),

@@ -11,6 +11,9 @@ kill_timeout = "30s"
   # Incoming webhooks are served from this app's own Fly origin, which never
   # receives the staging app's session cookie.
   WEBHOOK_URL = "https://disblock-api-staging.fly.dev"
+  # Staging is private: only what the Worker forwards, behind Cloudflare Access,
+  # is answered. The Fly address alone serves health checks and webhooks.
+  PRIVATE_ORIGIN = "true"
   RUST_LOG = "info"
   SENTRY_ENVIRONMENT = "staging"
   # Staging traffic is low: keep every trace to debug releases before production.
@@ -25,9 +28,11 @@ kill_timeout = "30s"
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "off"
+  # The machine stops after a few minutes without a request, taking its bots
+  # offline, and the next request starts it again in a few seconds.
+  auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
 
   [[http_service.checks]]
     grace_period = "20s"

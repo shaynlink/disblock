@@ -3,6 +3,10 @@
   "name": "disblock-staging",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
+  // Cloudflare Access guards this one address (docs/operations.md, "Private
+  // staging"): each version's preview address would be a way around it.
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
