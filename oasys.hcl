@@ -79,11 +79,12 @@ app "api" {
     caches = [
       { name = "build", mount_path = "/cache" },
     ]
+    # Not a login shell: Debian's profile would drop /usr/local/cargo/bin from PATH.
     build = [
-      "bash", "-lc",
+      "bash", "-c",
       "host=\"$(rustc --print host-tuple)\"; cargo fetch --locked --target \"$host\" && cargo build --locked -p disblock-server && install -m 755 /cache/target/debug/disblock-server /cache/disblock-server",
     ]
-    migrate = ["bash", "-lc", "MIGRATION_DATABASE_URL=\"$DATABASE_URL\" /cache/disblock-server migrate"]
+    migrate = ["bash", "-c", "MIGRATION_DATABASE_URL=\"$DATABASE_URL\" /cache/disblock-server migrate"]
     run     = ["/cache/disblock-server"]
   }
 }
@@ -139,7 +140,8 @@ app "web" {
 
   dev {
     sync  = "."
-    watch = ["web"]
+    # Vite reloads the sources by itself; only these need a restart.
+    watch = ["web/package.json", "web/pnpm-lock.yaml", "web/vite.config.ts"]
     caches = [
       { name = "packages", mount_path = "/workspace/web/node_modules" },
       { name = "pnpm", mount_path = "/cache" },
