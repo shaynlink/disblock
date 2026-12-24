@@ -92,6 +92,15 @@ impl RateLimits {
             .map_err(|not_until| not_until.wait_time_from(DefaultClock::default().now()))
     }
 
+    /// Whether the Cloudflare Worker sent the request: it alone knows the secret.
+    pub fn is_from_worker(&self, headers: &HeaderMap) -> bool {
+        self.origin_secret.as_deref().is_some_and(|secret| {
+            headers
+                .get(ORIGIN_SECRET_HEADER)
+                .is_some_and(|sent| constant_time_eq(sent.as_bytes(), secret.as_bytes()))
+        })
+    }
+
     /// The browser's address: the one the Worker vouches for, else Fly's edge
     /// view, else the TCP peer.
     fn client_ip(&self, headers: &HeaderMap, peer: SocketAddr) -> IpAddr {
@@ -101,12 +110,7 @@ impl RateLimits {
                 .and_then(|value| value.to_str().ok())
                 .and_then(|value| value.trim().parse::<IpAddr>().ok())
         };
-        let from_worker = self.origin_secret.as_deref().is_some_and(|secret| {
-            headers
-                .get(ORIGIN_SECRET_HEADER)
-                .is_some_and(|sent| constant_time_eq(sent.as_bytes(), secret.as_bytes()))
-        });
-        from_worker
+        self.is_from_worker(headers)
             .then(|| header_ip(CLIENT_IP_HEADER))
             .flatten()
             .or_else(|| header_ip(FLY_CLIENT_IP_HEADER))

@@ -278,6 +278,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Staging is private: Cloudflare Access guards its address, the server refuses
+  requests that skip the Worker (`PRIVATE_ORIGIN`), and the machine stops when
+  nobody uses it. It is no longer probed every 15 minutes, and
+  `pnpm admin staging` wakes it. See
+  [docs/operations.md](docs/operations.md#private-staging).
+- The server crate is compiled in 16 units instead of one in release builds. The
+  remote image builder dropped the single-unit build, so deploys failed.
 - Block fields look like what they take: numbers are blue figures in a pill,
   yes/no are switches, colours show themselves, and an empty field says what
   goes in it. Numbers take a decimal comma in French.
