@@ -13,9 +13,9 @@ use twilight_model::http::interaction::{InteractionResponse, InteractionResponse
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::runtime::interaction_ack::ACK_TIMEOUT;
-use crate::runtime::interaction_keys::InteractionKeys;
 use disblock_core::error::ApiError;
+use disblock_runtime::interaction_ack::ACK_TIMEOUT;
+use disblock_runtime::interaction_keys::InteractionKeys;
 
 const SIGNATURE_HEADER: &str = "x-signature-ed25519";
 const TIMESTAMP_HEADER: &str = "x-signature-timestamp";
@@ -138,14 +138,16 @@ fn is_fresh_timestamp(timestamp: &str, now: i64) -> bool {
         .is_some_and(|sent| sent.abs_diff(now) <= TIMESTAMP_TOLERANCE_SECONDS)
 }
 
-fn runtime_error(error: crate::runtime::RuntimeError) -> ApiError {
+fn runtime_error(error: disblock_runtime::RuntimeError) -> ApiError {
     match error {
-        crate::runtime::RuntimeError::NotFound => ApiError::NotFound,
-        crate::runtime::RuntimeError::Database(error) => ApiError::Database(error),
-        crate::runtime::RuntimeError::Crypto(error) => ApiError::Crypto(error),
-        crate::runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
-        error @ crate::runtime::RuntimeError::TokenRejected => ApiError::Discord(error.to_string()),
-        crate::runtime::RuntimeError::Discord(error) => ApiError::Discord(error),
+        disblock_runtime::RuntimeError::NotFound => ApiError::NotFound,
+        disblock_runtime::RuntimeError::Database(error) => ApiError::Database(error),
+        disblock_runtime::RuntimeError::Crypto(error) => ApiError::Crypto(error),
+        disblock_runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        error @ disblock_runtime::RuntimeError::TokenRejected => {
+            ApiError::Discord(error.to_string())
+        }
+        disblock_runtime::RuntimeError::Discord(error) => ApiError::Discord(error),
     }
 }
 
@@ -178,8 +180,8 @@ mod tests {
         SIGNATURE_HEADER, TIMESTAMP_HEADER, authenticate, interaction_kind, is_fresh_timestamp,
         pong, verify_signature,
     };
-    use crate::runtime::interaction_keys::InteractionKeys;
     use disblock_core::error::ApiError;
+    use disblock_runtime::interaction_keys::InteractionKeys;
 
     const NOW: i64 = 1_800_000_000;
     const PING: &str = r#"{"id":"1","application_id":"2","type":1,"token":"token","version":1}"#;

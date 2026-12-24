@@ -13,13 +13,13 @@ use uuid::Uuid;
 use super::delivery::{self, MAX_ATTEMPTS, deliver, next_delay, signature, take_due};
 use crate::access::Scope;
 use crate::public_api::tests::Harness;
-use crate::runtime::outbound;
 use disblock_core::events::{self, EventKind, gather_failed_runs};
 use disblock_core::guards;
 use disblock_core::suspension::SuspensionReason;
 use disblock_core::test_support::{
     WEBHOOK_SECRET, bot_with_environments, outgoing_webhook, queued_events, subscribe,
 };
+use disblock_runtime::outbound;
 
 /// A server that keeps what it receives and answers with the status it is told.
 #[derive(Clone)]

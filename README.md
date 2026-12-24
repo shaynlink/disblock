@@ -161,9 +161,10 @@ Neon               ──  Postgres
 | --- | --- |
 | `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
 | `crates/core` | What the bot runtime and the HTTP server share: errors, plans, encryption, credits, cost guards, and the events outgoing webhooks tell. |
+| `crates/runtime` | Runs the bots: gateway sessions (twilight), program execution, Discord and outgoing HTTP calls, scheduled tasks, batched execution history. |
 | `crates/cli` | The `disblock` command: reads bots, checks, saves and deploys programs, follows runs and manages outgoing webhooks through the public API. |
 | `plugins/disblock` | The plugin for Claude Code and Codex: the MCP server's address and the skills. `.claude-plugin` and `.agents/plugins` list it for their installers. |
-| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming and outgoing webhooks, Stripe billing, batched execution history. |
+| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, HTTP interactions, incoming and outgoing webhooks, Stripe billing. |
 | `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
 | `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
