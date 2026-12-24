@@ -45,6 +45,7 @@ function storedDraft(step: number, changes: Partial<StoredDraft> = {}): StoredDr
     workspace: { blocks: { step } },
     savedAt: "2026-12-10T10:00:00.000Z",
     revision: null,
+    baseVersion: null,
     pending: true,
     ...changes,
   };
@@ -79,8 +80,13 @@ describe("drafts (JSON documents and SQL)", () => {
 });
 
 describe("choosing the draft to open", () => {
-  const account = (step: number, updated_at: string, program_saved_at: string | null = null) => ({
-    draft: { workspace: { blocks: { step } }, updated_at },
+  const account = (
+    step: number,
+    updated_at: string,
+    program_saved_at: string | null = null,
+    base_version: number | null = null,
+  ) => ({
+    draft: { workspace: { blocks: { step } }, base_version, updated_at },
     program_saved_at,
   });
   const none = (program_saved_at: string | null = null) => ({ draft: null, program_saved_at });
@@ -130,6 +136,21 @@ describe("choosing the draft to open", () => {
     });
     const published = storedDraft(1, { revision: "2026-12-10T09:00:00Z", pending: false });
     expect(resolveDrafts(published, none())).toEqual({ apply: null, offer: null });
+  });
+
+  it("only offers a draft made from an older version of the bot", () => {
+    const newer = account(2, "2026-12-10T12:00:00Z", "2026-12-10T09:00:00Z", 11);
+    expect(resolveDrafts(null, newer, 11).offer).toBeNull();
+    expect(resolveDrafts(null, newer, 12)).toMatchObject({
+      apply: null,
+      offer: { workspace: { blocks: { step: 2 } } },
+    });
+    // Edited since, from the version online.
+    const local = storedDraft(3, { revision: "2026-12-10T12:00:00Z", baseVersion: 12 });
+    expect(resolveDrafts(local, newer, 12)).toEqual({ apply: local, offer: null });
+    // A draft from before versions were noted: the server dates it and the program.
+    const undated = account(2, "2026-12-10T08:00:00Z", "2026-12-10T09:00:00Z");
+    expect(resolveDrafts(null, undated, 12).apply).toBeNull();
   });
 
   it("compares blocks, not the order of their JSON keys", () => {

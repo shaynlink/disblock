@@ -1,4 +1,8 @@
-import { LIST_ITEMS_MUTATOR, OBJECT_ENTRIES_MUTATOR } from "../collectionSlots.ts";
+import {
+  LIST_ITEMS_MUTATOR,
+  OBJECT_ENTRIES_MUTATOR,
+  SWITCH_CASES_MUTATOR,
+} from "../collectionSlots.ts";
 import {
   NAME_EXTENSION,
   VARIABLE_EXTENSION,
@@ -39,22 +43,12 @@ export const logicBlocks = [
   {
     type: "logic_switch_three",
     args0: [{ type: "input_value", name: "VALUE" }],
-    args1: [
-      { type: "input_value", name: "CASE1" },
-      { type: "input_statement", name: "THEN1", check: "action" },
-    ],
-    args2: [
-      { type: "input_value", name: "CASE2" },
-      { type: "input_statement", name: "THEN2", check: "action" },
-    ],
-    args3: [
-      { type: "input_value", name: "CASE3" },
-      { type: "input_statement", name: "THEN3", check: "action" },
-    ],
-    args4: [{ type: "input_statement", name: "DEFAULT", check: "action" }],
+    args1: [{ type: "input_statement", name: "DEFAULT", check: "action" }],
+    mutator: SWITCH_CASES_MUTATOR,
     previousStatement: "action",
     nextStatement: "action",
-    tooltip: "Evaluates the value once, then runs the first matching case or the default branch.",
+    tooltip:
+      "Evaluates the value once, then runs the first matching case or the default branch. Use + and − to add or remove a case.",
   },
   {
     type: "logic_ternary",

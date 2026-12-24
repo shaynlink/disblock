@@ -14,6 +14,119 @@ pub(crate) fn current_unix_seconds() -> i64 {
         .unwrap_or(0)
 }
 
+/// The built-in placeholders a text may contain between braces, by what gives
+/// them a value. Capitals stand for a name the program or the sender chose.
+pub const PLACEHOLDERS: [(&str, &[&str]); 16] = [
+    ("any trigger", &["now.unix", "event.timestamp"]),
+    (
+        "events with a user",
+        &[
+            "user",
+            "user.mention",
+            "user.name",
+            "user.tag",
+            "user.id",
+            "user.avatar",
+            "user.is_bot",
+            "user.created_timestamp",
+        ],
+    ),
+    (
+        "events in a server or channel",
+        &[
+            "server.id",
+            "channel",
+            "channel.id",
+            "channel.name",
+            "channel.type",
+            "channel.topic",
+            "channel.parent_id",
+            "channel.nsfw",
+        ],
+    ),
+    (
+        "events on a message",
+        &[
+            "message.id",
+            "message.content",
+            "message.author",
+            "message.author.id",
+            "message.author.name",
+            "message.author.tag",
+            "message.author.avatar",
+            "message.jump_url",
+        ],
+    ),
+    (
+        "commands, buttons, menus and modals",
+        &[
+            "interaction.context",
+            "interaction.install",
+            "interaction.bot_in_guild",
+            "interaction.authorizing_guild",
+            "interaction.authorizing_user",
+        ],
+    ),
+    ("slash commands", &["option.NAME"]),
+    ("select menus", &["selected"]),
+    ("modals", &["modal.ID"]),
+    (
+        "user and message commands",
+        &[
+            "target",
+            "target.mention",
+            "target.id",
+            "target.name",
+            "target.content",
+            "target.author",
+            "target.author.id",
+        ],
+    ),
+    (
+        "reactions",
+        &[
+            "emoji",
+            "reaction.emoji",
+            "reaction.emoji.name",
+            "reaction.emoji.id",
+        ],
+    ),
+    ("roles", &["role", "role.id", "role.name"]),
+    (
+        "threads, invites, polls, stages and expressions",
+        &[
+            "thread.name",
+            "invite.code",
+            "poll.answer_id",
+            "stage.topic",
+            "expression.count",
+        ],
+    ),
+    (
+        "scheduled events",
+        &["event.id", "event.name", "event.description"],
+    ),
+    (
+        "AutoMod",
+        &["automod.rule_id", "automod.keyword", "automod.content"],
+    ),
+    (
+        "audit log entries",
+        &["audit.action", "audit.target_id", "audit.reason"],
+    ),
+    (
+        "webhooks",
+        &[
+            "webhook.name",
+            "webhook.method",
+            "webhook.body",
+            "webhook.json.PATH",
+            "webhook.header.NAME",
+            "webhook.query.NAME",
+        ],
+    ),
+];
+
 /// What a handler knows about the event that triggered it.
 #[derive(Debug, Clone, Default)]
 pub struct Context<'a> {
@@ -375,6 +488,68 @@ mod tests {
             ),
             "Hi <@42> (ada) in <#9> on 11 (https://discord.com/channels/7/9/11), hello world! Picked blue 👍 [because] -> <@99>"
         );
+    }
+
+    #[test]
+    fn every_listed_placeholder_exists() {
+        let text = Some("text");
+        let context = Context {
+            user_id: Some(1),
+            user_name: text,
+            user_tag: Some(Cow::Borrowed("tag")),
+            user_avatar: Some(Cow::Borrowed("avatar")),
+            user_is_bot: Some(false),
+            interaction_context: text,
+            interaction_install: text,
+            bot_in_guild: Some(true),
+            authorizing_guild_id: Some(1),
+            authorizing_user_id: Some(1),
+            guild_id: Some(1),
+            channel_id: Some(1),
+            channel_kind: text,
+            channel_topic: text,
+            channel_parent_id: Some(1),
+            channel_nsfw: Some(false),
+            channel_name: text,
+            message_id: Some(1),
+            message_content: text,
+            message_author_id: Some(1),
+            message_author_name: text,
+            message_author_tag: Some(Cow::Borrowed("tag")),
+            message_author_avatar: Some(Cow::Borrowed("avatar")),
+            selected: text,
+            emoji: text,
+            reaction_emoji_name: text,
+            reaction_emoji_id: Some(1),
+            target_id: Some(1),
+            target_mention: text,
+            target_name: text,
+            target_content: text,
+            target_author_id: Some(1),
+            role_id: Some(1),
+            role_name: text,
+            thread_name: text,
+            invite_code: text,
+            automod_rule_id: Some(1),
+            automod_keyword: text,
+            automod_content: text,
+            poll_answer_id: Some(1),
+            scheduled_event_id: Some(1),
+            scheduled_event_name: text,
+            scheduled_event_description: text,
+            audit_action: text,
+            audit_target_id: text,
+            audit_reason: text,
+            stage_topic: text,
+            expression_count: Some(1),
+            webhook_name: text,
+            webhook_method: text,
+            webhook_body: text,
+            ..Context::default()
+        };
+        for name in PLACEHOLDERS.iter().flat_map(|(_, names)| *names) {
+            assert!(context.builtin(name).is_some(), "{name}");
+        }
     }
 
     #[test]

@@ -1,7 +1,9 @@
+mod access;
 mod account_export;
 mod admin;
 mod admin_tokens;
 mod analytics;
+mod assistant;
 mod auth;
 mod billing;
 mod bots;
@@ -9,12 +11,18 @@ mod config;
 mod credits;
 mod crypto;
 mod drafts;
+mod environment_locks;
 mod error;
 mod guards;
 mod interactions;
+mod mcp;
 mod monitoring;
+mod oauth;
+mod outgoing_webhooks;
+mod personal_tokens;
 mod plans;
 mod providers;
+mod public_api;
 mod ratelimit;
 mod referrals;
 mod runtime;
@@ -59,6 +67,7 @@ pub struct AppState {
     pub cipher: TokenCipher,
     pub runtime: Runtime,
     pub limits: Arc<ratelimit::RateLimits>,
+    pub environments: Arc<environment_locks::EnvironmentLocks>,
     pub posthog: analytics::PosthogClient,
 }
 
@@ -150,6 +159,11 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
+    tokio::spawn(outgoing_webhooks::delivery::run(
+        db.clone(),
+        cipher.clone(),
+        runtime.outbound().clone(),
+    ));
     tokio::spawn(admit_waiting(runtime.clone()));
 
     let http = reqwest::Client::builder()
@@ -159,6 +173,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         analytics::PosthogClient::spawn(config.posthog.as_ref(), http.clone());
 
     let state = AppState {
+        environments: Arc::new(environment_locks::EnvironmentLocks::new(&db)),
         db,
         config: config.clone(),
         http,
@@ -238,11 +253,23 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bots::routes())
         .merge(drafts::routes())
+        .merge(assistant::routes())
+        .merge(personal_tokens::routes())
+        .merge(outgoing_webhooks::routes())
+        .merge(oauth::account_routes())
+        .merge(
+            Router::new()
+                .merge(oauth::client_routes())
+                .merge(public_api::routes())
+                .layer(oauth::cors()),
+        )
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())
         // Outside /api: the Worker never forwards these from the app's host.
         .merge(webhooks::routes())
+        .merge(oauth::discovery_routes().layer(oauth::cors()))
+        .merge(mcp::routes(&state))
         .nest("/api", api)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -307,8 +334,8 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and the execution history each bot's plan no
-/// longer keeps.
+/// Drop expired sessions and API access, old webhook deliveries, and the
+/// execution history each bot's plan no longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
     loop {
@@ -319,9 +346,18 @@ async fn cleanup(db: PgPool) {
         {
             tracing::error!(%error, "session cleanup failed");
         }
+        if let Err(error) = oauth::delete_expired(&db).await {
+            tracing::error!(%error, "OAuth cleanup failed");
+        }
         if let Err(error) = plans::delete_expired_executions(&db).await {
             tracing::error!(%error, "execution history cleanup failed");
         }
+        if let Err(error) = outgoing_webhooks::delivery::delete_expired(&db).await {
+            tracing::error!(%error, "webhook delivery cleanup failed");
+        }
+        // The database is awake: catch up with what no signal told.
+        outgoing_webhooks::signals::QUEUED.send();
+        outgoing_webhooks::signals::RUNS_FAILED.send();
     }
 }
 
@@ -406,6 +442,7 @@ mod tests {
             providers: Default::default(),
         });
         let state = AppState {
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             db,
             config,
             http: reqwest::Client::builder()
@@ -421,9 +458,14 @@ mod tests {
         (state, log_writer)
     }
 
-    async fn spawn_public(state: AppState) -> SocketAddr {
+    pub(crate) async fn spawn_public(state: AppState) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind public");
         let addr = listener.local_addr().expect("public addr");
+        serve_public(listener, state);
+        addr
+    }
+
+    pub(crate) fn serve_public(listener: TcpListener, state: AppState) {
         let app = build_public_app(state);
         tokio::spawn(async move {
             let _ = axum::serve(
@@ -432,7 +474,6 @@ mod tests {
             )
             .await;
         });
-        addr
     }
 
     async fn spawn_admin(state: AppState) -> SocketAddr {

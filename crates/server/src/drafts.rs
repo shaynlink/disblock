@@ -23,6 +23,8 @@ pub fn routes() -> Router<AppState> {
 #[derive(Debug, Serialize)]
 struct Draft {
     workspace: serde_json::Value,
+    /// The version it was made from, when the editor said it.
+    base_version: Option<i32>,
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
 }
@@ -39,6 +41,8 @@ struct DraftState {
 #[derive(Deserialize)]
 struct SaveDraft {
     workspace: serde_json::Map<String, serde_json::Value>,
+    #[serde(default)]
+    base_version: Option<i32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -62,7 +66,7 @@ async fn save(
     Json(body): Json<SaveDraft>,
 ) -> Result<Json<SavedDraft>, ApiError> {
     let workspace = serde_json::Value::Object(body.workspace);
-    let updated_at = store_draft(&state.db, id, user.id, &workspace).await?;
+    let updated_at = store_draft(&state.db, id, user.id, &workspace, body.base_version).await?;
     Ok(Json(SavedDraft { updated_at }))
 }
 
@@ -84,7 +88,7 @@ async fn discard(
 
 async fn load_draft(db: &PgPool, bot_id: Uuid, owner_id: Uuid) -> Result<DraftState, ApiError> {
     let row = sqlx::query!(
-        r#"SELECT d.workspace AS "workspace?", d.updated_at AS "updated_at?",
+        r#"SELECT d.workspace AS "workspace?", d.updated_at AS "updated_at?", d.base_version,
                   (SELECT max(v.created_at) FROM bot_versions v WHERE v.bot_id = b.id)
                     AS program_saved_at
            FROM bots b
@@ -102,6 +106,7 @@ async fn load_draft(db: &PgPool, bot_id: Uuid, owner_id: Uuid) -> Result<DraftSt
             .zip(row.updated_at)
             .map(|(workspace, updated_at)| Draft {
                 workspace,
+                base_version: row.base_version,
                 updated_at,
             }),
         program_saved_at: row.program_saved_at,
@@ -113,16 +118,19 @@ async fn store_draft(
     bot_id: Uuid,
     owner_id: Uuid,
     workspace: &serde_json::Value,
+    base_version: Option<i32>,
 ) -> Result<OffsetDateTime, ApiError> {
     sqlx::query_scalar!(
-        "INSERT INTO bot_drafts (bot_id, workspace)
-         SELECT id, $3 FROM bots WHERE id = $1 AND owner_id = $2
+        "INSERT INTO bot_drafts (bot_id, workspace, base_version)
+         SELECT id, $3, $4 FROM bots WHERE id = $1 AND owner_id = $2
          ON CONFLICT (bot_id) DO UPDATE
-         SET workspace = EXCLUDED.workspace, updated_at = now()
+         SET workspace = EXCLUDED.workspace, base_version = EXCLUDED.base_version,
+             updated_at = now()
          RETURNING updated_at",
         bot_id,
         owner_id,
         workspace,
+        base_version,
     )
     .fetch_optional(db)
     .await?
@@ -153,10 +161,10 @@ mod tests {
                 .is_none()
         );
 
-        let first = store_draft(&db, bot, owner, &serde_json::json!({"step": 1}))
+        let first = store_draft(&db, bot, owner, &serde_json::json!({"step": 1}), None)
             .await
             .expect("first");
-        let second = store_draft(&db, bot, owner, &serde_json::json!({"step": 2}))
+        let second = store_draft(&db, bot, owner, &serde_json::json!({"step": 2}), Some(4))
             .await
             .expect("second");
         assert!(second >= first);
@@ -167,6 +175,7 @@ mod tests {
             .draft
             .expect("draft");
         assert_eq!(draft.workspace, serde_json::json!({"step": 2}));
+        assert_eq!(draft.base_version, Some(4));
         assert_eq!(draft.updated_at, second);
     }
 
@@ -175,7 +184,7 @@ mod tests {
         let bot = bot_with_environments(&db).await.bot;
         let stranger = Uuid::new_v4();
         assert!(matches!(
-            store_draft(&db, bot, stranger, &serde_json::json!({})).await,
+            store_draft(&db, bot, stranger, &serde_json::json!({}), None).await,
             Err(ApiError::NotFound)
         ));
         assert!(matches!(

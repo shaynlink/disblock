@@ -241,6 +241,9 @@ Background work therefore never polls the database more often than every hour:
   together, so they wake the compute once;
 - a bot's scheduler sleeps until its next pending task is due, and is woken when
   a run stores a new one;
+- the outgoing webhooks' worker sleeps until the next attempt is due, and is
+  woken when an event is queued or a run fails
+  (`crates/server/src/outgoing_webhooks/signals.rs`);
 - the dashboard stops refreshing in a hidden tab, and after ten minutes without
   any input in a visible one.
 

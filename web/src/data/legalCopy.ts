@@ -25,7 +25,7 @@ export interface LegalCopy {
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-12-14",
-  privacy: "2026-12-16",
+  privacy: "2026-12-24",
   terms: "2026-12-03",
 };
 
@@ -53,7 +53,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
       title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated November 27, 2026",
+      updatedLabel: "Beta notice — Last updated December 24, 2026",
       intro:
         "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
       sections: [
@@ -65,6 +65,8 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           bullets: [
             "Discord account identity (identify scope only): your Discord user ID, username, and avatar hash.",
             "Session authentication: an HTTP-only session cookie (disblock_session) valid for 30 days. Only a SHA-256 hash of the session token is stored in our database.",
+            "API access: the personal tokens you create and the applications you authorize, with their permissions, the bots they reach, and when they were last used. Only SHA-256 hashes of the tokens are stored.",
+            "Outgoing webhooks: the addresses you ask us to call, their encrypted signing secret, and what was sent to them, kept for 30 days. What an event contains, including error messages of your bot, goes to the address you chose.",
             "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
             "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
           ],
@@ -169,7 +171,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
       title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 27 novembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 24 décembre 2026",
       intro:
         "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
       sections: [
@@ -181,6 +183,8 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           bullets: [
             "Identité Discord (scope identify uniquement) : identifiant Discord, nom d'utilisateur et hash d'avatar.",
             "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base.",
+            "Accès à l'API : les jetons personnels que vous créez et les applications que vous autorisez, avec leurs permissions, les bots concernés et leur dernière utilisation. Seules les empreintes SHA-256 des jetons sont enregistrées.",
+            "Webhooks sortants : les adresses que vous nous demandez d'appeler, leur secret de signature chiffré et ce qui leur a été envoyé, gardé 30 jours. Le contenu d'un événement, dont les messages d'erreur de votre bot, part vers l'adresse que vous avez choisie.",
             "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
             "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
           ],

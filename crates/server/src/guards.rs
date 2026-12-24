@@ -10,6 +10,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::outgoing_webhooks::events;
 
 /// The most executions per minute a setting accepts.
 const MAX_EXECUTIONS_PER_MINUTE: i32 = 100_000;
@@ -373,14 +374,16 @@ impl Suspension {
 
 /// Suspend `bot_id`. A rate-limit suspension never replaces another one; an
 /// admin's does, so the owner cannot lift it. Returns whether the bot was
-/// running until now (not suspended before this call).
+/// running until now (not suspended before this call); only then are its
+/// webhooks told.
 pub async fn suspend(
     db: &PgPool,
     bot_id: Uuid,
     reason: SuspensionReason,
     note: Option<&str>,
 ) -> Result<bool, sqlx::Error> {
-    let previous = sqlx::query_scalar!(
+    let mut tx = db.begin().await?;
+    let was_running = sqlx::query_scalar!(
         r#"WITH previous AS (SELECT suspended_at FROM bots WHERE id = $1 FOR UPDATE)
            UPDATE bots b
            SET suspended_at = now(), suspension_reason = $2, suspension_note = $3,
@@ -395,9 +398,14 @@ pub async fn suspend(
         },
         note,
     )
-    .fetch_optional(db)
-    .await?;
-    Ok(previous.unwrap_or(false))
+    .fetch_optional(&mut *tx)
+    .await?
+    .unwrap_or(false);
+    if was_running {
+        events::bot_suspended(&mut tx, bot_id, reason, note).await?;
+    }
+    tx.commit().await?;
+    Ok(was_running)
 }
 
 /// Lift `bot_id`'s suspension. Returns whether it was suspended.

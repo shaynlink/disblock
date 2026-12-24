@@ -8,6 +8,8 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
+use crate::outgoing_webhooks::signals;
+
 const CHANNEL_CAPACITY: usize = 10_000;
 const BATCH_SIZE: usize = 500;
 /// Pause after each flush, so bursts are grouped into a single insert.
@@ -85,8 +87,14 @@ fn report_metrics(record: &Record) {
 async fn write(db: PgPool, mut rx: mpsc::Receiver<Record>) {
     let mut batch = Vec::with_capacity(BATCH_SIZE);
     while rx.recv_many(&mut batch, BATCH_SIZE).await > 0 {
-        if let Err(error) = flush(&db, &batch).await {
-            tracing::error!(%error, count = batch.len(), "failed to write executions");
+        match flush(&db, &batch).await {
+            Ok(()) if batch.iter().any(|record| record.error.is_some()) => {
+                signals::RUNS_FAILED.send();
+            }
+            Ok(()) => {}
+            Err(error) => {
+                tracing::error!(%error, count = batch.len(), "failed to write executions");
+            }
         }
         batch.clear();
         tokio::time::sleep(COALESCE_DELAY).await;

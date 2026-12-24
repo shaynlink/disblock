@@ -9,6 +9,60 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- API access, step 1: Disblock is now an OAuth 2.1 server for other
+  applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
+  and rotating refresh tokens. Applications identify themselves by a metadata
+  document or register themselves. The account chooses the permissions and the
+  bots it gives on `/oauth/authorize`; "Deploy to production" is never ticked
+  in advance.
+- **Account → API and applications** lists the connected applications and
+  personal tokens for scripts, and revokes either at once. The account export
+  includes them, without the tokens.
+- The first routes of the public API, `GET /api/v1/me` and `GET /api/v1/bots`,
+  open to these tokens only, never to the session cookie.
+- API access, step 2: the public API reads a bot, its versions, the program
+  online, its runs and its usage, and checks a program without saving it.
+  Requests are limited per account by its best plan: 60 a minute in Free, 120
+  in Pro, 300 in Ultra and 600 in Max.
+- The `disblock` command (`crates/cli`) signs in through the browser or with a
+  personal token, reads bots and programs, follows runs, and checks a program
+  in CI with an exit code. See [docs/api-access.md](docs/api-access.md).
+- API access, step 3: an MCP server at `/mcp` lets Claude Code, Codex, ChatGPT
+  and other assistants read bots, programs and runs, look up the program format
+  and check a program. It signs in through the same consent page, keeps no
+  session, and changes nothing. The `disblock` plugin (`plugins/disblock`) adds
+  the server and three skills to Claude Code and Codex, and **Account → API and
+  applications** shows how to connect. See
+  [docs/api-access.md](docs/api-access.md#mcp-server).
+- API access, step 4: the public API, the `disblock` command (`push`, `deploy`,
+  `promote`) and the MCP server (`save_version`, `deploy_to_test`,
+  `deploy_to_production`) save programs and put them online. Saving never
+  deploys, and is refused when someone saved a version in the meantime.
+  Production is a permission of its own, never ticked in advance.
+- API access, step 5: outgoing webhooks tell your own server about
+  deployments, failed runs gathered every 5 minutes, a refused token, the run
+  limit and a suspension. Requests are signed in the Standard Webhooks format,
+  retried for a day and a half, and can be sent again. They are managed in
+  **Settings → Outgoing webhooks**, `/api/v1/bots/{id}/webhooks` and
+  `disblock webhooks`; assistants can read and replay deliveries. See
+  [docs/api-access.md](docs/api-access.md#outgoing-webhooks).
+- API access, step 6: the editor offers tools to the assistant of the browser
+  through WebMCP (`web/src/webmcp`): read the blocks on screen, look up the
+  program format, change the blocks, simulate a trigger and show it. The user
+  sees each change, undoes it in one step, and is the only one who can save.
+  Chrome needs a flag or an origin trial token for now
+  (`VITE_WEBMCP_TRIAL_TOKEN`). See
+  [docs/api-access.md](docs/api-access.md#in-the-browser-webmcp).
+- A version saved through the API opens as blocks in the editor, made from its
+  program (`web/src/blocks/fromProgram.ts`), with the blocks that did not change
+  where they were. The editor says what no block can show, and the history can
+  load or restore such a version.
+- The editor no longer overwrites a version saved elsewhere since the bot was
+  opened: it offers to open it, or to replace it. A draft made from an older
+  version is offered instead of being opened.
+- Blocks say more of what programs could already do: "switch" takes 1 to 10
+  cases with + and −, a follow-up message takes the same content as a reply, and
+  timeouts take a unit.
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour
@@ -291,6 +345,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Many deployments at once no longer freeze the server: they queue before they
+  take a database connection (`crates/server/src/environment_locks.rs`).
+- A misspelt field in a "switch" case or in an HTTP request's authentication is
+  refused instead of being dropped with what it holds.
+- The "AutoMod acts" trigger can be saved: the server expected another name and
+  refused every program that used it.
 - An idle server lets the database go to sleep. The waiting list was checked
   every minute, and the delayed tasks of each bot that uses them every second,
   which kept Neon running day and night until its quota ran out. The waiting

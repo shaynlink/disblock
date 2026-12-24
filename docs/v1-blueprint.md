@@ -82,6 +82,7 @@ amounts; the web app reads them from `GET /billing/plans`.
 | Saved variables | 5 | unlimited | unlimited | unlimited |
 | Execution history kept | 7 days | 30 days | 90 days | 180 days |
 | Version history | last 10 | last 50 | unlimited | unlimited |
+| Public API, requests per minute for the account's best plan | 60 | 120 | 300 | 600 |
 | Bot presence (status) | no | yes | yes | yes |
 | Embed footer watermark | yes | removed | removed | removed |
 | Support | community | community | priority | priority |

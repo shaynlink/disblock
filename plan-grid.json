@@ -15,7 +15,9 @@
         "gateway": false,
         "presence": false,
         "watermark": true,
-        "priority_support": false
+        "priority_support": false,
+        "api_requests_per_minute": 60,
+        "outgoing_webhooks": 1
       }
     },
     {
@@ -31,7 +33,9 @@
         "gateway": true,
         "presence": true,
         "watermark": false,
-        "priority_support": false
+        "priority_support": false,
+        "api_requests_per_minute": 120,
+        "outgoing_webhooks": 3
       }
     },
     {
@@ -47,7 +51,9 @@
         "gateway": true,
         "presence": true,
         "watermark": false,
-        "priority_support": true
+        "priority_support": true,
+        "api_requests_per_minute": 300,
+        "outgoing_webhooks": 10
       }
     },
     {
@@ -63,7 +69,9 @@
         "gateway": true,
         "presence": true,
         "watermark": false,
-        "priority_support": true
+        "priority_support": true,
+        "api_requests_per_minute": 600,
+        "outgoing_webhooks": 25
       }
     }
   ]

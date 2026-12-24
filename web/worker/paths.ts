@@ -12,12 +12,19 @@ const BLOCKED_PROBE_PATHS: readonly RegExp[] = [
   /^\/(?:docker-compose|database|backup|dump|db)\.(?:ya?ml|sql)$/i,
 ];
 
+/** OAuth discovery documents, which the API writes for the origin it is served from. */
+const OAUTH_DISCOVERY =
+  /^\/\.well-known\/oauth-(?:authorization-server|protected-resource)(?:\/|$)/;
+
 export function isProxiedPath(pathname: string): boolean {
   return (
     pathname === "/api" ||
     pathname.startsWith("/api/") ||
     pathname === "/interactions" ||
-    pathname.startsWith("/interactions/")
+    pathname.startsWith("/interactions/") ||
+    // The MCP server assistants connect to.
+    pathname === "/mcp" ||
+    OAUTH_DISCOVERY.test(pathname)
   );
 }
 

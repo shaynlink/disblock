@@ -16,7 +16,8 @@ use super::{AdminUser, csv_cell};
 use crate::AppState;
 use crate::credits;
 use crate::error::ApiError;
-use crate::guards::{self, Suspension};
+use crate::guards::{self, Suspension, SuspensionReason};
+use crate::outgoing_webhooks::events;
 use crate::plans::Plan;
 
 const MAX_NOTE_CHARS: usize = 2_000;
@@ -904,29 +905,36 @@ async fn ban_user(
         .execute(&mut *tx)
         .await?;
 
-    let bot_ids = sqlx::query_scalar!(
-        "UPDATE bots
-         SET suspended_at = now(), suspension_reason = 'admin', suspension_note = $2, updated_at = now()
-         WHERE owner_id = $1
-         RETURNING id",
+    let bots = sqlx::query!(
+        r#"WITH previous AS (
+             SELECT id, suspended_at FROM bots WHERE owner_id = $1 FOR UPDATE
+           )
+           UPDATE bots b
+           SET suspended_at = now(), suspension_reason = 'admin', suspension_note = $2, updated_at = now()
+           FROM previous
+           WHERE b.id = previous.id
+           RETURNING b.id, previous.suspended_at IS NULL AS "was_running!""#,
         id,
         reason,
     )
     .fetch_all(&mut *tx)
     .await?;
+    for bot in bots.iter().filter(|bot| bot.was_running) {
+        events::bot_suspended(&mut tx, bot.id, SuspensionReason::Admin, Some(reason)).await?;
+    }
 
     guards::audit(
         &mut tx,
         admin.id,
         "ban_user",
         Some(id),
-        &json!({ "reason": reason, "suspended_bots": bot_ids.len() }),
+        &json!({ "reason": reason, "suspended_bots": bots.len() }),
     )
     .await?;
     tx.commit().await?;
 
-    for bot_id in bot_ids {
-        state.runtime.stop_bot(bot_id).await;
+    for bot in bots {
+        state.runtime.stop_bot(bot.id).await;
     }
     Ok(StatusCode::NO_CONTENT)
 }

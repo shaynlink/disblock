@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outgoing_webhooks SET runs_seen_until = now() - interval '6 minutes'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "ac6938671ddd9c431eb50e33bba821da9c38a9617573acc1cf323efab375849f"
+}

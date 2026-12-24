@@ -2,6 +2,8 @@
 //! (section 3 of `docs/v1-blueprint.md`): the web app reads them from
 //! `GET /billing/plans`.
 
+use std::num::NonZeroU32;
+
 use disblock_program::{CompiledProgram, ErrorLocation, Program, Transport};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -44,6 +46,14 @@ pub struct Limits {
     pub presence: bool,
     pub watermark: bool,
     pub priority_support: bool,
+    /// Requests to the public API, for the whole account: its best plan counts.
+    pub api_requests_per_minute: NonZeroU32,
+    /// The addresses told what happens to the bot.
+    pub outgoing_webhooks: i64,
+}
+
+const fn per_minute(requests: u32) -> NonZeroU32 {
+    NonZeroU32::new(requests).expect("a plan allows at least a request a minute")
 }
 
 impl Plan {
@@ -64,6 +74,8 @@ impl Plan {
                 presence: false,
                 watermark: true,
                 priority_support: false,
+                api_requests_per_minute: per_minute(60),
+                outgoing_webhooks: 1,
             },
             Self::Pro => Limits {
                 price_month_cents: 600,
@@ -77,6 +89,8 @@ impl Plan {
                 presence: true,
                 watermark: false,
                 priority_support: false,
+                api_requests_per_minute: per_minute(120),
+                outgoing_webhooks: 3,
             },
             Self::Ultra => Limits {
                 price_month_cents: 2_000,
@@ -90,6 +104,8 @@ impl Plan {
                 presence: true,
                 watermark: false,
                 priority_support: true,
+                api_requests_per_minute: per_minute(300),
+                outgoing_webhooks: 10,
             },
             Self::Max => Limits {
                 price_month_cents: 5_000,
@@ -103,6 +119,8 @@ impl Plan {
                 presence: true,
                 watermark: false,
                 priority_support: true,
+                api_requests_per_minute: per_minute(600),
+                outgoing_webhooks: 25,
             },
         }
     }
@@ -267,6 +285,25 @@ impl BotPlan {
             .handlers
             .retain(|handler| self.allows(handler.trigger.transport(), now));
     }
+}
+
+/// The best plan among the bots of `owner_id`, for the limits that count for a
+/// whole account.
+pub async fn best_plan(db: &PgPool, owner_id: Uuid) -> Result<Plan, sqlx::Error> {
+    let plans = sqlx::query_scalar!(
+        "SELECT DISTINCT s.plan
+         FROM bots b
+         JOIN bot_subscriptions s ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+         WHERE b.owner_id = $1",
+        owner_id,
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(plans
+        .iter()
+        .filter_map(|plan| Plan::from_subscription(plan))
+        .max()
+        .unwrap_or(Plan::Free))
 }
 
 /// Bots of `owner_id` without an active subscription.
@@ -440,6 +477,15 @@ mod tests {
         assert_eq!((max.monthly_executions, max.max_guilds), (1_000_000, None));
         assert_eq!((max.history_days, max.versions), (180, None));
         assert!(max.priority_support);
+
+        assert_eq!(
+            Plan::ALL.map(|plan| plan.limits().api_requests_per_minute.get()),
+            [60, 120, 300, 600]
+        );
+        assert_eq!(
+            Plan::ALL.map(|plan| plan.limits().outgoing_webhooks),
+            [1, 3, 10, 25]
+        );
 
         assert_eq!(FREE_BOTS_PER_ACCOUNT, 3);
         assert_eq!((CREDIT_BLOCK_EXECUTIONS, CREDIT_BLOCK_CENTS), (1_000, 50));

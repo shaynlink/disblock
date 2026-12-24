@@ -281,7 +281,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Replace token" }).click();
     await expect(page.getByText("Token replaced and verified with Discord.")).toBeVisible();
 
-    await page.getByRole("link", { name: "Secrets and webhooks" }).click();
+    await page.getByRole("link", { name: "Secrets and incoming webhooks" }).click();
     await page.getByLabel("Secret name").fill("weather_api");
     await page.getByLabel("Secret value").fill("never-show-this");
     await page.getByRole("button", { name: "Save secret" }).click();

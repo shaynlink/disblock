@@ -1,9 +1,10 @@
 //! Atomic, per-bot execution reservations.
 
-use sqlx::{PgConnection, PgExecutor, PgPool};
+use sqlx::{Connection as _, PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
 use crate::credits;
+use crate::outgoing_webhooks::events;
 use crate::plans::Plan;
 
 /// Reserve `count` executions in the bot's current month. The limit is the
@@ -22,8 +23,39 @@ pub async fn reserve(
         return Ok(true);
     }
     let monthly = monthly_executions(conn, bot_id).await?;
-    Ok(credits::buy_executions(conn, bot_id, count, monthly).await?
-        && try_reserve(&mut *conn, bot_id, count).await?)
+    if credits::buy_executions(conn, bot_id, count, monthly).await?
+        && try_reserve(&mut *conn, bot_id, count).await?
+    {
+        return Ok(true);
+    }
+    tell_limit_reached(conn, bot_id, monthly).await?;
+    Ok(false)
+}
+
+/// Tell the bot's webhooks that it reached its limit, once per month and per
+/// limit: the runs refused after the first write nothing.
+async fn tell_limit_reached(
+    conn: &mut PgConnection,
+    bot_id: Uuid,
+    monthly: i32,
+) -> Result<(), sqlx::Error> {
+    let mut tx = conn.begin().await?;
+    let limit = sqlx::query_scalar!(
+        r#"UPDATE bot_execution_usage
+           SET told_limit = $2 + extra_executions
+           WHERE bot_id = $1
+             AND period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
+             AND told_limit IS DISTINCT FROM $2 + extra_executions
+           RETURNING told_limit AS "told_limit!""#,
+        bot_id,
+        monthly,
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(limit) = limit {
+        events::quota_reached(&mut tx, bot_id, limit).await?;
+    }
+    tx.commit().await
 }
 
 /// Compatibility wrapper for program execution paths that only hold the pool.
@@ -94,6 +126,7 @@ mod tests {
     use sqlx::PgPool;
 
     use super::*;
+    use crate::test_support::{outgoing_webhook, queued_events};
 
     async fn bot(db: &PgPool, plan: Option<&str>) -> Uuid {
         let owner = Uuid::new_v4();
@@ -135,6 +168,37 @@ mod tests {
     async fn run(db: &PgPool, bot: Uuid, count: i32) -> bool {
         let mut conn = db.acquire().await.expect("connection");
         reserve(&mut conn, bot, count).await.expect("reserve")
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn webhooks_are_told_once_per_limit_reached(db: PgPool) {
+        let bot = bot(&db, Some("pro")).await;
+        let webhook = outgoing_webhook(
+            &db,
+            bot,
+            "https://example.com",
+            &[events::EventKind::QuotaReached],
+        )
+        .await;
+        assert!(run(&db, bot, 25_000).await);
+        assert!(queued_events(&db, webhook).await.is_empty());
+        for _ in 0..3 {
+            assert!(!run(&db, bot, 1).await);
+        }
+        sqlx::query!("UPDATE bot_execution_usage SET extra_executions = 1000")
+            .execute(&db)
+            .await
+            .expect("credits");
+        assert!(run(&db, bot, 1_000).await);
+        for _ in 0..3 {
+            assert!(!run(&db, bot, 1).await);
+        }
+        let limits: Vec<_> = queued_events(&db, webhook)
+            .await
+            .into_iter()
+            .map(|(_, data)| data["monthly_runs"].clone())
+            .collect();
+        assert_eq!(limits, [25_000, 26_000]);
     }
 
     /// The plan's monthly executions fit, one more does not.

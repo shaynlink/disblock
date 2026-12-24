@@ -169,6 +169,8 @@ pub async fn plan_and_save(
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
     if !quota::reserve(&mut transaction, bot_id, count).await? {
+        // Keeps that the limit was reached, and that it was told.
+        transaction.commit().await?;
         return Ok(None);
     }
     let writes: Vec<VariableWrite> = executions
@@ -360,7 +362,8 @@ async fn save_tx(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::bot_with_environments;
+    use crate::outgoing_webhooks::events::EventKind;
+    use crate::test_support::{bot_with_environments, outgoing_webhook, queued_events, subscribe};
 
     async fn load(
         db: &PgPool,
@@ -547,5 +550,47 @@ mod tests {
         .await
         .expect("plan");
         assert!(seen.is_some());
+    }
+
+    /// A run refused still keeps that the bot's webhooks were told.
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn tells_the_limit_reached_when_it_refuses(db: PgPool) {
+        let fixture = bot_with_environments(&db).await;
+        subscribe(&db, fixture.bot, Some("pro")).await;
+        let webhook = outgoing_webhook(
+            &db,
+            fixture.bot,
+            "https://example.com",
+            &[EventKind::QuotaReached],
+        )
+        .await;
+        sqlx::query!(
+            "INSERT INTO bot_execution_usage (bot_id, period_start, executions)
+             VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 25000)",
+            fixture.bot,
+        )
+        .execute(&db)
+        .await
+        .expect("usage");
+        for _ in 0..2 {
+            let refused = plan_and_save(
+                &db,
+                fixture.bot,
+                fixture.production,
+                VariableContext::bot_only(),
+                |_| {
+                    vec![Execution {
+                        trigger: "/ping".to_owned(),
+                        effects: Vec::new(),
+                        writes: Vec::new(),
+                        error: None,
+                    }]
+                },
+            )
+            .await
+            .expect("plan");
+            assert!(refused.is_none());
+        }
+        assert_eq!(queued_events(&db, webhook).await.len(), 1);
     }
 }

@@ -36,6 +36,10 @@ export const actionBlocks = [
     type: "followup_interaction",
     args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
+    args2: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
+    args3: [{ type: "input_statement", name: "COMPONENTS", check: "component" }],
+    args4: [{ type: "input_statement", name: "POLL", check: "poll" }],
+    args5: [{ type: "input_statement", name: "ATTACHMENTS", check: "attachment" }],
     previousStatement: "action",
     nextStatement: "action",
     tooltip:

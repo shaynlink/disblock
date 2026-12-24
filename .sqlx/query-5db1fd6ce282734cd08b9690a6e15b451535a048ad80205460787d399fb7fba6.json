@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms, created_at)\n         SELECT $1, CASE WHEN n = 8 THEN $2::uuid ELSE $1::uuid END, 'run ' || n, n % 2 = 0, n,\n                now() - interval '1 hour' + (n / 3) * interval '1 second'\n         FROM generate_series(1, 8) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5db1fd6ce282734cd08b9690a6e15b451535a048ad80205460787d399fb7fba6"
+}

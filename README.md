@@ -50,6 +50,14 @@ changes only when test is promoted.
   failure.
 - **Plans**: Free, Pro, Ultra and Max per bot, with prepaid credits once a
   bot passes its monthly runs (see [docs/v1-blueprint.md](docs/v1-blueprint.md#3-decisions-single-source-of-truth)).
+- **API access**: other applications connect to an account through OAuth 2.1,
+  and scripts use personal tokens. Both are limited to the permissions and bots
+  the account chooses, and revoked from its page. The public API reads bots,
+  checks and saves programs, and deploys them; the `disblock` command does the
+  same from a terminal, and Claude Code, Codex and ChatGPT through its MCP
+  server. Deploying to production is a permission of its own. In the editor, the
+  browser's own assistant can change the blocks through WebMCP; only the user
+  saves. See [docs/api-access.md](docs/api-access.md).
 - **Public site**: pricing, templates, a block reference generated from the
   editor's catalog, a help center, and free Discord tools under `/tools`
   (embed builder, permissions calculator, timestamp generator, formatting
@@ -140,7 +148,8 @@ database.
 
 ```
 Cloudflare Worker  ──  web app (React + Blockly), prerendered public pages,
-                       /api/* and /interactions/* proxied to Fly.io
+                       /api/*, /interactions/* and /.well-known/oauth-*
+                       proxied to Fly.io
 Fly.io             ──  crates/server: Axum API, signed Discord interactions,
                        incoming webhooks (served directly on their own
                        origin, WEBHOOK_URL), durable tasks, and every bot's
@@ -151,7 +160,9 @@ Neon               ──  Postgres
 | Path | What it is |
 | --- | --- |
 | `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
-| `crates/server` | API, Discord login, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
+| `crates/cli` | The `disblock` command: reads bots, checks, saves and deploys programs, follows runs and manages outgoing webhooks through the public API. |
+| `plugins/disblock` | The plugin for Claude Code and Codex: the MCP server's address and the skills. `.claude-plugin` and `.agents/plugins` list it for their installers. |
+| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming and outgoing webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
 | `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
 | `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
@@ -196,6 +207,7 @@ Apart from drafts, nothing in it is sent to the server.
 
 | Document | What it covers |
 | --- | --- |
+| [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API, the `disblock` command, the MCP server and its plugin, the editor's tools for the browser's assistant (WebMCP) |
 | [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the order of the work. |
 | [CHANGELOG.md](CHANGELOG.md) | Notable changes, in the Keep a Changelog format. |
 | [docs/v1-blueprint.md](docs/v1-blueprint.md) | The V1 definition, plans and prices, workstreams A to I and their status, and the release checklist. |

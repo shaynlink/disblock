@@ -406,6 +406,8 @@ export default defineConfig({
     proxy: {
       "/api": process.env.API_ORIGIN ?? "http://localhost:8080",
       "/interactions": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "^/mcp$": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "/.well-known/oauth-": process.env.API_ORIGIN ?? "http://localhost:8080",
     },
   },
 });

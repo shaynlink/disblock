@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outgoing_webhooks SET runs_seen_until = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bf27a78e8a3f165a5a2b9b7c2b568956c38cf6484b89278ffc23c9a9e7f477ed"
+}

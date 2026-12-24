@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO webhook_deliveries (id, webhook_id, event, payload)\n         SELECT gen_random_uuid(), w.id, $2,\n                jsonb_set($3, '{data,bot}', jsonb_build_object('id', b.id, 'name', b.name))\n         FROM outgoing_webhooks w JOIN bots b ON b.id = w.bot_id\n         WHERE w.id = $1\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "webhook_deliveries",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8606ea6ae010d37a5445e61807fb9de9588c8277e9a72eb63294f9ebc5c6e89e"
+}

@@ -49,13 +49,20 @@ export function withSlotFields(saved: BlockState): BlockState {
   };
 }
 
-/** Loads a whole program, replacing what the workspace holds. */
-export function loadProgram(state: object, workspace: Blockly.Workspace): void {
+/**
+ * Loads a whole program, replacing what the workspace holds. With `recordUndo`, undoing once
+ * brings back what it held.
+ */
+export function loadProgram(
+  state: object,
+  workspace: Blockly.Workspace,
+  { recordUndo = false }: { recordUndo?: boolean } = {},
+): void {
   const { blocks } = state as { blocks?: { blocks?: BlockState[] } };
   const complete = Array.isArray(blocks?.blocks)
     ? { ...state, blocks: { ...blocks, blocks: blocks.blocks.map(withSlotFields) } }
     : state;
-  Blockly.serialization.workspaces.load(complete, workspace);
+  Blockly.serialization.workspaces.load(complete, workspace, { recordUndo });
 }
 
 /** Adds one block, with what it holds, to the workspace. */

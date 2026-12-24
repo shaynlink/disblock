@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH previous AS (\n             SELECT id, suspended_at FROM bots WHERE owner_id = $1 FOR UPDATE\n           )\n           UPDATE bots b\n           SET suspended_at = now(), suspension_reason = 'admin', suspension_note = $2, updated_at = now()\n           FROM previous\n           WHERE b.id = previous.id\n           RETURNING b.id, previous.suspended_at IS NULL AS \"was_running!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "was_running!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "5707605d9298f92b1db5d9229fe2a53eaeb17420d28ebb8fa16b91555e6f3de1"
+}

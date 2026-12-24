@@ -731,6 +731,7 @@ mod tests {
             cipher,
             runtime,
             limits: Arc::new(RateLimits::new(None)),
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             posthog: crate::analytics::PosthogClient::disabled(),
         };
 

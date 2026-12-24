@@ -1025,6 +1025,16 @@ export interface BotDetail extends Bot {
   workspace: object;
   program_version: number;
   program: Program;
+  /** The version a save starts from. */
+  latest_version: number | null;
+  /** The latest version when it was saved without blocks: `workspace` is older than it. */
+  unopened_version: UnopenedVersion | null;
+}
+
+export interface UnopenedVersion {
+  program: Program;
+  /** The environment the editor saves to runs it already. */
+  online: boolean;
 }
 
 export interface CapabilityRequirement {
@@ -1133,11 +1143,13 @@ export interface BotVersionSummary {
   summary: string;
   handler_count: number;
   subflow_count: number;
+  /** Not when it was saved through the public API. */
+  has_blocks: boolean;
   created_at: string;
 }
 
 export interface BotVersionDetail extends BotVersionSummary {
-  workspace: object;
+  workspace: object | null;
   program: Program;
 }
 
@@ -1214,10 +1226,11 @@ export type DeployedEnvironment = "production" | "test";
 
 export interface SavedProgram {
   environment: DeployedEnvironment;
+  version: number;
 }
 
 export interface RestoredProgram {
-  workspace: object;
+  workspace: object | null;
   program: Program;
   version: BotVersionSummary;
   environment: DeployedEnvironment;
@@ -1272,3 +1285,127 @@ export interface BotSecretSummary {
   name: string;
   updated_at: string;
 }
+
+/** What a token of the public API may do (`crates/server/src/access.rs`). */
+export type ApiScope =
+  | "bots:read"
+  | "logs:read"
+  | "programs:write"
+  | "webhooks:manage"
+  | "deploy:test"
+  | "deploy:production";
+
+export const API_SCOPES: readonly ApiScope[] = [
+  "bots:read",
+  "logs:read",
+  "programs:write",
+  "webhooks:manage",
+  "deploy:test",
+  "deploy:production",
+];
+
+/** The permissions and bots given to a token or an application. */
+export interface GivenAccess {
+  scopes: ApiScope[];
+  /** `null` for every bot of the account. */
+  bot_ids: string[] | null;
+}
+
+export interface PersonalToken extends GivenAccess {
+  id: string;
+  name: string;
+  /** The token's last characters. */
+  hint: string;
+  created_at: string;
+  expires_at: string | null;
+  last_used_at: string | null;
+}
+
+export interface CreatedPersonalToken extends PersonalToken {
+  /** The token itself, only in the answer to its creation. */
+  token: string;
+}
+
+export interface NewPersonalToken extends GivenAccess {
+  name: string;
+  /** `null` for a token that does not expire. */
+  expires_in_days: number | null;
+}
+
+/** What an outgoing webhook can be told, in the server's order. */
+export type WebhookEvent =
+  | "deployment.succeeded"
+  | "deployment.failed"
+  | "runs.failed"
+  | "token.rejected"
+  | "quota.reached"
+  | "bot.suspended";
+
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  "deployment.succeeded",
+  "deployment.failed",
+  "runs.failed",
+  "token.rejected",
+  "quota.reached",
+  "bot.suspended",
+];
+
+export interface NewOutgoingWebhook {
+  url: string;
+  events: WebhookEvent[];
+}
+
+/** An address Disblock calls when something happens to the bot. */
+export interface OutgoingWebhook extends NewOutgoingWebhook {
+  id: string;
+  enabled: boolean;
+  /** On, but past what the bot's plan has: it receives nothing. */
+  over_limit: boolean;
+  /** When Disblock turned it off, because its address kept failing. */
+  gave_up_at: string | null;
+  /** The first failure since a delivery last got through. */
+  failing_since: string | null;
+  created_at: string;
+}
+
+export interface OutgoingWebhookWithSecret extends OutgoingWebhook {
+  /** The signing secret, only in the answer to its creation. */
+  secret: string;
+}
+
+export type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
+
+export interface WebhookDelivery {
+  id: string;
+  event: WebhookEvent | "webhook.test";
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  /** `null` when the address did not answer. */
+  response_status: number | null;
+  error: string | null;
+  created_at: string;
+  /** `null` once it is over. */
+  next_attempt_at: string | null;
+}
+
+/** An application the account authorized. */
+export interface AppConnection extends GivenAccess {
+  id: string;
+  client_name: string;
+  client_host: string | null;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What an application asks for, before the account answers. */
+export interface AuthorizationReview {
+  client_name: string;
+  /** The site that vouches for the application, if one does. */
+  client_host: string | null;
+  /** Where the answer goes; `null` for a program on this computer. */
+  returns_to: string | null;
+  scopes: ApiScope[];
+  username: string;
+}
+
+export type AuthorizationDecision = { approved: false } | ({ approved: true } & GivenAccess);

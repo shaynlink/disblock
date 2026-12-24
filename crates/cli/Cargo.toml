@@ -1,0 +1,26 @@
+[package]
+name = "disblock-cli"
+version = "0.1.0"
+description = "Read, check and follow Disblock bots from a terminal or a CI job"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "disblock"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+rand = "0.10.4"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "form", "query", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+tempfile = "3.27"
+time = { version = "0.3.55", features = ["serde", "formatting", "macros", "parsing"] }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt", "time"] }
+uuid = { version = "1.29.3", features = ["serde"] }

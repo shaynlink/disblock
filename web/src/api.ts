@@ -2,6 +2,9 @@ import * as Sentry from "@sentry/react";
 import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./discord/permissions.ts";
 import type { RemoteDraftState } from "./lib/drafts.ts";
 import type {
+  AppConnection,
+  AuthorizationDecision,
+  AuthorizationReview,
   Bot,
   BotCapabilities,
   BotDeployment,
@@ -9,6 +12,7 @@ import type {
   BotEnvironment,
   CommandTarget,
   CommandTargetInput,
+  CreatedPersonalToken,
   EnvironmentInstallation,
   Installation,
   BotIntents,
@@ -22,11 +26,17 @@ import type {
   ErrorLocation,
   ExecutionEntry,
   EnvironmentCommand,
+  NewOutgoingWebhook,
+  NewPersonalToken,
+  OutgoingWebhook,
+  OutgoingWebhookWithSecret,
+  PersonalToken,
   Program,
   RestoredProgram,
   SavedProgram,
   SetWebhookSecretResponse,
   User,
+  WebhookDelivery,
 } from "./types.ts";
 
 export type Plan = "free" | "pro" | "ultra" | "max";
@@ -34,6 +44,22 @@ export type Plan = "free" | "pro" | "ultra" | "max";
 export const PLANS: readonly Plan[] = ["free", "pro", "ultra", "max"];
 
 /** A plan's prices and limits, as the server enforces them. `null` means unlimited. */
+export type ProgramFormat =
+  | { overview: string }
+  | { described: Record<string, unknown>; $defs: Record<string, unknown> };
+
+/** Why a program could not be saved. */
+export interface ProgramIssue {
+  code: string;
+  message: string;
+  location: ErrorLocation | null;
+  /** The first plan that allows the program. */
+  plan?: Plan;
+}
+
+/** The program as it would be saved, its optional fields filled in, or the first error. */
+export type ProgramCheck = { program: Program } | { error: ProgramIssue };
+
 export interface PlanLimits {
   price_month_cents: number;
   price_year_cents: number;
@@ -47,6 +73,10 @@ export interface PlanLimits {
   presence: boolean;
   watermark: boolean;
   priority_support: boolean;
+  /** Requests to the public API, for the whole account: its best plan counts. */
+  api_requests_per_minute: number;
+  /** The addresses told what happens to the bot. */
+  outgoing_webhooks: number;
 }
 
 export interface PlanOffer {
@@ -132,6 +162,9 @@ export interface ApiErrorDetails {
   code?: string;
   /** The lowest plan that allows the refused request. */
   plan?: Plan;
+  /** Where to report a faulty authorization request to its application. */
+  redirectTo?: string;
+  version?: number;
 }
 
 export class ApiError extends Error {
@@ -139,6 +172,9 @@ export class ApiError extends Error {
   readonly location?: ErrorLocation;
   readonly code?: string;
   readonly plan?: Plan;
+  readonly redirectTo?: string;
+  /** The bot's latest version, when a save conflicts with it or could not go online. */
+  readonly version?: number;
 
   constructor(status: number, message: string, details: ApiErrorDetails = {}) {
     super(message);
@@ -146,11 +182,18 @@ export class ApiError extends Error {
     this.location = details.location;
     this.code = details.code;
     this.plan = details.plan;
+    this.redirectTo = details.redirectTo;
+    this.version = details.version;
   }
 
   /** The request needs a higher plan for this bot. */
   get planRequired(): boolean {
     return this.code === "plan_required";
+  }
+
+  /** Someone else saved `version` since the bot was opened. */
+  get versionConflict(): boolean {
+    return this.code === "version_conflict";
   }
 }
 
@@ -168,6 +211,8 @@ export function parseErrorBody(payload: unknown): { message?: string } & ApiErro
     message: typeof body.error === "string" ? body.error : undefined,
     code: typeof body.code === "string" ? body.code : undefined,
     plan: isPlan(body.plan) ? body.plan : undefined,
+    redirectTo: typeof body.redirect_to === "string" ? body.redirect_to : undefined,
+    version: typeof body.version === "number" ? body.version : undefined,
     location:
       body.location && typeof body.location === "object"
         ? (body.location as ErrorLocation)
@@ -291,23 +336,37 @@ export const api = {
   botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
   botResources: (id: string, environment = "production") =>
     request<BotResources>("GET", inEnvironment(`/bots/${id}/resources`, environment)),
-  saveProgram: (id: string, workspace: object, program: Program, sourceTemplate?: string | null) =>
+  /** `baseVersion`: the version the blocks were opened from; a later one makes the save fail. */
+  saveProgram: (
+    id: string,
+    workspace: object,
+    program: Program,
+    baseVersion: number | null,
+    sourceTemplate: string | null,
+  ) =>
     request<SavedProgram>("PUT", `/bots/${id}/program`, {
       version: 2,
       workspace,
       program,
+      base_version: baseVersion,
       ...(sourceTemplate ? { source_template: sourceTemplate } : {}),
     }),
   draft: (id: string) => request<RemoteDraftState>("GET", `/bots/${id}/draft`),
   /** `leaving`: the page is closing, the request must outlive it. */
-  saveDraft: (id: string, workspace: object, leaving = false) =>
-    request<{ updated_at: string }>("PUT", `/bots/${id}/draft`, { workspace }, leaving),
+  saveDraft: (id: string, workspace: object, baseVersion: number | null, leaving = false) =>
+    request<{ updated_at: string }>(
+      "PUT",
+      `/bots/${id}/draft`,
+      { workspace, base_version: baseVersion },
+      leaving,
+    ),
   deleteDraft: (id: string) => request<void>("DELETE", `/bots/${id}/draft`),
   botVersions: (id: string) => request<BotVersionSummary[]>("GET", `/bots/${id}/versions`),
   botVersion: (id: string, versionId: number) =>
     request<BotVersionDetail>("GET", `/bots/${id}/versions/${versionId}`),
-  restoreBotVersion: (id: string, versionId: number) =>
-    request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`),
+  /** `workspace`: the blocks made for a version that has none. */
+  restoreBotVersion: (id: string, versionId: number, workspace: object) =>
+    request<RestoredProgram>("POST", `/bots/${id}/versions/${versionId}/restore`, { workspace }),
   botEnvironments: (id: string) => request<BotEnvironment[]>("GET", `/bots/${id}/environments`),
   configureTestEnvironment: (id: string, token: string) =>
     request<BotEnvironment>("PUT", `/bots/${id}/environments/test/token`, { token }),
@@ -354,6 +413,39 @@ export const api = {
     request<ExecutionEntry[]>("GET", inEnvironment(`/bots/${id}/executions`, environment)),
   botStats: (id: string, environment: string, days = 14) =>
     request<BotUsageStats>("GET", inEnvironment(`/bots/${id}/stats?days=${days}`, environment)),
+  /** What a program may contain, or the exact schema of what is named. */
+  programFormat: (names: readonly string[]) =>
+    request<ProgramFormat>(
+      "GET",
+      names.length > 0
+        ? `/program-format?names=${encodeURIComponent(names.join(","))}`
+        : "/program-format",
+    ),
+  /** Checks a program as saving it would, and saves nothing. */
+  checkProgram: (id: string, program: unknown) =>
+    request<ProgramCheck>("POST", `/bots/${id}/program/check`, { program }),
+  outgoingWebhooks: (id: string) =>
+    request<OutgoingWebhook[]>("GET", `/bots/${id}/outgoing-webhooks`),
+  createOutgoingWebhook: (id: string, webhook: NewOutgoingWebhook) =>
+    request<OutgoingWebhookWithSecret>("POST", `/bots/${id}/outgoing-webhooks`, webhook),
+  updateOutgoingWebhook: (
+    id: string,
+    webhookId: string,
+    changes: Partial<NewOutgoingWebhook> & { enabled?: boolean },
+  ) => request<OutgoingWebhook>("PATCH", `/bots/${id}/outgoing-webhooks/${webhookId}`, changes),
+  deleteOutgoingWebhook: (id: string, webhookId: string) =>
+    request<void>("DELETE", `/bots/${id}/outgoing-webhooks/${webhookId}`),
+  renewOutgoingWebhookSecret: (id: string, webhookId: string) =>
+    request<OutgoingWebhookWithSecret>("POST", `/bots/${id}/outgoing-webhooks/${webhookId}/secret`),
+  testOutgoingWebhook: (id: string, webhookId: string) =>
+    request<WebhookDelivery>("POST", `/bots/${id}/outgoing-webhooks/${webhookId}/test`),
+  webhookDeliveries: (id: string, webhookId: string) =>
+    request<WebhookDelivery[]>("GET", `/bots/${id}/outgoing-webhooks/${webhookId}/deliveries`),
+  replayWebhookDelivery: (id: string, webhookId: string, deliveryId: string) =>
+    request<WebhookDelivery>(
+      "POST",
+      `/bots/${id}/outgoing-webhooks/${webhookId}/deliveries/${deliveryId}/replay`,
+    ),
   botWebhooks: (id: string, environment: string) =>
     request<BotWebhookSummary[]>("GET", inEnvironment(`/bots/${id}/webhooks`, environment)),
   setWebhookSecret: (
@@ -392,6 +484,17 @@ export const api = {
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
   referral: () => request<AccountReferral>("GET", "/account/referral"),
   redeemPromo: (code: string) => request<PromoRedeemResult>("POST", "/account/promo", { code }),
+  personalTokens: () => request<PersonalToken[]>("GET", "/account/tokens"),
+  createPersonalToken: (token: NewPersonalToken) =>
+    request<CreatedPersonalToken>("POST", "/account/tokens", token),
+  revokePersonalToken: (id: string) => request<void>("DELETE", `/account/tokens/${id}`),
+  appConnections: () => request<AppConnection[]>("GET", "/account/connections"),
+  disconnectApp: (id: string) => request<void>("DELETE", `/account/connections/${id}`),
+  /** `query` is the query string the application sent its user with, `?` included. */
+  reviewAuthorization: (query: string) =>
+    request<AuthorizationReview>("GET", `/oauth/authorization${query}`),
+  answerAuthorization: (query: string, decision: AuthorizationDecision) =>
+    request<{ redirect_to: string }>("POST", `/oauth/authorization${query}`, decision),
 };
 
 export const LOGIN_URL = "/api/auth/login";
