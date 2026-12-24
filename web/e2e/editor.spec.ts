@@ -2,6 +2,18 @@ import { expect, test } from "@playwright/test";
 import { DEMO_BOT_ID, applyTemplateByTitle, watchPageErrors } from "./helpers.ts";
 
 test.describe("Block Editor & Settings E2E (mock mode)", () => {
+  test("ignores the keydown events without a key that browser autofill sends", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+
+    await page.evaluate(`document.body.dispatchEvent(new Event("keydown", { bubbles: true }))`);
+    await page.keyboard.press("ControlOrMeta+k");
+
+    await expect(page.getByRole("dialog")).toBeVisible();
+    errors.assertClean();
+  });
+
   test("boots editor cleanly, opens the Logic, Text and Control flyouts, switches app theme & Block Search", async ({
     page,
   }) => {

@@ -19,8 +19,10 @@ pub fn init(config: Option<&SentryConfig>) -> Option<sentry::ClientInitGuard> {
             // Production defaults to 10%; deployments may lower or raise this
             // deliberately with SENTRY_TRACES_SAMPLE_RATE.
             .traces_sample_rate(config.traces_sample_rate)
-            .send_default_pii(false)
-            .attach_stacktrace(true);
+            // No `attach_stacktrace`: on a logged error it only shows the SDK's own frames,
+            // the same for all, and Sentry then groups unrelated errors into one issue. The
+            // tracing layer already names the file and line, and panics keep their stack.
+            .send_default_pii(false);
         sentry::init(options)
     })
 }

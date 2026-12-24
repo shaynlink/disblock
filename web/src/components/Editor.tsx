@@ -1233,6 +1233,10 @@ export function Editor({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Browser autofill and password managers send "keydown" events without a key.
+      if (!event.key) {
+        return;
+      }
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
 
