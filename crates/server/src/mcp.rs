@@ -35,12 +35,12 @@ use tower_http::cors::{AllowHeaders, Any, CorsLayer};
 use uuid::Uuid;
 
 use crate::access::Access;
-use crate::error::ApiError;
 use crate::oauth::Resource;
 use crate::public_api::service::{
     self, LogsQuery, NewVersion, PublicError, StatsQuery, Validation,
 };
 use crate::{AppState, MAX_BODY_BYTES};
+use disblock_core::error::ApiError;
 
 pub fn routes(state: &AppState) -> Router<AppState> {
     let tools = Tools {

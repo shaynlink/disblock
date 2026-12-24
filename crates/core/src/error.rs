@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use thiserror::Error;
 
 use crate::crypto::CryptoError;
-use crate::plans::Plan;
+use crate::plans::{Plan, PlanRequired};
 
 #[derive(Debug, Error)]
 pub enum ApiError {
@@ -48,6 +48,16 @@ pub enum ApiError {
     Database(#[from] sqlx::Error),
     #[error("internal error")]
     Crypto(#[from] CryptoError),
+}
+
+impl From<PlanRequired> for ApiError {
+    fn from(required: PlanRequired) -> Self {
+        Self::PlanRequired {
+            message: required.message,
+            plan: required.plan,
+            location: required.location,
+        }
+    }
 }
 
 impl ApiError {

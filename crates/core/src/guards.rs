@@ -6,11 +6,11 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgExecutor, PgPool};
-use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::error::ApiError;
-use crate::outgoing_webhooks::events;
+use crate::events;
+use crate::suspension::SuspensionReason;
 
 /// The most executions per minute a setting accepts.
 const MAX_EXECUTIONS_PER_MINUTE: i32 = 100_000;
@@ -323,55 +323,6 @@ pub async fn waitlist_position(db: &PgPool, user_id: Uuid) -> Result<Option<i64>
     .await
 }
 
-/// Why a bot is suspended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SuspensionReason {
-    /// It ran over its per-minute limit for too many minutes in a row.
-    RateLimit,
-    /// An admin suspended it.
-    Admin,
-}
-
-impl SuspensionReason {
-    fn parse(value: &str) -> Option<Self> {
-        match value {
-            "rate_limit" => Some(Self::RateLimit),
-            "admin" => Some(Self::Admin),
-            _ => None,
-        }
-    }
-}
-
-/// A bot's suspension, as its owner and admins see it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Suspension {
-    pub reason: SuspensionReason,
-    #[serde(with = "time::serde::rfc3339")]
-    pub at: OffsetDateTime,
-    /// An admin's message to the owner.
-    pub note: Option<String>,
-}
-
-impl Suspension {
-    /// Read from a bot row's `suspended_at`, `suspension_reason` and
-    /// `suspension_note`.
-    #[must_use]
-    pub fn from_columns(
-        at: Option<OffsetDateTime>,
-        reason: Option<&str>,
-        note: Option<String>,
-    ) -> Option<Self> {
-        Some(Self {
-            reason: reason
-                .and_then(SuspensionReason::parse)
-                .unwrap_or(SuspensionReason::Admin),
-            at: at?,
-            note,
-        })
-    }
-}
-
 /// Suspend `bot_id`. A rate-limit suspension never replaces another one; an
 /// admin's does, so the owner cannot lift it. Returns whether the bot was
 /// running until now (not suspended before this call); only then are its
@@ -392,10 +343,7 @@ pub async fn suspend(
            WHERE b.id = $1 AND ($2 = 'admin' OR b.suspended_at IS NULL)
            RETURNING previous.suspended_at IS NULL AS "was_running!""#,
         bot_id,
-        match reason {
-            SuspensionReason::RateLimit => "rate_limit",
-            SuspensionReason::Admin => "admin",
-        },
+        reason.as_str(),
         note,
     )
     .fetch_optional(&mut *tx)

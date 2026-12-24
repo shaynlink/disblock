@@ -17,7 +17,7 @@ use super::clients::{self, Client, ClientError};
 use crate::AppState;
 use crate::access::{self, DEFAULT_SCOPES, Scope};
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 /// Codes are exchanged as soon as the application receives them.
 const CODE_SECONDS: i32 = 60;

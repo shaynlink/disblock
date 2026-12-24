@@ -3,9 +3,9 @@
 use sqlx::{Connection as _, PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
-use crate::credits;
-use crate::outgoing_webhooks::events;
-use crate::plans::Plan;
+use disblock_core::credits;
+use disblock_core::events;
+use disblock_core::plans::Plan;
 
 /// Reserve `count` executions in the bot's current month. The limit is the
 /// monthly executions of the bot's plan plus those bought with credits. Past
@@ -126,7 +126,7 @@ mod tests {
     use sqlx::PgPool;
 
     use super::*;
-    use crate::test_support::{outgoing_webhook, queued_events};
+    use disblock_core::test_support::{outgoing_webhook, queued_events};
 
     async fn bot(db: &PgPool, plan: Option<&str>) -> Uuid {
         let owner = Uuid::new_v4();
@@ -252,7 +252,7 @@ mod tests {
             .await
             .expect("owner");
         let mut conn = db.acquire().await.expect("connection");
-        crate::credits::top_up(&mut conn, owner, 500, "cs_1")
+        disblock_core::credits::top_up(&mut conn, owner, 500, "cs_1")
             .await
             .expect("top-up");
         drop(conn);

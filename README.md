@@ -160,9 +160,10 @@ Neon               ──  Postgres
 | Path | What it is |
 | --- | --- |
 | `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
+| `crates/core` | What the bot runtime and the HTTP server share: errors, plans, encryption, credits, cost guards, and the events outgoing webhooks tell. |
 | `crates/cli` | The `disblock` command: reads bots, checks, saves and deploys programs, follows runs and manages outgoing webhooks through the public API. |
 | `plugins/disblock` | The plugin for Claude Code and Codex: the MCP server's address and the skills. `.claude-plugin` and `.agents/plugins` list it for their installers. |
-| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming and outgoing webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
+| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming and outgoing webhooks, Stripe billing, batched execution history. |
 | `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
 | `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
@@ -397,7 +398,7 @@ unreadable.
 
 ### 3. Stripe Billing
 
-The plans and their prices are set in `crates/server/src/plans.rs` (section 3
+The plans and their prices are set in `crates/core/src/plans.rs` (section 3
 of [docs/v1-blueprint.md](docs/v1-blueprint.md)). In Stripe, tax included:
 
 - three products, Pro, Ultra and Max, each with a monthly and a yearly

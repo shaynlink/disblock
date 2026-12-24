@@ -21,8 +21,8 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::access::Access;
 use crate::bots::BotUsageStats;
-use crate::error::ApiError;
 use crate::outgoing_webhooks::{Delivery, NewWebhook, Webhook, WebhookChanges, WebhookWithSecret};
+use disblock_core::error::ApiError;
 use service::{
     Bot, BotDetail, Environment, Logs, LogsQuery, Me, NewVersion, PublicError, StatsQuery,
     Validation, ValidationResult, Version, VersionProgram, production,

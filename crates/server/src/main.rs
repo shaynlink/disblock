@@ -8,19 +8,14 @@ mod auth;
 mod billing;
 mod bots;
 mod config;
-mod credits;
-mod crypto;
 mod drafts;
 mod environment_locks;
-mod error;
-mod guards;
 mod interactions;
 mod mcp;
 mod monitoring;
 mod oauth;
 mod outgoing_webhooks;
 mod personal_tokens;
-mod plans;
 mod private_origin;
 mod providers;
 mod public_api;
@@ -28,8 +23,6 @@ mod ratelimit;
 mod referrals;
 mod runtime;
 mod schema;
-#[cfg(test)]
-mod test_support;
 mod webhooks;
 
 use std::sync::Arc;
@@ -47,7 +40,8 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use config::Config;
-use crypto::TokenCipher;
+use disblock_core::crypto::TokenCipher;
+use disblock_core::{plans, signals};
 use runtime::Runtime;
 use runtime::log::ExecutionLog;
 
@@ -361,8 +355,8 @@ async fn cleanup(db: PgPool) {
             tracing::error!(%error, "webhook delivery cleanup failed");
         }
         // The database is awake: catch up with what no signal told.
-        outgoing_webhooks::signals::QUEUED.send();
-        outgoing_webhooks::signals::RUNS_FAILED.send();
+        signals::QUEUED.send();
+        signals::RUNS_FAILED.send();
     }
 }
 

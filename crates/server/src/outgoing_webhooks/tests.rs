@@ -11,12 +11,13 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use super::delivery::{self, MAX_ATTEMPTS, deliver, next_delay, signature, take_due};
-use super::events::{self, EventKind, gather_failed_runs};
 use crate::access::Scope;
-use crate::guards::{self, SuspensionReason};
 use crate::public_api::tests::Harness;
 use crate::runtime::outbound;
-use crate::test_support::{
+use disblock_core::events::{self, EventKind, gather_failed_runs};
+use disblock_core::guards;
+use disblock_core::suspension::SuspensionReason;
+use disblock_core::test_support::{
     WEBHOOK_SECRET, bot_with_environments, outgoing_webhook, queued_events, subscribe,
 };
 

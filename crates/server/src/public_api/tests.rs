@@ -8,9 +8,9 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::access::{Scope, hash_token, scope_names};
-use crate::plans::{Plan, best_plan};
-use crate::test_support::{EnvironmentFixture, bot_with_environments};
 use crate::tests::{spawn_public, test_state};
+use disblock_core::plans::{Plan, best_plan};
+use disblock_core::test_support::{EnvironmentFixture, bot_with_environments};
 
 const PING: &str = r#"{"handlers":[{"trigger":{"type":"slash_command","name":"ping","description":"Ping"},"actions":[{"type":"reply","content":"Pong","ephemeral":false}]}]}"#;
 

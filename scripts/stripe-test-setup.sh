@@ -4,7 +4,7 @@
 #
 # Safe to run again: products have fixed ids and prices fixed lookup keys, so
 # existing ones are reused. Amounts come from section 3 of docs/v1-blueprint.md
-# (crates/server/src/plans.rs), tax included.
+# (crates/core/src/plans.rs), tax included.
 #
 # Requirements: the Stripe CLI logged in to the account (`stripe login`), jq.
 # Usage:

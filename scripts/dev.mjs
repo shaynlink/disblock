@@ -73,8 +73,8 @@ if (!databaseOnly && !existsSync(resolve(root, ".env"))) {
 if (!databaseOnly) await loadEnv(resolve(root, ".env"));
 process.env.RUST_BACKTRACE ??= "1";
 process.env.RUST_LOG ??= verbose
-  ? "trace,disblock_server=trace,tower_http=debug"
-  : "debug,disblock_server=debug";
+  ? "trace,disblock=trace,tower_http=debug"
+  : "debug,disblock=debug";
 if (profileEnabled) {
   // Frame pointers make macOS `sample` and Linux profilers considerably more useful.
   process.env.RUSTFLAGS = mergeRustFlags(process.env.RUSTFLAGS, "-C force-frame-pointers=yes");
@@ -460,6 +460,8 @@ const apiChild = start("api", "cargo", [
   "watch",
   "--watch",
   "crates/server",
+  "--watch",
+  "crates/core",
   "--watch",
   "crates/program",
   "--watch",

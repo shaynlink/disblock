@@ -11,7 +11,7 @@ use super::clients::Client;
 use crate::AppState;
 use crate::access::{self, Scope};
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 pub fn routes() -> Router<AppState> {
     Router::new()

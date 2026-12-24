@@ -673,6 +673,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "disblock-core"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "axum",
+ "disblock-program",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "disblock-program"
 version = "0.1.0"
 dependencies = [
@@ -693,12 +710,12 @@ dependencies = [
 name = "disblock-server"
 version = "0.1.0"
 dependencies = [
- "aes-gcm",
  "axum",
  "axum-extra",
  "base64 0.23.1",
  "clap",
  "disblock-cli",
+ "disblock-core",
  "disblock-program",
  "governor",
  "hex",

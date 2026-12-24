@@ -19,7 +19,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 /// Rows read per query.
 const PAGE: i64 = 1_000;
@@ -484,11 +484,11 @@ mod tests {
         .await
         .expect("grant");
 
-        crate::test_support::outgoing_webhook(
+        disblock_core::test_support::outgoing_webhook(
             &db,
             bot,
             "https://example.com/hook",
-            &[crate::outgoing_webhooks::events::EventKind::RunsFailed],
+            &[disblock_core::events::EventKind::RunsFailed],
         )
         .await;
 

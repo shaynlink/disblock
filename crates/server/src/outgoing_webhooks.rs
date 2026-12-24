@@ -5,8 +5,6 @@
 //! after checking who asks. A signing secret is shown once, when it is made.
 
 pub mod delivery;
-pub mod events;
-pub mod signals;
 #[cfg(test)]
 mod tests;
 
@@ -23,11 +21,12 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
-use crate::plans::BotPlan;
 use crate::runtime::outbound;
 use delivery::SECRET_PREFIX;
-use events::EventKind;
+use disblock_core::error::ApiError;
+use disblock_core::events::{self, EventKind};
+use disblock_core::plans::BotPlan;
+use disblock_core::signals;
 
 const MAX_URL_CHARS: usize = 2_000;
 const MAX_DELIVERIES: i64 = 50;

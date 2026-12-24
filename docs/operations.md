@@ -291,7 +291,7 @@ Background work therefore never polls the database more often than every hour:
   a run stores a new one;
 - the outgoing webhooks' worker sleeps until the next attempt is due, and is
   woken when an event is queued or a run fails
-  (`crates/server/src/outgoing_webhooks/signals.rs`);
+  (`crates/core/src/signals.rs`);
 - the dashboard stops refreshing in a hidden tab, and after ten minutes without
   any input in a visible one.
 

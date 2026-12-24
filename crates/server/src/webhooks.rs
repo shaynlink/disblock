@@ -19,11 +19,11 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::error::ApiError;
 use crate::runtime::RuntimeError;
 use crate::runtime::dispatch::{
     IncomingWebhookRequest, WebhookExecutionOutcome, handle_incoming_webhook,
 };
+use disblock_core::error::ApiError;
 
 const TIMESTAMP_TOLERANCE_SECONDS: u64 = 300;
 /// Responses are opaque documents: a browser opening one runs nothing, and no
@@ -612,10 +612,10 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn handles_signed_incoming_webhook_and_returns_custom_response(db: sqlx::PgPool) {
         use crate::config::{Config, WebhookOrigin};
-        use crate::crypto::TokenCipher;
         use crate::ratelimit::RateLimits;
         use crate::runtime::Runtime;
         use crate::runtime::log::ExecutionLog;
+        use disblock_core::crypto::TokenCipher;
         use std::sync::Arc;
 
         let owner = Uuid::new_v4();

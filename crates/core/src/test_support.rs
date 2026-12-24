@@ -1,10 +1,10 @@
-//! Database fixtures shared by the server's `sqlx::test` suites.
+//! Database fixtures shared by the `sqlx::test` suites of every crate.
 
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::crypto::TokenCipher;
-use crate::outgoing_webhooks::events::EventKind;
+use crate::events::EventKind;
 
 /// A bot with both of its environments, as an owner who configured a test
 /// application has it. Production shares the bot's id, as every production

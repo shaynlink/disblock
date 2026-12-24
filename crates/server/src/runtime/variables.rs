@@ -362,8 +362,10 @@ async fn save_tx(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::outgoing_webhooks::events::EventKind;
-    use crate::test_support::{bot_with_environments, outgoing_webhook, queued_events, subscribe};
+    use disblock_core::events::EventKind;
+    use disblock_core::test_support::{
+        bot_with_environments, outgoing_webhook, queued_events, subscribe,
+    };
 
     async fn load(
         db: &PgPool,

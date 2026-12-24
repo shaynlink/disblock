@@ -15,8 +15,8 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::access::hash_token;
 use crate::public_api::tests::{hold, program};
-use crate::test_support::{EnvironmentFixture, bot_with_environments, subscribe};
 use crate::tests::{serve_public, test_state};
+use disblock_core::test_support::{EnvironmentFixture, bot_with_environments, subscribe};
 
 const SESSION: &str = "cli-session";
 

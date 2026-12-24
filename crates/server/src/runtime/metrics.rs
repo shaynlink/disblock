@@ -28,7 +28,7 @@ pub async fn increment(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::bot_with_environments;
+    use disblock_core::test_support::bot_with_environments;
 
     async fn counter(db: &PgPool, environment_id: Uuid) -> Option<i64> {
         sqlx::query_scalar!(
