@@ -3,6 +3,7 @@ mod account_export;
 mod admin;
 mod admin_tokens;
 mod analytics;
+mod assistant;
 mod auth;
 mod billing;
 mod bots;
@@ -250,6 +251,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bots::routes())
         .merge(drafts::routes())
+        .merge(assistant::routes())
         .merge(personal_tokens::routes())
         .merge(outgoing_webhooks::routes())
         .merge(oauth::account_routes())

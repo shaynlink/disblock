@@ -33,6 +33,10 @@ export function ConnectAssistant() {
           value={`${window.location.origin}/mcp`}
           hint={text.otherAssistantsHint}
         />
+        <div className="grid gap-1.5">
+          <p className="text-sm font-medium">{text.browserAssistant}</p>
+          <p className="text-xs text-ink-muted">{text.browserAssistantHint}</p>
+        </div>
       </PanelBody>
     </Panel>
   );

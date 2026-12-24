@@ -257,6 +257,8 @@ export interface AppCopy {
     codexHint: string;
     otherAssistants: string;
     otherAssistantsHint: string;
+    browserAssistant: string;
+    browserAssistantHint: string;
     serverAddress: string;
     appsTitle: string;
     appsDescription: string;
@@ -674,6 +676,12 @@ export interface AppCopy {
       };
     };
     /** The banner over a version saved without blocks, which were made from its program. */
+    assistantChange: {
+      title: string;
+      description: (changed: string) => string;
+      undo: string;
+      dismiss: string;
+    };
     openedVersion: {
       title: (version: number) => string;
       online: string;
@@ -1374,6 +1382,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Run this in a terminal: your browser opens to sign in. It also installs the skills.",
       otherAssistants: "ChatGPT and others",
       otherAssistantsHint: "Add this address as an MCP server or a connector in the assistant.",
+      browserAssistant: "Your browser's assistant",
+      browserAssistantHint:
+        "Nothing to install: open a bot's blocks and ask the assistant. It changes the blocks in front of you, and only you can save. The browser must support WebMCP, which Chrome is still testing.",
       serverAddress: "MCP server address",
       appsTitle: "Connected applications",
       appsDescription: "Applications you allowed to use the Disblock API in your name.",
@@ -1889,6 +1900,12 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           localTitle:
             "Your account could not be reached. The draft is safe in this browser and will be sent as soon as possible.",
         },
+      },
+      assistantChange: {
+        title: "Your browser's assistant changed the blocks",
+        description: (changed) => `${changed}. Check them: your bot only changes when you save.`,
+        undo: "Undo",
+        dismiss: "Got it",
       },
       openedVersion: {
         title: (version) => `Version ${version} was saved through the API`,
@@ -2650,6 +2667,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       otherAssistants: "ChatGPT et autres",
       otherAssistantsHint:
         "Ajoutez cette adresse comme serveur MCP ou comme connecteur dans l'assistant.",
+      browserAssistant: "L'assistant de votre navigateur",
+      browserAssistantHint:
+        "Rien à installer : ouvrez les blocs d'un bot et demandez à l'assistant. Il modifie les blocs sous vos yeux, mais n'enregistre jamais à votre place. Le navigateur doit prendre en charge WebMCP, que Chrome teste encore.",
       serverAddress: "Adresse du serveur MCP",
       appsTitle: "Applications connectées",
       appsDescription: "Les applications autorisées à utiliser l'API Disblock en votre nom.",
@@ -3179,6 +3199,13 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           localTitle:
             "Votre compte est injoignable. Le brouillon est en sécurité dans ce navigateur et sera envoyé dès que possible.",
         },
+      },
+      assistantChange: {
+        title: "L'assistant de votre navigateur a modifié les blocs",
+        description: (changed) =>
+          `${changed}. Vérifiez-les : votre bot ne change que si vous enregistrez.`,
+        undo: "Annuler",
+        dismiss: "Compris",
       },
       openedVersion: {
         title: (version) => `La version ${version} a été enregistrée par l'API`,

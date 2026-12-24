@@ -5,6 +5,8 @@ import type {
   Plan,
   PlanLimits,
   PlanOffer,
+  ProgramCheck,
+  ProgramFormat,
   PromoRedeemResult,
 } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
@@ -933,6 +935,31 @@ export function createDevMockHandler(
               : null,
         };
         return status as T;
+      }
+      if (method === "GET" && path.startsWith("/program-format")) {
+        const named = new URLSearchParams(path.split("?")[1]).get("names")?.split(",");
+        const format: ProgramFormat = named
+          ? {
+              described: Object.fromEntries(named.map((name) => [name, { type: "object" }])),
+              $defs: {},
+            }
+          : { overview: "## Triggers\n- slash_command\n\n## Actions\n- reply\n" };
+        return format as T;
+      }
+      if (method === "POST" && path === `/bots/${bot.id}/program/check`) {
+        const { program } = body as { program: Program };
+        const faulty = program.handlers.findIndex(({ actions }) => actions.length === 0);
+        const check: ProgramCheck =
+          faulty < 0
+            ? { program: structuredClone(program) }
+            : {
+                error: {
+                  code: "invalid_program",
+                  message: "a trigger needs at least one action",
+                  location: { handler: faulty },
+                },
+              };
+        return check as T;
       }
       const outgoingMatch =
         /^\/bots\/[^/]+\/outgoing-webhooks(?:\/([^/]+)(?:\/(secret|test|deliveries)(?:\/([^/]+)\/replay)?)?)?$/.exec(

@@ -120,6 +120,8 @@ jobs:
           VITE_SITE_URL: ${{ vars.SITE_URL }}
           VITE_SUPPORT_DISCORD_URL: ${{ vars.SUPPORT_DISCORD_URL }}
           VITE_STATUS_PAGE_URL: ${{ vars.STATUS_PAGE_URL }}
+          # Chrome's origin trial of WebMCP, for the assistant tools of the editor.
+          VITE_WEBMCP_TRIAL_TOKEN: ${{ vars.WEBMCP_TRIAL_TOKEN }}
           # The publisher's identity in the legal notice, privacy policy and terms.
           VITE_LEGAL_PUBLISHER: ${{ vars.LEGAL_PUBLISHER }}
           VITE_LEGAL_FORM: ${{ vars.LEGAL_FORM }}

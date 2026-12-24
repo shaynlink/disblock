@@ -6,7 +6,7 @@
 //! online are separate tools, one per environment, so that a client can ask its
 //! user before each.
 
-mod format;
+pub mod format;
 #[cfg(test)]
 mod tests;
 

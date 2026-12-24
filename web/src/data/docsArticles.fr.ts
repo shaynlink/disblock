@@ -261,6 +261,20 @@ export const DOCS_FR: DocArticles = {
         ],
       },
       {
+        id: "browser-assistant",
+        heading: "Demander à l'assistant du navigateur",
+        blocks: [
+          {
+            type: "p",
+            text: "Si votre navigateur a un assistant compatible avec WebMCP, ouvrez les blocs d'un bot et demandez-lui ce que vous voulez : « ajoute une commande /regles », « pourquoi /ticket ne répond pas ? ». Il lit les blocs à l'écran, les modifie sous vos yeux et les essaie dans le simulateur.",
+          },
+          {
+            type: "p",
+            text: "Un message dit ce qu'il a changé, et **Annuler** revient en arrière en une fois. Il n'enregistre jamais : votre bot ne change que si vous cliquez sur **Enregistrer**. Dans Chrome, WebMCP est encore en test et s'active dans `chrome://flags`.",
+          },
+        ],
+      },
+      {
         id: "shortcuts",
         heading: "Raccourcis clavier",
         blocks: [

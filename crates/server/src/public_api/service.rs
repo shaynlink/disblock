@@ -378,17 +378,8 @@ pub async fn validate(
     body: Validation,
 ) -> Result<ValidationResult, PublicError> {
     check(access, Scope::BotsRead, id)?;
-    // A bot of another account is not found, whatever the program.
-    bot_plan(state, access, id).await?;
-    let checked = match read_program(&body) {
-        Ok(program) => bots::validate_program_for_bot(state, id, access.user_id, &program)
-            .await
-            .map(drop)
-            .map_err(PublicError::from),
-        Err(issue) => Err(PublicError::Program(issue)),
-    };
-    let errors = match checked {
-        Ok(()) => Vec::new(),
+    let errors = match checked_program(state, id, access.user_id, &body).await {
+        Ok(_) => Vec::new(),
         Err(PublicError::Program(issue)) => vec![*issue],
         Err(error) => return Err(error),
     };
@@ -396,6 +387,22 @@ pub async fn validate(
         valid: errors.is_empty(),
         errors,
     })
+}
+
+/// The program of `body`, if saving it on the bot is allowed.
+pub async fn checked_program(
+    state: &AppState,
+    id: Uuid,
+    owner_id: Uuid,
+    body: &Validation,
+) -> Result<Program, PublicError> {
+    // A bot of another account is not found, whatever the program.
+    BotPlan::load(&state.db, id, Some(owner_id))
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let program = read_program(body).map_err(PublicError::Program)?;
+    bots::validate_program_for_bot(state, id, owner_id, &program).await?;
+    Ok(program)
 }
 
 /// A program to save, with the version it was made from.

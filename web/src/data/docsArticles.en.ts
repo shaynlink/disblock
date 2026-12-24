@@ -261,6 +261,20 @@ export const DOCS_EN: DocArticles = {
         ],
       },
       {
+        id: "browser-assistant",
+        heading: "Ask your browser's assistant",
+        blocks: [
+          {
+            type: "p",
+            text: 'If your browser has an assistant that supports WebMCP, open a bot\'s blocks and ask it for what you want: "add a /rules command", "why does /ticket not answer?". It reads the blocks on screen, changes them in front of you and tries them in the simulator.',
+          },
+          {
+            type: "p",
+            text: "A notice says what it changed, and **Undo** takes it back in one step. It never saves: your bot only changes when you click **Save**. In Chrome, WebMCP is still being tested and has to be turned on in `chrome://flags`.",
+          },
+        ],
+      },
+      {
         id: "shortcuts",
         heading: "Keyboard shortcuts",
         blocks: [

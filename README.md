@@ -55,8 +55,9 @@ changes only when test is promoted.
   the account chooses, and revoked from its page. The public API reads bots,
   checks and saves programs, and deploys them; the `disblock` command does the
   same from a terminal, and Claude Code, Codex and ChatGPT through its MCP
-  server. Deploying to production is a permission of its own. See
-  [docs/api-access.md](docs/api-access.md).
+  server. Deploying to production is a permission of its own. In the editor, the
+  browser's own assistant can change the blocks through WebMCP; only the user
+  saves. See [docs/api-access.md](docs/api-access.md).
 - **Public site**: pricing, templates, a block reference generated from the
   editor's catalog, a help center, and free Discord tools under `/tools`
   (embed builder, permissions calculator, timestamp generator, formatting
@@ -206,7 +207,7 @@ Apart from drafts, nothing in it is sent to the server.
 
 | Document | What it covers |
 | --- | --- |
-| [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API, the `disblock` command, the MCP server and its plugin |
+| [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API, the `disblock` command, the MCP server and its plugin, the editor's tools for the browser's assistant (WebMCP) |
 | [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the order of the work. |
 | [CHANGELOG.md](CHANGELOG.md) | Notable changes, in the Keep a Changelog format. |
 | [docs/v1-blueprint.md](docs/v1-blueprint.md) | The V1 definition, plans and prices, workstreams A to I and their status, and the release checklist. |

@@ -127,6 +127,7 @@ import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/e
 import { hostTranslations } from "../blocks/translationsField.ts";
 import { localStore } from "../lib/localStore.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
+import { offerPageTools } from "../webmcp/pageTools.ts";
 import type {
   BotDetail,
   BotIntents,
@@ -199,6 +200,13 @@ interface OpenedVersion {
   incomplete: string[];
   /** Why there are no blocks for it: those on screen are older. */
   failure: string | null;
+}
+
+/** What the browser's assistant just changed, until the user edits the blocks. */
+interface AssistantChange {
+  labels: string[];
+  /** The blocks as it left them. */
+  blocks: string;
 }
 
 type IntentsState =
@@ -427,6 +435,7 @@ export function Editor({
   /** A diverged copy of the draft, from another device or an older session. */
   const [offeredDraft, setOfferedDraft] = useState<StoredDraft | null>(null);
   const [openedVersion, setOpenedVersion] = useState<OpenedVersion | null>(null);
+  const [assistantChange, setAssistantChange] = useState<AssistantChange | null>(null);
   const drafts = useMemo(
     () =>
       new DraftSync({
@@ -639,6 +648,7 @@ export function Editor({
       const serialized = Blockly.serialization.workspaces.save(editor);
       const json = JSON.stringify(serialized);
       setDirty(json !== savedSnapshot.current);
+      setAssistantChange((change) => (change?.blocks === json ? change : null));
       if (json === savedSnapshot.current) {
         draftBaseline.current = json;
         drafts.revert();
@@ -1380,14 +1390,21 @@ export function Editor({
     (
       nextWorkspace: object,
       placed: readonly string[] = [],
-      saved?: SavedProgram & { program: Program },
+      {
+        saved,
+        recordUndo,
+      }: {
+        saved?: SavedProgram & { program: Program };
+        /** Undoing brings back the blocks that were there. */
+        recordUndo?: boolean;
+      } = {},
     ) => {
       const editor = workspace.current;
       if (!editor) {
         return;
       }
       clearSaveWarning(editor);
-      loadProgram(nextWorkspace, editor);
+      loadProgram(nextWorkspace, editor, { recordUndo });
       if (placed.length > 0) {
         spreadStacks(editor, placed);
       }
@@ -1482,9 +1499,11 @@ export function Editor({
       void drafts.clear();
       setOfferedDraft(null);
       loadWorkspaceIntoEditor(restored.workspace ?? opened.workspace, opened.placed, {
-        program: restored.program,
-        environment: restored.environment,
-        version: restored.version.version,
+        saved: {
+          program: restored.program,
+          environment: restored.environment,
+          version: restored.version.version,
+        },
       });
       showOpenedVersion(version, opened.incomplete);
     },
@@ -1598,6 +1617,44 @@ export function Editor({
   };
 
   const busy = save.kind === "checking" || save.kind === "saving";
+
+  const describeBot = useEffectEvent(() => ({ name: bot.name, plan }));
+  const isDirty = useEffectEvent(() => dirty);
+  const applyAssistantChange = useEffectEvent((opened: OpenedProgram, labels: string[]) => {
+    const editor = workspace.current;
+    if (!editor || busy) {
+      throw new Error("Nothing changed: the user is saving the bot. Try again in a moment.");
+    }
+    editor.hideChaff();
+    loadWorkspaceIntoEditor(opened.workspace, opened.placed, { recordUndo: true });
+    setAssistantChange({
+      labels,
+      blocks: JSON.stringify(Blockly.serialization.workspaces.save(editor)),
+    });
+  });
+
+  // The assistant of the user's browser works on the open blocks, through WebMCP.
+  useEffect(() => {
+    const controller = new AbortController();
+    offerPageTools(async () => {
+      const { editorTools } = await import("../webmcp/editorTools.ts");
+      return editorTools({
+        bot: () => describeBot(),
+        workspace: () => workspace.current,
+        unsaved: () => isDirty(),
+        issues: () =>
+          workspace.current ? validateWorkspace(workspace.current, editorCopy.current) : [],
+        apply: (opened, labels) => applyAssistantChange(opened, labels),
+        show: (blockId) => {
+          setMobilePane("blocks");
+          handleFocusWorkspaceBlock(blockId);
+        },
+        check: (program) => api.checkProgram(bot.id, program),
+        format: (names) => api.programFormat(names),
+      });
+    }, controller.signal);
+    return () => controller.abort();
+  }, [bot.id, handleFocusWorkspaceBlock]);
 
   const toggleRightPane = useCallback(() => {
     setRightPaneOpen((open) => !open);
@@ -1913,6 +1970,26 @@ export function Editor({
           }
         >
           {copy.editor.draft.body}
+        </Notice>
+      )}
+      {assistantChange && (
+        <Notice
+          tone="info"
+          className="rounded-none border-b border-line px-4"
+          title={copy.editor.assistantChange.title}
+          action={
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setAssistantChange(null)}>
+                {copy.editor.assistantChange.dismiss}
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleUndo}>
+                <Undo2 aria-hidden="true" />
+                {copy.editor.assistantChange.undo}
+              </Button>
+            </>
+          }
+        >
+          {copy.editor.assistantChange.description(assistantChange.labels.join(", "))}
         </Notice>
       )}
       {openedVersion && (

@@ -46,6 +46,13 @@ tagged release yet: everything below ships with the V1 described in
   **Settings → Outgoing webhooks**, `/api/v1/bots/{id}/webhooks` and
   `disblock webhooks`; assistants can read and replay deliveries. See
   [docs/api-access.md](docs/api-access.md#outgoing-webhooks).
+- API access, step 6: the editor offers tools to the assistant of the browser
+  through WebMCP (`web/src/webmcp`): read the blocks on screen, look up the
+  program format, change the blocks, simulate a trigger and show it. The user
+  sees each change, undoes it in one step, and is the only one who can save.
+  Chrome needs a flag or an origin trial token for now
+  (`VITE_WEBMCP_TRIAL_TOKEN`). See
+  [docs/api-access.md](docs/api-access.md#in-the-browser-webmcp).
 - A version saved through the API opens as blocks in the editor, made from its
   program (`web/src/blocks/fromProgram.ts`), with the blocks that did not change
   where they were. The editor says what no block can show, and the history can

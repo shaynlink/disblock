@@ -78,6 +78,37 @@ impl Harness {
         self.call(Method::GET, token, path, None).await
     }
 
+    /// Call the app's own routes, as the bot's owner signed in to the site.
+    pub async fn signed_in(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        const SESSION: &str = "owner-session";
+        sqlx::query!(
+            "INSERT INTO sessions (token_hash, user_id, expires_at)
+             VALUES ($1, $2, now() + interval '1 day') ON CONFLICT DO NOTHING",
+            hash_token(SESSION),
+            self.owner,
+        )
+        .execute(&self.db)
+        .await
+        .expect("session");
+        let mut request = self
+            .state
+            .http
+            .request(method, format!("http://{}/api{path}", self.address))
+            .header("cookie", format!("disblock_session={SESSION}"));
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let response = request.send().await.expect("response");
+        let status = response.status();
+        let text = response.text().await.expect("body");
+        (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
     async fn validate(&self, token: &str, body: Value) -> (StatusCode, Value) {
         let path = format!("/bots/{}/validate", self.fixture.bot);
         self.call(Method::POST, token, &path, Some(body)).await

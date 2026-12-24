@@ -12,15 +12,13 @@ use uuid::Uuid;
 
 use super::delivery::{self, MAX_ATTEMPTS, deliver, signature, take_due};
 use super::events::{self, EventKind, gather_failed_runs};
-use crate::access::{Scope, hash_token};
+use crate::access::Scope;
 use crate::guards::{self, SuspensionReason};
 use crate::public_api::tests::Harness;
 use crate::runtime::outbound;
 use crate::test_support::{
     WEBHOOK_SECRET, bot_with_environments, outgoing_webhook, queued_events, subscribe,
 };
-
-const SESSION: &str = "webhook-session";
 
 /// A server that keeps what it receives and answers with the status it is told.
 #[derive(Clone)]
@@ -523,35 +521,10 @@ async fn the_worker_sends_what_is_queued(db: PgPool) {
 }
 
 impl Harness {
-    /// Call the app's own routes, as its owner signed in to the site.
+    /// Call the app's routes of the bot's webhooks, as its owner.
     async fn app(&self, method: Method, path: &str, body: Option<Value>) -> (StatusCode, Value) {
-        sqlx::query!(
-            "INSERT INTO sessions (token_hash, user_id, expires_at)
-             VALUES ($1, $2, now() + interval '1 day') ON CONFLICT DO NOTHING",
-            hash_token(SESSION),
-            self.owner,
-        )
-        .execute(&self.db)
-        .await
-        .expect("session");
-        let mut request = self
-            .state
-            .http
-            .request(
-                method,
-                format!(
-                    "http://{}/api/bots/{}/outgoing-webhooks{path}",
-                    self.address, self.fixture.bot
-                ),
-            )
-            .header("cookie", format!("disblock_session={SESSION}"));
-        if let Some(body) = body {
-            request = request.json(&body);
-        }
-        let response = request.send().await.expect("response");
-        let status = response.status();
-        let text = response.text().await.expect("body");
-        (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+        let path = format!("/bots/{}/outgoing-webhooks{path}", self.fixture.bot);
+        self.signed_in(method, &path, body).await
     }
 }
 

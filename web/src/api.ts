@@ -44,6 +44,22 @@ export type Plan = "free" | "pro" | "ultra" | "max";
 export const PLANS: readonly Plan[] = ["free", "pro", "ultra", "max"];
 
 /** A plan's prices and limits, as the server enforces them. `null` means unlimited. */
+export type ProgramFormat =
+  | { overview: string }
+  | { described: Record<string, unknown>; $defs: Record<string, unknown> };
+
+/** Why a program could not be saved. */
+export interface ProgramIssue {
+  code: string;
+  message: string;
+  location: ErrorLocation | null;
+  /** The first plan that allows the program. */
+  plan?: Plan;
+}
+
+/** The program as it would be saved, its optional fields filled in, or the first error. */
+export type ProgramCheck = { program: Program } | { error: ProgramIssue };
+
 export interface PlanLimits {
   price_month_cents: number;
   price_year_cents: number;
@@ -397,6 +413,17 @@ export const api = {
     request<ExecutionEntry[]>("GET", inEnvironment(`/bots/${id}/executions`, environment)),
   botStats: (id: string, environment: string, days = 14) =>
     request<BotUsageStats>("GET", inEnvironment(`/bots/${id}/stats?days=${days}`, environment)),
+  /** What a program may contain, or the exact schema of what is named. */
+  programFormat: (names: readonly string[]) =>
+    request<ProgramFormat>(
+      "GET",
+      names.length > 0
+        ? `/program-format?names=${encodeURIComponent(names.join(","))}`
+        : "/program-format",
+    ),
+  /** Checks a program as saving it would, and saves nothing. */
+  checkProgram: (id: string, program: unknown) =>
+    request<ProgramCheck>("POST", `/bots/${id}/program/check`, { program }),
   outgoingWebhooks: (id: string) =>
     request<OutgoingWebhook[]>("GET", `/bots/${id}/outgoing-webhooks`),
   createOutgoingWebhook: (id: string, webhook: NewOutgoingWebhook) =>

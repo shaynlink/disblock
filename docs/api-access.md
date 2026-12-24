@@ -197,6 +197,44 @@ Both installers read the repository's default branch. After changing the plugin,
 raise `version` in its two manifests, `.claude-plugin/plugin.json` and
 `.codex-plugin/plugin.json`, and run `claude plugin validate plugins/disblock`.
 
+## In the browser (WebMCP)
+
+The blocks editor offers tools to the assistant built into the user's browser,
+through [WebMCP](https://webmachinelearning.github.io/webmcp/). They act on the
+open tab with the user's session: there is no token and no consent page.
+
+| Tool | What it does |
+| --- | --- |
+| `read_bot_editor` | The bot, its triggers with their index, its subflows, the problems found, whether changes are unsaved |
+| `read_program` | The program the blocks make now, or some of its handlers |
+| `describe_program_format` | The same answer as the MCP server's tool |
+| `change_program` | Add, replace or remove handlers and subflows, all or none |
+| `simulate_handler` | Run a trigger in the simulator, without Discord |
+| `show_handler` | Select a trigger and bring it into view |
+
+`change_program` first has the server check the program as saving it would
+(`POST /api/bots/{id}/program/check`, which saves nothing). It then opens the
+result as blocks, in one step of the undo history, under a notice that names
+what changed. It changes nothing when the program is refused, when a block could
+not show all of it, or when the user edited the blocks in the meantime. **No
+tool saves, deploys, or reads a token or a secret**: the user reviews the blocks
+and clicks Save. What people wrote, such as the texts of a bot, is declared
+untrusted, so that an assistant does not take it for instructions.
+
+The proposal still changes, so `web/src/webmcp/pageTools.ts` registers the tools
+on `window.toolManager`, as the draft says since December 2026, or else on
+`document.modelContext`, as Chrome does. Other browsers get nothing, and do not
+download the tools.
+
+In Chrome, WebMCP is an origin trial:
+
+- To try it on your computer, turn on `chrome://flags/#enable-webmcp-testing`.
+- To give it to visitors, register the site for the WebMCP trial on
+  [Chrome's origin trials page](https://developer.chrome.com/origintrials), and
+  save the token as the `WEBMCP_TRIAL_TOKEN` variable of the GitHub environment.
+  The build reads it as `VITE_WEBMCP_TRIAL_TOKEN`. A token is public, is tied to
+  one origin and expires: renew it before its end date.
+
 ## Outgoing webhooks
 
 A bot tells addresses of its owner what happens to it: 1 in Free, 3 in Pro, 10 in
