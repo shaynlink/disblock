@@ -16,7 +16,7 @@ mod variables;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock, PoisonError, RwLock};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock, Weak};
 
 use disblock_program::{
     AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
@@ -493,7 +493,10 @@ impl Runtime {
                 outbound,
             }),
         };
-        tokio::spawn(runtime.clone().suspend_requested(requested));
+        tokio::spawn(Self::suspend_requested(
+            Arc::downgrade(&runtime.inner),
+            requested,
+        ));
         Ok(runtime)
     }
 
@@ -510,12 +513,18 @@ impl Runtime {
     }
 
     /// Suspend the bots that stayed over their per-minute limit, and stop them.
-    async fn suspend_requested(self, mut requested: mpsc::UnboundedReceiver<Uuid>) {
+    /// The runtime itself holds the sending side: a strong reference here would
+    /// keep both alive, and the execution log with them, after a shutdown.
+    async fn suspend_requested(inner: Weak<Inner>, mut requested: mpsc::UnboundedReceiver<Uuid>) {
         while let Some(id) = requested.recv().await {
-            match guards::suspend(&self.inner.db, id, SuspensionReason::RateLimit, None).await {
+            let Some(inner) = inner.upgrade() else {
+                return;
+            };
+            let runtime = Self { inner };
+            match guards::suspend(&runtime.inner.db, id, SuspensionReason::RateLimit, None).await {
                 Ok(true) => {
                     tracing::warn!(bot = %id, "suspended for running over the per-minute limit");
-                    self.stop_bot(id).await;
+                    runtime.stop_bot(id).await;
                 }
                 Ok(false) => {}
                 Err(error) => tracing::error!(bot = %id, %error, "could not suspend the bot"),
@@ -2233,6 +2242,21 @@ fn close_reason(code: Option<u16>) -> RuntimeError {
 mod tests {
     use super::*;
     use twilight_model::application::command::CommandType;
+
+    #[tokio::test]
+    async fn a_dropped_runtime_lets_the_execution_log_finish() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let db = PgPool::connect_lazy("postgres://localhost/unused").expect("pool");
+        let (log, writer) = ExecutionLog::spawn(db.clone());
+        let runtime =
+            Runtime::new(db, TokenCipher::new(&[7; 32]), log, "http://localhost").expect("runtime");
+        runtime.shutdown().await;
+        drop(runtime);
+        tokio::time::timeout(Duration::from_secs(1), writer)
+            .await
+            .expect("something still holds the execution log")
+            .expect("writer");
+    }
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn keeps_the_commands_discord_registered(db: PgPool) {
