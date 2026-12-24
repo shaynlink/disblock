@@ -284,12 +284,41 @@ pnpm dev:oasys
 ```
 
 The app is at <https://disblock.oasys> and incoming webhooks at
-<https://hooks.disblock.oasys>. The command copies source changes to the pods until
-Ctrl+C: Vite hot-reloads the web app, and the API rebuilds, migrates and restarts.
-The first start compiles the whole server. New or changed SQL queries need
-`cargo sqlx prepare --workspace`, and a changed `web/pnpm-lock.yaml` needs
-`kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
-`.oasys` host, so commands and buttons do not arrive there without a tunnel.
+<https://hooks.disblock.oasys>. The HCL manifest owns source synchronization,
+writable build caches, dependency installation, readiness checks and the
+`build → migrate → run` loop; Ctrl+C only stops source synchronization. The
+first start compiles the whole server. New or changed SQL queries still need
+`cargo sqlx prepare --workspace`. Discord cannot reach a `.oasys` host, so
+commands and buttons do not arrive there without a tunnel. After `pnpm dev:oasys`
+is running, use `oasys tunnel quick discord --file oasys.hcl`; it prints a
+temporary `trycloudflare.com` URL. Set Discord's Interactions Endpoint URL to
+that URL followed by `/interactions` in the Developer Portal. The URL changes
+whenever the tunnel stops, so repeat that manual update for each development
+session.
+
+The private admin API is bound only to `127.0.0.1:18081` while Oasys is
+running; it has no public route. After provisioning your own local admin token
+through the existing Disblock controls, run `pnpm admin:oasys` to open the
+admin UI and proxy it to that private listener.
+
+In a second terminal, run `pnpm watch:secrets:oasys` when editing `.env`.
+It updates only the declared Kubernetes app Secret and rolls only the API
+workload that consumes it; generated encryption material is retained.
+
+For a second Git worktree, use this branch-local loop instead of `pnpm
+dev:oasys`:
+
+```bash
+pnpm dev:branch:oasys
+# in another terminal, after the generated manifest exists
+pnpm watch:branch:secrets:oasys
+```
+
+It creates an ignored `oasys.branch.yaml` with a branch-specific namespace,
+separate generated secrets and free loopback ports. Public UI routes, Discord
+routers and the Quick Tunnel are intentionally removed: this prevents a
+feature branch from receiving live Discord deliveries. Use regular
+`pnpm dev:oasys` when you need the shared local Discord tunnel.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 

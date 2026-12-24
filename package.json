@@ -4,8 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "node ./scripts/dev.mjs",
-    "dev:oasys": "node ./scripts/oasys-dev.mjs",
+    "dev:oasys": "oasys dev --file oasys.hcl",
+    "dev:branch:oasys": "oasys branch split --file oasys.hcl --force && oasys dev --file oasys.branch.yaml",
+    "watch:secrets:oasys": "oasys watch secrets --file oasys.hcl",
+    "watch:branch:secrets:oasys": "oasys watch secrets --file oasys.branch.yaml",
     "admin": "node ./scripts/admin.mjs",
+    "admin:oasys": "ADMIN_PORT=18081 node ./scripts/admin.mjs local",
     "admin-token": "node ./scripts/admin-token.mjs",
     "production-readiness": "node ./scripts/production-readiness.mjs",
     "test:production-readiness": "node --test ./scripts/production-readiness.test.mjs"
