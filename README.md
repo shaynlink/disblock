@@ -291,6 +291,23 @@ The first start compiles the whole server. New or changed SQL queries need
 `kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
 `.oasys` host, so commands and buttons do not arrive there without a tunnel.
 
+### Production admin through Oasys SSO
+
+`pnpm dev:oasys` also serves <https://admin.disblock.oasys>. It is protected by
+Oasys SSO and proxies its private `/admin` calls through a Fly WireGuard tunnel
+to `disblock-api` production; the browser never receives the admin or Fly token.
+It therefore displays the production provider monitors, not the Oasys development
+environment. Before starting it, configure `ADMIN_TOKEN_PRODUCTION` in
+`admin/.env.local`, plus an app-scoped Fly deploy token in
+`OASYS_FLY_DEPLOY_TOKEN` in `.env` (create it with
+`fly tokens create deploy -a disblock-api --expiry 2160h`). The token is
+retained in the Oasys secret on subsequent starts, so it does not need to be
+printed or recreated.
+
+The command registers the admin callback with the local Dex client when it is
+first applied. Oasys must therefore have its `dex` and `oauth2-proxy` platform
+modules installed; it never prints or changes the existing OIDC client secret.
+
 Checks (the server tests create throwaway databases on the local Postgres):
 
 ```bash

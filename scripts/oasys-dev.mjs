@@ -8,12 +8,12 @@ import { existsSync, watch } from "node:fs";
 import { mkdir, readFile, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { REPO_ROOT, mergeEnvFile } from "./lib/adminEnv.mjs";
+import { REPO_ROOT, loadAdminEnv, mergeEnvFile } from "./lib/adminEnv.mjs";
 
 const NAMESPACE = "disblock-dev";
 const PLATFORM = "oasys-platform";
 const MANIFEST = "oasys.yaml";
-const HOSTS = ["disblock.oasys", "hooks.disblock.oasys"];
+const HOSTS = ["disblock.oasys", "hooks.disblock.oasys", "admin.disblock.oasys"];
 const OVERLAY = "deploy/oasys/dev.yaml";
 const oasysHome = process.env.OASYS_HOME ?? resolve(homedir(), ".oasys");
 const kubeconfig = resolve(oasysHome, "cri/kubeconfig");
@@ -36,6 +36,19 @@ const EXCLUDED = [
 ];
 const IGNORED_EVENT =
   /(^|\/)(\.git|\.claude|\.dev|\.playwright-mcp|\.trunk|\.wrangler|node_modules|dist)(\/|$)|^target(\/|$)/;
+
+/** Keep the certificate/DNS route Oasys renders, but never apply its public admin rule. */
+function stripPublicAdminIngress(document) {
+  if (!/^kind: Ingress$/m.test(document) || !/^  name: oasys-ingress$/m.test(document)) {
+    return document;
+  }
+  return document
+    .replace(/^        - admin\.disblock\.oasys\n/m, "")
+    .replace(
+      /\n    - host: admin\.disblock\.oasys\n      http:\n        paths:\n          - path: \/\n            pathType: Prefix\n            backend:\n              service:\n                name: admin\n                port:\n                  number: 5174(?=\n|$)/,
+      "",
+    );
+}
 
 const args = new Set(process.argv.slice(2).filter((arg) => arg !== "--"));
 if (args.has("--help") || args.has("-h")) {
@@ -79,6 +92,7 @@ function run(command, commandArgs, { input, capture = false, allowFailure = fals
 async function sync() {
   // Mount point of the pod's own packages, inside a share it cannot write to.
   await mkdir(resolve(workspace, "web/node_modules"), { recursive: true });
+  await mkdir(resolve(workspace, "admin/node_modules"), { recursive: true });
   await run("rsync", [
     "-a",
     "--delete",
@@ -104,7 +118,7 @@ async function applyEnvironment() {
     await run(
       "kubectl",
       ["apply", "--server-side", "--force-conflicts", "--field-manager=oasys", "-f", "-"],
-      { input: documents.join("---") },
+      { input: documents.map(stripPublicAdminIngress).join("---") },
     );
   }
 }
@@ -112,8 +126,28 @@ async function applyEnvironment() {
 async function applyAppSecret() {
   const env = {};
   await mergeEnvFile(resolve(REPO_ROOT, ".env"), env);
-  for (const name of ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"]) {
-    if (!env[name]) throw new Error(`${name} is missing from .env`);
+  const discordNames = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"];
+  const missingDiscord = discordNames.filter((name) => !env[name]);
+  if (missingDiscord.length > 0) {
+    const { output: existingDiscordValues } = await run(
+      "kubectl",
+      [
+        "get",
+        "secret",
+        "disblock-app",
+        "-n",
+        NAMESPACE,
+        "--ignore-not-found",
+        "-o",
+        "jsonpath={.data.DISCORD_CLIENT_ID}{\"/\"}{.data.DISCORD_CLIENT_SECRET}",
+      ],
+      { capture: true },
+    );
+    if (existingDiscordValues.split("/").every(Boolean)) {
+      console.log("[oasys] Reusing the existing disblock-app Discord credentials.");
+      return;
+    }
+    throw new Error(`${missingDiscord.join(" and ")} is missing from .env`);
   }
   // Bot tokens in this database are encrypted with this key: keep the first one.
   const { output } = await run(
@@ -145,6 +179,118 @@ async function applyAppSecret() {
   await run("kubectl", ["apply", "--server-side", "--field-manager=disblock-dev", "-f", "-"], {
     input: JSON.stringify(secret),
   });
+}
+
+/**
+ * The browser never sees either value: Vite uses ADMIN_TOKEN only when proxying
+ * `/admin` to the production API, while the Fly sidecar consumes an
+ * app-scoped Fly deploy token. It can establish the tunnel but cannot manage
+ * other Fly applications.
+ */
+async function applyAdminSecret() {
+  const appEnv = { ...process.env };
+  await mergeEnvFile(resolve(REPO_ROOT, ".env"), appEnv);
+  const adminEnv = await loadAdminEnv();
+  let adminToken = (adminEnv.ADMIN_TOKEN_PRODUCTION || "").trim();
+  const flyAccessToken = (appEnv.OASYS_FLY_DEPLOY_TOKEN || "").trim();
+  if (!adminToken) {
+    const { output: existingAdminToken } = await run(
+      "kubectl",
+      [
+        "get",
+        "secret",
+        "disblock-admin",
+        "-n",
+        NAMESPACE,
+        "--ignore-not-found",
+        "-o",
+        "jsonpath={.data.ADMIN_TOKEN}",
+      ],
+      { capture: true },
+    );
+    adminToken = existingAdminToken
+      ? Buffer.from(existingAdminToken, "base64").toString("utf8")
+      : "";
+    if (!adminToken) {
+      throw new Error(
+        "ADMIN_TOKEN_PRODUCTION is missing from admin/.env.local or admin/.env, and no existing Oasys admin token can be reused",
+      );
+    }
+  }
+  if (!flyAccessToken) {
+    const { output: existingTunnelToken } = await run(
+      "kubectl",
+      [
+        "get",
+        "secret",
+        "disblock-admin",
+        "-n",
+        NAMESPACE,
+        "--ignore-not-found",
+        "-o",
+        "jsonpath={.data.FLY_ACCESS_TOKEN}",
+      ],
+      { capture: true },
+    );
+    if (!existingTunnelToken) {
+      throw new Error(
+        "OASYS_FLY_DEPLOY_TOKEN is missing from .env (create it with `fly tokens create deploy -a disblock-api`)",
+      );
+    }
+  }
+  const stringData = { ADMIN_TOKEN: adminToken };
+  if (flyAccessToken) stringData.FLY_ACCESS_TOKEN = flyAccessToken;
+  await run(
+    "kubectl",
+    ["apply", "--server-side", "--force-conflicts", "--field-manager=disblock-admin", "-f", "-"],
+    {
+      input: JSON.stringify({
+        apiVersion: "v1",
+        kind: "Secret",
+        metadata: { name: "disblock-admin", namespace: NAMESPACE },
+        stringData,
+      }),
+    },
+  );
+}
+
+/** Register this protected project route with Dex without reading or logging its client secret. */
+async function applyAdminSsoRedirect() {
+  const redirectUri = "https://admin.disblock.oasys/oauth2/callback";
+  const { output: rawSecret } = await run(
+    "kubectl",
+    ["get", "secret", "dex", "-n", "oasys-auth", "-o", "json"],
+    { capture: true },
+  );
+  const secret = JSON.parse(rawSecret);
+  const encodedConfig = secret.data?.["config.yaml"];
+  if (!encodedConfig) throw new Error("Oasys Dex config secret has no config.yaml");
+  const config = Buffer.from(encodedConfig, "base64").toString("utf8");
+  if (config.includes(redirectUri)) return;
+
+  const proxyIndex = config.indexOf("- id: oauth2-proxy");
+  const redirectsIndex = config.indexOf("  redirectURIs:\n", proxyIndex);
+  if (proxyIndex < 0 || redirectsIndex < 0) {
+    throw new Error("Could not find OAuth2 Proxy redirects in the Oasys Dex config");
+  }
+  const insertAt = redirectsIndex + "  redirectURIs:\n".length;
+  const updatedConfig = `${config.slice(0, insertAt)}  - ${redirectUri}\n${config.slice(insertAt)}`;
+  await run(
+    "kubectl",
+    ["apply", "--server-side", "--force-conflicts", "--field-manager=disblock-admin", "-f", "-"],
+    {
+      input: JSON.stringify({
+        apiVersion: "v1",
+        kind: "Secret",
+        metadata: { name: "dex", namespace: "oasys-auth" },
+        type: "Opaque",
+        data: { "config.yaml": Buffer.from(updatedConfig).toString("base64") },
+      }),
+    },
+  );
+  await run("kubectl", ["rollout", "restart", "deployment/dex", "-n", "oasys-auth"]);
+  await run("kubectl", ["rollout", "status", "deployment/dex", "-n", "oasys-auth", "--timeout=120s"]);
+  console.log(`[oasys] Registered ${redirectUri} with Dex.`);
 }
 
 /** Create the project's role and database from the script Oasys renders. */
@@ -200,11 +346,21 @@ await sync();
 if (!args.has("--sync-only")) {
   await applyEnvironment();
   await applyAppSecret();
+  await applyAdminSecret();
+  await applyAdminSsoRedirect();
   await provisionDatabase();
-  await run("kubectl", ["apply", "--server-side", "--field-manager=disblock-dev", "-f", OVERLAY]);
+  await run("kubectl", [
+    "apply",
+    "--server-side",
+    "--force-conflicts",
+    "--field-manager=disblock-dev",
+    "-f",
+    OVERLAY,
+  ]);
   console.log(`
 App       https://disblock.oasys
 Webhooks  https://hooks.disblock.oasys
+Admin     https://admin.disblock.oasys (Oasys SSO required; production data)
 Logs      KUBECONFIG=${kubeconfig} kubectl -n ${NAMESPACE} logs -f deploy/api
 `);
 }

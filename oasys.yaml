@@ -42,3 +42,11 @@ workloads:
     port: 5173
     routes:
       - disblock.oasys
+  # Its route is removed from Oasys's public Ingress by the launcher before it
+  # applies manifests. Keeping it here makes Oasys provision DNS and a
+  # certificate containing admin.disblock.oasys.
+  - name: admin
+    image: docker.io/library/node:26-bookworm-slim
+    port: 5174
+    routes:
+      - admin.disblock.oasys
