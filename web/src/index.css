@@ -313,8 +313,12 @@ html:has(.site) body {
   --site-notch-x: clamp(1.75rem, 6vw, 5rem);
   /* Day's faint ink is tuned for the app's larger labels: here it captions white panels. */
   --ink-faint: #666c5f;
+  /* A word longer than its column breaks rather than widening the page. */
+  overflow-wrap: break-word;
   background-color: var(--surface-0);
   background-image: radial-gradient(var(--canvas-grid) 1.3px, transparent 1.3px);
+  /* From the middle, so that both gutters show the same dots. */
+  background-position: 50% 0;
   background-size: 22px 22px;
 }
 
@@ -333,6 +337,8 @@ html:has(.site) body {
 }
 
 .site-block:first-child {
+  /* The shadow of what the opening block holds stays inside it. */
+  overflow: clip;
   border-start-start-radius: clamp(20px, 3vw, 36px);
   border-start-end-radius: clamp(20px, 3vw, 36px);
 }
@@ -423,6 +429,42 @@ html:has(.site) body {
   background: rgb(21 23 19 / 0.28);
 }
 
+/* A comparison of two products on a narrow screen: each topic above its two answers. */
+@media (width < 40rem) {
+  .site-table-stacked {
+    display: block;
+    min-inline-size: 0;
+
+    > thead,
+    > tbody {
+      display: block;
+    }
+
+    > * > tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > thead td {
+      display: none;
+    }
+
+    > * > tr > * {
+      inline-size: auto;
+      overflow-wrap: break-word;
+    }
+
+    > tbody th {
+      grid-column: 1 / -1;
+      background: var(--surface-1);
+    }
+
+    > tbody td {
+      border-block-start: 0;
+    }
+  }
+}
+
 /* The landing's playable program. Its blocks shrink to the screen, and their fields with them. */
 .play-program .lb-mouth {
   grid-template-columns: var(--lb-arm) minmax(0, auto);
@@ -437,7 +479,9 @@ html:has(.site) body {
 }
 
 .play-input {
+  display: block;
   field-sizing: content;
+  resize: none;
   min-inline-size: 3ch;
   max-inline-size: 100%;
   min-block-size: 1.75rem;
@@ -447,6 +491,11 @@ html:has(.site) body {
   color: #151713;
   font: inherit;
   font-weight: 500;
+}
+
+/* A textarea starts at its top edge: this padding centres its single line like an input's. */
+textarea.play-input {
+  padding-block: 0.3125rem;
 }
 
 .play-input:focus-visible {
@@ -573,7 +622,9 @@ html:has(.site) body {
   inset-block-end: 100%;
   inset-inline-start: 0;
   inline-size: 6.5rem;
-  block-size: 0.75rem;
+  /* A pixel over the block, or a hairline shows between the two on some screens. */
+  block-size: calc(0.75rem + 1px);
+  margin-block-end: -1px;
   border-radius: 100% 100% 0 0 / 100% 100% 0 0;
   background: var(--lb-colour);
 }
@@ -581,6 +632,11 @@ html:has(.site) body {
 .lb-mouth {
   display: grid;
   grid-template-columns: var(--lb-arm) auto;
+}
+
+/* Over the head and the foot by a pixel, for the same hairline. */
+.lb-arm {
+  margin-block: -1px;
 }
 
 .lb-inner {
