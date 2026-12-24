@@ -41,8 +41,8 @@ function TemplateTile({ locale, item }: { locale: Locale; item: LandingTemplate 
   const copy = TEMPLATE_PAGES_COPY[locale];
   const free = template.plan === "free";
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface-2 transition-colors focus-within:border-ink hover:border-ink">
-      <div className="lb-canvas flex min-h-56 flex-1 items-center border-b border-line px-5 py-7">
+    <li className="group relative row-span-2 mb-4 grid grid-cols-1 grid-rows-subgrid overflow-hidden rounded-2xl border border-line-strong bg-surface-2 transition-colors focus-within:border-ink hover:border-ink">
+      <div className="lb-canvas flex min-h-56 items-center border-b border-line px-5 py-7">
         <div aria-hidden="true" className="max-w-full">
           <BlockFigure blocks={item.blocks} />
         </div>
@@ -73,7 +73,7 @@ function StepFigures({ copy }: { copy: LandingCopy["steps"] }): ReactNode[] {
     <div key="token" className="w-full">
       <p className="text-[13px] font-semibold text-ink">{copy.tokenLabel}</p>
       <p className="mt-1.5 flex items-center justify-between gap-2 rounded-md border border-line-strong bg-surface-1 px-3 py-2">
-        <span className="truncate font-mono text-[13px] tracking-widest text-ink-muted">
+        <span className="overflow-hidden font-mono text-[13px] tracking-widest whitespace-nowrap text-ink-muted">
           ••••••••••••••
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-spark-ink">
@@ -121,7 +121,7 @@ function ProofRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid items-center gap-8 border-t-2 border-ink py-10 lg:grid-cols-2 lg:gap-16 lg:py-14">
+    <div className="grid grid-cols-1 items-center gap-8 border-t-2 border-ink py-10 last:pb-0 lg:grid-cols-2 lg:gap-16 lg:py-14">
       <div className={cn(flipped && "lg:order-2")}>
         <h3 className="max-w-md font-display text-[26px] leading-[1.08] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[32px]">
           {title}
@@ -217,7 +217,7 @@ function ProofSection({ copy }: { copy: LandingCopy["proof"] }) {
                       {run.detail}
                     </span>
                   </span>
-                  <span className="text-sm font-semibold text-ink-muted">
+                  <span className="max-w-[45%] text-right text-sm font-semibold text-ink-muted">
                     {run.ok ? activity.ok : activity.failed}
                   </span>
                 </li>
@@ -237,7 +237,7 @@ function CompareSection({ locale, copy }: { locale: Locale; copy: LandingCopy["c
   );
   return (
     <SiteBlock tone="ink" labelledBy="compare-heading">
-      <div className="grid gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-16">
+      <div className="grid gap-10 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] xl:gap-16">
         <div>
           <h2 id="compare-heading" className={SITE_HEADING}>
             {copy.title}
@@ -252,7 +252,7 @@ function CompareSection({ locale, copy }: { locale: Locale; copy: LandingCopy["c
           </p>
         </div>
         <div>
-          <SiteTable caption={compare.table.caption}>
+          <SiteTable caption={compare.table.caption} stacked>
             <thead>
               <tr>
                 <td className="p-4" />
@@ -273,7 +273,7 @@ function CompareSection({ locale, copy }: { locale: Locale; copy: LandingCopy["c
                   <th scope="row" className="w-[28%] p-4 font-semibold text-ink">
                     {row.topic}
                   </th>
-                  <td className="w-[38%] bg-[#c6f135] p-4 leading-relaxed font-medium text-[#141a00]">
+                  <td className="w-[38%] border-t border-[#141a00]/20 bg-[#c6f135] p-4 leading-relaxed font-medium text-[#141a00]">
                     {row.disblock}
                   </td>
                   <td className="p-4 leading-relaxed text-ink-muted">{row.botghost}</td>
@@ -329,11 +329,11 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
         labelledBy="main-heading"
         className="pt-10! sm:pt-12!"
       >
-        <div className="grid items-end gap-x-14 gap-y-7 grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <div className="grid items-end gap-x-12 gap-y-7 grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <h1
             id="main-heading"
             tabIndex={-1}
-            className="font-display text-[44px] leading-[0.94] font-extrabold tracking-[-0.045em] text-balance text-ink sm:text-[68px] xl:text-[78px]"
+            className="font-display text-[42px] leading-[1.06] max-[359px]:text-[36px] max-[359px]:hyphens-auto font-extrabold tracking-[-0.045em] text-balance text-ink sm:text-[64px] lg:text-[56px] xl:text-[72px]"
           >
             {copy.hero.title}
           </h1>
@@ -341,7 +341,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
             <p className="text-[17px] leading-relaxed text-pretty text-ink-muted sm:text-lg">
               {copy.hero.subtitle}
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3 *:grow sm:max-lg:*:grow-0">
               {authAction("landing_hero", siteButtonClass("spark"), copy.hero.primaryCta)}
               <a href="#playground" className={siteButtonClass("line")}>
                 {copy.hero.secondaryCta}
@@ -367,7 +367,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
 
       <SiteBlock above="indigo" labelledBy="templates-heading">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-          <div>
+          <div className="min-w-0">
             <h2 id="templates-heading" className={SITE_HEADING}>
               {copy.templates.title}
             </h2>
@@ -378,7 +378,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 -mb-4 grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
           {copy.templates.items.map((item) => (
             <TemplateTile key={item.id} locale={locale} item={item} />
           ))}
@@ -390,7 +390,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
           {copy.steps.title}
         </h2>
         <p className={LEAD}>{copy.steps.subtitle}</p>
-        <ol className="mt-12 grid gap-4 lg:grid-cols-3">
+        <ol className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {copy.steps.items.map((step, index) => (
             <li key={step.title} className="flex flex-col rounded-2xl bg-surface-1 p-5 sm:p-6">
               <div
@@ -449,7 +449,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
         <h2 id="security-heading" className={cn(SITE_HEADING, "max-w-3xl")}>
           {copy.security.title}
         </h2>
-        <ul className="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-3">
           {copy.security.items.map((item) => (
             <li key={item.title} className="border-t-2 border-ink pt-5">
               <h3 className="text-lg font-semibold text-ink">{item.title}</h3>
