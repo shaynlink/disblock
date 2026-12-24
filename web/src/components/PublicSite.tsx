@@ -16,7 +16,7 @@ import { Tag } from "./Tag.tsx";
 export const SITE_CONTAINER = "mx-auto w-full max-w-[76rem] px-5 sm:px-10";
 
 export const SITE_HEADING =
-  "font-display text-[32px] leading-[1.04] font-extrabold tracking-[-0.03em] text-balance text-ink sm:text-[48px]";
+  "font-display text-[32px] leading-[1.08] font-extrabold tracking-[-0.03em] text-balance text-ink sm:text-[48px]";
 
 /** The colour of a section's block, and the classes that set its text on it. */
 const TONES = {
@@ -239,16 +239,17 @@ export function PlanCards({
   action: (className: string, label: string) => ReactNode;
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1.12fr_1fr_1fr]">
+    <div className="-mb-4 grid grid-cols-1 gap-x-4 md:grid-cols-2 xl:grid-cols-[1fr_1.12fr_1fr_1fr]">
       {plans.map((plan) => (
         <article
           key={plan.name}
           className={cn(
-            "flex flex-col rounded-2xl p-6 sm:p-7",
+            // Its six parts share the rows of the cards beside it: prices, lists and buttons line up.
+            "row-span-6 mb-4 grid grid-cols-1 grid-rows-subgrid rounded-2xl p-6 sm:p-7",
             plan.featured ? "site-band bg-[#4a46c4]" : "bg-surface-1",
           )}
         >
-          <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
+          <div className="flex min-h-6 flex-wrap items-center justify-between gap-2 self-start">
             <h3 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
               {plan.name}
             </h3>
@@ -259,11 +260,11 @@ export function PlanCards({
           </p>
           <p className="mt-1.5 text-sm text-ink-muted">{plan.period}</p>
           <p className="mt-4 text-[15px] leading-relaxed text-ink">{plan.description}</p>
-          <ul className="mt-6 flex-1 space-y-3 border-t border-line pt-6 text-sm leading-snug text-ink">
+          <ul className="mt-6 space-y-3 border-t border-line pt-6 text-sm leading-snug text-ink">
             {plan.features.map((feature) => (
               <li key={feature} className="flex items-start gap-2.5">
                 <Check className="size-4 shrink-0 text-spark-ink" aria-hidden="true" />
-                <span>{feature}</span>
+                <span className="min-w-0">{feature}</span>
               </li>
             ))}
           </ul>
@@ -299,11 +300,25 @@ export function FaqList({ items }: { items: FaqItem[] }) {
   );
 }
 
-/** A comparison table that scrolls sideways on a narrow screen. */
-export function SiteTable({ caption, children }: { caption: string; children: ReactNode }) {
+/** A comparison table that scrolls sideways on a narrow screen, or stacks its rows there. */
+export function SiteTable({
+  caption,
+  stacked = false,
+  children,
+}: {
+  caption: string;
+  /** For a topic and two answers per row: nothing is left to scroll to. */
+  stacked?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="relative overflow-x-auto rounded-2xl border border-line-strong">
-      <table className="w-full min-w-[640px] border-collapse text-left text-[15px]">
+      <table
+        className={cn(
+          "w-full min-w-[640px] border-collapse text-left text-[15px]",
+          stacked && "site-table-stacked",
+        )}
+      >
         <caption className="visually-hidden">{caption}</caption>
         {children}
       </table>
@@ -326,7 +341,7 @@ export function PublicCta({
 }) {
   return (
     <SiteBlock tone="spark" above={above}>
-      <h2 className="max-w-3xl font-display text-[38px] leading-[1] font-extrabold tracking-[-0.04em] text-balance text-ink sm:text-[64px]">
+      <h2 className="max-w-3xl font-display text-[38px] leading-[1.06] font-extrabold tracking-[-0.04em] text-balance text-ink sm:text-[64px]">
         {title}
       </h2>
       <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-muted sm:text-lg">
