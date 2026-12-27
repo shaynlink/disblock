@@ -15,6 +15,7 @@ import {
 import { useActiveSection } from "../lib/useDocsScroll.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { PublicSiteFooter, PublicSiteHeader } from "./PublicChrome.tsx";
 
 const NAV_LINK = "-ml-px block border-l-2 py-1.5 pr-2 pl-4 text-[13px] leading-5 transition-colors";
@@ -261,9 +262,17 @@ export function DocsStillStuck({ locale }: { locale: Locale }) {
           <p className="mt-0.5 text-sm text-ink-muted">{help.article.stillStuckText}</p>
         </div>
       </div>
-      <Link to={publicRoutePath(locale, "help")} className={appButtonClass("outline")}>
-        {help.article.stillStuckCta}
-      </Link>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <CommunityLink
+          locale={locale}
+          source="docs_article"
+          label="join"
+          className={appButtonClass("default")}
+        />
+        <Link to={publicRoutePath(locale, "help")} className={appButtonClass("outline")}>
+          {help.article.stillStuckCta}
+        </Link>
+      </div>
     </aside>
   );
 }

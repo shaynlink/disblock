@@ -9,6 +9,11 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- The official Discord server is one click away everywhere: in the headers and
+  menus of the public pages, their footers, the landing's questions, the blog
+  and the end of each of its posts, the docs, the help center, the app's sidebar
+  and the waiting list notice. The links read the invite from
+  `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
 - Free bots show "Made by Disblock", with a link, at the end of their Discord
   bio, after the owner's own text, which is never cut, and as their status when
   they hold a gateway session. It is checked every hour; upgrading the bot or
@@ -364,6 +369,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Two sections of the same colour on the public pages are separated by a seam
+  that follows the tab, instead of a grey shape floating on white. The example
+  blocks lock together: a C-shaped block's foot takes the tab of its last child.
+- The sidebar's "Workspace" title stands clear of the links above it.
+- The footer of the docs and the help center wraps its languages instead of
+  running off the page, and their header no longer overflows on a tablet.
 - A tab left open during a deploy no longer ends on "Unexpected Application
   Error!" when it opens a page whose file the deploy replaced: it reloads once
   with the new version, at the address asked for. A page that still cannot load

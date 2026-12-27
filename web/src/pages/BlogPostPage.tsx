@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
+import { CommunityCard } from "../components/CommunityLink.tsx";
 import { DocBlockView } from "../components/DocContent.tsx";
 import { DocsPager } from "../components/DocsLayout.tsx";
 import {
@@ -239,6 +240,8 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
               )}
             </div>
           </section>
+
+          <CommunityCard locale={locale} source="blog_post" />
 
           <DocsPager
             label={copy.post.pagerLabel}

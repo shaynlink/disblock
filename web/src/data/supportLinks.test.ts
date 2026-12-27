@@ -52,6 +52,20 @@ describe("public support links", () => {
     expect(pricing).toContain(`href="${status}"`);
   });
 
+  it.each(["landing", "blog", "blog/welcome-bot-without-code", "docs/getting-started"] as const)(
+    "invites to the Discord server in the header, the content and the footer of %s",
+    async (page) => {
+      vi.resetModules();
+      vi.stubEnv("VITE_SUPPORT_DISCORD_URL", "https://discord.gg/disblock");
+      const { renderPublicPageHtml } = await import("../prerender.ts");
+      const html = await renderPublicPageHtml(page, "en");
+
+      // The header's icon, its menu's entry, the page's own link and the footer's.
+      expect(html.split('href="https://discord.gg/disblock"')).toHaveLength(5);
+    },
+    20_000,
+  );
+
   it("keeps support links out of public pages until both are configured", async () => {
     const [help, pricing] = await renderPublicSupportPages({});
 
