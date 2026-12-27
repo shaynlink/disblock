@@ -913,6 +913,7 @@ const TRIGGER_STATES: TriggerStates = {
   schedule: block("schedule"),
   at_time: block("at_time"),
   custom_event: block("custom_event"),
+  on_error: block("on_error"),
   webhook_received: block("webhook_received"),
 };
 

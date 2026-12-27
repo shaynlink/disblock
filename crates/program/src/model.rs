@@ -228,6 +228,9 @@ pub enum Trigger {
     AtTime { timestamp: i64 },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
+    /// Runs after a run of another handler failed, with what that run knew about its event.
+    /// A failure of this handler does not run it again. A program has at most one.
+    OnError {},
     /// Runs when an external HTTP webhook request arrives at `{WEBHOOK_URL}/webhooks/{bot_id}/{name}`.
     WebhookReceived {
         name: String,
@@ -277,6 +280,7 @@ impl Trigger {
             | Self::ButtonClick { .. }
             | Self::SelectMenu { .. }
             | Self::CustomEvent { .. }
+            | Self::OnError {}
             | Self::WebhookReceived { .. } => Transport::Interaction,
             Self::MemberJoin {}
             | Self::MemberLeave {}

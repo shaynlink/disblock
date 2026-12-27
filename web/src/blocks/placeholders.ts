@@ -613,6 +613,26 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "42",
   },
   {
+    token: "{error.message}",
+    group: "event",
+    type: "String",
+    description: {
+      en: "Why the run failed",
+      fr: "Pourquoi l'exécution a échoué",
+    },
+    example: "could not ban the member: the bot is missing a permission",
+  },
+  {
+    token: "{error.trigger}",
+    group: "event",
+    type: "String",
+    description: {
+      en: "The trigger of the run that failed",
+      fr: "Le déclencheur de l'exécution qui a échoué",
+    },
+    example: "/ban",
+  },
+  {
     token: "{webhook.json.PATH}",
     group: "webhook",
     type: "String",

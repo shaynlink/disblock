@@ -198,6 +198,12 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   ]),
 };
 
+/** The triggers whose failed run a "when a run fails" trigger follows. */
+const FAILING_ROOTS: ReadonlySet<string> = new Set([
+  ...Object.keys(TRIGGER_VARIABLES),
+  "custom_event",
+]);
+
 /** Events a member subscribes to only name the event by its ID. */
 const SUBSCRIBER_KINDS = new Set(["user_add", "user_remove"]);
 
@@ -404,6 +410,15 @@ export class VariableFlow {
         this.named(["flow_debounce"], "EVENT", name).length > 0;
       const runs = later ? [...emitters, scopeOf([...ALWAYS, "scope:bot"])] : emitters;
       return runs.length > 0 ? oneOf(runs) : ANYTHING;
+    }
+    if (root.type === "on_error") {
+      const failing = this.blocks
+        .filter((block) => FAILING_ROOTS.has(block.type))
+        .map((block) => this.entering(block));
+      return inOrder(
+        scopeOf([...ALWAYS, "scope:bot", "error.message", "error.trigger"]),
+        failing.length > 0 ? oneOf(failing) : NOTHING,
+      );
     }
     const given = TRIGGER_VARIABLES[root.type];
     if (!given) {

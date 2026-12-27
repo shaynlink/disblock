@@ -357,6 +357,16 @@
       "trigger": true
     },
     {
+      "type": "on_error",
+      "category": "gateway-events",
+      "label": {
+        "en": "when a run fails",
+        "fr": "quand une exécution échoue"
+      },
+      "description": "Runs once after another trigger's actions fail, for example when Discord refuses a ban. Read what happened with {error.message} and {error.trigger}; {user}, {channel} and the other variables are those of the run that failed. A reply replaces “Something went wrong”, and is skipped when there is nobody to answer. It counts as an execution, and its own failure does not run it again.",
+      "trigger": true
+    },
+    {
       "type": "thread_create",
       "category": "gateway-events",
       "label": {

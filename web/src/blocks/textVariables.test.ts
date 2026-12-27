@@ -89,6 +89,17 @@ describe("unavailableVariables", () => {
     ]);
   });
 
+  it("gives a trigger for failed runs what the runs it follows have", () => {
+    const failed = on("on_error", say("{error.message} {error.trigger} {user}"));
+    expect(messages(on("schedule", say("Hello", "other")), failed)).toEqual([
+      problems.unavailable("{user}"),
+    ]);
+    expect(messages(on("member_join", say("Hello", "other")), failed)).toEqual([]);
+    expect(messages(on("member_join", say("{error.message}")))).toEqual([
+      problems.unavailable("{error.message}"),
+    ]);
+  });
+
   it("suggests the right name for a misspelt variable, and leaves other braces alone", () => {
     expect(messages(on("member_join", say("Hi {username} {usr}")))).toEqual([
       problems.unknown("{username}", "{user.name}"),

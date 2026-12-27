@@ -103,7 +103,7 @@ function normalizeLabel(value: string): string {
     .replace(/\s+/g, " ");
 }
 
-function serverTriggerLabel(trigger: Trigger): string {
+export function serverTriggerLabel(trigger: Trigger): string {
   switch (trigger.type) {
     case "slash_command":
       return `/${trigger.name}`;
@@ -185,6 +185,8 @@ function serverTriggerLabel(trigger: Trigger): string {
       return `at timestamp ${trigger.timestamp}`;
     case "custom_event":
       return `custom event ${trigger.name}`;
+    case "on_error":
+      return "failed run";
     case "webhook_received":
       return `webhook ${trigger.name}`;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Program, Statement } from "../types.ts";
+import type { Program, Statement, Trigger } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
@@ -2599,5 +2599,54 @@ describe("flow simulator", () => {
     expect(
       result.trace.some((step) => step.stepType === "parallel" && step.outcome === "ran"),
     ).toBe(true);
+  });
+
+  it("runs the trigger for failed runs after a handler that fails", () => {
+    const failing = (trigger: Trigger): Program => ({
+      handlers: [
+        {
+          trigger,
+          actions: [
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "tries",
+              value: { type: "number", value: 2 },
+            },
+            { type: "throw", message: { type: "text", value: "no luck" } },
+          ],
+        },
+        {
+          trigger: { type: "on_error" },
+          actions: [
+            { type: "reply", content: "{error.trigger}: {error.message}", ephemeral: true },
+            { type: "debug_log", message: "{member:tries}" },
+            { type: "throw", message: { type: "text", value: "again" } },
+          ],
+        },
+      ],
+    });
+    const run = (trigger: Trigger) =>
+      simulateHandler(failing(trigger), 0, {
+        userName: "ada",
+        userId: "420000000000000042",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: {},
+        variables: {},
+      });
+
+    const command = run({ type: "slash_command", name: "try", description: "Try", options: [] });
+    expect(command.error).toContain("no luck");
+    expect(command.messages.map((message) => message.content)).toEqual([`/try: ${command.error}`]);
+    expect(command.actions.at(-1)?.summary).toBe("Debug: 2");
+    // Its own failure does not run it again.
+    expect(command.trace.filter((step) => step.outcome === "error")).toHaveLength(2);
+
+    // Nobody waits for the answer of a scheduled task.
+    const scheduled = run({ type: "schedule", interval: 1, unit: "hours" });
+    expect(scheduled.messages).toEqual([]);
+    expect(scheduled.actions.at(-1)?.summary).toBe("Debug: 2");
   });
 });

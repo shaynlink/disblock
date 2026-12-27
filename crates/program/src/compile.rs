@@ -385,6 +385,8 @@ pub enum HandlerError {
     InvalidRuleId(String),
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
+    #[error("a program can have only one trigger for failed runs")]
+    DuplicateOnError,
     #[error("incoming webhook `{0}` is defined twice")]
     DuplicateWebhook(String),
     #[error("webhook signature header `{0}` is not a valid HTTP header name")]
@@ -798,6 +800,8 @@ pub struct CompiledProgram {
     pub(crate) schedules: Vec<ScheduleEntry>,
     pub(crate) at_times: Vec<AtTimeEntry>,
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
+    /// The handler to run after a failed run.
+    pub(crate) on_error: Option<usize>,
     pub(crate) webhooks: HashMap<String, usize>,
     pub(crate) webhook_specs: Vec<WebhookSpec>,
     /// Whether this program can enqueue a durable dynamic task.
@@ -880,6 +884,12 @@ impl CompiledProgram {
     #[must_use]
     pub const fn uses_dynamic_tasks(&self) -> bool {
         self.dynamic_tasks
+    }
+
+    /// Whether a handler runs after a failed run.
+    #[must_use]
+    pub const fn handles_errors(&self) -> bool {
+        self.on_error.is_some()
     }
 
     /// Incoming HTTP webhook endpoints exposed by this program, in handler order.
@@ -976,6 +986,7 @@ enum TriggerKind {
     Schedule,
     AtTime,
     CustomEvent,
+    OnError,
     WebhookReceived,
     SubflowStandalone,
 }
@@ -1021,6 +1032,7 @@ impl TriggerKind {
             Self::Schedule => "scheduled task",
             Self::AtTime => "scheduled task",
             Self::CustomEvent => "custom event",
+            Self::OnError => "failed run",
             Self::WebhookReceived => "incoming webhook",
             Self::SubflowStandalone => "subflow",
         }
@@ -3032,13 +3044,16 @@ impl Checker<'_> {
         poll: Option<&PollSpec>,
         attachments: &[AttachmentSpec],
     ) -> Result<Step, CompileFailure> {
+        // The failed run may come from an interaction: its answer keeps `ephemeral`.
+        let may_answer_interaction =
+            self.trigger.is_interaction() || matches!(self.trigger, TriggerKind::OnError);
         self.require(
-            self.trigger.is_interaction() || self.trigger.has_message(),
+            may_answer_interaction || self.trigger.has_message(),
             "reply",
         )?;
         Ok(Step::Reply {
             message: self.check_message(content, embeds, components, poll, attachments, true)?,
-            ephemeral: ephemeral && self.trigger.is_interaction(),
+            ephemeral: ephemeral && may_answer_interaction,
         })
     }
 

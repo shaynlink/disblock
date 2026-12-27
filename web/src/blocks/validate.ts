@@ -93,6 +93,7 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "schedule",
   "at_time",
   "custom_event",
+  "on_error",
   "webhook_received",
 ]);
 
@@ -376,6 +377,8 @@ function triggerSummary(trigger: Trigger): string {
       return `Message contains "${trigger.pattern || "…"}"`;
     case "schedule":
       return `Every ${trigger.interval} ${trigger.unit}`;
+    case "on_error":
+      return "Failed run";
     case "webhook_received":
       return `Webhook "${trigger.name || "…"}"`;
     default:
@@ -2560,6 +2563,7 @@ function validateStatementList(
       case "reply": {
         if (
           trigger &&
+          trigger.type !== "on_error" &&
           !INTERACTION_TRIGGERS.has(trigger.type) &&
           !MESSAGE_TRIGGERS.has(trigger.type)
         ) {
@@ -5623,6 +5627,7 @@ function validateTrigger(
     selects: Set<string>;
     modals: Set<string>;
     schedulesCount: number;
+    handlesErrors: boolean;
     webhooks: Set<string>;
   },
 ): void {
@@ -6079,6 +6084,18 @@ function validateTrigger(
         );
       }
       break;
+    case "on_error":
+      if (state.handlesErrors) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          "A bot can have only one trigger for failed runs.",
+        );
+      }
+      state.handlesErrors = true;
+      break;
     case "webhook_received": {
       if (!isValidDiscordName(trigger.name)) {
         v.push(
@@ -6336,6 +6353,7 @@ export function validateWorkspace(
     selects: new Set<string>(),
     modals: new Set<string>(),
     schedulesCount: 0,
+    handlesErrors: false,
     webhooks: new Set<string>(),
   };
 

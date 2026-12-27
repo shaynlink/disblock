@@ -159,6 +159,8 @@ pub enum EventKind<'a> {
         name: &'a str,
         payload: &'a Value,
     },
+    /// A run of another handler failed; the context is the one of its event.
+    OnError,
     Webhook {
         name: &'a str,
     },
@@ -1051,6 +1053,7 @@ impl CompiledProgram {
             EventKind::CustomEvent { name, .. } => {
                 self.custom_events.get(name).cloned().unwrap_or_default()
             }
+            EventKind::OnError => self.on_error.into_iter().collect(),
             EventKind::Webhook { name } => self.webhooks.get(name).copied().into_iter().collect(),
         };
 

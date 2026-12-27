@@ -683,6 +683,12 @@ pub(super) fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::OnError {} => {
+            if compiled.on_error.replace(index).is_some() {
+                return Err(at_trigger(HandlerError::DuplicateOnError));
+            }
+            (TriggerKind::OnError, "failed run".to_owned(), &[])
+        }
         Trigger::WebhookReceived {
             name,
             signature_algorithm,

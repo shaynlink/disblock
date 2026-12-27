@@ -111,6 +111,7 @@ export type Trigger =
   | { type: "schedule"; interval: number; unit: ScheduleUnit }
   | { type: "at_time"; timestamp: number }
   | { type: "custom_event"; name: string }
+  | { type: "on_error" }
   | {
       type: "webhook_received";
       name: string;

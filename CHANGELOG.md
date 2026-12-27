@@ -27,6 +27,12 @@ tagged release yet: everything below ships with the V1 described in
   they hold a gateway session. It is checked every hour; upgrading the bot or
   removing it from Disblock gives the owner's bio back. The terms (§5) and the
   help articles say so.
+- A "when a run fails" trigger, one per bot and on every plan, runs once after
+  another trigger's actions fail: a block that cannot go on, or an action Discord
+  refuses. `{error.message}` and `{error.trigger}` say what happened, and the
+  user, channel and server are those of the failed run. Its reply replaces
+  "Something went wrong". It counts as an execution, and its own failure does not
+  run it again.
 - API access, step 1: Disblock is now an OAuth 2.1 server for other
   applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
   and rotating refresh tokens. Applications identify themselves by a metadata
