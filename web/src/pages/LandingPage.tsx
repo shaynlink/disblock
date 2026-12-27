@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, Check, CircleCheck, CircleX, History, X } from "
 import { Link, useLocation } from "react-router";
 import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
 import { BlockPlayground } from "../components/BlockPlayground.tsx";
+import { CommunityLink } from "../components/CommunityLink.tsx";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import { BlockFigure } from "../components/LandingVisuals.tsx";
 import {
@@ -471,6 +472,12 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
                 <ArrowRight aria-hidden="true" />
               </Link>
             </p>
+            <CommunityLink
+              locale={locale}
+              source="landing_faq"
+              label="join"
+              className={cn(TEXT_LINK, "mt-4")}
+            />
           </div>
           <FaqList items={copy.faq.items} />
         </div>

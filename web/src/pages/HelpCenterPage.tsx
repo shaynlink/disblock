@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { DocInline } from "../components/DocContent.tsx";
 import { SoloBlock } from "../components/LandingVisuals.tsx";
 import { PublicSiteFooter, PublicSiteHeader } from "../components/PublicChrome.tsx";
-import { DiscordIcon } from "../components/DiscordIcon.tsx";
+import { CommunityLink } from "../components/CommunityLink.tsx";
 import { BLOCK_REFERENCE_COPY, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
 import type { BlockSearchHit } from "../data/blockSearch.ts";
 import { loadDocArticles } from "../data/docsArticles.ts";
@@ -485,34 +485,29 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                 <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">
                   {help.contact.text}
                 </p>
-                {SUPPORT_DISCORD_URL || STATUS_PAGE_URL ? (
-                  <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                    {SUPPORT_DISCORD_URL && (
-                      <a
-                        href={SUPPORT_DISCORD_URL}
-                        rel="noopener"
-                        className="inline-flex items-center gap-1.5 font-medium text-spark-ink hover:underline"
-                      >
-                        <DiscordIcon />
-                        {help.nav.community}
-                      </a>
-                    )}
-                    {STATUS_PAGE_URL && (
-                      <a
-                        href={STATUS_PAGE_URL}
-                        rel="noopener"
-                        className="inline-flex items-center gap-1.5 font-medium text-spark-ink hover:underline"
-                      >
-                        <Activity className="size-4" aria-hidden="true" />
-                        {help.nav.status}
-                      </a>
-                    )}
+                {STATUS_PAGE_URL && (
+                  <p className="mt-3 text-sm">
+                    <a
+                      href={STATUS_PAGE_URL}
+                      rel="noopener"
+                      className="inline-flex items-center gap-1.5 font-medium text-spark-ink hover:underline"
+                    >
+                      <Activity className="size-4" aria-hidden="true" />
+                      {help.nav.status}
+                    </a>
                   </p>
-                ) : (
+                )}
+                {!SUPPORT_DISCORD_URL && !STATUS_PAGE_URL && (
                   <p className="mt-3 text-[13px] text-ink-faint">{help.contact.communityNote}</p>
                 )}
               </div>
             </div>
+            <CommunityLink
+              locale={locale}
+              source="help_contact"
+              label="join"
+              className={appButtonClass("default", "lg", "self-start md:self-center")}
+            />
           </div>
         </section>
       </main>

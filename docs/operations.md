@@ -248,10 +248,11 @@ the Hugging Face cache, never committed). Then run `pnpm exec vp test`: the
 quality fixtures in `src/search/searchIndex.test.ts` are the floor the new
 vectors must keep. The browser re-indexes by itself when the file changes.
 
-The help center and the public footer link to the community Discord server
-and the status page when `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL`
-are set at build time (https URLs only; anything else is ignored). Without
-them the help center points readers at the contact e-mail instead.
+The public pages and the app's sidebar link to the community Discord server,
+and the help center and the public footer to the status page, when
+`VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL` are set at build time
+(https URLs only; anything else is ignored). Without them the help center
+points readers at the contact e-mail instead.
 
 ## Public site delivery
 
