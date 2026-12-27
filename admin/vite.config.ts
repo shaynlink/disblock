@@ -71,8 +71,8 @@ export default defineConfig(({ mode }) => {
     },
     plugins: lazyPlugins(() => [react(), tailwindcss(), requireAdminTokenPlugin(adminToken)]),
     server: {
-      // Local development stays loopback-only. The Oasys deployment opts in to
-      // a pod listener, whose public Ingress is protected by Oasys SSO.
+      // Local development stays loopback-only. oasys.admin.hcl opts in to a
+      // listener in its own VM, whose route is protected by the Oasys sign-in.
       host,
       port,
       strictPort: true,

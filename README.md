@@ -276,8 +276,9 @@ pnpm dev -- --database-only
 
 ### On Oasys, without Docker
 
-[Oasys](https://github.com/shaynlink/oasys) can run the whole stack in its own
-Kubernetes namespace, `disblock-dev`, with the shared platform Postgres. Add
+[Oasys](https://github.com/shaynlink/oasys) can run the whole stack on an Apple
+Silicon Mac, in micro-VMs and without Kubernetes: the API, the web app and a
+Postgres database of its own. It needs a version with the native engine. Add
 `https://disblock.oasys/api/auth/callback` to the Discord application's
 **OAuth2 → Redirects**, fill the two `DISCORD_` values of `.env`, then run:
 
@@ -286,31 +287,71 @@ pnpm dev:oasys
 ```
 
 The app is at <https://disblock.oasys> and incoming webhooks at
-<https://hooks.disblock.oasys>. The command copies source changes to the pods until
-Ctrl+C: Vite hot-reloads the web app, and the API rebuilds, migrates and restarts.
-Changing `.env` updates the `disblock-app` Kubernetes Secret and rolls the API so its
-environment variables are reloaded; the secret file itself is never copied to a pod.
-The first start compiles the whole server. New or changed SQL queries need
-`cargo sqlx prepare --workspace`, and a changed `web/pnpm-lock.yaml` needs
-`kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
-`.oasys` host, so commands and buttons do not arrive there without a tunnel.
+<https://hooks.disblock.oasys>. The HCL manifest owns source synchronization,
+writable build caches, dependency installation, readiness checks and the
+`build → migrate → run` loop; Ctrl+C only stops source synchronization. The
+first start compiles the whole server. New or changed SQL queries still need
+`cargo sqlx prepare --workspace`. Discord cannot reach a `.oasys` host, so
+commands and buttons do not arrive there without a tunnel. After `pnpm dev:oasys`
+is running, use `oasys tunnel quick discord --file oasys.hcl`; it prints a
+temporary `trycloudflare.com` URL. Set Discord's Interactions Endpoint URL to
+that URL followed by `/interactions` in the Developer Portal. The URL changes
+whenever the tunnel stops, so repeat that manual update for each development
+session.
+
+The private admin API is bound only to `127.0.0.1:18081` while Oasys is
+running; it has no public route. After provisioning your own local admin token
+through the existing Disblock controls, run `pnpm admin:oasys` to open the
+admin UI and proxy it to that private listener.
+
+In a second terminal, run `pnpm watch:secrets:oasys` when editing `.env`.
+It restarts only the API, which uses them; generated encryption material is
+retained.
+
+`oasys native status` and `oasys native logs disblock-dev -f` show what runs. It
+goes on after Ctrl+C: `oasys native down` stops it.
+
+If `disblock-dev` already ran on Kubernetes, follow "Moving a project from
+Kubernetes" in the Oasys README. Copy `ENCRYPTION_KEY` before the first start:
+bot tokens in the database cannot be read without it.
+
+For a second Git worktree, use this branch-local loop instead of `pnpm
+dev:oasys`:
+
+```bash
+pnpm dev:branch:oasys
+# in another terminal, after the generated manifest exists
+pnpm watch:branch:secrets:oasys
+```
+
+It creates an ignored `oasys.branch.yaml` with a branch-specific environment,
+an empty database, separate generated secrets and free loopback ports. Public
+UI routes, Discord routers and the Quick Tunnel are intentionally removed: this
+prevents a feature branch from receiving live Discord deliveries. Use regular
+`pnpm dev:oasys` when you need the shared local Discord tunnel.
+
+To start from the data of `disblock-dev`, generate the manifest once with
+`oasys branch split --file oasys.hcl --force --clone-data`, then run
+`oasys dev --file oasys.branch.yaml`. Bot tokens stay unreadable in the copy.
+Adding `--import-secrets` copies the encryption key too, and the branch then
+runs the same bots as `disblock-dev`: Discord would send both every event.
 
 ### Production admin through Oasys SSO
 
-`pnpm dev:oasys` also serves <https://admin.disblock.oasys>. It is protected by
-Oasys SSO and proxies its private `/admin` calls through a Fly WireGuard tunnel
-to `disblock-api` production; the browser never receives the admin or Fly token.
-It therefore displays the production provider monitors, not the Oasys development
-environment. Before starting it, configure `ADMIN_TOKEN_PRODUCTION` in
-`admin/.env.local`, plus an app-scoped Fly deploy token in
-`OASYS_FLY_DEPLOY_TOKEN` in `.env` (create it with
-`fly tokens create deploy -a disblock-api --expiry 2160h`). The token is
-retained in the Oasys secret on subsequent starts, so it does not need to be
-printed or recreated.
+`pnpm admin:production:oasys` serves <https://admin.disblock.oasys>. It is
+protected by the sign-in of Oasys and proxies its private `/admin` calls through
+a Fly WireGuard tunnel to `disblock-api` production; the browser never receives
+the admin or Fly token. It therefore displays the production provider monitors,
+not the local environment, and runs in one of its own, `disblock-admin`.
 
-The command registers the admin callback with the local Dex client when it is
-first applied. Oasys must therefore have its `dex` and `oauth2-proxy` platform
-modules installed; it never prints or changes the existing OIDC client secret.
+Before starting it, set `ADMIN_TOKEN_PRODUCTION` in `admin/.env.local` and an
+app-scoped Fly deploy token in `OASYS_FLY_DEPLOY_TOKEN` in `.env` (create it with
+`fly tokens create deploy -a disblock-api --expiry 2160h`). On the first start,
+create your account at <https://passkey.oasys/setup>.
+
+If the page opens without data, `oasys native logs disblock-admin/production`
+shows whether Fly refused the token. The admin goes on after Ctrl+C: `oasys
+native remove disblock-admin` stops it.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 

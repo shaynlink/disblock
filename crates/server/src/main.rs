@@ -152,13 +152,16 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url)?;
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
-    tokio::spawn(maintain_bots(runtime.clone()));
+    let maintenance = [
+        tokio::spawn(maintain_bots(runtime.clone())),
+        tokio::spawn(admit_waiting(runtime.clone())),
+    ];
+    // Holds the HTTP client only, not the runtime: nothing to stop before the log.
     tokio::spawn(outgoing_webhooks::delivery::run(
         db.clone(),
         cipher.clone(),
         runtime.outbound().clone(),
     ));
-    tokio::spawn(admit_waiting(runtime.clone()));
 
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -223,6 +226,13 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         public_server.await?;
     }
 
+    // These tasks never end and hold the runtime, hence the execution log: its writer would wait for
+    // them until the timeout.
+    for task in maintenance {
+        task.abort();
+        // Dropped only once the aborted task has ended.
+        let _ = task.await;
+    }
     // Close gateway connections cleanly, then flush the execution history.
     runtime.shutdown().await;
     drop(runtime);
