@@ -219,6 +219,35 @@ the bundled woff2 fonts; the build needs no network. Absolute URLs use
 `VITE_SITE_URL`, which defaults to `https://disblock.org`: set it for a
 staging build so canonical links and the sitemap point at staging.
 
+### Crawlers
+
+Search engines and AI crawlers are welcome on the public pages, training
+included. Three places say so, and they must agree:
+
+- `robotsTxt` in `web/src/seo/build.ts`: one `User-agent: *` group with the
+  content signals `search=yes, ai-input=yes, ai-train=yes`. The app's own pages
+  and the API are disallowed.
+- Cloudflare → **AI Crawl Control**: every crawler allowed, managed
+  `robots.txt` and Bot Preference Sync off. Either would write
+  `ai-train=no`-style rules over the file above.
+- Cloudflare → **Caching → Configuration → Crawler Hints** on, which tells
+  IndexNow (Bing and others) when a page changed.
+
+The API server answers its own names (`hooks.disblock.org`, the Fly address)
+with a `robots.txt` that disallows everything (`ROBOTS_TXT` in
+`crates/server/src/main.rs`). A redirect rule of the zone sends the development
+hosts' `robots.txt` there. `bash.disblock.org` is PostHog's proxy: PostHog
+writes that file.
+
+Links to public pages come from `publicRoutePath`, which ends them with a slash:
+Cloudflare redirects the other form, and a crawler then spends two requests a
+page. On the Free plan AI Crawl Control recognizes a crawler by its user agent
+alone, so scanners posing as Googlebot count as its failed requests: check the
+paths before blaming a rule. It also leaves requests for `robots.txt` out of
+each crawler's count.
+
+### Dates and generated files
+
 When a public fact changes, update its date so the sitemap `lastmod` follows:
 `PRICING_UPDATED`, `TEMPLATES_UPDATED`, `COMPARE_CHECKED_ON` (after checking
 BotGhost's pricing page again), `DOC_UPDATED`, `BLOCK_REFERENCE_UPDATED` and

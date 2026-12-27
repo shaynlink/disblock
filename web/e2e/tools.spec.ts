@@ -17,12 +17,12 @@ test.describe("Free tools", () => {
       "/tools/discord-color-picker",
       "/tools/discord-slash-command-builder",
     ]) {
-      await expect(page.locator(`main a[href="${path}"]`).first()).toBeVisible();
+      await expect(page.locator(`main a[href="${path}/"]`).first()).toBeVisible();
     }
 
     await page.goto("/fr/tools");
     await expect(
-      page.locator('main a[href="/fr/tools/discord-embed-builder"]').first(),
+      page.locator('main a[href="/fr/tools/discord-embed-builder/"]').first(),
     ).toBeVisible();
 
     errors.assertClean();
@@ -229,7 +229,7 @@ test.describe("Free tools", () => {
     await expect(page.getByLabel("Hex (#RRGGBB)")).toHaveValue("#1ABC9C");
 
     await page.getByRole("link", { name: "Use in the embed builder" }).click();
-    await expect(page).toHaveURL(/\/tools\/discord-embed-builder\?color=1abc9c$/);
+    await expect(page).toHaveURL(/\/tools\/discord-embed-builder\/\?color=1abc9c$/);
     await expect(page.locator("section[aria-labelledby='embed-json-heading'] pre")).toContainText(
       '"color": 1752220',
     );
