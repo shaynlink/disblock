@@ -4,6 +4,7 @@
  * shared or generated without them get them as they are loaded.
  */
 import * as Blockly from "blockly";
+import { showAllCalendarDays } from "./calendarDays.ts";
 import { collectionSlots } from "./collectionSlots.ts";
 import { showAllOptionLimits } from "./optionKinds.ts";
 import { slotDefault } from "./slotDefaults.ts";
@@ -86,6 +87,7 @@ export function redrawProgram(workspace: Blockly.WorkspaceSvg): void {
   try {
     Blockly.serialization.workspaces.load(state, workspace);
     showAllOptionLimits(workspace);
+    showAllCalendarDays(workspace);
   } finally {
     Blockly.Events.enable();
   }

@@ -60,7 +60,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Time", fr: "Temps" },
-          blocks: ["schedule", "at_time"],
+          blocks: ["schedule", "calendar", "at_time"],
         },
         {
           name: { en: "Your own events", fr: "Vos propres événements" },

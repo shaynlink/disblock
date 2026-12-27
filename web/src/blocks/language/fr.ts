@@ -78,6 +78,13 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   schedule: ["à intervalle de {INTERVAL} {UNIT}", "faire {ACTIONS}"],
   at_time: ["quand la date {TIMESTAMP} (Unix) est atteinte", "faire {ACTIONS}"],
   on_error: ["quand une exécution échoue", "faire {ACTIONS}"],
+  calendar: [
+    "{REPEAT} à {HOUR} h {MINUTE}",
+    "le lun {MONDAY} mar {TUESDAY} mer {WEDNESDAY} jeu {THURSDAY} ven {FRIDAY} sam {SATURDAY} dim {SUNDAY}",
+    "le {DAY} du mois",
+    "dans le fuseau {TIMEZONE}",
+    "faire {ACTIONS}",
+  ],
   custom_event: ["quand l'événement personnalisé {NAME} est envoyé", "faire {ACTIONS}"],
   webhook_received: [
     "quand le webhook {NAME} est reçu",

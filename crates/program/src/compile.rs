@@ -4,10 +4,10 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::model::{
-    AttachmentSpec, CommandAvailability, CommandOption, CommandPermission, ComponentRow, EmbedSpec,
-    Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec, PollSpec, ScheduleUnit,
-    ScheduledEventKind, Scope, StageEventKind, Statement, Subflow, SwitchCase, VoiceModAction,
-    WebhookSignatureAlgorithm,
+    AttachmentSpec, CalendarRepeat, CommandAvailability, CommandOption, CommandPermission,
+    ComponentRow, EmbedSpec, Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec,
+    PollSpec, ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, Statement, Subflow,
+    SwitchCase, VoiceModAction, WebhookSignatureAlgorithm,
 };
 use crate::template::MAX_MESSAGE_LEN;
 
@@ -27,10 +27,11 @@ mod parse;
 mod triggers;
 
 pub(crate) use self::ir::{
-    AtTimeEntry, AutoModMatcher, Calc, CompiledAttachment, CompiledButton, CompiledComponentRow,
-    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
-    CompiledHandler, CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer,
-    CompiledSelectOption, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
+    AtTimeEntry, AutoModMatcher, Calc, CalendarEntry, CompiledAttachment, CompiledButton,
+    CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
+    CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledMessage, CompiledModalInput,
+    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, HttpBody, MessageMatcher,
+    ReactionMatcher, ScheduleEntry, Step,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -387,6 +388,14 @@ pub enum HandlerError {
     InvalidRuleId(String),
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
+    #[error("a calendar trigger needs a time between 00:00 and 23:59")]
+    InvalidCalendarTime,
+    #[error("`{0}` is not a time zone: use a name such as Europe/Paris")]
+    InvalidCalendarTimezone(String),
+    #[error("a calendar trigger needs at least one day of the week")]
+    NoCalendarWeekday,
+    #[error("a calendar trigger needs a day of the month between 1 and 31")]
+    InvalidCalendarDay,
     #[error("a program can have only one trigger for failed runs")]
     DuplicateOnError,
     #[error("incoming webhook `{0}` is defined twice")]
@@ -702,6 +711,15 @@ pub struct ScheduleSpec {
     pub unit: ScheduleUnit,
 }
 
+/// A trigger that runs at a local time, on some days, in a time zone.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CalendarSpec {
+    pub hour: u8,
+    pub minute: u8,
+    pub timezone: String,
+    pub repeat: CalendarRepeat,
+}
+
 /// A one-shot scheduled trigger expressed as a UTC Unix timestamp in seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct AtTimeSpec {
@@ -803,6 +821,7 @@ pub struct CompiledProgram {
     pub(crate) selects: HashMap<String, usize>,
     pub(crate) schedules: Vec<ScheduleEntry>,
     pub(crate) at_times: Vec<AtTimeEntry>,
+    pub(crate) calendars: Vec<CalendarEntry>,
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
     /// The handler to run after a failed run.
     pub(crate) on_error: Option<usize>,
@@ -882,6 +901,22 @@ impl CompiledProgram {
             }
         }
         distinct
+    }
+
+    /// Distinct calendar times needed by the program, in handler order.
+    #[must_use]
+    pub fn calendars(&self) -> Vec<&CalendarSpec> {
+        let mut distinct = Vec::new();
+        for entry in &self.calendars {
+            if !distinct.contains(&&entry.spec) {
+                distinct.push(&entry.spec);
+            }
+        }
+        distinct
+    }
+
+    fn scheduled_triggers(&self) -> usize {
+        self.schedules.len() + self.at_times.len() + self.calendars.len()
     }
 
     /// Whether the runtime must keep its durable-task scheduler alive.

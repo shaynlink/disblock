@@ -3,6 +3,7 @@ import { CONTEXT_FIELDS } from "./placeholders.ts";
 import { type TextPart, blockTranslations } from "./translations.ts";
 import { splitChoices } from "./choicesField.ts";
 import { collectionBranches, collectionSlots } from "./collectionSlots.ts";
+import { CALENDAR_REPEATS, WEEKDAYS, weekdayField } from "./calendar.ts";
 import { type OptionLimit, optionTakes } from "./optionKinds.ts";
 import { typedSlotNumber } from "./typedValue.ts";
 import type {
@@ -45,6 +46,7 @@ import type {
   PollSpec,
   Program,
   RoleChangeAction,
+  CalendarRepeat,
   ScheduleUnit,
   ScheduledEventKind,
   Scope,
@@ -142,6 +144,22 @@ const OPTION_KINDS: readonly OptionKind[] = [
   "mentionable",
   "attachment",
 ];
+
+function calendarRepeat(block: Blockly.Block): CalendarRepeat {
+  const type = oneOf(block, "REPEAT", CALENDAR_REPEATS);
+  switch (type) {
+    case "daily":
+      return { type };
+    case "weekly":
+      return {
+        type,
+        days: WEEKDAYS.filter((day) => block.getFieldValue(weekdayField(day)) === "TRUE"),
+      };
+    case "monthly":
+      return { type, day: Math.trunc(num(block, "DAY")) };
+  }
+}
+
 const SCHEDULE_UNITS: readonly ScheduleUnit[] = ["minutes", "hours", "days"];
 const SCHEDULED_EVENT_KINDS: readonly ScheduledEventKind[] = [
   "create",
@@ -706,6 +724,17 @@ function readTriggerWithMap(
     case "at_time":
       return {
         trigger: { type: "at_time", timestamp: Math.trunc(num(block, "TIMESTAMP")) },
+        optionBlockIds: [],
+      };
+    case "calendar":
+      return {
+        trigger: {
+          type: "calendar",
+          hour: Math.trunc(num(block, "HOUR")),
+          minute: Math.trunc(num(block, "MINUTE")),
+          timezone: text(block, "TIMEZONE").trim(),
+          repeat: calendarRepeat(block),
+        },
         optionBlockIds: [],
       };
     case "custom_event":

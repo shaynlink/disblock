@@ -1,148 +1,12 @@
 //! The handler for failed runs, against a local stand-in for Discord.
 
-use std::sync::atomic::AtomicBool;
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
-
-use disblock_core::crypto::TokenCipher;
-use disblock_core::guards::{RateWindow, Settings};
-use disblock_core::test_support::bot_with_environments;
 use disblock_program::Program;
 use serde_json::json;
 use sqlx::PgPool;
-use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
-use tokio::net::{TcpListener, TcpStream};
-use tokio::task::JoinHandle;
-use uuid::Uuid;
 
 use super::reply::{InteractionReply, ReplyState};
 use super::*;
-use crate::log::ExecutionLog;
-use crate::{GuardShared, outbound};
-
-/// What the bot sent to Discord: `METHOD /path` and the JSON body.
-type Requests = Arc<Mutex<Vec<(String, serde_json::Value)>>>;
-
-fn sent(requests: &Requests) -> MutexGuard<'_, Vec<(String, serde_json::Value)>> {
-    requests.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// Answer one request: Discord refuses bans, and accepts everything else.
-async fn answer(stream: TcpStream, requests: Requests) -> std::io::Result<()> {
-    let mut stream = BufReader::new(stream);
-    let mut first = String::new();
-    stream.read_line(&mut first).await?;
-    let mut length = 0;
-    loop {
-        let mut header = String::new();
-        if stream.read_line(&mut header).await? == 0 || header == "\r\n" {
-            break;
-        }
-        if let Some((name, value)) = header.split_once(':')
-            && name.eq_ignore_ascii_case("content-length")
-        {
-            length = value.trim().parse().expect("content length");
-        }
-    }
-    let mut body = vec![0; length];
-    stream.read_exact(&mut body).await?;
-    let request = first
-        .trim_end()
-        .trim_end_matches(" HTTP/1.1")
-        .replace("/api/v10", "");
-    let (status, answer) = if request.contains("/bans/") {
-        (
-            "403 Forbidden",
-            r#"{"code":50013,"message":"Missing Permissions"}"#,
-        )
-    } else {
-        ("200 OK", "{}")
-    };
-    sent(&requests).push((request, serde_json::from_slice(&body).unwrap_or_default()));
-    stream
-        .write_all(
-            format!(
-                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{answer}",
-                answer.len()
-            )
-            .as_bytes(),
-        )
-        .await
-}
-
-struct Harness {
-    db: PgPool,
-    bot: BotContext,
-    log: JoinHandle<()>,
-    requests: Requests,
-}
-
-impl Harness {
-    async fn new(db: PgPool) -> Self {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let listener = TcpListener::bind("127.0.0.1:0").await.expect("listener");
-        let address = listener.local_addr().expect("address");
-        let requests = Requests::default();
-        let received = Arc::clone(&requests);
-        tokio::spawn(async move {
-            while let Ok((stream, _)) = listener.accept().await {
-                tokio::spawn(answer(stream, Arc::clone(&received)));
-            }
-        });
-
-        let ids = bot_with_environments(&db).await;
-        let (log, writer) = ExecutionLog::spawn(db.clone());
-        let (suspensions, _) = tokio::sync::mpsc::unbounded_channel();
-        let bot = BotContext {
-            id: ids.bot,
-            environment_id: ids.production,
-            application_id: Id::new(1),
-            bot_user_id: OnceLock::new(),
-            http: Arc::new(
-                twilight_http::Client::builder()
-                    .token("token".to_owned())
-                    .proxy(address.to_string(), true)
-                    .build(),
-            ),
-            outbound: outbound::client().expect("client"),
-            over_server_limit: AtomicBool::new(false),
-            held: AtomicBool::new(false),
-            paid: AtomicBool::new(false),
-            watermark: AtomicBool::new(false),
-            watermark_icon: None,
-            rate: RateWindow::default(),
-            guards: Arc::new(GuardShared {
-                settings: RwLock::new(Settings::DEFAULT),
-                suspensions,
-            }),
-            db: db.clone(),
-            cipher: TokenCipher::new(&[7; 32]),
-            log,
-            task_wakeups: Arc::default(),
-        };
-        Self {
-            db,
-            bot,
-            log: writer,
-            requests,
-        }
-    }
-
-    /// Stop the bot and return the errors it recorded, by trigger, in order.
-    async fn recorded(self) -> Vec<(String, Option<String>)> {
-        let environment = self.bot.environment_id;
-        drop(self.bot);
-        self.log.await.expect("log writer");
-        executions(&self.db, environment).await
-    }
-}
-
-async fn executions(db: &PgPool, environment: Uuid) -> Vec<(String, Option<String>)> {
-    sqlx::query_as("SELECT trigger, error FROM executions WHERE environment_id = $1 ORDER BY id")
-        .bind(environment)
-        .fetch_all(db)
-        .await
-        .expect("executions")
-}
+use crate::test_support::{Harness, Requests, sent};
 
 const TARGET: Target = Target {
     guild_id: Some(Id::new(10)),
@@ -260,7 +124,7 @@ async fn a_reply_with_nobody_to_answer_is_skipped(db: PgPool) {
     .expect("program")
     .compile()
     .expect("compiles");
-    on_schedule(&harness.bot, &program, program.schedules()[0]).await;
+    on_timer(&harness.bot, &program, &Timer::of(&program)[0]).await;
 
     let messages = contents(&harness.requests);
     assert_eq!(messages.len(), 1, "{messages:?}");

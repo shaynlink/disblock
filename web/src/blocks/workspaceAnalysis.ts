@@ -117,6 +117,8 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return `every ${field("INTERVAL") || "1"} ${field("UNIT") || "hours"}`;
     case "at_time":
       return `at timestamp ${field("TIMESTAMP") || "…"}`;
+    case "calendar":
+      return `calendar at ${field("HOUR")}:${field("MINUTE").padStart(2, "0")}`;
     case "custom_event":
       return `custom event “${field("NAME") || "…"}”`;
     case "on_error":

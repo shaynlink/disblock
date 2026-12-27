@@ -15,6 +15,21 @@ export interface Handler {
   actions: Statement[];
 }
 
+export type Weekday =
+  | "monday"
+  | "tuesday"
+  | "wednesday"
+  | "thursday"
+  | "friday"
+  | "saturday"
+  | "sunday";
+
+/** The days a calendar trigger runs on. */
+export type CalendarRepeat =
+  | { type: "daily" }
+  | { type: "weekly"; days: Weekday[] }
+  | { type: "monthly"; day: number };
+
 export type ScheduleUnit = "minutes" | "hours" | "days";
 
 export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
@@ -110,6 +125,13 @@ export type Trigger =
   | { type: "select_menu"; id: string }
   | { type: "schedule"; interval: number; unit: ScheduleUnit }
   | { type: "at_time"; timestamp: number }
+  | {
+      type: "calendar";
+      hour: number;
+      minute: number;
+      timezone: string;
+      repeat: CalendarRepeat;
+    }
   | { type: "custom_event"; name: string }
   | { type: "on_error" }
   | {
