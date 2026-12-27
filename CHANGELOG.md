@@ -9,6 +9,11 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Free bots show "Made by Disblock", with a link, at the end of their Discord
+  bio, after the owner's own text, which is never cut, and as their status when
+  they hold a gateway session. It is checked every hour; upgrading the bot or
+  removing it from Disblock gives the owner's bio back. The terms (§5) and the
+  help articles say so.
 - API access, step 1: Disblock is now an OAuth 2.1 server for other
   applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
   and rotating refresh tokens. Applications identify themselves by a metadata
@@ -207,8 +212,8 @@ tagged release yet: everything below ships with the V1 described in
   the URL. Bots without a verified URL show "Setup required" on their card
   and a notice on their pages, in English and French.
 - Embed footer watermark (workstream D): Free bots add "Made with Disblock",
-  with the Disblock icon, under the last embed of each message, after the
-  footer's own text and within Discord's limits; plain text is unchanged and
+  with the Disblock icon, under the last embed of each message, unless that
+  embed has a footer of its own; plain text is unchanged and
   Pro, Ultra and Max remove it. The editor's preview, simulator and Embed
   Builder show it for Free bots, with a link to remove it, and embed footer
   and author icons now appear in the preview. The pricing, terms (§5) and the

@@ -138,10 +138,6 @@ async fn watermarked_embeds_stay_valid_for_discord() {
     let mut payload = MessagePayload {
         embeds: vec![RenderedEmbed {
             description: Some("d".repeat(4000)),
-            footer: Some(RenderedEmbedFooter {
-                text: "é".repeat(2048),
-                icon_url: None,
-            }),
             ..RenderedEmbed::default()
         }],
         ..MessagePayload::default()
@@ -153,8 +149,7 @@ async fn watermarked_embeds_stay_valid_for_discord() {
 
     let (embeds, _) = build_rich(&payload).expect("valid watermarked embed");
     let footer = embeds[0].footer.as_ref().expect("footer");
-    assert!(footer.text.ends_with(WATERMARK_TEXT));
-    assert_eq!(footer.text.chars().count(), 6000 - 4000);
+    assert_eq!(footer.text, WATERMARK_TEXT);
     assert_eq!(
         footer.icon_url.as_deref(),
         Some("https://disblock.org/disblock-icon.png")

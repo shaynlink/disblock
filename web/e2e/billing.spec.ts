@@ -53,6 +53,7 @@ test.describe("Plans and credits (mock mode)", () => {
       page.getByText("A custom status and activity need Pro, Ultra or Max."),
     ).toBeVisible();
     await expect(page.getByLabel("Status", { exact: true })).toBeDisabled();
+    await expect(page.getByText("Made by Disblock · disblock.org")).toBeVisible();
 
     errors.assertClean();
   });

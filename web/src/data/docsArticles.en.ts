@@ -803,7 +803,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts.',
+              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts. Choosing it needs a paid plan.',
               "**Hosting**: start or stop the bot from its header. A stopped bot disconnects and does not answer.",
               "**Bot token**: after resetting it in the Developer Portal, paste the new one here. Blocks and variables are kept.",
             ],
@@ -864,7 +864,8 @@ export const DOCS_EN: DocArticles = {
               "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
-              "A Free bot adds **Made with Disblock** to the footer of the last embed of each message, after the footer's own text; plain text messages are unchanged. The editor's preview and simulator show it, and upgrading the bot removes it.",
+              "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer; plain text messages are unchanged. The editor's preview and simulator show it.",
+              "A Free bot also shows **Made by Disblock** at the end of its bio, after your own text, and as its status when it has one. Upgrading the bot removes every mention.",
             ],
           },
           {

@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { api, avatarUrl, developerPortalUrl, inviteUrl } from "../../../api.ts";
 import { formatPresenceActivity } from "../../../blocks/activity.ts";
 import { programRequiredPermissions } from "../../../blocks/programDiff.ts";
+import { LOCKED_PRESENCE } from "../../../blocks/watermark.ts";
 import { Tag } from "../../../components/Tag.tsx";
 import {
   Avatar,
@@ -53,7 +54,8 @@ function PresencePanel() {
     activity_type: activityType,
     activity_text: activityType === "none" ? "" : activityText,
   };
-  const previewActivity = formatPresenceActivity(draft);
+  const shown = locked ? LOCKED_PRESENCE : draft;
+  const previewActivity = formatPresenceActivity(shown);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -103,14 +105,14 @@ function PresencePanel() {
                 <span
                   className={cn(
                     "absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-surface-2",
-                    PRESENCE_DOT_CLASS[status],
+                    PRESENCE_DOT_CLASS[shown.status],
                   )}
                 />
               </div>
               <div className="min-w-0 text-[13px] leading-[18px]">
                 <p className="truncate font-semibold text-ink">{bot.name}</p>
                 <p className="truncate text-ink-muted">
-                  {previewActivity ?? copy.settings.statuses[status]}
+                  {previewActivity ?? copy.settings.statuses[shown.status]}
                 </p>
               </div>
             </div>
@@ -119,7 +121,7 @@ function PresencePanel() {
                 <label htmlFor={`${fieldId}-status`}>{copy.settings.statusLabel}</label>
                 <select
                   id={`${fieldId}-status`}
-                  value={status}
+                  value={shown.status}
                   onChange={(event) => {
                     setStatus(event.target.value as PresenceStatus);
                     edited();
@@ -136,7 +138,7 @@ function PresencePanel() {
                 <label htmlFor={`${fieldId}-type`}>{copy.settings.activityTypeLabel}</label>
                 <select
                   id={`${fieldId}-type`}
-                  value={activityType}
+                  value={shown.activity_type}
                   onChange={(event) => {
                     setActivityType(event.target.value as PresenceActivityType);
                     edited();
@@ -154,11 +156,13 @@ function PresencePanel() {
               <div className="grid gap-1.5 text-xs font-medium text-ink-muted">
                 <span className="flex items-center justify-between">
                   <label htmlFor={`${fieldId}-text`}>{copy.settings.activityTextLabel}</label>
-                  <span className="tabular-nums">{activityText.length}/128</span>
+                  <span className="tabular-nums">
+                    {(locked ? shown.activity_text : activityText).length}/128
+                  </span>
                 </span>
                 <Input
                   id={`${fieldId}-text`}
-                  value={activityType === "none" ? "" : activityText}
+                  value={shown.activity_text}
                   disabled={activityType === "none"}
                   maxLength={128}
                   placeholder={

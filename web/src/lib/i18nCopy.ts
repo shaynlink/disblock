@@ -2150,7 +2150,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `This bot is on Free, which answers interactions only. Its gateway events keep running until ${date}; upgrade it to keep them after that.`,
       serverLimitNotice: (servers, limit) =>
         `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
-      presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
+      presenceLocked:
+        "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Pro, Ultra or Max.",
       watermarkNote: "Free bots add “Made with Disblock” under their last embed.",
       removeWatermark: "Remove it",
     },
@@ -3464,7 +3465,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au ${date} ; passez-le à une offre payante pour les garder ensuite.`,
       serverLimitNotice: (servers, limit) =>
         `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
-      presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
+      presenceLocked:
+        "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
       watermarkNote: "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed.",
       removeWatermark: "Le retirer",
     },

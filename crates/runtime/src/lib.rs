@@ -1,6 +1,7 @@
 //! Hosts the bots: one gateway connection set per enabled bot, all in this
 //! process, with programs swapped in place when their owner saves them.
 
+mod attribution;
 pub mod commands;
 pub mod dispatch;
 pub mod interaction_ack;
@@ -893,6 +894,13 @@ impl Runtime {
                     .context
                     .watermark
                     .store(loaded.watermark, Ordering::Relaxed);
+                if let Some(gateway) = &running.gateway {
+                    gateway.presence.send_if_modified(|presence| {
+                        let changed = *presence != loaded.presence;
+                        *presence = loaded.presence;
+                        changed
+                    });
+                }
                 running.program.send_replace(Arc::new(loaded.program));
             }
             return Ok(());
@@ -904,7 +912,8 @@ impl Runtime {
     /// Push an environment's commands to Discord, globally and in each server
     /// they target, then keep the copy Discord returned. That copy tells the
     /// next synchronization which servers to clean up; failing to store it is
-    /// logged, since the commands are live either way.
+    /// logged, since the commands are live either way. The bio follows the
+    /// bot's plan at the same time, without failing the synchronization.
     async fn sync_commands(&self, http: &Client, loaded: &Loaded) -> Result<(), RuntimeError> {
         let previous_guilds = registered_guilds(&self.inner.db, loaded.environment_id).await?;
         let synchronized = self
@@ -934,6 +943,13 @@ impl Runtime {
                 "could not record the registered commands"
             );
         }
+        if let Err(error) = follow_plan_in_bio(http, loaded.watermark).await {
+            tracing::warn!(
+                environment = %loaded.environment_id,
+                %error,
+                "could not update the bot's bio"
+            );
+        }
         synchronized.error.map_or(Ok(()), Err)
     }
 
@@ -955,8 +971,8 @@ impl Runtime {
     }
 
     /// Remove the slash commands of every environment of a bot from Discord,
-    /// once it leaves Disblock. Every environment is tried; the first failure
-    /// is returned.
+    /// and "Made by Disblock" from its bio, once it leaves Disblock. Every
+    /// environment is tried; the first failure to remove commands is returned.
     pub async fn clear_commands(&self, bot_id: Uuid) -> Result<(), RuntimeError> {
         let environments = sqlx::query!(
             "SELECT id, application_id, token_nonce, token_ciphertext
@@ -974,6 +990,9 @@ impl Runtime {
                     &environment.token_ciphertext,
                 )?;
                 let http = bot_client(&token);
+                if let Err(error) = follow_plan_in_bio(&http, false).await {
+                    tracing::warn!(environment = %environment.id, %error, "could not restore the bot's bio");
+                }
                 let interaction =
                     http.interaction(parse_application_id(&environment.application_id)?);
                 interaction
@@ -1122,8 +1141,9 @@ impl Runtime {
     }
 
     /// Record each running bot's server count from Discord, flag the bots over
-    /// their plan's count, and report those whose token Discord refuses: a bot
-    /// without a gateway session only learns it here.
+    /// their plan's count, keep their bio in line with their plan, and report
+    /// those whose token Discord refuses: a bot without a gateway session only
+    /// learns it here.
     pub async fn refresh_server_counts(&self) {
         let contexts: Vec<Arc<BotContext>> = self
             .inner
@@ -1147,6 +1167,15 @@ impl Runtime {
                 current_application(&context.http).await,
             )
             .await?;
+        if let Err(error) = attribution::sync_bio(
+            &context.http,
+            &application.description,
+            context.watermarks(),
+        )
+        .await
+        {
+            tracing::warn!(bot = %context.id, %error, "could not update the bot's bio");
+        }
         let Some(count) = application.approximate_guild_count else {
             return Ok(());
         };
@@ -1267,7 +1296,7 @@ impl Runtime {
                     activity_text: row.presence_activity_text,
                 }
             } else {
-                BotPresence::default()
+                attribution::locked_presence()
             },
             over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
             paid: bot_plan.plan != Plan::Free,
@@ -1644,6 +1673,13 @@ async fn current_application(http: &Client) -> Result<Application, RuntimeError>
         .model()
         .await
         .map_err(|error| RuntimeError::Discord(error.to_string()))
+}
+
+/// Credit Disblock in the bot's bio when its plan has the watermark, and give
+/// the owner's own bio back otherwise.
+async fn follow_plan_in_bio(http: &Client, watermark: bool) -> Result<(), RuntimeError> {
+    let application = current_application(http).await?;
+    attribution::sync_bio(http, &application.description, watermark).await
 }
 
 /// What one synchronization left on Discord.
