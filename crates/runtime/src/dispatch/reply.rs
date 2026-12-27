@@ -26,6 +26,8 @@ pub(super) enum Reply<'a> {
         message_id: Id<MessageMarker>,
     },
     Unavailable,
+    /// A handler for failed runs has nobody to answer: its replies are skipped.
+    Nobody,
 }
 
 pub(super) struct InteractionReply<'a> {
@@ -36,6 +38,8 @@ pub(super) struct InteractionReply<'a> {
     /// Whether `@original` points to the clicked message rather than a reply.
     pub(super) original_is_source: bool,
     pub(super) state: ReplyState,
+    /// Whether the current execution showed something to the person.
+    pub(super) answered: bool,
     /// Webhook interactions send their first response back through the HTTP
     /// route; gateway interactions use the REST API.
     pub(super) ack: Option<InteractionAck>,
@@ -194,6 +198,20 @@ impl InteractionReply<'_> {
 }
 
 impl Reply<'_> {
+    /// Hand this reply over to the handler for failed runs.
+    pub(super) fn follow_failed_run(&mut self) {
+        match self {
+            Self::Interaction(interaction) => interaction.answered = false,
+            Self::Unavailable => *self = Self::Nobody,
+            Self::Message { .. } | Self::Nobody => {}
+        }
+    }
+
+    /// Whether the current execution answered the interaction.
+    pub(super) const fn answered(&self) -> bool {
+        matches!(self, Self::Interaction(interaction) if interaction.answered)
+    }
+
     /// Interactions must be answered within 3 seconds. When the first effect
     /// is not an immediate reply, update, or modal, acknowledge right away.
     pub(super) async fn prepare(&mut self, bot: &BotContext, effects: &[Effect]) {
@@ -318,6 +336,7 @@ impl Reply<'_> {
                     }
                 };
                 interaction.state = ReplyState::Sent;
+                interaction.answered |= result.is_ok();
                 result.map_err(|error| describe(&error, "reply"))
             }
             Self::Message {
@@ -349,6 +368,7 @@ impl Reply<'_> {
                     .map_err(|error| describe(&error, "reply"))
             }
             Self::Unavailable => Err("there is no message to reply to".to_owned()),
+            Self::Nobody => Ok(()),
         }
     }
 

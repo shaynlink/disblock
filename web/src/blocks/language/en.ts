@@ -73,6 +73,7 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   select_menu_trigger: ["when a choice is made in menu {ID}", "do {ACTIONS}"],
   schedule: ["every {INTERVAL} {UNIT}", "do {ACTIONS}"],
   at_time: ["when the date {TIMESTAMP} (Unix) is reached", "do {ACTIONS}"],
+  on_error: ["when a run fails", "do {ACTIONS}"],
   custom_event: ["when custom event {NAME} is sent", "do {ACTIONS}"],
   webhook_received: [
     "when webhook {NAME} is received",

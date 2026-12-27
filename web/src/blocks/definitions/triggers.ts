@@ -336,6 +336,13 @@ export const triggerBlocks = [
       "Runs synchronously when another handler emits this custom event. Read the supplied value with “data received with the custom event”.",
   },
   {
+    type: "on_error",
+    args0: [],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs once after another trigger's actions fail, for example when Discord refuses a ban. Read what happened with {error.message} and {error.trigger}; {user}, {channel} and the other variables are those of the run that failed. A reply replaces “Something went wrong”, and is skipped when there is nobody to answer. It counts as an execution, and its own failure does not run it again.",
+  },
+  {
     type: "webhook_received",
     args0: [{ type: "field_input", name: "NAME", text: "orders" }],
     args1: [

@@ -664,6 +664,20 @@ pub struct IncomingWebhookRequest {
     pub query: Vec<(String, String)>,
 }
 
+impl IncomingWebhookRequest {
+    fn context(&self) -> Context<'_> {
+        Context {
+            webhook_name: Some(&self.name),
+            webhook_method: Some(&self.method),
+            webhook_body: Some(&self.body),
+            webhook_json: self.json.as_ref(),
+            webhook_headers: &self.headers,
+            webhook_query: &self.query,
+            ..Context::default()
+        }
+    }
+}
+
 /// Custom HTTP response produced by a `webhook_response` block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebhookHttpResponse {
@@ -699,15 +713,7 @@ pub async fn handle_incoming_webhook(
         kind: EventKind::Webhook {
             name: &request.name,
         },
-        context: Context {
-            webhook_name: Some(&request.name),
-            webhook_method: Some(&request.method),
-            webhook_body: Some(&request.body),
-            webhook_json: request.json.as_ref(),
-            webhook_headers: &request.headers,
-            webhook_query: &request.query,
-            ..Context::default()
-        },
+        context: request.context(),
     };
     let label = format!("webhook \"{}\"", request.name);
     if bot.held.load(Ordering::Relaxed) {
@@ -740,7 +746,9 @@ pub async fn handle_incoming_webhook(
     tokio::spawn(async move {
         let outcome = run_with_webhook(
             &bot,
+            &program,
             execution,
+            &request.context(),
             Target {
                 guild_id: None,
                 user_id: None,
@@ -781,7 +789,15 @@ async fn run_many(
     match plan(bot, program, event, minute).await {
         Ok(executions) => {
             for execution in executions {
-                run(bot, execution, target, make_reply()).await;
+                run(
+                    bot,
+                    program,
+                    execution,
+                    &event.context,
+                    target,
+                    make_reply(),
+                )
+                .await;
             }
         }
         Err(error) => record_failure(bot, failure_label, error),
@@ -905,16 +921,96 @@ const RATE_LIMIT_NOTICE: &str =
 const SERVER_LIMIT_NOTICE: &str =
     "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
 
-async fn run(bot: &BotContext, execution: Execution, target: Target, reply: Reply<'_>) {
-    let _ = run_with_webhook(bot, execution, target, reply, None).await;
+type WebhookAnswer = tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<String>>>;
+
+async fn run(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    execution: Execution,
+    context: &Context<'_>,
+    target: Target,
+    reply: Reply<'_>,
+) {
+    let _ = run_with_webhook(bot, program, execution, context, target, reply, None).await;
 }
 
+/// Run an execution, then the program's handler for failed runs when it
+/// failed, and answer the interaction that still waits. `context` is the one
+/// of the event that started the execution. Returns why the execution failed.
 async fn run_with_webhook(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    execution: Execution,
+    context: &Context<'_>,
+    target: Target,
+    mut reply: Reply<'_>,
+    webhook_tx: Option<WebhookAnswer>,
+) -> Option<String> {
+    let trigger = execution.trigger.clone();
+    let error = execute(bot, execution, target, &mut reply, webhook_tx).await;
+    let notice = match &error {
+        Some(message)
+            if !run_on_error(bot, program, context, target, &mut reply, &trigger, message)
+                .await =>
+        {
+            Some(FAILURE_NOTICE)
+        }
+        _ => None,
+    };
+    reply.finish(bot, notice).await;
+    error
+}
+
+/// Run the program's handler for failed runs, if it has one: it counts as an
+/// execution, and its own failure is only recorded. Returns whether it
+/// answered the interaction of the failed run.
+async fn run_on_error(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    context: &Context<'_>,
+    target: Target,
+    reply: &mut Reply<'_>,
+    trigger: &str,
+    message: &str,
+) -> bool {
+    if !program.handles_errors() {
+        return false;
+    }
+    let event = Event {
+        kind: EventKind::OnError,
+        context: Context {
+            error_message: Some(message),
+            error_trigger: Some(trigger),
+            ..context.clone()
+        },
+    };
+    let planned = match admit_run(bot) {
+        Ok(minute) => plan(bot, program, &event, minute).await,
+        Err(error) => Err(error),
+    };
+    match planned {
+        Ok(executions) => {
+            reply.follow_failed_run();
+            for execution in executions {
+                execute(bot, execution, target, reply, None).await;
+            }
+            reply.answered()
+        }
+        Err(error) => {
+            record_failure(bot, "failed run", error);
+            false
+        }
+    }
+}
+
+/// Save an execution's writes, perform its effects and record it. Returns why
+/// it failed.
+async fn execute(
     bot: &BotContext,
     execution: Execution,
     target: Target,
-    mut reply: Reply<'_>,
-    webhook_tx: Option<tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<String>>>>,
+    reply: &mut Reply<'_>,
+    webhook_tx: Option<WebhookAnswer>,
 ) -> Option<String> {
     let started = Instant::now();
     let mut error = save_writes(bot, &execution, target).await.err();
@@ -944,8 +1040,7 @@ async fn run_with_webhook(
             ..RunCreatedState::default()
         };
         for effect in &execution.effects {
-            if let Err(message) =
-                perform(bot, effect, target, &mut reply, &mut created, &secrets).await
+            if let Err(message) = perform(bot, effect, target, reply, &mut created, &secrets).await
             {
                 error = Some(secrets.redact(&message));
                 break;
@@ -979,10 +1074,6 @@ async fn run_with_webhook(
                 .map(|reason| secrets.redact(&format!("stopped: {reason}")));
         }
     }
-
-    reply
-        .finish(bot, error.as_ref().map(|_| FAILURE_NOTICE))
-        .await;
 
     bot.log.record(Record {
         bot_id: bot.id,
@@ -2587,3 +2678,6 @@ fn describe(error: &twilight_http::Error, action: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod on_error_tests;
