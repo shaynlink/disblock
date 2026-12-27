@@ -14,6 +14,10 @@ tagged release yet: everything below ships with the V1 described in
   and the end of each of its posts, the docs, the help center, the app's sidebar
   and the waiting list notice. The links read the invite from
   `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
+- The public site's texts are translated into 29 more languages
+  (`web/src/i18n`): home, pricing, comparison, templates, block reference and
+  legal pages. Nothing loads them yet, the site still reads in English and
+  French.
 - Free bots show "Made by Disblock", with a link, at the end of their Discord
   bio, after the owner's own text, which is never cut, and as their status when
   they hold a gateway session. It is checked every hour; upgrading the bot or
