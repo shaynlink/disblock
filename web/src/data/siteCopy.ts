@@ -47,6 +47,8 @@ export interface SiteCopy {
       community: string;
       status: string;
     };
+    /** The invitation to the official Discord server. */
+    community: { title: string; text: string; join: string };
     article: {
       breadcrumb: string;
       onThisPage: string;
@@ -107,6 +109,11 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         community: "Community Discord",
         status: "Status",
       },
+      community: {
+        title: "Join us on Discord",
+        text: "Ask a question, show the bot you built and hear about what's new first.",
+        join: "Join the server",
+      },
       article: {
         breadcrumb: "Breadcrumb",
         onThisPage: "On this page",
@@ -164,6 +171,11 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         openDashboard: "Ouvrir le tableau de bord",
         community: "Discord communautaire",
         status: "Statut",
+      },
+      community: {
+        title: "Rejoignez-nous sur Discord",
+        text: "Posez une question, montrez votre bot et découvrez les nouveautés en premier.",
+        join: "Rejoindre le serveur",
       },
       article: {
         breadcrumb: "Fil d'Ariane",

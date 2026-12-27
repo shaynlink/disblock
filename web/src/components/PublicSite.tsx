@@ -59,12 +59,15 @@ export function SiteBlock({
       id={id}
       aria-labelledby={labelledBy}
       aria-label={label}
-      className={cn("site-block scroll-mt-20", TONES[tone].className)}
-      // A paper block under a paper block shows the canvas in its notch: the seam stays visible.
+      className={cn(
+        "site-block scroll-mt-20",
+        above === tone && "site-seam",
+        TONES[tone].className,
+      )}
       style={
         {
           "--site-colour": TONES[tone].colour,
-          "--site-above": above === tone ? "var(--surface-3)" : TONES[above].colour,
+          "--site-above": TONES[above].colour,
         } as CSSProperties
       }
     >

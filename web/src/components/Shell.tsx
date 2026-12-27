@@ -18,6 +18,7 @@ import {
 import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { avatarUrl } from "../api.ts";
 import { publicRoutePath } from "../data/publicRoutes.ts";
+import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { APP_LOCALES, type AppLocale } from "../lib/i18nCopy.ts";
 import { UserContext } from "../lib/session.ts";
 import { type ShellSlots, ShellSlotsContext } from "../lib/shellSlots.ts";
@@ -25,6 +26,7 @@ import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import type { User } from "../types.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { I18nProvider } from "./I18nProvider.tsx";
 import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
@@ -57,10 +59,10 @@ function NavSection({
   children: ReactNode;
 }) {
   return (
-    <div className="contents md:block">
+    <div className={cn("contents md:block", !collapsed && "md:not-first:mt-5")}>
       <h2
         className={cn(
-          "mt-4 mb-1 hidden px-2 text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-ink-muted uppercase first:mt-1",
+          "my-1 hidden px-2 text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-ink-muted uppercase",
           collapsed ? "md:sr-only" : "md:block",
         )}
       >
@@ -204,6 +206,16 @@ function Sidebar({
               <span className={cn(collapsed && "md:sr-only")}>{copy.nav.docsAndHelp}</span>
             </Link>
           </li>
+          {SUPPORT_DISCORD_URL && (
+            <li>
+              <CommunityLink
+                locale={locale}
+                source="app_sidebar"
+                label={collapsed ? "icon" : "name"}
+                className={cn(NAV_ITEM, collapsed && NAV_ITEM_RAIL)}
+              />
+            </li>
+          )}
         </NavSection>
       </nav>
       {collapsed && (
