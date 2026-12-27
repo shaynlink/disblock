@@ -250,6 +250,14 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 /// replies set their own sandbox policy, which this leaves in place.
 const API_RESPONSE_POLICY: &str = "default-src 'none'; frame-ancestors 'none'";
 
+/// The robots.txt of this server's own names: the webhook origin and the Fly
+/// address, which hold nothing to index. The site's is a file the web build
+/// writes, and the Worker answers it without asking this server.
+const ROBOTS_TXT: &str = "User-agent: *
+Content-Signal: search=no, ai-input=no, ai-train=no
+Disallow: /
+";
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
@@ -275,6 +283,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(oauth::discovery_routes().layer(oauth::cors()))
         .merge(mcp::routes(&state))
         .nest("/api", api)
+        .route("/robots.txt", routing::get(|| async { ROBOTS_TXT }))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ratelimit::limit,
@@ -593,6 +602,20 @@ mod tests {
                 "{name}"
             );
         }
+        let robots = client
+            .get(format!("http://{public_addr}/robots.txt"))
+            .send()
+            .await
+            .expect("public robots.txt");
+        assert_eq!(robots.status(), StatusCode::OK);
+        assert_eq!(
+            robots
+                .headers()
+                .get("content-type")
+                .map(|value| value.as_bytes()),
+            Some("text/plain; charset=utf-8".as_bytes())
+        );
+        assert_eq!(robots.text().await.expect("robots body"), super::ROBOTS_TXT);
 
         let public_admin = client
             .get(format!("http://{public_addr}/api/admin/overview"))

@@ -105,7 +105,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await docsDialog.getByRole("tab", { name: "Help & Support" }).click();
     await expect(docsDialog.getByRole("link", { name: /Troubleshooting/ })).toHaveAttribute(
       "href",
-      "/docs/troubleshooting",
+      "/docs/troubleshooting/",
     );
     await docsDialog.getByRole("button", { name: "Close" }).click();
     await expect(docsDialog).toBeHidden();
@@ -210,7 +210,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(capability).toContainText("Privileged intent required");
     await expect(page.getByRole("link", { name: "Block docs" })).toHaveAttribute(
       "href",
-      "/docs/blocks/gateway-events#message_contains",
+      "/docs/blocks/gateway-events/#message_contains",
     );
     errors.assertClean();
   });

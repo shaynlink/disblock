@@ -152,6 +152,8 @@ pub(crate) const MAX_WEBHOOK_NAME_LEN: usize = 80;
 pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 pub(crate) const MAX_REPEAT_COUNT: usize = 25;
+/// Work one run may do: a step costs 1, plus 1 per kilobyte it stores in variables.
+pub(crate) const MAX_RUN_WORK: usize = 10_000;
 pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_VARIABLE_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
@@ -616,6 +618,8 @@ pub enum StepError {
     ReturnOutsideSubflow,
     #[error("list separator must be 1 to 16 characters")]
     InvalidSeparator,
+    #[error("a while loop can run between 1 and {MAX_REPEAT_COUNT} turns")]
+    InvalidWhileTurns,
     #[error("native for-each item and index locals must use different names")]
     DuplicateNativeForEachLocal,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
@@ -2680,6 +2684,25 @@ impl Checker<'_> {
                     body: compiled_body?,
                 }
             }
+            Statement::While {
+                condition,
+                max_turns,
+                body,
+            } => {
+                if !(1..=MAX_REPEAT_COUNT).contains(&usize::from(*max_turns)) {
+                    return Err(self.fail(StepError::InvalidWhileTurns));
+                }
+                let condition = self.check_expr(condition)?;
+                self.can_show_modal = false;
+                self.loop_depth += 1;
+                let compiled_body = self.sub_block(Branch::Then, body, nesting);
+                self.loop_depth -= 1;
+                Step::While {
+                    condition,
+                    max_turns: *max_turns,
+                    body: compiled_body?,
+                }
+            }
             Statement::ForEach {
                 list,
                 separator,
@@ -3772,6 +3795,10 @@ mod discord_limits_fixture {
             (
                 "MAX_REPEAT_COUNT",
                 u64::try_from(MAX_REPEAT_COUNT).expect("a positive limit"),
+            ),
+            (
+                "MAX_RUN_WORK",
+                u64::try_from(MAX_RUN_WORK).expect("a positive limit"),
             ),
             ("MAX_PARALLEL_ACTIONS", MAX_PARALLEL_ACTIONS as u64),
             (

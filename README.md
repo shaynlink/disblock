@@ -18,7 +18,7 @@ changes only when test is promoted.
 
 ## Features
 
-- **326 blocks** over the Discord platform: slash, user and message commands,
+- **327 blocks** over the Discord platform: slash, user and message commands,
   buttons, select menus and modals; member, message, reaction, channel, role,
   thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
   scheduled events, webhooks and server settings.
@@ -335,6 +335,23 @@ To start from the data of `disblock-dev`, generate the manifest once with
 `oasys dev --file oasys.branch.yaml`. Bot tokens stay unreadable in the copy.
 Adding `--import-secrets` copies the encryption key too, and the branch then
 runs the same bots as `disblock-dev`: Discord would send both every event.
+
+### Production admin through Oasys SSO
+
+`pnpm admin:production:oasys` serves <https://admin.disblock.oasys>. It is
+protected by the sign-in of Oasys and proxies its private `/admin` calls through
+a Fly WireGuard tunnel to `disblock-api` production; the browser never receives
+the admin or Fly token. It therefore displays the production provider monitors,
+not the local environment, and runs in one of its own, `disblock-admin`.
+
+Before starting it, set `ADMIN_TOKEN_PRODUCTION` in `admin/.env.local` and an
+app-scoped Fly deploy token in `OASYS_FLY_DEPLOY_TOKEN` in `.env` (create it with
+`fly tokens create deploy -a disblock-api --expiry 2160h`). On the first start,
+create your account at <https://passkey.oasys/setup>.
+
+If the page opens without data, `oasys native logs disblock-admin/production`
+shows whether Fly refused the token. The admin goes on after Ctrl+C: `oasys
+native remove disblock-admin` stops it.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 

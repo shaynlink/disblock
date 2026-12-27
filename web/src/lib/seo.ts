@@ -6,7 +6,7 @@ import {
   type PublicPageKind,
   blogTagOf,
   localeUrl,
-  publicCanonicalPath,
+  publicRoutePath,
 } from "../data/publicRoutes.ts";
 import { isBlogTagIndexable } from "../data/blogMeta.ts";
 
@@ -41,7 +41,7 @@ function headDescribes(locale: Locale, page: PublicPageKind): boolean {
     return false;
   }
   try {
-    return new URL(href).pathname === publicCanonicalPath(locale, page);
+    return new URL(href).pathname === publicRoutePath(locale, page);
   } catch {
     return false;
   }

@@ -30,6 +30,21 @@ impl Default for Value {
 }
 
 impl Value {
+    /// Roughly how many bytes of memory the value takes, everything inside included.
+    #[must_use]
+    pub fn size(&self) -> usize {
+        size_of::<Self>()
+            + match self {
+                Self::Null(()) | Self::Bool(_) | Self::Number(_) | Self::Decimal(_) => 0,
+                Self::Text(text) => text.len(),
+                Self::List(items) => items.iter().map(Self::size).sum(),
+                Self::Object(entries) => entries
+                    .iter()
+                    .map(|(key, value)| key.len() + value.size())
+                    .sum(),
+            }
+    }
+
     /// The value as a whole number, if it is one or reads as one.
     #[must_use]
     pub fn as_number(&self) -> Option<i64> {
