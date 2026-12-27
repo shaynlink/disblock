@@ -212,6 +212,7 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
   flow_wait_until: { slots: { TIMESTAMP: number } },
   flow_increment_metric: { slots: { BY: number } },
   flow_repeat: { slots: { COUNT: number } },
+  flow_while: { slots: { CONDITION: boolean } },
   flow_for_each: { slots: { LIST: text } },
   flow_for_each_value: { slots: { LIST: list } },
   flow_cooldown: { slots: { SECONDS: number } },

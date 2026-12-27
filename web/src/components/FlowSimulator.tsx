@@ -124,7 +124,12 @@ function statementsContainHttpRequest(statements: Statement[]): boolean {
       if (statementsContainHttpRequest(stmt.then) || statementsContainHttpRequest(stmt.else)) {
         return true;
       }
-    } else if (stmt.type === "repeat" || stmt.type === "for_each") {
+    } else if (
+      stmt.type === "repeat" ||
+      stmt.type === "while" ||
+      stmt.type === "for_each" ||
+      stmt.type === "for_each_value"
+    ) {
       if (statementsContainHttpRequest(stmt.do)) {
         return true;
       }

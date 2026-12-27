@@ -9,6 +9,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- A "while" block repeats actions while a condition is true, for 25 turns at
+  most. The run fails when the condition is still true after the last one, and
+  the editor warns when nothing in the loop can change it.
+- A run is limited to 10,000 units of work: one per block it runs, and one per
+  kilobyte it stores in variables. Nested loops, custom events and lists added
+  to themselves could occupy the runtime for minutes or fill its memory. "Try /
+  catch" does not catch this limit, and the simulator applies it too.
 - Free bots show "Made by Disblock", with a link, at the end of their Discord
   bio, after the owner's own text, which is never cut, and as their status when
   they hold a gateway session. It is checked every hour; upgrading the bot or

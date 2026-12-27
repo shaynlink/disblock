@@ -516,6 +516,7 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   flow_sample: ["dans {RATE} % des exécutions", "faire {ACTIONS}"],
   flow_notify_owner: ["prévenir le propriétaire du bot {MESSAGE}"],
   flow_repeat: ["répéter {COUNT} fois (numéro du tour dans {INDEX_VAR})", "faire {DO}"],
+  flow_while: ["tant que {CONDITION} ({MAX_TURNS} tours au plus)", "faire {DO}"],
   flow_for_each: ["pour chaque {ITEM_VAR} du texte {LIST} séparé par {SEPARATOR}", "faire {DO}"],
   flow_for_each_value: [
     "pour chaque {ITEM_VAR} de la liste {LIST} (numéro du tour dans {INDEX_VAR})",

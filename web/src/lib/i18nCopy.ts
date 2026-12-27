@@ -479,6 +479,9 @@ export interface AppCopy {
       focus: string;
       unattachedTag: string;
       unattachedMessage: string;
+      loopTag: string;
+      /** A "while" loop whose own blocks never change its condition. */
+      endlessLoop: string;
       incompleteTag: string;
       typeTag: string;
       /** A value that does not fit its slot: `got` and `wanted` are value types. */
@@ -1661,6 +1664,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         focus: "Focus",
         unattachedTag: "Unattached block",
         unattachedMessage: "This block is not attached to a trigger, so it will not run.",
+        loopTag: "Endless loop",
+        endlessLoop:
+          "Nothing in this loop changes its condition: once it is true, the run fails after the last turn.",
         incompleteTag: "Incomplete block",
         typeTag: "Value type",
         wrongType: (got, wanted) => {
@@ -2955,6 +2961,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         focus: "Afficher",
         unattachedTag: "Bloc détaché",
         unattachedMessage: "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas.",
+        loopTag: "Boucle sans fin",
+        endlessLoop:
+          "Rien dans cette boucle ne change sa condition : si elle est vraie, l'exécution échoue après le dernier tour.",
         incompleteTag: "Bloc incomplet",
         typeTag: "Type de valeur",
         wrongType: (got, wanted) => {

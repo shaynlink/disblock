@@ -37,6 +37,7 @@ export interface PreviewMessage {
     | "when the condition is met"
     | "otherwise"
     | "in each repeat iteration"
+    | "in each turn of the while loop"
     | "for each list item"
     | "while on cooldown";
 }
@@ -234,6 +235,13 @@ function asPreviewMessage(
   }
 }
 
+const LOOP_LABELS = {
+  repeat: "in each repeat iteration",
+  while: "in each turn of the while loop",
+  for_each: "for each list item",
+  for_each_value: "for each list item",
+} as const satisfies Record<string, PreviewMessage["condition"]>;
+
 function collectMessages(
   statements: Statement[],
   handlerIndex: number,
@@ -273,13 +281,18 @@ function collectMessages(
       );
       continue;
     }
-    if (statement.type === "repeat" || statement.type === "for_each") {
+    if (
+      statement.type === "repeat" ||
+      statement.type === "while" ||
+      statement.type === "for_each" ||
+      statement.type === "for_each_value"
+    ) {
       messages.push(
         ...collectMessages(
           statement.do,
           handlerIndex,
           trigger,
-          statement.type === "repeat" ? "in each repeat iteration" : "for each list item",
+          LOOP_LABELS[statement.type],
           subflowsByName,
           visitedSubflows,
           node?.then,

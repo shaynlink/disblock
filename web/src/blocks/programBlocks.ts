@@ -756,6 +756,7 @@ const STATEMENT_STATES: StatementStates = {
   return: block("flow_return"),
   stop: block("flow_stop"),
   repeat: block("flow_repeat"),
+  while: block("flow_while"),
   for_each: block("flow_for_each"),
   for_each_value: block("flow_for_each_value"),
   break: block("flow_break"),

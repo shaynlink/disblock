@@ -43,6 +43,7 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
   "return",
   "stop",
   "repeat",
+  "while",
   "for_each",
   "for_each_value",
   "break",
@@ -78,6 +79,7 @@ function visit(statements: readonly Statement[], estimate: EditorCostEstimate): 
         visit(statement.default, estimate);
         break;
       case "repeat":
+      case "while":
       case "for_each":
       case "for_each_value":
         visit(statement.do, estimate);

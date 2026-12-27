@@ -20,6 +20,10 @@ pub enum CommandIntegrationType {
     UserInstall,
 }
 
+const fn default_while_turns() -> u8 {
+    25
+}
+
 fn default_command_contexts() -> Vec<CommandContext> {
     vec![CommandContext::Guild]
 }
@@ -1148,6 +1152,15 @@ pub enum Statement {
         count: Expr,
         #[serde(default)]
         index_var: Option<String>,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
+    /// Repeat a block of statements while a condition holds. The run fails when it
+    /// still holds after `max_turns` turns, at most 25.
+    While {
+        condition: Expr,
+        #[serde(default = "default_while_turns")]
+        max_turns: u8,
         #[serde(default, rename = "do")]
         body: Vec<Statement>,
     },
