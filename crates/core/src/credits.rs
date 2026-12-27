@@ -50,51 +50,113 @@ pub async fn top_up(
     Ok(recorded)
 }
 
+/// What came of buying executions for a bot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Purchase {
+    /// The bot has room for the run: blocks were bought, or a concurrent run
+    /// bought them.
+    Covered,
+    /// The owner's credits do not cover the run.
+    NoCredits,
+    /// The credits cover the run, but the bot would spend more than the cap
+    /// its owner set for the month.
+    CapReached,
+}
+
+/// What a bot used this month, and what its owner lets it spend.
+struct Usage {
+    executions: i32,
+    extra_executions: i32,
+    cap_cents: Option<i64>,
+}
+
+impl Usage {
+    /// The executions missing to run `count` more times on top of `monthly`.
+    fn shortfall(&self, count: i32, monthly: i32) -> i64 {
+        i64::from(self.executions) + i64::from(count)
+            - i64::from(monthly)
+            - i64::from(self.extra_executions)
+    }
+
+    /// Whether the bot may spend `cents` more this month.
+    fn may_spend(&self, cents: i64) -> bool {
+        self.cap_cents
+            .is_none_or(|cap| spent_cents(self.extra_executions) + cents <= cap)
+    }
+}
+
+/// The credits a bot spent on `extra_executions`, in euro cents.
+#[must_use]
+pub fn spent_cents(extra_executions: i32) -> i64 {
+    i64::from(extra_executions) / i64::from(CREDIT_BLOCK_EXECUTIONS) * CREDIT_BLOCK_CENTS
+}
+
 /// Buy, from its owner's credits, the blocks of executions `bot_id` needs to
-/// run `count` more times this month on top of `monthly`. Returns whether the
-/// bot now has room: blocks were bought, or a concurrent run bought them.
+/// run `count` more times this month on top of `monthly`, within the bot's
+/// monthly credit cap.
 pub async fn buy_executions(
     conn: &mut PgConnection,
     bot_id: Uuid,
     count: i32,
     monthly: i32,
-) -> Result<bool, sqlx::Error> {
-    // Most bots over their quota have no credits: answer without a write.
-    let balance = sqlx::query_scalar!(
-        "SELECT w.balance_cents FROM credit_wallets w
-         JOIN bots b ON b.owner_id = w.user_id
-         WHERE b.id = $1",
+) -> Result<Purchase, sqlx::Error> {
+    // Most bots over their quota have no credits, or spent their cap: answer
+    // without a write.
+    let Some(before) = sqlx::query!(
+        r#"SELECT w.balance_cents, b.monthly_credit_cap_cents,
+                  COALESCE(u.executions, 0) AS "executions!",
+                  COALESCE(u.extra_executions, 0) AS "extra_executions!"
+           FROM credit_wallets w
+           JOIN bots b ON b.owner_id = w.user_id
+           LEFT JOIN bot_execution_usage u
+             ON u.bot_id = b.id
+            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
+           WHERE b.id = $1"#,
         bot_id,
     )
     .fetch_optional(&mut *conn)
-    .await?;
-    if balance.is_none_or(|balance| balance < CREDIT_BLOCK_CENTS) {
-        return Ok(false);
+    .await?
+    else {
+        return Ok(Purchase::NoCredits);
+    };
+    let usage = Usage {
+        executions: before.executions,
+        extra_executions: before.extra_executions,
+        cap_cents: before.monthly_credit_cap_cents,
+    };
+    if usage.shortfall(count, monthly) <= 0 {
+        return Ok(Purchase::Covered);
+    }
+    if before.balance_cents < CREDIT_BLOCK_CENTS {
+        return Ok(Purchase::NoCredits);
+    }
+    if !usage.may_spend(CREDIT_BLOCK_CENTS) {
+        return Ok(Purchase::CapReached);
     }
 
     let mut transaction = conn.begin().await?;
     // Locks this month's usage row, so concurrent buyers wait for each other
     // and the second one sees the blocks the first bought.
-    let usage = sqlx::query!(
-        "INSERT INTO bot_execution_usage (bot_id, period_start, executions)
-         VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 0)
-         ON CONFLICT (bot_id, period_start) DO UPDATE SET updated_at = now()
-         RETURNING executions, extra_executions",
+    let usage = sqlx::query_as!(
+        Usage,
+        r#"INSERT INTO bot_execution_usage (bot_id, period_start, executions)
+           VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 0)
+           ON CONFLICT (bot_id, period_start) DO UPDATE SET updated_at = now()
+           RETURNING executions, extra_executions,
+                     (SELECT b.monthly_credit_cap_cents FROM bots b WHERE b.id = $1) AS cap_cents"#,
         bot_id,
     )
     .fetch_one(&mut *transaction)
     .await?;
-    let shortfall = i64::from(usage.executions) + i64::from(count)
-        - i64::from(monthly)
-        - i64::from(usage.extra_executions);
+    let shortfall = usage.shortfall(count, monthly);
     if shortfall <= 0 {
         transaction.commit().await?;
-        return Ok(true);
+        return Ok(Purchase::Covered);
     }
     let block = i64::from(CREDIT_BLOCK_EXECUTIONS);
     let blocks = (shortfall + block - 1) / block;
     let Ok(executions) = i32::try_from(blocks * block) else {
-        return Ok(false);
+        return Ok(Purchase::NoCredits);
     };
     let cost = blocks * CREDIT_BLOCK_CENTS;
 
@@ -111,8 +173,11 @@ pub async fn buy_executions(
     .await?
     else {
         // Dropping the transaction rolls it back.
-        return Ok(false);
+        return Ok(Purchase::NoCredits);
     };
+    if !usage.may_spend(cost) {
+        return Ok(Purchase::CapReached);
+    }
     sqlx::query!(
         "INSERT INTO credit_ledger (user_id, delta_cents, reason, bot_id, executions)
          VALUES ($1, $2, 'executions', $3, $4)",
@@ -133,7 +198,7 @@ pub async fn buy_executions(
     .execute(&mut *transaction)
     .await?;
     transaction.commit().await?;
-    Ok(true)
+    Ok(Purchase::Covered)
 }
 
 /// Grant bonus credits or apply a signed admin adjustment atomically in
@@ -256,7 +321,7 @@ mod tests {
     use sqlx::PgPool;
     use uuid::Uuid;
 
-    use super::{buy_executions, top_up, wallet};
+    use super::{Purchase, buy_executions, spent_cents, top_up, wallet};
 
     async fn bot(db: &PgPool) -> (Uuid, Uuid) {
         let (owner, bot) = (Uuid::new_v4(), Uuid::new_v4());
@@ -343,16 +408,18 @@ mod tests {
         top_up(&mut conn, owner, 500, "cs_1").await.expect("top-up");
 
         // 1,500 executions past a quota of 1,000: two blocks, €1.00.
-        assert!(
+        assert_eq!(
             buy_executions(&mut conn, bot, 1_500, 1_000)
                 .await
-                .expect("bought")
+                .expect("bought"),
+            Purchase::Covered
         );
         // Room left: nothing more to buy.
-        assert!(
+        assert_eq!(
             buy_executions(&mut conn, bot, 500, 1_000)
                 .await
-                .expect("room")
+                .expect("room"),
+            Purchase::Covered
         );
         drop(conn);
 
@@ -370,24 +437,127 @@ mod tests {
         let (owner, bot) = bot(&db).await;
         use_executions(&db, bot, 1_000).await;
         let mut conn = db.acquire().await.expect("connection");
-        assert!(
-            !buy_executions(&mut conn, bot, 1, 1_000)
+        assert_eq!(
+            buy_executions(&mut conn, bot, 1, 1_000)
                 .await
-                .expect("no wallet")
+                .expect("no wallet"),
+            Purchase::NoCredits
         );
 
         top_up(&mut conn, owner, 500, "cs_1").await.expect("top-up");
         // 11 blocks cost €5.50, more than the €5.00 balance.
-        assert!(
-            !buy_executions(&mut conn, bot, 10_001, 1_000)
+        assert_eq!(
+            buy_executions(&mut conn, bot, 10_001, 1_000)
                 .await
-                .expect("too many")
+                .expect("too many"),
+            Purchase::NoCredits
         );
         drop(conn);
 
         assert_eq!(extra_executions(&db, bot).await, 0);
         assert_eq!(wallet(&db, owner).await.expect("wallet").balance_cents, 500);
         assert_balanced(&db, owner).await;
+    }
+
+    async fn cap(db: &PgPool, bot: Uuid, cents: Option<i64>) {
+        sqlx::query!(
+            "UPDATE bots SET monthly_credit_cap_cents = $2 WHERE id = $1",
+            bot,
+            cents,
+        )
+        .execute(db)
+        .await
+        .expect("cap");
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_bot_never_spends_more_than_its_cap(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        use_executions(&db, bot, 1_000).await;
+        cap(&db, bot, Some(100)).await;
+        let mut conn = db.acquire().await.expect("connection");
+        top_up(&mut conn, owner, 500, "cs_1").await.expect("top-up");
+
+        // Three blocks cost €1.50: nothing is bought, not even two of them.
+        assert_eq!(
+            buy_executions(&mut conn, bot, 2_001, 1_000)
+                .await
+                .expect("over the cap"),
+            Purchase::CapReached
+        );
+        assert_eq!(extra_executions(&db, bot).await, 0);
+
+        // Two blocks spend the cap to the cent; their room stays usable.
+        for count in [2_000, 2_000] {
+            assert_eq!(
+                buy_executions(&mut conn, bot, count, 1_000)
+                    .await
+                    .expect("at the cap"),
+                Purchase::Covered
+            );
+        }
+        assert_eq!(
+            buy_executions(&mut conn, bot, 2_001, 1_000)
+                .await
+                .expect("cap spent"),
+            Purchase::CapReached
+        );
+        assert_eq!(spent_cents(extra_executions(&db, bot).await), 100);
+
+        // Raising the cap lets the bot buy again; removing it leaves the wallet.
+        cap(&db, bot, Some(150)).await;
+        assert_eq!(
+            buy_executions(&mut conn, bot, 3_000, 1_000)
+                .await
+                .expect("raised"),
+            Purchase::Covered
+        );
+        cap(&db, bot, None).await;
+        assert_eq!(
+            buy_executions(&mut conn, bot, 10_000, 1_000)
+                .await
+                .expect("removed"),
+            Purchase::Covered
+        );
+        drop(conn);
+        assert_eq!(wallet(&db, owner).await.expect("wallet").balance_cents, 0);
+        assert_balanced(&db, owner).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_cap_of_zero_spends_nothing(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        use_executions(&db, bot, 1_000).await;
+        cap(&db, bot, Some(0)).await;
+        let mut conn = db.acquire().await.expect("connection");
+        top_up(&mut conn, owner, 500, "cs_1").await.expect("top-up");
+        assert_eq!(
+            buy_executions(&mut conn, bot, 1, 1_000)
+                .await
+                .expect("refused"),
+            Purchase::CapReached
+        );
+        drop(conn);
+        assert_eq!(wallet(&db, owner).await.expect("wallet").balance_cents, 500);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn concurrent_runs_stay_under_the_cap(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        use_executions(&db, bot, 1_000).await;
+        cap(&db, bot, Some(50)).await;
+        let mut conn = db.acquire().await.expect("connection");
+        top_up(&mut conn, owner, 500, "cs_1").await.expect("top-up");
+        let mut other = db.acquire().await.expect("connection");
+        let (first, second) = tokio::join!(
+            buy_executions(&mut conn, bot, 1_000, 1_000),
+            buy_executions(&mut other, bot, 1_000, 1_000),
+        );
+        assert_eq!(first.expect("first"), Purchase::Covered);
+        assert_eq!(second.expect("second"), Purchase::Covered);
+        drop((conn, other));
+        assert_eq!(extra_executions(&db, bot).await, 1_000);
+        assert_eq!(wallet(&db, owner).await.expect("wallet").balance_cents, 450);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

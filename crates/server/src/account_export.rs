@@ -158,6 +158,7 @@ async fn write_export(
              'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,
              'status_detail', pe.status_detail, 'workspace', b.workspace, 'draft', d.workspace,
              'program', pv.program,
+             'monthly_credit_cap_cents', b.monthly_credit_cap_cents,
              'outgoing_webhooks', COALESCE((
                SELECT jsonb_agg(jsonb_build_object(
                  'url', w.url, 'events', w.events, 'enabled', w.enabled,

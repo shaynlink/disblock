@@ -180,8 +180,9 @@ Billing"); staging uses test-mode prices with the same amounts.
 - **Credits**: a top-up is credited by `checkout.session.completed` once it is
   paid (or by `checkout.session.async_payment_succeeded` for delayed methods),
   once per Checkout Session. Credits are spent automatically, 1,000 executions
-  for €0.50, when a bot passes its monthly executions. Every change is in
-  `credit_ledger`; this query must return no row:
+  for €0.50, when a bot passes its monthly executions, up to the bot's
+  `bots.monthly_credit_cap_cents` when its owner set one (`NULL`: no cap).
+  Every change is in `credit_ledger`; this query must return no row:
 
   ```sql
   SELECT w.user_id FROM credit_wallets w

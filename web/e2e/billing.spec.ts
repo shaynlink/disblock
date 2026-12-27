@@ -33,6 +33,33 @@ test.describe("Plans and credits (mock mode)", () => {
     errors.assertClean();
   });
 
+  test("the owner sets, corrects and removes a bot's monthly credit cap", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/billing?mock=1`);
+    const panel = page.getByRole("region", { name: "Monthly credit cap" });
+    const amount = panel.getByLabel("Cap in euros");
+    const save = panel.getByRole("button", { name: "Save cap" });
+    await expect(panel.getByText("€0.50 in credits spent this month, no cap")).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await amount.fill("2.30");
+    await expect(amount).toHaveAttribute("aria-invalid", "true");
+    await expect(save).toBeDisabled();
+
+    await amount.fill("2.50");
+    await save.click();
+    await expect(panel.getByText("€0.50 of €2.50 in credits spent this month")).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await panel.getByRole("button", { name: "Remove cap" }).click();
+    await expect(panel.getByText("€0.50 in credits spent this month, no cap")).toBeVisible();
+    await expect(amount).toHaveValue("");
+    await expect(panel.getByRole("button", { name: "Remove cap" })).toBeHidden();
+
+    errors.assertClean();
+  });
+
   test("a Free bot sees its grace period, upgrade offers and the locked presence", async ({
     page,
   }) => {

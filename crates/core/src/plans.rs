@@ -20,6 +20,8 @@ pub const CREDIT_BLOCK_EXECUTIONS: i32 = 1_000;
 pub const CREDIT_BLOCK_CENTS: i64 = 50;
 /// The credit top-ups on sale, in euro cents.
 pub const CREDIT_TOP_UPS_CENTS: [i64; 3] = [500, 1_000, 2_000];
+/// The highest monthly credit cap an owner can set on a bot, in euro cents.
+pub const MAX_CREDIT_CAP_CENTS: i64 = 100_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -362,7 +364,8 @@ mod tests {
 
     use super::{
         BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS,
-        FREE_BOTS_PER_ACCOUNT, Plan, PlanRequired, delete_expired_executions, free_bot_count,
+        FREE_BOTS_PER_ACCOUNT, MAX_CREDIT_CAP_CENTS, Plan, PlanRequired, delete_expired_executions,
+        free_bot_count,
     };
 
     const JOIN: &str = r#"{"type":"member_join"}"#;
@@ -437,6 +440,7 @@ mod tests {
                 "block_executions": CREDIT_BLOCK_EXECUTIONS,
                 "block_cents": CREDIT_BLOCK_CENTS,
                 "top_ups_cents": CREDIT_TOP_UPS_CENTS,
+                "max_cap_cents": MAX_CREDIT_CAP_CENTS,
             })
         );
     }

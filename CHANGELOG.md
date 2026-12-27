@@ -9,6 +9,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- A monthly credit cap per bot, on its Billing page: past it, the bot stops
+  until next month even if the account has credits left, so one looping or
+  raided bot cannot empty the credits of the others. The Activity log tells a
+  spent cap from a spent plan. No bot has a cap until its owner sets one.
 - The official Discord server is one click away everywhere: in the headers and
   menus of the public pages, their footers, the landing's questions, the blog
   and the end of each of its posts, the docs, the help center, the app's sidebar

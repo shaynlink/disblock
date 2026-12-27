@@ -7,7 +7,7 @@ use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::quota;
+use super::quota::{self, Refusal};
 
 const ROOT: i64 = 0;
 
@@ -160,7 +160,7 @@ pub async fn plan_and_save(
     environment_id: Uuid,
     context: VariableContext,
     plan: impl FnOnce(&SavedVariables) -> Vec<Execution>,
-) -> Result<Option<Vec<Execution>>, sqlx::Error> {
+) -> Result<Result<Vec<Execution>, Refusal>, sqlx::Error> {
     let mut transaction = db.begin().await?;
     lock(&mut transaction, environment_id).await?;
     let keys = read_keys(context)?;
@@ -168,10 +168,10 @@ pub async fn plan_and_save(
     let mut executions = plan(&saved);
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
-    if !quota::reserve(&mut transaction, bot_id, count).await? {
+    if let Err(refusal) = quota::reserve(&mut transaction, bot_id, count).await? {
         // Keeps that the limit was reached, and that it was told.
         transaction.commit().await?;
-        return Ok(None);
+        return Ok(Err(refusal));
     }
     let writes: Vec<VariableWrite> = executions
         .iter()
@@ -182,7 +182,7 @@ pub async fn plan_and_save(
         execution.writes.clear();
     }
     transaction.commit().await?;
-    Ok(Some(executions))
+    Ok(Ok(executions))
 }
 
 async fn lock(
@@ -551,7 +551,7 @@ mod tests {
         })
         .await
         .expect("plan");
-        assert!(seen.is_some());
+        assert!(seen.is_ok());
     }
 
     /// A run refused still keeps that the bot's webhooks were told.
@@ -591,7 +591,7 @@ mod tests {
             )
             .await
             .expect("plan");
-            assert!(refused.is_none());
+            assert_eq!(refused.err(), Some(Refusal::Quota));
         }
         assert_eq!(queued_events(&db, webhook).await.len(), 1);
     }

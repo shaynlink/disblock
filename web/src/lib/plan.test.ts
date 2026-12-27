@@ -2,10 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import type { BillingStatus, Plan } from "../api.ts";
 import {
   allowsGateway,
+  creditCapReached,
   formatCount,
   formatEuros,
   gatewayGraceEnd,
   isFreePlan,
+  parseCreditCap,
   planFeatures,
   serverLimitExceeded,
 } from "./plan.ts";
@@ -35,6 +37,8 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
     cancel_at_period_end: false,
     executions_this_month: 0,
     extra_executions: 0,
+    credits_spent_cents: 0,
+    monthly_credit_cap_cents: null,
     approximate_guild_count: null,
     gateway_grace_until: null,
     ...overrides,
@@ -104,6 +108,42 @@ describe("allowsGateway", () => {
     expect(allowsGateway(status("free"), NOW)).toBe(false);
     expect(
       allowsGateway(status("free", { gateway_grace_until: "2026-12-01T00:00:00Z" }), NOW),
+    ).toBe(false);
+  });
+});
+
+describe("credit cap", () => {
+  it("reads euros written with a point or a comma", () => {
+    expect(parseCreditCap("5")).toBe(500);
+    expect(parseCreditCap(" 2.50 ")).toBe(250);
+    expect(parseCreditCap("2,5")).toBe(250);
+    expect(parseCreditCap("0")).toBe(0);
+    expect(parseCreditCap("1000")).toBe(100_000);
+  });
+
+  it("refuses what the server would refuse", () => {
+    for (const amount of ["", "abc", "-1", "0.75", "1.234", "1000.50"]) {
+      expect(parseCreditCap(amount)).toBeNull();
+    }
+  });
+
+  it("is reached once the runs are used and one more block would pass it", () => {
+    const spent = {
+      executions_this_month: 3_000,
+      extra_executions: 2_000,
+      credits_spent_cents: 100,
+    };
+    expect(creditCapReached(status("free", { ...spent, monthly_credit_cap_cents: 100 }))).toBe(
+      true,
+    );
+    expect(creditCapReached(status("free", { ...spent, monthly_credit_cap_cents: 150 }))).toBe(
+      false,
+    );
+    expect(creditCapReached(status("free", spent))).toBe(false);
+    expect(
+      creditCapReached(
+        status("free", { ...spent, executions_this_month: 2_999, monthly_credit_cap_cents: 100 }),
+      ),
     ).toBe(false);
   });
 });
