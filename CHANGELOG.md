@@ -402,7 +402,8 @@ tagged release yet: everything below ships with the V1 described in
   who can run these commands in their trigger blocks.
 - The Dynamic Tickets template hides each ticket channel from `@everyone` itself;
   it used to be as visible as its category. Its setup asks for a role of the bot,
-  which keeps the bot in the channels it hides.
+  which keeps the bot in the channels it hides. The "Private ticket channel"
+  snippet does the same, and the editor asks for the bot's and the staff's roles.
 - The Welcome template's embed no longer says "You are join #1", and the `/drop`
   embed names the channel chosen at setup instead of a made-up one.
 - Links between public pages end with a slash, like their canonical URLs. Without
