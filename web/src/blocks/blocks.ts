@@ -1,6 +1,7 @@
 import * as Blockly from "blockly";
 import type { Locale } from "../data/publicRoutes.ts";
 import { registerBotLanguages } from "./botLanguages.ts";
+import { registerCalendar } from "./calendarDays.ts";
 import { registerChoicesField } from "./choicesField.ts";
 import { registerColorField } from "./colorField.ts";
 import { registerCollections } from "./collections.ts";
@@ -221,6 +222,7 @@ function registerParts(): void {
   registerTextFields();
   registerChoicesField();
   registerOptionKinds();
+  registerCalendar();
   registerTranslationsField();
   registerBotLanguages();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {

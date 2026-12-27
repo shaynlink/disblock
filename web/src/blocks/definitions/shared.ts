@@ -8,6 +8,7 @@ export const TRANSLATIONS_MUTATOR = "disblock_translations";
 /** Keeps the languages shown on a command up to date. */
 export const TRANSLATIONS_SUMMARY_EXTENSION = "disblock_translations_summary";
 export const OPTION_KIND_EXTENSION = "disblock_option_kind";
+export const CALENDAR_EXTENSION = "disblock_calendar";
 
 /** Read after a variable's name: "points of this member". */
 export const SCOPES = [

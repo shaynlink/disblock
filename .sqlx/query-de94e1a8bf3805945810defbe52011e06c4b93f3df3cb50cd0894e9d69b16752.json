@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_schedules (environment_id, schedule, last_due_at) VALUES ($1, $2, $3) ON CONFLICT (environment_id, schedule) DO UPDATE SET schedule = EXCLUDED.schedule RETURNING last_due_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_due_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bot_schedules",
+            "name": "last_due_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "de94e1a8bf3805945810defbe52011e06c4b93f3df3cb50cd0894e9d69b16752"
+}

@@ -424,7 +424,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
+            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. [[trigger:every day at …]] runs at a local time instead: every day, on some days of the week or on one day of the month, in the time zone you choose. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
           },
         ],
       },

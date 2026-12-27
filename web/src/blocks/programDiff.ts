@@ -6,6 +6,7 @@ import {
   fromBitfield,
   permissionValue,
 } from "../discord/permissions.ts";
+import { calendarLabel } from "./calendar.ts";
 
 export type TriggerCategory =
   | "commands"
@@ -61,6 +62,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
       return "server";
     case "schedule":
     case "at_time":
+    case "calendar":
     case "custom_event":
     case "on_error":
     case "webhook_received":
@@ -154,6 +156,8 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
       return `at ${trigger.timestamp}`;
+    case "calendar":
+      return calendarLabel(trigger);
     case "custom_event":
       return `event: ${trigger.name}`;
     case "on_error":

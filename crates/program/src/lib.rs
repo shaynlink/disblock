@@ -21,22 +21,24 @@ mod watermark;
 
 pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
-    AtTimeSpec, Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation,
-    ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds,
-    HandlerError, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec,
-    SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
+    AtTimeSpec, Branch, CalendarSpec, CompileError, CompileFailure, CompiledProgram,
+    ComponentLocation, ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart,
+    ErrorLocation, GatewayNeeds, HandlerError, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec,
+    SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError, StepRef,
+    WebhookSpec,
 };
 pub use model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, ChannelFilter, ChannelPermissionPreset,
-    CommandAvailability, CommandContext, CommandIntegrationType, CommandOption,
-    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec,
-    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod,
-    HttpPagination, HttpRetryPolicy, Localizations, MathOp, MessageTransferKind, ModalInputSpec,
-    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
-    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
-    TimestampStyle, Transport, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
+    AttachmentSpec, ButtonSpec, ButtonStyle, CalendarRepeat, ChannelFilter,
+    ChannelPermissionPreset, CommandAvailability, CommandContext, CommandIntegrationType,
+    CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat,
+    DatePart, DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec,
+    EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth,
+    HttpMethod, HttpPagination, HttpRetryPolicy, Localizations, MathOp, MessageTransferKind,
+    ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind,
+    PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
+    SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
+    TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
+    Weekday,
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,

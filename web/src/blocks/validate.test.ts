@@ -1528,4 +1528,41 @@ describe("validateWorkspace", () => {
       { severity: "warning", message: expect.stringContaining("changes its condition") },
     ]);
   });
+
+  it("checks the time, the time zone and the days of a calendar", () => {
+    const errors = (fields: object) =>
+      validateWorkspace(
+        workspaceFrom({
+          blocks: {
+            languageVersion: 0,
+            blocks: [
+              {
+                type: "calendar",
+                fields,
+                inputs: {
+                  ACTIONS: {
+                    block: {
+                      type: "send_message",
+                      fields: { CHANNEL_ID: "123456789012345678", CONTENT: "Hello" },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        }),
+      )
+        .filter((issue) => issue.severity === "error")
+        .map((issue) => issue.message);
+
+    expect(errors({ HOUR: 9, MINUTE: 30, TIMEZONE: "Europe/Paris" })).toEqual([]);
+    expect(errors({ TIMEZONE: "UTC", REPEAT: "monthly", DAY: 31 })).toEqual([]);
+    expect(errors({ TIMEZONE: "Paris" })).toEqual([
+      '"Paris" is not a time zone. Use a name such as Europe/Paris.',
+    ]);
+    expect(errors({ TIMEZONE: "+02:00" })).toHaveLength(1);
+    expect(errors({ REPEAT: "weekly", MONDAY: false })).toEqual([
+      "Tick at least one day of the week.",
+    ]);
+  });
 });

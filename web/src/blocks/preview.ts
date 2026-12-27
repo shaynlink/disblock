@@ -10,6 +10,7 @@ import type {
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
+import { calendarLabel } from "./calendar.ts";
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -122,6 +123,8 @@ export function triggerLabel(trigger: Trigger): string {
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
       return `at <t:${trigger.timestamp}:F>`;
+    case "calendar":
+      return calendarLabel(trigger);
     case "custom_event":
       return `custom event “${trigger.name || "…"}”`;
     case "on_error":

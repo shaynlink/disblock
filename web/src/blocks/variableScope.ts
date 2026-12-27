@@ -75,7 +75,7 @@ function without(scope: VariableScope, names: readonly string[]): VariableScope 
 const ALWAYS = ["now.unix", "event.timestamp", "scope:local"];
 
 /** Runs on a timer belong to no server, and read no saved variable. */
-const TIMERS = new Set(["schedule", "at_time"]);
+const TIMERS = new Set(["schedule", "at_time", "calendar"]);
 
 const USER_ID = ["user", "user.mention", "user.id", "user.created_timestamp", "scope:user"];
 const USER_NAMES = [...USER_ID, "user.name", "user.tag", "user.avatar"];
@@ -188,6 +188,7 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   ),
   schedule: NOTHING,
   at_time: NOTHING,
+  calendar: NOTHING,
   webhook_received: scopeOf([
     "webhook.name",
     "webhook.method",

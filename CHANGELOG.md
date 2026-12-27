@@ -33,6 +33,11 @@ tagged release yet: everything below ships with the V1 described in
   user, channel and server are those of the failed run. Its reply replaces
   "Something went wrong". It counts as an execution, and its own failure does not
   run it again.
+- A calendar trigger (Pro) runs at a local time every day, on some days of the
+  week or on one day of the month, in the time zone of your choice. It follows
+  daylight-saving changes: a time that does not exist runs at the first one that
+  does, a time that happens twice runs once, and day 31 is the last day of shorter
+  months. A run missed for less than an hour is caught up once.
 - A "while" block repeats actions while a condition is true, for 25 turns at
   most. The run fails when the condition is still true after the last one, and
   the editor warns when nothing in the loop can change it.
@@ -401,6 +406,11 @@ tagged release yet: everything below ships with the V1 described in
   that follows the tab, instead of a grey shape floating on white. The example
   blocks lock together: a C-shaped block's foot takes the tab of its last child.
 - The sidebar's "Workspace" title stands clear of the links above it.
+- "Every 7 days" and the other intervals no longer start over when the bot or the
+  runtime restarts: a long interval could never come to its end. The time of the
+  last run is stored, and two runtimes that overlap during a deployment run it
+  once.
+- Date blocks accept `UTC` as a time zone; they only knew `Etc/UTC`.
 - The footer of the docs and the help center wraps its languages instead of
   running off the page, and their header no longer overflows on a tablet.
 - A tab left open during a deploy no longer ends on "Unexpected Application

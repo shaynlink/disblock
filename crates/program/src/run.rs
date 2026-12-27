@@ -8,7 +8,7 @@ use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
 use crate::compile::{
-    Calc, CompiledHandler, CompiledProgram, HttpBody, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
+    Calc, CalendarSpec, CompiledHandler, CompiledProgram, HttpBody, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
     MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS,
     MAX_DEBUG_LOG_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
     MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
@@ -47,6 +47,8 @@ use self::values::{
 };
 
 mod dates;
+
+pub(crate) use self::dates::is_known_timezone;
 mod render;
 mod text;
 mod values;
@@ -157,6 +159,7 @@ pub enum EventKind<'a> {
     AtTime {
         timestamp: i64,
     },
+    Calendar(&'a CalendarSpec),
     CustomEvent {
         name: &'a str,
         payload: &'a Value,
@@ -1054,6 +1057,12 @@ impl CompiledProgram {
                 .at_times
                 .iter()
                 .filter(|entry| entry.spec.timestamp == timestamp)
+                .map(|entry| entry.handler)
+                .collect(),
+            EventKind::Calendar(spec) => self
+                .calendars
+                .iter()
+                .filter(|entry| entry.spec == *spec)
                 .map(|entry| entry.handler)
                 .collect(),
             EventKind::CustomEvent { name, .. } => {
