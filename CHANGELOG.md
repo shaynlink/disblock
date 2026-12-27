@@ -364,6 +364,11 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- A tab left open during a deploy no longer ends on "Unexpected Application
+  Error!" when it opens a page whose file the deploy replaced: it reloads once
+  with the new version, at the address asked for. A page that still cannot load
+  says so, with a button to refresh it. A missing file of the build now answers
+  404; it used to answer the landing's HTML, kept by browsers for a year.
 - The landing page fits every screen: it no longer scrolls sideways on small
   phones, its header no longer runs over at tablet width, and its comparison
   shows both products on a phone. Prices, lists and buttons of the plan cards

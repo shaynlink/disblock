@@ -2,8 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import production from "../../wrangler.jsonc?raw";
 import staging from "../../wrangler.staging.jsonc?raw";
 
-// Cloudflare answers with the application's page for any path missing there,
-// before the worker can send it to the API (`isProxiedPath`).
+// Cloudflare looks for a static file first at any path missing there, before the worker can
+// send it to the API (`isProxiedPath`).
 describe("paths the worker receives", () => {
   it.each([
     ["production", production],

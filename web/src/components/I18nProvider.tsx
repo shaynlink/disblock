@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { APP_COPY, type AppLocale, persistLocale, readStoredLocale } from "../lib/i18nCopy.ts";
+import { APP_COPY, type AppLocale } from "../lib/i18nCopy.ts";
+import { persistLocale, readStoredLocale } from "../lib/uiLocale.ts";
 import { I18nContext } from "../lib/useI18n.ts";
 
 export function I18nProvider({ children }: { children: ReactNode }) {
