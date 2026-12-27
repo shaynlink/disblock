@@ -171,10 +171,6 @@ export interface LocaleMeta {
   ogLocale: string;
   /** Route prefix inside React Router ("" for default locale, "/fr" for French). */
   routePrefix: string;
-  /** Landing route path inside React Router (without trailing slash except root). */
-  routePath: string;
-  /** Canonical pathname on disk / CDN (trailing slash on locale directories). */
-  canonicalPath: string;
 }
 
 export const LOCALE_META: Record<Locale, LocaleMeta> = {
@@ -187,8 +183,6 @@ export const LOCALE_META: Record<Locale, LocaleMeta> = {
     hreflang: "en",
     ogLocale: "en_US",
     routePrefix: "",
-    routePath: "/",
-    canonicalPath: "/",
   },
   fr: {
     code: "fr",
@@ -200,8 +194,6 @@ export const LOCALE_META: Record<Locale, LocaleMeta> = {
     hreflang: "fr",
     ogLocale: "fr_FR",
     routePrefix: "/fr",
-    routePath: "/fr",
-    canonicalPath: "/fr/",
   },
 };
 
@@ -209,20 +201,14 @@ export function isLocale(value: string): value is Locale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
 
+/**
+ * The path of a page, for its links as for its canonical URL. It ends with a slash: the build
+ * writes each page as a directory's index.html, and Cloudflare answers the path without the
+ * slash with a redirect, a wasted request for every link a crawler follows.
+ */
 export function publicRoutePath(locale: Locale, page: PublicPageKind): string {
   const prefix = LOCALE_META[locale].routePrefix;
-  if (page === "landing") {
-    return prefix || "/";
-  }
-  return `${prefix}/${page}`;
-}
-
-export function publicCanonicalPath(locale: Locale, page: PublicPageKind): string {
-  const prefix = LOCALE_META[locale].routePrefix;
-  if (page === "landing") {
-    return prefix ? `${prefix}/` : "/";
-  }
-  return `${prefix}/${page}/`;
+  return page === "landing" ? `${prefix}/` : `${prefix}/${page}/`;
 }
 
 export function publicRouteFromPath(
@@ -261,5 +247,5 @@ export function localeUrl(
   page: PublicPageKind = "landing",
 ): string {
   const base = siteUrl.replace(/\/+$/, "");
-  return `${base}${publicCanonicalPath(locale, page)}`;
+  return `${base}${publicRoutePath(locale, page)}`;
 }

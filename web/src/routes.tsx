@@ -24,7 +24,7 @@ export function preloadBotsPage(): void {
 
 const publicRoutes: RouteObject[] = SUPPORTED_LOCALES.flatMap((locale) =>
   PUBLIC_PAGE_KINDS.filter((page) => page !== "landing" || locale !== DEFAULT_LOCALE).map(
-    (page) => ({ path: publicRoutePath(locale, page).replace(/^\//, ""), element: null }),
+    (page) => ({ path: publicRoutePath(locale, page).replace(/^\/|\/$/g, ""), element: null }),
   ),
 );
 

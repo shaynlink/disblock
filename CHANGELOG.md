@@ -303,6 +303,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- `robots.txt` carries content signals: search engines may index the public site,
+  and AI assistants may cite it and train on it. The API server answers its own
+  names, `hooks.disblock.org` included, with a `robots.txt` that disallows
+  everything. See [docs/operations.md](docs/operations.md#crawlers).
 - The server is three crates: `crates/core` (errors, plans, encryption, credits,
   cost guards and webhook events), `crates/runtime` (what runs the bots) and
   `crates/server` (the routes). Changing a route no longer compiles the runtime.
@@ -384,6 +388,9 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Links between public pages end with a slash, like their canonical URLs. Without
+  it Cloudflare answered each one with a redirect: a fifth of Applebot's requests
+  and nearly half of Epochal's were spent on them.
 - Two sections of the same colour on the public pages are separated by a seam
   that follows the tab, instead of a grey shape floating on white. The example
   blocks lock together: a C-shaped block's foot takes the tab of its last child.
