@@ -23,6 +23,7 @@ import { appButtonClass, cn } from "../../lib/styles.ts";
 import { trackEvent } from "../../lib/analytics.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { useBot } from "./context.ts";
+import { CreditCapPanel } from "./CreditCapPanel.tsx";
 
 type Busy = { kind: "checkout"; plan: Plan } | { kind: "portal" } | null;
 
@@ -178,6 +179,8 @@ export function BillingPage() {
           </div>
         </PanelBody>
       </Panel>
+
+      <CreditCapPanel key={bot.id} botId={bot.id} billing={billing} onChange={setBilling} />
 
       <Panel aria-label={copy.billing.plansTitle}>
         <PanelHeader

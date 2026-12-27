@@ -26,7 +26,8 @@ use disblock_core::credits::{self, Wallet};
 use disblock_core::error::ApiError;
 use disblock_core::guards;
 use disblock_core::plans::{
-    BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits, Plan,
+    BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits,
+    MAX_CREDIT_CAP_CENTS, Plan,
 };
 
 const STRIPE_API: &str = "https://api.stripe.com/v1";
@@ -67,6 +68,10 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/billing/plans", routing::get(plans))
         .route("/billing/bots/{id}", routing::get(status))
+        .route(
+            "/billing/bots/{id}/credit-cap",
+            routing::put(set_credit_cap),
+        )
         .route("/billing/checkout", routing::post(checkout))
         .route("/billing/account", routing::get(account))
         .route("/billing/credits", routing::post(buy_credits))
@@ -89,6 +94,13 @@ struct CheckoutRequest {
 struct CreditsRequest {
     /// One of `plans::CREDIT_TOP_UPS_CENTS`.
     amount_cents: i64,
+}
+
+#[derive(Deserialize)]
+struct CreditCapRequest {
+    /// `null` removes the cap; leaving the field out is an error.
+    #[serde(deserialize_with = "Option::deserialize")]
+    cap_cents: Option<i64>,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -150,6 +162,10 @@ struct BillingStatus {
     cancel_at_period_end: bool,
     executions_this_month: i32,
     extra_executions: i32,
+    /// What `extra_executions` cost.
+    credits_spent_cents: i64,
+    /// The most credits this bot may spend in a month; `None` sets no cap.
+    monthly_credit_cap_cents: Option<i64>,
     approximate_guild_count: Option<i32>,
     #[serde(with = "time::serde::rfc3339::option")]
     gateway_grace_until: Option<OffsetDateTime>,
@@ -185,6 +201,50 @@ async fn status(
         .ok_or(ApiError::NotFound)
 }
 
+/// Set or remove the most credits a bot may spend in a month. Runs already
+/// bought this month stay usable when the new cap is below what they cost.
+async fn set_credit_cap(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
+    Json(body): Json<CreditCapRequest>,
+) -> Result<Json<BillingStatus>, ApiError> {
+    store_credit_cap(&state.db, bot_id, user.id, body.cap_cents).await?;
+    load_status(&state.db, bot_id, user.id)
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
+}
+
+async fn store_credit_cap(
+    db: &PgPool,
+    bot_id: Uuid,
+    owner_id: Uuid,
+    cap_cents: Option<i64>,
+) -> Result<(), ApiError> {
+    if cap_cents.is_some_and(|cap| {
+        !(0..=MAX_CREDIT_CAP_CENTS).contains(&cap) || cap % CREDIT_BLOCK_CENTS != 0
+    }) {
+        return Err(ApiError::BadRequest(
+            "the monthly credit cap goes from €0 to €1,000, in steps of €0.50".to_owned(),
+        ));
+    }
+    let updated = sqlx::query!(
+        "UPDATE bots SET monthly_credit_cap_cents = $3, updated_at = now()
+         WHERE id = $1 AND owner_id = $2",
+        bot_id,
+        owner_id,
+        cap_cents,
+    )
+    .execute(db)
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        return Err(ApiError::NotFound);
+    }
+    Ok(())
+}
+
 /// Plan, subscription and usage this month of one of `owner_id`'s bots.
 async fn load_status(
     db: &PgPool,
@@ -192,7 +252,7 @@ async fn load_status(
     owner_id: Uuid,
 ) -> Result<Option<BillingStatus>, sqlx::Error> {
     let row = sqlx::query!(
-        r#"SELECT b.gateway_grace_until, b.approximate_guild_count,
+        r#"SELECT b.gateway_grace_until, b.approximate_guild_count, b.monthly_credit_cap_cents,
                   s.status AS "status?", s.plan AS "plan?",
                   COALESCE(s.cancel_at_period_end, false) AS "cancel_at_period_end!",
                   COALESCE(u.executions, 0) AS "executions!",
@@ -222,6 +282,8 @@ async fn load_status(
             cancel_at_period_end: row.cancel_at_period_end,
             executions_this_month: row.executions,
             extra_executions: row.extra_executions,
+            credits_spent_cents: credits::spent_cents(row.extra_executions),
+            monthly_credit_cap_cents: row.monthly_credit_cap_cents,
             approximate_guild_count: row.approximate_guild_count,
             gateway_grace_until: row.gateway_grace_until,
         }
@@ -1355,6 +1417,52 @@ mod status_tests {
         assert_eq!(account.bots.len(), 1);
         assert_eq!(account.bots[0].plan, Plan::Free);
         assert_eq!(account.bots[0].monthly_executions, 1_000);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn the_owner_sets_and_removes_the_credit_cap(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        sqlx::query!(
+            "INSERT INTO bot_execution_usage (bot_id, period_start, executions, extra_executions)
+             VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 2500, 2000)",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("usage");
+        for cap in [Some(0), Some(MAX_CREDIT_CAP_CENTS), Some(250), None] {
+            store_credit_cap(&db, bot, owner, cap).await.expect("set");
+            let status = load_status(&db, bot, owner)
+                .await
+                .expect("query")
+                .expect("owned");
+            assert_eq!(status.monthly_credit_cap_cents, cap);
+            assert_eq!(status.credits_spent_cents, 100);
+        }
+        for cap in [-50, 75, MAX_CREDIT_CAP_CENTS + CREDIT_BLOCK_CENTS] {
+            assert!(matches!(
+                store_credit_cap(&db, bot, owner, Some(cap)).await,
+                Err(ApiError::BadRequest(_))
+            ));
+        }
+        assert!(matches!(
+            store_credit_cap(&db, bot, Uuid::new_v4(), Some(100)).await,
+            Err(ApiError::NotFound)
+        ));
+    }
+
+    #[test]
+    fn removing_the_cap_must_be_explicit() {
+        let parse = |json: &str| serde_json::from_str::<CreditCapRequest>(json);
+        assert_eq!(
+            parse(r#"{"cap_cents":null}"#).expect("null").cap_cents,
+            None
+        );
+        assert_eq!(
+            parse(r#"{"cap_cents":500}"#).expect("cap").cap_cents,
+            Some(500)
+        );
+        assert!(parse("{}").is_err());
     }
 
     #[sqlx::test(migrations = "../../migrations")]

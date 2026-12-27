@@ -241,6 +241,8 @@ export function createDevMockHandler(
     waitlist_position: waitlisted ? 3 : null,
   };
 
+  let creditCapCents: number | null = null;
+
   let bot: BotDetail = {
     id: DEMO_BOT_ID,
     application_id: "987654321098765432",
@@ -918,14 +920,19 @@ export function createDevMockHandler(
         }));
         return plans as T;
       }
-      if (method === "GET" && path === `/billing/bots/${bot.id}`) {
+      if (path === `/billing/bots/${bot.id}` || path === `/billing/bots/${bot.id}/credit-cap`) {
+        if (method === "PUT") {
+          creditCapCents = (body as { cap_cents: number | null }).cap_cents;
+        }
         const status: BillingStatus = {
           plan,
           limits: PLAN_LIMITS[plan],
           status: plan === "free" ? null : "active",
           cancel_at_period_end: false,
           executions_this_month: executions.length,
-          extra_executions: 0,
+          extra_executions: 1_000,
+          credits_spent_cents: 50,
+          monthly_credit_cap_cents: creditCapCents,
           approximate_guild_count: 3,
           // A Free bot created before plans: still in its gateway grace,
           // unless `?mockGrace=none` previews one created since.
@@ -1043,7 +1050,7 @@ export function createDevMockHandler(
               name: bot.name,
               plan,
               executions_this_month: executions.length,
-              extra_executions: 0,
+              extra_executions: 1_000,
               monthly_executions: PLAN_LIMITS[plan].monthly_executions,
             },
           ],
