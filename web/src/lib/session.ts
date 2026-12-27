@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import { DEFAULT_LOCALE, publicRouteFromPath } from "../data/publicRoutes.ts";
 import type { User } from "../types.ts";
+import { AUTHORIZE_PATH, takePendingAuthorization } from "./pendingAuthorization.ts";
 
 /** The signed-in user, provided by the app shell. */
 export const UserContext = createContext<User | null>(null);
@@ -40,7 +41,8 @@ export const SIGNED_IN_PARAM = "signed_in";
 
 /**
  * Turns the sign-in callback's `/?signed_in=1` into the session hint and drops the parameter,
- * so a reload or a shared link does not count as a sign-in.
+ * so a reload or a shared link does not count as a sign-in. A visitor who signed in to answer
+ * an application goes back to its request.
  */
 export function adoptSignInReturn(): void {
   const url = new URL(window.location.href);
@@ -49,7 +51,12 @@ export function adoptSignInReturn(): void {
   }
   writeSessionHint(true);
   url.searchParams.delete(SIGNED_IN_PARAM);
-  window.history.replaceState(window.history.state, "", url);
+  const pending = takePendingAuthorization();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    pending === null ? url : `${AUTHORIZE_PATH}${pending}`,
+  );
 }
 
 /**

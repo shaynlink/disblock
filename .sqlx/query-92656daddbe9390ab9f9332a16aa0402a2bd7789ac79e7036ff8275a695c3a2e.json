@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_execution_usage\n           SET told_limit = $2 + extra_executions\n           WHERE bot_id = $1\n             AND period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n             AND told_limit IS DISTINCT FROM $2 + extra_executions\n           RETURNING told_limit AS \"told_limit!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "told_limit!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_execution_usage",
+            "name": "told_limit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "92656daddbe9390ab9f9332a16aa0402a2bd7789ac79e7036ff8275a695c3a2e"
+}

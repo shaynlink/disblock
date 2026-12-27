@@ -334,7 +334,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Modifie le nom d'une règle AutoMod et son activation, sans toucher à ses mots-clés ni à ses actions.",
   delete_automod_rule: "Supprime une règle AutoMod par son ID.",
   logic_switch_three:
-    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ».",
+    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ». Utilisez + et − pour ajouter ou retirer un cas.",
   logic_is_defined: "Faux uniquement pour rien (null). Un texte vide, zéro et faux existent.",
   logic_same_type:
     "Vrai quand les deux valeurs ont le même type : texte, nombre entier, décimal, vrai / faux, liste ou objet.",

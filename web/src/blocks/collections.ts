@@ -1,16 +1,17 @@
 /**
- * The list and object blocks: a row of slots the user grows and shrinks with the block's own
- * + and − buttons. The number of slots is saved with the block.
+ * The list, object and switch blocks: a row of slots the user grows and shrinks with the block's
+ * own + and − buttons. The number of slots is saved with the block.
  */
 import * as Blockly from "blockly";
 import {
   COLLECTIONS,
-  DEFAULT_SIZE,
   LIST_ITEMS_MUTATOR,
-  MAX_COLLECTION_SIZE,
   OBJECT_ENTRIES_MUTATOR,
   sizeOf,
+  SWITCH_CASES_MUTATOR,
 } from "./collectionSlots.ts";
+import type { Locale } from "../data/publicRoutes.ts";
+import { SWITCH_CASE_TEXT } from "./language/index.ts";
 import { slotDefault } from "./slotDefaults.ts";
 
 interface CollectionBlock extends Blockly.Block {
@@ -28,8 +29,9 @@ const REMOVE_ICON = icon("M6 10h8");
 
 /** One click on + or −: a single step to undo. */
 function change(block: CollectionBlock, by: 1 | -1): void {
+  const { slot, first, min, max } = COLLECTIONS[block.type];
   const size = block.size_ + by;
-  if (block.isInFlyout || !block.isEditable() || size < 0 || size > MAX_COLLECTION_SIZE) {
+  if (block.isInFlyout || !block.isEditable() || size < min || size > max) {
     return;
   }
   const before = JSON.stringify({ size: block.size_ });
@@ -49,9 +51,8 @@ function change(block: CollectionBlock, by: 1 | -1): void {
       ),
     );
     if (by > 0) {
-      const { slot } = COLLECTIONS[block.type];
       block
-        .getInput(`${slot}${size - 1}`)
+        .getInput(`${slot}${size - 1 + first}`)
         ?.connection?.setShadowState(slotDefault("Any")?.shadow ?? null);
     }
   } finally {
@@ -61,7 +62,14 @@ function change(block: CollectionBlock, by: 1 | -1): void {
   }
 }
 
-const mixin = {
+/** What follows the slots of a block: its buttons, then the input they come before, if any. */
+const AFTER_SLOTS: Readonly<Record<string, string | null>> = {
+  [LIST_ITEMS_MUTATOR]: null,
+  [OBJECT_ENTRIES_MUTATOR]: null,
+  [SWITCH_CASES_MUTATOR]: "DEFAULT",
+};
+
+const mixin = (mutator: string, locale: () => Locale) => ({
   size_: 0,
 
   saveExtraState(this: CollectionBlock): { size: number } {
@@ -69,17 +77,27 @@ const mixin = {
   },
 
   loadExtraState(this: CollectionBlock, state: unknown): void {
-    this.resize_(sizeOf(state));
+    this.resize_(sizeOf(COLLECTIONS[this.type], state));
   },
 
   resize_(this: CollectionBlock, size: number): void {
-    const { slot, key } = COLLECTIONS[this.type];
+    const { slot, key, branch, first } = COLLECTIONS[this.type];
     while (this.size_ > size) {
       this.size_ -= 1;
-      this.removeInput(`${slot}${this.size_}`);
+      this.removeInput(`${slot}${this.size_ + first}`);
+      if (branch) {
+        this.removeInput(`${branch}${this.size_ + first}`);
+      }
     }
     while (this.size_ < size) {
-      const input = this.appendValueInput(`${slot}${this.size_}`);
+      const input = this.appendValueInput(`${slot}${this.size_ + first}`);
+      if (branch) {
+        const [before, between] = SWITCH_CASE_TEXT[locale()];
+        input.appendField(before);
+        this.appendStatementInput(`${branch}${this.size_ + first}`)
+          .setCheck("action")
+          .appendField(between);
+      }
       if (key) {
         input
           .appendField(new Blockly.FieldTextInput(`key_${this.size_ + 1}`), `${key}${this.size_}`)
@@ -87,9 +105,13 @@ const mixin = {
       }
       this.size_ += 1;
     }
+    const after = AFTER_SLOTS[mutator];
     this.moveInputBefore("BUTTONS", null);
+    if (after) {
+      this.moveInputBefore(after, null);
+    }
   },
-};
+});
 
 function addButtons(this: Blockly.Block): void {
   const block = this as CollectionBlock;
@@ -99,13 +121,14 @@ function addButtons(this: Blockly.Block): void {
     .appendDummyInput("BUTTONS")
     .appendField(button(REMOVE_ICON, "−", -1))
     .appendField(button(ADD_ICON, "+", 1));
-  block.resize_(DEFAULT_SIZE);
+  block.resize_(COLLECTIONS[block.type].start);
 }
 
-export function registerCollections(): void {
-  for (const name of [LIST_ITEMS_MUTATOR, OBJECT_ENTRIES_MUTATOR]) {
+/** Registers the blocks' + and − buttons; `locale` tells the language blocks are written in. */
+export function registerCollections(locale: () => Locale): void {
+  for (const name of Object.keys(AFTER_SLOTS)) {
     if (!Blockly.Extensions.isRegistered(name)) {
-      Blockly.Extensions.registerMutator(name, { ...mixin }, addButtons);
+      Blockly.Extensions.registerMutator(name, mixin(name, locale), addButtons);
     }
   }
 }

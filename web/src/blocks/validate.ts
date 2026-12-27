@@ -1490,6 +1490,24 @@ function validateModalInputs(
       inputBlockId,
       triggerLabel,
     );
+    const min = input.min_length ?? 0;
+    const max = input.max_length ?? DISCORD_LIMITS.MAX_MODAL_VALUE_LEN;
+    if (
+      !Number.isInteger(min) ||
+      !Number.isInteger(max) ||
+      min < 0 ||
+      max < 1 ||
+      max > DISCORD_LIMITS.MAX_MODAL_VALUE_LEN ||
+      min > max
+    ) {
+      v.push(
+        "error",
+        "discord_limit",
+        inputBlockId,
+        triggerLabel,
+        `The length of a form field goes from 0 to ${DISCORD_LIMITS.MAX_MODAL_VALUE_LEN} characters, the smallest first.`,
+      );
+    }
   }
 }
 
@@ -3112,7 +3130,7 @@ function validateStatementList(
             "discord_limit",
             blockId,
             triggerLabel,
-            "Timeout must last between 1 minute and 28 days.",
+            "Timeout must last between 1 second and 28 days.",
           );
         }
         v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);

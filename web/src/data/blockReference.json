@@ -543,7 +543,7 @@
         "en": "depending on …",
         "fr": "selon …"
       },
-      "description": "Evaluates the value once, then runs the first matching case or the default branch.",
+      "description": "Evaluates the value once, then runs the first matching case or the default branch. Use + and − to add or remove a case.",
       "trigger": false
     },
     {

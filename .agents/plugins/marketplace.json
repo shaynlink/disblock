@@ -1,0 +1,12 @@
+{
+  "name": "disblock",
+  "interface": { "displayName": "Disblock" },
+  "plugins": [
+    {
+      "name": "disblock",
+      "source": { "source": "local", "path": "./plugins/disblock" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

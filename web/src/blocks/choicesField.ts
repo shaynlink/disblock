@@ -57,6 +57,9 @@ export const FIELD_CHOICES: Readonly<Record<ChoiceList, readonly FieldChoice[]>>
   ],
 };
 
+/** What the blocks that once offered a single choice saved for none. */
+const NO_CHOICE = "any";
+
 const ANY: Record<Locale, string> = { en: "any", fr: "tous" };
 
 /** The filter Discord takes for a file type typed as `pdf`, `.pdf`, `image/*` or a MIME type. */
@@ -105,9 +108,9 @@ export class FieldChoices extends Blockly.Field<string> {
 
   /** What the list does not know stays in the value, for validation to name it. */
   protected override doClassValidation_(value: string): string {
-    const entries = splitChoices(value).map((entry) =>
-      this.list === "fileTypes" ? (fileTypeOf(entry) ?? entry) : entry,
-    );
+    const entries = splitChoices(value)
+      .filter((entry) => entry !== NO_CHOICE)
+      .map((entry) => (this.list === "fileTypes" ? (fileTypeOf(entry) ?? entry) : entry));
     return [...new Set(entries)].join(", ");
   }
 

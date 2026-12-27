@@ -100,7 +100,14 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
     "files {ATTACHMENTS}",
   ],
   defer_interaction: ["show “thinking…” (only visible to them {EPHEMERAL})"],
-  followup_interaction: ["send another reply {CONTENT}", "only visible to them {EPHEMERAL}"],
+  followup_interaction: [
+    "send another reply {CONTENT}",
+    "only visible to them {EPHEMERAL}",
+    "embeds {EMBEDS}",
+    "buttons & menus {COMPONENTS}",
+    "poll {POLL}",
+    "files {ATTACHMENTS}",
+  ],
   send_message: ["send {CONTENT}", "in channel {CHANNEL_ID}"],
   send_rich_message: [
     "send a rich message {CONTENT}",
@@ -233,6 +240,7 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   modal_text_input: [
     "form field {ID} label {LABEL} style {STYLE}",
     "hint {PLACEHOLDER} prefilled with {VALUE} required {REQUIRED}",
+    "between {MIN_LENGTH} and {MAX_LENGTH} characters",
   ],
   react: ["react with {EMOJI}"],
   add_role: ["give role {ROLE_ID}"],
@@ -281,7 +289,7 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
     "set the system messages channel {CHANNEL_MODE} {CHANNEL_ID}",
     "reason {REASON}",
   ],
-  timeout_member: ["time out member {MEMBER_ID} for {MINUTES} minutes", "reason {REASON}"],
+  timeout_member: ["time out member {MEMBER_ID} for {MINUTES} {UNIT}", "reason {REASON}"],
   kick_member: ["kick member {MEMBER_ID}", "reason {REASON}"],
   ban_member: ["ban member {MEMBER_ID}", "reason {REASON}"],
   unban_user: ["unban user {USER_ID}", "reason {REASON}"],
@@ -294,6 +302,7 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   create_automod_rule: [
     "create AutoMod rule {NAME} blocking words {KEYWORDS}",
     "explanation shown {CUSTOM_MESSAGE} alert channel {ALERT_CHANNEL_ID}",
+    "reason {REASON}",
   ],
   update_automod_rule: [
     "change AutoMod rule {RULE_ID} name {NAME} on {ENABLED}",
@@ -305,13 +314,7 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   logic_if: ["if {CONDITION}", "then {THEN}", "else {ELSE}"],
   logic_if_only: ["if {CONDITION}", "then {THEN}"],
   logic_if_elseif: ["if {COND1}", "then {THEN1}", "else if {COND2}", "then {THEN2}", "else {ELSE}"],
-  logic_switch_three: [
-    "depending on {VALUE}",
-    "if it is {CASE1} then {THEN1}",
-    "if it is {CASE2} then {THEN2}",
-    "if it is {CASE3} then {THEN3}",
-    "otherwise {DEFAULT}",
-  ],
+  logic_switch_three: ["depending on {VALUE}", "otherwise {DEFAULT}"],
   logic_ternary: ["if {CONDITION} then {WHEN_TRUE} else {WHEN_FALSE}"],
   logic_is_empty: ["{VALUE} is empty"],
   logic_is_defined: ["{VALUE} exists"],

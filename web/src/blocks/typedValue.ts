@@ -7,7 +7,7 @@ import { slotType } from "./valueTypes.ts";
  * Scratch. Discord IDs stay text, and so does anything a number would not give back as typed:
  * `007`, `1.50`, `+5`.
  */
-function typedNumber(raw: string): number | null {
+export function typedNumber(raw: string): number | null {
   const number = Number(raw);
   return raw !== "" && raw.length <= 15 && Number.isFinite(number) && String(number) === raw
     ? number

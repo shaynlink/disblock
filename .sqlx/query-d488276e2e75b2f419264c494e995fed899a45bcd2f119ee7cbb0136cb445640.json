@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bots\n         SET workspace = COALESCE($3, workspace),\n             source_template = COALESCE($4, source_template),\n             updated_at = now()\n         WHERE id = $1 AND owner_id = $2\n         RETURNING enabled",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "enabled"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d488276e2e75b2f419264c494e995fed899a45bcd2f119ee7cbb0136cb445640"
+}

@@ -245,7 +245,17 @@ export const moderationBlocks = [
     type: "timeout_member",
     args0: [
       { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
-      { type: "field_number", name: "MINUTES", value: 10, min: 1, max: 40320, precision: 1 },
+      { type: "field_number", name: "MINUTES", value: 10, min: 1, max: 2_419_200, precision: 1 },
+      {
+        type: "field_dropdown",
+        name: "UNIT",
+        options: [
+          ["minutes", "minutes"],
+          ["seconds", "seconds"],
+          ["hours", "hours"],
+          ["days", "days"],
+        ],
+      },
     ],
     args1: [{ type: "field_input", name: "REASON", text: "" }],
     previousStatement: "action",
@@ -340,6 +350,7 @@ export const moderationBlocks = [
       { type: "field_input", name: "CUSTOM_MESSAGE", text: "" },
       { type: "field_discord_resource", name: "ALERT_CHANNEL_ID", text: "", resource: "channel" },
     ],
+    args2: [{ type: "field_input", name: "REASON", text: "" }],
     previousStatement: "action",
     nextStatement: "action",
     tooltip:

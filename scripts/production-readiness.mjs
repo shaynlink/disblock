@@ -14,7 +14,12 @@ export const REQUIRED_GITHUB_VARIABLES = [
   "LEGAL_PUBLICATION_DIRECTOR",
 ];
 
-export const REQUIRED_GITHUB_SECRETS = ["FLY_API_TOKEN", "CLOUDFLARE_API_TOKEN"];
+export const REQUIRED_GITHUB_SECRETS = [
+  "FLY_API_TOKEN",
+  "CLOUDFLARE_API_TOKEN",
+  // Uploads the source maps: without them, Sentry only shows minified code.
+  "SENTRY_AUTH_TOKEN",
+];
 
 export const REQUIRED_FLY_SECRETS = [
   "DATABASE_URL",

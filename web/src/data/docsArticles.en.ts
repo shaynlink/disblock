@@ -261,6 +261,20 @@ export const DOCS_EN: DocArticles = {
         ],
       },
       {
+        id: "browser-assistant",
+        heading: "Ask your browser's assistant",
+        blocks: [
+          {
+            type: "p",
+            text: 'If your browser has an assistant that supports WebMCP, open a bot\'s blocks and ask it for what you want: "add a /rules command", "why does /ticket not answer?". It reads the blocks on screen, changes them in front of you and tries them in the simulator.',
+          },
+          {
+            type: "p",
+            text: "A notice says what it changed, and **Undo** takes it back in one step. It never saves: your bot only changes when you click **Save**. In Chrome, WebMCP is still being tested and has to be turned on in `chrome://flags`.",
+          },
+        ],
+      },
+      {
         id: "shortcuts",
         heading: "Keyboard shortcuts",
         blocks: [
@@ -663,6 +677,24 @@ export const DOCS_EN: DocArticles = {
           },
         ],
       },
+      {
+        id: "outgoing-webhooks",
+        heading: "Hear about it on your own server",
+        blocks: [
+          {
+            type: "p",
+            text: "**Settings → Outgoing webhooks** lists addresses Disblock calls when something happens to the bot: a deployment that succeeded or failed, errors gathered every 5 minutes, a token Discord refuses, the monthly run limit, or a suspension. **Send a test** tries the address right away.",
+          },
+          {
+            type: "p",
+            text: "Each request is a signed JSON POST in the [Standard Webhooks](https://www.standardwebhooks.com) format, whose libraries check the signature with the secret shown when you create the webhook. Your server has 10 seconds to answer with a 2xx status.",
+          },
+          {
+            type: "p",
+            text: "Otherwise Disblock tries again up to 6 times over a day and a half. **Show deliveries** says what your server answered, and **Send again** repeats a delivery. After 3 days without a success, the webhook is turned off until you turn it on again.",
+          },
+        ],
+      },
     ],
   },
   "discord-setup": {
@@ -771,7 +803,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts.',
+              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts. Choosing it needs a paid plan.',
               "**Hosting**: start or stop the bot from its header. A stopped bot disconnects and does not answer.",
               "**Bot token**: after resetting it in the Developer Portal, paste the new one here. Blocks and variables are kept.",
             ],
@@ -810,6 +842,7 @@ export const DOCS_EN: DocArticles = {
               ["Program versions", "Last 10", "Last 50", "All", "All"],
               ["Custom status", "—", "Included", "Included", "Included"],
               ["“Made with Disblock” footer", "Yes", "—", "—", "—"],
+              ["Outgoing webhooks", "1", "3", "10", "25"],
               ["Priority support", "—", "—", "Included", "Included"],
             ],
           },
@@ -827,11 +860,12 @@ export const DOCS_EN: DocArticles = {
             type: "list",
             items: [
               "Each time a trigger runs counts as **one run**, whatever it does.",
-              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
               "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
-              "A Free bot adds **Made with Disblock** to the footer of the last embed of each message, after the footer's own text; plain text messages are unchanged. The editor's preview and simulator show it, and upgrading the bot removes it.",
+              "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer; plain text messages are unchanged. The editor's preview and simulator show it.",
+              "A Free bot also shows **Made by Disblock** at the end of its bio, after your own text, and as its status when it has one. Upgrading the bot removes every mention.",
             ],
           },
           {
@@ -853,6 +887,10 @@ export const DOCS_EN: DocArticles = {
           {
             type: "p",
             text: "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
+          },
+          {
+            type: "p",
+            text: "To keep one bot from emptying your credits, set a **Monthly credit cap** on its Billing page, in steps of €0.50. At the cap, the bot stops until next month even if you have credits left, and the Activity log says so; raising the cap starts it again at once. A cap of 0 never spends credits. Without a cap, only your balance limits it.",
           },
         ],
       },
@@ -937,7 +975,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history and saved variables. Tokens are never included.",
+              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included.",
               "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
               "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
             ],
@@ -1043,7 +1081,7 @@ export const DOCS_EN: DocArticles = {
                 id: "limit-reached",
                 question: 'Activity shows "monthly execution limit reached"',
                 answer: [
-                  "The bot used its runs for the month (1,000 on Free) and your account has no [credits](plans-and-billing#credits) left. It answers again next month, right away once you add credits, or once it is on a higher plan.",
+                  "The bot used its runs for the month (1,000 on Free) and either your account has no [credits](plans-and-billing#credits) left, or the bot spent its monthly credit cap: the message then says so. It answers again next month, right away once you add credits or raise the cap, or once it is on a higher plan.",
                 ],
               },
               {

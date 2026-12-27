@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Program } from "../types.ts";
+import type { Program, Statement } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
@@ -2463,7 +2463,7 @@ describe("flow simulator", () => {
     });
   });
 
-  it("renders placeholders in a footer before adding a Free bot's watermark", () => {
+  it("keeps a Free bot's own footer, and adds the watermark once its placeholders are empty", () => {
     const program: Program = {
       handlers: [
         {
@@ -2496,7 +2496,14 @@ describe("flow simulator", () => {
     expect(
       simulateHandler(program, 0, { ...input, watermark: { iconUrl: null } }).messages[0]
         ?.embeds?.[0]?.footer,
-    ).toEqual({ text: "For ada · Made with Disblock" });
+    ).toEqual({ text: "For ada" });
+
+    const reply = program.handlers[0]!.actions[0] as Extract<Statement, { type: "reply" }>;
+    reply.embeds![0]!.footer = { text: "{option.note}" };
+    expect(
+      simulateHandler(program, 0, { ...input, options: { note: "" }, watermark: { iconUrl: null } })
+        .messages[0]?.embeds?.[0]?.footer,
+    ).toEqual({ text: "Made with Disblock" });
   });
 
   it("simulates native iteration, isolated parallel leaves, wrappers, and delayed debounce", () => {

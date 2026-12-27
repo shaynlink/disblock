@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO executions (bot_id, environment_id, trigger, success, error, duration_ms)\n             SELECT $1, $1, 'run ' || n, n % 2 = 1,\n                    CASE WHEN n % 2 = 0 THEN E'Missing\\n\\u001b[31mAccess' END, n\n             FROM generate_series(1, $2::int) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cf3e8492d0284bff6882773a956817ae5db1bf65f8aec08b0c53d89d374fb420"
+}

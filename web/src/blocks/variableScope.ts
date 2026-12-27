@@ -5,6 +5,7 @@
  */
 import type * as Blockly from "blockly";
 import type { Scope } from "../types.ts";
+import { collectionBranches } from "./collectionSlots.ts";
 
 /** `ready`: always filled at that point. `sometimes`: only on some paths, or for some events. */
 export type Availability = "ready" | "sometimes";
@@ -494,7 +495,9 @@ export class VariableFlow {
         return oneOf(["THEN1", "THEN2", "ELSE"].map((input) => this.through(block, input)));
       case "logic_switch_three":
         return oneOf(
-          ["THEN1", "THEN2", "THEN3", "DEFAULT"].map((input) => this.through(block, input)),
+          [...collectionBranches(block.type, block.saveExtraState?.()), "DEFAULT"].map((input) =>
+            this.through(block, input),
+          ),
         );
       case "logic_if_only":
         return perhaps(this.through(block, "THEN"));

@@ -261,6 +261,20 @@ export const DOCS_FR: DocArticles = {
         ],
       },
       {
+        id: "browser-assistant",
+        heading: "Demander à l'assistant du navigateur",
+        blocks: [
+          {
+            type: "p",
+            text: "Si votre navigateur a un assistant compatible avec WebMCP, ouvrez les blocs d'un bot et demandez-lui ce que vous voulez : « ajoute une commande /regles », « pourquoi /ticket ne répond pas ? ». Il lit les blocs à l'écran, les modifie sous vos yeux et les essaie dans le simulateur.",
+          },
+          {
+            type: "p",
+            text: "Un message dit ce qu'il a changé, et **Annuler** revient en arrière en une fois. Il n'enregistre jamais : votre bot ne change que si vous cliquez sur **Enregistrer**. Dans Chrome, WebMCP est encore en test et s'active dans `chrome://flags`.",
+          },
+        ],
+      },
+      {
         id: "shortcuts",
         heading: "Raccourcis clavier",
         blocks: [
@@ -672,6 +686,24 @@ export const DOCS_FR: DocArticles = {
           },
         ],
       },
+      {
+        id: "outgoing-webhooks",
+        heading: "Être prévenu sur votre serveur",
+        blocks: [
+          {
+            type: "p",
+            text: "**Paramètres → Webhooks sortants** liste les adresses que Disblock appelle quand quelque chose arrive au bot : un déploiement réussi ou échoué, les erreurs regroupées toutes les 5 minutes, un token refusé par Discord, la limite d'exécutions du mois ou une suspension. **Envoyer un test** essaie l'adresse tout de suite.",
+          },
+          {
+            type: "p",
+            text: "Chaque requête est un POST JSON signé au format [Standard Webhooks](https://www.standardwebhooks.com), dont les bibliothèques vérifient la signature avec le secret affiché à la création du webhook. Votre serveur a 10 secondes pour répondre avec un statut 2xx.",
+          },
+          {
+            type: "p",
+            text: "Sinon, Disblock réessaie jusqu'à 6 fois en un jour et demi. **Voir les envois** montre ce que votre serveur a répondu, et **Renvoyer** répète un envoi. Après 3 jours sans succès, le webhook est désactivé jusqu'à ce que vous le réactiviez.",
+          },
+        ],
+      },
     ],
   },
   "discord-setup": {
@@ -780,7 +812,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages.",
+              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages. La choisir demande une offre payante.",
               "**Hébergement** : démarrez ou arrêtez le bot depuis son en-tête. Un bot arrêté se déconnecte et ne répond plus.",
               "**Token du bot** : après l'avoir réinitialisé dans le Developer Portal, collez le nouveau ici. Blocs et variables sont conservés.",
             ],
@@ -825,6 +857,7 @@ export const DOCS_FR: DocArticles = {
               ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
               ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
               ["Pied « Made with Disblock »", "Oui", "—", "—", "—"],
+              ["Webhooks sortants", "1", "3", "10", "25"],
               ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
             ],
           },
@@ -842,11 +875,12 @@ export const DOCS_FR: DocArticles = {
             type: "list",
             items: [
               "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
-              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
+              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
               "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
-              "Un bot Free ajoute **Made with Disblock** au pied du dernier embed de chaque message, après le texte du pied ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent, et passer le bot à une offre payante le retire.",
+              "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",
+              "Un bot Free affiche aussi **Made by Disblock** à la fin de sa bio, après votre propre texte, et comme statut quand il en a un. Passer le bot à une offre payante retire toutes les mentions.",
             ],
           },
           {
@@ -868,6 +902,10 @@ export const DOCS_FR: DocArticles = {
           {
             type: "p",
             text: "La même page affiche votre solde, chaque recharge et chaque achat, et les exécutions de chaque bot ce mois-ci.",
+          },
+          {
+            type: "p",
+            text: "Pour éviter qu'un bot vide vos crédits, fixez un **Plafond mensuel de crédits** sur sa page Facturation, par pas de 0,50 €. Une fois le plafond atteint, le bot s'arrête jusqu'au mois suivant même s'il vous reste des crédits, et le journal d'activité l'indique ; relever le plafond le relance tout de suite. Avec un plafond de 0, il n'utilise jamais de crédits. Sans plafond, seul votre solde le limite.",
           },
         ],
       },
@@ -952,7 +990,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions et variables sauvegardées. Les tokens ne sont jamais inclus.",
+              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées, webhooks sortants et accès à l'API. Les tokens et les secrets ne sont jamais inclus.",
               "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal.",
               "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible.",
             ],
@@ -1059,7 +1097,7 @@ export const DOCS_FR: DocArticles = {
                 id: "limit-reached",
                 question: "Activité affiche « monthly execution limit reached »",
                 answer: [
-                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et votre compte n'a plus de [crédits](plans-and-billing#credits). Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits, ou une fois passé à une offre supérieure.",
+                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et soit votre compte n'a plus de [crédits](plans-and-billing#credits), soit le bot a dépensé son plafond mensuel de crédits : le message le précise alors. Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits ou relevez le plafond, ou une fois passé à une offre supérieure.",
                 ],
               },
               {
