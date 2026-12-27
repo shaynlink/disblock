@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outgoing_webhooks SET failing_since = NULL\n         WHERE id = $1 AND failing_since IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d3031dc6cf2ca07b266418878882ecba7fa35786e4912a6c314f0d0c6f9d8a2b"
+}

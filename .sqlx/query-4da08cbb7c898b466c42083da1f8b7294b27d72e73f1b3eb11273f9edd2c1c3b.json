@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.id, g.scopes, g.bot_ids, u.id AS user_id, u.username\n             FROM oauth_access_tokens t\n             JOIN oauth_grants g ON g.id = t.grant_id\n             JOIN users u ON u.id = g.user_id\n             WHERE t.token_hash = $1\n               AND t.expires_at > now()\n               AND g.resource = $2\n               AND u.banned_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "oauth_grants",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "scopes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "oauth_grants",
+            "name": "scopes"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "bot_ids",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "oauth_grants",
+            "name": "bot_ids"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "4da08cbb7c898b466c42083da1f8b7294b27d72e73f1b3eb11273f9edd2c1c3b"
+}

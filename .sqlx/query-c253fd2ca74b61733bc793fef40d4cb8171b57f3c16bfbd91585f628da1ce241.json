@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_execution_usage SET extra_executions = 1000",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "c253fd2ca74b61733bc793fef40d4cb8171b57f3c16bfbd91585f628da1ce241"
+}

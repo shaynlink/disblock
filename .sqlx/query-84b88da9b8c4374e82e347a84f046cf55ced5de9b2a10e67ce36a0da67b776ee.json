@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE webhook_deliveries\n           SET status = CASE WHEN attempts >= $4 THEN 'failed' ELSE 'pending' END,\n               response_status = $2, error = $3\n           WHERE id = $1 AND status = 'pending'\n           RETURNING status = 'failed' AS \"ended!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ended!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "84b88da9b8c4374e82e347a84f046cf55ced5de9b2a10e67ce36a0da67b776ee"
+}

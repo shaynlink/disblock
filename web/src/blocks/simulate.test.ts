@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Program } from "../types.ts";
+import type { Program, Statement } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
@@ -2463,7 +2463,7 @@ describe("flow simulator", () => {
     });
   });
 
-  it("renders placeholders in a footer before adding a Free bot's watermark", () => {
+  it("keeps a Free bot's own footer, and adds the watermark once its placeholders are empty", () => {
     const program: Program = {
       handlers: [
         {
@@ -2496,7 +2496,14 @@ describe("flow simulator", () => {
     expect(
       simulateHandler(program, 0, { ...input, watermark: { iconUrl: null } }).messages[0]
         ?.embeds?.[0]?.footer,
-    ).toEqual({ text: "For ada · Made with Disblock" });
+    ).toEqual({ text: "For ada" });
+
+    const reply = program.handlers[0]!.actions[0] as Extract<Statement, { type: "reply" }>;
+    reply.embeds![0]!.footer = { text: "{option.note}" };
+    expect(
+      simulateHandler(program, 0, { ...input, options: { note: "" }, watermark: { iconUrl: null } })
+        .messages[0]?.embeds?.[0]?.footer,
+    ).toEqual({ text: "Made with Disblock" });
   });
 
   it("simulates native iteration, isolated parallel leaves, wrappers, and delayed debounce", () => {
@@ -2592,5 +2599,51 @@ describe("flow simulator", () => {
     expect(
       result.trace.some((step) => step.stepType === "parallel" && step.outcome === "ran"),
     ).toBe(true);
+  });
+
+  const input = {
+    userName: "ada",
+    userId: "420000000000000042",
+    channelId: "111",
+    channelName: "general",
+    roleIds: [],
+    options: {},
+    variables: {},
+  };
+  const count = (goal: number, turns: number): Statement => ({
+    type: "while",
+    condition: {
+      type: "compare",
+      op: "less",
+      left: { type: "variable", scope: "local", name: "n" },
+      right: { type: "number", value: goal },
+    },
+    max_turns: turns,
+    do: [{ type: "change_variable", scope: "local", name: "n", by: { type: "number", value: 1 } }],
+  });
+  const looping = (...actions: Statement[]) =>
+    simulateHandler({ handlers: [{ trigger: { type: "member_join" }, actions }] }, 0, input);
+
+  it("runs a while loop until its condition is false, and fails after its last turn", () => {
+    const done = looping(count(3, 5), { type: "debug_log", message: "{var:n}" });
+    expect(done.error).toBeFalsy();
+    expect(done.actions.at(-1)?.summary).toContain("3");
+    expect(looping(count(6, 5)).error).toBe("The while loop was not over after 5 turns.");
+  });
+
+  it("ends nested loops that do too much, as the bot does", () => {
+    let nested: Statement = {
+      type: "change_variable",
+      scope: "local",
+      name: "n",
+      by: { type: "number", value: 1 },
+    };
+    for (let depth = 0; depth < 5; depth += 1) {
+      nested = { type: "repeat", count: { type: "number", value: 25 }, do: [nested] };
+    }
+    expect(looping(nested).error).toContain("does too much");
+    expect(
+      looping({ type: "try_catch", try: [nested], catch: [], error_var: "error" }).error,
+    ).toContain("does too much");
   });
 });

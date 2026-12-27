@@ -1,6 +1,7 @@
 import { use, useEffect } from "react";
 import { ArrowRight, Rss } from "lucide-react";
 import { Link } from "react-router";
+import { CommunityLink } from "../components/CommunityLink.tsx";
 import {
   AuthLink,
   Breadcrumbs,
@@ -97,6 +98,11 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
             <Rss aria-hidden="true" />
             <span>{copy.index.rssLabel}</span>
           </a>
+          <CommunityLink
+            locale={locale}
+            source="blog_index"
+            className={siteButtonClass("line", "sm")}
+          />
         </div>
       </PublicHero>
 

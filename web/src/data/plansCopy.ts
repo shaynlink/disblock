@@ -103,12 +103,12 @@ export const PLANS_COPY: Record<Locale, PlansCopy> = {
       {
         name: "Free",
         badge: "Sans carte bancaire",
-        price: "0 €",
+        price: "0 €",
         period: "pour toujours",
         description: "Commandes, boutons, menus et modales, via les interactions HTTP.",
         features: [
           "3 bots Free par compte",
-          "1 000 exécutions par mois et par bot",
+          "1 000 exécutions par mois et par bot",
           "Jusqu'à 50 serveurs par bot",
           "5 variables sauvegardées, 7 jours d'historique",
           "Logique, cooldowns, embeds et appels HTTP",
@@ -119,14 +119,14 @@ export const PLANS_COPY: Record<Locale, PlansCopy> = {
       {
         name: "Pro",
         badge: "Recommandé",
-        price: "6 €",
-        period: "/ bot / mois, ou 60 € / an",
+        price: "6 €",
+        period: "/ bot / mois, ou 60 € / an",
         description:
           "Tout ce qu'il faut à un bot communautaire, événements et planifications compris.",
         features: [
           "Événements gateway : arrivées, messages, réactions, bannissements",
           "Tâches planifiées et statut personnalisé",
-          "25 000 exécutions par mois, jusqu'à 2 500 serveurs",
+          "25 000 exécutions par mois, jusqu'à 2 500 serveurs",
           "Variables sauvegardées illimitées, 30 jours d'historique",
           "Sans pied « Made with Disblock »",
         ],
@@ -135,13 +135,13 @@ export const PLANS_COPY: Record<Locale, PlansCopy> = {
       },
       {
         name: "Ultra",
-        price: "20 €",
-        period: "/ bot / mois, ou 200 € / an",
+        price: "20 €",
+        period: "/ bot / mois, ou 200 € / an",
         description:
           "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés.",
         features: [
           "Tout Pro",
-          "100 000 exécutions par mois",
+          "100 000 exécutions par mois",
           "Serveurs illimités",
           "90 jours d'historique, toutes les versions conservées",
           "Support prioritaire",
@@ -150,12 +150,12 @@ export const PLANS_COPY: Record<Locale, PlansCopy> = {
       },
       {
         name: "Max",
-        price: "50 €",
-        period: "/ bot / mois, ou 500 € / an",
+        price: "50 €",
+        period: "/ bot / mois, ou 500 € / an",
         description: "Pour les plus grands bots publics.",
         features: [
           "Tout Ultra",
-          "1 000 000 d'exécutions par mois (usage raisonnable)",
+          "1 000 000 d'exécutions par mois (usage raisonnable)",
           "180 jours d'historique",
           "Support prioritaire",
         ],
@@ -164,7 +164,7 @@ export const PLANS_COPY: Record<Locale, PlansCopy> = {
     ],
     credits: {
       title: "Crédits prépayés",
-      text: "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant.",
+      text: "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant.",
     },
     compareAll: "Comparer toutes les limites",
   },

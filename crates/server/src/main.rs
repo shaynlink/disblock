@@ -1,26 +1,27 @@
+mod access;
 mod account_export;
 mod admin;
 mod admin_tokens;
 mod analytics;
+mod assistant;
 mod auth;
 mod billing;
 mod bots;
 mod config;
-mod credits;
-mod crypto;
 mod drafts;
-mod error;
-mod guards;
+mod environment_locks;
 mod interactions;
+mod mcp;
 mod monitoring;
-mod plans;
+mod oauth;
+mod outgoing_webhooks;
+mod personal_tokens;
+mod private_origin;
 mod providers;
+mod public_api;
 mod ratelimit;
 mod referrals;
-mod runtime;
 mod schema;
-#[cfg(test)]
-mod test_support;
 mod webhooks;
 
 use std::sync::Arc;
@@ -38,15 +39,18 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use config::Config;
-use crypto::TokenCipher;
-use runtime::Runtime;
-use runtime::log::ExecutionLog;
+use disblock_core::crypto::TokenCipher;
+use disblock_core::{plans, signals};
+use disblock_runtime::Runtime;
+use disblock_runtime::log::ExecutionLog;
 
 /// Request bodies carry at most a block workspace.
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const CLEANUP_INTERVAL: Duration = Duration::from_hours(1);
 const BOT_MAINTENANCE_INTERVAL: Duration = Duration::from_hours(1);
-const ADMISSION_INTERVAL: Duration = Duration::from_mins(1);
+/// Longer than the five idle minutes after which Neon suspends its compute: a
+/// pass every minute kept the database running, and billed, day and night.
+const ADMISSION_INTERVAL: Duration = Duration::from_hours(1);
 const LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
@@ -57,6 +61,7 @@ pub struct AppState {
     pub cipher: TokenCipher,
     pub runtime: Runtime,
     pub limits: Arc<ratelimit::RateLimits>,
+    pub environments: Arc<environment_locks::EnvironmentLocks>,
     pub posthog: analytics::PosthogClient,
 }
 
@@ -71,7 +76,7 @@ enum StartupError {
     #[error("server: {0}")]
     Io(#[from] std::io::Error),
     #[error("runtime: {0}")]
-    Runtime(#[from] runtime::RuntimeError),
+    Runtime(#[from] disblock_runtime::RuntimeError),
 }
 
 #[tokio::main]
@@ -148,7 +153,12 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
     tokio::spawn(maintain_bots(runtime.clone()));
-    tokio::spawn(admit_waiting(db.clone(), runtime.clone()));
+    tokio::spawn(outgoing_webhooks::delivery::run(
+        db.clone(),
+        cipher.clone(),
+        runtime.outbound().clone(),
+    ));
+    tokio::spawn(admit_waiting(runtime.clone()));
 
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -157,6 +167,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         analytics::PosthogClient::spawn(config.posthog.as_ref(), http.clone());
 
     let state = AppState {
+        environments: Arc::new(environment_locks::EnvironmentLocks::new(&db)),
         db,
         config: config.clone(),
         http,
@@ -229,6 +240,14 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 /// replies set their own sandbox policy, which this leaves in place.
 const API_RESPONSE_POLICY: &str = "default-src 'none'; frame-ancestors 'none'";
 
+/// The robots.txt of this server's own names: the webhook origin and the Fly
+/// address, which hold nothing to index. The site's is a file the web build
+/// writes, and the Worker answers it without asking this server.
+const ROBOTS_TXT: &str = "User-agent: *
+Content-Signal: search=no, ai-input=no, ai-train=no
+Disallow: /
+";
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
@@ -236,15 +255,32 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bots::routes())
         .merge(drafts::routes())
+        .merge(assistant::routes())
+        .merge(personal_tokens::routes())
+        .merge(outgoing_webhooks::routes())
+        .merge(oauth::account_routes())
+        .merge(
+            Router::new()
+                .merge(oauth::client_routes())
+                .merge(public_api::routes())
+                .layer(oauth::cors()),
+        )
         .route("/health", routing::get(|| async { "ok" }));
     Router::new()
         .merge(interactions::routes())
         // Outside /api: the Worker never forwards these from the app's host.
         .merge(webhooks::routes())
+        .merge(oauth::discovery_routes().layer(oauth::cors()))
+        .merge(mcp::routes(&state))
         .nest("/api", api)
+        .route("/robots.txt", routing::get(|| async { ROBOTS_TXT }))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ratelimit::limit,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            private_origin::refuse_direct_requests,
         ))
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CONTENT_SECURITY_POLICY,
@@ -305,8 +341,8 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and the execution history each bot's plan no
-/// longer keeps.
+/// Drop expired sessions and API access, old webhook deliveries, and the
+/// execution history each bot's plan no longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
     loop {
@@ -317,9 +353,18 @@ async fn cleanup(db: PgPool) {
         {
             tracing::error!(%error, "session cleanup failed");
         }
+        if let Err(error) = oauth::delete_expired(&db).await {
+            tracing::error!(%error, "OAuth cleanup failed");
+        }
         if let Err(error) = plans::delete_expired_executions(&db).await {
             tracing::error!(%error, "execution history cleanup failed");
         }
+        if let Err(error) = outgoing_webhooks::delivery::delete_expired(&db).await {
+            tracing::error!(%error, "webhook delivery cleanup failed");
+        }
+        // The database is awake: catch up with what no signal told.
+        signals::QUEUED.send();
+        signals::RUNS_FAILED.send();
     }
 }
 
@@ -334,30 +379,18 @@ async fn maintain_bots(runtime: Runtime) {
     }
 }
 
-/// Every minute: read the cost guards again, then let waiting accounts in by
-/// order of arrival as room frees up under the Free capacity, and start their
-/// bots.
-async fn admit_waiting(db: PgPool, runtime: Runtime) {
+/// Every hour: read the cost guards again, then let waiting accounts in as
+/// room frees up under the Free capacity. A change made on the admin page does
+/// both at once.
+async fn admit_waiting(runtime: Runtime) {
     let mut interval = tokio::time::interval(ADMISSION_INTERVAL);
     loop {
         interval.tick().await;
-        // Admins change the cost guards from the admin page: read them again.
         if let Err(error) = runtime.refresh_settings().await {
             tracing::error!(%error, "could not read the cost guards");
         }
-        match guards::admit_waiting(&db, guards::Admission::UpToCap).await {
-            Ok(admitted) => {
-                if !admitted.is_empty() {
-                    tracing::info!(
-                        count = admitted.len(),
-                        "let accounts in from the waiting list"
-                    );
-                }
-                for owner_id in admitted {
-                    runtime.start_bots_of(owner_id).await;
-                }
-            }
-            Err(error) => tracing::error!(%error, "waiting list admission failed"),
+        if let Err(error) = runtime.admit_waiting().await {
+            tracing::error!(%error, "waiting list admission failed");
         }
     }
 }
@@ -386,8 +419,8 @@ mod tests {
     use super::{AppState, Config, TokenCipher, build_admin_app, build_public_app};
     use crate::admin_tokens::hash_token;
     use crate::ratelimit::RateLimits;
-    use crate::runtime::Runtime;
-    use crate::runtime::log::ExecutionLog;
+    use disblock_runtime::Runtime;
+    use disblock_runtime::log::ExecutionLog;
 
     pub(crate) fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -409,6 +442,7 @@ mod tests {
             stripe: None,
             sentry: None,
             origin_secret: None,
+            private_origin: false,
             port: 0,
             admin_host: "127.0.0.1".to_owned(),
             admin_port: Some(0),
@@ -416,6 +450,7 @@ mod tests {
             providers: Default::default(),
         });
         let state = AppState {
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             db,
             config,
             http: reqwest::Client::builder()
@@ -431,9 +466,14 @@ mod tests {
         (state, log_writer)
     }
 
-    async fn spawn_public(state: AppState) -> SocketAddr {
+    pub(crate) async fn spawn_public(state: AppState) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind public");
         let addr = listener.local_addr().expect("public addr");
+        serve_public(listener, state);
+        addr
+    }
+
+    pub(crate) fn serve_public(listener: TcpListener, state: AppState) {
         let app = build_public_app(state);
         tokio::spawn(async move {
             let _ = axum::serve(
@@ -442,7 +482,6 @@ mod tests {
             )
             .await;
         });
-        addr
     }
 
     async fn spawn_admin(state: AppState) -> SocketAddr {
@@ -486,6 +525,39 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn raising_the_cap_lets_waiting_accounts_in_at_once(db: PgPool) {
+        let (state, _log_writer) = test_state(db.clone());
+        let token = "disblock_adm_alice_token_0123456789abcdef";
+        let (waiting, _) = insert_user_with_token(&db, "1001", "alice", token).await;
+        let admin_addr = spawn_admin(state.clone()).await;
+        let admitted_with_cap = async |cap: i32| {
+            let response = state
+                .http
+                .put(format!("http://{admin_addr}/admin/settings"))
+                .bearer_auth(token)
+                .json(&json!({
+                    "free_signups_open": true,
+                    "max_active_free_bots": cap,
+                    "free_executions_per_minute": 60,
+                    "paid_executions_per_minute": 600,
+                    "suspend_after_minutes": 5
+                }))
+                .send()
+                .await
+                .expect("update settings");
+            assert_eq!(response.status(), StatusCode::OK);
+            sqlx::query_scalar!("SELECT admitted_at FROM users WHERE id = $1", waiting)
+                .fetch_one(&db)
+                .await
+                .expect("account")
+                .is_some()
+        };
+
+        assert!(!admitted_with_cap(0).await, "no room yet");
+        assert!(admitted_with_cap(1).await, "the hourly pass is not awaited");
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn separates_public_api_from_authenticated_admin_listener(db: PgPool) {
         let (state, _log_writer) = test_state(db.clone());
         let alice_token = "disblock_adm_alice_token_0123456789abcdef";
@@ -520,6 +592,20 @@ mod tests {
                 "{name}"
             );
         }
+        let robots = client
+            .get(format!("http://{public_addr}/robots.txt"))
+            .send()
+            .await
+            .expect("public robots.txt");
+        assert_eq!(robots.status(), StatusCode::OK);
+        assert_eq!(
+            robots
+                .headers()
+                .get("content-type")
+                .map(|value| value.as_bytes()),
+            Some("text/plain; charset=utf-8".as_bytes())
+        );
+        assert_eq!(robots.text().await.expect("robots body"), super::ROBOTS_TXT);
 
         let public_admin = client
             .get(format!("http://{public_addr}/api/admin/overview"))

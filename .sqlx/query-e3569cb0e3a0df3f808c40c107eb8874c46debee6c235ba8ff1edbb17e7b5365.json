@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bots SET monthly_credit_cap_cents = $3, updated_at = now()\n         WHERE id = $1 AND owner_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e3569cb0e3a0df3f808c40c107eb8874c46debee6c235ba8ff1edbb17e7b5365"
+}

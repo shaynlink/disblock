@@ -19,9 +19,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::error::ApiError;
-use crate::runtime::RuntimeError;
-use crate::runtime::dispatch::{
+use disblock_core::error::ApiError;
+use disblock_runtime::RuntimeError;
+use disblock_runtime::dispatch::{
     IncomingWebhookRequest, WebhookExecutionOutcome, handle_incoming_webhook,
 };
 
@@ -382,7 +382,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::dispatch::WebhookHttpResponse;
+    use disblock_runtime::dispatch::WebhookHttpResponse;
 
     #[test]
     fn verifies_hmac_sha256_hex_with_or_without_prefix() {
@@ -612,10 +612,10 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn handles_signed_incoming_webhook_and_returns_custom_response(db: sqlx::PgPool) {
         use crate::config::{Config, WebhookOrigin};
-        use crate::crypto::TokenCipher;
         use crate::ratelimit::RateLimits;
-        use crate::runtime::Runtime;
-        use crate::runtime::log::ExecutionLog;
+        use disblock_core::crypto::TokenCipher;
+        use disblock_runtime::Runtime;
+        use disblock_runtime::log::ExecutionLog;
         use std::sync::Arc;
 
         let owner = Uuid::new_v4();
@@ -721,6 +721,7 @@ mod tests {
                 stripe: None,
                 sentry: None,
                 origin_secret: None,
+                private_origin: false,
                 port: 8080,
                 admin_host: "127.0.0.1".to_owned(),
                 admin_port: None,
@@ -731,6 +732,7 @@ mod tests {
             cipher,
             runtime,
             limits: Arc::new(RateLimits::new(None)),
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             posthog: crate::analytics::PosthogClient::disabled(),
         };
 

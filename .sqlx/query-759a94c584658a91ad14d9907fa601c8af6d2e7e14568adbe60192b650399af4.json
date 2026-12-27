@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE oauth_clients SET metadata_fetched_at = now() - interval '2 hours'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "759a94c584658a91ad14d9907fa601c8af6d2e7e14568adbe60192b650399af4"
+}

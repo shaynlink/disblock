@@ -9,6 +9,85 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- A monthly credit cap per bot, on its Billing page: past it, the bot stops
+  until next month even if the account has credits left, so one looping or
+  raided bot cannot empty the credits of the others. The Activity log tells a
+  spent cap from a spent plan. No bot has a cap until its owner sets one.
+- The official Discord server is one click away everywhere: in the headers and
+  menus of the public pages, their footers, the landing's questions, the blog
+  and the end of each of its posts, the docs, the help center, the app's sidebar
+  and the waiting list notice. The links read the invite from
+  `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
+- The public site's texts are translated into 29 more languages
+  (`web/src/i18n`): home, pricing, comparison, templates, block reference and
+  legal pages. Nothing loads them yet, the site still reads in English and
+  French.
+- Free bots show "Made by Disblock", with a link, at the end of their Discord
+  bio, after the owner's own text, which is never cut, and as their status when
+  they hold a gateway session. It is checked every hour; upgrading the bot or
+  removing it from Disblock gives the owner's bio back. The terms (§5) and the
+  help articles say so.
+- A "while" block repeats actions while a condition is true, for 25 turns at
+  most. The run fails when the condition is still true after the last one, and
+  the editor warns when nothing in the loop can change it.
+- A run is limited to 10,000 units of work: one per block it runs, and one per
+  kilobyte it stores in variables. Nested loops, custom events and lists added
+  to themselves could occupy the runtime for minutes or fill its memory. "Try /
+  catch" does not catch this limit, and the simulator applies it too.
+- API access, step 1: Disblock is now an OAuth 2.1 server for other
+  applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
+  and rotating refresh tokens. Applications identify themselves by a metadata
+  document or register themselves. The account chooses the permissions and the
+  bots it gives on `/oauth/authorize`; "Deploy to production" is never ticked
+  in advance.
+- **Account → API and applications** lists the connected applications and
+  personal tokens for scripts, and revokes either at once. The account export
+  includes them, without the tokens.
+- The first routes of the public API, `GET /api/v1/me` and `GET /api/v1/bots`,
+  open to these tokens only, never to the session cookie.
+- API access, step 2: the public API reads a bot, its versions, the program
+  online, its runs and its usage, and checks a program without saving it.
+  Requests are limited per account by its best plan: 60 a minute in Free, 120
+  in Pro, 300 in Ultra and 600 in Max.
+- The `disblock` command (`crates/cli`) signs in through the browser or with a
+  personal token, reads bots and programs, follows runs, and checks a program
+  in CI with an exit code. See [docs/api-access.md](docs/api-access.md).
+- API access, step 3: an MCP server at `/mcp` lets Claude Code, Codex, ChatGPT
+  and other assistants read bots, programs and runs, look up the program format
+  and check a program. It signs in through the same consent page, keeps no
+  session, and changes nothing. The `disblock` plugin (`plugins/disblock`) adds
+  the server and three skills to Claude Code and Codex, and **Account → API and
+  applications** shows how to connect. See
+  [docs/api-access.md](docs/api-access.md#mcp-server).
+- API access, step 4: the public API, the `disblock` command (`push`, `deploy`,
+  `promote`) and the MCP server (`save_version`, `deploy_to_test`,
+  `deploy_to_production`) save programs and put them online. Saving never
+  deploys, and is refused when someone saved a version in the meantime.
+  Production is a permission of its own, never ticked in advance.
+- API access, step 5: outgoing webhooks tell your own server about
+  deployments, failed runs gathered every 5 minutes, a refused token, the run
+  limit and a suspension. Requests are signed in the Standard Webhooks format,
+  retried for a day and a half, and can be sent again. They are managed in
+  **Settings → Outgoing webhooks**, `/api/v1/bots/{id}/webhooks` and
+  `disblock webhooks`; assistants can read and replay deliveries. See
+  [docs/api-access.md](docs/api-access.md#outgoing-webhooks).
+- API access, step 6: the editor offers tools to the assistant of the browser
+  through WebMCP (`web/src/webmcp`): read the blocks on screen, look up the
+  program format, change the blocks, simulate a trigger and show it. The user
+  sees each change, undoes it in one step, and is the only one who can save.
+  Chrome needs a flag or an origin trial token for now
+  (`VITE_WEBMCP_TRIAL_TOKEN`). See
+  [docs/api-access.md](docs/api-access.md#in-the-browser-webmcp).
+- A version saved through the API opens as blocks in the editor, made from its
+  program (`web/src/blocks/fromProgram.ts`), with the blocks that did not change
+  where they were. The editor says what no block can show, and the history can
+  load or restore such a version.
+- The editor no longer overwrites a version saved elsewhere since the bot was
+  opened: it offers to open it, or to replace it. A draft made from an older
+  version is offered instead of being opened.
+- Blocks say more of what programs could already do: "switch" takes 1 to 10
+  cases with + and −, a follow-up message takes the same content as a reply, and
+  timeouts take a unit.
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour
@@ -153,8 +232,8 @@ tagged release yet: everything below ships with the V1 described in
   the URL. Bots without a verified URL show "Setup required" on their card
   and a notice on their pages, in English and French.
 - Embed footer watermark (workstream D): Free bots add "Made with Disblock",
-  with the Disblock icon, under the last embed of each message, after the
-  footer's own text and within Discord's limits; plain text is unchanged and
+  with the Disblock icon, under the last embed of each message, unless that
+  embed has a footer of its own; plain text is unchanged and
   Pro, Ultra and Max remove it. The editor's preview, simulator and Embed
   Builder show it for Free bots, with a link to remove it, and embed footer
   and author icons now appear in the preview. The pricing, terms (§5) and the
@@ -224,6 +303,24 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- `robots.txt` carries content signals: search engines may index the public site,
+  and AI assistants may cite it and train on it. The API server answers its own
+  names, `hooks.disblock.org` included, with a `robots.txt` that disallows
+  everything. See [docs/operations.md](docs/operations.md#crawlers).
+- The server is three crates: `crates/core` (errors, plans, encryption, credits,
+  cost guards and webhook events), `crates/runtime` (what runs the bots) and
+  `crates/server` (the routes). Changing a route no longer compiles the runtime.
+- The server image is built once, by CI, and staging and production deploy that
+  same image: Fly no longer compiles anything, and going back means deploying an
+  earlier commit's image. Lints, tests and the release build run side by side.
+  See [docs/operations.md](docs/operations.md#server-image).
+- Staging is private: Cloudflare Access guards its address, the server refuses
+  requests that skip the Worker (`PRIVATE_ORIGIN`), and the machine stops when
+  nobody uses it. It is no longer probed every 15 minutes, and
+  `pnpm admin staging` wakes it. See
+  [docs/operations.md](docs/operations.md#private-staging).
+- The server crate is compiled in 16 units instead of one in release builds. The
+  remote image builder dropped the single-unit build, so deploys failed.
 - Block fields look like what they take: numbers are blue figures in a pill,
   yes/no are switches, colours show themselves, and an empty field says what
   goes in it. Numbers take a decimal comma in French.
@@ -291,6 +388,46 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Links between public pages end with a slash, like their canonical URLs. Without
+  it Cloudflare answered each one with a redirect: a fifth of Applebot's requests
+  and nearly half of Epochal's were spent on them.
+- Two sections of the same colour on the public pages are separated by a seam
+  that follows the tab, instead of a grey shape floating on white. The example
+  blocks lock together: a C-shaped block's foot takes the tab of its last child.
+- The sidebar's "Workspace" title stands clear of the links above it.
+- The footer of the docs and the help center wraps its languages instead of
+  running off the page, and their header no longer overflows on a tablet.
+- A tab left open during a deploy no longer ends on "Unexpected Application
+  Error!" when it opens a page whose file the deploy replaced: it reloads once
+  with the new version, at the address asked for. A page that still cannot load
+  says so, with a button to refresh it. A missing file of the build now answers
+  404; it used to answer the landing's HTML, kept by browsers for a year.
+- The landing page fits every screen: it no longer scrolls sideways on small
+  phones, its header no longer runs over at tablet width, and its comparison
+  shows both products on a phone. Prices, lists and buttons of the plan cards
+  line up.
+- Many deployments at once no longer freeze the server: they queue before they
+  take a database connection (`crates/server/src/environment_locks.rs`).
+- A misspelt field in a "switch" case or in an HTTP request's authentication is
+  refused instead of being dropped with what it holds.
+- The "AutoMod acts" trigger can be saved: the server expected another name and
+  refused every program that used it.
+- An idle server lets the database go to sleep. The waiting list was checked
+  every minute, and the delayed tasks of each bot that uses them every second,
+  which kept Neon running day and night until its quota ran out. The waiting
+  list is now checked every hour and whenever an admin changes the cost guards;
+  delayed tasks are read when the next one is due. A dashboard left open stops
+  refreshing after ten minutes without input, and refreshes on the next one.
+- The editor no longer fails when the browser or a password manager fills a
+  field in: the key events they send name no key.
+- Sentry lists different server errors as different issues. They all carried the
+  same stack, the SDK's own, and ended up in one. Page code that could not be
+  fetched ahead of time, Session Replay included, is no longer an error, and
+  the end-to-end tests report nothing.
+- `pnpm production-readiness` requires `SENTRY_AUTH_TOKEN`, and a deploy without
+  it warns: production had none, so its errors only showed minified code.
+- In development, changing a block's code reloads the editor instead of
+  breaking it.
 - A block pressed while one of its fields was open, or after opening an embed's
   colour, no longer stays stuck to the mouse.
 - Typing in a long field no longer shows its text twice.

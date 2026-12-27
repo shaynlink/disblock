@@ -69,7 +69,7 @@ in ROADMAP.md.
 
 Change an amount here first, then in code and copy.
 
-Every paid plan is sold per bot. `crates/server/src/plans.rs` holds these
+Every paid plan is sold per bot. `crates/core/src/plans.rs` holds these
 amounts; the web app reads them from `GET /billing/plans`.
 
 | Item | Free | Pro | Ultra | Max |
@@ -82,6 +82,7 @@ amounts; the web app reads them from `GET /billing/plans`.
 | Saved variables | 5 | unlimited | unlimited | unlimited |
 | Execution history kept | 7 days | 30 days | 90 days | 180 days |
 | Version history | last 10 | last 50 | unlimited | unlimited |
+| Public API, requests per minute for the account's best plan | 60 | 120 | 300 | 600 |
 | Bot presence (status) | no | yes | yes | yes |
 | Embed footer watermark | yes | removed | removed | removed |
 | Support | community | community | priority | priority |
@@ -89,6 +90,9 @@ amounts; the web app reads them from `GET /billing/plans`.
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
   In V1 they buy extra executions only (1,000 executions = €0.50), spent when
   a bot passes its monthly executions; storage and media use them after V1.
+- Credit cap: an owner can cap the credits each bot spends in a month, from €0
+  to €1,000 in steps of €0.50 (decided on 27 December 2026). No cap by default:
+  only the account's balance limits the bot.
 - Free bots never sleep: a bot that only handles interactions holds no
   connection and costs nothing while idle.
 - Servers: Discord cannot stop a bot from being invited, so a bot over its
@@ -214,7 +218,7 @@ Goal: the plans of section 3, enforced by the server, sold through Stripe.
 
 Tasks:
 1. Plan model per bot (Free, Pro, Ultra, Max); migrations; limits from one
-   Rust module (`crates/server/src/plans.rs`, used by `billing.rs` and
+   Rust module (`crates/core/src/plans.rs`, used by `billing.rs` and
    `runtime/quota.rs`) with the amounts of section 3.
 2. Save-time checks: refuse gateway triggers, scheduled tasks, presence and
    extra variables on Free bots, with an error on the offending block and an
@@ -273,8 +277,8 @@ Goal: Free bots advertise Disblock in a way that does not annoy members.
 Tasks:
 1. In the interpreter, when the bot's plan is Free, add a footer to rich
    messages: "Made with Disblock" with the Disblock icon, only when the
-   embed has no footer of its own; when it has one, append " · Made with
-   Disblock" within Discord's 2,048-character footer limit.
+   embed has no footer of its own; a footer of its own replaces the mention
+   (changed on 24 December 2026, it was appended before).
 2. Plain text messages are not changed.
 3. Pro removes it. The simulator and Discord preview in the editor show it
    for Free bots, so what you see is what is sent.
@@ -285,13 +289,20 @@ length limit, and the preview matches.
 
 Decided on 3 December 2026: one mention per message, on the **last embed**
 only, and paid plans remove it automatically (no per-bot option). The
-runtime adds it after the last placeholders are filled in, cuts the
-footer's own text to stay within 2,048 characters for the footer and 6,000
-for the message, and leaves the message unchanged when even the mark does
-not fit. `crates/program/fixtures/watermark.json` holds the cases both the
-runtime (`crates/program/src/watermark.rs`) and the editor
+runtime adds it after the last placeholders are filled in, and leaves the
+message unchanged when the embed has a footer text of its own or the mark does
+not fit in the message's 6,000 characters.
+`crates/program/fixtures/watermark.json` holds the cases both the runtime
+(`crates/program/src/watermark.rs`) and the editor
 (`web/src/blocks/watermark.ts`) are tested against. The icon is
 `web/public/disblock-icon.png`, linked on `PUBLIC_URL` when it is HTTPS.
+
+Added on 24 December 2026: "Made by Disblock" on the profile of Free bots
+(`crates/runtime/src/attribution.rs`). A line with a link ends the
+application's description, which Discord shows as the bio; the owner's text is
+never cut, so a description without room for the line keeps none. Bots with a
+gateway session also have it as their status, without a link, which Discord does
+not render there. A paid plan or leaving Disblock removes the line.
 
 ### E. Public site, SEO and GEO
 

@@ -10,29 +10,23 @@ permissions:
 
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: staging
-            url: ${{ vars.STAGING_HEALTH_URL }}
-          - target: production
-            url: ${{ vars.PRODUCTION_HEALTH_URL }}
     runs-on: ubuntu-24.04
     env:
+      # Production only: a probe would keep waking staging, which sleeps when idle.
+      HEALTH_URL: ${{ vars.PRODUCTION_HEALTH_URL }}
       OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
     steps:
       - name: Probe API
         run: |
-          test -n "${{ matrix.url }}"
+          test -n "$HEALTH_URL"
           curl --fail --show-error --silent --retry 3 --retry-all-errors \
-            --retry-delay 5 "${{ matrix.url }}/api/health"
+            --retry-delay 5 "${HEALTH_URL%/}/api/health"
       - name: Notify on unhealthy API
         if: ${{ failure() && env.OPS_ALERT_WEBHOOK_URL != '' }}
         env:
           ALERT_WEBHOOK: ${{ env.OPS_ALERT_WEBHOOK_URL }}
         run: |
-          message="Disblock ${{ matrix.target }} health check failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          message="Disblock production health check failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           curl --fail --show-error --silent --max-time 10 \
             -H 'content-type: application/json' \
             --data "$(jq -nc --arg text "$message" '{text: $text, content: $text}')" \

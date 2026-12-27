@@ -1,40 +1,12 @@
 import type { TextRole } from "../blocks/translations.ts";
 import type { ValueType } from "../blocks/valueTypes.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
-import type { Scope } from "../types.ts";
+import type { ApiScope, Scope, WebhookDeliveryStatus, WebhookEvent } from "../types.ts";
 import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
 
 export type AppLocale = "en" | "fr";
 
 export const APP_LOCALES: readonly AppLocale[] = ["en", "fr"];
-
-export const UI_LOCALE_STORAGE_KEY = "disblock_ui_locale";
-
-export function readStoredLocale(): AppLocale {
-  if (typeof window === "undefined") {
-    return "en";
-  }
-  try {
-    const saved = window.localStorage.getItem(UI_LOCALE_STORAGE_KEY);
-    if (saved === "fr" || saved === "en") {
-      return saved;
-    }
-  } catch {
-    // Ignore storage access errors.
-  }
-  return "en";
-}
-
-export function persistLocale(locale: AppLocale): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  try {
-    window.localStorage.setItem(UI_LOCALE_STORAGE_KEY, locale);
-  } catch {
-    // Ignore storage access errors.
-  }
-}
 
 export interface AppCopy {
   nav: {
@@ -214,6 +186,19 @@ export interface AppCopy {
     serversUnknown: string;
     creditsHint: string;
     openCredits: string;
+    creditCap: {
+      title: string;
+      description: string;
+      spentWithoutCap: (spent: string) => string;
+      spentOfCap: (spent: string, cap: string) => string;
+      reached: string;
+      label: string;
+      placeholder: string;
+      hint: (max: string, step: string) => string;
+      save: string;
+      remove: string;
+      failed: string;
+    };
     checkoutSuccess: string;
     checkoutCancelled: string;
     features: {
@@ -229,8 +214,136 @@ export interface AppCopy {
       gateway: string;
       presence: string;
       noWatermark: string;
+      outgoingWebhook: string;
+      outgoingWebhooks: (count: string) => string;
       prioritySupport: string;
     };
+  };
+  apiAccess: {
+    title: string;
+    description: string;
+    panelDescription: string;
+    open: string;
+    scopes: Record<ApiScope, { label: string; hint: string }>;
+    sensitive: string;
+    permissions: string;
+    bots: string;
+    allBots: string;
+    allBotsHint: string;
+    chosenBots: string;
+    chosenBotsHint: string;
+    noBots: string;
+    allBotsShort: string;
+    deletedBots: string;
+    assistantTitle: string;
+    assistantDescription: string;
+    assistantCommand: (assistant: string) => string;
+    claudeCodeHint: string;
+    codexHint: string;
+    otherAssistants: string;
+    otherAssistantsHint: string;
+    browserAssistant: string;
+    browserAssistantHint: string;
+    serverAddress: string;
+    appsTitle: string;
+    appsDescription: string;
+    appsEmpty: string;
+    disconnect: string;
+    disconnectTitle: (name: string) => string;
+    disconnectDescription: string;
+    tokensTitle: string;
+    tokensDescription: string;
+    tokensEmpty: string;
+    newToken: string;
+    newTokenDescription: string;
+    tokenName: string;
+    tokenNamePlaceholder: string;
+    expiry: string;
+    expiryDays: (days: string) => string;
+    expiryNever: string;
+    createToken: string;
+    createdTitle: string;
+    createdNotice: string;
+    tokenValue: string;
+    done: string;
+    revoke: string;
+    revokeTitle: (name: string) => string;
+    revokeDescription: string;
+    cancel: string;
+    createdOn: (date: string) => string;
+    expiresOn: (date: string) => string;
+    expired: string;
+    neverExpires: string;
+    lastUsed: (date: string) => string;
+    neverUsed: string;
+    failed: string;
+  };
+  outgoingWebhooks: {
+    title: string;
+    description: string;
+    add: string;
+    empty: string;
+    overLimit: string;
+    seePlans: string;
+    used: (count: string, allowed: string) => string;
+    events: Record<WebhookEvent, { label: string; hint: string }>;
+    testEvent: string;
+    enabled: string;
+    gaveUp: (date: string) => string;
+    failing: (date: string) => string;
+    test: string;
+    edit: string;
+    renew: string;
+    delete: string;
+    showDeliveries: string;
+    hideDeliveries: string;
+    deliveriesTitle: string;
+    refresh: string;
+    noDelivery: string;
+    statuses: Record<WebhookDeliveryStatus, string>;
+    answered: (status: number) => string;
+    nextAttempt: (date: string) => string;
+    replay: string;
+    editTitle: string;
+    formDescription: string;
+    address: string;
+    addressHint: string;
+    eventsTitle: string;
+    create: string;
+    save: string;
+    cancel: string;
+    done: string;
+    secretTitle: string;
+    secretNotice: string;
+    secret: string;
+    renewTitle: string;
+    renewDescription: string;
+    deleteTitle: string;
+    deleteDescription: (url: string) => string;
+    failed: string;
+  };
+  authorize: {
+    title: (name: string) => string;
+    signedInAs: (username: string) => string;
+    verified: (host: string) => string;
+    unverified: string;
+    returnsToSite: (address: string) => string;
+    returnsToComputer: string;
+    never: string;
+    revocable: string;
+    allow: string;
+    deny: string;
+    chooseOne: string;
+    signInTitle: string;
+    signInDescription: string;
+    signIn: string;
+    invalidTitle: string;
+    returnToApp: string;
+    backToDisblock: string;
+    allowedTitle: string;
+    deniedTitle: string;
+    answered: string;
+    failed: string;
   };
   accountBilling: {
     title: string;
@@ -379,6 +492,9 @@ export interface AppCopy {
       focus: string;
       unattachedTag: string;
       unattachedMessage: string;
+      loopTag: string;
+      /** A "while" loop whose own blocks never change its condition. */
+      endlessLoop: string;
       incompleteTag: string;
       typeTag: string;
       /** A value that does not fit its slot: `got` and `wanted` are value types. */
@@ -546,6 +662,28 @@ export interface AppCopy {
         local: string;
         localTitle: string;
       };
+    };
+    /** The banner over a version saved without blocks, which were made from its program. */
+    assistantChange: {
+      title: string;
+      description: (changed: string) => string;
+      undo: string;
+      dismiss: string;
+    };
+    openedVersion: {
+      title: (version: number) => string;
+      online: string;
+      notOnline: string;
+      incomplete: (parts: string) => string;
+      failure: (reason: string) => string;
+      dismiss: string;
+    };
+    /** The banner over blocks a later version was saved without. */
+    conflict: {
+      title: (version: number) => string;
+      body: string;
+      open: (version: number) => string;
+      replace: string;
     };
     panes: {
       label: string;
@@ -918,6 +1056,7 @@ export interface AppCopy {
         general: string;
         discord: string;
         integrations: string;
+        webhooks: string;
       };
       identityTitle: string;
       identityDescription: string;
@@ -1156,8 +1295,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       serversUnlimited: (count) => `${count} servers`,
       serversUnknown: "Server count not checked yet",
       creditsHint:
-        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
+        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits, or once it spent its cap, it pauses until next month.",
       openCredits: "Credits and usage",
+      creditCap: {
+        title: "Monthly credit cap",
+        description:
+          "The most credits this bot may spend in a month. At the cap, it stops until next month, even if your account has credits left.",
+        spentWithoutCap: (spent) => `${spent} in credits spent this month, no cap`,
+        spentOfCap: (spent, cap) => `${spent} of ${cap} in credits spent this month`,
+        reached:
+          "This bot is stopped: it used its runs, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
+        label: "Cap in euros",
+        placeholder: "No cap",
+        hint: (max, step) =>
+          `Up to ${max}, in steps of ${step}. At 0, the bot never spends credits.`,
+        save: "Save cap",
+        remove: "Remove cap",
+        failed: "Could not save the cap",
+      },
       checkoutSuccess:
         "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
       checkoutCancelled: "Checkout cancelled: nothing was charged.",
@@ -1174,8 +1329,200 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         gateway: "Gateway events and scheduled tasks",
         presence: "Custom status and activity",
         noWatermark: "No “Made with Disblock” footer",
+        outgoingWebhook: "1 outgoing webhook",
+        outgoingWebhooks: (count) => `${count} outgoing webhooks`,
         prioritySupport: "Priority support",
       },
+    },
+    apiAccess: {
+      title: "API and applications",
+      description:
+        "What can act on your bots besides you: the applications you connected and your own tokens.",
+      panelDescription: "Connected applications and personal tokens for the Disblock API.",
+      open: "Manage access",
+      scopes: {
+        "bots:read": {
+          label: "Read your bots",
+          hint: "Their name, programs, versions and settings.",
+        },
+        "logs:read": {
+          label: "Read activity",
+          hint: "Execution history, errors and usage.",
+        },
+        "programs:write": {
+          label: "Edit programs",
+          hint: "Save new versions, without putting them online.",
+        },
+        "webhooks:manage": {
+          label: "Manage webhooks",
+          hint: "Create, change and delete webhooks.",
+        },
+        "deploy:test": {
+          label: "Deploy to test",
+          hint: "Put a version online in the test environment.",
+        },
+        "deploy:production": {
+          label: "Deploy to production",
+          hint: "Change what your live bots do for their members.",
+        },
+      },
+      sensitive: "Sensitive",
+      permissions: "Permissions",
+      bots: "Bots",
+      allBots: "All your bots",
+      allBotsHint: "Including those you add later.",
+      chosenBots: "Only some bots",
+      chosenBotsHint: "Tick the bots to share.",
+      noBots: "You have no bot yet.",
+      allBotsShort: "All bots",
+      deletedBots: "Deleted bots",
+      assistantTitle: "Connect an assistant",
+      assistantDescription:
+        "Let your AI assistant find why a run failed, save a change as a new version and try it in test. It deploys to production only if you tick that permission.",
+      assistantCommand: (assistant) => `Command for ${assistant}`,
+      claudeCodeHint:
+        "Run this in a terminal, then type /mcp in Claude Code to sign in. It also installs skills to fix and change bots.",
+      codexHint:
+        "Run this in a terminal: your browser opens to sign in. It also installs the skills.",
+      otherAssistants: "ChatGPT and others",
+      otherAssistantsHint: "Add this address as an MCP server or a connector in the assistant.",
+      browserAssistant: "Your browser's assistant",
+      browserAssistantHint:
+        "Nothing to install: open a bot's blocks and ask the assistant. It changes the blocks in front of you, and only you can save. The browser must support WebMCP, which Chrome is still testing.",
+      serverAddress: "MCP server address",
+      appsTitle: "Connected applications",
+      appsDescription: "Applications you allowed to use the Disblock API in your name.",
+      appsEmpty: "No application is connected.",
+      disconnect: "Disconnect",
+      disconnectTitle: (name) => `Disconnect ${name}?`,
+      disconnectDescription:
+        "It loses its access at once. You can connect it again from the application.",
+      tokensTitle: "Personal tokens",
+      tokensDescription:
+        "For your scripts and continuous integration. A token works like a password: keep it secret.",
+      tokensEmpty: "No token yet.",
+      newToken: "New token",
+      newTokenDescription: "Give it only what it needs.",
+      tokenName: "Name",
+      tokenNamePlaceholder: "Deploys from GitHub",
+      expiry: "Expiration",
+      expiryDays: (days) => `${days} days`,
+      expiryNever: "Never",
+      createToken: "Create token",
+      createdTitle: "Your new token",
+      createdNotice: "Copy it now: it will not be shown again.",
+      tokenValue: "Token",
+      done: "Done",
+      revoke: "Revoke",
+      revokeTitle: (name) => `Revoke ${name}?`,
+      revokeDescription: "Whatever uses this token stops working at once. This cannot be undone.",
+      cancel: "Cancel",
+      createdOn: (date) => `Created ${date}`,
+      expiresOn: (date) => `Expires ${date}`,
+      expired: "Expired",
+      neverExpires: "Does not expire",
+      lastUsed: (date) => `Last used ${date}`,
+      neverUsed: "Never used",
+      failed: "Something went wrong, please try again.",
+    },
+    outgoingWebhooks: {
+      title: "Outgoing webhooks",
+      description:
+        "Addresses Disblock calls when something happens to this bot, in test and in production. Each request is signed, and sent again when the address does not answer.",
+      add: "New webhook",
+      empty: "No webhook yet. Add one to hear about deployments, errors or a refused token.",
+      overLimit:
+        "This webhook receives nothing: the bot's plan has fewer. Turn another one off, or upgrade the bot.",
+      seePlans: "See the plans",
+      used: (count, allowed) => `${count} of ${allowed} used`,
+      events: {
+        "deployment.succeeded": {
+          label: "Deployment succeeded",
+          hint: "A version went online in an environment.",
+        },
+        "deployment.failed": {
+          label: "Deployment failed",
+          hint: "A version could not go online, and why.",
+        },
+        "runs.failed": {
+          label: "Errors",
+          hint: "The runs that failed, gathered into one message every 5 minutes at most.",
+        },
+        "token.rejected": {
+          label: "Token refused",
+          hint: "Discord no longer accepts the bot's token.",
+        },
+        "quota.reached": {
+          label: "Run limit reached",
+          hint: "The bot used all its runs this month, and its credits.",
+        },
+        "bot.suspended": {
+          label: "Bot suspended",
+          hint: "Disblock stopped the bot, and why.",
+        },
+      },
+      testEvent: "Test",
+      enabled: "Send events",
+      gaveUp: (date) =>
+        `Disblock turned this webhook off on ${date}: its address kept failing. Fix it, then turn the webhook on again.`,
+      failing: (date) => `Nothing got through since ${date}. Disblock keeps trying.`,
+      test: "Send a test",
+      edit: "Edit",
+      renew: "New secret",
+      delete: "Delete",
+      showDeliveries: "Show deliveries",
+      hideDeliveries: "Hide deliveries",
+      deliveriesTitle: "Latest deliveries, kept for 30 days",
+      refresh: "Refresh",
+      noDelivery: "Nothing was sent yet.",
+      statuses: { pending: "Waiting", delivered: "Delivered", failed: "Failed" },
+      answered: (status) => `Answered ${status}`,
+      nextAttempt: (date) => `next attempt on ${date}`,
+      replay: "Send again",
+      editTitle: "Edit the webhook",
+      formDescription: "Your server receives a JSON POST request for each event you choose.",
+      address: "Address",
+      addressHint: "It starts with https:// and can be reached from the Internet.",
+      eventsTitle: "Events",
+      create: "Create webhook",
+      save: "Save",
+      cancel: "Cancel",
+      done: "Done",
+      secretTitle: "Signing secret",
+      secretNotice:
+        "Copy this secret now: it is not shown again. Your server uses it to check that a request comes from Disblock.",
+      secret: "Secret",
+      renewTitle: "Make a new signing secret?",
+      renewDescription:
+        "The current secret stops at once: until your server has the new one, it will refuse the requests.",
+      deleteTitle: "Delete this webhook?",
+      deleteDescription: (url) => `${url} will not be called again, and its deliveries are erased.`,
+      failed: "Something went wrong, try again.",
+    },
+    authorize: {
+      title: (name) => `Allow ${name} to use your Disblock account?`,
+      signedInAs: (username) => `Signed in as ${username}`,
+      verified: (host) => `Published by ${host}`,
+      unverified:
+        "This application chose its own name and Disblock did not check it. Continue only if you just started this from an application you trust.",
+      returnsToSite: (address) => `You will return to ${address}`,
+      returnsToComputer: "You will return to a program on this computer",
+      never: "It never sees your bots' Discord tokens or secrets, nor your billing.",
+      revocable: "You can disconnect it at any time from your account.",
+      allow: "Allow",
+      deny: "Deny",
+      chooseOne: "Choose at least one permission and one bot.",
+      signInTitle: "Sign in to continue",
+      signInDescription:
+        "An application asks for access to your Disblock account. Sign in to see what it asks for.",
+      signIn: "Sign in with Discord",
+      invalidTitle: "This request cannot be approved",
+      returnToApp: "Return to the application",
+      backToDisblock: "Go to Disblock",
+      allowedTitle: "Access allowed",
+      deniedTitle: "Access denied",
+      answered: "Return to the application. You can close this page.",
+      failed: "Disblock is unreachable, please try again.",
     },
     accountBilling: {
       title: "Credits and usage",
@@ -1346,6 +1693,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         focus: "Focus",
         unattachedTag: "Unattached block",
         unattachedMessage: "This block is not attached to a trigger, so it will not run.",
+        loopTag: "Endless loop",
+        endlessLoop:
+          "Nothing in this loop changes its condition: once it is true, the run fails after the last turn.",
         incompleteTag: "Incomplete block",
         typeTag: "Value type",
         wrongType: (got, wanted) => {
@@ -1557,6 +1907,30 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           localTitle:
             "Your account could not be reached. The draft is safe in this browser and will be sent as soon as possible.",
         },
+      },
+      assistantChange: {
+        title: "Your browser's assistant changed the blocks",
+        description: (changed) => `${changed}. Check them: your bot only changes when you save.`,
+        undo: "Undo",
+        dismiss: "Got it",
+      },
+      openedVersion: {
+        title: (version) => `Version ${version} was saved through the API`,
+        online:
+          "It is live. Its blocks were made from its program: arrange them as you like, your bot only changes when you save.",
+        notOnline:
+          "Its blocks were made from its program. It is not live yet: save to put it live.",
+        incomplete: (parts) =>
+          `The blocks cannot show everything it does in ${parts}. Saving them drops what is missing.`,
+        failure: (reason) =>
+          `It has no blocks: ${reason}. Those below are from the version before it, and saving them replaces it.`,
+        dismiss: "Got it",
+      },
+      conflict: {
+        title: (version) => `Version ${version} was saved while you were editing`,
+        body: "Your blocks do not have its changes. Open it to see them: your blocks stay in a draft you can go back to.",
+        open: (version) => `Open version ${version}`,
+        replace: "Replace it with mine",
       },
       panes: {
         label: "Editor panes",
@@ -1783,7 +2157,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `This bot is on Free, which answers interactions only. Its gateway events keep running until ${date}; upgrade it to keep them after that.`,
       serverLimitNotice: (servers, limit) =>
         `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
-      presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
+      presenceLocked:
+        "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Pro, Ultra or Max.",
       watermarkNote: "Free bots add “Made with Disblock” under their last embed.",
       removeWatermark: "Remove it",
     },
@@ -1984,7 +2359,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         tabs: {
           general: "General",
           discord: "Discord connection",
-          integrations: "Secrets and webhooks",
+          integrations: "Secrets and incoming webhooks",
+          webhooks: "Outgoing webhooks",
         },
         identityTitle: "Discord application",
         identityDescription: "The application this bot belongs to on the Discord Developer Portal.",
@@ -2223,8 +2599,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       serversUnlimited: (count) => `${count} serveurs`,
       serversUnknown: "Nombre de serveurs pas encore vérifié",
       creditsHint:
-        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant.",
+        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant.",
       openCredits: "Crédits et consommation",
+      creditCap: {
+        title: "Plafond mensuel de crédits",
+        description:
+          "Le maximum de crédits que ce bot peut dépenser par mois. Une fois le plafond atteint, il s'arrête jusqu'au mois suivant, même s'il reste des crédits sur votre compte.",
+        spentWithoutCap: (spent) => `${spent} de crédits dépensés ce mois-ci, sans plafond`,
+        spentOfCap: (spent, cap) => `${spent} de crédits dépensés ce mois-ci sur ${cap}`,
+        reached:
+          "Ce bot est arrêté : il a utilisé ses exécutions, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant.",
+        label: "Plafond en euros",
+        placeholder: "Aucun plafond",
+        hint: (max, step) =>
+          `Jusqu'à ${max}, par pas de ${step}. À 0, le bot n'utilise jamais de crédits.`,
+        save: "Enregistrer le plafond",
+        remove: "Retirer le plafond",
+        failed: "Impossible d'enregistrer le plafond",
+      },
       checkoutSuccess:
         "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes.",
       checkoutCancelled: "Paiement annulé : rien n'a été débité.",
@@ -2241,8 +2633,206 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         gateway: "Événements gateway et tâches planifiées",
         presence: "Statut et activité personnalisés",
         noWatermark: "Sans pied « Made with Disblock »",
+        outgoingWebhook: "1 webhook sortant",
+        outgoingWebhooks: (count) => `${count} webhooks sortants`,
         prioritySupport: "Support prioritaire",
       },
+    },
+    apiAccess: {
+      title: "API et applications",
+      description:
+        "Ce qui peut agir sur vos bots en dehors de vous : les applications connectées et vos propres jetons.",
+      panelDescription: "Applications connectées et jetons personnels pour l'API Disblock.",
+      open: "Gérer les accès",
+      scopes: {
+        "bots:read": {
+          label: "Lire vos bots",
+          hint: "Leur nom, leurs programmes, leurs versions et leurs réglages.",
+        },
+        "logs:read": {
+          label: "Lire l'activité",
+          hint: "L'historique d'exécution, les erreurs et la consommation.",
+        },
+        "programs:write": {
+          label: "Modifier les programmes",
+          hint: "Enregistrer de nouvelles versions, sans les mettre en ligne.",
+        },
+        "webhooks:manage": {
+          label: "Gérer les webhooks",
+          hint: "Créer, modifier et supprimer des webhooks.",
+        },
+        "deploy:test": {
+          label: "Déployer en test",
+          hint: "Mettre une version en ligne dans l'environnement de test.",
+        },
+        "deploy:production": {
+          label: "Déployer en production",
+          hint: "Changer ce que vos bots en ligne font pour leurs membres.",
+        },
+      },
+      sensitive: "Sensible",
+      permissions: "Permissions",
+      bots: "Bots",
+      allBots: "Tous vos bots",
+      allBotsHint: "Y compris ceux que vous ajouterez plus tard.",
+      chosenBots: "Certains bots seulement",
+      chosenBotsHint: "Cochez les bots à partager.",
+      noBots: "Vous n'avez pas encore de bot.",
+      allBotsShort: "Tous les bots",
+      deletedBots: "Bots supprimés",
+      assistantTitle: "Connecter un assistant",
+      assistantDescription:
+        "Votre assistant IA peut trouver pourquoi une exécution a échoué, enregistrer un changement comme nouvelle version et l'essayer en test. Il ne déploie en production que si vous cochez cette permission.",
+      assistantCommand: (assistant) => `Commande pour ${assistant}`,
+      claudeCodeHint:
+        "Lancez cette commande dans un terminal, puis tapez /mcp dans Claude Code pour vous connecter. Elle installe aussi des skills pour réparer et modifier des bots.",
+      codexHint:
+        "Lancez cette commande dans un terminal : votre navigateur s'ouvre pour vous connecter. Elle installe aussi les skills.",
+      otherAssistants: "ChatGPT et autres",
+      otherAssistantsHint:
+        "Ajoutez cette adresse comme serveur MCP ou comme connecteur dans l'assistant.",
+      browserAssistant: "L'assistant de votre navigateur",
+      browserAssistantHint:
+        "Rien à installer : ouvrez les blocs d'un bot et demandez à l'assistant. Il modifie les blocs sous vos yeux, mais n'enregistre jamais à votre place. Le navigateur doit prendre en charge WebMCP, que Chrome teste encore.",
+      serverAddress: "Adresse du serveur MCP",
+      appsTitle: "Applications connectées",
+      appsDescription: "Les applications autorisées à utiliser l'API Disblock en votre nom.",
+      appsEmpty: "Aucune application n'est connectée.",
+      disconnect: "Déconnecter",
+      disconnectTitle: (name) => `Déconnecter ${name} ?`,
+      disconnectDescription:
+        "Elle perd son accès immédiatement. Vous pourrez la reconnecter depuis l'application.",
+      tokensTitle: "Jetons personnels",
+      tokensDescription:
+        "Pour vos scripts et votre intégration continue. Un jeton vaut un mot de passe : gardez-le secret.",
+      tokensEmpty: "Aucun jeton pour l'instant.",
+      newToken: "Nouveau jeton",
+      newTokenDescription: "Ne lui donnez que ce dont il a besoin.",
+      tokenName: "Nom",
+      tokenNamePlaceholder: "Déploiements depuis GitHub",
+      expiry: "Expiration",
+      expiryDays: (days) => `${days} jours`,
+      expiryNever: "Jamais",
+      createToken: "Créer le jeton",
+      createdTitle: "Votre nouveau jeton",
+      createdNotice: "Copiez-le maintenant : il ne sera plus affiché.",
+      tokenValue: "Jeton",
+      done: "Terminé",
+      revoke: "Révoquer",
+      revokeTitle: (name) => `Révoquer ${name} ?`,
+      revokeDescription:
+        "Ce qui utilise ce jeton cesse de fonctionner immédiatement. Cette action est irréversible.",
+      cancel: "Annuler",
+      createdOn: (date) => `Créé le ${date}`,
+      expiresOn: (date) => `Expire le ${date}`,
+      expired: "Expiré",
+      neverExpires: "N'expire pas",
+      lastUsed: (date) => `Dernière utilisation le ${date}`,
+      neverUsed: "Jamais utilisé",
+      failed: "Une erreur est survenue, réessayez.",
+    },
+    outgoingWebhooks: {
+      title: "Webhooks sortants",
+      description:
+        "Les adresses que Disblock appelle quand quelque chose arrive à ce bot, en test comme en production. Chaque requête est signée, et renvoyée si l'adresse ne répond pas.",
+      add: "Nouveau webhook",
+      empty:
+        "Aucun webhook. Ajoutez-en un pour être prévenu des déploiements, des erreurs ou d'un token refusé.",
+      overLimit:
+        "Ce webhook ne reçoit rien : l'offre du bot en compte moins. Désactivez-en un autre, ou améliorez l'offre du bot.",
+      seePlans: "Voir les offres",
+      used: (count, allowed) => `${count} sur ${allowed} utilisés`,
+      events: {
+        "deployment.succeeded": {
+          label: "Déploiement réussi",
+          hint: "Une version est en ligne dans un environnement.",
+        },
+        "deployment.failed": {
+          label: "Déploiement échoué",
+          hint: "Une version n'a pas pu être mise en ligne, et pourquoi.",
+        },
+        "runs.failed": {
+          label: "Erreurs",
+          hint: "Les exécutions échouées, regroupées en un message toutes les 5 minutes au plus.",
+        },
+        "token.rejected": {
+          label: "Token refusé",
+          hint: "Discord n'accepte plus le token du bot.",
+        },
+        "quota.reached": {
+          label: "Limite d'exécutions atteinte",
+          hint: "Le bot a utilisé toutes ses exécutions du mois, et ses crédits.",
+        },
+        "bot.suspended": {
+          label: "Bot suspendu",
+          hint: "Disblock a arrêté le bot, et pourquoi.",
+        },
+      },
+      testEvent: "Test",
+      enabled: "Envoyer les événements",
+      gaveUp: (date) =>
+        `Disblock a désactivé ce webhook le ${date} : son adresse échouait toujours. Corrigez-la, puis réactivez le webhook.`,
+      failing: (date) => `Rien n'est arrivé depuis le ${date}. Disblock continue d'essayer.`,
+      test: "Envoyer un test",
+      edit: "Modifier",
+      renew: "Nouveau secret",
+      delete: "Supprimer",
+      showDeliveries: "Voir les envois",
+      hideDeliveries: "Masquer les envois",
+      deliveriesTitle: "Derniers envois, gardés 30 jours",
+      refresh: "Actualiser",
+      noDelivery: "Rien n'a encore été envoyé.",
+      statuses: { pending: "En attente", delivered: "Reçu", failed: "Échoué" },
+      answered: (status) => `Réponse ${status}`,
+      nextAttempt: (date) => `prochain essai le ${date}`,
+      replay: "Renvoyer",
+      editTitle: "Modifier le webhook",
+      formDescription:
+        "Votre serveur reçoit une requête POST en JSON pour chaque événement choisi.",
+      address: "Adresse",
+      addressHint: "Elle commence par https:// et est accessible depuis Internet.",
+      eventsTitle: "Événements",
+      create: "Créer le webhook",
+      save: "Enregistrer",
+      cancel: "Annuler",
+      done: "Terminé",
+      secretTitle: "Secret de signature",
+      secretNotice:
+        "Copiez ce secret maintenant : il ne sera plus affiché. Il permet à votre serveur de vérifier qu'une requête vient de Disblock.",
+      secret: "Secret",
+      renewTitle: "Créer un nouveau secret de signature ?",
+      renewDescription:
+        "Le secret actuel cesse aussitôt de servir : votre serveur refusera les requêtes tant qu'il n'a pas le nouveau.",
+      deleteTitle: "Supprimer ce webhook ?",
+      deleteDescription: (url) =>
+        `${url} ne sera plus appelée, et l'historique de ses envois est effacé.`,
+      failed: "Une erreur est survenue, réessayez.",
+    },
+    authorize: {
+      title: (name) => `Autoriser ${name} à utiliser votre compte Disblock ?`,
+      signedInAs: (username) => `Connecté en tant que ${username}`,
+      verified: (host) => `Publiée par ${host}`,
+      unverified:
+        "Cette application a choisi son nom elle-même et Disblock ne l'a pas vérifié. Continuez seulement si vous venez de lancer cette demande depuis une application de confiance.",
+      returnsToSite: (address) => `Vous reviendrez sur ${address}`,
+      returnsToComputer: "Vous reviendrez sur un programme de cet ordinateur",
+      never:
+        "Elle ne voit jamais les tokens Discord ni les secrets de vos bots, ni votre facturation.",
+      revocable: "Vous pourrez la déconnecter à tout moment depuis votre compte.",
+      allow: "Autoriser",
+      deny: "Refuser",
+      chooseOne: "Choisissez au moins une permission et un bot.",
+      signInTitle: "Connectez-vous pour continuer",
+      signInDescription:
+        "Une application demande l'accès à votre compte Disblock. Connectez-vous pour voir ce qu'elle demande.",
+      signIn: "Se connecter avec Discord",
+      invalidTitle: "Cette demande ne peut pas être approuvée",
+      returnToApp: "Revenir à l'application",
+      backToDisblock: "Aller sur Disblock",
+      allowedTitle: "Accès autorisé",
+      deniedTitle: "Accès refusé",
+      answered: "Revenez à l'application. Vous pouvez fermer cette page.",
+      failed: "Disblock est injoignable, réessayez.",
     },
     accountBilling: {
       title: "Crédits et consommation",
@@ -2416,6 +3006,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         focus: "Afficher",
         unattachedTag: "Bloc détaché",
         unattachedMessage: "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas.",
+        loopTag: "Boucle sans fin",
+        endlessLoop:
+          "Rien dans cette boucle ne change sa condition : si elle est vraie, l'exécution échoue après le dernier tour.",
         incompleteTag: "Bloc incomplet",
         typeTag: "Type de valeur",
         wrongType: (got, wanted) => {
@@ -2633,6 +3226,31 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           localTitle:
             "Votre compte est injoignable. Le brouillon est en sécurité dans ce navigateur et sera envoyé dès que possible.",
         },
+      },
+      assistantChange: {
+        title: "L'assistant de votre navigateur a modifié les blocs",
+        description: (changed) =>
+          `${changed}. Vérifiez-les : votre bot ne change que si vous enregistrez.`,
+        undo: "Annuler",
+        dismiss: "Compris",
+      },
+      openedVersion: {
+        title: (version) => `La version ${version} a été enregistrée par l'API`,
+        online:
+          "Elle est en ligne. Ses blocs ont été créés à partir de son programme : rangez-les comme vous voulez, votre bot ne change que si vous enregistrez.",
+        notOnline:
+          "Ses blocs ont été créés à partir de son programme. Elle n'est pas encore en ligne : enregistrez pour l'y mettre.",
+        incomplete: (parts) =>
+          `Les blocs ne montrent pas tout ce qu'elle fait dans ${parts}. Les enregistrer retire ce qui manque.`,
+        failure: (reason) =>
+          `Elle n'a pas de blocs : ${reason}. Ceux ci-dessous viennent de la version précédente, et les enregistrer la remplace.`,
+        dismiss: "Compris",
+      },
+      conflict: {
+        title: (version) => `La version ${version} a été enregistrée pendant vos modifications`,
+        body: "Vos blocs n'ont pas ses changements. Ouvrez-la pour les voir : vos blocs restent dans un brouillon que vous pourrez reprendre.",
+        open: (version) => `Ouvrir la version ${version}`,
+        replace: "La remplacer par la mienne",
       },
       panes: {
         label: "Volets de l'éditeur",
@@ -2873,7 +3491,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au ${date} ; passez-le à une offre payante pour les garder ensuite.`,
       serverLimitNotice: (servers, limit) =>
         `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
-      presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
+      presenceLocked:
+        "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
       watermarkNote: "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed.",
       removeWatermark: "Le retirer",
     },
@@ -3077,7 +3696,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         tabs: {
           general: "Général",
           discord: "Connexion Discord",
-          integrations: "Secrets et webhooks",
+          integrations: "Secrets et webhooks entrants",
+          webhooks: "Webhooks sortants",
         },
         identityTitle: "Application Discord",
         identityDescription:

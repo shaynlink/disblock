@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outgoing_webhooks\n         SET secret_nonce = $2, secret_ciphertext = $3, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c67f1ac1344eedf1ed5753e94dc1c9e18e8d9bedb2fa397f3f2c616d74b78642"
+}

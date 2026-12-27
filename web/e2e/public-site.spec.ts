@@ -31,7 +31,7 @@ test.describe("Public site", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Pricing", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page).toHaveURL(/\/pricing\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(375);
   });

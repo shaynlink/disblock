@@ -109,7 +109,7 @@ export function BlockPlayground({ copy }: { copy: LandingCopy["playground"] }) {
   // A snapped block's tray button is gone: the focus follows the block into the program.
   useEffect(() => {
     if (added) {
-      programRef.current?.querySelector<HTMLElement>(`[data-step="${added}"] input`)?.focus();
+      programRef.current?.querySelector<HTMLElement>(`[data-step="${added}"] .play-input`)?.focus();
     }
   }, [added]);
 
@@ -157,6 +157,25 @@ export function BlockPlayground({ copy }: { copy: LandingCopy["playground"] }) {
     />
   );
 
+  /** A message, on as many lines as the screen makes it take: it holds no line break itself. */
+  const messageField = (name: "announce" | "reply") => (
+    <textarea
+      rows={1}
+      value={fields[name]}
+      aria-label={copy.fieldLabels[name]}
+      maxLength={120}
+      autoComplete="off"
+      spellCheck={false}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+        }
+      }}
+      onChange={(event) => setField(name, event.target.value.replace(/\s*\n\s*/g, " "))}
+      className="play-input"
+    />
+  );
+
   const stepContent: Record<PlaygroundStep, ReactNode> = {
     coins: (
       <>
@@ -179,13 +198,13 @@ export function BlockPlayground({ copy }: { copy: LandingCopy["playground"] }) {
     announce: (
       <>
         <span>{copy.blocks.announce}</span>
-        {textField("announce")}
+        {messageField("announce")}
       </>
     ),
     reply: (
       <>
         <span>{copy.blocks.reply}</span>
-        {textField("reply")}
+        {messageField("reply")}
       </>
     ),
   };

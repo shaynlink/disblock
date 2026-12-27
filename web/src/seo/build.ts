@@ -18,7 +18,7 @@ import {
   isBlogPageKind,
   isBlockReferencePageKind,
   localeUrl,
-  publicCanonicalPath,
+  publicRoutePath,
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
@@ -48,7 +48,7 @@ export function isIndexablePage(page: PublicPageKind): boolean {
 
 /** Where the build writes a page, relative to `dist/`: `fr/pricing/index.html`. */
 export function pageFilePath(locale: Locale, page: PublicPageKind): string {
-  return `${publicCanonicalPath(locale, page).replace(/^\/+/, "")}index.html`;
+  return `${publicRoutePath(locale, page).replace(/^\/+/, "")}index.html`;
 }
 
 /** The social card the build draws for a page, relative to `dist/`; null for the landing. */
@@ -236,7 +236,7 @@ export async function pageDocument(
     .replace(STYLESHEET, (stylesheet) => `${fontPreloads(markup, assets.fontUrl)}${stylesheet}`)
     .replace(
       '<div id="root"></div>',
-      `<div id="root" data-prerendered="${escapeHtml(publicCanonicalPath(locale, page))}">${markup}</div>`,
+      `<div id="root" data-prerendered="${escapeHtml(publicRoutePath(locale, page))}">${markup}</div>`,
     );
 }
 
@@ -266,12 +266,19 @@ export function sitemapXml(siteUrl: string): string {
   ].join("\n");
 }
 
+/**
+ * One group for every crawler: a group naming a bot would replace this one for it, `Disallow`
+ * lines included. The content signals (https://contentsignals.org) let search engines index
+ * the site, and AI assistants cite it and learn from it: being known by them brings visitors.
+ */
 export function robotsTxt(siteUrl: string): string {
   return [
     `User-agent: *`,
+    `Content-Signal: search=yes, ai-input=yes, ai-train=yes`,
     `Allow: /`,
     `Disallow: /api/`,
     `Disallow: /bots/`,
+    `Disallow: /oauth/`,
     ``,
     `Sitemap: ${siteUrl}/sitemap.xml`,
     ``,

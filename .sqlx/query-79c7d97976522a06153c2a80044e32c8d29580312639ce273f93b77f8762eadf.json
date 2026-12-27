@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bots SET suspended_at = now(), suspension_reason = 'admin', enabled = true\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "79c7d97976522a06153c2a80044e32c8d29580312639ce273f93b77f8762eadf"
+}

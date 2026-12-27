@@ -12,6 +12,30 @@ these files.
 | Availability alerts | `.github/workflows/health.yml` | Every 15 minutes |
 | Backup and restoration | `.github/workflows/database-backup.yml`, `restore-drill.yml` | Daily 03:17 UTC; manual restore drill |
 
+## Server image
+
+CI builds the server image once per commit of `main`, next to the lints and the
+tests, and pushes it to `ghcr.io/shaynlink/disblock-server` as
+`candidate-<commit>`. When every job passed, the `release` job also names it
+`<commit>`. The deploy workflow only takes images named that way, copies the
+same manifest to the target app's Fly registry and deploys it: staging and
+production run the same binary, and Fly compiles nothing.
+
+## Roll back
+
+Run the **Deploy** workflow with the target and, as `version`, the full hash of
+the commit to go back to:
+
+```bash
+gh workflow run deploy.yml -f target=production -f version=<commit>
+```
+
+It deploys the image CI built for that commit and rebuilds the web app from it.
+The database keeps its newer schema: `migrate` accepts migrations the older
+image does not know. Check first that the older release works with them; a
+dropped or renamed column needs a new release instead. Commits older than the
+first image in the registry cannot be deployed this way.
+
 ## One-time setup
 
 Create GitHub Environments named `staging`, `production` and `restore-drill`.
@@ -42,9 +66,9 @@ uses `hooks.disblock.org`, a DNS-only `CNAME` to `disblock-api.fly.dev` with
 its certificate from `fly certs add hooks.disblock.org`; staging uses its Fly
 origin directly. The server refuses webhook requests under any other host.
 
-At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
-the scheduled probes. They should be the direct Fly origins so an unhealthy
-worker cannot mask a failed API.
+At repository scope, set `PRODUCTION_HEALTH_URL` for the scheduled probes. It
+should be the direct Fly origin so an unhealthy worker cannot mask a failed API.
+Staging has no probe: it would wake the machine every 15 minutes.
 
 Before the first production promotion, run `pnpm production-readiness
 --preflight`. It reads only GitHub and Fly resource metadata (never secret
@@ -52,6 +76,30 @@ values) and requires the deploy workflow's production variables and secrets
 plus the runtime's Fly secrets. Run `pnpm production-readiness` after deploy:
 it also requires exactly one healthy Fly machine. A non-zero exit is a release
 blocker. Add `--json` for a CI-friendly report.
+
+## Private staging
+
+Staging is closed to the public and sleeps when nobody uses it.
+
+- **Access**: a Cloudflare Access application covers
+  `disblock-staging.shaynlink.workers.dev` and asks for a one-time code sent to
+  the allowed address. Add or remove people in Zero Trust → Access →
+  Applications → **Disblock staging**.
+- **Open paths**: a second application, **Disblock staging callbacks**, lets
+  `/interactions/*` and `/api/stripe/webhook` through, since Discord and Stripe
+  cannot sign in. The server checks their signatures.
+- **Fly address**: with `PRIVATE_ORIGIN=true`, `disblock-api-staging.fly.dev`
+  answers `403` to anything the Worker did not forward, except `/api/health` and
+  incoming webhooks (`/webhooks/*`). It relies on `ORIGIN_SECRET`: the server
+  does not start without it.
+- **Sleep**: Fly stops the machine after a few minutes without a request and
+  starts it on the next one, which takes a few seconds. While it is stopped,
+  staging bots are offline and their scheduled tasks wait. Discord gives an
+  interaction three seconds, so the first command after a pause may fail: open
+  the staging site first. A dashboard left open counts as use until it stops
+  refreshing, ten minutes after the last input.
+- **Command line and assistants**: the `disblock` command and MCP clients cannot
+  sign in through Access. Test them locally.
 
 ## Public support and status
 
@@ -132,8 +180,9 @@ Billing"); staging uses test-mode prices with the same amounts.
 - **Credits**: a top-up is credited by `checkout.session.completed` once it is
   paid (or by `checkout.session.async_payment_succeeded` for delayed methods),
   once per Checkout Session. Credits are spent automatically, 1,000 executions
-  for €0.50, when a bot passes its monthly executions. Every change is in
-  `credit_ledger`; this query must return no row:
+  for €0.50, when a bot passes its monthly executions, up to the bot's
+  `bots.monthly_credit_cap_cents` when its owner set one (`NULL`: no cap).
+  Every change is in `credit_ledger`; this query must return no row:
 
   ```sql
   SELECT w.user_id FROM credit_wallets w
@@ -170,6 +219,35 @@ the bundled woff2 fonts; the build needs no network. Absolute URLs use
 `VITE_SITE_URL`, which defaults to `https://disblock.org`: set it for a
 staging build so canonical links and the sitemap point at staging.
 
+### Crawlers
+
+Search engines and AI crawlers are welcome on the public pages, training
+included. Three places say so, and they must agree:
+
+- `robotsTxt` in `web/src/seo/build.ts`: one `User-agent: *` group with the
+  content signals `search=yes, ai-input=yes, ai-train=yes`. The app's own pages
+  and the API are disallowed.
+- Cloudflare → **AI Crawl Control**: every crawler allowed, managed
+  `robots.txt` and Bot Preference Sync off. Either would write
+  `ai-train=no`-style rules over the file above.
+- Cloudflare → **Caching → Configuration → Crawler Hints** on, which tells
+  IndexNow (Bing and others) when a page changed.
+
+The API server answers its own names (`hooks.disblock.org`, the Fly address)
+with a `robots.txt` that disallows everything (`ROBOTS_TXT` in
+`crates/server/src/main.rs`). A redirect rule of the zone sends the development
+hosts' `robots.txt` there. `bash.disblock.org` is PostHog's proxy: PostHog
+writes that file.
+
+Links to public pages come from `publicRoutePath`, which ends them with a slash:
+Cloudflare redirects the other form, and a crawler then spends two requests a
+page. On the Free plan AI Crawl Control recognizes a crawler by its user agent
+alone, so scanners posing as Googlebot count as its failed requests: check the
+paths before blaming a rule. It also leaves requests for `robots.txt` out of
+each crawler's count.
+
+### Dates and generated files
+
 When a public fact changes, update its date so the sitemap `lastmod` follows:
 `PRICING_UPDATED`, `TEMPLATES_UPDATED`, `COMPARE_CHECKED_ON` (after checking
 BotGhost's pricing page again), `DOC_UPDATED`, `BLOCK_REFERENCE_UPDATED` and
@@ -200,10 +278,11 @@ the Hugging Face cache, never committed). Then run `pnpm exec vp test`: the
 quality fixtures in `src/search/searchIndex.test.ts` are the floor the new
 vectors must keep. The browser re-indexes by itself when the file changes.
 
-The help center and the public footer link to the community Discord server
-and the status page when `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL`
-are set at build time (https URLs only; anything else is ignored). Without
-them the help center points readers at the contact e-mail instead.
+The public pages and the app's sidebar link to the community Discord server,
+and the help center and the public footer to the status page, when
+`VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL` are set at build time
+(https URLs only; anything else is ignored). Without them the help center
+points readers at the contact e-mail instead.
 
 ## Public site delivery
 
@@ -230,13 +309,33 @@ Zone settings to check once in the Cloudflare dashboard, for each zone:
 | Speed → Rocket Loader | Off | It defers inline scripts: the page's loader would no longer start the app after the first paint. |
 | Compression | Plan default | Free compresses with Zstandard, Pro and Business with Brotli; a Compression Rule can choose Zstandard on paid plans. |
 
+## Database compute
+
+Neon suspends a compute after five minutes without a query, and bills it (or
+counts it against the plan's quota) the rest of the time. Staging and production
+are branches of one project: they share that quota, and reaching it stops both.
+Background work therefore never polls the database more often than every hour:
+
+- the hourly passes (sessions, history, server counts, waiting list) start
+  together, so they wake the compute once;
+- a bot's scheduler sleeps until its next pending task is due, and is woken when
+  a run stores a new one;
+- the outgoing webhooks' worker sleeps until the next attempt is due, and is
+  woken when an event is queued or a run fails
+  (`crates/core/src/signals.rs`);
+- the dashboard stops refreshing in a hidden tab, and after ten minutes without
+  any input in a visible one.
+
+`/api/health` does not query the database, since Fly calls it every 15 seconds:
+it stays green while the database refuses queries. Those errors reach Sentry.
+
 ## Cost guards
 
 The Free plan's capacity is set from the local admin app (`admin/`), which reaches
 the API's private `:8081` listener (`fly-local-6pn` on Fly, `127.0.0.1` locally)
 through a WireGuard `fly proxy` tunnel. Public `/api/admin/*` routes do not exist
-(`404`), and port `8081` is never listed in `[http_service]`. Changes apply within
-a minute and are recorded in `admin_audit`. Defaults and their meaning are in
+(`404`), and port `8081` is never listed in `[http_service]`. Changes apply at
+once and are recorded in `admin_audit`. Defaults and their meaning are in
 docs/v1-blueprint.md, section 3.
 
 - **Admin tokens (CLI only)**: admin access uses per-user Bearer tokens stored as
@@ -282,16 +381,18 @@ docs/v1-blueprint.md, section 3.
   node scripts/admin.mjs staging      # or `production`, or omit for local dev
   ```
 
-  This opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
+  This wakes the staging machine and keeps it up while the admin app is open,
+  opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
   Vite server (`127.0.0.1:5174`), injects `Authorization: Bearer <token>` on
   proxied `/admin/*` requests (never exposed to the browser), and closes the
   tunnel when you quit.
 - **Waiting list**: an account signing up while Free sign-ups are closed, the
   cap on active Free bots is reached, or others are already waiting is
   created with `admitted_at` unset. It can build and simulate bots, which do
-  not run (interactions get a "paused" notice). Every minute, while sign-ups
-  are open, the oldest waiting accounts whose Free bots fit under the cap are
-  let in and their enabled bots start. "Let in" on the admin page admits the
+  not run (interactions get a "paused" notice). Every hour, and as soon as an
+  admin changes the settings, while sign-ups are open, the oldest waiting
+  accounts whose Free bots fit under the cap are let in and their enabled bots
+  start. "Let in" on the admin page admits the
   next accounts whatever the cap. A bot with a paid plan always runs, and its
   first active subscription admits its owner.
 - **Active Free bots** count enabled, unsuspended bots without an active
@@ -367,7 +468,7 @@ review the users/bots counts from the job log. The workflow runs `pg_restore
 1. A failed deployment, probe or backup sends a link to the exact GitHub run.
    A production deployment remains protected by the GitHub Environment gate.
 2. For an API outage, check the Fly health check and Sentry issue/trace, then
-   roll back with `fly releases rollback --app disblock-api`.
+   [roll back](#roll-back) to the last good commit.
 3. For data loss, first create a Neon branch from the relevant restore point.
    Use the restore drill workflow on that branch; do not restore directly over
    production. Validate row counts and application health before any cutover.

@@ -214,7 +214,7 @@ function registerParts(): void {
     true,
   );
   registerConnections();
-  registerCollections();
+  registerCollections(blockLocale);
   registerDiscordPickerField();
   registerColorField();
   registerTypedFields();

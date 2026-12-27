@@ -378,8 +378,7 @@ function componentRowsToBlockStates(rows: ComponentRow[]): Blockly.serialization
         KIND: row.kind,
         ID: row.id,
         PLACEHOLDER: row.placeholder ?? "",
-        CHANNEL_FILTER:
-          row.kind === "channel" && row.channel_types?.[0] ? row.channel_types[0] : "any",
+        CHANNEL_FILTER: row.kind === "channel" ? (row.channel_types ?? []).join(", ") : "",
         MIN: Math.max(1, row.min_values ?? 1),
         MAX: Math.max(1, row.max_values ?? 1),
         DISABLED: row.disabled,

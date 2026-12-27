@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM outgoing_webhooks w USING bots b\n         WHERE w.id = $1 AND w.bot_id = $2 AND b.id = w.bot_id AND b.owner_id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8baaafc77a985bbb3971ea822ab8dbc8421f66067e2b2c82d78f9cbedddab31f"
+}

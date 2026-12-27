@@ -403,8 +403,7 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
     },
     admin: {
       title: "Admin",
-      description:
-        "Cost guards for the Free plan. Changes apply within a minute, without a deploy.",
+      description: "Cost guards for the Free plan. Changes apply at once, without a deploy.",
       kpiUsers: "Accounts",
       kpiBannedSuffix: (banned) => `${banned} banned`,
       kpiRuns1h: "Runs (last hour)",
@@ -759,7 +758,7 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
     admin: {
       title: "Administration",
       description:
-        "Garde-fous de coût de l'offre Free. Les changements s'appliquent en moins d'une minute, sans déploiement.",
+        "Garde-fous de coût de l'offre Free. Les changements s'appliquent immédiatement, sans déploiement.",
       kpiUsers: "Comptes",
       kpiBannedSuffix: (banned) => `${banned} bannis`,
       kpiRuns1h: "Exécutions (1 h)",

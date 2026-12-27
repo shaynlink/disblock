@@ -1,6 +1,6 @@
 import { useOutletContext } from "react-router";
 import type { BillingStatus } from "../../api.ts";
-import type { Bot, BotDetail, BotIntents, DeployedEnvironment, Program } from "../../types.ts";
+import type { Bot, BotDetail, BotIntents, Program, SavedProgram } from "../../types.ts";
 
 /** What a bot's pages share, provided by `BotLayout`. */
 export interface BotOutlet {
@@ -13,7 +13,7 @@ export interface BotOutlet {
   /** Privileged intents enabled on Discord; `null` until Discord answers, or when it does not. */
   intents: BotIntents | null;
   setEnabled: (enabled: boolean) => Promise<void>;
-  onProgramSaved: (workspace: object, program: Program, environment: DeployedEnvironment) => void;
+  onProgramSaved: (workspace: object, program: Program, saved: SavedProgram) => void;
   onBotUpdated: (summary: Bot) => void;
 }
 

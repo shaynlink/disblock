@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO oauth_grants (id, user_id, client_id, scopes, resource)\n             VALUES ($1, $1, 'app', ARRAY['logs:read'], 'https://disblock.test/api/v1')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "430cff62c57264be43af122f3e8e3795697c2d3a31389e49b69e511e4701336c"
+}

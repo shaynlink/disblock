@@ -27,7 +27,7 @@ export interface FaqItem {
 }
 
 /** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
-export const BLOCK_COUNT = 326;
+export const BLOCK_COUNT = 327;
 
 const TEMPLATE_COUNT = TEMPLATE_CATALOG.length;
 const FREE_VERSIONS = gridLimits("free").versions ?? 0;
@@ -662,7 +662,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "Combien coûte Disblock ?",
           answer:
-            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
+            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
         },
       ],
       help: "Chercher dans le centre d'aide",

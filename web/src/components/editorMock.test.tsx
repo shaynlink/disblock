@@ -14,6 +14,7 @@ import type {
   Program,
   RestoredProgram,
   SavedProgram,
+  Statement,
 } from "../types.ts";
 import { ActivityList } from "./ActivityList.tsx";
 import { BlockDocsDialog } from "./BlockDocsDialog.tsx";
@@ -159,9 +160,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
               type: "reply",
               content: "",
               ephemeral: false,
-              embeds: [
-                { title: "Rules", footer: { text: "Be kind" }, fields: [], timestamp: false },
-              ],
+              embeds: [{ title: "Rules", fields: [], timestamp: false }],
             },
           ],
         },
@@ -179,7 +178,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         embedded
       />,
     );
-    expect(freeHtml).toContain("Be kind · Made with Disblock");
+    expect(freeHtml.match(/Made with Disblock/g)).toHaveLength(2);
     expect(freeHtml).toContain('src="/disblock-icon.png"');
     expect(freeHtml).toContain("Free bots add “Made with Disblock” under their last embed.");
     expect(freeHtml).toContain("Remove it");
@@ -195,8 +194,24 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     const paidHtml = renderToStaticMarkup(
       <DiscordPreview bot={MOCK_BOT} program={program} error={null} embedded />,
     );
-    expect(paidHtml).toContain("Be kind");
+    expect(paidHtml).toContain("Rules");
     expect(paidHtml).not.toContain("Made with Disblock");
+
+    const ownFooter = structuredClone(program);
+    const reply = ownFooter.handlers[0]!.actions[0] as Extract<Statement, { type: "reply" }>;
+    reply.embeds![0]!.footer = { text: "Be kind" };
+    const ownFooterHtml = renderToStaticMarkup(
+      <DiscordPreview
+        bot={MOCK_BOT}
+        program={ownFooter}
+        error={null}
+        watermark={watermark}
+        onUpgrade={() => {}}
+        embedded
+      />,
+    );
+    expect(ownFooterHtml).toContain("Be kind");
+    expect(ownFooterHtml).not.toContain("Made with Disblock");
   });
 
   it("renders BlockSearchDialog and ShortcutsDialog without DOM crashes", () => {
@@ -627,7 +642,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         workspace: {},
         program: { handlers: [] },
       }),
-    ).resolves.toEqual({ environment: "production" });
+    ).resolves.toEqual({ environment: "production", version: 3 });
 
     const versions = await mock.request<BotVersionSummary[]>(
       "GET",

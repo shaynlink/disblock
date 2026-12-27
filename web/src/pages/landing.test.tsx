@@ -97,7 +97,7 @@ describe("landing page i18n and SSR", () => {
       expect(html).toContain("<nav");
       expect(html).toContain("<main");
       expect(html).toContain("<footer");
-      expect(html).toContain(copy.hero.title);
+      expect(html.replaceAll("&#x27;", "'")).toContain(copy.hero.title);
       expect(html).toContain('popover="auto"');
       expect(html).toContain("/api/auth/login");
 
