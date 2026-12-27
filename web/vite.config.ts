@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { type Plugin, createServer, defineConfig, lazyPlugins } from "vite-plus";
 
-/** `src/seo/build.ts`, `llms.ts`, `ogImage.ts` and `appLoader.ts`, loaded through Vite's SSR loader. */
+/** The modules of `src/seo` the build runs, loaded through Vite's SSR loader. */
 interface SeoModules {
   publicPageEntries: () => Array<{ page: string; locale: string }>;
   pageFilePath: (locale: string, page: string) => string;
@@ -27,6 +27,18 @@ interface SeoModules {
   robotsTxt: (siteUrl: string) => string;
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
+  markdownFilePath: (locale: string, page: string) => string;
+  pageMarkdown: (html: string, siteUrl: string, locale: string, page: string) => string;
+  siteSearchIndexPath: (locale: string) => string;
+  siteSearchIndex: (locale: string, markdownOf: (locale: string, page: string) => string) => string;
+  apiCatalog: (siteUrl: string) => string;
+  aiCatalog: (siteUrl: string) => string;
+  authMd: (siteUrl: string) => string;
+  skillPath: (name: string) => string;
+  agentSkillsIndex: (
+    siteUrl: string,
+    skills: Array<{ name: string; source: string }>,
+  ) => Promise<string>;
   OG_FONT_FILES: readonly string[];
   appLoaderScript: () => string;
   securityHeadersRule: (sources: {
@@ -70,6 +82,18 @@ function headersForEveryPath(rules: string): Array<[string, string]> {
     }
   }
   return headers;
+}
+
+/** The skills of the plugin for assistants, which the site publishes too. */
+async function pluginSkills(rootDir: string): Promise<Array<{ name: string; source: string }>> {
+  const folder = path.resolve(rootDir, "../plugins/disblock/skills");
+  const names = (await fs.readdir(folder)).sort();
+  return Promise.all(
+    names.map(async (name) => ({
+      name,
+      source: await fs.readFile(path.join(folder, name, "SKILL.md"), "utf8"),
+    })),
+  );
 }
 
 function disblockSeoPlugin(): Plugin {
@@ -159,6 +183,9 @@ function disblockSeoPlugin(): Plugin {
         const seo = {
           ...(await server.ssrLoadModule("/src/seo/build.ts")),
           ...(await server.ssrLoadModule("/src/seo/llms.ts")),
+          ...(await server.ssrLoadModule("/src/seo/markdown.ts")),
+          ...(await server.ssrLoadModule("/src/seo/agents.ts")),
+          ...(await server.ssrLoadModule("/src/search/siteSearch.ts")),
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
           ...(await server.ssrLoadModule("/src/seo/securityHeaders.ts")),
@@ -212,11 +239,17 @@ function disblockSeoPlugin(): Plugin {
           await fs.writeFile(target, data);
         };
 
+        const markdown = new Map<string, string>();
         for (const { page, locale } of seo.publicPageEntries()) {
-          await write(
-            seo.pageFilePath(locale, page),
-            await seo.pageDocument(indexHtml, siteUrl, locale, page, { chunksOf, fontUrl }),
-          );
+          const html = await seo.pageDocument(indexHtml, siteUrl, locale, page, {
+            chunksOf,
+            fontUrl,
+          });
+          await write(seo.pageFilePath(locale, page), html);
+          const markdownFile = seo.markdownFilePath(locale, page);
+          const text = seo.pageMarkdown(html, siteUrl, locale, page);
+          markdown.set(markdownFile, text);
+          await write(markdownFile, text);
           const ogImagePath = seo.generatedOgImagePath(locale, page);
           if (ogImagePath) {
             await write(ogImagePath, await renderOgImage(locale, page));
@@ -227,9 +260,27 @@ function disblockSeoPlugin(): Plugin {
         await write("sitemap.xml", seo.sitemapXml(siteUrl));
         for (const locale of ["en", "fr"]) {
           await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
+          await write(
+            seo.siteSearchIndexPath(locale),
+            seo.siteSearchIndex(
+              locale,
+              (language, page) => markdown.get(seo.markdownFilePath(language, page)) ?? "",
+            ),
+          );
         }
         await write("llms.txt", seo.llmsTxt(siteUrl));
         await write("llms-full.txt", seo.llmsFullTxt(siteUrl));
+        await write("auth.md", seo.authMd(siteUrl));
+        await write(".well-known/api-catalog", seo.apiCatalog(siteUrl));
+        await write(".well-known/ai-catalog.json", seo.aiCatalog(siteUrl));
+        const skills = await pluginSkills(rootDir);
+        for (const skill of skills) {
+          await write(seo.skillPath(skill.name), skill.source);
+        }
+        await write(
+          ".well-known/agent-skills/index.json",
+          await seo.agentSkillsIndex(siteUrl, skills),
+        );
 
         // Every page starts the app with the one script the policy allows by hash.
         const appLoaderScript = seo.appLoaderScript();

@@ -9,6 +9,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- AI assistants can read and find Disblock without crawling it: every public
+  page is also served as Markdown to those that ask for it, `/.well-known/search`
+  answers with the best passages of the site, and an API catalog, an AI catalog,
+  an MCP server card, the plugin's skills and `/auth.md` say what exists and how
+  to get access. The assistant of a browser with WebMCP gets tools to search the
+  site and read its pages.
 - A monthly credit cap per bot, on its Billing page: past it, the bot stops
   until next month even if the account has credits left, so one looping or
   raided bot cannot empty the credits of the others. The Activity log tells a
@@ -394,6 +400,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- An unknown address under `/.well-known/` answers 404 instead of the app's
+  page, which assistants took for the document they were looking for.
 - Links between public pages end with a slash, like their canonical URLs. Without
   it Cloudflare answered each one with a redirect: a fifth of Applebot's requests
   and nearly half of Epochal's were spent on them.

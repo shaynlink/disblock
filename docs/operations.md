@@ -246,6 +246,37 @@ alone, so scanners posing as Googlebot count as its failed requests: check the
 paths before blaming a rule. It also leaves requests for `robots.txt` out of
 each crawler's count.
 
+### AI assistants
+
+Assistants find what Disblock offers without crawling it. Nothing here claims
+what does not exist: Disblock has no agent to talk to (A2A), sells nothing to
+agents (x402, ACP, UCP) and does not sign its requests (Web Bot Auth).
+
+| Address | What it is | Written by |
+| --- | --- | --- |
+| Any public page with `Accept: text/markdown`, or its `index.md` | The page as Markdown | `web/src/seo/markdown.ts`, chosen by `web/worker/markdown.ts` |
+| `/.well-known/search?q=…`, with `&lang=fr` for French | The best passages of the site, as Markdown | `web/worker/search.ts`, `web/src/search/siteSearch.ts` |
+| `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` | The API and the MCP server, for registries | `web/src/seo/agents.ts` |
+| `/.well-known/agent-skills/index.json` | The skills of `plugins/disblock/skills` | the build, from the plugin's files |
+| `/auth.md` | How to get access to an account's bots | `web/src/seo/agents.ts` |
+| `/mcp/server-card` | What the MCP server is | `crates/server/src/mcp.rs` |
+| `/.well-known/oauth-protected-resource` | The public API's OAuth metadata, for clients that only know the site's address | `crates/server/src/oauth/mod.rs` |
+| `_mcp._agents.disblock.org`, an `SVCB` record | Which host runs the MCP server (DNS-AID) | the zone's DNS |
+
+The home pages name these documents in a `Link` header (`web/public/_headers`),
+and every page names the search in its head. The Markdown comes from the
+prerendered page: give an element that only makes sense on screen
+`data-markdown="skip"`.
+
+The public pages go through the Worker first, so each view is a Worker request:
+the Free plan allows 100,000 a day. After adding a public page at a new first
+path, add it to `run_worker_first` in both `wrangler*.jsonc`; a test fails until
+then. Cloudflare's own Markdown for Agents (Pro plan), Search for Agents and
+WebMCP tool packs would do the same work twice: leave them off.
+
+To check a deployment, scan `https://disblock.org` on
+[isitagentready.com](https://isitagentready.com).
+
 ### Dates and generated files
 
 When a public fact changes, update its date so the sitemap `lastmod` follows:

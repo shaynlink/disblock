@@ -105,6 +105,7 @@ export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticleP
               {item.heading}
               <a
                 href={`#${item.id}`}
+                data-markdown="skip"
                 aria-label={item.heading}
                 className="text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
               >

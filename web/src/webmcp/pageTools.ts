@@ -129,7 +129,7 @@ export function offerPageTools(load: () => Promise<PageTool[]>, signal: AbortSig
   const ready = register().catch((error: unknown) => {
     // Taking a tool back rejects its registration in the draft.
     if (!signal.aborted) {
-      console.warn("WebMCP: could not offer the editor's tools.", error);
+      console.warn("WebMCP: could not offer the page's tools.", error);
     }
   });
   registry.waitForToolsUntil?.(ready);

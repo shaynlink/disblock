@@ -22,18 +22,20 @@ export function isProxiedPath(pathname: string): boolean {
     pathname.startsWith("/api/") ||
     pathname === "/interactions" ||
     pathname.startsWith("/interactions/") ||
-    // The MCP server assistants connect to.
+    // The MCP server assistants connect to, and the card that presents it.
     pathname === "/mcp" ||
+    pathname === "/mcp/server-card" ||
     OAUTH_DISCOVERY.test(pathname)
   );
 }
 
 /**
- * The files the build names after their content. A path the assets do not have is a file of
- * another build, asked for by a tab opened before a deploy.
+ * Paths that only name files, never a view of the app: a missing one is a 404. Under
+ * `/assets/`, it is a file of another build, asked for by a tab opened before a deploy. Under
+ * `/.well-known/` and among Markdown files, it is a document Disblock does not have.
  */
-export function isBuildFilePath(pathname: string): boolean {
-  return pathname.startsWith("/assets/");
+export function isFileOnlyPath(pathname: string): boolean {
+  return /^\/(?:assets|\.well-known)\//.test(pathname) || pathname.endsWith(".md");
 }
 
 export function isBlockedProbePath(pathname: string): boolean {

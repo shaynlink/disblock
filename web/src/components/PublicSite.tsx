@@ -42,6 +42,8 @@ export interface SiteBlockProps {
   label?: string;
   className?: string;
   children: ReactNode;
+  /** Whether it only makes sense on screen: the page's Markdown leaves it out. */
+  screenOnly?: boolean;
 }
 
 /** One section of a marketing page, drawn as a block of the page's stack. */
@@ -51,6 +53,7 @@ export function SiteBlock({
   id,
   labelledBy,
   label,
+  screenOnly = false,
   className,
   children,
 }: SiteBlockProps) {
@@ -59,6 +62,7 @@ export function SiteBlock({
       id={id}
       aria-labelledby={labelledBy}
       aria-label={label}
+      data-markdown={screenOnly ? "skip" : undefined}
       className={cn(
         "site-block scroll-mt-20",
         above === tone && "site-seam",
