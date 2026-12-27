@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Navigate, type RouteObject } from "react-router";
 import App from "./App.tsx";
+import { RouteError } from "./components/RouteError.tsx";
 import {
   DEFAULT_LOCALE,
   LOCALE_META,
@@ -43,6 +44,7 @@ export const appRoutes: RouteObject[] = [
   {
     // Where applications send their users: outside the app's shell, signed in or not.
     path: AUTHORIZE_PATH,
+    ErrorBoundary: RouteError,
     lazy: async () => ({
       Component: (await import("./pages/AuthorizePage.tsx")).AuthorizePage,
     }),
@@ -50,6 +52,7 @@ export const appRoutes: RouteObject[] = [
   {
     path: "/",
     element: <App />,
+    ErrorBoundary: RouteError,
     children: [
       // A component-level lazy load, unlike the other pages: a route-level `lazy` on "/"
       // would leave the router uninitialized while the landing hydrates.

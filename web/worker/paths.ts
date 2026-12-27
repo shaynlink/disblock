@@ -28,6 +28,14 @@ export function isProxiedPath(pathname: string): boolean {
   );
 }
 
+/**
+ * The files the build names after their content. A path the assets do not have is a file of
+ * another build, asked for by a tab opened before a deploy.
+ */
+export function isBuildFilePath(pathname: string): boolean {
+  return pathname.startsWith("/assets/");
+}
+
 export function isBlockedProbePath(pathname: string): boolean {
   let decodedPath = pathname;
   try {
