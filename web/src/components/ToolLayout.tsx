@@ -119,6 +119,7 @@ export function ToolLayout({
       <SiteBlock
         above="blue"
         label={copy.common.toolLabel(tool.name)}
+        screenOnly
         className="px-3! pt-12! pb-12! sm:px-10! sm:pt-16! sm:pb-16!"
       >
         {children}
@@ -151,7 +152,7 @@ export function ToolLayout({
           <h2 id="faq-heading" className={SITE_HEADING}>
             {copy.common.faqHeading}
           </h2>
-          <FaqList items={tool.faq} />
+          <FaqList locale={locale} items={tool.faq} />
         </div>
       </SiteBlock>
 

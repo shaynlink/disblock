@@ -14,6 +14,7 @@ use sha2::{Digest as _, Sha256};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use super::Resource;
 use crate::AppState;
 use crate::access::{self, ACCESS_TOKEN_PREFIX, REFRESH_TOKEN_PREFIX};
 use crate::ratelimit::constant_time_eq;
@@ -172,7 +173,11 @@ async fn exchange_code(
     if !valid {
         return Err(TokenError::InvalidGrant);
     }
-    check_resource(request.resource.as_deref(), &row.resource)?;
+    check_resource(
+        request.resource.as_deref(),
+        &row.resource,
+        &state.config.public_url,
+    )?;
     sqlx::query!(
         "UPDATE oauth_codes SET used_at = now() WHERE code_hash = $1",
         hash,
@@ -216,7 +221,11 @@ async fn refresh(state: &AppState, request: TokenRequest) -> Result<TokenRespons
     if row.expired || row.banned || row.client_id != client_id {
         return Err(TokenError::InvalidGrant);
     }
-    check_resource(request.resource.as_deref(), &row.resource)?;
+    check_resource(
+        request.resource.as_deref(),
+        &row.resource,
+        &state.config.public_url,
+    )?;
     sqlx::query!(
         "UPDATE oauth_refresh_tokens SET rotated_at = COALESCE(rotated_at, now())
          WHERE token_hash = $1",
@@ -230,8 +239,16 @@ async fn refresh(state: &AppState, request: TokenRequest) -> Result<TokenRespons
 }
 
 /// Tokens stay bound to the resource the account authorized.
-fn check_resource(asked: Option<&str>, authorized: &str) -> Result<(), TokenError> {
-    if asked.is_none_or(|asked| asked.trim_end_matches('/') == authorized) {
+fn check_resource(
+    asked: Option<&str>,
+    authorized: &str,
+    public_url: &str,
+) -> Result<(), TokenError> {
+    let same = |asked: &str| {
+        Resource::named(asked, public_url)
+            .is_some_and(|resource| resource.identifier(public_url) == authorized)
+    };
+    if asked.is_none_or(same) {
         Ok(())
     } else {
         Err(TokenError::InvalidTarget)

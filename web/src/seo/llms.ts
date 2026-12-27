@@ -13,7 +13,7 @@ import { BLOG_SLUGS_BY_DATE } from "../data/blogMeta.ts";
 import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
-import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
+import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN, stripInline } from "../data/docsData.ts";
 import { DOC_SECTION_ARTICLES, DOC_SECTION_IDS, isDocSlug } from "../data/docsMeta.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import {
@@ -28,10 +28,12 @@ import {
 } from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
+import { TEMPLATE_TEXT } from "../data/templateTextAll.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
+import { agentSearchUrl } from "./agents.ts";
 
 const LOCALE: Locale = "en";
 
@@ -115,12 +117,15 @@ function intro(): string[] {
     `> ${landing.seo.description}`,
     ``,
     `Disblock is a visual Discord bot builder: you assemble triggers, conditions and actions as blocks in the browser, test them in a simulator, and Disblock hosts the bot 24/7. Free bots answer slash commands, buttons, select menus and modals over Discord's HTTP interactions, so they never sleep; Pro, Ultra and Max are sold per bot and add gateway events (members joining, messages, reactions…), scheduled tasks and higher limits. Prices are in euros, tax included.`,
+    ``,
+    landing.identity,
   ];
 }
 
 export function llmsTxt(siteUrl: string): string {
   const docs = DOCS_COPY[LOCALE];
   const templates = TEMPLATE_PAGES_COPY[LOCALE];
+  const templateTexts = TEMPLATE_TEXT[LOCALE];
   const tools = TOOLS_COPY[LOCALE];
   const blog = BLOG_COPY[LOCALE];
   const blogPosts = BLOG_POSTS[LOCALE];
@@ -133,6 +138,8 @@ export function llmsTxt(siteUrl: string): string {
 
   return [
     ...intro(),
+    ``,
+    `Every page below is also Markdown: ask for it with the header \`Accept: text/markdown\`, or add \`index.md\` to its address. To search them all, open ${agentSearchUrl(siteUrl, LOCALE)}. To read or change a user's bots, see [how to get access](${siteUrl}/auth.md).`,
     ``,
     `Plans:`,
     ``,
@@ -148,27 +155,6 @@ export function llmsTxt(siteUrl: string): string {
       ),
     ),
     ``,
-    `## Blog`,
-    ``,
-    `Source: ${pageUrl(siteUrl, "blog")}`,
-    ``,
-    ...BLOG_SLUGS_BY_DATE.flatMap((slug) => {
-      const post = blogPosts[slug];
-      const url = pageUrl(siteUrl, blogPostPageKind(slug));
-      return [
-        `### ${post.title}`,
-        ``,
-        `Source: ${url}`,
-        ``,
-        `> ${post.summary}`,
-        ``,
-        ...post.sections.flatMap((section) => [
-          `#### ${section.heading}`,
-          ``,
-          ...section.blocks.flatMap((block) => [blockMarkdown(siteUrl, url, block), ``]),
-        ]),
-      ];
-    }),
     `## Block reference`,
     ``,
     `- [${blockReferenceSeo(LOCALE, null).title}](${pageUrl(siteUrl, "docs/blocks")}): ${blockReferenceSeo(LOCALE, null).description}`,
@@ -187,7 +173,7 @@ export function llmsTxt(siteUrl: string): string {
     `- [${templates.seo.indexTitle}](${pageUrl(siteUrl, "templates")}): ${templates.seo.indexDescription}`,
     ...TEMPLATE_CATALOG.map(
       (template) =>
-        `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Pro"}. ${template.summary.replaceAll("`", "")}`,
+        `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Pro"}. ${stripInline(templateTexts[template.id].summary)}`,
     ),
     ``,
     `## Free tools`,
@@ -208,7 +194,7 @@ export function llmsTxt(siteUrl: string): string {
     ``,
     `## Optional`,
     ``,
-    `- [Full text of the documentation](${siteUrl.replace(/\/+$/, "")}/llms-full.txt)`,
+    `- [Full text of the documentation](${siteUrl}/llms-full.txt)`,
     `- [Disblock in French](${localeUrl(siteUrl, "fr")})`,
     `- [Terms of service](${pageUrl(siteUrl, "terms")})`,
     `- [Privacy policy](${pageUrl(siteUrl, "privacy")})`,
@@ -259,14 +245,26 @@ export function llmsFullTxt(siteUrl: string): string {
     ``,
     `Source: ${pageUrl(siteUrl, "templates")}`,
     ``,
-    ...TEMPLATE_CATALOG.flatMap((template) => [
-      `### ${template.name} (${template.plan === "free" ? "Free" : "Pro"})`,
-      ``,
-      template.summary,
-      ``,
-      ...template.highlights.map((highlight) => `- ${highlight}`),
-      ``,
-    ]),
+    ...TEMPLATE_CATALOG.flatMap((template) => {
+      const text = TEMPLATE_TEXT[LOCALE][template.id];
+      const url = pageUrl(siteUrl, templatePageKind(templateSlug(template.id)));
+      return [
+        `### ${text.name} (${template.plan === "free" ? "Free" : "Pro"})`,
+        ``,
+        `Source: ${url}`,
+        ``,
+        text.summary,
+        ``,
+        ...text.how.map((step, index) => `${index + 1}. ${inline(siteUrl, url, step)}`),
+        ``,
+        ...text.faq.flatMap((item) => [
+          `**${item.question}**`,
+          ``,
+          inline(siteUrl, url, item.answer),
+          ``,
+        ]),
+      ];
+    }),
     `## Free tools`,
     ``,
     `Source: ${pageUrl(siteUrl, "tools")}`,

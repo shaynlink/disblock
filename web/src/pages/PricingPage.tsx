@@ -133,7 +133,7 @@ export function PricingPage({ locale, signedIn = false }: { locale: Locale; sign
           <h2 id="pricing-faq-heading" className={SITE_HEADING}>
             {copy.faq.heading}
           </h2>
-          <FaqList items={copy.faq.items} />
+          <FaqList locale={locale} items={copy.faq.items} />
         </div>
       </SiteBlock>
 

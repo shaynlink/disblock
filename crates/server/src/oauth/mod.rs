@@ -76,9 +76,13 @@ impl Resource {
         format!("{public_url}{RESOURCE_METADATA_PREFIX}{}", self.path())
     }
 
-    /// The resource named `identifier`, if it is one of Disblock's.
+    /// The resource named `identifier`, if it is one of Disblock's. The site's
+    /// own address, which [`site_metadata`] describes, names the public API.
     fn named(identifier: &str, public_url: &str) -> Option<Self> {
         let identifier = identifier.trim_end_matches('/');
+        if identifier == public_url {
+            return Some(Self::Api);
+        }
         Self::ALL
             .into_iter()
             .find(|resource| resource.identifier(public_url) == identifier)
@@ -104,15 +108,18 @@ pub fn client_routes() -> Router<AppState> {
 }
 
 pub fn discovery_routes() -> Router<AppState> {
-    let router = Router::new().route(
-        "/.well-known/oauth-authorization-server",
-        routing::get(server_metadata),
-    );
+    let router = Router::new()
+        .route(
+            "/.well-known/oauth-authorization-server",
+            routing::get(server_metadata),
+        )
+        .route(RESOURCE_METADATA_PREFIX, routing::get(site_metadata));
     Resource::ALL.into_iter().fold(router, |router, resource| {
         router.route(
             &format!("{RESOURCE_METADATA_PREFIX}{}", resource.path()),
             routing::get(async move |State(state): State<AppState>| {
-                resource_metadata(resource, &state.config.public_url)
+                let issuer = &state.config.public_url;
+                resource_metadata(resource, &resource.identifier(issuer), issuer)
             }),
         )
     })
@@ -151,7 +158,15 @@ async fn server_metadata(State(state): State<AppState>) -> Json<Value> {
     }))
 }
 
-fn resource_metadata(resource: Resource, issuer: &str) -> Json<Value> {
+/// The public API again, for clients that only know the site's address. RFC 9728
+/// has them refuse a document that names another resource than the one they asked
+/// about, so this one goes by that address.
+async fn site_metadata(State(state): State<AppState>) -> Json<Value> {
+    let issuer = &state.config.public_url;
+    resource_metadata(Resource::Api, issuer, issuer)
+}
+
+fn resource_metadata(resource: Resource, identifier: &str, issuer: &str) -> Json<Value> {
     // Assistants ask for every scope listed here: the MCP server lists those
     // its tools use.
     let scopes: &[Scope] = match resource {
@@ -159,7 +174,7 @@ fn resource_metadata(resource: Resource, issuer: &str) -> Json<Value> {
         Resource::Mcp => &MCP_SCOPES,
     };
     Json(json!({
-        "resource": resource.identifier(issuer),
+        "resource": identifier,
         "resource_name": resource.name(),
         "authorization_servers": [issuer],
         "scopes_supported": scopes,

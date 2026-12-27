@@ -41,7 +41,7 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
     seo: {
       indexTitle: "Block reference — every Disblock block, by category",
       indexDescription:
-        "Every block of the Disblock editor: triggers, options, logic, values, variables, messages, embeds, components, server actions, moderation and flow, with the plan and Discord intents each one needs.",
+        "Every block of the Disblock editor: triggers, logic, variables, messages, embeds, moderation and flow, with the plan and Discord intents each needs.",
       categoryTitle: (category) => `${category} blocks — Disblock block reference`,
       categoryDescription: (category, count) =>
         `The ${count} ${category.toLowerCase()} blocks of the Disblock editor: what each one does, the plan it needs, and its Discord intents and permissions.`,
@@ -174,8 +174,8 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
     seo: {
       indexTitle: "Référence des blocs — tous les blocs Disblock, par catégorie",
       indexDescription:
-        "Tous les blocs de l'éditeur Disblock : déclencheurs, options, logique, valeurs, variables, messages, embeds, composants, actions serveur, modération et flux, avec le plan et les intents Discord nécessaires à chacun.",
-      categoryTitle: (category) => `Blocs ${category} — référence des blocs Disblock`,
+        "Tous les blocs de l'éditeur Disblock : déclencheurs, logique, variables, messages, modération et flux, avec l'offre et les intents nécessaires.",
+      categoryTitle: (category) => `Blocs ${category} | Disblock`,
       categoryDescription: (category, count) =>
         `Les ${count} blocs ${category} de l'éditeur Disblock : ce que fait chacun, le plan nécessaire, et ses intents et permissions Discord.`,
     },

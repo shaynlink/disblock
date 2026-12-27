@@ -178,6 +178,14 @@ jobs:
             echo "::error::source maps left in dist: $maps"
             exit 1
           fi
+      - name: Keep the live sitemap, to tell what the deployment changes
+        if: ${{ env.TARGET == 'production' }}
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          curl --fail --show-error --silent --max-time 20 \
+            --output "$RUNNER_TEMP/sitemap-before.xml" "${SITE_URL%/}/sitemap.xml"
       - name: Deploy web worker
         working-directory: web
         env:
@@ -186,6 +194,12 @@ jobs:
           config=wrangler.staging.jsonc
           if [ "$TARGET" = production ]; then config=wrangler.jsonc; fi
           pnpm exec wrangler deploy --config "$config"
+      # Search engines come back on their own: a failure here does not fail the deployment.
+      - name: Tell IndexNow which pages changed
+        if: ${{ env.TARGET == 'production' }}
+        continue-on-error: true
+        working-directory: web
+        run: node scripts/indexNow.ts "$RUNNER_TEMP/sitemap-before.xml" dist/sitemap.xml
       - name: Record the Sentry release and deploy
         if: ${{ steps.configured.outputs.sentry == 'true' }}
         uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3

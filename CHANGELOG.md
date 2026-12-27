@@ -9,6 +9,19 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Template pages explain how each template works, what to change and what to
+  know, in English and French, where the French pages used to show English text.
+- Two guides on the blog: making a Discord bot without coding, and making one
+  with Scratch-style blocks.
+- The home page, `llms.txt` and the structured data say what Disblock is, and
+  that it is not the older bot of the same name, closed in July 2025.
+- A production deployment tells IndexNow which public pages changed.
+- AI assistants can read and find Disblock without crawling it: every public
+  page is also served as Markdown to those that ask for it, `/.well-known/search`
+  answers with the best passages of the site, and an API catalog, an AI catalog,
+  an MCP server card, the plugin's skills and `/auth.md` say what exists and how
+  to get access. The assistant of a browser with WebMCP gets tools to search the
+  site and read its pages.
 - A monthly credit cap per bot, on its Billing page: past it, the bot stops
   until next month even if the account has credits left, so one looping or
   raided bot cannot empty the credits of the others. The Activity log tells a
@@ -309,6 +322,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Titles and descriptions of the public pages fit in search results: no longer
+  than 60 and 160 characters.
+- `llms.txt` lists the blog's posts instead of repeating their full text, which
+  stays in `llms-full.txt`.
 - `robots.txt` carries content signals: search engines may index the public site,
   and AI assistants may cite it and train on it. The API server answers its own
   names, `hooks.disblock.org` included, with a `robots.txt` that disallows
@@ -406,6 +423,14 @@ tagged release yet: everything below ships with the V1 described in
   snippet does the same, and the editor asks for the bot's and the staff's roles.
 - The Welcome template's embed no longer says "You are join #1", and the `/drop`
   embed names the channel chosen at setup instead of a made-up one.
+- An address that names nothing answers 404 with a page that says so, in English
+  or French. It used to answer 200 with the home page, which search engines
+  could index under any mistyped address.
+- HTTP redirects to HTTPS, and a page's address without its final slash
+  redirects for good (301) instead of temporarily.
+- The questions of the free tools no longer show `**` and backticks.
+- An unknown address under `/.well-known/` answers 404 instead of the app's
+  page, which assistants took for the document they were looking for.
 - Links between public pages end with a slash, like their canonical URLs. Without
   it Cloudflare answered each one with a redirect: a fifth of Applebot's requests
   and nearly half of Epochal's were spent on them.

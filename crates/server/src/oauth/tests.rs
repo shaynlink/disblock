@@ -431,6 +431,44 @@ async fn a_code_works_once_and_only_for_its_application(db: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn the_site_address_names_the_public_api(db: PgPool) {
+    let app = Harness::new(&db).await;
+    let client = app.register().await;
+    let code = app
+        .approve_for(
+            &authorization_for("", &client, "bots:read"),
+            &["bots:read"],
+            None,
+        )
+        .await;
+    let exchange = async |resource: &str| {
+        app.token(&[
+            ("grant_type", "authorization_code"),
+            ("client_id", &client),
+            ("code", &code),
+            ("redirect_uri", REDIRECT),
+            ("code_verifier", VERIFIER),
+            ("resource", resource),
+        ])
+        .await
+    };
+    let (_, assistant) = exchange(&format!("{ISSUER}/mcp")).await;
+    assert_eq!(assistant["error"], "invalid_target");
+
+    let (status, tokens) = exchange(ISSUER).await;
+    assert_eq!(status, StatusCode::OK);
+    let access_token = text(&tokens, "access_token");
+    assert_eq!(
+        app.status_with(access_token, "/api/v1/me").await,
+        StatusCode::OK
+    );
+    assert_eq!(
+        app.status_with(access_token, "/mcp").await,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_refresh_token_used_again_later_ends_the_grant(db: PgPool) {
     let app = Harness::new(&db).await;
     let client = app.register().await;
@@ -659,6 +697,19 @@ async fn applications_discover_the_server(db: PgPool) {
         .expect("resource body");
     assert_eq!(resource["resource"], format!("{ISSUER}/api/v1"));
     assert_eq!(resource["authorization_servers"], json!([ISSUER]));
+
+    // A client that only knows the site's address asks about that address.
+    let site: Value = app
+        .call(Method::GET, "/.well-known/oauth-protected-resource")
+        .send()
+        .await
+        .expect("site metadata")
+        .json()
+        .await
+        .expect("site body");
+    assert_eq!(site["resource"], ISSUER);
+    assert_eq!(site["authorization_servers"], json!([ISSUER]));
+    assert_eq!(site["scopes_supported"], resource["scopes_supported"]);
 
     let server: Value = app
         .call(Method::GET, "/.well-known/oauth-authorization-server")

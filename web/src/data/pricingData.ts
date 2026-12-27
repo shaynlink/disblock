@@ -45,7 +45,7 @@ function topUps(locale: Locale, or: string): string {
 export const PRICING_COPY: Record<Locale, PricingCopy> = {
   en: {
     seo: {
-      title: "Disblock pricing — Free Discord bot hosting, Pro from €6 per bot",
+      title: "Disblock pricing — Free Discord bots, Pro from €6",
       description:
         "Compare Disblock's Free, Pro, Ultra and Max plans: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
     },
@@ -171,9 +171,9 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
   },
   fr: {
     seo: {
-      title: "Tarifs Disblock — Hébergement de bot Discord gratuit, Pro dès 6 € par bot",
+      title: "Tarifs Disblock — Bots Discord gratuits, Pro dès 6 €",
       description:
-        "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables enregistrées, déclencheurs d'événements, historique et crédits prépayés.",
+        "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés.",
     },
     breadcrumb: "Tarifs",
     hero: {

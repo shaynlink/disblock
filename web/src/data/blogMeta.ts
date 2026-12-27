@@ -15,6 +15,8 @@ export const BLOG_SLUGS = [
   "botghost-alternatives",
   "discord-moderation-bot-setup",
   "discord-ticket-bot-setup",
+  "make-a-discord-bot-without-coding",
+  "scratch-blocks-discord-bot",
 ] as const;
 export type BlogSlug = (typeof BLOG_SLUGS)[number];
 
@@ -87,6 +89,16 @@ export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
     updated: "2026-12-07",
     tags: ["support", "onboarding"],
   },
+  "make-a-discord-bot-without-coding": {
+    published: "2026-12-27",
+    updated: "2026-12-27",
+    tags: ["no-code", "slash-commands"],
+  },
+  "scratch-blocks-discord-bot": {
+    published: "2026-12-27",
+    updated: "2026-12-27",
+    tags: ["no-code", "comparison"],
+  },
 };
 
 /** Posts ordered newest first by publication date. */
@@ -157,6 +169,17 @@ export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
     templates: ["tickets", "dynamic_tickets"],
     tools: [],
     docs: ["triggers"],
+  },
+  "make-a-discord-bot-without-coding": {
+    templates: ["role_menu", "tickets", "command_levels"],
+    tools: [],
+    docs: ["getting-started", "plans-and-billing", "troubleshooting"],
+    pages: ["pricing"],
+  },
+  "scratch-blocks-discord-bot": {
+    templates: ["logic_flow_toolkit", "daily_bag_quest"],
+    tools: [],
+    docs: ["block-editor", "logic-and-variables"],
   },
 };
 

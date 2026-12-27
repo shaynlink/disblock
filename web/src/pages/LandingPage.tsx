@@ -361,7 +361,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
             )}
           </div>
         </div>
-        <div id="playground" className="mt-10 scroll-mt-20 sm:mt-12">
+        <div id="playground" data-markdown="skip" className="mt-10 scroll-mt-20 sm:mt-12">
           <BlockPlayground copy={copy.playground} />
         </div>
       </SiteBlock>
@@ -479,7 +479,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               className={cn(TEXT_LINK, "mt-4")}
             />
           </div>
-          <FaqList items={copy.faq.items} />
+          <FaqList locale={locale} items={copy.faq.items} />
         </div>
       </SiteBlock>
 

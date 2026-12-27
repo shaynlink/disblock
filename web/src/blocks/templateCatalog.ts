@@ -24,6 +24,14 @@ export type TemplateId =
   | "logic_flow_toolkit"
   | "daily_bag_quest";
 
+export type TemplateCategory =
+  | "Community"
+  | "Engagement"
+  | "Roles"
+  | "Safety"
+  | "Support"
+  | "Moderation";
+
 export interface TemplateField {
   key: string;
   label: string;
@@ -37,7 +45,7 @@ export interface TemplateField {
 export interface TemplateInfo {
   id: TemplateId;
   name: string;
-  category: string;
+  category: TemplateCategory;
   summary: string;
   highlights: string[];
   /**

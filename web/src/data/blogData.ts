@@ -170,7 +170,7 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
     author: "Disblock",
     index: {
       seo: {
-        title: "Blog Disblock — Guides, tutoriels et hébergement de bots Discord",
+        title: "Blog Disblock — Guides pour créer des bots Discord",
         description:
           "Guides pratiques pour créer des bots Discord sans code : accueil, menus de rôles, niveaux, commandes slash, modération, tickets et hébergement géré.",
       },

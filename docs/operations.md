@@ -222,7 +222,7 @@ staging build so canonical links and the sitemap point at staging.
 ### Crawlers
 
 Search engines and AI crawlers are welcome on the public pages, training
-included. Three places say so, and they must agree:
+included. Two places say so, and they must agree:
 
 - `robotsTxt` in `web/src/seo/build.ts`: one `User-agent: *` group with the
   content signals `search=yes, ai-input=yes, ai-train=yes`. The app's own pages
@@ -230,8 +230,23 @@ included. Three places say so, and they must agree:
 - Cloudflare → **AI Crawl Control**: every crawler allowed, managed
   `robots.txt` and Bot Preference Sync off. Either would write
   `ai-train=no`-style rules over the file above.
-- Cloudflare → **Caching → Configuration → Crawler Hints** on, which tells
-  IndexNow (Bing and others) when a page changed.
+
+IndexNow (Bing, DuckDuckGo, Yandex) learns which pages changed from the
+production deployment: `web/scripts/indexNow.ts` compares the sitemap before
+and after, so a page is only announced once its date below has changed.
+Cloudflare's Crawler Hints stay on for the other files, but send nothing for an
+address a Worker answers. `web/public/<key>.txt` proves that the site is ours.
+
+An address that names nothing gets a 404 and the not-found page (`404.html`,
+`fr/404.html`). The Worker only answers with the app on the paths of
+`isAppPath` (`web/worker/paths.ts`): a test fails when a new view of the app is
+missing there. It also redirects HTTP to HTTPS, and paths without their final
+slash, for good.
+
+Titles stay within 60 characters and descriptions within 160: a test fails
+beyond, because search engines cut them. The home page's structured data
+(`organization` in `web/src/seo/pages.ts`) and its questions say that Disblock
+is not the older bot of the same name, which search results still mention.
 
 The API server answers its own names (`hooks.disblock.org`, the Fly address)
 with a `robots.txt` that disallows everything (`ROBOTS_TXT` in
@@ -245,6 +260,37 @@ page. On the Free plan AI Crawl Control recognizes a crawler by its user agent
 alone, so scanners posing as Googlebot count as its failed requests: check the
 paths before blaming a rule. It also leaves requests for `robots.txt` out of
 each crawler's count.
+
+### AI assistants
+
+Assistants find what Disblock offers without crawling it. Nothing here claims
+what does not exist: Disblock has no agent to talk to (A2A), sells nothing to
+agents (x402, ACP, UCP) and does not sign its requests (Web Bot Auth).
+
+| Address | What it is | Written by |
+| --- | --- | --- |
+| Any public page with `Accept: text/markdown`, or its `index.md` | The page as Markdown | `web/src/seo/markdown.ts`, chosen by `web/worker/markdown.ts` |
+| `/.well-known/search?q=…`, with `&lang=fr` for French | The best passages of the site, as Markdown | `web/worker/search.ts`, `web/src/search/siteSearch.ts` |
+| `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` | The API and the MCP server, for registries | `web/src/seo/agents.ts` |
+| `/.well-known/agent-skills/index.json` | The skills of `plugins/disblock/skills` | the build, from the plugin's files |
+| `/auth.md` | How to get access to an account's bots | `web/src/seo/agents.ts` |
+| `/mcp/server-card` | What the MCP server is | `crates/server/src/mcp.rs` |
+| `/.well-known/oauth-protected-resource` | The public API's OAuth metadata, for clients that only know the site's address | `crates/server/src/oauth/mod.rs` |
+| `_mcp._agents.disblock.org`, an `SVCB` record | Which host runs the MCP server (DNS-AID) | the zone's DNS |
+
+The home pages name these documents in a `Link` header (`web/public/_headers`),
+and every page names the search in its head. The Markdown comes from the
+prerendered page: give an element that only makes sense on screen
+`data-markdown="skip"`.
+
+The public pages go through the Worker first, so each view is a Worker request:
+the Free plan allows 100,000 a day. After adding a public page at a new first
+path, add it to `run_worker_first` in both `wrangler*.jsonc`; a test fails until
+then. Cloudflare's own Markdown for Agents (Pro plan), Search for Agents and
+WebMCP tool packs would do the same work twice: leave them off.
+
+To check a deployment, scan `https://disblock.org` on
+[isitagentready.com](https://isitagentready.com).
 
 ### Dates and generated files
 

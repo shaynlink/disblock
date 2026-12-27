@@ -14,6 +14,9 @@ import { AUTHORIZE_PATH } from "./lib/pendingAuthorization.ts";
 const loadBotsPage = () =>
   import("./pages/BotsPage.tsx").then((mod) => ({ default: mod.BotsPage }));
 
+const loadNotFoundPage = () =>
+  import("./pages/NotFoundPage.tsx").then((mod) => ({ default: mod.NotFoundPage }));
+
 /**
  * Starts fetching the bots list, the first page a returning signed-in visitor sees. A failure
  * is left to the page itself, which reports it when it renders.
@@ -122,7 +125,13 @@ export const appRoutes: RouteObject[] = [
           },
         ],
       },
-      { path: "*", element: <Navigate to="/" replace /> },
     ],
+  },
+  {
+    // An address that names nothing, which the Worker answers with a 404 and this same page.
+    path: "*",
+    // Component-level, like the bots list: the build prerenders this page.
+    Component: lazy(loadNotFoundPage),
+    ErrorBoundary: RouteError,
   },
 ];
