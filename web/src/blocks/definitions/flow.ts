@@ -88,6 +88,18 @@ export const flowBlocks = [
       "Repeats actions up to 25 times, optionally saving the 1-based counter into a local variable.",
   },
   {
+    type: "flow_while",
+    args0: [
+      { type: "input_value", name: "CONDITION", check: "Boolean" },
+      { type: "field_number", name: "MAX_TURNS", value: 25, min: 1, max: 25, precision: 1 },
+    ],
+    args1: [{ type: "input_statement", name: "DO", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Repeats actions while the condition is true, checked before each turn. The run fails when it is still true after the last allowed turn (25 at most). Answers to HTTP requests and Discord reads cannot be used in the condition.",
+  },
+  {
     type: "flow_for_each",
     args0: [
       { type: "field_input", name: "ITEM_VAR", text: "item" },
@@ -115,7 +127,7 @@ export const flowBlocks = [
   {
     type: "flow_break",
     previousStatement: "action",
-    tooltip: "Exits the current repeat or for-each loop early.",
+    tooltip: "Exits the current loop early.",
   },
   {
     type: "flow_continue",

@@ -510,6 +510,11 @@ pub(crate) enum Step {
         index_var: Option<String>,
         body: Vec<Step>,
     },
+    While {
+        condition: Calc,
+        max_turns: u8,
+        body: Vec<Step>,
+    },
     ForEach {
         list: Calc,
         separator: String,

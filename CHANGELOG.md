@@ -27,6 +27,13 @@ tagged release yet: everything below ships with the V1 described in
   they hold a gateway session. It is checked every hour; upgrading the bot or
   removing it from Disblock gives the owner's bio back. The terms (§5) and the
   help articles say so.
+- A "while" block repeats actions while a condition is true, for 25 turns at
+  most. The run fails when the condition is still true after the last one, and
+  the editor warns when nothing in the loop can change it.
+- A run is limited to 10,000 units of work: one per block it runs, and one per
+  kilobyte it stores in variables. Nested loops, custom events and lists added
+  to themselves could occupy the runtime for minutes or fill its memory. "Try /
+  catch" does not catch this limit, and the simulator applies it too.
 - API access, step 1: Disblock is now an OAuth 2.1 server for other
   applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
   and rotating refresh tokens. Applications identify themselves by a metadata

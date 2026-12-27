@@ -3586,6 +3586,23 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
         },
       };
     }
+    case "flow_while": {
+      const condition = value(block, "CONDITION");
+      const body = readStatements(block, "DO");
+      return {
+        statement: {
+          type: "while",
+          condition: condition.expr,
+          max_turns: Math.trunc(num(block, "MAX_TURNS")),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: condition.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
     case "flow_for_each": {
       const list = value(block, "LIST");
       const body = readStatements(block, "DO");
