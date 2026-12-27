@@ -199,9 +199,13 @@ raise `version` in its two manifests, `.claude-plugin/plugin.json` and
 
 ## In the browser (WebMCP)
 
-The blocks editor offers tools to the assistant built into the user's browser,
-through [WebMCP](https://webmachinelearning.github.io/webmcp/). They act on the
-open tab with the user's session: there is no token and no consent page.
+Pages offer tools to the assistant built into the user's browser, through
+[WebMCP](https://webmachinelearning.github.io/webmcp/). The public pages have
+two, which only read: `search_disblock` searches the site and
+`read_disblock_page` reads one of its pages (`web/src/webmcp/siteTools.ts`).
+
+The blocks editor has those below. They act on the open tab with the user's
+session: there is no token and no consent page.
 
 | Tool | What it does |
 | --- | --- |
@@ -306,6 +310,9 @@ starts it again. Deliveries are kept for 30 days.
 
 ## Connecting an application
 
+`https://disblock.org/auth.md` tells this to assistants (`authMd` in
+`web/src/seo/agents.ts`): keep both in step.
+
 An application starts from `/api/v1/me` without a token: the `401` names
 `/.well-known/oauth-protected-resource/api/v1`, which names the authorization
 server, whose addresses are in `/.well-known/oauth-authorization-server`.
@@ -317,6 +324,8 @@ server, whose addresses are in `/.well-known/oauth-authorization-server`.
 2. **Ask.** Send the user to `/oauth/authorize` with `response_type=code`,
    `code_challenge_method=S256`, and optionally `scope`, `state` and
    `resource`: `{PUBLIC_URL}/api/v1`, the default, or `{PUBLIC_URL}/mcp`.
+   `{PUBLIC_URL}` alone also names the API, for clients that start from
+   `/.well-known/oauth-protected-resource`.
    Without `scope`, the request is for `bots:read logs:read`.
 3. **Exchange.** The code lasts 60 seconds and works once at
    `POST /api/oauth/token`. The answer's `scope` is what the user left ticked.

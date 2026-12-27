@@ -24,6 +24,7 @@ import {
 } from "../data/publicRoutes.ts";
 import { publicPageSources } from "../pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
+import { agentSearchMeta } from "./agents.ts";
 import { withAppLoader } from "./appLoader.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
 import { rssFilePath, rssUrl, rssXml } from "./rss.ts";
@@ -154,6 +155,9 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     `<meta name="twitter:description" content="${escapeHtml(seo.description)}" />`,
     `<meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />`,
     `<meta name="twitter:image:alt" content="${escapeHtml(seo.ogImageAlt)}" />`,
+    ...agentSearchMeta(siteUrl, locale).map(
+      ([name, content]) => `<meta name="${name}" content="${escapeHtml(content)}" />`,
+    ),
     `<script type="application/ld+json">${jsonLd}</script>`,
   ]
     .map((line) => `    ${line}`)

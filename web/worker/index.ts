@@ -3,15 +3,20 @@
  * browser sees a single origin: session cookies stay first-party and no CORS
  * is needed. Discord's outgoing interaction webhooks (/interactions/:botId)
  * are forwarded too, so the endpoint URL bots register lives on this origin,
- * and so are the OAuth discovery documents (/.well-known/oauth-*).
+ * and so are the OAuth discovery documents (/.well-known/oauth-*) and the MCP server.
  * Incoming webhooks (/webhooks/:botId/:name) are deliberately not: bot programs
  * write their responses, so they are served from WEBHOOK_URL, another host.
+ *
+ * It also serves assistants: each public page as Markdown when they ask for it, and the
+ * site's search.
  *
  * With the `ORIGIN_SECRET` secret set (`wrangler secret put ORIGIN_SECRET`),
  * it also tells the server the browser's IP, for per-client rate limits.
  */
 
-import { isBlockedProbePath, isBuildFilePath, isProxiedPath } from "./paths";
+import { isPagePath, markdownPath, pageOfMarkdown, prefersMarkdown } from "./markdown.ts";
+import { isBlockedProbePath, isFileOnlyPath, isProxiedPath } from "./paths.ts";
+import { SEARCH_PATH, answerSearch } from "./search.ts";
 
 declare global {
   interface Env {
@@ -19,35 +24,67 @@ declare global {
   }
 }
 /**
- * Static assets answer `.txt` files as `text/plain` without a charset, so a browser
- * reads `llms.txt` as Windows-1252 and garbles every "—", "€" and "…". These files
- * go through the Worker (`run_worker_first`) to say they are UTF-8, and that they
- * are text only: the security headers of `_headers` cover what assets serve directly.
+ * Completes the headers of what the assets answer:
+ *
+ * - They serve text files without a charset, so a browser reads `llms.txt` as Windows-1252
+ *   and garbles every "—", "€" and "…". They are UTF-8, and text only.
+ * - The address of a page has two versions, HTML and Markdown: caches keep them apart, and
+ *   search engines keep the page's own address for a Markdown file.
  */
-async function withTextCharset(response: Response): Promise<Response> {
-  const type = response.headers.get("content-type");
-  if (!type?.startsWith("text/plain")) {
+function withTextHeaders(response: Response, url: URL): Response {
+  const type = response.headers.get("content-type") ?? "";
+  const isText = /^text\/(?:plain|markdown)\b/i.test(type);
+  if (!isText && !isPagePath(url.pathname)) {
     return response;
   }
   const declared = new Response(response.body, response);
-  if (!/charset=/i.test(type)) {
-    declared.headers.set("content-type", "text/plain; charset=utf-8");
+  if (isText) {
+    if (!/charset=/i.test(type)) {
+      declared.headers.set("content-type", `${type}; charset=utf-8`);
+    }
+    declared.headers.set("x-content-type-options", "nosniff");
   }
-  declared.headers.set("x-content-type-options", "nosniff");
+  if (isPagePath(url.pathname)) {
+    declared.headers.append("vary", "Accept");
+  }
+  const page = pageOfMarkdown(url.pathname);
+  if (page && response.ok) {
+    declared.headers.append("link", `<${url.origin}${page}>; rel="canonical"`);
+  }
   return declared;
+}
+
+/** The page's Markdown, for a request that prefers it and a page that has it. */
+async function markdownPage(request: Request, url: URL, assets: Fetcher): Promise<Response | null> {
+  if (
+    (request.method !== "GET" && request.method !== "HEAD") ||
+    !isPagePath(url.pathname) ||
+    !prefersMarkdown(request.headers.get("accept"))
+  ) {
+    return null;
+  }
+  const file = new URL(markdownPath(url.pathname), url);
+  const response = await assets.fetch(new Request(file, request));
+  if (!response.ok && response.status !== 304) {
+    return null;
+  }
+  const page = withTextHeaders(response, file);
+  const negotiated = new Response(page.body, page);
+  negotiated.headers.append("vary", "Accept");
+  return negotiated;
 }
 
 /**
  * The file at the request's path, or index.html for a client-side route such as /bots/:id.
- * A missing build file stays a 404: `_headers` would have browsers keep the HTML sent in its
- * place for a year.
+ * A missing file stays a 404: browsers would keep the HTML sent in place of a build file for a
+ * year, and assistants would take it for the document they look for.
  */
 async function assetOrApp(request: Request, url: URL, assets: Fetcher): Promise<Response> {
   const asset = await assets.fetch(request);
   if (asset.status !== 404) {
     return asset;
   }
-  if (isBuildFilePath(url.pathname)) {
+  if (isFileOnlyPath(url.pathname)) {
     return notFoundResponse();
   }
   return assets.fetch(new Request(new URL("/", url), request));
@@ -73,7 +110,11 @@ export default {
       if (isBlockedProbePath(url.pathname)) {
         return notFoundResponse();
       }
-      return withTextCharset(await assetOrApp(request, url, env.ASSETS));
+      if (url.pathname === SEARCH_PATH) {
+        return answerSearch(request, url, env.ASSETS);
+      }
+      const markdown = await markdownPage(request, url, env.ASSETS);
+      return markdown ?? withTextHeaders(await assetOrApp(request, url, env.ASSETS), url);
     }
 
     const headers = new Headers(request.headers);

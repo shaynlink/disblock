@@ -285,6 +285,35 @@ async fn a_client_without_a_token_learns_how_to_get_one(db: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn the_server_card_is_public(db: PgPool) {
+    let api = Harness::new(db).await;
+    let response = api
+        .state
+        .http
+        .get(format!("http://{}/mcp/server-card", api.address))
+        .send()
+        .await
+        .expect("card");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()["content-type"],
+        "application/mcp-server-card+json"
+    );
+    assert_eq!(response.headers()["access-control-allow-origin"], "*");
+    let card: Value = response.json().await.expect("card body");
+    assert_eq!(card["name"], "org.disblock/disblock");
+    // The format allows 100 characters.
+    assert!(card["description"].as_str().expect("description").len() <= 100);
+    assert_eq!(
+        card["remotes"],
+        json!([{
+            "type": "streamable-http",
+            "url": format!("{}/mcp", api.state.config.public_url),
+        }])
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn older_clients_need_no_session(db: PgPool) {
     let api = Harness::new(db).await;
     let token = api.token(api.owner, &[Scope::BotsRead], None).await;

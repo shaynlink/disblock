@@ -32,6 +32,7 @@ import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
+import { agentSearchUrl } from "./agents.ts";
 
 const LOCALE: Locale = "en";
 
@@ -134,6 +135,8 @@ export function llmsTxt(siteUrl: string): string {
   return [
     ...intro(),
     ``,
+    `Every page below is also Markdown: ask for it with the header \`Accept: text/markdown\`, or add \`index.md\` to its address. To search them all, open ${agentSearchUrl(siteUrl, LOCALE)}. To read or change a user's bots, see [how to get access](${siteUrl}/auth.md).`,
+    ``,
     `Plans:`,
     ``,
     ...plans,
@@ -208,7 +211,7 @@ export function llmsTxt(siteUrl: string): string {
     ``,
     `## Optional`,
     ``,
-    `- [Full text of the documentation](${siteUrl.replace(/\/+$/, "")}/llms-full.txt)`,
+    `- [Full text of the documentation](${siteUrl}/llms-full.txt)`,
     `- [Disblock in French](${localeUrl(siteUrl, "fr")})`,
     `- [Terms of service](${pageUrl(siteUrl, "terms")})`,
     `- [Privacy policy](${pageUrl(siteUrl, "privacy")})`,

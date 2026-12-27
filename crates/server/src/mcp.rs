@@ -12,13 +12,13 @@ mod tests;
 
 use std::sync::Arc;
 
-use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::Method;
 use axum::http::header;
 use axum::http::request::Parts;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use axum::{Router, routing};
 use disblock_program::PROGRAM_VERSION;
 use rmcp::handler::server::tool::Extension;
 use rmcp::handler::server::wrapper::Parameters;
@@ -30,7 +30,7 @@ use rmcp::transport::streamable_http_server::session::never::NeverSessionManager
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use tower_http::cors::{AllowHeaders, Any, CorsLayer};
 use uuid::Uuid;
 
@@ -66,6 +66,37 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             authenticate,
         ))
         .route_layer(cors())
+        .route(
+            &format!("{}/server-card", Resource::Mcp.path()),
+            routing::get(server_card),
+        )
+}
+
+/// The document that presents this server to registries and assistants before
+/// they connect (MCP's SEP-2127). `/.well-known/ai-catalog.json`, which the web
+/// build writes, points to it.
+async fn server_card(State(state): State<AppState>) -> impl IntoResponse {
+    let public_url = &state.config.public_url;
+    let card = json!({
+        "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+        "name": "org.disblock/disblock",
+        "version": env!("CARGO_PKG_VERSION"),
+        "title": "Disblock",
+        "description": "Read, fix, change and deploy the Discord bots you build with Disblock.",
+        "websiteUrl": public_url,
+        "remotes": [{
+            "type": "streamable-http",
+            "url": Resource::Mcp.identifier(public_url),
+        }],
+    });
+    (
+        [
+            (header::CONTENT_TYPE, "application/mcp-server-card+json"),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+        ],
+        card.to_string(),
+    )
 }
 
 /// Clients running in a browser send the protocol's own headers, one per tool

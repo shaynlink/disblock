@@ -13,8 +13,8 @@ type Assistant = typeof globalThis & {
   document: object;
 };
 
-/** Opens the editor in a browser with an assistant: it keeps the page's tools, as Chrome does. */
-async function openWithAssistant(page: Page): Promise<void> {
+/** Gives the browser an assistant: it keeps the page's tools, as Chrome does. */
+async function offerAssistant(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const browser = globalThis as Assistant;
     const tools = new Map<string, RegisteredTool>();
@@ -31,6 +31,11 @@ async function openWithAssistant(page: Page): Promise<void> {
       },
     });
   });
+}
+
+/** Opens the editor in a browser with an assistant. */
+async function openWithAssistant(page: Page): Promise<void> {
+  await offerAssistant(page);
   await page.goto(EDITOR);
   await expect(onBlocks(page, /^ping$/)).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => toolNames(page)).toContain("change_program");
@@ -91,5 +96,25 @@ test.describe("the browser's assistant in the editor (mock mode)", () => {
     await page.getByRole("link", { name: "Settings" }).first().click();
     await expect(page).toHaveURL(/\/settings/);
     await expect.poll(() => toolNames(page)).toEqual([]);
+  });
+});
+
+test.describe("the browser's assistant on the public site", () => {
+  test("gets tools to search the site and read its pages", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await offerAssistant(page);
+    // The Worker answers these, not the preview server.
+    await page.route("**/.well-known/search?*", (route) =>
+      route.fulfill({
+        contentType: "text/markdown; charset=utf-8",
+        body: `# Search results\n\n${new URL(route.request().url()).search}`,
+      }),
+    );
+    await page.goto("/fr/pricing/");
+    await expect.poll(() => toolNames(page)).toEqual(["search_disblock", "read_disblock_page"]);
+    expect(await call(page, "search_disblock", { query: "tickets" })).toEqual({
+      markdown: "# Search results\n\n?q=tickets&lang=fr",
+    });
+    errors.assertClean();
   });
 });

@@ -149,7 +149,10 @@ export function DocsShell({
         </aside>
 
         <main className="min-w-0 pt-6 pb-20 lg:pt-10">
-          <details className="mb-6 rounded-lg border border-line bg-surface-1 lg:hidden">
+          <details
+            data-markdown="skip"
+            className="mb-6 rounded-lg border border-line bg-surface-1 lg:hidden"
+          >
             <summary className="faq-summary px-4 py-3 text-sm font-medium text-ink">
               <span>{help.article.browseDocs}</span>
             </summary>
