@@ -2511,6 +2511,31 @@ fn compiles_and_validates_incoming_webhooks() {
 }
 
 #[test]
+fn a_program_has_one_handler_for_failed_runs() {
+    let handler =
+        |action: &str| format!(r#"{{"trigger":{{"type":"on_error"}},"actions":[{action}]}}"#);
+    let compile = |handlers: &[String]| {
+        serde_json::from_str::<Program>(&format!(r#"{{"handlers":[{}]}}"#, handlers.join(",")))
+            .expect("valid json")
+            .compile()
+    };
+    let reply = handler(r#"{"type":"reply","content":"{error.message}","ephemeral":true}"#);
+    let compiled = compile(std::slice::from_ref(&reply)).expect("compiles");
+    assert!(compiled.handles_errors());
+    // It needs no gateway session, so it stays available on Free.
+    assert_eq!(compiled.gateway_needs(), GatewayNeeds::default());
+
+    let twice = compile(&[reply.clone(), reply]).expect_err("only one");
+    assert!(
+        twice
+            .to_string()
+            .contains("only one trigger for failed runs")
+    );
+    // What answers the failed run may not be a first response anymore.
+    assert!(compile(&[handler(r#"{"type":"defer_interaction","ephemeral":true}"#)]).is_err());
+}
+
+#[test]
 fn checks_the_turns_of_a_while_loop() {
     let compile = |turns: u32| {
         serde_json::from_str::<Program>(&format!(

@@ -16,7 +16,7 @@ pub(crate) fn current_unix_seconds() -> i64 {
 
 /// The built-in placeholders a text may contain between braces, by what gives
 /// them a value. Capitals stand for a name the program or the sender chose.
-pub const PLACEHOLDERS: [(&str, &[&str]); 16] = [
+pub const PLACEHOLDERS: [(&str, &[&str]); 17] = [
     ("any trigger", &["now.unix", "event.timestamp"]),
     (
         "events with a user",
@@ -114,6 +114,7 @@ pub const PLACEHOLDERS: [(&str, &[&str]); 16] = [
         "audit log entries",
         &["audit.action", "audit.target_id", "audit.reason"],
     ),
+    ("failed runs", &["error.message", "error.trigger"]),
     (
         "webhooks",
         &[
@@ -233,6 +234,10 @@ pub struct Context<'a> {
     pub stage_topic: Option<&'a str>,
     /// Total number of emojis or stickers on the server after an update.
     pub expression_count: Option<usize>,
+    /// Why the run that this one follows failed, without the secrets it used.
+    pub error_message: Option<&'a str>,
+    /// Trigger of the run that failed, as the activity log names it.
+    pub error_trigger: Option<&'a str>,
     /// Name of the incoming webhook endpoint that triggered this run.
     pub webhook_name: Option<&'a str>,
     /// HTTP method of the incoming webhook request (e.g. `POST`).
@@ -315,6 +320,8 @@ impl Context<'_> {
             "audit.reason" => self.audit_reason.map(str::to_owned),
             "stage.topic" => self.stage_topic.map(str::to_owned),
             "expression.count" => self.expression_count.map(|count| count.to_string()),
+            "error.message" => self.error_message.map(str::to_owned),
+            "error.trigger" => self.error_trigger.map(str::to_owned),
             "webhook.name" => self.webhook_name.map(str::to_owned),
             "webhook.method" => self.webhook_method.map(str::to_owned),
             "webhook.body" => self.webhook_body.map(str::to_owned),
@@ -542,6 +549,8 @@ mod tests {
             audit_reason: text,
             stage_topic: text,
             expression_count: Some(1),
+            error_message: text,
+            error_trigger: text,
             webhook_name: text,
             webhook_method: text,
             webhook_body: text,

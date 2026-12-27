@@ -286,6 +286,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "S'exécute une fois à cette date Unix (UTC) tant que le bot est en ligne. Les dates passées ne sont pas rejouées.",
   custom_event:
     "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé ».",
+  on_error:
+    "S'exécute une fois quand les actions d'un autre déclencheur échouent, par exemple si Discord refuse un bannissement. {error.message} et {error.trigger} disent ce qui s'est passé ; {user}, {channel} et les autres variables sont celles de l'exécution qui a échoué. Une réponse remplace « Something went wrong », et elle est ignorée quand il n'y a personne à qui répondre. Ce déclencheur compte comme une exécution, et son propre échec ne le relance pas.",
   webhook_received:
     "S'exécute quand une requête HTTP POST arrive à l'adresse affichée dans les réglages du bot, où se règlent aussi les secrets de signature. Lisez le contenu avec {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME} ou les blocs de la catégorie « HTTP et webhooks ».",
   defer_interaction:
