@@ -411,6 +411,18 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The staff commands of the ready-made templates are no longer open to every
+  member: `/setup-automod`, `/announce-event`, `/setup-audit-webhook` and `/drop`
+  ask for Manage Server, `/vckick` for Moderate Members, `/stage-start` and
+  `/stage-end` for Manage Channels, and the reaction roles' `/roles-panel` for
+  Manage Roles. Bots already made from these templates keep their blocks: choose
+  who can run these commands in their trigger blocks.
+- The Dynamic Tickets template hides each ticket channel from `@everyone` itself;
+  it used to be as visible as its category. Its setup asks for a role of the bot,
+  which keeps the bot in the channels it hides. The "Private ticket channel"
+  snippet does the same, and the editor asks for the bot's and the staff's roles.
+- The Welcome template's embed no longer says "You are join #1", and the `/drop`
+  embed names the channel chosen at setup instead of a made-up one.
 - An address that names nothing answers 404 with a page that says so, in English
   or French. It used to answer 200 with the home page, which search engines
   could index under any mistyped address.

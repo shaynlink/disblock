@@ -200,14 +200,13 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "Le rôle retiré quand la réaction est enlevée",
     ],
     how: [
-      "Vous lancez `/roles-panel` et le bot publie l'embed.",
+      "Vous lancez `/roles-panel`, réservée aux membres qui ont la permission Gérer les rôles, et le bot publie l'embed.",
       "Copiez l'identifiant de ce message dans le champ **ID du message du panneau** : seules ses réactions compteront.",
       "Un membre réagit avec votre emoji : le bot lui donne le rôle.",
       "Il enlève sa réaction : le bot retire le rôle.",
     ],
     ideas: [
       "Dupliquez les deux déclencheurs de réaction pour chaque autre emoji et rôle.",
-      "Réservez `/roles-panel` au staff avec la permission de la commande.",
       "Envoyez un message privé qui confirme le changement.",
     ],
     faq: [
@@ -424,7 +423,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     ],
     how: [
       "Un membre lance `/ticket` : le bot crée un salon à son nom.",
-      "Il permet au membre et au rôle du staff de voir le salon et d'y écrire.",
+      "Il cache le salon à `@everyone`, puis permet au membre et au rôle du staff de le voir et d'y écrire.",
       "Il y publie un embed qui invite le membre à décrire son problème, avec un bouton de fermeture.",
       "Un clic sur ce bouton supprime le salon, et ses messages avec lui.",
     ],
@@ -437,7 +436,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Les salons de tickets sont-ils privés ?",
         answer:
-          "Ils suivent la catégorie choisie. Prenez une catégorie que `@everyone` ne peut pas voir : seuls le membre et le rôle du staff verront alors le ticket. Sans une telle catégorie, le salon est aussi visible que les autres.",
+          "Oui. Le bot cache chaque salon à `@everyone` : le membre, le rôle du staff, le bot et les administrateurs du serveur le voient. Les rôles autorisés par la catégorie choisie le voient aussi.",
       },
       {
         question: "La conversation est-elle gardée à la fermeture ?",
@@ -448,11 +447,15 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     fields: {
       categoryId: {
         label: "ID de la catégorie des tickets (facultatif)",
-        hint: "Les nouveaux salons y sont créés. Choisissez une catégorie cachée à `@everyone`.",
+        hint: "Les nouveaux salons y sont créés.",
       },
       staffRoleId: {
         label: "ID du rôle du staff",
         hint: "Peut voir les salons de tickets et y répondre.",
+      },
+      botRoleId: {
+        label: "ID du rôle du bot",
+        hint: "Un rôle que possède votre bot. Les salons de tickets sont cachés à tous les autres : il en a besoin pour y écrire et les fermer.",
       },
     },
   },
@@ -539,7 +542,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Qui peut lancer /setup-automod et /vckick ?",
         answer:
-          "Tous les membres, tant que vous ne les limitez pas. Choisissez une permission dans le bloc déclencheur de chaque commande avant d'inviter le bot, par exemple Gérer le serveur pour la première et Exclure temporairement des membres pour la seconde.",
+          "Les membres qui ont la permission Gérer le serveur pour la première, et Exclure temporairement des membres pour la seconde. Vous pouvez en choisir une autre dans le bloc déclencheur de chaque commande.",
       },
       {
         question: "AutoMod ou un bot qui supprime les messages ?",
@@ -591,7 +594,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Qui peut annoncer un événement ?",
         answer:
-          "Tous les membres, tant que vous ne limitez pas la commande. Choisissez une permission dans le bloc déclencheur de `/announce-event`, par exemple Gérer le serveur.",
+          "Les membres qui ont la permission Gérer le serveur. Vous pouvez en choisir une autre dans le bloc déclencheur de `/announce-event`.",
       },
     ],
     fields: {
@@ -638,7 +641,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "De quelles permissions le bot a-t-il besoin ?",
         answer:
-          "Voir les logs du serveur pour recevoir les entrées, et Gérer les webhooks pour créer le relais. Limitez `/setup-audit-webhook` avec une permission dans son bloc déclencheur : par défaut, tous les membres peuvent la lancer.",
+          "Voir les logs du serveur pour recevoir les entrées, et Gérer les webhooks pour créer le relais. Seuls les membres qui ont la permission Gérer le serveur peuvent lancer `/setup-audit-webhook`.",
       },
     ],
     fields: {
@@ -685,7 +688,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Qui peut ouvrir une conférence avec le bot ?",
         answer:
-          "Tous les membres, tant que vous ne limitez pas les commandes. Choisissez une permission dans les blocs déclencheurs de `/stage-start` et `/stage-end`.",
+          "Les membres qui ont la permission Gérer les salons. Vous pouvez en choisir une autre dans les blocs déclencheurs de `/stage-start` et `/stage-end`.",
       },
     ],
     fields: {
@@ -713,7 +716,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "Une commande `/shout` qui ajoute des applaudissements et compte les caractères",
     ],
     how: [
-      "Vous lancez `/drop` avec un lot : le bot nettoie le texte et le met en majuscules.",
+      "Vous lancez `/drop`, réservée aux membres qui ont la permission Gérer le serveur, avec un lot : le bot nettoie le texte et le met en majuscules.",
       "Il tire une rareté : Legendary, Epic, Rare ou Common.",
       "Il publie le drop dans votre salon, avec un compte à rebours de 5 minutes.",
       "`/shout` met un applaudissement entre les mots d'un message, et le signale s'il commence par « urgent ».",
@@ -721,7 +724,6 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     ideas: [
       "Ajoutez un bouton pour participer, et sauvegardez qui a cliqué.",
       "Rendez Legendary plus rare en écrivant plusieurs fois les autres raretés dans la liste.",
-      "Remplacez le salon de la dernière ligne de l'embed par le vôtre.",
     ],
     faq: [
       {

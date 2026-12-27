@@ -9,6 +9,9 @@ beforeAll(() => {
   registerBlocks();
 });
 
+/** The roles only the bot's owner can choose: the editor asks for each one left empty. */
+const ROLES_TO_CHOOSE: Record<string, number> = { ticket_channel: 2 };
+
 describe("BLOCK_SNIPPETS", () => {
   it("inserts and generates valid Disblock programs inside a trigger", () => {
     for (const snippet of BLOCK_SNIPPETS) {
@@ -34,7 +37,10 @@ describe("BLOCK_SNIPPETS", () => {
       insertSnippet(workspace, snippet, trigger);
 
       const issues = validateWorkspace(workspace).filter((issue) => issue.severity === "error");
-      expect(issues, `Errors for snippet ${snippet.id}`).toEqual([]);
+      expect(
+        issues.map((issue) => issue.message),
+        `Errors for snippet ${snippet.id}`,
+      ).toEqual(Array(ROLES_TO_CHOOSE[snippet.id] ?? 0).fill("Target ID cannot be empty."));
 
       const program = generateProgram(workspace);
       expect(program.handlers).toHaveLength(1);
@@ -42,5 +48,27 @@ describe("BLOCK_SNIPPETS", () => {
 
       workspace.dispose();
     }
+  });
+
+  it("hides the ticket channel from everyone, without shutting the bot or the staff out", () => {
+    const workspace = new Blockly.Workspace();
+    const trigger = Blockly.serialization.blocks.append(
+      { type: "slash_command", fields: { NAME: "ticket", DESCRIPTION: "Open a ticket" } },
+      workspace,
+    );
+    const snippet = BLOCK_SNIPPETS.find((item) => item.id === "ticket_channel")!;
+    insertSnippet(workspace, snippet, trigger);
+
+    const actions = generateProgram(workspace).handlers[0]!.actions;
+    const access = { type: "set_channel_permission", channel_id: "{created.channel.id}" };
+    expect(actions[0]?.type).toBe("create_channel");
+    expect(actions.slice(1, 5)).toEqual([
+      { ...access, target_kind: "role", target_id: "", preset: "allow_view_send" },
+      { ...access, target_kind: "role", target_id: "{server.id}", preset: "deny_view" },
+      { ...access, target_kind: "member", target_id: "{user.id}", preset: "allow_view_send" },
+      { ...access, target_kind: "role", target_id: "", preset: "allow_view_send" },
+    ]);
+    expect(actions.slice(5).map((action) => action.type)).toEqual(["send_message"]);
+    workspace.dispose();
   });
 });

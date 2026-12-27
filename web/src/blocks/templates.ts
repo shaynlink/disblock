@@ -585,7 +585,7 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
                         block: richEmbed({
                           title: "Welcome {user.name}!",
                           description:
-                            "Glad to have you here, {user}. You are join #{server:member_joins}.",
+                            "Glad to have you here, {user}. You are new member #{server:member_joins}.",
                           color: "#57F287",
                           footer: "User ID: {user.id}",
                           timestamp: true,
@@ -769,7 +769,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
             type: "slash_command",
             x: 40,
             y: 40,
-            fields: { NAME: "roles-panel", DESCRIPTION: "Post the reaction roles panel" },
+            fields: {
+              NAME: "roles-panel",
+              DESCRIPTION: "Post the reaction roles panel",
+              PERMISSION: "MANAGE_ROLES",
+            },
             inputs: {
               ACTIONS: {
                 block: chain([
@@ -1160,6 +1164,21 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
   dynamic_tickets: (values) => {
     const categoryId = fieldValue(values, "categoryId", "");
     const staffRoleId = fieldValue(values, "staffRoleId", "123456789012345679");
+    const botRoleId = fieldValue(values, "botRoleId");
+
+    const ticketAccess = (
+      targetKind: "role" | "member",
+      targetId: string,
+      preset: "allow_view_send" | "deny_view",
+    ): TemplateBlockState => ({
+      type: "set_channel_permission",
+      fields: {
+        CHANNEL_ID: "{created.channel.id}",
+        TARGET_KIND: targetKind,
+        TARGET_ID: targetId,
+        PRESET: preset,
+      },
+    });
 
     return {
       blocks: {
@@ -1172,80 +1191,62 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
             fields: { NAME: "ticket", DESCRIPTION: "Create a private support ticket channel" },
             inputs: {
               ACTIONS: {
-                block: {
-                  type: "create_channel",
-                  fields: {
-                    KIND: "text",
-                    NAME: "ticket-{user.name}",
-                    CATEGORY_ID: categoryId,
-                    TOPIC: "Support ticket for {user}",
-                    SLOWMODE_SECONDS: 5,
+                block: chain([
+                  {
+                    type: "create_channel",
+                    fields: {
+                      KIND: "text",
+                      NAME: "ticket-{user.name}",
+                      CATEGORY_ID: categoryId,
+                      TOPIC: "Support ticket for {user}",
+                      SLOWMODE_SECONDS: 5,
+                    },
                   },
-                  next: {
-                    block: {
-                      type: "set_channel_permission",
-                      fields: {
-                        CHANNEL_ID: "{created.channel.id}",
-                        TARGET_KIND: "member",
-                        TARGET_ID: "{user.id}",
-                        PRESET: "allow_view_send",
+                  // The bot comes first: hiding the channel from @everyone hides it from the bot too.
+                  ticketAccess("role", botRoleId, "allow_view_send"),
+                  // The ID of the @everyone role is the server's.
+                  ticketAccess("role", "{server.id}", "deny_view"),
+                  ticketAccess("member", "{user.id}", "allow_view_send"),
+                  ticketAccess("role", staffRoleId, "allow_view_send"),
+                  {
+                    type: "send_rich_message",
+                    fields: {
+                      CHANNEL_ID: "{created.channel.id}",
+                      CONTENT: "{user}",
+                      REPLY_TO: "",
+                    },
+                    inputs: {
+                      EMBEDS: {
+                        block: richEmbed({
+                          title: "Support ticket opened",
+                          description:
+                            "Describe your issue here and a staff member will reply soon.",
+                          color: "#5865F2",
+                          timestamp: true,
+                        }),
                       },
-                      next: {
+                      COMPONENTS: {
                         block: {
-                          type: "set_channel_permission",
+                          type: "component_button",
                           fields: {
-                            CHANNEL_ID: "{created.channel.id}",
-                            TARGET_KIND: "role",
-                            TARGET_ID: staffRoleId,
-                            PRESET: "allow_view_send",
-                          },
-                          next: {
-                            block: {
-                              type: "send_rich_message",
-                              fields: {
-                                CHANNEL_ID: "{created.channel.id}",
-                                CONTENT: "{user}",
-                                REPLY_TO: "",
-                              },
-                              inputs: {
-                                EMBEDS: {
-                                  block: richEmbed({
-                                    title: "Support ticket opened",
-                                    description:
-                                      "Describe your issue here and a staff member will reply soon.",
-                                    color: "#5865F2",
-                                    timestamp: true,
-                                  }),
-                                },
-                                COMPONENTS: {
-                                  block: {
-                                    type: "component_button",
-                                    fields: {
-                                      ID: "dyn_ticket_close",
-                                      LABEL: "Close & delete channel",
-                                      EMOJI: "🔒",
-                                      STYLE: "danger",
-                                      DISABLED: false,
-                                    },
-                                  },
-                                },
-                              },
-                              next: {
-                                block: {
-                                  type: "reply",
-                                  fields: {
-                                    CONTENT: "Created {created.channel} for you!",
-                                    EPHEMERAL: true,
-                                  },
-                                },
-                              },
-                            },
+                            ID: "dyn_ticket_close",
+                            LABEL: "Close & delete channel",
+                            EMOJI: "🔒",
+                            STYLE: "danger",
+                            DISABLED: false,
                           },
                         },
                       },
                     },
                   },
-                },
+                  {
+                    type: "reply",
+                    fields: {
+                      CONTENT: "Created {created.channel} for you!",
+                      EPHEMERAL: true,
+                    },
+                  },
+                ]),
               },
             },
           },
@@ -1370,7 +1371,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 40,
-        fields: { NAME: "setup-automod", DESCRIPTION: "Create keyword AutoMod filter" },
+        fields: {
+          NAME: "setup-automod",
+          DESCRIPTION: "Create keyword AutoMod filter",
+          PERMISSION: "MANAGE_GUILD",
+        },
         inputs: {
           ACTIONS: {
             block: {
@@ -1415,7 +1420,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 460,
-        fields: { NAME: "vckick", DESCRIPTION: "Disconnect a member from voice" },
+        fields: {
+          NAME: "vckick",
+          DESCRIPTION: "Disconnect a member from voice",
+          PERMISSION: "MODERATE_MEMBERS",
+        },
         inputs: {
           OPTIONS: {
             block: {
@@ -1468,7 +1477,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 40,
-        fields: { NAME: "announce-event", DESCRIPTION: "Schedule a community event" },
+        fields: {
+          NAME: "announce-event",
+          DESCRIPTION: "Schedule a community event",
+          PERMISSION: "MANAGE_GUILD",
+        },
         inputs: {
           OPTIONS: {
             block: {
@@ -1560,7 +1573,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 40,
-        fields: { NAME: "setup-audit-webhook", DESCRIPTION: "Create an audit relay webhook" },
+        fields: {
+          NAME: "setup-audit-webhook",
+          DESCRIPTION: "Create an audit relay webhook",
+          PERMISSION: "MANAGE_GUILD",
+        },
         inputs: {
           ACTIONS: {
             block: {
@@ -1654,7 +1671,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 40,
-        fields: { NAME: "stage-start", DESCRIPTION: "Start a live Stage session" },
+        fields: {
+          NAME: "stage-start",
+          DESCRIPTION: "Start a live Stage session",
+          PERMISSION: "MANAGE_CHANNELS",
+        },
         inputs: {
           OPTIONS: {
             block: {
@@ -1711,7 +1732,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 510,
-        fields: { NAME: "stage-end", DESCRIPTION: "End the active Stage session" },
+        fields: {
+          NAME: "stage-end",
+          DESCRIPTION: "End the active Stage session",
+          PERMISSION: "MANAGE_CHANNELS",
+        },
         inputs: {
           ACTIONS: {
             block: {
@@ -1785,7 +1810,11 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
         type: "slash_command",
         x: 40,
         y: 40,
-        fields: { NAME: "drop", DESCRIPTION: "Launch a timed giveaway drop" },
+        fields: {
+          NAME: "drop",
+          DESCRIPTION: "Launch a timed giveaway drop",
+          PERMISSION: "MANAGE_GUILD",
+        },
         inputs: {
           OPTIONS: {
             block: {
@@ -1861,8 +1890,7 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
                             EMBEDS: {
                               block: richEmbed({
                                 title: "Drop Live: {var:clean_prize}",
-                                description:
-                                  "> Rarity: **{var:rarity}**\nCloses {var:ends_at} in <#123456789012345678>",
+                                description: `> Rarity: **{var:rarity}**\nCloses {var:ends_at} in <#${announceChannelId}>`,
                                 color: "#a855f7",
                               }),
                             },

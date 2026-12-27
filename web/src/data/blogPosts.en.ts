@@ -782,7 +782,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
               },
               {
                 title: "Collect details or create a private channel",
-                text: "Optionally open a popup form with [[action:open form … titled …]] and [[trigger:when form … is submitted]], or spawn a channel with [[action:create text channel … in category … topic … slowmode … seconds]] and [[action:in channel … for role … allow view & send]].",
+                text: "Optionally open a popup form with [[action:open form … titled …]] and [[trigger:when form … is submitted]], or spawn a channel with [[action:create text channel … in category … topic … slowmode … seconds]]. Make it private with [[action:in channel … for role … allow view & send]]: first for a role your bot has, then deny view to `{server.id}`, the ID of the `@everyone` role, and allow the member and your staff role.",
               },
               {
                 title: "Wire Claim and Close buttons",
@@ -790,7 +790,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
               },
               {
                 title: "Check bot permissions and save",
-                text: "Make sure the bot has `Manage Channels` if using dynamic channels, then save and test in the simulator. See [triggers](triggers) for modal and component details.",
+                text: "Make sure the bot has `Manage Channels` and `Manage Roles` if using dynamic channels, then save and test in the simulator. See [triggers](triggers) for modal and component details.",
               },
             ],
           },
@@ -803,6 +803,24 @@ export const BLOG_POSTS_EN: BlogPosts = {
                 kind: "action",
                 label: "create text channel … in category … topic … slowmode … seconds",
                 detail: "ticket-{user.name}",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "in channel … for role … allow view & send",
+                detail: "@Your bot",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "in channel … for role … deny view (hide)",
+                detail: "{server.id}",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "in channel … for member … allow view & send",
+                detail: "{user.id}",
                 indent: 1,
               },
               {
@@ -827,6 +845,13 @@ export const BLOG_POSTS_EN: BlogPosts = {
                 question: "How many tickets can a Free bot handle per month?",
                 answer: [
                   "A Free bot includes 1,000 runs per month—each command, menu selection, or button click counts as one run. If you grow past 1,000, add €5 prepaid credits (€0.50 per 1,000 runs) or upgrade that bot to Pro (€6/month, 25,000 runs).",
+                ],
+              },
+              {
+                id: "are-tickets-private",
+                question: "Who can see a ticket channel?",
+                answer: [
+                  "With Dynamic Tickets, the member who opened it, your staff role, the bot and the server's administrators. The template hides the channel from `@everyone` itself, so the category is only there to keep tickets together. If that category gives other roles access, they see its tickets too.",
                 ],
               },
               {
