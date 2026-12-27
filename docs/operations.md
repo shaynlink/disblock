@@ -222,7 +222,7 @@ staging build so canonical links and the sitemap point at staging.
 ### Crawlers
 
 Search engines and AI crawlers are welcome on the public pages, training
-included. Three places say so, and they must agree:
+included. Two places say so, and they must agree:
 
 - `robotsTxt` in `web/src/seo/build.ts`: one `User-agent: *` group with the
   content signals `search=yes, ai-input=yes, ai-train=yes`. The app's own pages
@@ -230,8 +230,23 @@ included. Three places say so, and they must agree:
 - Cloudflare → **AI Crawl Control**: every crawler allowed, managed
   `robots.txt` and Bot Preference Sync off. Either would write
   `ai-train=no`-style rules over the file above.
-- Cloudflare → **Caching → Configuration → Crawler Hints** on, which tells
-  IndexNow (Bing and others) when a page changed.
+
+IndexNow (Bing, DuckDuckGo, Yandex) learns which pages changed from the
+production deployment: `web/scripts/indexNow.ts` compares the sitemap before
+and after, so a page is only announced once its date below has changed.
+Cloudflare's Crawler Hints stay on for the other files, but send nothing for an
+address a Worker answers. `web/public/<key>.txt` proves that the site is ours.
+
+An address that names nothing gets a 404 and the not-found page (`404.html`,
+`fr/404.html`). The Worker only answers with the app on the paths of
+`isAppPath` (`web/worker/paths.ts`): a test fails when a new view of the app is
+missing there. It also redirects HTTP to HTTPS, and paths without their final
+slash, for good.
+
+Titles stay within 60 characters and descriptions within 160: a test fails
+beyond, because search engines cut them. The home page's structured data
+(`organization` in `web/src/seo/pages.ts`) and its questions say that Disblock
+is not the older bot of the same name, which search results still mention.
 
 The API server answers its own names (`hooks.disblock.org`, the Fly address)
 with a `robots.txt` that disallows everything (`ROBOTS_TXT` in

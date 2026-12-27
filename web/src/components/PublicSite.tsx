@@ -9,6 +9,7 @@ import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
 import { SITE_THEME } from "../lib/useTheme.ts";
 import { DiscordIcon } from "./DiscordIcon.tsx";
+import { DocInline } from "./DocContent.tsx";
 import { SiteFooter, SiteHeader, type SiteSectionId } from "./SiteChrome.tsx";
 import { Tag } from "./Tag.tsx";
 
@@ -289,17 +290,21 @@ export function PlanCards({
   );
 }
 
-/** Questions that open on click. */
-export function FaqList({ items }: { items: FaqItem[] }) {
+/** Questions that open on click. Their text may use the docs' inline syntax. */
+export function FaqList({ items, locale }: { items: FaqItem[]; locale: Locale }) {
   return (
     <div className="faq-accordion border-t-2 border-ink">
       {items.map((item) => (
         <details key={item.question} className="faq-item border-b border-line-strong">
           <summary className="faq-summary py-5 text-left text-[17px] leading-6 font-semibold text-ink">
-            <span>{item.question}</span>
+            <span>
+              <DocInline text={item.question} locale={locale} />
+            </span>
           </summary>
           <div className="faq-content max-w-[65ch] pb-6 pl-7 text-[15px] leading-relaxed text-ink-muted">
-            <p>{item.answer}</p>
+            <p>
+              <DocInline text={item.answer} locale={locale} />
+            </p>
           </div>
         </details>
       ))}

@@ -1,20 +1,20 @@
-import type { TemplateInfo } from "../blocks/templateCatalog.ts";
+import type { TemplateCategory, TemplateInfo } from "../blocks/templateCatalog.ts";
 import type { Locale } from "./publicRoutes.ts";
 
 /**
- * The page chrome of `/templates` and `/templates/<slug>`. Template names and
- * descriptions come from the catalog and stay in English in both languages.
+ * The page chrome of `/templates` and `/templates/<slug>`. What each template does is in
+ * `templateText.ts`.
  */
-export const TEMPLATES_UPDATED = "2026-12-04";
+export const TEMPLATES_UPDATED = "2026-12-27";
 
 export interface TemplatePagesCopy {
   seo: {
     indexTitle: string;
     indexDescription: string;
-    pageTitle: (template: TemplateInfo) => string;
-    pageDescription: (template: TemplateInfo) => string;
   };
   breadcrumb: string;
+  /** The catalog's categories, by their English name. */
+  categories: Record<TemplateCategory, string>;
   hero: { eyebrow: string; title: string; subtitle: string };
   freeVsPro: { title: string; text: string; pricingLink: string };
   free: string;
@@ -24,7 +24,12 @@ export interface TemplatePagesCopy {
   open: (name: string) => string;
   page: {
     eyebrow: (category: string) => string;
+    /** The name the editor's dialog shows, where the page translates it. */
+    editorName: (name: string) => string;
     whatItDoes: string;
+    howItWorks: string;
+    ideas: string;
+    faq: string;
     setup: string;
     setupNone: string;
     plan: string;
@@ -50,14 +55,19 @@ export interface TemplatePagesCopy {
 export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
   en: {
     seo: {
-      indexTitle: "Discord bot templates — Welcome, levels, roles, tickets | Disblock",
+      indexTitle: "Discord bot templates you edit as blocks | Disblock",
       indexDescription:
         "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
-      pageTitle: (template) => `${template.name} Discord bot template | Disblock`,
-      pageDescription: (template) =>
-        `${template.summary.replaceAll("`", "")} A ${template.plan === "free" ? "Free" : "Pro"} Disblock template you add in one click and edit as blocks.`,
     },
     breadcrumb: "Templates",
+    categories: {
+      Community: "Community",
+      Engagement: "Engagement",
+      Roles: "Roles",
+      Safety: "Safety",
+      Support: "Support",
+      Moderation: "Moderation",
+    },
     hero: {
       eyebrow: "Templates",
       title: "Discord bot templates, ready in one click",
@@ -76,7 +86,11 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
     open: (name) => `Open the ${name} template`,
     page: {
       eyebrow: (category) => `Template · ${category}`,
+      editorName: (name) => `In the editor: ${name}`,
       whatItDoes: "What it does",
+      howItWorks: "How it works",
+      ideas: "Make it yours",
+      faq: "Questions about this template",
       setup: "What you set up",
       setupNone: "Nothing: it works as soon as you add it.",
       plan: "Plan",
@@ -108,14 +122,19 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
   },
   fr: {
     seo: {
-      indexTitle: "Modèles de bot Discord — Bienvenue, niveaux, rôles, tickets | Disblock",
+      indexTitle: "Modèles de bot Discord prêts à modifier | Disblock",
       indexDescription:
-        "Des modèles de bot Discord prêts à l'emploi, ajoutés en un clic et modifiables en blocs : messages de bienvenue, niveaux, menus de rôles, modération, tickets et plus. Free et Pro.",
-      pageTitle: (template) => `Modèle de bot Discord ${template.name} | Disblock`,
-      pageDescription: (template) =>
-        `${template.summary.replaceAll("`", "")} Un modèle Disblock ${template.plan === "free" ? "Free" : "Pro"} à ajouter en un clic et à modifier en blocs.`,
+        "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro.",
     },
     breadcrumb: "Modèles",
+    categories: {
+      Community: "Communauté",
+      Engagement: "Animation",
+      Roles: "Rôles",
+      Safety: "Sécurité",
+      Support: "Support",
+      Moderation: "Modération",
+    },
     hero: {
       eyebrow: "Modèles",
       title: "Des modèles de bot Discord prêts en un clic",
@@ -134,7 +153,11 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
     open: (name) => `Ouvrir le modèle ${name}`,
     page: {
       eyebrow: (category) => `Modèle · ${category}`,
+      editorName: (name) => `Dans l'éditeur : ${name}`,
       whatItDoes: "Ce qu'il fait",
+      howItWorks: "Comment il fonctionne",
+      ideas: "Adaptez-le",
+      faq: "Questions sur ce modèle",
       setup: "Ce que vous configurez",
       setupNone: "Rien : il fonctionne dès que vous l'ajoutez.",
       plan: "Offre",

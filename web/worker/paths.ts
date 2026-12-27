@@ -38,6 +38,20 @@ export function isFileOnlyPath(pathname: string): boolean {
   return /^\/(?:assets|\.well-known)\//.test(pathname) || pathname.endsWith(".md");
 }
 
+/**
+ * The app's own views, which the router draws in the browser: no file holds them. Every other
+ * path without a file names nothing. `workerRoutes.test.ts` checks them against the routes.
+ */
+export function isAppPath(pathname: string): boolean {
+  return /^\/(?:account|bots\/[^/]+|oauth\/authorize)(?:\/|$)/.test(pathname);
+}
+
+/** Where the documentation opens: `/docs` has no page of its own. */
+export function docsIndexTarget(pathname: string): string | null {
+  const prefix = /^(\/fr)?\/docs\/?$/.exec(pathname);
+  return prefix ? `${prefix[1] ?? ""}/docs/getting-started/` : null;
+}
+
 export function isBlockedProbePath(pathname: string): boolean {
   let decodedPath = pathname;
   try {

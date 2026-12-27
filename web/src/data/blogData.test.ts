@@ -81,9 +81,8 @@ function docAnchorsOf(
 }
 
 describe("blog metadata", () => {
-  it("lists all eight launch posts with valid dates and sorted order", () => {
-    expect(BLOG_SLUGS).toHaveLength(8);
-    expect(BLOG_SLUGS_BY_DATE).toHaveLength(8);
+  it("lists every post with valid dates and sorted order", () => {
+    expect([...BLOG_SLUGS_BY_DATE].sort()).toEqual([...BLOG_SLUGS].sort());
     for (let i = 0; i < BLOG_SLUGS_BY_DATE.length; i++) {
       const slug = BLOG_SLUGS_BY_DATE[i]!;
       const meta = BLOG_META[slug];
@@ -98,13 +97,13 @@ describe("blog metadata", () => {
     }
   });
 
-  it("keeps launch tag pages below the indexing threshold", () => {
+  it("indexes only the tag pages that hold enough posts", () => {
     for (const tag of BLOG_TAGS) {
       const count = blogPostsForTag(tag).length;
       expect(count, tag).toBeGreaterThan(0);
-      expect(count, tag).toBeLessThan(BLOG_INDEXABLE_TAG_MIN);
-      expect(isBlogTagIndexable(tag)).toBe(false);
+      expect(isBlogTagIndexable(tag), tag).toBe(count >= BLOG_INDEXABLE_TAG_MIN);
     }
+    expect(BLOG_TAGS.filter(isBlogTagIndexable)).toEqual(["no-code"]);
   });
 
   it("matches doc and tool titles with their canonical copy", () => {

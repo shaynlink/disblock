@@ -152,7 +152,7 @@ export function ToolLayout({
           <h2 id="faq-heading" className={SITE_HEADING}>
             {copy.common.faqHeading}
           </h2>
-          <FaqList items={tool.faq} />
+          <FaqList locale={locale} items={tool.faq} />
         </div>
       </SiteBlock>
 

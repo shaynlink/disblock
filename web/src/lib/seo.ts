@@ -114,3 +114,17 @@ export function syncDocumentSeo(locale: Locale, page: PublicPageKind, seo: PageS
   setMeta('meta[name="twitter:image"]', ogImageUrl(origin, locale, page));
   setMeta('meta[name="twitter:image:alt"]', seo.title);
 }
+
+/**
+ * The head of an address that names nothing: search engines must not keep it. Its canonical
+ * link names the address itself, so the next page's `syncDocumentSeo` finds it different.
+ */
+export function syncNotFoundSeo(locale: Locale, title: string): void {
+  document.documentElement.lang = LOCALE_META[locale].htmlLang;
+  document.title = title;
+  setMeta('meta[name="robots"]', "noindex");
+  const link = canonicalLink();
+  if (link) {
+    link.href = new URL(window.location.pathname, link.href).href;
+  }
+}

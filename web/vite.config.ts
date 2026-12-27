@@ -21,6 +21,15 @@ interface SeoModules {
       fontUrl: (file: string) => string;
     },
   ) => Promise<string>;
+  notFoundFilePath: (locale: string) => string;
+  notFoundDocument: (
+    indexHtml: string,
+    locale: string,
+    assets: {
+      chunksOf: (source: string) => readonly string[];
+      fontUrl: (file: string) => string;
+    },
+  ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
   rssFilePath: (locale: string) => string;
   rssXml: (siteUrl: string, locale: string) => string;
@@ -259,6 +268,10 @@ function disblockSeoPlugin(): Plugin {
         await write("robots.txt", seo.robotsTxt(siteUrl));
         await write("sitemap.xml", seo.sitemapXml(siteUrl));
         for (const locale of ["en", "fr"]) {
+          await write(
+            seo.notFoundFilePath(locale),
+            await seo.notFoundDocument(indexHtml, locale, { chunksOf, fontUrl }),
+          );
           await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
           await write(
             seo.siteSearchIndexPath(locale),
@@ -359,7 +372,7 @@ function blocklyReloadPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts", "scripts/**/*.test.ts"],
   },
   fmt: {
     ignorePatterns: ["worker/worker-configuration.d.ts"],
