@@ -463,6 +463,7 @@ pub(super) fn interaction_reply(
         source_message,
         original_is_source: false,
         state: ReplyState::Pending,
+        answered: false,
         ack,
     })
 }
@@ -506,5 +507,5 @@ pub(super) async fn run_interaction(
         reply.finish(bot, Some(missing_notice)).await;
         return;
     };
-    run(bot, execution, target, reply).await;
+    run(bot, program, execution, &event.context, target, reply).await;
 }

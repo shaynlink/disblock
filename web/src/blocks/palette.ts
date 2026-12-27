@@ -64,7 +64,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Your own events", fr: "Vos propres événements" },
-          blocks: ["custom_event", "webhook_received"],
+          blocks: ["custom_event", "webhook_received", "on_error"],
         },
         {
           name: { en: "Channels and threads", fr: "Salons et fils" },

@@ -53,6 +53,106 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: admin
+  namespace: disblock-dev
+spec:
+  template:
+    spec:
+      containers:
+        - name: admin
+          command: ["bash", "/workspace/deploy/oasys/admin.sh"]
+          env:
+            - name: ADMIN_UI_HOST
+              value: "0.0.0.0"
+            - name: ADMIN_UI_PORT
+              value: "5174"
+            - name: CHOKIDAR_USEPOLLING
+              value: "1"
+            - name: __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS
+              value: admin.disblock.oasys
+            - name: ADMIN_PROXY_TARGET
+              value: http://127.0.0.1:8081
+            - name: ADMIN_TOKEN
+              valueFrom: { secretKeyRef: { name: disblock-admin, key: ADMIN_TOKEN } }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "2", memory: 2Gi }
+          readinessProbe:
+            httpGet: { path: /, port: 5174 }
+            periodSeconds: 5
+          volumeMounts:
+            - { name: workspace, mountPath: /workspace, readOnly: true }
+            - { name: node-modules, mountPath: /workspace/admin/node_modules }
+            - { name: cache, mountPath: /cache }
+        - name: production-admin-proxy
+          image: flyio/flyctl:latest
+          command: ["/flyctl", "proxy", "8081:8081", "-a", "disblock-api", "--quiet"]
+          env:
+            - name: FLY_ACCESS_TOKEN
+              valueFrom: { secretKeyRef: { name: disblock-admin, key: FLY_ACCESS_TOKEN } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+      volumes:
+        - name: workspace
+          hostPath: { path: /var/lib/oasys/hostpaths/disblock-dev, type: Directory }
+        - name: node-modules
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+---
+# `oasys env render` places every workload route in one public Ingress. Replace
+# that list so the admin host is owned only by the SSO-protected Ingress below.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oasys-ingress
+  namespace: disblock-dev
+spec:
+  tls:
+    - hosts:
+        - hooks.disblock.oasys
+        - disblock.oasys
+      secretName: oasys-tls
+  rules:
+    - host: hooks.disblock.oasys
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: api, port: { number: 8080 } }
+    - host: disblock.oasys
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: web, port: { number: 5173 } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: admin
+  namespace: disblock-dev
+  annotations:
+    oasys.dev/auth: sso
+spec:
+  tls:
+    - hosts: [admin.disblock.oasys]
+      secretName: oasys-tls
+  rules:
+    - host: admin.disblock.oasys
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: admin, port: { number: 5174 } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
   name: web
   namespace: disblock-dev
 spec:

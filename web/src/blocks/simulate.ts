@@ -9,7 +9,9 @@ import type {
   Program,
   Scope,
   Statement,
+  Trigger,
 } from "../types.ts";
+import { serverTriggerLabel } from "./activity.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
@@ -35,6 +37,25 @@ export function hasSimulatedPermission(
 }
 
 const MAX_SIMULATED_EFFECTS = 50;
+const SAMPLE_FAILURE =
+  "could not ban the member: the bot is missing a permission, or its role is below the role it manages";
+
+/** The triggers whose run has someone, or a message, to reply to. */
+const ANSWERABLE_TRIGGERS: ReadonlySet<Trigger["type"]> = new Set<Trigger["type"]>([
+  "slash_command",
+  "slash_subcommand",
+  "user_command",
+  "message_command",
+  "modal_submit",
+  "button_click",
+  "select_menu",
+  "message_contains",
+  "message_create",
+  "message_edit",
+  "reaction_add",
+  "reaction_remove",
+]);
+
 const MAX_SUBFLOW_DEPTH = 8;
 const MAX_CUSTOM_EVENT_DEPTH = 8;
 
@@ -77,6 +98,8 @@ export interface SimulationInput {
     json?: unknown;
     headers?: Record<string, string>;
   };
+  /** The run that a "when a run fails" trigger follows. */
+  failedRun?: { message: string; trigger: string; answerable: boolean };
   webhook?: {
     name?: string;
     method?: string;
@@ -1684,6 +1707,10 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return state.httpResponse ? String(state.httpResponse.ok) : full;
       case "http.body":
         return state.httpResponse ? state.httpResponse.body.slice(0, 1900) : full;
+      case "error.message":
+        return input.failedRun?.message ?? SAMPLE_FAILURE;
+      case "error.trigger":
+        return input.failedRun?.trigger ?? "/ban";
       case "webhook.name":
         return input.webhook?.name ?? "webhook";
       case "webhook.method":
@@ -2800,6 +2827,10 @@ export function simulateHandler(
         case "send_temporary_message":
         case "update_message":
         case "edit_message": {
+          if (stmt.type === "reply" && input.failedRun?.answerable === false) {
+            pushTrace(blockId, "reply", "ran", "Skipped: the failed run has nobody to answer");
+            break;
+          }
           if (!trackEffect()) return "Reached simulated effect cap.";
           const kind =
             stmt.type === "reply"
@@ -3234,11 +3265,39 @@ export function simulateHandler(
   };
 
   const error = runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  const writes = new Map(state.writes);
+  const onError = program.handlers.findIndex((item) => item.trigger.type === "on_error");
+  if (error && onError >= 0 && onError !== handlerIndex) {
+    const saved = [...writes].filter(([, write]) => write.scope !== "local");
+    const followed = simulateHandler(
+      program,
+      onError,
+      {
+        ...input,
+        variables: {
+          ...input.variables,
+          ...Object.fromEntries(saved.map(([key, write]) => [key, write.value])),
+        },
+        failedRun: {
+          message: error,
+          trigger: serverTriggerLabel(handler.trigger),
+          answerable: ANSWERABLE_TRIGGERS.has(handler.trigger.type),
+        },
+      },
+      map,
+    );
+    messages.push(...followed.messages);
+    actions.push(...followed.actions);
+    trace.push(...followed.trace);
+    for (const write of followed.variableWrites) {
+      writes.set(`${write.scope}:${write.name}`, write);
+    }
+  }
   return {
     trigger,
     messages,
     actions,
-    variableWrites: Array.from(state.writes.values()),
+    variableWrites: [...writes.values()],
     trace,
     ...(state.webhookResponse ? { webhookResponse: state.webhookResponse } : {}),
     error,

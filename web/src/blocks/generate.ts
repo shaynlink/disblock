@@ -713,6 +713,8 @@ function readTriggerWithMap(
         trigger: { type: "custom_event", name: text(block, "NAME").trim() },
         optionBlockIds: [],
       };
+    case "on_error":
+      return { trigger: { type: "on_error" }, optionBlockIds: [] };
     case "webhook_received": {
       const signatureAlgorithm = oneOf(block, "SIGNATURE_ALGORITHM", WEBHOOK_SIGNATURE_ALGORITHMS);
       const signatureHeader = text(block, "SIGNATURE_HEADER").trim();

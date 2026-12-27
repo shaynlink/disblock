@@ -1451,6 +1451,30 @@ describe("validateWorkspace", () => {
     }
   });
 
+  it("accepts one trigger for failed runs, which may reply", () => {
+    const onError = (id: string) => ({
+      type: "on_error",
+      id,
+      inputs: {
+        ACTIONS: {
+          block: {
+            type: "reply",
+            fields: { CONTENT: "{error.message}" },
+          },
+        },
+      },
+    });
+    const errors = (...blocks: object[]) =>
+      validateWorkspace(workspaceFrom({ blocks: { languageVersion: 0, blocks } })).filter(
+        (issue) => issue.severity === "error",
+      );
+
+    expect(errors(onError("first"))).toEqual([]);
+    expect(errors(onError("first"), onError("second"))).toMatchObject([
+      { blockId: "second", message: expect.stringContaining("only one trigger for failed runs") },
+    ]);
+  });
+
   it("warns about a while loop when nothing in it changes its condition", () => {
     const loop = (body: object) =>
       validateWorkspace(
