@@ -18,6 +18,8 @@ const FILES: Record<string, { type: string; body: string }> = {
   "/pricing/": { type: "text/html", body: "<h1>Pricing</h1>" },
   "/pricing/index.md": { type: "text/markdown", body: "# Pricing" },
   "/llms.txt": { type: "text/plain", body: "# Disblock" },
+  "/404": { type: "text/html", body: "not found" },
+  "/fr/404": { type: "text/html", body: "introuvable" },
   "/assets/index-abc.js": { type: "text/javascript", body: "export {}" },
   "/search/en.json": { type: "application/json", body: JSON.stringify(PAGES) },
 };
@@ -25,16 +27,24 @@ const FILES: Record<string, { type: string; body: string }> = {
 /** The assets binding with `not_found_handling: "none"`: a path without a file is a 404. */
 const ASSETS = {
   fetch: async (input: Request | URL) => {
-    const file = FILES[new URL(input instanceof URL ? input : input.url).pathname];
+    const { pathname } = new URL(input instanceof URL ? input : input.url);
+    const file = FILES[pathname];
+    if (!file && FILES[`${pathname}/`]) {
+      return new Response(null, { status: 307, headers: { location: `${pathname}/` } });
+    }
     return file
       ? new Response(file.body, { headers: { "content-type": file.type } })
       : new Response(null, { status: 404 });
   },
 };
 
-async function get(path: string, headers: Record<string, string> = {}): Promise<Response> {
+async function get(
+  path: string,
+  headers: Record<string, string> = {},
+  { origin = "https://disblock.org", method = "GET" } = {},
+): Promise<Response> {
   return worker.fetch(
-    new Request(`https://disblock.org${path}`, { headers }) as Parameters<typeof worker.fetch>[0],
+    new Request(`${origin}${path}`, { headers, method }) as Parameters<typeof worker.fetch>[0],
     { ASSETS, API_ORIGIN: "https://api.test" } as unknown as Env,
   );
 }
@@ -44,6 +54,20 @@ describe("paths without a file", () => {
     const response = await get("/bots/123/blocks");
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("the app");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it.each([
+    ["/nope", "not found"],
+    ["/blog/nope/", "not found"],
+    ["/fr/nope/", "introuvable"],
+    ["/bots", "not found"],
+  ])("answers %s, which names nothing, with a 404 and its page", async (path, body) => {
+    const response = await get(path);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe(body);
+    expect(await (await get(path, {}, { method: "HEAD" })).text()).toBe("");
   });
 
   it("answers a file of a previous build with a 404 no one keeps", async () => {
@@ -55,6 +79,38 @@ describe("paths without a file", () => {
 
   it("serves the files it has", async () => {
     expect(await (await get("/assets/index-abc.js")).text()).toBe("export {}");
+  });
+});
+
+describe("the one address of a page", () => {
+  it("sends HTTP to HTTPS, and keeps the method of a request with a body", async () => {
+    const origin = "http://disblock.org";
+    const page = await get("/pricing/?plan=pro", {}, { origin });
+    expect(page.status).toBe(301);
+    expect(page.headers.get("location")).toBe("https://disblock.org/pricing/?plan=pro");
+    const call = await get("/interactions/1", {}, { origin, method: "POST" });
+    expect(call.status).toBe(308);
+  });
+
+  it("leaves a local server on HTTP", async () => {
+    expect((await get("/pricing/", {}, { origin: "http://localhost:8787" })).status).toBe(200);
+  });
+
+  it("moves a path without its final slash for good", async () => {
+    const response = await get("/pricing");
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe("/pricing/");
+  });
+
+  it("opens the documentation on its first guide", async () => {
+    for (const [path, target] of [
+      ["/docs", "/docs/getting-started/"],
+      ["/fr/docs/", "/fr/docs/getting-started/"],
+    ]) {
+      const response = await get(path!);
+      expect(response.status).toBe(301);
+      expect(response.headers.get("location")).toBe(`https://disblock.org${target}`);
+    }
   });
 });
 

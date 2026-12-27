@@ -4,9 +4,9 @@ import type { ToolsCopy } from "./toolsData.ts";
 export const TOOLS_EN: ToolsCopy = {
   index: {
     seo: {
-      title: "Free Discord tools — Embed builder, permissions, timestamps | Disblock",
+      title: "Free Discord tools: embeds, permissions | Disblock",
       description:
-        "Free Discord tools in your browser: embed, components and slash command builders, permissions calculator, snowflake decoder, colour picker, timestamps and formatting.",
+        "Free Discord tools in your browser: embed, component and slash command builders, permissions calculator, snowflake decoder, colours and timestamps.",
     },
     hero: {
       eyebrow: "Free Discord tools",
@@ -52,7 +52,7 @@ export const TOOLS_EN: ToolsCopy = {
       name: "Embed builder",
       summary:
         "Design a Discord embed with a live preview, export it as JSON, or send it to a Disblock bot.",
-      seoTitle: "Discord Embed Builder — Free, with live preview and JSON | Disblock",
+      seoTitle: "Discord Embed Builder — Live preview and JSON | Disblock",
       seoDescription:
         "Build Discord embeds with a live preview: author, title, fields, colour, images, footer and buttons. Copy the JSON for a bot or webhook, or open it in Disblock.",
       hero: {
@@ -154,9 +154,9 @@ export const TOOLS_EN: ToolsCopy = {
       name: "Permissions calculator",
       summary:
         "Tick Discord permissions to get their integer, decode an integer, and build a bot invite link.",
-      seoTitle: "Discord Permissions Calculator & Bot Invite Link Generator | Disblock",
+      seoTitle: "Discord Permissions Calculator & Bot Invite | Disblock",
       seoDescription:
-        "Calculate a Discord permissions integer from checkboxes, decode any permissions number, and generate a bot invite link with the right scopes. Free, in your browser.",
+        "Calculate a Discord permissions integer from checkboxes, decode any permissions number, and generate a bot invite link with the right scopes.",
       hero: {
         eyebrow: "Free tool",
         title: "Discord permissions calculator",
@@ -308,7 +308,7 @@ export const TOOLS_EN: ToolsCopy = {
         "Type Discord Markdown and see the message as Discord draws it: bold, spoilers, headings, lists, code.",
       seoTitle: "Discord Text Formatting & Markdown Preview | Disblock",
       seoDescription:
-        "Preview Discord Markdown live: bold, italics, underline, spoilers, headings, subtext, lists, quotes, code blocks, masked links and timestamps, with a cheat sheet.",
+        "Preview Discord Markdown live: bold, italics, underline, spoilers, headings, lists, quotes, code blocks, links and timestamps, with a cheat sheet.",
       hero: {
         eyebrow: "Free tool",
         title: "Discord text formatting preview",
@@ -369,9 +369,9 @@ export const TOOLS_EN: ToolsCopy = {
       name: "Components builder",
       summary:
         "Build Discord button rows, string select menus and user/role/channel menus with live preview, validation and JSON.",
-      seoTitle: "Discord Components Builder — Buttons & Select Menus JSON | Disblock",
+      seoTitle: "Discord Components Builder — Buttons, Menus | Disblock",
       seoDescription:
-        "Build Discord message components with a live preview: action and link buttons, string select menus and entity selects. Validate limits, export JSON or open in Disblock.",
+        "Build Discord buttons and select menus with a live preview. Check Discord's limits, export the JSON or open the result in Disblock.",
       hero: {
         eyebrow: "Free tool",
         title: "Discord components builder",
@@ -448,7 +448,7 @@ export const TOOLS_EN: ToolsCopy = {
       name: "Snowflake decoder",
       summary:
         "Turn any Discord ID, mention or message link into its exact creation date, worker, process and increment, or convert a date to an ID.",
-      seoTitle: "Discord Snowflake Decoder — ID to Date & Timestamp | Disblock",
+      seoTitle: "Discord Snowflake Decoder — ID to Date | Disblock",
       seoDescription:
         "Decode a Discord snowflake ID, mention or message link to its UTC and local creation date, worker, process and increment, or convert any date into a snowflake.",
       hero: {
@@ -517,9 +517,9 @@ export const TOOLS_EN: ToolsCopy = {
       name: "Colour picker",
       summary:
         "Convert colours between hex, Discord integer, RGB and HSL, browse role and brand palettes, check contrast and open in the embed builder.",
-      seoTitle: "Discord Color Picker — Embed Integer, Hex & Role Colors | Disblock",
+      seoTitle: "Discord Color Picker — Embed & Role Colors | Disblock",
       seoDescription:
-        "Pick Discord embed and role colours: convert hex, decimal integer, RGB and HSL, check dark and light theme contrast, browse Discord's 20 role swatches and send to the embed builder.",
+        "Pick Discord embed and role colours: convert hex, decimal, RGB and HSL, check the contrast on dark and light themes, browse the 20 role colours.",
       hero: {
         eyebrow: "Free tool",
         title: "Discord colour picker",
@@ -578,7 +578,7 @@ export const TOOLS_EN: ToolsCopy = {
         "Build and validate a CHAT_INPUT slash command with options, choices, subcommands and permissions, export PUT JSON and curl, or open in Disblock.",
       seoTitle: "Discord Slash Command Builder & JSON Validator | Disblock",
       seoDescription:
-        "Build and validate Discord CHAT_INPUT slash commands against every limit (4,000-char total, choices, bounds, subcommands). Export PUT JSON and curl, or open in Disblock.",
+        "Build Discord slash commands and check them against every limit: options, choices, subcommands. Export the JSON and curl, or open them in Disblock.",
       hero: {
         eyebrow: "Free tool",
         title: "Discord slash command builder",

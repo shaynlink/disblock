@@ -132,7 +132,7 @@ export const DOCS_EN: DocArticles = {
       "Where everything is in the editor: the palette, the canvas, the side panel, templates, history and shortcuts.",
     seoTitle: "The Disblock block editor — Docs",
     seoDescription:
-      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, automatic drafts, import and export, and keyboard shortcuts.",
+      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, drafts, import, export and shortcuts.",
     sections: [
       {
         id: "layout",
@@ -300,7 +300,7 @@ export const DOCS_EN: DocArticles = {
     title: "Triggers: commands, components and events",
     summary:
       "Every stack starts with a trigger. Learn which ones exist, what each one receives and what it needs from Discord.",
-    seoTitle: "Discord bot triggers: slash commands, buttons and events — Disblock Docs",
+    seoTitle: "Discord bot triggers: commands, buttons, events — Disblock",
     seoDescription:
       "Slash commands with options, context menus, buttons, select menus, modals, member and message events, schedules and subflows in Disblock.",
     sections: [
@@ -444,7 +444,7 @@ export const DOCS_EN: DocArticles = {
     title: "Logic and saved variables",
     summary:
       "Make decisions with conditions, remember values per member or per server, rate-limit with cooldowns and call web APIs.",
-    seoTitle: "Logic, variables and cooldowns for Discord bots — Disblock Docs",
+    seoTitle: "Discord bot logic, variables and cooldowns — Disblock",
     seoDescription:
       "Use if/else, comparisons, role checks and loops; store points per member or per server; add cooldowns and HTTPS requests to your Disblock bot.",
     sections: [
@@ -701,7 +701,7 @@ export const DOCS_EN: DocArticles = {
     title: "Intents, permissions and HTTP interactions",
     summary:
       "Invite the bot with the right permissions, enable privileged intents, and set up presence, tokens and HTTP interactions.",
-    seoTitle: "Discord intents, permissions and interactions endpoint — Disblock Docs",
+    seoTitle: "Discord intents, permissions, endpoint — Disblock Docs",
     seoDescription:
       "Enable Server Members and Message Content intents, fix role hierarchy, set an Interactions Endpoint URL, presence and token for your Disblock bot.",
     sections: [
@@ -818,7 +818,7 @@ export const DOCS_EN: DocArticles = {
       "What Free, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
     seoTitle: "Disblock plans, limits and billing — Docs",
     seoDescription:
-      "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, saved variables, gateway events and scheduled tasks; prepaid credits; upgrade, change plan or cancel.",
+      "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, variables, events and schedules; credits; upgrade, change or cancel.",
     sections: [
       {
         id: "plans",

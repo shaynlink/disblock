@@ -57,14 +57,33 @@ test.describe("Public site", () => {
     const errors = watchPageErrors(page);
 
     await page.goto("/templates/role-menu");
-    await expect(page.getByRole("heading", { level: 1, name: "Role Menu" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Discord role menu bot template" }),
+    ).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Templates");
     await expect(page.getByRole("heading", { name: "What you set up" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Use this template" })).toBeVisible();
 
     await page.goto("/fr/templates/role-menu");
-    await expect(page.getByRole("heading", { level: 1, name: "Role Menu" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Modèle de bot de menu de rôles Discord" }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Utiliser ce modèle" })).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("a missing address says so, and leads back to the site", async ({ page }) => {
+    const errors = watchPageErrors(page);
+
+    await page.goto("/fr/nope");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Cette page n'existe pas" }),
+    ).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    await page.getByRole("main").getByRole("link", { name: "Modèles" }).click();
+    await expect(page).toHaveURL(/\/fr\/templates\/$/);
+    await expect(page.locator('meta[name="robots"]')).not.toHaveAttribute("content", "noindex");
 
     errors.assertClean();
   });
@@ -76,8 +95,10 @@ test.describe("Public site", () => {
     );
 
     await page.goto("/templates/disblock-faq");
-    await expect(page.getByRole("heading", { level: 1, name: "Disblock FAQ" })).toBeVisible();
-    await expect(page.getByText("No gateway session or privileged intents")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Discord FAQ bot template" }),
+    ).toBeVisible();
+    await expect(page.getByText("No privileged intent and no permanent connection")).toBeVisible();
     await expect(page.getByText("English documentation URL")).toBeVisible();
     await expect(page.getByText("Bug reports channel ID")).toBeVisible();
 

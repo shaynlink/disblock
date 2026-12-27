@@ -29,7 +29,9 @@ test.describe("Blog", () => {
 
     await page.getByRole("link", { name: "Verification Gate" }).first().click();
     await expect(page).toHaveURL(/\/templates\/verification-gate\/$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Verification Gate" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Discord verification bot template" }),
+    ).toBeVisible();
 
     errors.assertClean();
   });

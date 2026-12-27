@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { blogTagPageKind } from "../data/publicRoutes.ts";
-import { syncDocumentSeo } from "./seo.ts";
+import { syncDocumentSeo, syncNotFoundSeo } from "./seo.ts";
 
 const SITE = "https://disblock.org";
 
@@ -74,5 +74,21 @@ describe("syncDocumentSeo", () => {
     });
 
     expect(content('meta[name="robots"]')).toBe("noindex, follow");
+  });
+});
+
+describe("syncNotFoundSeo", () => {
+  it("keeps a missing page out of the index, until the next page", () => {
+    publicHead();
+    window.history.replaceState(null, "", "/fr/nope");
+    syncNotFoundSeo("fr", "Page introuvable");
+    expect(document.title).toBe("Page introuvable");
+    expect(document.documentElement.lang).toBe("fr");
+    expect(content('meta[name="robots"]')).toBe("noindex");
+
+    syncDocumentSeo("en", "landing", { title: "Home", description: "Welcome." });
+    expect(document.title).toBe("Home");
+    expect(content('meta[name="robots"]')).toContain("max-image-preview:large");
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(`${SITE}/`);
   });
 });

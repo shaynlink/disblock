@@ -6,7 +6,7 @@ export const DOCS_FR: DocArticles = {
     title: "Créer et héberger votre premier bot",
     summary:
       "Créez une application Discord, connectez-la à Disblock, construisez une première commande et invitez le bot sur votre serveur.",
-    seoTitle: "Créer votre premier bot Discord avec Disblock — Documentation",
+    seoTitle: "Créer votre premier bot Discord — Docs Disblock",
     seoDescription:
       "Pas à pas : créer une application Discord, connecter son token à Disblock, construire une commande slash en blocs et inviter le bot sur votre serveur.",
     sections: [
@@ -132,7 +132,7 @@ export const DOCS_FR: DocArticles = {
       "Où trouver chaque chose dans l'éditeur : la palette, le canevas, le panneau latéral, les modèles, l'historique et les raccourcis.",
     seoTitle: "L'éditeur de blocs Disblock — Documentation",
     seoDescription:
-      "Prenez en main l'éditeur de blocs Disblock : palette et recherche, assemblage, validation, modèles, historique des versions, brouillons automatiques, import, export et raccourcis.",
+      "Prenez en main l'éditeur de blocs Disblock : palette, recherche, assemblage, validation, modèles, historique, brouillons, import et raccourcis.",
     sections: [
       {
         id: "layout",
@@ -300,10 +300,9 @@ export const DOCS_FR: DocArticles = {
     title: "Déclencheurs : commandes, composants et événements",
     summary:
       "Chaque pile commence par un déclencheur. Découvrez lesquels existent, ce que chacun reçoit et ce qu'il demande à Discord.",
-    seoTitle:
-      "Déclencheurs de bot Discord : commandes slash, boutons, événements — Documentation Disblock",
+    seoTitle: "Déclencheurs de bot Discord — Docs Disblock",
     seoDescription:
-      "Commandes slash avec options, menus contextuels, boutons, menus de sélection, modales, événements de membres et de messages, planifications et sous-flux dans Disblock.",
+      "Commandes slash avec options, boutons, menus, modales, événements de membres et de messages, planifications et sous-flux dans Disblock.",
     sections: [
       {
         id: "overview",
@@ -449,9 +448,9 @@ export const DOCS_FR: DocArticles = {
     title: "Logique et variables sauvegardées",
     summary:
       "Prenez des décisions avec des conditions, mémorisez des valeurs par membre ou par serveur, limitez avec des cooldowns et appelez des API web.",
-    seoTitle: "Logique, variables et cooldowns pour bots Discord — Documentation Disblock",
+    seoTitle: "Logique, variables et cooldowns — Docs Disblock",
     seoDescription:
-      "Utilisez if/else, comparaisons, vérifications de rôle et boucles ; stockez des points par membre ou par serveur ; ajoutez cooldowns et requêtes HTTPS à votre bot Disblock.",
+      "Conditions, comparaisons, vérifications de rôle et boucles ; points par membre ou par serveur ; cooldowns et requêtes HTTPS dans votre bot Disblock.",
     sections: [
       {
         id: "conditions",
@@ -551,7 +550,7 @@ export const DOCS_FR: DocArticles = {
     title: "Messages, embeds et placeholders",
     summary:
       "Répondez, envoyez, réagissez et écrivez en MP ; concevez des embeds ; et remplissez vos textes de valeurs dynamiques grâce aux placeholders.",
-    seoTitle: "Messages, embeds et placeholders Discord — Documentation Disblock",
+    seoTitle: "Messages, embeds et placeholders Discord — Docs Disblock",
     seoDescription:
       "Envoyez réponses et messages, créez des embeds avec boutons et utilisez des placeholders comme {user}, {option.NOM} ou {member:points} dans votre bot Disblock.",
     sections: [
@@ -634,9 +633,9 @@ export const DOCS_FR: DocArticles = {
     title: "Tester, simuler et suivre l'activité",
     summary:
       "Essayez vos flux avant vos membres, enregistrez des scénarios de test, puis suivez chaque exécution et erreur depuis la page Activité.",
-    seoTitle: "Tester et déboguer votre bot Discord — Documentation Disblock",
+    seoTitle: "Tester et déboguer votre bot Discord — Docs Disblock",
     seoDescription:
-      "Simulez des déclencheurs sans Discord, enregistrez des scénarios de test, prévisualisez les réponses et lisez le journal et les statistiques de votre bot Disblock.",
+      "Simulez des déclencheurs sans Discord, enregistrez des scénarios de test, prévisualisez les réponses et lisez le journal de votre bot Disblock.",
     sections: [
       {
         id: "simulate",
@@ -710,9 +709,9 @@ export const DOCS_FR: DocArticles = {
     title: "Intents, permissions et interactions HTTP",
     summary:
       "Invitez le bot avec les bonnes permissions, activez les intents privilégiés, et réglez présence, token et interactions HTTP.",
-    seoTitle: "Intents Discord, permissions et endpoint d'interactions — Documentation Disblock",
+    seoTitle: "Intents, permissions et endpoint Discord — Docs Disblock",
     seoDescription:
-      "Activez les intents Server Members et Message Content, corrigez la hiérarchie des rôles, configurez l'Interactions Endpoint URL, la présence et le token de votre bot Disblock.",
+      "Activez les intents Server Members et Message Content, corrigez la hiérarchie des rôles, configurez l'endpoint d'interactions et le token du bot.",
     sections: [
       {
         id: "invite",
@@ -827,7 +826,7 @@ export const DOCS_FR: DocArticles = {
       "Ce que comprennent Free, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement.",
     seoTitle: "Offres, limites et facturation de Disblock — Documentation",
     seoDescription:
-      "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements gateway et tâches planifiées ; crédits prépayés ; changer d'offre ou résilier.",
+      "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements et tâches planifiées, crédits, changement et résiliation.",
     sections: [
       {
         id: "plans",
@@ -945,9 +944,9 @@ export const DOCS_FR: DocArticles = {
     title: "Sécurité et données personnelles",
     summary:
       "Comment Disblock protège le token de votre bot et vos serveurs, ce qui reste dans votre navigateur, et comment exporter ou supprimer vos données.",
-    seoTitle: "Sécurité, confidentialité et export des données — Documentation Disblock",
+    seoTitle: "Sécurité, confidentialité et export — Docs Disblock",
     seoDescription:
-      "Comment Disblock chiffre les tokens de bot, limite les intents et les mentions, garde les données de l'éditeur dans votre navigateur, et vous permet d'exporter ou supprimer votre compte.",
+      "Comment Disblock chiffre les tokens de bot, limite les intents et les mentions, et vous permet d'exporter ou de supprimer votre compte.",
     sections: [
       {
         id: "token",
@@ -1009,7 +1008,7 @@ export const DOCS_FR: DocArticles = {
       "Les solutions aux problèmes les plus fréquents, des commandes absentes aux erreurs de permissions.",
     seoTitle: "Dépanner votre bot Discord — Documentation Disblock",
     seoDescription:
-      "Corrigez les commandes slash invisibles, les événements qui ne se déclenchent pas, les erreurs Missing Permissions, les interactions échouées, les problèmes de token et les limites d'offre.",
+      "Corrigez les commandes slash invisibles, les événements muets, les erreurs Missing Permissions, les interactions échouées et les soucis de token.",
     sections: [
       {
         id: "commands",

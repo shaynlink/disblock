@@ -479,7 +479,7 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
               className={cn(TEXT_LINK, "mt-4")}
             />
           </div>
-          <FaqList items={copy.faq.items} />
+          <FaqList locale={locale} items={copy.faq.items} />
         </div>
       </SiteBlock>
 

@@ -842,4 +842,313 @@ export const BLOG_POSTS_EN: BlogPosts = {
       },
     ],
   },
+
+  "make-a-discord-bot-without-coding": {
+    title: "How to make a Discord bot without coding",
+    summary:
+      "Create a Discord application, assemble a first command from blocks, invite the bot and keep it online for free, without writing code.",
+    seoTitle: "How to Make a Discord Bot Without Coding | Disblock",
+    seoDescription:
+      "Make a Discord bot without coding: create the application, build a slash command from blocks, invite the bot and host it for free, step by step.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "To make a Discord bot without coding, create an application in the Discord Developer Portal, connect its token to a no-code builder such as Disblock, assemble a command from blocks, save, and invite the bot to your server. Disblock then hosts it: a Free bot (€0) answers slash commands, buttons and menus around the clock, with 1,000 runs a month.",
+          },
+        ],
+      },
+      {
+        id: "what-you-need",
+        heading: "What you need",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "A Discord account, and a server where you have the **Manage Server** permission.",
+              "A browser on a computer. There is nothing to install and no server to rent.",
+              "An idea of one thing the bot should do. Start with a single command: you can add the rest later.",
+            ],
+          },
+          {
+            type: "p",
+            text: "The bot is an application of your own, with its name and picture. You stay its owner, whichever tool builds it.",
+          },
+        ],
+      },
+      {
+        id: "steps",
+        heading: "Make the bot in five steps",
+        blocks: [
+          {
+            type: "steps",
+            items: [
+              {
+                title: "Create the Discord application",
+                text: "Open the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and name it. In its **Bot** page, click **Reset Token** and copy the token.",
+              },
+              {
+                title: "Connect it to Disblock",
+                text: "Sign in to Disblock with Discord, click **New bot** and paste the token. Disblock checks it with Discord and encrypts it. Treat a token like a password: never post it in a channel.",
+              },
+              {
+                title: "Build a first command",
+                text: "Drag [[trigger:when /… is used]] onto the canvas, name the command `hello`, and snap [[action:reply …]] inside it with the text `Hey {user}, welcome!`.",
+              },
+              {
+                title: "Test, then save",
+                text: "Run the command in the simulator to see the reply without opening Discord. Then click **Save**: the command is registered with Discord and the bot is live in a few seconds.",
+              },
+              {
+                title: "Invite the bot",
+                text: "In **Settings → Servers**, click **Add to a server**. The link asks only for the permissions your blocks need. Type `/hello` in a channel, and the bot answers.",
+              },
+            ],
+          },
+          {
+            type: "blocks",
+            caption: "The whole program of a first bot: one trigger and one reply.",
+            blocks: [
+              { kind: "trigger", label: "when /hello is used", detail: "Say hello" },
+              { kind: "action", label: "reply", detail: "Hey {user}, welcome!", indent: 1 },
+            ],
+          },
+          {
+            type: "p",
+            text: "The [getting started guide](getting-started) shows each step in detail.",
+          },
+        ],
+      },
+      {
+        id: "what-to-build",
+        heading: "What to build next",
+        blocks: [
+          {
+            type: "p",
+            text: "A template is quicker than an empty canvas. Each one is a complete bot that you open in the editor and change block by block. These three run on the Free plan:",
+          },
+          {
+            type: "table",
+            head: ["You want to", "Template", "What it adds"],
+            rows: [
+              [
+                "Let members choose their roles",
+                "[Role Menu](templates/role-menu)",
+                "A menu that gives a role, or removes it when picked again",
+              ],
+              [
+                "Answer requests for help",
+                "[Support Tickets](templates/tickets)",
+                "A topic menu, and numbered cards for your staff",
+              ],
+              [
+                "Reward activity",
+                "[Levels with commands](templates/command-levels)",
+                "XP once an hour, levels and a `/rank` card",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "limits",
+        heading: "What a free no-code bot cannot do",
+        blocks: [
+          {
+            type: "p",
+            text: "On Disblock, a Free bot answers **interactions**: slash commands, context menus, buttons, select menus and forms. It does not react to **events**, such as a member who joins, a message or a reaction, and it runs no scheduled task. Those need a paid plan, from €6 a month per bot: see [Pricing](pricing) and [Plans, limits and billing](plans-and-billing).",
+          },
+          {
+            type: "p",
+            text: "Code remains the better choice for streaming audio, using a database of your own or relying on a specific library. For commands, roles, tickets, levels and moderation, blocks do the same work.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "really-free",
+                question: "Can I make a Discord bot for free?",
+                answer: [
+                  "Yes. Creating the application on Discord costs nothing, and Disblock hosts up to 3 Free bots per account, with 1,000 runs a month each. A Free bot shows a small “Made with Disblock” mention.",
+                ],
+              },
+              {
+                id: "stay-online",
+                question: "Does my computer have to stay on?",
+                answer: [
+                  "No. Disblock hosts the bot, so it answers when your computer is off. A bot you code yourself has to run somewhere: on your computer, or on a server you maintain.",
+                ],
+              },
+              {
+                id: "on-a-phone",
+                question: "Can I do it on a phone?",
+                answer: [
+                  "You can open Disblock on a phone, but dragging blocks is much easier with a mouse and a larger screen. Build on a computer, then test the bot from the Discord app.",
+                ],
+              },
+              {
+                id: "bot-not-answering",
+                question: "Why does my bot not answer?",
+                answer: [
+                  "Check that you clicked **Save**, that the bot is in the server and that it can see the channel. If the command does not appear, reload Discord. The [troubleshooting guide](troubleshooting) covers the other causes.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  "scratch-blocks-discord-bot": {
+    title: "Make a Discord bot with Scratch-style blocks",
+    summary:
+      "Scratch itself cannot run a Discord bot. Two block editors can build one: Scratch For Discord, which exports code, and Disblock, which hosts the bot.",
+    seoTitle: "Discord Bot With Scratch Blocks: 2 Options | Disblock",
+    seoDescription:
+      "Can you make a Discord bot with Scratch? Not with Scratch itself. Compare two block editors: Scratch For Discord, open source, and Disblock, hosted.",
+    sections: [
+      {
+        id: "quick-answer",
+        heading: "Short answer",
+        blocks: [
+          {
+            type: "p",
+            text: "Scratch cannot make a Discord bot: its projects run in a web page and have no Discord blocks. Two editors use the same way of snapping blocks together. **Scratch For Discord** is free and open source, and gives you a Node.js project that you run yourself. **Disblock** hosts the bot for you, from €0. Pick the first to learn how code works, the second to have a bot that stays online.",
+          },
+        ],
+      },
+      {
+        id: "comparison",
+        heading: "Scratch For Discord and Disblock compared",
+        blocks: [
+          {
+            type: "p",
+            text: "The facts about Scratch For Discord come from [its public repository](https://github.com/Androz2091/scratch-for-discord), checked on **27 December 2026**. We make Disblock, so judge for yourself: both can be tried for free.",
+          },
+          {
+            type: "table",
+            head: ["", "Scratch For Discord", "Disblock"],
+            rows: [
+              ["Price", "Free, MIT licence", "Free plan at €0; Pro from €6 a month per bot"],
+              [
+                "Where the bot runs",
+                "Where you run it: your computer or a server you manage",
+                "Hosted by Disblock, around the clock",
+              ],
+              [
+                "What you get",
+                "A Node.js project using discord.js, to read and edit",
+                "A program made of blocks, which you can export as a file",
+              ],
+              [
+                "Bot token",
+                "Written in a “Connect to Discord with token” block",
+                "Entered once in the bot's settings, then encrypted",
+              ],
+              [
+                "Privileged intents",
+                "Server Members and Message Content, for every bot",
+                "Only those your blocks need",
+              ],
+              [
+                "Events, such as a member joining",
+                "Included",
+                "With a paid plan, from €6 a month per bot",
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: "how-blocks-work",
+        heading: "How blocks become a bot",
+        blocks: [
+          {
+            type: "p",
+            text: "If you know Scratch, you know the idea. In Scratch, “when flag clicked” starts a stack of blocks. In a Discord bot, a trigger such as [[trigger:when /… is used]] or [[trigger:when button … is clicked]] starts it, and the blocks inside run from top to bottom.",
+          },
+          {
+            type: "table",
+            head: ["In Scratch", "In Disblock", "In your server"],
+            rows: [
+              ["when flag clicked", "when /… is used", "Someone runs a command"],
+              ["say Hello!", "reply", "The bot answers in the channel"],
+              ["if … then … else", "if / otherwise", "The bot checks a role or a number"],
+              ["variables", "member and server variables", "The bot remembers points or a counter"],
+            ],
+          },
+          {
+            type: "blocks",
+            caption: "A first stack: a command, and its answer.",
+            blocks: [
+              { kind: "trigger", label: "when /hello is used", detail: "Say hello" },
+              { kind: "action", label: "reply", detail: "Hey {user}, welcome!", indent: 1 },
+            ],
+          },
+          {
+            type: "p",
+            text: "The [tour of the block editor](block-editor) shows the palette, the search and the shortcuts, and [logic and variables](logic-and-variables) explains conditions, loops and saved values.",
+          },
+        ],
+      },
+      {
+        id: "learn-by-example",
+        heading: "Learn from a finished bot",
+        blocks: [
+          {
+            type: "p",
+            text: "Taking a working bot apart is the fastest way to learn. [Loops, Lists & Tiered Logic](templates/logic-flow-toolkit) uses every logic block in two short commands, and [Daily Loot](templates/daily-bag-quest) builds a small game with a cooldown and an inventory. Open one, run it in the simulator and change a block to see what happens.",
+          },
+          {
+            type: "callout",
+            tone: "note",
+            title: "For a class or a coding club",
+            text: "Discord requires its members to be at least 13, and older in some countries. The simulator runs without a Discord server, but signing in to Disblock uses a Discord account.",
+          },
+        ],
+      },
+      {
+        id: "faq",
+        heading: "Frequently asked questions",
+        blocks: [
+          {
+            type: "qa",
+            items: [
+              {
+                id: "scratch-extension",
+                question: "Is there a Discord extension for Scratch?",
+                answer: [
+                  "Scratch's own extension list has none. Scratch For Discord is a separate editor inspired by Scratch, and not a part of it.",
+                ],
+              },
+              {
+                id: "import-scratch",
+                question: "Can I import a Scratch project into Disblock?",
+                answer: [
+                  "No. A Scratch project moves sprites on a stage, and a bot answers people in a chat: their blocks have nothing in common but their shape.",
+                ],
+              },
+              {
+                id: "is-it-free",
+                question: "Is a block-based Discord bot free to run?",
+                answer: [
+                  "With Disblock, yes, for commands, buttons and menus: up to 3 Free bots per account, with 1,000 runs a month each. With Scratch For Discord, the editor is free, and you provide the computer or the server the bot runs on.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 };

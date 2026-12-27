@@ -4,9 +4,9 @@ import type { ToolsCopy } from "./toolsData.ts";
 export const TOOLS_FR: ToolsCopy = {
   index: {
     seo: {
-      title: "Outils Discord gratuits — Embeds, permissions, timestamps | Disblock",
+      title: "Outils Discord gratuits : embeds, permissions | Disblock",
       description:
-        "Outils Discord gratuits dans votre navigateur : créateurs d'embeds, de composants et de commandes slash, permissions, snowflake, couleur, timestamps et mise en forme.",
+        "Outils Discord gratuits dans votre navigateur : embeds, composants, commandes slash, permissions, snowflakes, couleurs, timestamps et mise en forme.",
     },
     hero: {
       eyebrow: "Outils Discord gratuits",
@@ -53,9 +53,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Créateur d'embeds",
       summary:
         "Composez un embed Discord avec un aperçu en direct, exportez-le en JSON ou envoyez-le à un bot Disblock.",
-      seoTitle: "Créateur d'embeds Discord — Gratuit, aperçu en direct et JSON | Disblock",
+      seoTitle: "Créateur d'embeds Discord — Aperçu et JSON | Disblock",
       seoDescription:
-        "Créez des embeds Discord avec un aperçu en direct : auteur, titre, champs, couleur, images, pied de page et boutons. Copiez le JSON pour un bot ou un webhook, ou ouvrez-le dans Disblock.",
+        "Créez des embeds Discord avec un aperçu en direct : champs, couleur, images et boutons. Copiez le JSON pour un bot ou un webhook.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Créateur d'embeds Discord",
@@ -155,9 +155,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Calculateur de permissions",
       summary:
         "Cochez des permissions Discord pour obtenir leur nombre, décodez un nombre et créez un lien d'invitation de bot.",
-      seoTitle: "Calculateur de permissions Discord et lien d'invitation de bot | Disblock",
+      seoTitle: "Calculateur de permissions et invitation Discord | Disblock",
       seoDescription:
-        "Calculez le nombre de permissions Discord à partir de cases à cocher, décodez n'importe quel nombre et générez un lien d'invitation de bot avec les bons scopes. Gratuit, dans votre navigateur.",
+        "Calculez le nombre de permissions Discord avec des cases à cocher, décodez n'importe quel nombre et générez un lien d'invitation de bot.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Calculateur de permissions Discord",
@@ -246,9 +246,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Générateur de timestamps",
       summary:
         "Choisissez une date et une heure et obtenez les codes <t:…> de Discord, que chacun lit dans son propre fuseau horaire.",
-      seoTitle: "Générateur de timestamps Discord — Dates dynamiques <t:> | Disblock",
+      seoTitle: "Générateur de timestamps Discord — <t:> | Disblock",
       seoDescription:
-        "Générez des timestamps Discord : choisissez une date et une heure, copiez le code <t:unix:style>, et chaque membre le voit dans son fuseau horaire et sa langue. Les sept styles.",
+        "Choisissez une date et copiez le code <t:unix:style> : chaque membre Discord le voit dans son fuseau horaire et sa langue. Les sept styles.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Générateur de timestamps Discord",
@@ -309,7 +309,7 @@ export const TOOLS_FR: ToolsCopy = {
         "Tapez du Markdown Discord et voyez le message tel que Discord l'affiche : gras, spoilers, titres, listes, code.",
       seoTitle: "Mise en forme du texte Discord et aperçu Markdown | Disblock",
       seoDescription:
-        "Prévisualisez le Markdown Discord en direct : gras, italique, souligné, spoilers, titres, sous-texte, listes, citations, blocs de code, liens masqués et timestamps, avec un aide-mémoire.",
+        "Prévisualisez le Markdown Discord en direct : gras, italique, spoilers, titres, listes, citations, blocs de code et liens, avec un aide-mémoire.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Aperçu de mise en forme Discord",
@@ -370,9 +370,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Créateur de composants",
       summary:
         "Assemblez des rangées de boutons et des menus de sélection Discord avec aperçu en direct, validation et export JSON.",
-      seoTitle: "Créateur de composants Discord — Boutons et menus JSON | Disblock",
+      seoTitle: "Créateur de boutons et menus Discord — JSON | Disblock",
       seoDescription:
-        "Construisez des composants Discord avec aperçu en direct : boutons d'action ou lien, menus texte et sélecteurs d'entités. Vérifiez les limites, exportez en JSON ou ouvrez dans Disblock.",
+        "Construisez des boutons et des menus Discord avec un aperçu en direct. Vérifiez les limites, exportez le JSON ou ouvrez le tout dans Disblock.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Créateur de composants Discord",
@@ -449,9 +449,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Décodeur de Snowflake",
       summary:
         "Convertissez tout ID Discord, mention ou lien de message en date exacte, worker, process et incrément, ou convertissez une date en ID.",
-      seoTitle: "Décodeur de Snowflake Discord — ID vers date et timestamp | Disblock",
+      seoTitle: "Décodeur de snowflake Discord — ID vers date | Disblock",
       seoDescription:
-        "Décodez un ID snowflake Discord, une mention ou un lien de message vers la date locale et UTC, le worker, le process et l'incrément, ou trouvez le plus petit ID d'une date.",
+        "Décodez un ID snowflake Discord, une mention ou un lien de message : date locale et UTC, worker, process et incrément. Ou trouvez l'ID d'une date.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Décodeur de Snowflake Discord",
@@ -515,9 +515,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Sélecteur de couleur",
       summary:
         "Convertissez hex, entier Discord, RGB et HSL, parcourez les 20 couleurs de rôle et la palette Discord, vérifiez le contraste et ouvrez dans l'éditeur d'embeds.",
-      seoTitle: "Sélecteur de couleur Discord — Entier embed, hex et rôles | Disblock",
+      seoTitle: "Couleurs Discord pour embeds et rôles | Disblock",
       seoDescription:
-        "Choisissez une couleur d'embed ou de rôle Discord : conversions hex, entier décimal, RGB et HSL, contraste en thème sombre et clair, 20 couleurs de rôle et envoi vers le créateur d'embeds.",
+        "Choisissez une couleur d'embed ou de rôle Discord : conversions hex, décimal, RGB et HSL, contraste en thème sombre et clair, 20 couleurs de rôle.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Sélecteur de couleur Discord",
@@ -574,9 +574,9 @@ export const TOOLS_FR: ToolsCopy = {
       name: "Générateur de commandes slash",
       summary:
         "Construisez et validez une commande CHAT_INPUT avec options, choix, sous-commandes et permissions, exportez le JSON PUT et curl, ou ouvrez dans Disblock.",
-      seoTitle: "Générateur de commandes slash Discord et validateur JSON | Disblock",
+      seoTitle: "Générateur de commandes slash Discord — JSON | Disblock",
       seoDescription:
-        "Créez et validez des commandes slash Discord CHAT_INPUT selon toutes les limites (4 000 caractères, choix, bornes, sous-commandes). Export PUT JSON et curl, ou ouverture dans Disblock.",
+        "Créez des commandes slash Discord et vérifiez toutes les limites : options, choix, sous-commandes. Exportez en JSON et curl, ou dans Disblock.",
       hero: {
         eyebrow: "Outil gratuit",
         title: "Générateur de commandes slash Discord",

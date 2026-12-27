@@ -3,6 +3,9 @@ import production from "../../wrangler.jsonc?raw";
 import staging from "../../wrangler.staging.jsonc?raw";
 import { publicRoutePath } from "../data/publicRoutes.ts";
 import { publicPageEntries } from "../seo/build.ts";
+import { appRoutes } from "../routes.tsx";
+import { isAppPath } from "../../worker/paths.ts";
+import type { RouteObject } from "react-router";
 import { markdownFilePath } from "../seo/markdown.ts";
 
 // Cloudflare looks for a static file first at any path missing there, before the worker can
@@ -46,5 +49,30 @@ describe("paths the worker receives", () => {
   it("leave build files to the assets first", () => {
     expect(patterns(production).filter((pattern) => pattern.includes("/assets"))).toEqual([]);
     expect(patterns(production)).not.toContain("/*");
+  });
+});
+
+// The Worker answers a 404 for any other path without a file (`assetOrApp`).
+describe("paths the worker answers with the app", () => {
+  const pathsOf = (routes: readonly RouteObject[], base = ""): string[] =>
+    routes.flatMap((route) => {
+      const path = route.path?.startsWith("/") ? route.path : `${base}/${route.path ?? ""}`;
+      const full = path.replace(/\/+/g, "/").replace(/(.)\/$/, "$1");
+      return [full, ...pathsOf(route.children ?? [], full)];
+    });
+
+  it("are every route that is not a page of the build", () => {
+    const pages = new Set(
+      publicPageEntries().map(({ page, locale }) =>
+        publicRoutePath(locale, page).replace(/(.)\/$/, "$1"),
+      ),
+    );
+    const views = pathsOf(appRoutes).filter(
+      (path) => !pages.has(path) && !path.endsWith("*") && !/^(?:\/fr)?\/docs$/.test(path),
+    );
+    expect(views).toContain("/account/billing");
+    expect(views).toContain("/bots/:id/blocks");
+    expect(views.filter((path) => !isAppPath(path))).toEqual([]);
+    expect([...pages].filter((path) => isAppPath(path))).toEqual([]);
   });
 });

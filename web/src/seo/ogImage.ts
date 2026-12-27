@@ -25,6 +25,7 @@ import {
   toolSlugOf,
 } from "../data/publicRoutes.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
+import { TEMPLATE_TEXT } from "../data/templateTextAll.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
 import { escapeHtml } from "./build.ts";
@@ -131,10 +132,11 @@ export function ogCard(locale: Locale, page: PublicPageKind): OgCard {
   }
   if (templateSlugOf(page)) {
     const template = templateOfPage(page);
+    const text = TEMPLATE_TEXT[locale][template.id];
     return {
-      kicker: `${templates.page.eyebrow(template.category)} · ${template.plan === "free" ? templates.free : templates.pro}`,
-      title: template.name,
-      subtitle: stripInline(template.summary),
+      kicker: `${templates.page.eyebrow(templates.categories[template.category])} · ${template.plan === "free" ? templates.free : templates.pro}`,
+      title: text.name,
+      subtitle: stripInline(text.summary),
     };
   }
   if (isBlockReferencePageKind(page)) {
