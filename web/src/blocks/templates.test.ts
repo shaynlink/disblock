@@ -1,6 +1,6 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import type { Program } from "../types.ts";
+import type { Program, Statement, Trigger } from "../types.ts";
 import { registerBlocks, starterWorkspace } from "./blocks.ts";
 import { requiresPaidPlan } from "./discordCapabilities.ts";
 import { generateProgramWithMap } from "./generate.ts";
@@ -24,6 +24,7 @@ const SAMPLE_IDS: Record<string, string> = {
   blockedWord: "spamlink",
   staffChannelId: "123456789012345683",
   staffRoleId: "123456789012345684",
+  botRoleId: "123456789012345694",
   categoryId: "123456789012345685",
   blockedWords: "free nitro, scam link",
   alertChannelId: "123456789012345686",
@@ -84,6 +85,20 @@ function template(id: BotTemplate["id"]): BotTemplate {
     throw new Error(`no template ${id}`);
   }
   return found;
+}
+
+/** Who can use a command: Discord's permission, a role the blocks check first, or everyone. */
+function commandAccess(
+  trigger: Extract<Trigger, { type: "slash_command" }>,
+  actions: Statement[],
+): string {
+  if (trigger.default_permission) {
+    return trigger.default_permission;
+  }
+  const [first, ...others] = actions;
+  const checksRole =
+    first?.type === "if" && first.condition.type === "has_role" && others.length === 0;
+  return checksRole ? "role check" : "everyone";
 }
 
 const MEMBER = {
@@ -205,6 +220,88 @@ describe("ready-made bot templates", () => {
     expect(JSON.stringify(program)).toContain(`<#${SAMPLE_IDS.reportChannelId}>`);
   });
 
+  it("opens to every member only the commands meant for them", () => {
+    const access = BOT_TEMPLATES.flatMap((item) =>
+      templateProgram(item).program.handlers.flatMap(({ trigger, actions }) =>
+        trigger.type === "slash_command"
+          ? [[`${item.id} /${trigger.name}`, commandAccess(trigger, actions)]]
+          : [],
+      ),
+    );
+    expect(Object.fromEntries(access)).toEqual({
+      "verification_gate /verify-panel": "manage_guild",
+      "levels /rank": "everyone",
+      "levels /claim-xp": "everyone",
+      "command_levels /claim-xp": "everyone",
+      "command_levels /rank": "everyone",
+      "reaction_roles /roles-panel": "manage_roles",
+      "role_menu /roles-panel": "manage_roles",
+      "moderation /warn": "role check",
+      "moderation /mute": "role check",
+      "moderation /kick": "role check",
+      "moderation_commands /warn": "role check",
+      "moderation_commands /mute": "role check",
+      "moderation_commands /kick": "role check",
+      "tickets /ticket-panel": "role check",
+      "dynamic_tickets /ticket": "everyone",
+      "disblock_faq /help": "everyone",
+      "disblock_faq /docs": "everyone",
+      "disblock_faq /status": "everyone",
+      "disblock_faq /report": "everyone",
+      "automod_shield /setup-automod": "manage_guild",
+      "automod_shield /vckick": "moderate_members",
+      "event_invites /announce-event": "manage_guild",
+      "webhook_audit_relay /setup-audit-webhook": "manage_guild",
+      "stage_host_manager /stage-start": "manage_channels",
+      "stage_host_manager /stage-end": "manage_channels",
+      "smart_drop_formatter /drop": "manage_guild",
+      "smart_drop_formatter /shout": "everyone",
+      "logic_flow_toolkit /checklist": "everyone",
+      "logic_flow_toolkit /rank": "everyone",
+      "daily_bag_quest /daily": "everyone",
+      "daily_bag_quest /use": "everyone",
+    });
+  });
+
+  it("hides a ticket channel from everyone, without shutting the bot out, before using it", () => {
+    const { program } = templateProgram(template("dynamic_tickets"));
+    const actions = program.handlers[0]!.actions;
+    const channel = "{created.channel.id}";
+    expect(actions.map((action) => action.type)).toEqual([
+      "create_channel",
+      "set_channel_permission",
+      "set_channel_permission",
+      "set_channel_permission",
+      "set_channel_permission",
+      "send_message",
+      "reply",
+    ]);
+    const access = { type: "set_channel_permission", channel_id: channel };
+    expect(actions.slice(1, 5)).toEqual([
+      {
+        ...access,
+        target_kind: "role",
+        target_id: SAMPLE_IDS.botRoleId,
+        preset: "allow_view_send",
+      },
+      { ...access, target_kind: "role", target_id: "{server.id}", preset: "deny_view" },
+      { ...access, target_kind: "member", target_id: "{user.id}", preset: "allow_view_send" },
+      {
+        ...access,
+        target_kind: "role",
+        target_id: SAMPLE_IDS.staffRoleId,
+        preset: "allow_view_send",
+      },
+    ]);
+  });
+
+  it("asks for the bot's role before a ticket template can be saved", () => {
+    const workspace = new Blockly.Workspace();
+    const values = { ...SAMPLE_IDS, botRoleId: "" };
+    insertTemplate(workspace, template("dynamic_tickets"), values, "replace");
+    expect(validateWorkspace(workspace).map((issue) => issue.severity)).toContain("error");
+  });
+
   it("role menu gives a picked role and removes it on the next pick", () => {
     const { program, map } = templateProgram(template("role_menu"));
     const menu = program.handlers.findIndex((handler) => handler.trigger.type === "select_menu");
@@ -310,6 +407,10 @@ describe("ready-made bot templates", () => {
     expect(dropRun.messages).toHaveLength(2);
     expect(dropRun.messages[0]?.content).toMatch(
       /^🎲 \*\*NITRO BOOST\*\* drop! Tier: `Legendary` — ends <t:\d+:R> \|\|Bonus roll by @alice\|\|$/,
+    );
+
+    expect(dropRun.messages[0]?.embeds?.[0]?.description).toContain(
+      `in <#${SAMPLE_IDS.announceChannelId}>`,
     );
 
     const shoutRun = simulateHandler(

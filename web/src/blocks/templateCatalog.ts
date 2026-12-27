@@ -309,10 +309,10 @@ export const TEMPLATE_CATALOG: TemplateInfo[] = [
     category: "Support",
     plan: "free",
     summary:
-      "Spawns a private ticket channel per request with role permissions and one-click close.",
+      "Spawns a private ticket channel per request, hidden from everyone but the member and your staff, with one-click close.",
     highlights: [
       "/ticket command",
-      "create_channel + permissions",
+      "create_channel + permissions that hide it from @everyone",
       "{created.channel.id} chaining",
     ],
     intents: [],
@@ -329,6 +329,13 @@ export const TEMPLATE_CATALOG: TemplateInfo[] = [
         label: "Staff role ID",
         placeholder: "Pick staff role",
         hint: "Allowed to view and reply in created ticket channels.",
+        kind: "role",
+      },
+      {
+        key: "botRoleId",
+        label: "Bot role ID",
+        placeholder: "Pick the role named after your bot",
+        hint: "A role your bot has. Ticket channels are hidden from everyone else, so the bot needs it to post in them and close them.",
         kind: "role",
       },
     ],

@@ -805,7 +805,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
               },
               {
                 title: "Recueillir les détails ou créer le salon privé",
-                text: "Ouvrez un formulaire avec [[action:ouvrir le formulaire … intitulé …]] et [[trigger:quand le formulaire … est envoyé]], ou créez un salon avec [[action:créer un salon textuel … dans la catégorie … sujet … mode lent … secondes]] et [[action:dans le salon … pour le rôle … autoriser à voir et écrire]].",
+                text: "Ouvrez un formulaire avec [[action:ouvrir le formulaire … intitulé …]] et [[trigger:quand le formulaire … est envoyé]], ou créez un salon avec [[action:créer un salon textuel … dans la catégorie … sujet … mode lent … secondes]]. Rendez-le privé avec [[action:dans le salon … pour le rôle … autoriser à voir et écrire]] : d'abord pour un rôle que possède votre bot, puis interdisez de voir à `{server.id}`, l'identifiant du rôle `@everyone`, et autorisez le membre et le rôle staff.",
               },
               {
                 title: "Relier les boutons Prendre et Fermer",
@@ -813,7 +813,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
               },
               {
                 title: "Vérifier les permissions et enregistrer",
-                text: "Assurez-vous que le bot possède `Manage Channels` pour les salons dynamiques, puis testez dans le simulateur. Voir [Déclencheurs](triggers) pour les modales et composants.",
+                text: "Assurez-vous que le bot possède `Manage Channels` et `Manage Roles` pour les salons dynamiques, puis testez dans le simulateur. Voir [Déclencheurs](triggers) pour les modales et composants.",
               },
             ],
           },
@@ -826,6 +826,24 @@ export const BLOG_POSTS_FR: BlogPosts = {
                 kind: "action",
                 label: "créer un salon textuel … dans la catégorie … sujet … mode lent … secondes",
                 detail: "ticket-{user.name}",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "dans le salon … pour le rôle … autoriser à voir et écrire",
+                detail: "@Votre bot",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "dans le salon … pour le rôle … interdire de voir (cacher)",
+                detail: "{server.id}",
+                indent: 1,
+              },
+              {
+                kind: "action",
+                label: "dans le salon … pour le membre … autoriser à voir et écrire",
+                detail: "{user.id}",
                 indent: 1,
               },
               {
@@ -850,6 +868,13 @@ export const BLOG_POSTS_FR: BlogPosts = {
                 question: "Combien de tickets un bot Free peut-il traiter par mois ?",
                 answer: [
                   "Un bot Free inclut 1 000 exécutions par mois : chaque commande, sélection de menu ou clic de bouton compte pour une exécution. Au-delà, ajoutez 5 € de crédits prépayés (0,50 € par 1 000 exécutions) ou passez ce bot en Pro (6 €/mois, 25 000 exécutions).",
+                ],
+              },
+              {
+                id: "are-tickets-private",
+                question: "Qui peut voir un salon de ticket ?",
+                answer: [
+                  "Avec Dynamic Tickets, le membre qui l'a ouvert, votre rôle staff, le bot et les administrateurs du serveur. Le modèle masque lui-même le salon à `@everyone` : la catégorie ne sert qu'à regrouper les tickets. Si cette catégorie donne accès à d'autres rôles, ils voient aussi ses tickets.",
                 ],
               },
               {
