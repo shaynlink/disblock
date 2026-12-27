@@ -127,7 +127,8 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "branding",
         topic: "Branding on the free plan",
-        disblock: "“Made with Disblock” under the last embed of a message",
+        disblock:
+          "“Made with Disblock” under the last embed of a message, and “Made by Disblock” in the bot's bio",
         botghost: "“Made with BotGhost.com” as the bot's status",
       },
       {
@@ -242,7 +243,8 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "branding",
         topic: "Mention de la marque en gratuit",
-        disblock: "« Made with Disblock » sous le dernier embed d'un message",
+        disblock:
+          "« Made with Disblock » sous le dernier embed d'un message, et « Made by Disblock » dans la bio du bot",
         botghost: "« Made with BotGhost.com » comme statut du bot",
       },
       {
