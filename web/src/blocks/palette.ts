@@ -145,6 +145,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           name: { en: "Loops", fr: "Boucles" },
           blocks: [
             "flow_repeat",
+            "flow_while",
             "flow_for_each_value",
             "flow_for_each",
             "flow_break",

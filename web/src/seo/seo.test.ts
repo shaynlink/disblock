@@ -44,6 +44,7 @@ import {
   rssFilePath,
   rssXml,
   seoHead,
+  robotsTxt,
   sitemapXml,
 } from "./build.ts";
 import { llmsFullTxt, llmsTxt } from "./llms.ts";
@@ -143,6 +144,10 @@ describe("public pages", () => {
         href === "/fr/blog/rss.xml" ||
         publicRouteFromPath(href);
       expect(known, `${page} (${locale}) links to ${href}`).toBeTruthy();
+      if (publicRouteFromPath(href)) {
+        // Without the slash, Cloudflare answers with a redirect.
+        expect(href, `${page} (${locale}) links through a redirect`).toMatch(/\/$/);
+      }
     }
   });
 
@@ -154,13 +159,13 @@ describe("public pages", () => {
     expect(html).toContain("Utiliser ce modèle");
     expect(html).toContain("Ce que vous configurez");
     expect(html).toContain("Pick to add, pick again to remove");
-    expect(html).toContain('href="/fr/templates/reaction-roles"');
+    expect(html).toContain('href="/fr/templates/reaction-roles/"');
   });
 
   it("links a Pro template to its Free version", async () => {
     const html = await renderPublicPageHtml(templatePageKind("reaction-roles"), "en");
     expect(html).toContain("On a Free bot, use its Free version: Role Menu");
-    expect(html).toContain('href="/templates/role-menu"');
+    expect(html).toContain('href="/templates/role-menu/"');
   });
 
   it("lists every plan's prices in the pricing table", async () => {
@@ -426,6 +431,21 @@ describe("sitemap", () => {
   it("dates the landing with the latest change of any page", () => {
     const latest = PUBLIC_PAGE_KINDS.map(publicPageLastModified).sort().at(-1);
     expect(publicPageLastModified("landing")).toBe(latest);
+  });
+});
+
+describe("robots.txt", () => {
+  it("opens the public pages to every crawler, in one group, with its content signals", () => {
+    const lines = robotsTxt(SITE).split("\n");
+    expect(lines.filter((line) => /^user-agent:/i.test(line))).toEqual(["User-agent: *"]);
+    expect(lines).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=yes");
+    expect(lines).toContain("Allow: /");
+    expect(lines.filter((line) => line.startsWith("Disallow:"))).toEqual([
+      "Disallow: /api/",
+      "Disallow: /bots/",
+      "Disallow: /oauth/",
+    ]);
+    expect(lines).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 });
 

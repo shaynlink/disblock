@@ -35,7 +35,7 @@ import {
   translationProblem,
   translationProblemText,
 } from "./translations.ts";
-import { valueWarnings } from "./valueChecks.ts";
+import { endlessLoops, valueWarnings } from "./valueChecks.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
 
@@ -4924,6 +4924,53 @@ function validateStatementList(
         );
         state.loopDepth -= 1;
         break;
+      case "while":
+        validateExpr(
+          v,
+          stmt.condition,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (
+          checkIntrinsic &&
+          (stmt.max_turns < 1 || stmt.max_turns > DISCORD_LIMITS.MAX_REPEAT_COUNT)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `A while loop can run between 1 and ${DISCORD_LIMITS.MAX_REPEAT_COUNT} turns.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
       case "for_each":
         validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
         if (checkIntrinsic && (!stmt.separator || charLen(stmt.separator) > 16)) {
@@ -6233,6 +6280,9 @@ export function validateWorkspace(
   }
   for (const { blockId, message } of valueWarnings(workspace, text)) {
     v.push("warning", "compatibility", blockId, text.typeTag, message);
+  }
+  for (const blockId of endlessLoops(workspace)) {
+    v.push("warning", "structure", blockId, text.loopTag, text.endlessLoop);
   }
   for (const { blockId, message } of unavailableVariables(
     workspace,

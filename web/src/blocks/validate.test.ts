@@ -1474,4 +1474,58 @@ describe("validateWorkspace", () => {
       { blockId: "second", message: expect.stringContaining("only one trigger for failed runs") },
     ]);
   });
+
+  it("warns about a while loop when nothing in it changes its condition", () => {
+    const loop = (body: object) =>
+      validateWorkspace(
+        workspaceFrom({
+          blocks: {
+            languageVersion: 0,
+            blocks: [
+              {
+                type: "member_join",
+                inputs: {
+                  ACTIONS: {
+                    block: {
+                      type: "flow_while",
+                      id: "loop",
+                      fields: { MAX_TURNS: 5 },
+                      inputs: {
+                        CONDITION: {
+                          block: {
+                            type: "logic_compare",
+                            fields: { OP: "less" },
+                            inputs: {
+                              LEFT: {
+                                block: {
+                                  type: "variable_get",
+                                  fields: { SCOPE: "local", NAME: "n" },
+                                },
+                              },
+                              RIGHT: { block: { type: "value_number", fields: { NUM: 3 } } },
+                            },
+                          },
+                        },
+                        DO: { block: body },
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        }),
+      ).filter((issue) => issue.blockId === "loop");
+    const change = (name: string) => ({
+      type: "variable_change",
+      fields: { SCOPE: "local", NAME: name },
+      inputs: { BY: { block: { type: "value_number", fields: { NUM: 1 } } } },
+    });
+
+    expect(loop(change("n"))).toEqual([]);
+    expect(loop({ type: "flow_break" })).toEqual([]);
+    expect(loop(change("other"))).toMatchObject([
+      { severity: "warning", message: expect.stringContaining("changes its condition") },
+    ]);
+  });
 });

@@ -444,7 +444,9 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           visitStatements(stmt.else);
           break;
         case "repeat":
+        case "while":
         case "for_each":
+        case "for_each_value":
           visitStatements(stmt.do);
           break;
         default:

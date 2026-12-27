@@ -476,6 +476,7 @@ export class VariableFlow {
   private inside(block: Blockly.Block, input: string): VariableScope {
     switch (block.type) {
       case "flow_repeat":
+      case "flow_while":
       case "flow_for_each":
       case "flow_for_each_value":
         return inOrder(scopeOf(locals(localResults(block))), perhaps(this.through(block, input)));
@@ -522,6 +523,7 @@ export class VariableFlow {
       case "flow_throttle":
         return perhaps(this.through(block, "ON_COOLDOWN"));
       case "flow_repeat":
+      case "flow_while":
       case "flow_for_each":
       case "flow_for_each_value":
         return perhaps(inOrder(own, this.through(block, "DO")));

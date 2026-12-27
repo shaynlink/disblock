@@ -2534,3 +2534,22 @@ fn a_program_has_one_handler_for_failed_runs() {
     // What answers the failed run may not be a first response anymore.
     assert!(compile(&[handler(r#"{"type":"defer_interaction","ephemeral":true}"#)]).is_err());
 }
+
+#[test]
+fn checks_the_turns_of_a_while_loop() {
+    let compile = |turns: u32| {
+        serde_json::from_str::<Program>(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"member_join"}},"actions":[
+                {{"type":"while","condition":{{"type":"boolean","value":true}},"max_turns":{turns},"do":[{{"type":"break"}}]}}
+            ]}}]}}"#
+        ))
+        .expect("valid json")
+        .compile()
+    };
+    assert!(compile(1).is_ok());
+    assert!(compile(25).is_ok());
+    for turns in [0, 26] {
+        let error = compile(turns).expect_err("out of range").to_string();
+        assert!(error.contains("between 1 and 25 turns"), "{error}");
+    }
+}

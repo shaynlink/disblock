@@ -266,6 +266,7 @@ pub(super) fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
                     .any(|(_, branch)| steps_use_dynamic_tasks(branch))
         }
         Step::Repeat { body, .. }
+        | Step::While { body, .. }
         | Step::ForEach { body, .. }
         | Step::ForEachValue { body, .. }
         | Step::Parallel(body) => steps_use_dynamic_tasks(body),

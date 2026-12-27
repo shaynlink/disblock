@@ -727,6 +727,7 @@ export type Statement =
   | { type: "return"; value?: Expr }
   | { type: "stop" }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
+  | { type: "while"; condition: Expr; max_turns: number; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
   | {
       type: "for_each_value";
