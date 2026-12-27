@@ -1,6 +1,6 @@
 {
   "free_bots_per_account": 3,
-  "credits": { "block_executions": 1000, "block_cents": 50, "top_ups_cents": [500, 1000, 2000] },
+  "credits": { "block_executions": 1000, "block_cents": 50, "top_ups_cents": [500, 1000, 2000], "max_cap_cents": 100000 },
   "plans": [
     {
       "plan": "free",

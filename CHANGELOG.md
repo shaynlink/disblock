@@ -9,6 +9,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- A monthly credit cap per bot, on its Billing page: past it, the bot stops
+  until next month even if the account has credits left, so one looping or
+  raided bot cannot empty the credits of the others. The Activity log tells a
+  spent cap from a spent plan. No bot has a cap until its owner sets one.
 - Free bots show "Made by Disblock", with a link, at the end of their Discord
   bio, after the owner's own text, which is never cut, and as their status when
   they hold a gateway session. It is checked every hour; upgrading the bot or

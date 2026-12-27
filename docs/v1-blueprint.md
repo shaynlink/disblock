@@ -90,6 +90,9 @@ amounts; the web app reads them from `GET /billing/plans`.
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
   In V1 they buy extra executions only (1,000 executions = €0.50), spent when
   a bot passes its monthly executions; storage and media use them after V1.
+- Credit cap: an owner can cap the credits each bot spends in a month, from €0
+  to €1,000 in steps of €0.50 (decided on 27 December 2026). No cap by default:
+  only the account's balance limits the bot.
 - Free bots never sleep: a bot that only handles interactions holds no
   connection and costs nothing while idle.
 - Servers: Discord cannot stop a bot from being invited, so a bot over its

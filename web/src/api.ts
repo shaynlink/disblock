@@ -92,6 +92,10 @@ export interface BillingStatus {
   cancel_at_period_end: boolean;
   executions_this_month: number;
   extra_executions: number;
+  /** What `extra_executions` cost. */
+  credits_spent_cents: number;
+  /** The most credits this bot may spend in a month; `null` sets no cap. */
+  monthly_credit_cap_cents: number | null;
   approximate_guild_count: number | null;
   /** Until then, a Free bot keeps the gateway triggers it had before plans. */
   gateway_grace_until: string | null;
@@ -476,6 +480,8 @@ export const api = {
     ),
   plans: () => request<PlanOffer[]>("GET", "/billing/plans"),
   billingStatus: (id: string) => request<BillingStatus>("GET", `/billing/bots/${id}`),
+  setCreditCap: (id: string, capCents: number | null) =>
+    request<BillingStatus>("PUT", `/billing/bots/${id}/credit-cap`, { cap_cents: capCents }),
   checkout: (botId: string, plan: Plan, interval: BillingInterval) =>
     request<{ url: string }>("POST", "/billing/checkout", { bot_id: botId, plan, interval }),
   accountBilling: () => request<AccountBilling>("GET", "/billing/account"),

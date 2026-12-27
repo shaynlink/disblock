@@ -137,22 +137,19 @@ async fn plan_executions(
             tracing::error!(bot = %bot.id, %error, "failed to load variables");
             "could not load saved variables".to_owned()
         })?
-        .ok_or_else(|| "monthly execution limit reached for this bot's plan".to_owned())
+        .map_err(|refusal| refusal.to_string())
     } else {
         let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
         let count =
             i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
-        if super::quota::reserve_many(&bot.db, bot.id, count)
+        super::quota::reserve_many(&bot.db, bot.id, count)
             .await
             .map_err(|error| {
                 tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
                 "could not reserve the execution quota".to_owned()
             })?
-        {
-            Ok(executions)
-        } else {
-            Err("monthly execution limit reached for this bot's plan".to_owned())
-        }
+            .map(|()| executions)
+            .map_err(|refusal| refusal.to_string())
     }
 }
 

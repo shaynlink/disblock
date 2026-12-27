@@ -186,6 +186,19 @@ export interface AppCopy {
     serversUnknown: string;
     creditsHint: string;
     openCredits: string;
+    creditCap: {
+      title: string;
+      description: string;
+      spentWithoutCap: (spent: string) => string;
+      spentOfCap: (spent: string, cap: string) => string;
+      reached: string;
+      label: string;
+      placeholder: string;
+      hint: (max: string, step: string) => string;
+      save: string;
+      remove: string;
+      failed: string;
+    };
     checkoutSuccess: string;
     checkoutCancelled: string;
     features: {
@@ -1279,8 +1292,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       serversUnlimited: (count) => `${count} servers`,
       serversUnknown: "Server count not checked yet",
       creditsHint:
-        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
+        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits, or once it spent its cap, it pauses until next month.",
       openCredits: "Credits and usage",
+      creditCap: {
+        title: "Monthly credit cap",
+        description:
+          "The most credits this bot may spend in a month. At the cap, it stops until next month, even if your account has credits left.",
+        spentWithoutCap: (spent) => `${spent} in credits spent this month, no cap`,
+        spentOfCap: (spent, cap) => `${spent} of ${cap} in credits spent this month`,
+        reached:
+          "This bot is stopped: it used its runs, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
+        label: "Cap in euros",
+        placeholder: "No cap",
+        hint: (max, step) =>
+          `Up to ${max}, in steps of ${step}. At 0, the bot never spends credits.`,
+        save: "Save cap",
+        remove: "Remove cap",
+        failed: "Could not save the cap",
+      },
       checkoutSuccess:
         "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
       checkoutCancelled: "Checkout cancelled: nothing was charged.",
@@ -2564,8 +2593,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       serversUnlimited: (count) => `${count} serveurs`,
       serversUnknown: "Nombre de serveurs pas encore vérifié",
       creditsHint:
-        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant.",
+        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant.",
       openCredits: "Crédits et consommation",
+      creditCap: {
+        title: "Plafond mensuel de crédits",
+        description:
+          "Le maximum de crédits que ce bot peut dépenser par mois. Une fois le plafond atteint, il s'arrête jusqu'au mois suivant, même s'il reste des crédits sur votre compte.",
+        spentWithoutCap: (spent) => `${spent} de crédits dépensés ce mois-ci, sans plafond`,
+        spentOfCap: (spent, cap) => `${spent} de crédits dépensés ce mois-ci sur ${cap}`,
+        reached:
+          "Ce bot est arrêté : il a utilisé ses exécutions, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant.",
+        label: "Plafond en euros",
+        placeholder: "Aucun plafond",
+        hint: (max, step) =>
+          `Jusqu'à ${max}, par pas de ${step}. À 0, le bot n'utilise jamais de crédits.`,
+        save: "Enregistrer le plafond",
+        remove: "Retirer le plafond",
+        failed: "Impossible d'enregistrer le plafond",
+      },
       checkoutSuccess:
         "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes.",
       checkoutCancelled: "Paiement annulé : rien n'a été débité.",

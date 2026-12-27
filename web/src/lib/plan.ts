@@ -1,3 +1,4 @@
+import { PLAN_GRID } from "../data/planGrid.ts";
 import type { BillingStatus, PlanLimits } from "../api.ts";
 import type { AppCopy, AppLocale } from "./i18nCopy.ts";
 
@@ -24,6 +25,30 @@ export function gatewayGraceEnd(billing: BillingStatus | null, now: Date): Date 
  */
 export function allowsGateway(billing: BillingStatus | null, now: Date): boolean {
   return !isFreePlan(billing) || gatewayGraceEnd(billing, now) !== null;
+}
+
+/**
+ * Whether the bot is out of runs and may not buy more: another block of
+ * executions would pass the monthly credit cap its owner set.
+ */
+export function creditCapReached(billing: BillingStatus): boolean {
+  const cap = billing.monthly_credit_cap_cents;
+  return (
+    cap !== null &&
+    billing.executions_this_month >= billing.limits.monthly_executions + billing.extra_executions &&
+    billing.credits_spent_cents + PLAN_GRID.credits.block_cents > cap
+  );
+}
+
+/** `"2.50"` or `"2,50"` → 250 cents; `null` when the server would refuse that cap. */
+export function parseCreditCap(euros: string): number | null {
+  const value = euros.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+    return null;
+  }
+  const cents = Math.round(Number(value) * 100);
+  const { block_cents: step, max_cap_cents: max } = PLAN_GRID.credits;
+  return cents <= max && cents % step === 0 ? cents : null;
 }
 
 /** The bot's server count and its plan's cap, when it is over that cap. */

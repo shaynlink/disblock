@@ -875,7 +875,7 @@ export const DOCS_FR: DocArticles = {
             type: "list",
             items: [
               "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
-              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
+              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
               "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
@@ -902,6 +902,10 @@ export const DOCS_FR: DocArticles = {
           {
             type: "p",
             text: "La même page affiche votre solde, chaque recharge et chaque achat, et les exécutions de chaque bot ce mois-ci.",
+          },
+          {
+            type: "p",
+            text: "Pour éviter qu'un bot vide vos crédits, fixez un **Plafond mensuel de crédits** sur sa page Facturation, par pas de 0,50 €. Une fois le plafond atteint, le bot s'arrête jusqu'au mois suivant même s'il vous reste des crédits, et le journal d'activité l'indique ; relever le plafond le relance tout de suite. Avec un plafond de 0, il n'utilise jamais de crédits. Sans plafond, seul votre solde le limite.",
           },
         ],
       },
@@ -1093,7 +1097,7 @@ export const DOCS_FR: DocArticles = {
                 id: "limit-reached",
                 question: "Activité affiche « monthly execution limit reached »",
                 answer: [
-                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et votre compte n'a plus de [crédits](plans-and-billing#credits). Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits, ou une fois passé à une offre supérieure.",
+                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et soit votre compte n'a plus de [crédits](plans-and-billing#credits), soit le bot a dépensé son plafond mensuel de crédits : le message le précise alors. Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits ou relevez le plafond, ou une fois passé à une offre supérieure.",
                 ],
               },
               {

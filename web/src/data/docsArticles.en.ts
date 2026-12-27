@@ -860,7 +860,7 @@ export const DOCS_EN: DocArticles = {
             type: "list",
             items: [
               "Each time a trigger runs counts as **one run**, whatever it does.",
-              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
               "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
@@ -887,6 +887,10 @@ export const DOCS_EN: DocArticles = {
           {
             type: "p",
             text: "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
+          },
+          {
+            type: "p",
+            text: "To keep one bot from emptying your credits, set a **Monthly credit cap** on its Billing page, in steps of €0.50. At the cap, the bot stops until next month even if you have credits left, and the Activity log says so; raising the cap starts it again at once. A cap of 0 never spends credits. Without a cap, only your balance limits it.",
           },
         ],
       },
@@ -1077,7 +1081,7 @@ export const DOCS_EN: DocArticles = {
                 id: "limit-reached",
                 question: 'Activity shows "monthly execution limit reached"',
                 answer: [
-                  "The bot used its runs for the month (1,000 on Free) and your account has no [credits](plans-and-billing#credits) left. It answers again next month, right away once you add credits, or once it is on a higher plan.",
+                  "The bot used its runs for the month (1,000 on Free) and either your account has no [credits](plans-and-billing#credits) left, or the bot spent its monthly credit cap: the message then says so. It answers again next month, right away once you add credits or raise the cap, or once it is on a higher plan.",
                 ],
               },
               {

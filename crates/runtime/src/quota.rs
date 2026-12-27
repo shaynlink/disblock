@@ -1,35 +1,42 @@
 //! Atomic, per-bot execution reservations.
 
 use sqlx::{Connection as _, PgConnection, PgExecutor, PgPool};
+use thiserror::Error;
 use uuid::Uuid;
 
-use disblock_core::credits;
+use disblock_core::credits::{self, Purchase};
 use disblock_core::events;
 use disblock_core::plans::Plan;
 
+/// Why a bot over its monthly executions may not run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum Refusal {
+    #[error("monthly execution limit reached for this bot's plan")]
+    Quota,
+    #[error("monthly execution limit reached: this bot spent the monthly credit cap you set")]
+    CreditCap,
+}
+
 /// Reserve `count` executions in the bot's current month. The limit is the
 /// monthly executions of the bot's plan plus those bought with credits. Past
-/// it, the owner's credits buy more when they cover the run; otherwise the run
-/// is refused.
+/// it, the owner's credits buy more when they cover the run and the bot's
+/// monthly credit cap allows it; otherwise the run is refused.
 pub async fn reserve(
     conn: &mut PgConnection,
     bot_id: Uuid,
     count: i32,
-) -> Result<bool, sqlx::Error> {
-    if count == 0 {
-        return Ok(true);
-    }
-    if try_reserve(&mut *conn, bot_id, count).await? {
-        return Ok(true);
+) -> Result<Result<(), Refusal>, sqlx::Error> {
+    if count == 0 || try_reserve(&mut *conn, bot_id, count).await? {
+        return Ok(Ok(()));
     }
     let monthly = monthly_executions(conn, bot_id).await?;
-    if credits::buy_executions(conn, bot_id, count, monthly).await?
-        && try_reserve(&mut *conn, bot_id, count).await?
-    {
-        return Ok(true);
-    }
+    let refusal = match credits::buy_executions(conn, bot_id, count, monthly).await? {
+        Purchase::Covered if try_reserve(&mut *conn, bot_id, count).await? => return Ok(Ok(())),
+        Purchase::Covered | Purchase::NoCredits => Refusal::Quota,
+        Purchase::CapReached => Refusal::CreditCap,
+    };
     tell_limit_reached(conn, bot_id, monthly).await?;
-    Ok(false)
+    Ok(Err(refusal))
 }
 
 /// Tell the bot's webhooks that it reached its limit, once per month and per
@@ -59,7 +66,11 @@ async fn tell_limit_reached(
 }
 
 /// Compatibility wrapper for program execution paths that only hold the pool.
-pub async fn reserve_many(db: &PgPool, bot_id: Uuid, count: i32) -> Result<bool, sqlx::Error> {
+pub async fn reserve_many(
+    db: &PgPool,
+    bot_id: Uuid,
+    count: i32,
+) -> Result<Result<(), Refusal>, sqlx::Error> {
     let mut connection = db.acquire().await?;
     reserve(&mut connection, bot_id, count).await
 }
@@ -167,7 +178,10 @@ mod tests {
 
     async fn run(db: &PgPool, bot: Uuid, count: i32) -> bool {
         let mut conn = db.acquire().await.expect("connection");
-        reserve(&mut conn, bot, count).await.expect("reserve")
+        reserve(&mut conn, bot, count)
+            .await
+            .expect("reserve")
+            .is_ok()
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -270,6 +284,32 @@ mod tests {
         .await
         .expect("wallet");
         assert_eq!(balance, 0);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_refused_run_says_whether_the_plan_or_the_cap_stopped_it(db: PgPool) {
+        let bot = bot(&db, None).await;
+        assert!(run(&db, bot, 1_000).await);
+        let mut conn = db.acquire().await.expect("connection");
+        assert_eq!(
+            reserve(&mut conn, bot, 1).await.expect("reserve"),
+            Err(Refusal::Quota)
+        );
+        let owner = sqlx::query_scalar!(
+            "UPDATE bots SET monthly_credit_cap_cents = 50 WHERE id = $1 RETURNING owner_id",
+            bot
+        )
+        .fetch_one(&db)
+        .await
+        .expect("cap");
+        disblock_core::credits::top_up(&mut conn, owner, 500, "cs_1")
+            .await
+            .expect("top-up");
+        assert!(run(&db, bot, 1_000).await);
+        assert_eq!(
+            reserve(&mut conn, bot, 1).await.expect("reserve"),
+            Err(Refusal::CreditCap)
+        );
     }
 
     #[sqlx::test(migrations = "../../migrations")]

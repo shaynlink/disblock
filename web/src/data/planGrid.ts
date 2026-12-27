@@ -8,7 +8,13 @@ import type { Plan, PlanLimits } from "../api.ts";
  */
 export interface PlanGrid {
   free_bots_per_account: number;
-  credits: { block_executions: number; block_cents: number; top_ups_cents: number[] };
+  credits: {
+    block_executions: number;
+    block_cents: number;
+    top_ups_cents: number[];
+    /** The highest monthly credit cap a bot can have. */
+    max_cap_cents: number;
+  };
   plans: Array<{ plan: Plan; limits: PlanLimits }>;
 }
 
