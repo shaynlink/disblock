@@ -9,9 +9,10 @@ import {
   publicRoutePath,
 } from "../data/publicRoutes.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
-import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
+import { STATUS_PAGE_URL } from "../data/supportLinks.ts";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
 import { LanguageSelect } from "./PublicChrome.tsx";
@@ -76,6 +77,12 @@ export function SiteHeader({
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <CommunityLink
+            locale={locale}
+            source="site_header"
+            label="icon"
+            className={siteButtonClass("line", "sm", "w-9 px-0! max-md:hidden")}
+          />
           <LanguageSelect locale={locale} page={page} className="hidden w-[7.5rem] sm:flex" />
           {signedIn ? (
             <Link to="/" className={siteButtonClass("ink", "sm")}>
@@ -105,6 +112,11 @@ export function SiteHeader({
 
       <nav id={menuId} popover="auto" aria-label={a11y.primaryNav} className="site-menu xl:hidden">
         <ul className="grid gap-1">{renderLinks("block py-3 text-base")}</ul>
+        <CommunityLink
+          locale={locale}
+          source="site_menu"
+          className={cn(NAV_LINK, "mt-1 flex items-center gap-2 py-3 text-base text-ink-muted")}
+        />
         <ul className="mt-3 flex gap-2 border-t border-line pt-3 sm:hidden">
           {SUPPORTED_LOCALES.map((code) => (
             <li key={code}>
@@ -154,7 +166,6 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
         { to: publicRoutePath(locale, "help"), label: help.helpCenter },
         { to: publicRoutePath(locale, "tools"), label: nav.tools },
         { to: publicRoutePath(locale, "blog"), label: nav.blog },
-        ...(SUPPORT_DISCORD_URL ? [{ href: SUPPORT_DISCORD_URL, label: help.community }] : []),
         ...(STATUS_PAGE_URL ? [{ href: STATUS_PAGE_URL, label: help.status }] : []),
       ],
     },
@@ -176,6 +187,11 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-muted">{footer.tagline}</p>
+            <CommunityLink
+              locale={locale}
+              source="site_footer"
+              className={siteButtonClass("line", "sm", "mt-5")}
+            />
           </div>
           <nav aria-label={a11y.footerNav} className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {groups.map((group) => (
