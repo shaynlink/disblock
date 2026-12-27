@@ -1,4 +1,3 @@
-use crate::canvas::{Measure, Shape};
 use crate::model::{MathOp, ModalInputSpec, Program};
 
 use super::values::compare;
@@ -4993,51 +4992,122 @@ fn reads_button_and_reaction_emojis_from_variables() {
     assert_eq!(text.error, Some(RunError::InvalidEmoji("party".to_owned())));
 }
 
+/// A program whose `/loop` runs `body` inside `depth` loops of 25 turns.
+fn nested_loops(depth: usize, body: &str) -> CompiledProgram {
+    let mut actions = body.to_owned();
+    for _ in 0..depth {
+        actions = format!(
+            r#"{{"type":"repeat","count":{{"type":"number","value":25}},"do":[{actions}]}}"#
+        );
+    }
+    program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"loop","description":"Loop"}},
+            "actions":[{actions}]}}]}}"#
+    ))
+}
+
+fn run_loop(compiled: &CompiledProgram) -> Execution {
+    run_slash(
+        compiled,
+        "loop",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    )
+}
+
+const ADD_ONE: &str =
+    r#"{"type":"change_variable","scope":"local","name":"n","by":{"type":"number","value":1}}"#;
+
 #[test]
-fn gives_a_canvas_its_arguments() {
-    let compiled = program(
-        r##"{"canvases":[{"id":"rank","name":"Rank","width":600,"height":200,
-            "args":[
-                {"name":"xp","kind":"number"},
-                {"name":"name","kind":"text","default":"{user.name}"}
-            ],
-            "elements":[
-                {"x":0,"y":0,"width":"6 * xp","height":20,"shape":{"type":"rectangle"}},
-                {"x":0,"y":40,"width":400,"height":50,"shape":{"type":"text","text":"Well done {name}","size":30}}
-            ]}],
-        "handlers":[{"trigger":{"type":"slash_command","name":"rank","description":"Rank"},"actions":[{"type":"reply",
-            "embeds":[{"title":"Rank"}],
-            "attachments":[{"filename":"rank.webp","canvas":{"id":"rank","in_embed":true,"args":{
-                "xp":{"type":"variable","scope":"member","name":"xp"}
-            }}}]}]}]}"##,
-    );
-    let execution = run_slash(
-        &compiled,
-        "rank",
-        Context {
-            user_name: Some("Ada"),
-            ..Context::default()
-        },
-        &SavedVariables {
-            member: HashMap::from([("xp".to_owned(), Value::Number(40))]),
-            ..SavedVariables::default()
-        },
-    );
-    assert_eq!(execution.error, None);
-    let [Effect::Reply { message, .. }] = execution.effects.as_slice() else {
-        panic!("one reply: {:?}", execution.effects);
-    };
+fn ends_nested_loops_that_run_too_many_steps() {
+    assert_eq!(run_loop(&nested_loops(2, ADD_ONE)).error, None);
     assert_eq!(
-        message.embeds[0].image_url.as_deref(),
-        Some("attachment://rank.webp")
+        run_loop(&nested_loops(7, ADD_ONE)).error,
+        Some(RunError::TooMuchWork)
     );
-    let AttachmentContent::Canvas(call) = &message.attachments[0].content else {
-        panic!("a canvas: {:?}", message.attachments);
+}
+
+#[test]
+fn a_try_block_cannot_catch_the_end_of_a_run_that_does_too_much() {
+    let inner = format!(
+        r#"{{"type":"repeat","count":{{"type":"number","value":25}},"do":[{{"type":"repeat","count":{{"type":"number","value":25}},"do":[{ADD_ONE}]}}]}}"#
+    );
+    let guarded =
+        format!(r#"{{"type":"try_catch","try":[{inner}],"catch":[],"error_var":"error"}}"#);
+    assert_eq!(
+        run_loop(&nested_loops(1, &guarded)).error,
+        Some(RunError::TooMuchWork)
+    );
+}
+
+#[test]
+fn ends_a_run_whose_list_doubles_on_each_turn() {
+    let list = r#"{"type":"variable","scope":"local","name":"l"}"#;
+    let double = format!(
+        r#"{{"type":"set_variable","scope":"local","name":"l","value":{{"type":"list_concat","left":{list},"right":{list}}}}}"#
+    );
+    let compiled = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"loop","description":"Loop"}},"actions":[
+            {{"type":"set_variable","scope":"local","name":"l","value":{{"type":"json_parse","value":{{"type":"text","value":"[1]"}}}}}},
+            {{"type":"repeat","count":{{"type":"number","value":25}},"do":[{double}]}}
+        ]}}]}}"#
+    ));
+    assert_eq!(run_loop(&compiled).error, Some(RunError::TooMuchWork));
+}
+
+#[test]
+fn scores_of_a_large_server_fit_in_a_full_loop() {
+    let scores = (0..5_000_u64)
+        .map(|member| {
+            (
+                format!("{}", 100_000_000_000_000_000 + member),
+                Value::Number(5),
+            )
+        })
+        .collect();
+    let compiled = nested_loops(
+        1,
+        r#"{"type":"change_score","scope":"guild","name":"xp","participant":{"type":"text","value":"42"},"by":{"type":"number","value":1}}"#,
+    );
+    let saved = SavedVariables {
+        guild: HashMap::from([("xp".to_owned(), Value::Object(scores))]),
+        ..SavedVariables::default()
     };
-    let drawn = call.resolve();
-    assert_eq!(drawn.elements[0].width, Measure::Fixed(240));
-    let Shape::Text { text, .. } = &drawn.elements[1].shape else {
-        panic!("a text: {drawn:?}");
+    let execution = run_slash(&compiled, "loop", context(&[], &[]), &saved);
+    assert_eq!(execution.error, None);
+}
+
+/// `/loop` counts in `n` while it is below `goal`, for `max_turns` at most.
+fn count_while(goal: u32, max_turns: u32, before: &str) -> CompiledProgram {
+    program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"loop","description":"Loop"}},"actions":[
+            {{"type":"set_variable","scope":"local","name":"n","value":{{"type":"number","value":0}}}},
+            {{"type":"while","max_turns":{max_turns},"condition":{{"type":"compare","op":"less","left":{{"type":"variable","scope":"local","name":"n"}},"right":{{"type":"number","value":{goal}}}}},"do":[{before}{ADD_ONE}]}},
+            {{"type":"reply","content":"{{var:n}}"}}
+        ]}}]}}"#
+    ))
+}
+
+#[test]
+fn a_while_loop_runs_until_its_condition_is_false() {
+    let reply = |text: &str| {
+        vec![Effect::Reply {
+            message: MessagePayload::text(text),
+            ephemeral: false,
+        }]
     };
-    assert_eq!(text, "Well done Ada");
+    for (goal, max_turns) in [(0, 5), (3, 5), (5, 5)] {
+        let execution = run_loop(&count_while(goal, max_turns, ""));
+        assert_eq!(execution.error, None);
+        assert_eq!(execution.effects, reply(&goal.to_string()));
+    }
+    let left = run_loop(&count_while(5, 5, r#"{"type":"break"},"#));
+    assert_eq!((left.error, left.effects), (None, reply("0")));
+}
+
+#[test]
+fn a_while_loop_still_true_after_its_last_turn_fails() {
+    let execution = run_loop(&count_while(6, 5, ""));
+    assert_eq!(execution.error, Some(RunError::WhileNotOver(5)));
+    assert_eq!(execution.effects, vec![]);
 }

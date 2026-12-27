@@ -543,7 +543,7 @@
         "en": "depending on …",
         "fr": "selon …"
       },
-      "description": "Evaluates the value once, then runs the first matching case or the default branch.",
+      "description": "Evaluates the value once, then runs the first matching case or the default branch. Use + and − to add or remove a case.",
       "trigger": false
     },
     {
@@ -747,6 +747,16 @@
       "trigger": false
     },
     {
+      "type": "flow_while",
+      "category": "flow",
+      "label": {
+        "en": "while … (at most … turns)",
+        "fr": "tant que … (… tours au plus)"
+      },
+      "description": "Repeats actions while the condition is true, checked before each turn. The run fails when it is still true after the last allowed turn (25 at most). Answers to HTTP requests and Discord reads cannot be used in the condition.",
+      "trigger": false
+    },
+    {
       "type": "flow_for_each_value",
       "category": "flow",
       "label": {
@@ -773,7 +783,7 @@
         "en": "leave the loop",
         "fr": "sortir de la boucle"
       },
-      "description": "Exits the current repeat or for-each loop early.",
+      "description": "Exits the current loop early.",
       "trigger": false
     },
     {
@@ -2447,16 +2457,6 @@
       "trigger": false
     },
     {
-      "type": "message_canvas",
-      "category": "messages",
-      "label": {
-        "en": "image … shown in the embed",
-        "fr": "image … affichée dans l'embed"
-      },
-      "description": "Draw an image made in the image editor and send it with the message. The block has a slot for each value the image takes; an empty one uses its default value.",
-      "trigger": false
-    },
-    {
       "type": "react",
       "category": "messages",
       "label": {
@@ -2573,7 +2573,7 @@
         "en": "large image URL …",
         "fr": "grande image URL …"
       },
-      "description": "Large image shown at the bottom of the embed: one from your Cloud, or an address (http:// or https://).",
+      "description": "Large image shown at the bottom of the embed (http:// or https://).",
       "trigger": false
     },
     {
@@ -2583,7 +2583,7 @@
         "en": "small image URL …",
         "fr": "petite image URL …"
       },
-      "description": "Small image shown at the top-right of the embed: one from your Cloud, or an address (http:// or https://).",
+      "description": "Small image shown at the top-right of the embed (http:// or https://).",
       "trigger": false
     },
     {

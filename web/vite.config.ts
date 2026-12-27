@@ -33,7 +33,6 @@ interface SeoModules {
     appLoaderScript: string;
     posthogHost?: string;
     sentryDsn?: string;
-    storageEndpoint?: string;
   }) => Promise<string>;
   createOgRenderer: (
     fonts: Uint8Array[],
@@ -252,7 +251,6 @@ function disblockSeoPlugin(): Plugin {
               ? appEnv.VITE_POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"
               : undefined,
             sentryDsn: appEnv.VITE_SENTRY_DSN?.trim() || undefined,
-            storageEndpoint: appEnv.VITE_R2_ENDPOINT?.trim() || undefined,
           })}`,
         );
       } finally {
@@ -274,6 +272,34 @@ function devKeepAlivePlugin(): Plugin {
     configureServer({ httpServer }) {
       if (httpServer && "keepAliveTimeout" in httpServer) {
         httpServer.keepAliveTimeout = 0;
+      }
+    },
+  };
+}
+
+/**
+ * Reloads the page when a module the blocks are registered from changes. Blockly keeps its
+ * registries across a hot update and refuses a name it already holds, so running these modules
+ * a second time breaks the editor.
+ */
+function blocklyReloadPlugin(): Plugin {
+  const registersBlocks = /\/src\/blocks\/blocks\.ts$/;
+  return {
+    name: "disblock-blockly-reload",
+    apply: "serve",
+    hotUpdate({ modules }) {
+      if (this.environment.name !== "client") {
+        return;
+      }
+      const reached = new Set(modules);
+      for (const module of reached) {
+        if (module.file && registersBlocks.test(module.file)) {
+          this.environment.hot.send({ type: "full-reload" });
+          return [];
+        }
+        for (const importer of module.importers) {
+          reached.add(importer);
+        }
       }
     },
   };
@@ -317,6 +343,7 @@ export default defineConfig({
     tailwindcss(),
     disblockSeoPlugin(),
     devKeepAlivePlugin(),
+    blocklyReloadPlugin(),
     // Release and source maps upload, only when CI provides an auth token.
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [
@@ -379,6 +406,8 @@ export default defineConfig({
     proxy: {
       "/api": process.env.API_ORIGIN ?? "http://localhost:8080",
       "/interactions": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "^/mcp$": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "/.well-known/oauth-": process.env.API_ORIGIN ?? "http://localhost:8080",
     },
   },
 });

@@ -4,57 +4,35 @@
 //! placeholders are filled in; the editor's preview applies the same rule
 //! (`web/src/blocks/watermark.ts`), checked against the same fixtures.
 
-use crate::compile::{MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TOTAL_LEN};
-use crate::run::{RenderedEmbed, RenderedEmbedFooter, truncate_chars};
+use crate::compile::MAX_EMBED_TOTAL_LEN;
+use crate::run::{RenderedEmbed, RenderedEmbedFooter};
 
 /// The footer text that advertises Disblock.
 pub const WATERMARK_TEXT: &str = "Made with Disblock";
 
-/// Between a footer's own text and [`WATERMARK_TEXT`].
-const SEPARATOR: &str = " · ";
-
-/// Adds [`WATERMARK_TEXT`] to the footer of the last embed: as the footer,
-/// with `icon_url`, when it has none; after its text otherwise, keeping its
-/// own icon. The footer's own text is cut so the footer stays within 2,048
-/// characters and the message's embeds within 6,000. When even the bare mark
-/// does not fit, the embeds are left as they are: the watermark never makes a
-/// message fail.
+/// Adds [`WATERMARK_TEXT`], with `icon_url`, as the footer of the last embed.
+/// A footer with a text of its own replaces the mark and is left as it is; one
+/// whose text is blank gets the mark and keeps its own icon. When the mark does
+/// not fit in the message's 6,000 characters, the embeds are left as they are:
+/// the watermark never makes a message fail.
 pub fn apply_watermark(embeds: &mut [RenderedEmbed], icon_url: Option<&str>) {
-    let Some((last, others)) = embeds.split_last_mut() else {
+    let used = embeds.iter().map(rendered_embed_chars).sum::<usize>();
+    let Some(last) = embeds.last_mut() else {
         return;
     };
-    let footer_chars = last
-        .footer
-        .as_ref()
-        .map_or(0, |footer| footer.text.chars().count());
-    let used = others.iter().map(rendered_embed_chars).sum::<usize>() + rendered_embed_chars(last)
-        - footer_chars;
-    let budget = MAX_EMBED_TOTAL_LEN
-        .saturating_sub(used)
-        .min(MAX_EMBED_FOOTER_TEXT_LEN);
-    let mark = WATERMARK_TEXT.chars().count();
-    if budget < mark {
+    let blank = match &last.footer {
+        Some(footer) if !footer.text.trim().is_empty() => return,
+        Some(footer) => footer.text.chars().count(),
+        None => 0,
+    };
+    if used - blank + WATERMARK_TEXT.chars().count() > MAX_EMBED_TOTAL_LEN {
         return;
     }
-    let icon_url = icon_url.map(str::to_owned);
-    let Some(footer) = &mut last.footer else {
-        last.footer = Some(RenderedEmbedFooter {
-            text: WATERMARK_TEXT.to_owned(),
-            icon_url,
-        });
-        return;
-    };
-    let room = budget.saturating_sub(mark + SEPARATOR.chars().count());
-    let own = truncate_chars(footer.text.trim_end(), room);
-    let own = own.trim_end();
-    footer.text = if own.is_empty() {
-        WATERMARK_TEXT.to_owned()
-    } else {
-        format!("{own}{SEPARATOR}{WATERMARK_TEXT}")
-    };
-    if footer.icon_url.is_none() {
-        footer.icon_url = icon_url;
-    }
+    let own_icon = last.footer.take().and_then(|footer| footer.icon_url);
+    last.footer = Some(RenderedEmbedFooter {
+        text: WATERMARK_TEXT.to_owned(),
+        icon_url: own_icon.or_else(|| icon_url.map(str::to_owned)),
+    });
 }
 
 /// The characters Discord counts towards an embed's 6,000-character budget.
@@ -80,6 +58,7 @@ fn rendered_embed_chars(embed: &RenderedEmbed) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::compile::MAX_EMBED_FOOTER_TEXT_LEN;
     use crate::run::RenderedEmbedField;
     use serde_json::Value as Json;
 

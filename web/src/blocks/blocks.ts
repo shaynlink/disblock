@@ -1,8 +1,6 @@
 import * as Blockly from "blockly";
 import type { Locale } from "../data/publicRoutes.ts";
-import { registerBotCanvases } from "./botCanvases.ts";
 import { registerBotLanguages } from "./botLanguages.ts";
-import { registerCanvasBlock } from "./canvasBlock.ts";
 import { registerChoicesField } from "./choicesField.ts";
 import { registerColorField } from "./colorField.ts";
 import { registerCollections } from "./collections.ts";
@@ -10,7 +8,6 @@ import { registerConnections } from "./connections.ts";
 import { registerDiscordPickerField } from "./discordPicker.ts";
 import { symbolOf } from "./discordSymbols.ts";
 import { fieldHint } from "./fieldHints.ts";
-import { registerImageField } from "./imageField.ts";
 import { registerTextFields } from "./multilineField.ts";
 import { registerOptionKinds } from "./optionKinds.ts";
 import { registerTypedFields } from "./typedFields.ts";
@@ -26,7 +23,7 @@ import { flowBlocks } from "./definitions/flow.ts";
 import { NAME_EXTENSION, SUBCOMMAND_EXTENSION, VARIABLE_EXTENSION } from "./definitions/shared.ts";
 import { type BlockArg, blockLines, blocklyMessage, optionLabel } from "./language/index.ts";
 import { BLOCK_PLACES } from "./palette.ts";
-import { isImageField, textUse } from "./textFields.ts";
+import { textUse } from "./textFields.ts";
 import { VALUE_SIGNATURES, slotCheck, slotType } from "./valueTypes.ts";
 
 /**
@@ -93,19 +90,10 @@ function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
       return { ...arg, type: "field_switch" };
     case "field_number":
       return { ...arg, type: "field_local_number", locale };
-    case "field_canvas":
     case "field_choices":
     case "field_translations":
       return { ...arg, locale };
     case "field_input": {
-      if (isImageField(blockType, name)) {
-        return {
-          ...arg,
-          type: "field_image_address",
-          hint: fieldHint(arg.type, name, locale),
-          locale,
-        };
-      }
       const use = textUse(blockType, name);
       return {
         ...arg,
@@ -226,18 +214,15 @@ function registerParts(): void {
     true,
   );
   registerConnections();
-  registerCollections();
+  registerCollections(blockLocale);
   registerDiscordPickerField();
   registerColorField();
   registerTypedFields();
   registerTextFields();
-  registerImageField();
   registerChoicesField();
   registerOptionKinds();
   registerTranslationsField();
   registerBotLanguages();
-  registerCanvasBlock();
-  registerBotCanvases();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {
     Blockly.Extensions.register(NAME_EXTENSION, function (this: Blockly.Block) {
       this.getField("NAME")?.setValidator((value: string) => sanitizeName(value) || null);

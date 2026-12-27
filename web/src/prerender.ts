@@ -2,7 +2,7 @@ import { StrictMode, createElement } from "react";
 import { prerender } from "react-dom/static";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { type Locale, type PublicPageKind, publicCanonicalPath } from "./data/publicRoutes.ts";
+import { type Locale, type PublicPageKind, publicRoutePath } from "./data/publicRoutes.ts";
 import { appRoutes } from "./routes.tsx";
 
 /**
@@ -13,7 +13,7 @@ import { appRoutes } from "./routes.tsx";
  */
 export async function renderPublicPageHtml(page: PublicPageKind, locale: Locale): Promise<string> {
   const router = createMemoryRouter(appRoutes, {
-    initialEntries: [publicCanonicalPath(locale, page)],
+    initialEntries: [publicRoutePath(locale, page)],
   });
   if (!router.state.initialized) {
     throw new Error(`The route of the ${locale} ${page} page loads lazily and cannot prerender`);

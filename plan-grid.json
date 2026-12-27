@@ -1,6 +1,6 @@
 {
   "free_bots_per_account": 3,
-  "credits": { "block_executions": 1000, "block_cents": 50, "top_ups_cents": [500, 1000, 2000] },
+  "credits": { "block_executions": 1000, "block_cents": 50, "top_ups_cents": [500, 1000, 2000], "max_cap_cents": 100000 },
   "plans": [
     {
       "plan": "free",
@@ -12,11 +12,12 @@
         "saved_variables": 5,
         "history_days": 7,
         "versions": 10,
-        "cloud": { "bytes": 20000000, "files": 50 },
         "gateway": false,
         "presence": false,
         "watermark": true,
-        "priority_support": false
+        "priority_support": false,
+        "api_requests_per_minute": 60,
+        "outgoing_webhooks": 1
       }
     },
     {
@@ -29,11 +30,12 @@
         "saved_variables": null,
         "history_days": 30,
         "versions": 50,
-        "cloud": { "bytes": 5000000000, "files": 10000 },
         "gateway": true,
         "presence": true,
         "watermark": false,
-        "priority_support": false
+        "priority_support": false,
+        "api_requests_per_minute": 120,
+        "outgoing_webhooks": 3
       }
     },
     {
@@ -46,11 +48,12 @@
         "saved_variables": null,
         "history_days": 90,
         "versions": null,
-        "cloud": { "bytes": 20000000000, "files": 40000 },
         "gateway": true,
         "presence": true,
         "watermark": false,
-        "priority_support": true
+        "priority_support": true,
+        "api_requests_per_minute": 300,
+        "outgoing_webhooks": 10
       }
     },
     {
@@ -63,11 +66,12 @@
         "saved_variables": null,
         "history_days": 180,
         "versions": null,
-        "cloud": { "bytes": 50000000000, "files": 100000 },
         "gateway": true,
         "presence": true,
         "watermark": false,
-        "priority_support": true
+        "priority_support": true,
+        "api_requests_per_minute": 600,
+        "outgoing_webhooks": 25
       }
     }
   ]

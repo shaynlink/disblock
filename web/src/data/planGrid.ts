@@ -4,11 +4,17 @@ import type { Plan, PlanLimits } from "../api.ts";
 /**
  * Every plan's price and limits, for the public pages, which are prerendered
  * and cannot ask `GET /billing/plans`. The server checks this file against
- * its own limits (`crates/server/src/plans.rs`).
+ * its own limits (`crates/core/src/plans.rs`).
  */
 export interface PlanGrid {
   free_bots_per_account: number;
-  credits: { block_executions: number; block_cents: number; top_ups_cents: number[] };
+  credits: {
+    block_executions: number;
+    block_cents: number;
+    top_ups_cents: number[];
+    /** The highest monthly credit cap a bot can have. */
+    max_cap_cents: number;
+  };
   plans: Array<{ plan: Plan; limits: PlanLimits }>;
 }
 

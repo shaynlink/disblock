@@ -1,3 +1,4 @@
+import { PLAN_GRID } from "../data/planGrid.ts";
 import type { BillingStatus, PlanLimits } from "../api.ts";
 import type { AppCopy, AppLocale } from "./i18nCopy.ts";
 
@@ -24,6 +25,30 @@ export function gatewayGraceEnd(billing: BillingStatus | null, now: Date): Date 
  */
 export function allowsGateway(billing: BillingStatus | null, now: Date): boolean {
   return !isFreePlan(billing) || gatewayGraceEnd(billing, now) !== null;
+}
+
+/**
+ * Whether the bot is out of runs and may not buy more: another block of
+ * executions would pass the monthly credit cap its owner set.
+ */
+export function creditCapReached(billing: BillingStatus): boolean {
+  const cap = billing.monthly_credit_cap_cents;
+  return (
+    cap !== null &&
+    billing.executions_this_month >= billing.limits.monthly_executions + billing.extra_executions &&
+    billing.credits_spent_cents + PLAN_GRID.credits.block_cents > cap
+  );
+}
+
+/** `"2.50"` or `"2,50"` → 250 cents; `null` when the server would refuse that cap. */
+export function parseCreditCap(euros: string): number | null {
+  const value = euros.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+    return null;
+  }
+  const cents = Math.round(Number(value) * 100);
+  const { block_cents: step, max_cap_cents: max } = PLAN_GRID.credits;
+  return cents <= max && cents % step === 0 ? cents : null;
 }
 
 /** The bot's server count and its plan's cap, when it is over that cap. */
@@ -56,25 +81,6 @@ export function formatCount(count: number, locale: AppLocale): string {
   return new Intl.NumberFormat(numberLocale(locale)).format(count);
 }
 
-const BYTE_UNITS = ["kilobyte", "megabyte", "gigabyte"] as const;
-
-/** `20000000` → "20 MB" in English, "20 Mo" in French. */
-export function formatBytes(bytes: number, locale: AppLocale): string {
-  const power = bytes >= 1e9 ? 3 : bytes >= 1e6 ? 2 : 1;
-  const amount = bytes / 1_000 ** power;
-  return new Intl.NumberFormat(numberLocale(locale), {
-    style: "unit",
-    unit: BYTE_UNITS[power - 1],
-    maximumFractionDigits: amount < 10 ? 1 : 0,
-  }).format(amount);
-}
-
-/** The images a plan's bot lets its account keep, as the plan cards and the pricing page say. */
-export function cloudSpace({ cloud, price_month_cents }: PlanLimits, locale: AppLocale): string {
-  const space = formatBytes(cloud.bytes, locale);
-  return price_month_cents === 0 ? space : `+ ${space}`;
-}
-
 /** What a plan includes, as the plan cards list it. */
 export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocale): string[] {
   const features = copy.billing.features;
@@ -92,9 +98,11 @@ export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocal
     limits.versions == null
       ? features.unlimitedVersions
       : features.versions(count(limits.versions)),
-    features.cloud(cloudSpace(limits, locale)),
     ...(limits.presence ? [features.presence] : []),
     ...(limits.watermark ? [] : [features.noWatermark]),
+    limits.outgoing_webhooks === 1
+      ? features.outgoingWebhook
+      : features.outgoingWebhooks(count(limits.outgoing_webhooks)),
     ...(limits.priority_support ? [features.prioritySupport] : []),
   ];
 }

@@ -52,16 +52,14 @@ export const messageBlocks = [
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    tooltip:
-      "Large image shown at the bottom of the embed: one from your Cloud, or an address (http:// or https://).",
+    tooltip: "Large image shown at the bottom of the embed (http:// or https://).",
   },
   {
     type: "embed_thumbnail",
     args0: [{ type: "field_input", name: "URL", text: "" }],
     previousStatement: "embed_part",
     nextStatement: "embed_part",
-    tooltip:
-      "Small image shown at the top-right of the embed: one from your Cloud, or an address (http:// or https://).",
+    tooltip: "Small image shown at the top-right of the embed (http:// or https://).",
   },
   {
     type: "embed_url",
@@ -142,20 +140,7 @@ export const messageBlocks = [
       { type: "field_input", name: "PLACEHOLDER", text: "Pick from server…" },
     ],
     args1: [
-      {
-        type: "field_dropdown",
-        name: "CHANNEL_FILTER",
-        options: [
-          ["any", "any"],
-          ["text only", "text"],
-          ["voice only", "voice"],
-          ["announcements", "announcement"],
-          ["forums", "forum"],
-          ["stage channels", "stage"],
-          ["categories", "category"],
-          ["media channels", "media"],
-        ],
-      },
+      { type: "field_choices", name: "CHANNEL_FILTER", list: "channelTypes" },
       { type: "field_number", name: "MIN", value: 1, min: 1, max: 25, precision: 1 },
       { type: "field_number", name: "MAX", value: 1, min: 1, max: 25, precision: 1 },
       { type: "field_checkbox", name: "DISABLED", checked: false },
@@ -216,6 +201,10 @@ export const messageBlocks = [
       { type: "field_input", name: "PLACEHOLDER", text: "" },
       { type: "field_multiline_text", name: "VALUE", text: "", maxLength: 4000 },
       { type: "field_checkbox", name: "REQUIRED", checked: true },
+    ],
+    args2: [
+      { type: "field_optional_number", name: "MIN_LENGTH", text: "" },
+      { type: "field_optional_number", name: "MAX_LENGTH", text: "" },
     ],
     previousStatement: "modal_input",
     nextStatement: "modal_input",

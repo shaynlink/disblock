@@ -25,8 +25,8 @@ export interface LegalCopy {
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-12-14",
-  privacy: "2026-12-17",
-  terms: "2026-12-03",
+  privacy: "2026-12-24",
+  terms: "2026-12-24",
 };
 
 export const LEGAL_COPY: Record<Locale, LegalCopy> = {
@@ -53,7 +53,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
       title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated December 17, 2026",
+      updatedLabel: "Beta notice — Last updated December 24, 2026",
       intro:
         "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
       sections: [
@@ -65,9 +65,10 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           bullets: [
             "Discord account identity (identify scope only): your Discord user ID, username, and avatar hash.",
             "Session authentication: an HTTP-only session cookie (disblock_session) valid for 30 days. Only a SHA-256 hash of the session token is stored in our database.",
+            "API access: the personal tokens you create and the applications you authorize, with their permissions, the bots they reach, and when they were last used. Only SHA-256 hashes of the tokens are stored.",
+            "Outgoing webhooks: the addresses you ask us to call, their encrypted signing secret, and what was sent to them, kept for 30 days. What an event contains, including error messages of your bot, goes to the address you chose.",
             "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
             "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
-            "Cloud images: the images you import, with the name, size, dimensions and SHA-256 hash of each. Metadata such as the place or camera of a photo is removed before they are stored.",
           ],
         },
         {
@@ -79,13 +80,13 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "3. Retention and deletion",
           paragraphs: [
-            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database. A Cloud image you delete, and every image of a deleted account, is erased from our storage within minutes; signed links already issued to you expire on their own.",
+            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
           ],
         },
         {
           heading: "4. Hosting, processors & international transfers",
           paragraphs: [
-            "Disblock's web interface is delivered worldwide by Cloudflare, which also stores your Cloud images (Cloudflare R2). Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; privacy-first product analytics and campaign/referral attribution are processed on PostHog EU Cloud (Frankfurt) without advertising cookies; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
+            "Disblock's web interface is delivered worldwide by Cloudflare. Its API, bot runtime, and PostgreSQL database run in the eastern United States, on Fly.io (Ashburn, Virginia) and Neon (Ohio), close to Discord's infrastructure so bots answer quickly everywhere. Errors and performance data, including session replays of the web app, go to Sentry; privacy-first product analytics and campaign/referral attribution are processed on PostHog EU Cloud (Frankfurt) without advertising cookies; payments are handled by Stripe. Data is exchanged with the Discord API only to authenticate you and run your bots.",
             "Personal data of users in the European Economic Area, the United Kingdom, and Switzerland is therefore transferred to the United States. These transfers rely on the EU–U.S. Data Privacy Framework where the provider is certified, and otherwise on the European Commission's Standard Contractual Clauses included in each provider's data processing agreement.",
           ],
         },
@@ -103,7 +104,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Terms governing your use of Disblock's visual Discord bot builder and 24/7 beta hosting.",
       title: "Terms of Service and Sale",
-      updatedLabel: "Beta notice — Last updated December 3, 2026",
+      updatedLabel: "Beta notice — Last updated December 24, 2026",
       intro:
         "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
       sections: [
@@ -139,7 +140,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "5. Paid plans, credits, price, and cancellation",
           paragraphs: [
             "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
-            "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, to the footer of the last embed of each message they send; messages without embeds are not changed. Pro, Ultra and Max remove it for as long as the bot's subscription is active.",
+            "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own; messages without embeds are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
             "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
             "Consumer rights, including withdrawal rights where applicable, are not limited by these terms.",
           ],
@@ -170,7 +171,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
       title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 17 décembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 24 décembre 2026",
       intro:
         "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
       sections: [
@@ -182,9 +183,10 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           bullets: [
             "Identité Discord (scope identify uniquement) : identifiant Discord, nom d'utilisateur et hash d'avatar.",
             "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base.",
+            "Accès à l'API : les jetons personnels que vous créez et les applications que vous autorisez, avec leurs permissions, les bots concernés et leur dernière utilisation. Seules les empreintes SHA-256 des jetons sont enregistrées.",
+            "Webhooks sortants : les adresses que vous nous demandez d'appeler, leur secret de signature chiffré et ce qui leur a été envoyé, gardé 30 jours. Le contenu d'un événement, dont les messages d'erreur de votre bot, part vers l'adresse que vous avez choisie.",
             "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
             "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
-            "Images Cloud : les images que vous importez, avec le nom, le poids, les dimensions et l'empreinte SHA-256 de chacune. Les métadonnées, comme le lieu ou l'appareil d'une photo, sont retirées avant leur stockage.",
           ],
         },
         {
@@ -196,13 +198,13 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "3. Durée de conservation et suppression",
           paragraphs: [
-            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base. Une image Cloud supprimée, comme toutes celles d'un compte supprimé, est effacée de notre stockage en quelques minutes ; les liens signés qui vous ont été remis expirent d'eux-mêmes.",
+            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base.",
           ],
         },
         {
           heading: "4. Hébergement, sous-traitants et transferts internationaux",
           paragraphs: [
-            "L'interface web est distribuée dans le monde entier par Cloudflare, qui stocke aussi vos images Cloud (Cloudflare R2). L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; la mesure d'audience respectueuse de la vie privée et l'attribution de campagnes/parrainages sont traitées sur PostHog EU Cloud (Francfort) sans cookies publicitaires ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
+            "L'interface web est distribuée dans le monde entier par Cloudflare. L'API, le runtime des bots et la base PostgreSQL sont hébergés dans l'est des États-Unis, chez Fly.io (Ashburn, Virginie) et Neon (Ohio), à proximité de l'infrastructure de Discord pour que les bots répondent vite partout. Les erreurs et données de performance, y compris des enregistrements de session de l'application web, sont transmises à Sentry ; la mesure d'audience respectueuse de la vie privée et l'attribution de campagnes/parrainages sont traitées sur PostHog EU Cloud (Francfort) sans cookies publicitaires ; les paiements sont traités par Stripe. Les échanges avec l'API Discord se limitent à votre authentification et à l'exécution de vos bots.",
             "Les données personnelles des utilisateurs de l'Espace économique européen, du Royaume-Uni et de la Suisse sont donc transférées aux États-Unis. Ces transferts reposent sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) lorsque le prestataire y est certifié, et à défaut sur les clauses contractuelles types de la Commission européenne prévues dans l'accord de traitement des données de chaque prestataire.",
           ],
         },
@@ -220,7 +222,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Conditions applicables à l'utilisation de l'éditeur visuel de bots Discord Disblock et de l'hébergement bêta 24/7.",
       title: "CGU et CGV",
-      updatedLabel: "Version bêta — Dernière mise à jour le 3 décembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 24 décembre 2026",
       intro:
         "En vous connectant à Disblock et en reliant un bot Discord, vous acceptez les présentes conditions liées au service en bêta.",
       sections: [
@@ -256,7 +258,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "5. Offres payantes, crédits, prix et résiliation",
           paragraphs: [
             "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
-            "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, au pied du dernier embed de chaque message qu'ils envoient ; les messages sans embed ne sont pas modifiés. Pro, Ultra et Max le retirent tant que l'abonnement du bot est actif.",
+            "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied ; les messages sans embed ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif.",
             "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant.",
             "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions.",
           ],

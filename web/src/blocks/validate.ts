@@ -1,11 +1,5 @@
 import type * as Blockly from "blockly";
-import { MAX_MESSAGE_CANVASES } from "../canvas/canvas.ts";
-import { mediaId } from "../lib/media.ts";
-import { embedMediaIds } from "./embedMedia.ts";
-import { CANVAS_COPY, canvasProblemText } from "../canvas/copy.ts";
-import { canvasProblems } from "../canvas/resolve.ts";
 import type {
-  AttachmentSpec,
   CommandOption,
   ComponentRow,
   Embed,
@@ -30,7 +24,6 @@ import {
   generateProgramWithMap,
 } from "./generate.ts";
 import { blockLocale } from "./blocks.ts";
-import { botCanvases, canvasBlocks } from "./botCanvases.ts";
 import { unavailableVariables } from "./textVariables.ts";
 import {
   type TranslatableText,
@@ -42,7 +35,7 @@ import {
   translationProblem,
   translationProblemText,
 } from "./translations.ts";
-import { valueWarnings } from "./valueChecks.ts";
+import { endlessLoops, valueWarnings } from "./valueChecks.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
 
@@ -298,11 +291,6 @@ export function isValidHttpUrl(
     return trimmed.length > "http://".length;
   }
   return false;
-}
-
-/** The address of an image of a message: on the web, or in the Cloud. */
-export function isValidImageUrl(value: string): boolean {
-  return mediaId(value) !== null || isValidHttpUrl(value);
 }
 
 export function isValidImageDataUri(value: string): boolean {
@@ -958,22 +946,22 @@ function validateEmbeds(
         "Embed title URL must start with http:// or https://.",
       );
     }
-    if (embed.thumbnail_url !== undefined && !isValidImageUrl(embed.thumbnail_url)) {
+    if (embed.thumbnail_url !== undefined && !isValidHttpUrl(embed.thumbnail_url)) {
       v.push(
         "error",
         "structure",
         node?.thumbnailBlockId ?? embedBlockId,
         triggerLabel,
-        "The thumbnail must be an image of your Cloud, or a URL starting with http:// or https://.",
+        "Thumbnail URL must start with http:// or https://.",
       );
     }
-    if (embed.image_url !== undefined && !isValidImageUrl(embed.image_url)) {
+    if (embed.image_url !== undefined && !isValidHttpUrl(embed.image_url)) {
       v.push(
         "error",
         "structure",
         node?.imageBlockId ?? embedBlockId,
         triggerLabel,
-        "The image must be an image of your Cloud, or a URL starting with http:// or https://.",
+        "Image URL must start with http:// or https://.",
       );
     }
     if (embed.author) {
@@ -994,13 +982,13 @@ function validateEmbeds(
           "Author link URL must start with http:// or https://.",
         );
       }
-      if (embed.author.icon_url && !isValidImageUrl(embed.author.icon_url)) {
+      if (embed.author.icon_url && !isValidHttpUrl(embed.author.icon_url)) {
         v.push(
           "error",
           "structure",
           authorBlockId,
           triggerLabel,
-          "The author icon must be an image of your Cloud, or a URL starting with http:// or https://.",
+          "Author icon URL must start with http:// or https://.",
         );
       }
     }
@@ -1013,13 +1001,13 @@ function validateEmbeds(
         footerBlockId,
         triggerLabel,
       );
-      if (embed.footer.icon_url && !isValidImageUrl(embed.footer.icon_url)) {
+      if (embed.footer.icon_url && !isValidHttpUrl(embed.footer.icon_url)) {
         v.push(
           "error",
           "structure",
           footerBlockId,
           triggerLabel,
-          "The footer icon must be an image of your Cloud, or a URL starting with http:// or https://.",
+          "Footer icon URL must start with http:// or https://.",
         );
       }
     }
@@ -1396,12 +1384,15 @@ function validatePoll(
 
 function validateAttachments(
   v: Validator,
-  stmt: { attachments?: AttachmentSpec[]; embeds?: Embed[] },
+  attachments: Statement["type"] extends never
+    ? never
+    : { filename: string; content: string }[] | undefined,
   node: StatementNode,
-  trigger: Trigger | null,
   triggerLabel: string,
 ): void {
-  const attachments = stmt.attachments ?? [];
+  if (!attachments || attachments.length === 0) {
+    return;
+  }
   if (attachments.length > DISCORD_LIMITS.MAX_ATTACHMENTS) {
     v.push(
       "error",
@@ -1411,54 +1402,9 @@ function validateAttachments(
       `A message can have at most ${DISCORD_LIMITS.MAX_ATTACHMENTS} attachments.`,
     );
   }
-  const shown = embedMediaIds(stmt.embeds).size;
-  if (
-    shown > 0 &&
-    attachments.length <= DISCORD_LIMITS.MAX_ATTACHMENTS &&
-    attachments.length + shown > DISCORD_LIMITS.MAX_ATTACHMENTS
-  ) {
-    v.push(
-      "error",
-      "discord_limit",
-      node.blockId,
-      triggerLabel,
-      `A message can have at most ${DISCORD_LIMITS.MAX_ATTACHMENTS} files, the images of your Cloud included.`,
-    );
-  }
-  let canvases = 0;
-  let embedded = 0;
   for (let i = 0; i < attachments.length; i += 1) {
     const att = attachments[i];
     const attBlockId = node.attachmentBlockIds?.[i] ?? node.blockId;
-    if (att.canvas) {
-      canvases += 1;
-      embedded += Number(att.canvas.in_embed);
-      if (canvases > MAX_MESSAGE_CANVASES) {
-        v.push(
-          "error",
-          "structure",
-          attBlockId,
-          triggerLabel,
-          `A message can have at most ${MAX_MESSAGE_CANVASES} images.`,
-        );
-      }
-      if (att.canvas.in_embed && (embedded > 1 || !stmt.embeds?.length)) {
-        v.push(
-          "error",
-          "structure",
-          attBlockId,
-          triggerLabel,
-          embedded > 1
-            ? "Only one image can be shown in the embed."
-            : "To show this image in the embed, add an embed to the message.",
-        );
-      }
-      for (const [name, expr] of Object.entries(att.canvas.args)) {
-        const argNode = node.attachmentArgs?.[i]?.[name];
-        validateExpr(v, expr, argNode, trigger, triggerLabel, 0, attBlockId);
-      }
-      continue;
-    }
     const trimmed = att.filename.trim();
     if (
       !trimmed ||
@@ -1544,6 +1490,24 @@ function validateModalInputs(
       inputBlockId,
       triggerLabel,
     );
+    const min = input.min_length ?? 0;
+    const max = input.max_length ?? DISCORD_LIMITS.MAX_MODAL_VALUE_LEN;
+    if (
+      !Number.isInteger(min) ||
+      !Number.isInteger(max) ||
+      min < 0 ||
+      max < 1 ||
+      max > DISCORD_LIMITS.MAX_MODAL_VALUE_LEN ||
+      min > max
+    ) {
+      v.push(
+        "error",
+        "discord_limit",
+        inputBlockId,
+        triggerLabel,
+        `The length of a form field goes from 0 to ${DISCORD_LIMITS.MAX_MODAL_VALUE_LEN} characters, the smallest first.`,
+      );
+    }
   }
 }
 
@@ -2621,7 +2585,7 @@ function validateStatementList(
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
         validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
-        validateAttachments(v, stmt, node, trigger, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
@@ -2661,7 +2625,7 @@ function validateStatementList(
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
         validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
-        validateAttachments(v, stmt, node, trigger, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
@@ -2701,7 +2665,7 @@ function validateStatementList(
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
         validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
-        validateAttachments(v, stmt, node, trigger, triggerLabel);
+        validateAttachments(v, stmt.attachments, node, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
@@ -3166,7 +3130,7 @@ function validateStatementList(
             "discord_limit",
             blockId,
             triggerLabel,
-            "Timeout must last between 1 minute and 28 days.",
+            "Timeout must last between 1 second and 28 days.",
           );
         }
         v.checkIdOrTemplate(stmt.member_id, "Member ID", blockId, triggerLabel);
@@ -4956,6 +4920,53 @@ function validateStatementList(
         );
         state.loopDepth -= 1;
         break;
+      case "while":
+        validateExpr(
+          v,
+          stmt.condition,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (
+          checkIntrinsic &&
+          (stmt.max_turns < 1 || stmt.max_turns > DISCORD_LIMITS.MAX_REPEAT_COUNT)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `A while loop can run between 1 and ${DISCORD_LIMITS.MAX_REPEAT_COUNT} turns.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
       case "for_each":
         validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
         if (checkIntrinsic && (!stmt.separator || charLen(stmt.separator) > 16)) {
@@ -6186,25 +6197,6 @@ function validateTrigger(
  * messages describe blocks and stay as they are.
  */
 /** What Discord would refuse, or show twice, in the translations of the commands. */
-/** Points the first block that sends an image at what keeps the bot from drawing it. */
-function validateCanvases(v: Validator, workspace: Blockly.Workspace): void {
-  const copy = CANVAS_COPY[blockLocale()];
-  const blocks = canvasBlocks(workspace).filter((block) => block.isEnabled());
-  for (const canvas of botCanvases(workspace)) {
-    const block = blocks.find((entry) => entry.getFieldValue("CANVAS") === canvas.id);
-    const [problem] = block ? canvasProblems(canvas) : [];
-    if (block && problem) {
-      v.push(
-        "error",
-        "structure",
-        block.id,
-        copy.issueTag,
-        copy.issue(canvas.name, canvasProblemText(problem, canvas, copy)),
-      );
-    }
-  }
-}
-
 function validateTranslations(
   v: Validator,
   workspace: Blockly.Workspace,
@@ -6272,6 +6264,9 @@ export function validateWorkspace(
   for (const { blockId, message } of valueWarnings(workspace, text)) {
     v.push("warning", "compatibility", blockId, text.typeTag, message);
   }
+  for (const blockId of endlessLoops(workspace)) {
+    v.push("warning", "structure", blockId, text.loopTag, text.endlessLoop);
+  }
   for (const { blockId, message } of unavailableVariables(
     workspace,
     variables.problems,
@@ -6281,7 +6276,6 @@ export function validateWorkspace(
   }
 
   validateTranslations(v, workspace, editorText.translations);
-  validateCanvases(v, workspace);
 
   let program: Program;
   let map: { handlers: HandlerNode[]; subflows?: SubflowNode[] };

@@ -14,7 +14,9 @@ test.describe("Editor search, graph checks and rename (mock mode)", () => {
     await expect(dialog.getByText("Searches by meaning too")).toBeVisible();
     await dialog.getByRole("combobox").fill("when someone joins the server");
     await expect(
-      dialog.getByRole("group", { name: "Blocks" }).getByRole("option", { name: /member joins/ }),
+      dialog
+        .getByRole("group", { name: "Blocks" })
+        .getByRole("option", { name: /^when a member joins/ }),
     ).toBeVisible();
 
     await dialog.getByRole("combobox").fill("welcome new members");

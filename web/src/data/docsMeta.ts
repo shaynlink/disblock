@@ -25,12 +25,12 @@ export const DOC_UPDATED: Record<DocSlug, string> = {
   "block-editor": "2026-12-16",
   triggers: "2026-12-16",
   "logic-and-variables": "2026-12-16",
-  "messages-and-placeholders": "2026-12-17",
+  "messages-and-placeholders": "2026-12-16",
   "testing-and-activity": "2026-12-03",
   "discord-setup": "2026-12-07",
-  "plans-and-billing": "2026-12-17",
-  "security-and-data": "2026-12-17",
-  troubleshooting: "2026-12-16",
+  "plans-and-billing": "2026-12-27",
+  "security-and-data": "2026-12-16",
+  troubleshooting: "2026-12-27",
 };
 
 /** Which section each article belongs to, in reading order. */

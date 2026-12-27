@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.gateway_grace_until, b.approximate_guild_count, b.monthly_credit_cap_cents,\n                  s.status AS \"status?\", s.plan AS \"plan?\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  COALESCE(u.executions, 0) AS \"executions!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\"\n           FROM bots b\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.id = $1 AND b.owner_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "gateway_grace_until",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "gateway_grace_until"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "approximate_guild_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "approximate_guild_count"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "monthly_credit_cap_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bots",
+            "name": "monthly_credit_cap_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "cancel_at_period_end!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "executions!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "extra_executions!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f170a2af8bf4248e74f103d28b5d6d17f4c391f8626748aae7273a00892515b6"
+}

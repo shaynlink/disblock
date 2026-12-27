@@ -9,9 +9,10 @@ import {
   publicRoutePath,
 } from "../data/publicRoutes.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
-import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
+import { STATUS_PAGE_URL } from "../data/supportLinks.ts";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
 import { LanguageSelect } from "./PublicChrome.tsx";
@@ -20,7 +21,7 @@ import { LanguageSelect } from "./PublicChrome.tsx";
 export type SiteSectionId = "pricing" | "templates" | "tools" | "blog";
 
 const NAV_LINK =
-  "rounded-md px-3 py-2 text-[14px] leading-5 font-medium transition-colors hover:bg-surface-3 hover:text-ink";
+  "rounded-md px-3 py-2 text-[14px] xl:max-2xl:px-2 leading-5 font-medium whitespace-nowrap transition-colors hover:bg-surface-3 hover:text-ink";
 
 /** Header of the marketing pages: the links inline on a wide screen, in a menu below it. */
 export function SiteHeader({
@@ -71,11 +72,17 @@ export function SiteHeader({
         <Link to={publicRoutePath(locale, "landing")} className="shrink-0 rounded-md">
           <Logo />
         </Link>
-        <nav aria-label={a11y.primaryNav} className="ml-4 hidden lg:block">
+        <nav aria-label={a11y.primaryNav} className="ml-4 hidden xl:block">
           <ul className="flex items-center gap-0.5">{renderLinks("inline-block")}</ul>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <CommunityLink
+            locale={locale}
+            source="site_header"
+            label="icon"
+            className={siteButtonClass("line", "sm", "w-9 px-0! max-md:hidden")}
+          />
           <LanguageSelect locale={locale} page={page} className="hidden w-[7.5rem] sm:flex" />
           {signedIn ? (
             <Link to="/" className={siteButtonClass("ink", "sm")}>
@@ -95,16 +102,21 @@ export function SiteHeader({
           <button
             type="button"
             popoverTarget={menuId}
-            className={siteButtonClass("line", "sm", "lg:hidden")}
+            className={siteButtonClass("line", "sm", "xl:hidden")}
           >
             <Menu aria-hidden="true" />
-            {a11y.menuButton}
+            <span className="max-[359px]:sr-only">{a11y.menuButton}</span>
           </button>
         </div>
       </div>
 
-      <nav id={menuId} popover="auto" aria-label={a11y.primaryNav} className="site-menu lg:hidden">
+      <nav id={menuId} popover="auto" aria-label={a11y.primaryNav} className="site-menu xl:hidden">
         <ul className="grid gap-1">{renderLinks("block py-3 text-base")}</ul>
+        <CommunityLink
+          locale={locale}
+          source="site_menu"
+          className={cn(NAV_LINK, "mt-1 flex items-center gap-2 py-3 text-base text-ink-muted")}
+        />
         <ul className="mt-3 flex gap-2 border-t border-line pt-3 sm:hidden">
           {SUPPORTED_LOCALES.map((code) => (
             <li key={code}>
@@ -154,7 +166,6 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
         { to: publicRoutePath(locale, "help"), label: help.helpCenter },
         { to: publicRoutePath(locale, "tools"), label: nav.tools },
         { to: publicRoutePath(locale, "blog"), label: nav.blog },
-        ...(SUPPORT_DISCORD_URL ? [{ href: SUPPORT_DISCORD_URL, label: help.community }] : []),
         ...(STATUS_PAGE_URL ? [{ href: STATUS_PAGE_URL, label: help.status }] : []),
       ],
     },
@@ -170,55 +181,62 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
   const linkClass = "text-ink-muted transition-colors hover:text-ink hover:underline";
 
   return (
-    <footer className="mx-auto w-full max-w-[88rem] px-5 pt-14 pb-10 sm:px-8">
-      <div className="grid gap-10 md:grid-cols-[minmax(0,1.5fr)_minmax(0,3fr)]">
-        <div>
-          <Logo />
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-muted">{footer.tagline}</p>
+    <footer className="bg-surface-0">
+      <div className="mx-auto w-full max-w-[88rem] px-4 pt-14 pb-10 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-[minmax(0,1.5fr)_minmax(0,3fr)]">
+          <div>
+            <Logo />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-muted">{footer.tagline}</p>
+            <CommunityLink
+              locale={locale}
+              source="site_footer"
+              className={siteButtonClass("line", "sm", "mt-5")}
+            />
+          </div>
+          <nav aria-label={a11y.footerNav} className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            {groups.map((group) => (
+              <div key={group.title}>
+                <p className="text-sm font-semibold text-ink">{group.title}</p>
+                <ul className="mt-3 space-y-2.5 text-sm">
+                  {group.links.map((link) => (
+                    <li key={link.label}>
+                      {link.to ? (
+                        <Link to={link.to} className={linkClass}>
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a href={link.href} rel="noopener" className={linkClass}>
+                          {link.label}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-        <nav aria-label={a11y.footerNav} className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {groups.map((group) => (
-            <div key={group.title}>
-              <p className="text-sm font-semibold text-ink">{group.title}</p>
-              <ul className="mt-3 space-y-2.5 text-sm">
-                {group.links.map((link) => (
-                  <li key={link.label}>
-                    {link.to ? (
-                      <Link to={link.to} className={linkClass}>
-                        {link.label}
-                      </Link>
-                    ) : (
-                      <a href={link.href} rel="noopener" className={linkClass}>
-                        {link.label}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-      </div>
-      <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line-strong pt-5 text-[13px] text-ink-muted">
-        <p>
-          © {footer.copyright}. {footer.independence}
-        </p>
-        <ul className="flex gap-4">
-          {SUPPORTED_LOCALES.map((code) => (
-            <li key={code}>
-              <Link
-                to={publicRoutePath(code, page)}
-                aria-current={code === locale ? "page" : undefined}
-                className={cn(
-                  "transition-colors hover:text-ink",
-                  code === locale && "font-semibold text-ink",
-                )}
-              >
-                {LOCALE_META[code].label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line-strong pt-5 text-[13px] text-ink-muted">
+          <p>
+            © {footer.copyright}. {footer.independence}
+          </p>
+          <ul className="flex gap-4">
+            {SUPPORTED_LOCALES.map((code) => (
+              <li key={code}>
+                <Link
+                  to={publicRoutePath(code, page)}
+                  aria-current={code === locale ? "page" : undefined}
+                  className={cn(
+                    "transition-colors hover:text-ink",
+                    code === locale && "font-semibold text-ink",
+                  )}
+                >
+                  {LOCALE_META[code].label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </footer>
   );

@@ -1,6 +1,5 @@
-import { drawCanvas } from "../canvas/resolve.ts";
+import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 import type {
-  AttachmentSpec,
   CommandPermission,
   ComponentRow,
   Embed,
@@ -12,7 +11,7 @@ import type {
   Statement,
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
-import { type PreviewAttachment, type PreviewMessage, triggerLabel } from "./preview.ts";
+import { type PreviewMessage, triggerLabel } from "./preview.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
 
 export const COMMAND_PERMISSION_LABELS: Record<CommandPermission, string> = {
@@ -145,6 +144,8 @@ interface SimState {
   cooldownUntil?: number;
   httpRequests: number;
   mutexSequence: number;
+  /** Work done so far, as the bot counts it: see `MAX_RUN_WORK`. */
+  work: number;
   httpResponse?: {
     status: number;
     ok: boolean;
@@ -597,7 +598,16 @@ function hasVar(state: SimState, scope: Scope, name: string): boolean {
   return state.persistentVars.get(scope)?.has(name) ?? false;
 }
 
+/** Bytes a run may store for the work of one step. */
+const BYTES_PER_WORK = 1_000;
+
+const TOO_MUCH_WORK =
+  "This run does too much: its loops run too many blocks or its values get too big.";
+
 function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
+  if (typeof value === "string") {
+    state.work += Math.floor(value.length / BYTES_PER_WORK);
+  }
   if (scope === "local") {
     state.locals.set(name, value);
   } else {
@@ -1848,34 +1858,6 @@ function renderEmbeds(
   return input.watermark ? applyWatermark(rendered, input.watermark.iconUrl) : rendered;
 }
 
-/** A value as it reads in a message. */
-function simValueText(value: SimValue): string {
-  return value === null ? "" : typeof value === "boolean" ? (value ? "yes" : "no") : String(value);
-}
-
-function renderAttachment(
-  { filename, content, canvas: use }: AttachmentSpec,
-  program: Program,
-  input: SimulationInput,
-  state: SimState,
-): PreviewAttachment {
-  const canvas = program.canvases?.find(({ id }) => id === use?.id);
-  if (!use || !canvas) {
-    return { filename, content: renderSimText(content, input, state) };
-  }
-  const values = canvas.args.map(({ name, default: fallback }) => [
-    name,
-    use.args[name]
-      ? simValueText(evalExpr(use.args[name], input, state))
-      : renderSimText(fallback, input, state),
-  ]);
-  return {
-    filename,
-    content,
-    image: { canvas: drawCanvas(canvas, Object.fromEntries(values)), inEmbed: use.in_embed },
-  };
-}
-
 function renderComponents(
   components: ComponentRow[] | undefined,
   input: SimulationInput,
@@ -2002,6 +1984,7 @@ export function simulateHandler(
     stopped: false,
     httpRequests: 0,
     mutexSequence: 0,
+    work: 0,
   };
   for (const [key, value] of Object.entries(input.variables)) {
     const separator = key.indexOf(":");
@@ -2044,6 +2027,11 @@ export function simulateHandler(
       if (state.stopped || state.loopSignal) {
         return null;
       }
+      state.work += 1;
+      if (state.work > DISCORD_LIMITS.MAX_RUN_WORK) {
+        pushTrace(blockId, stmt.type, "error", TOO_MUCH_WORK);
+        return TOO_MUCH_WORK;
+      }
       switch (stmt.type) {
         case "if": {
           const cond = isTruthy(evalExpr(stmt.condition, input, state));
@@ -2082,6 +2070,7 @@ export function simulateHandler(
             pushTrace(blockId, stmt.type, "ran", "Protected actions completed");
             break;
           }
+          if (tryError === TOO_MUCH_WORK) return tryError;
           setVar(state, "local", stmt.error_var, tryError);
           pushTrace(blockId, stmt.type, "branch_else", `Caught: ${tryError}`);
           const catchError = runStatements(stmt.catch, node?.else);
@@ -2375,6 +2364,25 @@ export function simulateHandler(
               state.loopSignal = undefined;
             }
           }
+          break;
+        }
+        case "while": {
+          let turns = 0;
+          while (isTruthy(evalExpr(stmt.condition, input, state))) {
+            if (turns === stmt.max_turns) {
+              const message = `The while loop was not over after ${turns} turns.`;
+              pushTrace(blockId, "while", "error", message);
+              return message;
+            }
+            turns += 1;
+            const err = runStatements(stmt.do, node?.then);
+            if (err) return err;
+            if (state.stopped || state.returning) return null;
+            const signal = state.loopSignal;
+            state.loopSignal = undefined;
+            if (signal === "break") break;
+          }
+          pushTrace(blockId, "while", "ran", `Ran ${turns} turn(s)`);
           break;
         }
         case "for_each": {
@@ -2819,9 +2827,10 @@ export function simulateHandler(
             ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
             ...("attachments" in stmt && stmt.attachments
               ? {
-                  attachments: stmt.attachments.map((att) =>
-                    renderAttachment(att, program, input, state),
-                  ),
+                  attachments: stmt.attachments.map((att) => ({
+                    filename: att.filename,
+                    content: renderSimText(att.content, input, state),
+                  })),
                 }
               : {}),
             ephemeral:

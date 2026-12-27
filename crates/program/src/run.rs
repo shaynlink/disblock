@@ -7,18 +7,16 @@ use rust_decimal::Decimal;
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
-use crate::canvas::CanvasCall;
 use crate::compile::{
     Calc, CompiledHandler, CompiledProgram, HttpBody, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
     MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS,
     MAX_DEBUG_LOG_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
     MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
     MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
-    MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_STAGE_TOPIC_LEN,
+    MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
     MAX_WEBHOOK_NAME_LEN, Step,
 };
-use crate::media::media_id;
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
     EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, HttpPagination,
@@ -61,6 +59,8 @@ const MAX_EFFECTS: usize = 50;
 /// 15 minutes.
 const MAX_TOTAL_WAIT_SECONDS: u32 = 2 * MAX_WAIT_SECONDS;
 const MAX_CUSTOM_EVENT_DEPTH: u8 = 8;
+/// Bytes a run may store for the work of one step.
+const BYTES_PER_WORK: usize = 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EmojiRef {
@@ -212,17 +212,6 @@ impl MessagePayload {
             attachments: Vec::new(),
         }
     }
-
-    /// Whether it is sent with files: its own, or images of the Cloud that
-    /// its embeds show.
-    #[must_use]
-    pub fn has_files(&self) -> bool {
-        !self.attachments.is_empty()
-            || self
-                .embeds
-                .iter()
-                .any(|embed| embed.images().any(|url| media_id(url).is_some()))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -242,14 +231,7 @@ pub struct RenderedPollAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedAttachment {
     pub filename: String,
-    pub content: AttachmentContent,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AttachmentContent {
-    Text(String),
-    /// An image to draw.
-    Canvas(CanvasCall),
+    pub content: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -276,20 +258,6 @@ pub struct RenderedEmbed {
     pub image_url: Option<String>,
     pub fields: Vec<RenderedEmbedField>,
     pub timestamp: bool,
-}
-
-impl RenderedEmbed {
-    /// The addresses of the images it shows.
-    pub fn images(&self) -> impl Iterator<Item = &str> {
-        [
-            self.image_url.as_deref(),
-            self.thumbnail_url.as_deref(),
-            self.author.as_ref().and_then(|it| it.icon_url.as_deref()),
-            self.footer.as_ref().and_then(|it| it.icon_url.as_deref()),
-        ]
-        .into_iter()
-        .flatten()
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -906,6 +874,8 @@ pub enum RunError {
     NonexistentLocalDateTime,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
+    #[error("this run does too much: its loops run too many blocks or its values get too big")]
+    TooMuchWork,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
     TooMuchWaiting,
     #[error("wait until must be within {MAX_WAIT_SECONDS} seconds")]
@@ -928,6 +898,8 @@ pub enum RunError {
     InvalidTargetId,
     #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
     InvalidRepeatCount(i64),
+    #[error("the while loop was not over after {0} turns")]
+    WhileNotOver(u8),
     #[error("native for-each needs a list value")]
     InvalidNativeList,
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
@@ -1158,6 +1130,7 @@ fn plan(
         cooldown_remaining: 0,
         cooldown_until: 0,
         http_requests: 0,
+        work: 0,
     };
     let error = runner.block(&handler.steps).err();
     let writes = runner
@@ -1207,6 +1180,8 @@ struct Runner<'a, R> {
     cooldown_remaining: i64,
     cooldown_until: i64,
     http_requests: usize,
+    /// Work done so far, up to [`MAX_RUN_WORK`].
+    work: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -1228,7 +1203,22 @@ impl<R: Random> Runner<'_, R> {
         Ok(Flow::Continue)
     }
 
+    /// Nested loops and custom events multiply the steps of a run: this is what ends it.
+    fn spend(&mut self, work: usize) -> Result<(), RunError> {
+        self.work = self.work.saturating_add(work);
+        if self.work > MAX_RUN_WORK {
+            return Err(RunError::TooMuchWork);
+        }
+        Ok(())
+    }
+
+    /// Storing a value costs its size, as a value added to itself doubles on each turn.
+    fn spend_storage(&mut self, value: &Value) -> Result<(), RunError> {
+        self.spend(value.size() / BYTES_PER_WORK)
+    }
+
     fn step(&mut self, step: &Step) -> Result<Flow, RunError> {
+        self.spend(1)?;
         match step {
             Step::Reply { message, ephemeral } => {
                 let message = self.message(message, true)?;
@@ -2176,6 +2166,7 @@ impl<R: Random> Runner<'_, R> {
                 error_var,
             } => match self.block(try_steps) {
                 Ok(flow) => return Ok(flow),
+                Err(RunError::TooMuchWork) => return Err(RunError::TooMuchWork),
                 Err(error) => {
                     self.locals
                         .insert(error_var.clone(), Value::Text(error.to_string()));
@@ -2197,12 +2188,12 @@ impl<R: Random> Runner<'_, R> {
             }
             Step::Set { scope, name, value } => {
                 let value = self.eval(value)?;
-                self.set(*scope, name, value);
+                self.set(*scope, name, value)?;
             }
             Step::SetStored { scope, name, value } => {
                 let name = variable_name(self.eval(name)?)?;
                 let value = self.eval(value)?;
-                self.set(*scope, &name, value);
+                self.set(*scope, &name, value)?;
             }
             Step::SetWithTtl {
                 scope,
@@ -2221,13 +2212,13 @@ impl<R: Random> Runner<'_, R> {
                     .checked_add(ttl_seconds)
                     .ok_or(RunError::Overflow)?;
                 let value = self.eval(value)?;
-                self.set_with_expiry(*scope, name, value, expires_at);
+                self.set_with_expiry(*scope, name, value, expires_at)?;
             }
             Step::Change { scope, name, by } => {
                 let current = self.get(*scope, name);
                 let by = self.eval(by)?;
                 let value = math(MathOp::Add, &current, &by)?;
-                self.set(*scope, name, value);
+                self.set(*scope, name, value)?;
             }
             Step::CompareAndSet {
                 scope,
@@ -2240,9 +2231,9 @@ impl<R: Random> Runner<'_, R> {
                 let matched = self.get(*scope, name).reads_as(&expected);
                 if matched {
                     let value = self.eval(value)?;
-                    self.set(*scope, name, value);
+                    self.set(*scope, name, value)?;
                 }
-                self.set(Scope::Local, result_var, Value::Bool(matched));
+                self.set(Scope::Local, result_var, Value::Bool(matched))?;
             }
             Step::Delete { scope, name } => self.delete(*scope, name),
             Step::AppendList {
@@ -2256,13 +2247,13 @@ impl<R: Random> Runner<'_, R> {
                 if !*unique || !list.iter().any(|entry| entry.reads_as(&item)) {
                     list.push(item);
                 }
-                self.set(*scope, name, Value::List(list));
+                self.set(*scope, name, Value::List(list))?;
             }
             Step::RemoveList { scope, name, item } => {
                 let item = self.eval(item)?;
                 let mut list = native_list(self.get(*scope, name));
                 list.retain(|entry| !entry.reads_as(&item));
-                self.set(*scope, name, Value::List(list));
+                self.set(*scope, name, Value::List(list))?;
             }
             Step::SetObjectField {
                 scope,
@@ -2274,7 +2265,7 @@ impl<R: Random> Runner<'_, R> {
                 let value = self.eval(value)?;
                 let mut object = native_object(self.get(*scope, name));
                 object.insert(key, value);
-                self.set(*scope, name, Value::Object(object));
+                self.set(*scope, name, Value::Object(object))?;
             }
             Step::Transaction(steps) => {
                 let changed_before = self.changed.clone();
@@ -2299,13 +2290,13 @@ impl<R: Random> Runner<'_, R> {
                     return Err(RunError::InvalidMutexTtl(ttl_seconds));
                 }
                 if self.has_var(*scope, name) {
-                    self.set(Scope::Local, result_var, Value::Null(()));
+                    self.set(Scope::Local, result_var, Value::Null(()))?;
                 } else {
                     let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
                     let expires_at = now.checked_add(ttl_seconds).ok_or(RunError::Overflow)?;
                     let token = generate_uuid_v4(self.random);
-                    self.set_with_expiry(*scope, name, Value::Text(token.clone()), expires_at);
-                    self.set(Scope::Local, result_var, Value::Text(token));
+                    self.set_with_expiry(*scope, name, Value::Text(token.clone()), expires_at)?;
+                    self.set(Scope::Local, result_var, Value::Text(token))?;
                 }
             }
             Step::ReleaseMutex { scope, name, token } => {
@@ -2324,7 +2315,7 @@ impl<R: Random> Runner<'_, R> {
                 let score = number(&self.eval(score)?)?;
                 let mut scores = native_object(self.get(*scope, name));
                 scores.insert(participant, Value::Number(score));
-                self.set(*scope, name, Value::Object(scores));
+                self.set(*scope, name, Value::Object(scores))?;
             }
             Step::ChangeScore {
                 scope,
@@ -2342,7 +2333,7 @@ impl<R: Random> Runner<'_, R> {
                     .unwrap_or(0);
                 let score = current.checked_add(by).ok_or(RunError::Overflow)?;
                 scores.insert(participant, Value::Number(score));
-                self.set(*scope, name, Value::Object(scores));
+                self.set(*scope, name, Value::Object(scores))?;
             }
             Step::ScheduleTask {
                 timestamp,
@@ -2408,7 +2399,7 @@ impl<R: Random> Runner<'_, R> {
                     .map(|parameter| (parameter.clone(), self.locals.get(parameter).cloned()))
                     .collect();
                 for (parameter, argument) in parameters.iter().zip(arguments) {
-                    self.locals.insert(parameter.clone(), argument);
+                    self.set(Scope::Local, parameter, argument)?;
                 }
                 let flow = self.block(steps);
                 for (parameter, prior) in previous {
@@ -2423,7 +2414,7 @@ impl<R: Random> Runner<'_, R> {
                     Flow::Stop => return Ok(Flow::Stop),
                     Flow::Return(value) => {
                         if let Some(value) = value {
-                            self.locals.insert("result".to_owned(), value);
+                            self.set(Scope::Local, "result", value)?;
                         }
                     }
                     Flow::Continue => {}
@@ -2476,8 +2467,27 @@ impl<R: Random> Runner<'_, R> {
                 }
                 for index in 1..=raw_count {
                     if let Some(name) = index_var {
-                        self.set(Scope::Local, name, Value::Number(index));
+                        self.set(Scope::Local, name, Value::Number(index))?;
                     }
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
+            Step::While {
+                condition,
+                max_turns,
+                body,
+            } => {
+                let mut turns = 0;
+                while self.eval(condition)?.is_truthy() {
+                    if turns == *max_turns {
+                        return Err(RunError::WhileNotOver(*max_turns));
+                    }
+                    turns += 1;
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
@@ -2504,7 +2514,7 @@ impl<R: Random> Runner<'_, R> {
                     ));
                 }
                 for item in items {
-                    self.set(Scope::Local, item_var, Value::Text(item));
+                    self.set(Scope::Local, item_var, Value::Text(item))?;
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
@@ -2528,13 +2538,13 @@ impl<R: Random> Runner<'_, R> {
                     ));
                 }
                 for (index, item) in items.into_iter().enumerate() {
-                    self.set(Scope::Local, item_var, item);
+                    self.set(Scope::Local, item_var, item)?;
                     if let Some(name) = index_var {
                         self.set(
                             Scope::Local,
                             name,
                             Value::Number(i64::try_from(index).unwrap_or(i64::MAX)),
-                        );
+                        )?;
                     }
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
@@ -2565,7 +2575,7 @@ impl<R: Random> Runner<'_, R> {
                     return self.block(on_cooldown);
                 }
                 let next_until = now.saturating_add(secs);
-                self.set(*scope, &storage_key, Value::Number(next_until));
+                self.set(*scope, &storage_key, Value::Number(next_until))?;
                 self.cooldown_remaining = 0;
                 self.cooldown_until = next_until;
             }
@@ -3795,7 +3805,8 @@ impl<R: Random> Runner<'_, R> {
         )
     }
 
-    fn set(&mut self, scope: Scope, name: &str, value: Value) {
+    fn set(&mut self, scope: Scope, name: &str, value: Value) -> Result<(), RunError> {
+        self.spend_storage(&value)?;
         match scope {
             Scope::Local => {
                 self.locals.insert(name.to_owned(), value);
@@ -3810,10 +3821,18 @@ impl<R: Random> Runner<'_, R> {
                 );
             }
         }
+        Ok(())
     }
 
-    fn set_with_expiry(&mut self, scope: Scope, name: &str, value: Value, expires_at: i64) {
+    fn set_with_expiry(
+        &mut self,
+        scope: Scope,
+        name: &str,
+        value: Value,
+        expires_at: i64,
+    ) -> Result<(), RunError> {
         debug_assert_ne!(scope, Scope::Local);
+        self.spend_storage(&value)?;
         self.changed.insert(
             (scope, name.to_owned()),
             ChangedVariable {
@@ -3821,6 +3840,7 @@ impl<R: Random> Runner<'_, R> {
                 expires_at: Some(expires_at),
             },
         );
+        Ok(())
     }
 
     fn delete(&mut self, scope: Scope, name: &str) {

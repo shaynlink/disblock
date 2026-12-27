@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.version, v.summary, v.created_at, v.program AS \"program: DbJson<Program>\"\n           FROM bot_versions v\n           JOIN bots b ON b.id = v.bot_id\n           WHERE v.bot_id = $1 AND v.version = $2 AND b.owner_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "summary",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "summary"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "program: DbJson<Program>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "program"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2c4b708caa0385ce1cca8fe9bf9bde0139063f57ed3296a85b04e6574382de0a"
+}

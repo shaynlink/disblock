@@ -60,6 +60,7 @@ export const ARCHIVE_DURATIONS = [
   ["24 hours", "1440"],
   ["3 days", "4320"],
   ["1 week", "10080"],
+  ["the channel's default time", "default"],
 ];
 
 export const COMMAND_PERMISSION_OPTIONS = [
@@ -79,6 +80,9 @@ export const COMMAND_CONTEXT_OPTIONS = [
   ["DM only", "bot_dm"],
   ["Server + DM", "guild_bot_dm"],
   ["Everywhere", "guild_bot_dm_private_channel"],
+  ["DM + other people's DMs", "bot_dm_private_channel"],
+  ["Server + other people's DMs", "guild_private_channel"],
+  ["Other people's DMs only", "private_channel"],
 ] as const;
 
 export const COMMAND_INSTALLATION_OPTIONS = [

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bot_environments WHERE slug = 'test'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "959b76189b8dc5939ef638acbbe780c6d5c26d1c4ef5aab58ab2f0d16b73b44f"
+}

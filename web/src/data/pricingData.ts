@@ -1,11 +1,11 @@
 import type { Plan, PlanLimits } from "../api.ts";
 import type { FaqItem } from "./landingData.ts";
 import type { Locale } from "./publicRoutes.ts";
-import { cloudSpace, formatCount, formatEuros } from "../lib/plan.ts";
+import { formatCount, formatEuros } from "../lib/plan.ts";
 import { PLAN_GRID } from "./planGrid.ts";
 
 /** When the plans or this page last changed: the sitemap's `lastmod`. */
-export const PRICING_UPDATED = "2026-12-17";
+export const PRICING_UPDATED = "2026-12-27";
 
 /** One row of the plan comparison table: a label and how to show each plan's value. */
 export interface PricingRow {
@@ -97,10 +97,17 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
         },
         { label: "Execution history", value: (limits) => `${limits.history_days} days` },
         {
+          label: "API requests per minute",
+          value: (limits) => formatCount(limits.api_requests_per_minute, "en"),
+        },
+        {
+          label: "Outgoing webhooks",
+          value: (limits) => formatCount(limits.outgoing_webhooks, "en"),
+        },
+        {
           label: "Program versions kept",
           value: (limits) => (limits.versions === null ? "All" : `Last ${limits.versions}`),
         },
-        { label: "Cloud images", value: (limits) => cloudSpace(limits, "en") },
         { label: "Custom status", value: (limits) => (limits.presence ? "Included" : "—") },
         {
           label: "“Made with Disblock” footer",
@@ -116,7 +123,7 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
     },
     credits: {
       heading: "Prepaid credits",
-      text: `Top up ${topUps("en", "or")} for your account. When a bot passes its monthly runs, it buys ${formatCount(credits.block_executions, "en")} more for ${formatEuros(credits.block_cents, "en")}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month.`,
+      text: `Top up ${topUps("en", "or")} for your account. When a bot passes its monthly runs, it buys ${formatCount(credits.block_executions, "en")} more for ${formatEuros(credits.block_cents, "en")}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.`,
       exampleTitle: "Example",
       example: `A Pro bot that needs 27,000 runs in a month uses its 25,000 runs, then buys 2 blocks of ${formatCount(credits.block_executions, "en")}: ${formatEuros(credits.block_cents * 2, "en")} from your credits.`,
     },
@@ -126,7 +133,7 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
         {
           question: "What happens when a bot reaches its monthly runs?",
           answer:
-            "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
+            "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
         },
         {
           question: "Is the price per bot or per account?",
@@ -213,11 +220,18 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
         },
         { label: "Historique des exécutions", value: (limits) => `${limits.history_days} jours` },
         {
+          label: "Requêtes API par minute",
+          value: (limits) => formatCount(limits.api_requests_per_minute, "fr"),
+        },
+        {
+          label: "Webhooks sortants",
+          value: (limits) => formatCount(limits.outgoing_webhooks, "fr"),
+        },
+        {
           label: "Versions du programme conservées",
           value: (limits) =>
             limits.versions === null ? "Toutes" : `Les ${limits.versions} dernières`,
         },
-        { label: "Images du Cloud", value: (limits) => cloudSpace(limits, "fr") },
         { label: "Statut personnalisé", value: (limits) => (limits.presence ? "Inclus" : "—") },
         {
           label: "Pied « Made with Disblock »",
@@ -233,7 +247,7 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
     },
     credits: {
       heading: "Crédits prépayés",
-      text: `Rechargez ${topUps("fr", "ou")} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète ${formatCount(credits.block_executions, "fr")} de plus pour ${formatEuros(credits.block_cents, "fr")}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant.`,
+      text: `Rechargez ${topUps("fr", "ou")} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète ${formatCount(credits.block_executions, "fr")} de plus pour ${formatEuros(credits.block_cents, "fr")}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.`,
       exampleTitle: "Exemple",
       example: `Un bot Pro qui a besoin de 27 000 exécutions dans le mois utilise ses 25 000 exécutions, puis achète 2 tranches de ${formatCount(credits.block_executions, "fr")} : ${formatEuros(credits.block_cents * 2, "fr")} pris sur vos crédits.`,
     },
@@ -243,7 +257,7 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
         {
           question: "Que se passe-t-il quand un bot atteint ses exécutions mensuelles ?",
           answer:
-            "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup.",
+            "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup.",
         },
         {
           question: "Le prix est-il par bot ou par compte ?",

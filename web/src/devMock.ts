@@ -2,18 +2,19 @@ import type {
   AccountBilling,
   AccountReferral,
   BillingStatus,
-  MediaUploadRequest,
   Plan,
   PlanLimits,
   PlanOffer,
+  ProgramCheck,
+  ProgramFormat,
   PromoRedeemResult,
 } from "./api.ts";
-import { ApiError } from "./api.ts";
-import { type Media, mediaAddress, type MediaPage, type MediaUse } from "./lib/media.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import type { RemoteDraft, RemoteDraftState } from "./lib/drafts.ts";
 import type {
+  AppConnection,
+  AuthorizationReview,
   Bot,
   BotSuspension,
   BotDeployment,
@@ -31,16 +32,21 @@ import type {
   Installation,
   EnvironmentCommand,
   ExecutionEntry,
+  NewOutgoingWebhook,
+  NewPersonalToken,
+  OutgoingWebhook,
+  PersonalToken,
   Program,
   RestoredProgram,
   SavedProgram,
   SetWebhookSecretResponse,
   User,
+  WebhookDelivery,
 } from "./types.ts";
 
 const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
 
-/** The server's plan catalog (`crates/server/src/plans.rs`), for local development. */
+/** The server's plan catalog (`crates/core/src/plans.rs`), for local development. */
 const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free: {
     price_month_cents: 0,
@@ -50,11 +56,12 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     saved_variables: 5,
     history_days: 7,
     versions: 10,
-    cloud: { bytes: 20_000_000, files: 50 },
     gateway: false,
     presence: false,
     watermark: true,
     priority_support: false,
+    api_requests_per_minute: 60,
+    outgoing_webhooks: 1,
   },
   pro: {
     price_month_cents: 600,
@@ -64,11 +71,12 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     saved_variables: null,
     history_days: 30,
     versions: 50,
-    cloud: { bytes: 5_000_000_000, files: 10_000 },
     gateway: true,
     presence: true,
     watermark: false,
     priority_support: false,
+    api_requests_per_minute: 120,
+    outgoing_webhooks: 3,
   },
   ultra: {
     price_month_cents: 2_000,
@@ -78,11 +86,12 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     saved_variables: null,
     history_days: 90,
     versions: null,
-    cloud: { bytes: 20_000_000_000, files: 40_000 },
     gateway: true,
     presence: true,
     watermark: false,
     priority_support: true,
+    api_requests_per_minute: 300,
+    outgoing_webhooks: 10,
   },
   max: {
     price_month_cents: 5_000,
@@ -92,11 +101,12 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     saved_variables: null,
     history_days: 180,
     versions: null,
-    cloud: { bytes: 50_000_000_000, files: 100_000 },
     gateway: true,
     presence: true,
     watermark: false,
     priority_support: true,
+    api_requests_per_minute: 600,
+    outgoing_webhooks: 25,
   },
 };
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
@@ -219,6 +229,7 @@ export function createDevMockHandler(
   suspended: BotSuspension["reason"] | null = null,
   gatewayGrace = true,
   tokenRejected = false,
+  apiVersion: ApiVersion | null = null,
 ): DevMockHandler {
   const waitlisted = account === "waitlisted";
   const user: User = {
@@ -228,11 +239,9 @@ export function createDevMockHandler(
     avatar: null,
     admitted: !waitlisted,
     waitlist_position: waitlisted ? 3 : null,
-    cloud: true,
   };
 
-  const hoursAgo = (hours: number): string =>
-    new Date(Date.now() - Math.round(hours * 3_600_000)).toISOString();
+  let creditCapCents: number | null = null;
 
   let bot: BotDetail = {
     id: DEMO_BOT_ID,
@@ -258,6 +267,8 @@ export function createDevMockHandler(
     workspace: structuredClone(starterWorkspace),
     program_version: 2,
     program: structuredClone(INITIAL_PROGRAM),
+    latest_version: null,
+    unopened_version: null,
   };
 
   const mockDraft = createMockDraft();
@@ -269,6 +280,7 @@ export function createDevMockHandler(
         summary: "/hello — Say hello",
         handler_count: 1,
         subflow_count: 0,
+        has_blocks: true,
         created_at: new Date("2026-11-29T12:05:00Z").toISOString(),
         workspace: structuredClone(starterWorkspace),
         program: structuredClone(INITIAL_PROGRAM),
@@ -281,6 +293,7 @@ export function createDevMockHandler(
         summary: "/ticket — Ticket channel setup",
         handler_count: 1,
         subflow_count: 0,
+        has_blocks: true,
         created_at: new Date("2026-11-29T11:30:00Z").toISOString(),
         workspace: structuredClone(RICH_TICKET_WORKSPACE),
         program: structuredClone(RICH_TICKET_PROGRAM),
@@ -292,6 +305,30 @@ export function createDevMockHandler(
   // reusable secret plaintext after the simulated save completes.
   const botSecrets = new Map<string, string>();
   let nextVersionId = 3;
+
+  let personalTokens: PersonalToken[] = [
+    {
+      id: "33333333-3333-3333-3333-333333333331",
+      name: "Deploys from GitHub",
+      hint: "x7Qa",
+      scopes: ["bots:read", "deploy:test"],
+      bot_ids: [DEMO_BOT_ID],
+      created_at: hoursAgo(24 * 20),
+      expires_at: hoursAgo(-24 * 70),
+      last_used_at: hoursAgo(3),
+    },
+  ];
+  let appConnections: AppConnection[] = [
+    {
+      id: "33333333-3333-3333-3333-333333333332",
+      client_name: "Demo assistant",
+      client_host: "assistant.example.com",
+      scopes: ["bots:read", "logs:read"],
+      bot_ids: null,
+      created_at: hoursAgo(24 * 5),
+      last_used_at: hoursAgo(1),
+    },
+  ];
 
   const intents: BotIntents = { members: true, message_content: true };
 
@@ -377,13 +414,59 @@ export function createDevMockHandler(
     summary: detail.summary,
     handler_count: detail.handler_count,
     subflow_count: detail.subflow_count,
+    has_blocks: detail.has_blocks,
     created_at: detail.created_at,
   });
+  // A version saved through the API: a program, without blocks, that is online nowhere.
+  const saveThroughApi = (): void => {
+    const latest = structuredClone(versions[0].detail.program);
+    const program: Program = {
+      ...latest,
+      handlers: [
+        ...latest.handlers,
+        {
+          trigger: {
+            type: "slash_command",
+            name: "bye",
+            description: "Say goodbye",
+            options: [],
+          },
+          actions: [{ type: "reply", content: "See you soon {user}!", ephemeral: false }],
+        },
+      ],
+    };
+    const version = nextVersionId++;
+    versions.unshift({
+      detail: {
+        id: version,
+        version,
+        summary: `${program.handlers.length} triggers (/hello, /bye)`,
+        handler_count: program.handlers.length,
+        subflow_count: program.subflows?.length ?? 0,
+        has_blocks: false,
+        created_at: new Date().toISOString(),
+        workspace: null,
+        program,
+      },
+    });
+  };
 
   let connectedAt: number | null = null;
 
   // Production runs the latest saved version, as after a save without a test environment.
   let deployedVersionId = versions[0].detail.id;
+  if (apiVersion === "saved") {
+    saveThroughApi();
+  }
+  let awaitsApiVersion = apiVersion === "meanwhile";
+  /** Someone else saves while the bot is open: found out by the first save or by the history. */
+  const saveMeanwhile = (): void => {
+    if (awaitsApiVersion) {
+      awaitsApiVersion = false;
+      saveThroughApi();
+      rememberApiVersion();
+    }
+  };
   let nextDeploymentId = 3;
   const deployments: BotDeployment[] = [2, 1].map((versionId, index) => ({
     id: versionId,
@@ -472,75 +555,6 @@ export function createDevMockHandler(
     suspension: bot.suspension && { ...bot.suspension },
   });
 
-  const cloud = new Map<string, Media>();
-  const awaited = new Map<string, MediaUploadRequest>();
-  const sources = new Map<string, string>();
-  /** The Cloud. The files themselves are not mocked: tests answer for the storage. */
-  const mockCloud = (method: string, path: string, body: unknown): unknown => {
-    const url = new URL(path, "http://mock");
-    const [, , id, action] = url.pathname.split("/");
-    if (!id && method === "GET") {
-      const search = (url.searchParams.get("q") ?? "").toLowerCase();
-      const items = [...cloud.values()].toReversed();
-      const page: MediaPage = {
-        items: items.filter(({ name }) => name.toLowerCase().includes(search)),
-        next: null,
-        usage: {
-          bytes: items.reduce((total, { bytes }) => total + bytes, 0),
-          files: items.length,
-          quota: PLAN_LIMITS.free.cloud,
-        },
-      };
-      return page;
-    }
-    if (!id && method === "POST") {
-      const upload = body as MediaUploadRequest;
-      const known = cloud.get(sources.get(upload.source_sha256) ?? "");
-      if (known) {
-        return { media: known };
-      }
-      const uploadId = crypto.randomUUID();
-      awaited.set(uploadId, upload);
-      return { upload: { id: uploadId, url: `/mock-storage/${uploadId}` } };
-    }
-    const upload = awaited.get(id ?? "");
-    if (id && upload && action === "complete") {
-      awaited.delete(id);
-      sources.set(upload.source_sha256, id);
-      const media: Media = {
-        id,
-        name: upload.name,
-        content_type: upload.content_type,
-        bytes: upload.bytes,
-        width: 640,
-        height: 480,
-        created_at: new Date().toISOString(),
-      };
-      cloud.set(id, media);
-      return media;
-    }
-    const media = cloud.get(id ?? "");
-    if (!media) {
-      throw new ApiError(404, "not found");
-    }
-    if (action === "uses") {
-      const isUsed = JSON.stringify([bot.workspace, mockDraft.read()]).includes(
-        mediaAddress(media.id),
-      );
-      const uses: MediaUse[] = isUsed ? [{ bot_id: bot.id, bot_name: bot.name, live: false }] : [];
-      return uses;
-    }
-    if (method === "PATCH") {
-      media.name = (body as { name: string }).name;
-      return { ...media };
-    }
-    if (method === "DELETE") {
-      cloud.delete(media.id);
-      return null;
-    }
-    return media;
-  };
-
   return {
     async request<T>(method: string, path: string, body?: unknown): Promise<T> {
       if (method === "GET" && path === "/me") {
@@ -568,7 +582,15 @@ export function createDevMockHandler(
         ) {
           bot = { ...bot, interactions_verified_at: new Date().toISOString() };
         }
-        return structuredClone(bot) as T;
+        const latest = versions[0].detail;
+        const detail: BotDetail = structuredClone({
+          ...bot,
+          latest_version: latest.version,
+          unopened_version: latest.has_blocks
+            ? null
+            : { program: latest.program, online: deployedVersionId === latest.id },
+        });
+        return detail as T;
       }
       if (method === "PATCH" && path === `/bots/${bot.id}`) {
         const payload = body as { enabled?: boolean } | undefined;
@@ -641,11 +663,25 @@ export function createDevMockHandler(
         return { program_version: 2, registry: discordCapabilityRegistry, intents } as T;
       }
       if (method === "PUT" && path === `/bots/${bot.id}/program`) {
-        const payload = body as { version?: number; workspace: object; program: Program };
+        const payload = body as {
+          version?: number;
+          workspace: object;
+          program: Program;
+          base_version?: number | null;
+        };
         if (payload.version !== 2) {
           throw new Error(
             "this editor requires program version 2; reset the workspace before saving",
           );
+        }
+        saveMeanwhile();
+        const latest = versions[0].detail.version;
+        if (typeof payload.base_version === "number" && payload.base_version !== latest) {
+          const { ApiError } = await import("./api.ts");
+          throw new ApiError(409, `version ${latest} was saved in the meantime`, {
+            code: "version_conflict",
+            version: latest,
+          });
         }
         bot = {
           ...bot,
@@ -665,6 +701,7 @@ export function createDevMockHandler(
             summary,
             handler_count: payload.program.handlers.length,
             subflow_count: payload.program.subflows?.length ?? 0,
+            has_blocks: true,
             created_at: new Date().toISOString(),
             workspace: structuredClone(payload.workspace),
             program: structuredClone(payload.program),
@@ -672,7 +709,7 @@ export function createDevMockHandler(
         });
         deployVersion(versionNum);
         mockDraft.remove();
-        const saved: SavedProgram = { environment: "production" };
+        const saved: SavedProgram = { environment: "production", version: versionNum };
         return saved as T;
       }
       if (path === `/bots/${bot.id}/draft`) {
@@ -684,9 +721,12 @@ export function createDevMockHandler(
           return state as T;
         }
         if (method === "PUT") {
-          const { workspace } = body as { workspace: object };
+          const { workspace, base_version } = body as {
+            workspace: object;
+            base_version: number | null;
+          };
           const updated_at = new Date().toISOString();
-          mockDraft.write({ workspace: structuredClone(workspace), updated_at });
+          mockDraft.write({ workspace: structuredClone(workspace), base_version, updated_at });
           return { updated_at } as T;
         }
         if (method === "DELETE") {
@@ -695,6 +735,7 @@ export function createDevMockHandler(
         }
       }
       if (method === "GET" && path === `/bots/${bot.id}/versions`) {
+        saveMeanwhile();
         return versions.map((item) => summaryOf(item.detail)) as T;
       }
       const versionMatch = /^\/bots\/[^/]+\/versions\/(\d+)$/.exec(path);
@@ -711,9 +752,11 @@ export function createDevMockHandler(
         const found = versions.find((item) => item.detail.id === versionId);
         if (found) {
           const restoredVersionNum = nextVersionId++;
+          const made = body as { workspace: object } | undefined;
+          const workspace = found.detail.workspace ?? made?.workspace ?? null;
           bot = {
             ...bot,
-            workspace: structuredClone(found.detail.workspace),
+            workspace: structuredClone(workspace ?? bot.workspace),
             program: structuredClone(found.detail.program),
           };
           const created: BotVersionDetail = {
@@ -721,6 +764,8 @@ export function createDevMockHandler(
             id: restoredVersionNum,
             version: restoredVersionNum,
             summary: `Restored v${found.detail.version}`,
+            workspace: structuredClone(workspace),
+            has_blocks: workspace !== null,
             created_at: new Date().toISOString(),
           };
           versions.unshift({ detail: created });
@@ -875,14 +920,19 @@ export function createDevMockHandler(
         }));
         return plans as T;
       }
-      if (method === "GET" && path === `/billing/bots/${bot.id}`) {
+      if (path === `/billing/bots/${bot.id}` || path === `/billing/bots/${bot.id}/credit-cap`) {
+        if (method === "PUT") {
+          creditCapCents = (body as { cap_cents: number | null }).cap_cents;
+        }
         const status: BillingStatus = {
           plan,
           limits: PLAN_LIMITS[plan],
           status: plan === "free" ? null : "active",
           cancel_at_period_end: false,
           executions_this_month: executions.length,
-          extra_executions: 0,
+          extra_executions: 1_000,
+          credits_spent_cents: 50,
+          monthly_credit_cap_cents: creditCapCents,
           approximate_guild_count: 3,
           // A Free bot created before plans: still in its gateway grace,
           // unless `?mockGrace=none` previews one created since.
@@ -892,6 +942,81 @@ export function createDevMockHandler(
               : null,
         };
         return status as T;
+      }
+      if (method === "GET" && path.startsWith("/program-format")) {
+        const named = new URLSearchParams(path.split("?")[1]).get("names")?.split(",");
+        const format: ProgramFormat = named
+          ? {
+              described: Object.fromEntries(named.map((name) => [name, { type: "object" }])),
+              $defs: {},
+            }
+          : { overview: "## Triggers\n- slash_command\n\n## Actions\n- reply\n" };
+        return format as T;
+      }
+      if (method === "POST" && path === `/bots/${bot.id}/program/check`) {
+        const { program } = body as { program: Program };
+        const faulty = program.handlers.findIndex(({ actions }) => actions.length === 0);
+        const check: ProgramCheck =
+          faulty < 0
+            ? { program: structuredClone(program) }
+            : {
+                error: {
+                  code: "invalid_program",
+                  message: "a trigger needs at least one action",
+                  location: { handler: faulty },
+                },
+              };
+        return check as T;
+      }
+      const outgoingMatch =
+        /^\/bots\/[^/]+\/outgoing-webhooks(?:\/([^/]+)(?:\/(secret|test|deliveries)(?:\/([^/]+)\/replay)?)?)?$/.exec(
+          path,
+        );
+      if (outgoingMatch) {
+        const [, webhookId, part, deliveryId] = outgoingMatch;
+        const answer = await mockOutgoingWebhooks(method, webhookId, part, deliveryId, body);
+        return structuredClone(answer) as T;
+      }
+      if (method === "GET" && path === "/account/tokens") {
+        return structuredClone(personalTokens) as T;
+      }
+      if (method === "POST" && path === "/account/tokens") {
+        const { expires_in_days: days, ...asked } = body as NewPersonalToken;
+        const created: PersonalToken = {
+          ...asked,
+          id: crypto.randomUUID(),
+          hint: "mock",
+          created_at: hoursAgo(0),
+          expires_at: days === null ? null : hoursAgo(-24 * days),
+          last_used_at: null,
+        };
+        personalTokens = [created, ...personalTokens];
+        return { ...created, token: "disblock_pat_not-a-real-token-mock" } as T;
+      }
+      if (method === "DELETE" && path.startsWith("/account/tokens/")) {
+        personalTokens = personalTokens.filter((token) => !path.endsWith(token.id));
+        return undefined as T;
+      }
+      if (method === "GET" && path === "/account/connections") {
+        return structuredClone(appConnections) as T;
+      }
+      if (method === "DELETE" && path.startsWith("/account/connections/")) {
+        appConnections = appConnections.filter((connection) => !path.endsWith(connection.id));
+        return undefined as T;
+      }
+      if (path.startsWith("/oauth/authorization")) {
+        if (method === "POST") {
+          return { redirect_to: "#answered" } as T;
+        }
+        const verified = new URLSearchParams(path.split("?")[1]).has("verified");
+        const review: AuthorizationReview = {
+          client_name: "Demo assistant",
+          client_host: verified ? "assistant.example.com" : null,
+          returns_to: verified ? "assistant.example.com" : null,
+          scopes: ["bots:read", "logs:read", "programs:write", "deploy:production"],
+          username: user.username,
+        };
+        return review as T;
       }
       if (method === "GET" && path === "/billing/account") {
         const account: AccountBilling = {
@@ -925,7 +1050,7 @@ export function createDevMockHandler(
               name: bot.name,
               plan,
               executions_this_month: executions.length,
-              extra_executions: 0,
+              extra_executions: 1_000,
               monthly_executions: PLAN_LIMITS[plan].monthly_executions,
             },
           ],
@@ -987,12 +1112,6 @@ export function createDevMockHandler(
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
       }
-      if (path === "/media" || path.startsWith("/media/") || path.startsWith("/media?")) {
-        const answer = mockCloud(method, path, body);
-        if (answer !== undefined) {
-          return answer as T;
-        }
-      }
       throw new Error(`Unhandled dev mock API route: ${method} ${path}`);
     },
   };
@@ -1002,6 +1121,116 @@ let singletonHandler: DevMockHandler | null = null;
 
 /** The mock user: an admitted account, or (`?mockAccount=waitlisted`) on the waiting list. */
 export type MockAccount = "default" | "waitlisted";
+
+function hoursAgo(hours: number): string {
+  return new Date(Date.now() - hours * 3_600_000).toISOString();
+}
+
+let outgoingWebhooks: OutgoingWebhook[] = [
+  {
+    id: "22222222-2222-2222-2222-222222222222",
+    url: "https://status.example.com/disblock",
+    events: ["deployment.failed", "runs.failed"],
+    enabled: true,
+    over_limit: false,
+    gave_up_at: null,
+    failing_since: hoursAgo(5),
+    created_at: hoursAgo(400),
+  },
+];
+const webhookDeliveries = new Map<string, WebhookDelivery[]>([
+  [
+    "22222222-2222-2222-2222-222222222222",
+    [
+      {
+        id: "33333333-3333-3333-3333-333333333333",
+        event: "runs.failed",
+        status: "pending",
+        attempts: 4,
+        response_status: 503,
+        error: "the address answered 503",
+        created_at: hoursAgo(5),
+        next_attempt_at: hoursAgo(-2),
+      },
+      {
+        id: "44444444-4444-4444-4444-444444444444",
+        event: "deployment.failed",
+        status: "delivered",
+        attempts: 1,
+        response_status: 204,
+        error: null,
+        created_at: hoursAgo(30),
+        next_attempt_at: null,
+      },
+    ],
+  ],
+]);
+
+/** The outgoing webhooks of the demo bot; what is sent arrives at once. */
+async function mockOutgoingWebhooks(
+  method: string,
+  webhookId: string | undefined,
+  part: string | undefined,
+  deliveryId: string | undefined,
+  body: unknown,
+): Promise<unknown> {
+  const secret = "whsec_not-a-real-secret-mock";
+  const found = outgoingWebhooks.find((webhook) => webhook.id === webhookId);
+  if (!webhookId) {
+    if (method === "GET") {
+      return outgoingWebhooks;
+    }
+    const created: OutgoingWebhook = {
+      ...(body as NewOutgoingWebhook),
+      id: crypto.randomUUID(),
+      enabled: true,
+      over_limit: false,
+      gave_up_at: null,
+      failing_since: null,
+      created_at: hoursAgo(0),
+    };
+    outgoingWebhooks = [...outgoingWebhooks, created];
+    return { ...created, secret };
+  }
+  if (!found) {
+    const { ApiError } = await import("./api.ts");
+    throw new ApiError(404, "not found");
+  }
+  if (part === "secret") {
+    return { ...found, secret };
+  }
+  const deliveries = webhookDeliveries.get(found.id) ?? [];
+  if (part === "deliveries" && method === "GET") {
+    return deliveries;
+  }
+  if (part) {
+    const replayed = deliveries.find((delivery) => delivery.id === deliveryId);
+    const delivery: WebhookDelivery = {
+      id: replayed?.id ?? crypto.randomUUID(),
+      event: replayed?.event ?? "webhook.test",
+      status: "delivered",
+      attempts: 1,
+      response_status: 204,
+      error: null,
+      created_at: replayed?.created_at ?? hoursAgo(0),
+      next_attempt_at: null,
+    };
+    webhookDeliveries.set(
+      found.id,
+      replayed
+        ? deliveries.map((item) => (item === replayed ? delivery : item))
+        : [delivery, ...deliveries],
+    );
+    return delivery;
+  }
+  if (method === "DELETE") {
+    outgoingWebhooks = outgoingWebhooks.filter((webhook) => webhook !== found);
+    return undefined;
+  }
+  const updated = { ...found, ...(body as Partial<OutgoingWebhook>) };
+  outgoingWebhooks = outgoingWebhooks.map((webhook) => (webhook === found ? updated : webhook));
+  return updated;
+}
 
 /** `?mockSuspended=rate_limit|admin` previews a suspended bot. */
 function mockSuspended(): BotSuspension["reason"] | null {
@@ -1023,6 +1252,27 @@ function mockGatewayGrace(): boolean {
 /** `?mockToken=rejected` previews a bot whose token Discord refuses. */
 function mockTokenRejected(): boolean {
   return new URLSearchParams(window.location.search).get("mockToken") === "rejected";
+}
+
+/** When a version is saved through the API: before the bot is opened, or while it is. */
+type ApiVersion = "saved" | "meanwhile";
+
+/** `?mockApiVersion=saved|meanwhile` previews a version saved without blocks. */
+function mockApiVersion(): ApiVersion | null {
+  const param = new URLSearchParams(window.location.search).get("mockApiVersion");
+  if (param !== "meanwhile") {
+    return param === "saved" ? "saved" : null;
+  }
+  // It is still there once the page is reloaded.
+  return window.sessionStorage.getItem(MOCK_API_VERSION_KEY) ? "saved" : "meanwhile";
+}
+
+const MOCK_API_VERSION_KEY = "disblock_dev_mock_api_version";
+
+function rememberApiVersion(): void {
+  if (typeof sessionStorage !== "undefined") {
+    sessionStorage.setItem(MOCK_API_VERSION_KEY, "1");
+  }
 }
 
 /** How long the mock takes to "receive" Discord's PING after a bot connects. */
@@ -1091,6 +1341,7 @@ export async function tryDevMockRequest<T>(
     mockSuspended(),
     mockGatewayGrace(),
     mockTokenRejected(),
+    mockApiVersion(),
   );
   return { handled: true, data: await singletonHandler.request<T>(method, path, body) };
 }

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n             'tokens', (\n               SELECT COALESCE(jsonb_agg(jsonb_build_object(\n                 'name', t.name, 'scopes', t.scopes, 'bot_ids', t.bot_ids,\n                 'created_at', t.created_at, 'expires_at', t.expires_at,\n                 'last_used_at', t.last_used_at\n               ) ORDER BY t.created_at, t.id), '[]'::jsonb)\n               FROM personal_access_tokens t WHERE t.user_id = $1\n             ),\n             'applications', (\n               SELECT COALESCE(jsonb_agg(jsonb_build_object(\n                 'client_id', c.id, 'name', c.name, 'scopes', g.scopes, 'bot_ids', g.bot_ids,\n                 'created_at', g.created_at, 'last_used_at', g.last_used_at\n               ) ORDER BY g.created_at, g.id), '[]'::jsonb)\n               FROM oauth_grants g JOIN oauth_clients c ON c.id = g.client_id\n               WHERE g.user_id = $1\n             )\n           ) AS \"access!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "access!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "300c8d23c997e0b7cebe695389e1d160430f471217c12e874bf4d4aa3e1375dd"
+}

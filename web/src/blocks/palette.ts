@@ -145,6 +145,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           name: { en: "Loops", fr: "Boucles" },
           blocks: [
             "flow_repeat",
+            "flow_while",
             "flow_for_each_value",
             "flow_for_each",
             "flow_break",
@@ -481,13 +482,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Polls and files", fr: "Sondages et fichiers" },
-          blocks: [
-            "message_poll",
-            "poll_answer",
-            "end_poll",
-            "message_attachment",
-            "message_canvas",
-          ],
+          blocks: ["message_poll", "poll_answer", "end_poll", "message_attachment"],
         },
         {
           name: { en: "Reactions", fr: "Réactions" },

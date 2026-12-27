@@ -9,9 +9,10 @@ use uuid::Uuid;
 
 use super::{AdminIdentity, AdminUser};
 use crate::AppState;
-use crate::error::ApiError;
-use crate::guards::{self, Admission, Settings, Suspension, SuspensionReason};
-use crate::plans::Plan;
+use disblock_core::error::ApiError;
+use disblock_core::guards::{self, Admission, Settings};
+use disblock_core::plans::Plan;
+use disblock_core::suspension::{Suspension, SuspensionReason};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -262,6 +263,10 @@ async fn update_settings(
     Settings::update(&state.db, admin.id, settings).await?;
     state.runtime.refresh_settings().await?;
     tracing::info!(admin = %admin.id, ?settings, "cost guards changed");
+    // The settings are saved: a failed admission is retried by the hourly pass.
+    if let Err(error) = state.runtime.admit_waiting().await {
+        tracing::error!(%error, "waiting list admission failed");
+    }
     Ok(Json(settings))
 }
 
@@ -490,7 +495,7 @@ mod tests {
     use uuid::Uuid;
 
     use super::{PlanBots, plan_bots};
-    use crate::plans::Plan;
+    use disblock_core::plans::Plan;
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn counts_bots_per_plan(db: PgPool) {

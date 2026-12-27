@@ -2,6 +2,18 @@ import { expect, test } from "@playwright/test";
 import { DEMO_BOT_ID, applyTemplateByTitle, watchPageErrors } from "./helpers.ts";
 
 test.describe("Block Editor & Settings E2E (mock mode)", () => {
+  test("ignores the keydown events without a key that browser autofill sends", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+
+    await page.evaluate(`document.body.dispatchEvent(new Event("keydown", { bubbles: true }))`);
+    await page.keyboard.press("ControlOrMeta+k");
+
+    await expect(page.getByRole("dialog")).toBeVisible();
+    errors.assertClean();
+  });
+
   test("boots editor cleanly, opens the Logic, Text and Control flyouts, switches app theme & Block Search", async ({
     page,
   }) => {
@@ -93,7 +105,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await docsDialog.getByRole("tab", { name: "Help & Support" }).click();
     await expect(docsDialog.getByRole("link", { name: /Troubleshooting/ })).toHaveAttribute(
       "href",
-      "/docs/troubleshooting",
+      "/docs/troubleshooting/",
     );
     await docsDialog.getByRole("button", { name: "Close" }).click();
     await expect(docsDialog).toBeHidden();
@@ -198,7 +210,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(capability).toContainText("Privileged intent required");
     await expect(page.getByRole("link", { name: "Block docs" })).toHaveAttribute(
       "href",
-      "/docs/blocks/gateway-events#message_contains",
+      "/docs/blocks/gateway-events/#message_contains",
     );
     errors.assertClean();
   });
@@ -269,7 +281,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Replace token" }).click();
     await expect(page.getByText("Token replaced and verified with Discord.")).toBeVisible();
 
-    await page.getByRole("link", { name: "Secrets and webhooks" }).click();
+    await page.getByRole("link", { name: "Secrets and incoming webhooks" }).click();
     await page.getByLabel("Secret name").fill("weather_api");
     await page.getByLabel("Secret value").fill("never-show-this");
     await page.getByRole("button", { name: "Save secret" }).click();

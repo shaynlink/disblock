@@ -8,16 +8,8 @@ import type {
   Statement,
   Trigger,
 } from "../types.ts";
-import { type DrawnCanvas, drawCanvas } from "../canvas/resolve.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
-
-/** A file of a message, and the image it is when a canvas draws it. */
-export interface PreviewAttachment {
-  filename: string;
-  content: string;
-  image?: { canvas: DrawnCanvas; inEmbed: boolean };
-}
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -38,13 +30,14 @@ export interface PreviewMessage {
   embeds?: Embed[];
   components?: ComponentRow[];
   poll?: PollSpec;
-  attachments?: PreviewAttachment[];
+  attachments?: AttachmentSpec[];
   modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
   condition?:
     | "when the condition is met"
     | "otherwise"
     | "in each repeat iteration"
+    | "in each turn of the while loop"
     | "for each list item"
     | "while on cooldown";
 }
@@ -136,15 +129,12 @@ export function triggerLabel(trigger: Trigger): string {
   }
 }
 
-/** A message as its statement writes it, before its images are drawn. */
-type StatementMessage = Omit<PreviewMessage, "attachments"> & { attachments?: AttachmentSpec[] };
-
 function asPreviewMessage(
   statement: Statement,
   handlerIndex: number,
   trigger: string,
   condition: PreviewMessage["condition"],
-): StatementMessage | null {
+): PreviewMessage | null {
   switch (statement.type) {
     case "reply":
       return {
@@ -245,6 +235,13 @@ function asPreviewMessage(
   }
 }
 
+const LOOP_LABELS = {
+  repeat: "in each repeat iteration",
+  while: "in each turn of the while loop",
+  for_each: "for each list item",
+  for_each_value: "for each list item",
+} as const satisfies Record<string, PreviewMessage["condition"]>;
+
 function collectMessages(
   statements: Statement[],
   handlerIndex: number,
@@ -254,8 +251,8 @@ function collectMessages(
   visitedSubflows: Set<string>,
   nodes?: StatementNode[],
   subflowNodesByName?: Map<string, StatementNode[] | undefined>,
-): StatementMessage[] {
-  const messages: StatementMessage[] = [];
+): PreviewMessage[] {
+  const messages: PreviewMessage[] = [];
   for (let index = 0; index < statements.length; index++) {
     const statement = statements[index]!;
     const node = nodes?.[index];
@@ -284,13 +281,18 @@ function collectMessages(
       );
       continue;
     }
-    if (statement.type === "repeat" || statement.type === "for_each") {
+    if (
+      statement.type === "repeat" ||
+      statement.type === "while" ||
+      statement.type === "for_each" ||
+      statement.type === "for_each_value"
+    ) {
       messages.push(
         ...collectMessages(
           statement.do,
           handlerIndex,
           trigger,
-          statement.type === "repeat" ? "in each repeat iteration" : "for each list item",
+          LOOP_LABELS[statement.type],
           subflowsByName,
           visitedSubflows,
           node?.then,
@@ -391,56 +393,13 @@ export function getPreviewMessages(
       subflowNodesByName,
     ),
   );
-  const shown = messages.map(({ attachments, ...message }): PreviewMessage => ({
-    ...message,
-    ...(attachments
-      ? { attachments: attachments.map((file) => previewAttachment(file, program, map)) }
-      : {}),
-  }));
-  return watermark ? shown.map((message) => watermarkMessage(message, watermark)) : shown;
-}
-
-/**
- * A file as the preview shows it. The values of an image are only known when the bot runs: those
- * written on the block are used, and the canvas's test values for the others.
- */
-function previewAttachment(
-  { filename, content, canvas: use }: AttachmentSpec,
-  program: Program,
-  map: ProgramMap | null | undefined,
-): PreviewAttachment {
-  const canvas = program.canvases?.find(({ id }) => id === use?.id);
-  if (!use || !canvas) {
-    return { filename, content };
-  }
-  const samples = map?.canvases?.find(({ id }) => id === use.id)?.args ?? [];
-  const values = canvas.args.map(({ name, default: fallback }) => {
-    const given = use.args[name] ?? { type: "text", value: fallback };
-    const written =
-      given.type === "text"
-        ? previewText(given.value)
-        : given.type === "number" || given.type === "decimal"
-          ? String(given.value)
-          : "";
-    const isKnown = written !== "" && !written.includes("{");
-    const sample = samples.find((arg) => arg.name === name)?.sample;
-    return [name, isKnown ? written : (sample ?? written)];
-  });
-  return {
-    filename,
-    content,
-    image: {
-      canvas: drawCanvas(canvas, Object.fromEntries(values)),
-      inEmbed: use.in_embed,
-    },
-  };
+  return watermark ? messages.map((message) => watermarkMessage(message, watermark)) : messages;
 }
 
 /** Replace runtime placeholders with stable sample data for the visual preview. */
 export function previewText(value: string): string {
   return value
     .replaceAll("{user.name}", "SampleUser")
-    .replaceAll("{user.avatar}", "https://cdn.discordapp.com/embed/avatars/0.png")
     .replaceAll("{user.id}", "123456789012345678")
     .replaceAll("{user}", "@SampleUser")
     .replaceAll("{channel.id}", "123456789012345679")

@@ -1,6 +1,4 @@
-import type { ProgramCanvas } from "../canvas/canvas.ts";
 import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
-import { embedMediaIds } from "./embedMedia.ts";
 import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
 import {
   DISBLOCK_BOT_PERMISSIONS,
@@ -169,9 +167,6 @@ export interface ProgramDiff {
   addedSubflows: string[];
   modifiedSubflows: string[];
   removedSubflows: string[];
-  addedCanvases: string[];
-  modifiedCanvases: string[];
-  removedCanvases: string[];
   unchangedCount: number;
   hasChanges: boolean;
 }
@@ -202,37 +197,12 @@ function indexHandlers(handlers: Handler[]): Map<string, { label: string; signat
   return map;
 }
 
-interface NameChanges {
-  added: string[];
-  modified: string[];
-  removed: string[];
-  unchanged: number;
-}
-
-/** Compares the parts of two programs that go by a name. */
-function compareByName(
-  baseline: readonly (Subflow | ProgramCanvas)[] = [],
-  target: readonly (Subflow | ProgramCanvas)[] = [],
-): NameChanges {
-  const signatures = new Map(baseline.map((part) => [part.name, canonicalJson(part)]));
-  const names = new Set(target.map((part) => part.name));
-  const changes: NameChanges = {
-    added: [],
-    modified: [],
-    removed: [...signatures.keys()].filter((name) => !names.has(name)),
-    unchanged: 0,
-  };
-  for (const part of target) {
-    const before = signatures.get(part.name);
-    if (before === undefined) {
-      changes.added.push(part.name);
-    } else if (before !== canonicalJson(part)) {
-      changes.modified.push(part.name);
-    } else {
-      changes.unchanged += 1;
-    }
+function indexSubflows(subflows: Subflow[] | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const subflow of subflows ?? []) {
+    map.set(subflow.name, canonicalJson(subflow));
   }
-  return changes;
+  return map;
 }
 
 /** Compare a baseline program (e.g. saved version) against a target program (e.g. current workspace). */
@@ -261,23 +231,45 @@ export function diffPrograms(baseline: Program, target: Program): ProgramDiff {
     }
   }
 
-  const subflows = compareByName(baseline.subflows, target.subflows);
-  const canvases = compareByName(baseline.canvases, target.canvases);
-  const changes = {
+  const baseSubflows = indexSubflows(baseline.subflows);
+  const targetSubflows = indexSubflows(target.subflows);
+  const addedSubflows: string[] = [];
+  const modifiedSubflows: string[] = [];
+  const removedSubflows: string[] = [];
+
+  for (const [name, sig] of targetSubflows) {
+    const prev = baseSubflows.get(name);
+    if (prev === undefined) {
+      addedSubflows.push(name);
+    } else if (prev !== sig) {
+      modifiedSubflows.push(name);
+    } else {
+      unchangedCount += 1;
+    }
+  }
+  for (const name of baseSubflows.keys()) {
+    if (!targetSubflows.has(name)) {
+      removedSubflows.push(name);
+    }
+  }
+
+  const hasChanges =
+    addedHandlers.length > 0 ||
+    modifiedHandlers.length > 0 ||
+    removedHandlers.length > 0 ||
+    addedSubflows.length > 0 ||
+    modifiedSubflows.length > 0 ||
+    removedSubflows.length > 0;
+
+  return {
     addedHandlers,
     modifiedHandlers,
     removedHandlers,
-    addedSubflows: subflows.added,
-    modifiedSubflows: subflows.modified,
-    removedSubflows: subflows.removed,
-    addedCanvases: canvases.added,
-    modifiedCanvases: canvases.modified,
-    removedCanvases: canvases.removed,
-  };
-  return {
-    ...changes,
-    unchangedCount: unchangedCount + subflows.unchanged + canvases.unchanged,
-    hasChanges: Object.values(changes).some((names) => names.length > 0),
+    addedSubflows,
+    modifiedSubflows,
+    removedSubflows,
+    unchangedCount,
+    hasChanges,
   };
 }
 
@@ -336,7 +328,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant("EMBED_LINKS");
           }
-          if (stmt.attachments?.length || embedMediaIds(stmt.embeds).size > 0) {
+          if (stmt.attachments && stmt.attachments.length > 0) {
             grant("ATTACH_FILES");
           }
           break;
@@ -347,9 +339,6 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant("EMBED_LINKS");
-          }
-          if (embedMediaIds(stmt.embeds).size > 0) {
-            grant("ATTACH_FILES");
           }
           break;
         case "create_thread":
@@ -452,7 +441,9 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           visitStatements(stmt.else);
           break;
         case "repeat":
+        case "while":
         case "for_each":
+        case "for_each_value":
           visitStatements(stmt.do);
           break;
         default:

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO oauth_clients (id, name, redirect_uris)\n             VALUES ('app', 'Assistant', ARRAY['http://localhost/'])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "0d7a53079c5dc0ff23d7db173e33484272fc7edaeadec5fe4ec1ce4dbbe52748"
+}

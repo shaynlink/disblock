@@ -313,8 +313,12 @@ html:has(.site) body {
   --site-notch-x: clamp(1.75rem, 6vw, 5rem);
   /* Day's faint ink is tuned for the app's larger labels: here it captions white panels. */
   --ink-faint: #666c5f;
+  /* A word longer than its column breaks rather than widening the page. */
+  overflow-wrap: break-word;
   background-color: var(--surface-0);
   background-image: radial-gradient(var(--canvas-grid) 1.3px, transparent 1.3px);
+  /* From the middle, so that both gutters show the same dots. */
+  background-position: 50% 0;
   background-size: 22px 22px;
 }
 
@@ -333,6 +337,8 @@ html:has(.site) body {
 }
 
 .site-block:first-child {
+  /* The shadow of what the opening block holds stays inside it. */
+  overflow: clip;
   border-start-start-radius: clamp(20px, 3vw, 36px);
   border-start-end-radius: clamp(20px, 3vw, 36px);
 }
@@ -354,6 +360,35 @@ html:has(.site) body {
   background: var(--site-above);
   clip-path: path(
     "M0 0H96C90 0 88 2 85 6L79 14C76 18 73 20 67 20H29C23 20 20 18 17 14L11 6C8 2 6 0 0 0Z"
+  );
+  pointer-events: none;
+}
+
+/*
+ * A block under one of its own colour: the canvas shows between the two, along the edge and
+ * around the tab, so that they read as two blocks.
+ */
+.site-seam:not(:first-child) {
+  --site-seam: 4px;
+  margin-block-start: var(--site-seam);
+  /* Plain, without the canvas dots, which would only show as specks at this height. */
+  box-shadow: 0 calc(-1 * var(--site-seam)) 0 var(--surface-0);
+}
+
+.site-seam:not(:first-child)::before {
+  inset-block-start: calc(-1px - var(--site-seam));
+}
+
+.site-seam:not(:first-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: calc(var(--site-notch-x) - 2px);
+  inline-size: 100px;
+  block-size: 20px;
+  background: var(--surface-0);
+  clip-path: path(
+    "M0 0H100C94 0 92 2 89 6L83 14C80 18 77 20 71 20H29C23 20 20 18 17 14L11 6C8 2 6 0 0 0Z"
   );
   pointer-events: none;
 }
@@ -423,6 +458,42 @@ html:has(.site) body {
   background: rgb(21 23 19 / 0.28);
 }
 
+/* A comparison of two products on a narrow screen: each topic above its two answers. */
+@media (width < 40rem) {
+  .site-table-stacked {
+    display: block;
+    min-inline-size: 0;
+
+    > thead,
+    > tbody {
+      display: block;
+    }
+
+    > * > tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > thead td {
+      display: none;
+    }
+
+    > * > tr > * {
+      inline-size: auto;
+      overflow-wrap: break-word;
+    }
+
+    > tbody th {
+      grid-column: 1 / -1;
+      background: var(--surface-1);
+    }
+
+    > tbody td {
+      border-block-start: 0;
+    }
+  }
+}
+
 /* The landing's playable program. Its blocks shrink to the screen, and their fields with them. */
 .play-program .lb-mouth {
   grid-template-columns: var(--lb-arm) minmax(0, auto);
@@ -437,7 +508,9 @@ html:has(.site) body {
 }
 
 .play-input {
+  display: block;
   field-sizing: content;
+  resize: none;
   min-inline-size: 3ch;
   max-inline-size: 100%;
   min-block-size: 1.75rem;
@@ -449,6 +522,11 @@ html:has(.site) body {
   font-weight: 500;
 }
 
+/* A textarea starts at its top edge: this padding centres its single line like an input's. */
+textarea.play-input {
+  padding-block: 0.3125rem;
+}
+
 .play-input:focus-visible {
   outline: 3px solid #151713 !important;
   outline-offset: 1px !important;
@@ -456,7 +534,7 @@ html:has(.site) body {
 
 .play-remove {
   position: absolute;
-  inset: 0.5rem 0.625rem auto auto;
+  inset: 0.625rem 0.625rem auto auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -502,9 +580,11 @@ html:has(.site) body {
 /*
  * Blocks on the public pages, drawn like the editor's zelos renderer: each block's notch is
  * filled with the colour of the block above it (`--lb-above`), the last block of a stack shows
- * its tab, triggers wear a cap, and blocks with children open a C-shaped mouth.
+ * its tab, triggers wear a cap, and blocks with children open a C-shaped mouth, whose foot
+ * takes the tab of the last child.
  */
 .lb {
+  --lb-shade: 2px;
   --lb-notch-x: 14px;
   --lb-notch-w: 22px;
   --lb-notch-h: 6px;
@@ -533,7 +613,7 @@ html:has(.site) body {
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+  box-shadow: inset 0 calc(-1 * var(--lb-shade)) 0 rgb(0 0 0 / 0.18);
 }
 
 .lb-c > .lb-head {
@@ -547,17 +627,18 @@ html:has(.site) body {
   position: absolute;
   inset-inline-start: var(--lb-notch-x);
   inline-size: var(--lb-notch-w);
-  block-size: var(--lb-notch-h);
-  clip-path: polygon(0 0, 100% 0, 75% 100%, 25% 100%);
+  /* From above the shaded edge of the block it belongs to, so that no line cuts the tab off. */
+  block-size: calc(var(--lb-notch-h) + var(--lb-shade));
+  clip-path: polygon(0 0, 100% 0, 100% var(--lb-shade), 75% 100%, 25% 100%, 0 var(--lb-shade));
 }
 
 .lb-notched > .lb-head::before {
-  inset-block-start: 0;
+  inset-block-start: calc(-1 * var(--lb-shade));
   background: var(--lb-above);
 }
 
 .lb:last-child > :last-child::after {
-  inset-block-start: 100%;
+  inset-block-start: calc(100% - var(--lb-shade));
   background: var(--lb-colour);
   z-index: 1;
 }
@@ -573,9 +654,19 @@ html:has(.site) body {
   inset-block-end: 100%;
   inset-inline-start: 0;
   inline-size: 6.5rem;
-  block-size: 0.75rem;
+  /* A pixel over the block, or a hairline shows between the two on some screens. */
+  block-size: calc(0.75rem + 1px);
+  margin-block-end: -1px;
   border-radius: 100% 100% 0 0 / 100% 100% 0 0;
   background: var(--lb-colour);
+}
+
+/*
+ * Under the children by the radius of their corners, which would otherwise let the background
+ * through.
+ */
+.lb-arm {
+  margin-inline-end: -6px;
 }
 
 .lb-mouth {
@@ -583,17 +674,21 @@ html:has(.site) body {
   grid-template-columns: var(--lb-arm) auto;
 }
 
+/* Over the head and the foot by a pixel, for the same hairline. */
+.lb-arm {
+  margin-block: -1px;
+}
+
 .lb-inner {
   display: flex;
   flex-direction: column;
   min-block-size: 1.5rem;
-  padding-block-end: var(--lb-notch-h);
 }
 
 .lb-foot {
   block-size: 1rem;
   border-radius: 0 6px 6px 6px;
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+  box-shadow: inset 0 calc(-1 * var(--lb-shade)) 0 rgb(0 0 0 / 0.18);
 }
 
 .lb-field {

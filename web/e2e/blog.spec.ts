@@ -18,7 +18,7 @@ test.describe("Blog", () => {
     await expect(postLink).toBeVisible();
     await postLink.click();
 
-    await expect(page).toHaveURL(/\/blog\/welcome-bot-without-code$/);
+    await expect(page).toHaveURL(/\/blog\/welcome-bot-without-code\/$/);
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -28,7 +28,7 @@ test.describe("Blog", () => {
     await expect(page.locator("time").first()).toBeVisible();
 
     await page.getByRole("link", { name: "Verification Gate" }).first().click();
-    await expect(page).toHaveURL(/\/templates\/verification-gate$/);
+    await expect(page).toHaveURL(/\/templates\/verification-gate\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "Verification Gate" })).toBeVisible();
 
     errors.assertClean();
@@ -40,7 +40,7 @@ test.describe("Blog", () => {
     await page.goto("/blog/welcome-bot-without-code");
     await page.getByLabel("Language").selectOption("fr");
 
-    await expect(page).toHaveURL(/\/fr\/blog\/welcome-bot-without-code$/);
+    await expect(page).toHaveURL(/\/fr\/blog\/welcome-bot-without-code\/$/);
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -60,7 +60,7 @@ test.describe("Blog", () => {
       .getByRole("link", { name: "Hosting" })
       .click();
 
-    await expect(page).toHaveURL(/\/blog\/tag\/hosting$/);
+    await expect(page).toHaveURL(/\/blog\/tag\/hosting\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "Hosting articles" })).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Discord bot hosting options compared (2026)" }),

@@ -1,4 +1,3 @@
-import { CANVAS_ARGS_MUTATOR } from "../collectionSlots.ts";
 import { ARCHIVE_DURATIONS } from "./shared.ts";
 
 /** Discord actions: replies, messages, channels, threads, webhooks and more. */
@@ -37,6 +36,10 @@ export const actionBlocks = [
     type: "followup_interaction",
     args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
+    args2: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
+    args3: [{ type: "input_statement", name: "COMPONENTS", check: "component" }],
+    args4: [{ type: "input_statement", name: "POLL", check: "poll" }],
+    args5: [{ type: "input_statement", name: "ATTACHMENTS", check: "attachment" }],
     previousStatement: "action",
     nextStatement: "action",
     tooltip:
@@ -177,18 +180,6 @@ export const actionBlocks = [
     previousStatement: "attachment",
     nextStatement: "attachment",
     tooltip: "Attach a generated text/JSON/CSV file to the message.",
-  },
-  {
-    type: "message_canvas",
-    args0: [
-      { type: "field_canvas", name: "CANVAS" },
-      { type: "field_checkbox", name: "IN_EMBED", checked: false },
-    ],
-    mutator: CANVAS_ARGS_MUTATOR,
-    previousStatement: "attachment",
-    nextStatement: "attachment",
-    tooltip:
-      "Draw an image made in the image editor and send it with the message. The block has a slot for each value the image takes; an empty one uses its default value.",
   },
   {
     type: "pin_message",

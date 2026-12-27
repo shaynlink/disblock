@@ -107,6 +107,10 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   followup_interaction: [
     "envoyer une réponse de plus {CONTENT}",
     "visible uniquement par la personne {EPHEMERAL}",
+    "embeds {EMBEDS}",
+    "boutons et menus {COMPONENTS}",
+    "sondage {POLL}",
+    "fichiers {ATTACHMENTS}",
   ],
   send_message: ["envoyer {CONTENT}", "dans le salon {CHANNEL_ID}"],
   send_rich_message: [
@@ -141,7 +145,6 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   ],
   poll_answer: ["réponse {TEXT} emoji {EMOJI}"],
   message_attachment: ["fichier {FILENAME} contenant {CONTENT}"],
-  message_canvas: ["image {CANVAS} affichée dans l'embed {IN_EMBED}"],
   pin_message: ["épingler le message {MESSAGE_ID} du salon {CHANNEL_ID}"],
   edit_message: [
     "modifier le message {MESSAGE_ID} du salon {CHANNEL_ID} en {CONTENT}",
@@ -245,6 +248,7 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   modal_text_input: [
     "champ de formulaire {ID} libellé {LABEL} style {STYLE}",
     "indication {PLACEHOLDER} prérempli avec {VALUE} obligatoire {REQUIRED}",
+    "entre {MIN_LENGTH} et {MAX_LENGTH} caractères",
   ],
   react: ["réagir avec {EMOJI}"],
   add_role: ["donner le rôle {ROLE_ID}"],
@@ -302,7 +306,7 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
     "raison {REASON}",
   ],
   timeout_member: [
-    "exclure temporairement {MEMBER_ID} pendant {MINUTES} minutes",
+    "exclure temporairement {MEMBER_ID} pendant {MINUTES} {UNIT}",
     "raison {REASON}",
   ],
   kick_member: ["expulser le membre {MEMBER_ID}", "raison {REASON}"],
@@ -317,6 +321,7 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   create_automod_rule: [
     "créer la règle AutoMod {NAME} bloquant les mots {KEYWORDS}",
     "explication affichée {CUSTOM_MESSAGE} salon d'alerte {ALERT_CHANNEL_ID}",
+    "raison {REASON}",
   ],
   update_automod_rule: [
     "modifier la règle AutoMod {RULE_ID} nom {NAME} activée {ENABLED}",
@@ -334,13 +339,7 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
     "alors {THEN2}",
     "sinon {ELSE}",
   ],
-  logic_switch_three: [
-    "selon {VALUE}",
-    "si c'est {CASE1} alors {THEN1}",
-    "si c'est {CASE2} alors {THEN2}",
-    "si c'est {CASE3} alors {THEN3}",
-    "autrement {DEFAULT}",
-  ],
+  logic_switch_three: ["selon {VALUE}", "autrement {DEFAULT}"],
   logic_ternary: ["si {CONDITION} alors {WHEN_TRUE} sinon {WHEN_FALSE}"],
   logic_is_empty: ["{VALUE} est vide"],
   logic_is_defined: ["{VALUE} existe"],
@@ -517,6 +516,7 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   flow_sample: ["dans {RATE} % des exécutions", "faire {ACTIONS}"],
   flow_notify_owner: ["prévenir le propriétaire du bot {MESSAGE}"],
   flow_repeat: ["répéter {COUNT} fois (numéro du tour dans {INDEX_VAR})", "faire {DO}"],
+  flow_while: ["tant que {CONDITION} ({MAX_TURNS} tours au plus)", "faire {DO}"],
   flow_for_each: ["pour chaque {ITEM_VAR} du texte {LIST} séparé par {SEPARATOR}", "faire {DO}"],
   flow_for_each_value: [
     "pour chaque {ITEM_VAR} de la liste {LIST} (numéro du tour dans {INDEX_VAR})",

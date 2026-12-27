@@ -151,8 +151,6 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   message_poll: "Joint un sondage Discord natif (de 1 à 10 réponses, jusqu'à 32 jours).",
   poll_answer: "Une réponse d'un sondage Discord (jusqu'à 55 caractères).",
   message_attachment: "Joint au message un fichier texte, JSON ou CSV généré.",
-  message_canvas:
-    "Dessine une image créée dans l'éditeur d'images et l'envoie avec le message. Le bloc a un emplacement par valeur que l'image reçoit ; laissé vide, il prend la valeur par défaut.",
   react: "Un emoji unicode, ou un emoji personnalisé écrit nom:id.",
   clear_reactions:
     "Retire toutes les réactions d'un message, ou seulement celles d'un emoji s'il est précisé.",
@@ -172,10 +170,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   embed_field: "Ajoute un champ à l'embed (25 au maximum).",
   embed_author: "Définit l'en-tête auteur de l'embed.",
   embed_footer: "Définit le texte de pied de l'embed.",
-  embed_image:
-    "Grande image affichée en bas de l'embed : une image de votre Cloud, ou une adresse (http:// ou https://).",
-  embed_thumbnail:
-    "Petite image affichée en haut à droite de l'embed : une image de votre Cloud, ou une adresse (http:// ou https://).",
+  embed_image: "Grande image affichée en bas de l'embed (http:// ou https://).",
+  embed_thumbnail: "Petite image affichée en haut à droite de l'embed (http:// ou https://).",
   embed_url: "Rend le titre de l'embed cliquable (http:// ou https://).",
 
   // Interactions · Components
@@ -261,11 +257,13 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   // Flow
   flow_repeat:
     "Répète des actions jusqu'à 25 fois, en gardant au besoin le compteur (à partir de 1) dans une variable locale.",
+  flow_while:
+    "Répète des actions tant que la condition est vraie, vérifiée avant chaque tour. L'exécution échoue si elle l'est encore après le dernier tour permis (25 au plus). La condition ne peut pas utiliser la réponse d'une requête HTTP ni d'une lecture Discord.",
   flow_for_each:
     "Parcourt jusqu'à 25 éléments non vides d'une liste de texte délimitée, espaces autour retirés.",
   flow_for_each_value:
     "Parcourt jusqu'à 25 valeurs d'une liste native sans les convertir en texte ; l'index optionnel commence à 0.",
-  flow_break: "Sort de la boucle « répéter » ou « pour chaque » en cours.",
+  flow_break: "Sort de la boucle en cours.",
   flow_continue: "Saute la fin du tour de boucle en cours et passe au suivant.",
   flow_cooldown:
     "Limite la fréquence des exécutions avec un délai d'attente par portée (gardé pour les membres et le serveur). Utilisez {cooldown.remaining} et {cooldown.until} dans la branche active.",
@@ -338,7 +336,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Modifie le nom d'une règle AutoMod et son activation, sans toucher à ses mots-clés ni à ses actions.",
   delete_automod_rule: "Supprime une règle AutoMod par son ID.",
   logic_switch_three:
-    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ».",
+    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ». Utilisez + et − pour ajouter ou retirer un cas.",
   logic_is_defined: "Faux uniquement pour rien (null). Un texte vide, zéro et faux existent.",
   logic_same_type:
     "Vrai quand les deux valeurs ont le même type : texte, nombre entier, décimal, vrai / faux, liste ou objet.",

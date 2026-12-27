@@ -2,7 +2,7 @@ import { Eye, Image as ImageIcon, LocateFixed, Lock, MessageSquare } from "lucid
 import { avatarUrl } from "../api.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
 import { getPreviewMessages, type PreviewMessage } from "../blocks/preview.ts";
-import type { Watermark } from "../blocks/watermark.ts";
+import { type Watermark, isWatermarked } from "../blocks/watermark.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot as BotRecord, Program } from "../types.ts";
@@ -86,7 +86,7 @@ export function DiscordPreview({
   const text = useI18n().copy.editor.discordPreview;
   const messages = program ? getPreviewMessages(program, programMap, watermark) : [];
   const watermarkNote =
-    watermark && !error && messages.some((message) => message.embeds?.length) ? (
+    watermark && !error && messages.some((message) => isWatermarked(message.embeds)) ? (
       <WatermarkNote onUpgrade={onUpgrade} />
     ) : null;
 
@@ -144,7 +144,7 @@ export function DiscordPreview({
   );
 }
 
-/** Why Free bots' embeds end with "Made with Disblock", and how to remove it. */
+/** Why a Free bot's embeds without a footer end with "Made with Disblock", and how to remove it. */
 function WatermarkNote({ onUpgrade }: { onUpgrade?: () => void }) {
   const { copy } = useI18n();
   return (

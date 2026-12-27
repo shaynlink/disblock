@@ -18,7 +18,6 @@ mod tests {
     fn block_type(tag: &str) -> &str {
         match tag {
             "select_menu" => "select_menu_trigger",
-            "auto_mod_execution" => "automod_execution",
             other => other,
         }
     }
@@ -72,7 +71,7 @@ mod tests {
             r#"{"type":"stage_instance_event","kind":"create"}"#,
             r#"{"type":"webhooks_update"}"#,
             r#"{"type":"guild_expressions_update","kind":"emojis"}"#,
-            r#"{"type":"auto_mod_execution"}"#,
+            r#"{"type":"automod_execution"}"#,
             r#"{"type":"poll_vote_add"}"#,
             r#"{"type":"poll_vote_remove"}"#,
             r#"{"type":"voice_state_update"}"#,

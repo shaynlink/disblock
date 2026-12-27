@@ -873,7 +873,6 @@ fn diagnoses_nested_step_and_expression_locations() {
         ErrorLocation {
             handler: 1,
             subflow: None,
-            canvas: None,
             option: None,
             steps: vec![
                 StepRef {
@@ -921,7 +920,6 @@ fn diagnoses_embed_and_component_locations() {
         ErrorLocation {
             handler: 0,
             subflow: None,
-            canvas: None,
             option: None,
             steps: vec![StepRef {
                 index: 0,
@@ -951,7 +949,6 @@ fn diagnoses_embed_and_component_locations() {
         ErrorLocation {
             handler: 0,
             subflow: None,
-            canvas: None,
             option: None,
             steps: vec![StepRef {
                 index: 0,
@@ -1303,7 +1300,6 @@ fn compiles_subcommands_context_commands_modals_polls_and_threads() {
                     attachments: vec![AttachmentSpec {
                         filename: "log.txt".to_owned(),
                         content: "Warned by {user.name}".to_owned(),
-                        canvas: None,
                     }],
                 }],
             },
@@ -2514,166 +2510,21 @@ fn compiles_and_validates_incoming_webhooks() {
     }
 }
 
-fn canvas_program() -> serde_json::Value {
-    serde_json::json!({
-        "canvases": [{
-            "id": "rank", "name": "Rank", "width": 400, "height": 100,
-            "args": [{ "name": "xp", "kind": "number", "default": "{member:xp}" }],
-            "elements": [{
-                "x": 0, "y": 0, "width": "4 * xp", "height": 100,
-                "fill": { "type": "solid", "color": "#5865F2" },
-                "shape": { "type": "rectangle" }
-            }]
-        }],
-        "handlers": [{
-            "trigger": { "type": "slash_command", "name": "rank", "description": "Rank" },
-            "actions": [{
-                "type": "reply",
-                "attachments": [{
-                    "filename": "rank.webp",
-                    "canvas": { "id": "rank", "args": { "xp": { "type": "number", "value": 4 } } }
-                }]
-            }]
-        }]
-    })
-}
-
-fn canvas_failure(change: impl FnOnce(&mut serde_json::Value)) -> CompileFailure {
-    let mut program = canvas_program();
-    change(&mut program);
-    let program: Program = serde_json::from_value(program).expect("valid program JSON");
-    program.compile_diagnosed().expect_err("invalid program")
-}
-
-fn canvas_use_error(change: impl FnOnce(&mut serde_json::Value)) -> StepError {
-    let failure = canvas_failure(|program| {
-        change(&mut program["handlers"][0]["actions"][0]["attachments"][0]);
-    });
-    match failure.error {
-        CompileError::Handler {
-            reason: HandlerError::Step { reason, .. },
-            ..
-        } => reason,
-        other => panic!("unexpected error: {other:?}"),
-    }
-}
-
 #[test]
-fn accepts_a_canvas_as_the_whole_reply() {
-    let program: Program = serde_json::from_value(canvas_program()).expect("valid program JSON");
-    program.compile().expect("an image is enough to reply");
-}
-
-#[test]
-fn refuses_canvases_the_bot_could_not_draw() {
-    let failure = canvas_failure(|it| it["canvases"][0]["width"] = 5_000.into());
-    assert_eq!(
-        failure.error,
-        CompileError::Canvas {
-            name: "Rank".to_owned(),
-            reason: CanvasError::InvalidSize
-        }
-    );
-    assert_eq!(failure.location.canvas, Some(0));
-
-    let twice = canvas_failure(|it| {
-        let canvas = it["canvases"][0].clone();
-        it["canvases"] = vec![canvas; 2].into();
-    });
-    assert_eq!(
-        twice.error,
-        CompileError::DuplicateCanvas("rank".to_owned())
-    );
-}
-
-#[test]
-fn refuses_canvas_uses_that_do_not_match() {
-    assert_eq!(
-        canvas_use_error(|it| it["canvas"]["id"] = "gone".into()),
-        StepError::UnknownCanvas("gone".to_owned())
-    );
-    assert_eq!(
-        canvas_use_error(|it| {
-            it["canvas"]["args"] = serde_json::json!({ "level": { "type": "null" } });
-        }),
-        StepError::UnknownCanvasArg("level".to_owned())
-    );
-    assert_eq!(
-        canvas_use_error(|it| it["filename"] = "rank.png".into()),
-        StepError::InvalidFilename("rank.png".to_owned())
-    );
-    assert_eq!(
-        canvas_use_error(|it| it["content"] = "text".into()),
-        StepError::CanvasWithContent
-    );
-    assert_eq!(
-        canvas_use_error(|it| it["canvas"]["in_embed"] = true.into()),
-        StepError::InvalidCanvasEmbed
-    );
-    let too_many = canvas_failure(|it| {
-        let files = &mut it["handlers"][0]["actions"][0]["attachments"];
-        *files = vec![files[0].clone(); 5].into();
-    });
-    assert!(
-        too_many.error.to_string().contains("at most 4 images"),
-        "{too_many}"
-    );
-}
-
-const CLOUD_IMAGE: &str = "0b9a3c52-7d4e-4f7a-9c1d-2e5f60718293";
-
-fn compile_embeds(embeds: serde_json::Value) -> Result<CompiledProgram, CompileFailure> {
-    serde_json::from_value::<Program>(serde_json::json!({
-        "handlers": [{
-            "trigger": { "type": "slash_command", "name": "hi", "description": "Hi" },
-            "actions": [{ "type": "reply", "content": "", "embeds": embeds }]
-        }]
-    }))
-    .expect("a program")
-    .compile_diagnosed()
-}
-
-#[test]
-fn embeds_show_images_of_the_cloud() {
-    let image = format!("media:{CLOUD_IMAGE}");
-    compile_embeds(serde_json::json!([{
-        "image_url": image,
-        "thumbnail_url": image,
-        "author": { "name": "A", "icon_url": image },
-        "footer": { "text": "F", "icon_url": image }
-    }]))
-    .expect("a valid program");
-
-    for refused in [
-        serde_json::json!([{ "image_url": "media:unknown" }]),
-        // An image is not a page to open.
-        serde_json::json!([{ "title": "A", "url": image }]),
-    ] {
-        compile_embeds(refused).expect_err("an invalid address");
-    }
-}
-
-#[test]
-fn counts_the_images_of_embeds_as_files() {
-    let embeds = |images: usize| {
-        let image = |at: usize| format!("media:{at:08}{}", &CLOUD_IMAGE[8..]);
-        (0..images)
-            .map(|at| serde_json::json!({ "image_url": image(at / 2), "thumbnail_url": image(at) }))
-            .collect::<Vec<_>>()
+fn checks_the_turns_of_a_while_loop() {
+    let compile = |turns: u32| {
+        serde_json::from_str::<Program>(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"member_join"}},"actions":[
+                {{"type":"while","condition":{{"type":"boolean","value":true}},"max_turns":{turns},"do":[{{"type":"break"}}]}}
+            ]}}]}}"#
+        ))
+        .expect("valid json")
+        .compile()
     };
-    compile_embeds(embeds(10).into()).expect("ten files");
-    let mut too_many = embeds(10);
-    too_many[0]["author"] =
-        serde_json::json!({ "name": "A", "icon_url": format!("media:{}", CLOUD_IMAGE) });
-    let failure = compile_embeds(too_many.into()).expect_err("eleven files");
-    assert!(matches!(
-        failure.error,
-        CompileError::Handler {
-            reason: HandlerError::Step {
-                reason: StepError::TooManyMessageFiles,
-                ..
-            },
-            ..
-        }
-    ));
+    assert!(compile(1).is_ok());
+    assert!(compile(25).is_ok());
+    for turns in [0, 26] {
+        let error = compile(turns).expect_err("out of range").to_string();
+        assert!(error.contains("between 1 and 25 turns"), "{error}");
+    }
 }
