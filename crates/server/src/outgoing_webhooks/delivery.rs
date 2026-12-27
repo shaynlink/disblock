@@ -20,10 +20,10 @@ use tokio::task::JoinSet;
 use tokio::time::Instant;
 use uuid::Uuid;
 
-use crate::runtime::outbound::{self, Refused};
 use disblock_core::crypto::TokenCipher;
 use disblock_core::events::{RUNS_SETTLE, RUNS_WINDOW, gather_failed_runs};
 use disblock_core::signals;
+use disblock_runtime::outbound::{self, Refused};
 
 /// The shortest pause between two looks at the queue.
 const MIN_DELAY: Duration = Duration::from_secs(1);

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use disblock_program::{HttpMethod, HttpPagination, HttpRetryPolicy};
 
-use crate::runtime::outbound;
+use crate::outbound;
 
 use super::{
     HttpResponseState, MAX_HTTP_REQUEST_URL_LEN, MAX_HTTP_RESPONSE_HEADER_LEN,

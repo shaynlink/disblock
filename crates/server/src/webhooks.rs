@@ -19,11 +19,11 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::runtime::RuntimeError;
-use crate::runtime::dispatch::{
+use disblock_core::error::ApiError;
+use disblock_runtime::RuntimeError;
+use disblock_runtime::dispatch::{
     IncomingWebhookRequest, WebhookExecutionOutcome, handle_incoming_webhook,
 };
-use disblock_core::error::ApiError;
 
 const TIMESTAMP_TOLERANCE_SECONDS: u64 = 300;
 /// Responses are opaque documents: a browser opening one runs nothing, and no
@@ -382,7 +382,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::dispatch::WebhookHttpResponse;
+    use disblock_runtime::dispatch::WebhookHttpResponse;
 
     #[test]
     fn verifies_hmac_sha256_hex_with_or_without_prefix() {
@@ -613,9 +613,9 @@ mod tests {
     async fn handles_signed_incoming_webhook_and_returns_custom_response(db: sqlx::PgPool) {
         use crate::config::{Config, WebhookOrigin};
         use crate::ratelimit::RateLimits;
-        use crate::runtime::Runtime;
-        use crate::runtime::log::ExecutionLog;
         use disblock_core::crypto::TokenCipher;
+        use disblock_runtime::Runtime;
+        use disblock_runtime::log::ExecutionLog;
         use std::sync::Arc;
 
         let owner = Uuid::new_v4();

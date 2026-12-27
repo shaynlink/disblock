@@ -7,7 +7,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use disblock_program::Effect;
 
-use crate::runtime::BotContext;
+use crate::BotContext;
 
 /// Decrypts reusable bot secrets only for the names referenced in an outbound HTTP header or
 /// body. It is intentionally not part of `Context` or `Execution`: the program planner, saved

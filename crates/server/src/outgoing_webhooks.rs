@@ -21,12 +21,12 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::runtime::outbound;
 use delivery::SECRET_PREFIX;
 use disblock_core::error::ApiError;
 use disblock_core::events::{self, EventKind};
 use disblock_core::plans::BotPlan;
 use disblock_core::signals;
+use disblock_runtime::outbound;
 
 const MAX_URL_CHARS: usize = 2_000;
 const MAX_DELIVERIES: i64 = 50;

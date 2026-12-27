@@ -21,7 +21,6 @@ mod providers;
 mod public_api;
 mod ratelimit;
 mod referrals;
-mod runtime;
 mod schema;
 mod webhooks;
 
@@ -42,8 +41,8 @@ use tower_http::trace::TraceLayer;
 use config::Config;
 use disblock_core::crypto::TokenCipher;
 use disblock_core::{plans, signals};
-use runtime::Runtime;
-use runtime::log::ExecutionLog;
+use disblock_runtime::Runtime;
+use disblock_runtime::log::ExecutionLog;
 
 /// Request bodies carry at most a block workspace.
 const MAX_BODY_BYTES: usize = 1024 * 1024;
@@ -77,7 +76,7 @@ enum StartupError {
     #[error("server: {0}")]
     Io(#[from] std::io::Error),
     #[error("runtime: {0}")]
-    Runtime(#[from] runtime::RuntimeError),
+    Runtime(#[from] disblock_runtime::RuntimeError),
 }
 
 #[tokio::main]
@@ -411,8 +410,8 @@ mod tests {
     use super::{AppState, Config, TokenCipher, build_admin_app, build_public_app};
     use crate::admin_tokens::hash_token;
     use crate::ratelimit::RateLimits;
-    use crate::runtime::Runtime;
-    use crate::runtime::log::ExecutionLog;
+    use disblock_runtime::Runtime;
+    use disblock_runtime::log::ExecutionLog;
 
     pub(crate) fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
         let _ = rustls::crypto::ring::default_provider().install_default();

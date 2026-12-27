@@ -16,7 +16,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::runtime::outbound;
+use disblock_runtime::outbound;
 
 const METADATA_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_METADATA_BYTES: usize = 64 * 1024;

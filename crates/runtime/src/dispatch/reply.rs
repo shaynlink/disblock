@@ -10,8 +10,8 @@ use twilight_util::builder::interaction_response::{
     ChannelMessageBuilder, ModalBuilder, UpdateMessageBuilder,
 };
 
-use crate::runtime::BotContext;
-use crate::runtime::interaction_ack::{DeferKind, FirstResponse, InteractionAck};
+use crate::BotContext;
+use crate::interaction_ack::{DeferKind, FirstResponse, InteractionAck};
 
 use super::describe;
 use super::payloads::{

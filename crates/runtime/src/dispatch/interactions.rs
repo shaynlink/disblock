@@ -14,8 +14,8 @@ use twilight_model::channel::message::component::ComponentType;
 use twilight_model::id::Id;
 use twilight_model::id::marker::{ChannelMarker, MessageMarker, UserMarker};
 
-use crate::runtime::BotContext;
-use crate::runtime::interaction_ack::InteractionAck;
+use crate::BotContext;
+use crate::interaction_ack::InteractionAck;
 
 use super::reply::{InteractionReply, Reply, ReplyState};
 use super::{
