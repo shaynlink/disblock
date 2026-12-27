@@ -2,6 +2,7 @@
 # writable build caches, rebuilds, migrations, readiness and routing.
 project "disblock" {
   environment = "dev"
+  engine      = "native"
   domain      = "disblock.oasys"
   tls         = true
 }
@@ -43,7 +44,7 @@ app "api" {
     WEBHOOK_URL           = "https://hooks.disblock.oasys"
     PORT                  = "8080"
     ADMIN_PORT            = "8081"
-    RUST_LOG              = "info,disblock_server=debug"
+    RUST_LOG              = "info,disblock=debug"
     SSL_CERT_FILE         = "/etc/ssl/certs/ca-certificates.crt"
     CARGO_HOME            = "/cache/cargo"
     CARGO_TARGET_DIR      = "/cache/target"
@@ -75,6 +76,7 @@ app "api" {
 
   dev {
     sync  = "."
+    ignore = ["*.local", ".dev", ".wrangler"]
     watch = ["Cargo.toml", "Cargo.lock", "discord-capabilities.json", "crates", "migrations", ".sqlx"]
     caches = [
       { name = "build", mount_path = "/cache" },
@@ -140,6 +142,7 @@ app "web" {
 
   dev {
     sync  = "."
+    ignore = ["*.local", ".dev", ".wrangler"]
     # Vite reloads the sources by itself; only these need a restart.
     watch = ["web/package.json", "web/pnpm-lock.yaml", "web/vite.config.ts"]
     caches = [

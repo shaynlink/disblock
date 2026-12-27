@@ -276,8 +276,9 @@ pnpm dev -- --database-only
 
 ### On Oasys, without Docker
 
-[Oasys](https://github.com/shaynlink/oasys) can run the whole stack in its own
-Kubernetes namespace, `disblock-dev`, with the shared platform Postgres. Add
+[Oasys](https://github.com/shaynlink/oasys) can run the whole stack on an Apple
+Silicon Mac, in micro-VMs and without Kubernetes: the API, the web app and a
+Postgres database of its own. It needs a version with the native engine. Add
 `https://disblock.oasys/api/auth/callback` to the Discord application's
 **OAuth2 → Redirects**, fill the two `DISCORD_` values of `.env`, then run:
 
@@ -304,8 +305,15 @@ through the existing Disblock controls, run `pnpm admin:oasys` to open the
 admin UI and proxy it to that private listener.
 
 In a second terminal, run `pnpm watch:secrets:oasys` when editing `.env`.
-It updates only the declared Kubernetes app Secret and rolls only the API
-workload that consumes it; generated encryption material is retained.
+It restarts only the API, which uses them; generated encryption material is
+retained.
+
+`oasys native status` and `oasys native logs disblock-dev -f` show what runs. It
+goes on after Ctrl+C: `oasys native down` stops it.
+
+If `disblock-dev` already ran on Kubernetes, follow "Moving a project from
+Kubernetes" in the Oasys README. Copy `ENCRYPTION_KEY` before the first start:
+bot tokens in the database cannot be read without it.
 
 For a second Git worktree, use this branch-local loop instead of `pnpm
 dev:oasys`:
@@ -316,11 +324,17 @@ pnpm dev:branch:oasys
 pnpm watch:branch:secrets:oasys
 ```
 
-It creates an ignored `oasys.branch.yaml` with a branch-specific namespace,
-separate generated secrets and free loopback ports. Public UI routes, Discord
-routers and the Quick Tunnel are intentionally removed: this prevents a
-feature branch from receiving live Discord deliveries. Use regular
+It creates an ignored `oasys.branch.yaml` with a branch-specific environment,
+an empty database, separate generated secrets and free loopback ports. Public
+UI routes, Discord routers and the Quick Tunnel are intentionally removed: this
+prevents a feature branch from receiving live Discord deliveries. Use regular
 `pnpm dev:oasys` when you need the shared local Discord tunnel.
+
+To start from the data of `disblock-dev`, generate the manifest once with
+`oasys branch split --file oasys.hcl --force --clone-data`, then run
+`oasys dev --file oasys.branch.yaml`. Bot tokens stay unreadable in the copy.
+Adding `--import-secrets` copies the encryption key too, and the branch then
+runs the same bots as `disblock-dev`: Discord would send both every event.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 
