@@ -443,7 +443,7 @@ export const DOCS_EN: DocArticles = {
   "logic-and-variables": {
     title: "Logic and saved variables",
     summary:
-      "Make decisions with conditions, remember values per member or per server, rate-limit with cooldowns and call web APIs.",
+      "Make decisions with conditions, remember values per member, channel or server, rate-limit with cooldowns and call web APIs.",
     seoTitle: "Discord bot logic, variables and cooldowns — Disblock",
     seoDescription:
       "Use if/else, comparisons, role checks and loops; store points per member or per server; add cooldowns and HTTPS requests to your Disblock bot.",
@@ -481,18 +481,22 @@ export const DOCS_EN: DocArticles = {
             rows: [
               ["this run", "Until the run ends", "`{var:NAME}`"],
               ["this member", "Forever, one value per member and per server", "`{member:NAME}`"],
-              ["this server", "Forever, one value per server", "`{server:NAME}`"],
+              ["this user", "Forever, one value per user, on every server", "`{user:NAME}`"],
+              ["this server", "Forever, one value per server", "`{guild:NAME}`"],
+              ["this channel", "Forever, one value per channel", "`{channel:NAME}`"],
+              ["this message", "Forever, one value per message", "`{message:NAME}`"],
+              ["the whole bot", "Forever, one value for every server", "`{bot:NAME}`"],
             ],
           },
           {
             type: "p",
-            text: "Member and server variables are **saved variables**: they survive restarts, deploys and new versions of your program. Use them for points, levels, counters or a ticket number.",
+            text: "All but the variables of a run are **saved variables**: they survive restarts, deploys and new versions of your program. Use them for points, levels, counters or a ticket number. `{server:NAME}`, the former name of `{guild:NAME}`, still works.",
           },
           {
             type: "callout",
             tone: "note",
             title: "Free plan limit",
-            text: "A Free bot keeps up to 5 saved variables (member and server ones, counted by name). Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
+            text: "A Free bot keeps up to 5 saved variables, counted by scope and name, however many members or channels use them. Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
           },
         ],
       },
@@ -502,7 +506,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[flow:cooldown … for … seconds]] rate-limits a flow. Pick a scope (per run, per member or per server) and a name, then put in its `if it is still active` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
+            text: "[[flow:cooldown … for … seconds]] rate-limits a flow. Pick a scope (per member, channel or server, for example) and a name, then put in its `if it is still active` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
           },
           {
             type: "blocks",
@@ -589,7 +593,7 @@ export const DOCS_EN: DocArticles = {
               ["`{message.content}`", "The text of the triggering message"],
               ["`{option.NAME}`", "The value of a command option"],
               ["`{selected}`, `{modal.ID}`", "A select menu choice, a modal field"],
-              ["`{var:NAME}`, `{member:NAME}`, `{server:NAME}`", "A variable's value"],
+              ["`{var:NAME}`, `{member:NAME}`, `{guild:NAME}`", "A variable's value"],
               [
                 "`{created.channel}`, `{created.role}`",
                 "A channel or role created earlier in the flow",

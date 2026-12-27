@@ -11,6 +11,9 @@ import { BLOG_SLUGS, BLOG_TAGS, isBlogTagIndexable } from "../data/blogMeta.ts";
 import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
+import { COMPARE_COPY } from "../data/compareData.ts";
+import { PRICING_COPY } from "../data/pricingData.ts";
+import { TEMPLATE_TEXT } from "../data/templateTextAll.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import {
   LOCALE_META,
@@ -534,6 +537,29 @@ describe("llms.txt", () => {
     ] as const;
     for (const page of pages) {
       expect(text).toContain(`](${localeUrl(SITE, "en", page)})`);
+    }
+  });
+
+  it("tells assistants how to reach the bots of an account", () => {
+    for (const text of [llmsTxt(SITE), llmsFullTxt(SITE)]) {
+      expect(text).toContain(`${SITE}/auth.md`);
+      expect(text).toContain(`\`${SITE}/mcp\``);
+      expect(text).toContain(`\`${SITE}/api/v1\``);
+    }
+  });
+
+  it("answers the questions of the site, and compares it", () => {
+    const text = llmsFullTxt(SITE);
+    for (const { question } of [...LANDING_COPY.en.faq.items, ...PRICING_COPY.en.faq.items]) {
+      expect(text).toContain(`**${question}**`);
+    }
+    for (const row of COMPARE_COPY.en.rows) {
+      expect(text).toContain(`| ${row.topic} | ${row.disblock} | ${row.botghost} |`);
+    }
+    for (const template of TEMPLATE_CATALOG) {
+      for (const { label } of Object.values(TEMPLATE_TEXT.en[template.id].fields)) {
+        expect(text).toContain(`- ${label}: `);
+      }
     }
   });
 

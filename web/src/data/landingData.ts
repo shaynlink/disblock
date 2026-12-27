@@ -414,7 +414,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "Can my bot remember points, levels, or counters per member?",
           answer:
-            "Yes. Variables support three scopes: this run only (local), per member, and per server. Member and server variables persist across runs and can be used inside messages with {member:NAME} or {server:NAME}.",
+            "Yes. A variable is saved per member, user, channel, message or server, or for the whole bot, and keeps its value between runs. Read it in a message with {member:NAME} or {guild:NAME}.",
         },
         {
           question: "How much does Disblock cost?",
@@ -704,7 +704,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "Mon bot peut-il mémoriser des points, niveaux ou compteurs ?",
           answer:
-            "Oui. Les variables proposent trois portées : exécution courante (local), par membre et par serveur. Les valeurs par membre et par serveur sont conservées entre les exécutions et utilisables via {member:NOM} ou {server:NOM}.",
+            "Oui. Une variable se sauvegarde par membre, utilisateur, salon, message ou serveur, ou pour tout le bot, et garde sa valeur entre les exécutions. Lisez-la dans un message avec {member:NOM} ou {guild:NOM}.",
         },
         {
           question: "Combien coûte Disblock ?",

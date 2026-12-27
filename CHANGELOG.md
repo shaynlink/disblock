@@ -9,6 +9,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- `llms.txt` says how assistants and programs reach an account's bots (MCP
+  server, API, skills), and what each plan includes. `llms-full.txt` also holds
+  the site's common questions, the comparison with BotGhost, and what each
+  template does, asks for and can become.
 - Template pages explain how each template works, what to change and what to
   know, in English and French, where the French pages used to show English text.
 - Two guides on the blog: making a Discord bot without coding, and making one
@@ -416,6 +420,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The documentation and the home page list every scope of a variable: member,
+  user, channel, message, server and whole bot. They only named two, with
+  `{server:NAME}`, the former name of `{guild:NAME}`. The comparison page also
+  says that a Free bot shows "Made by Disblock" in its bio.
 - The staff commands of the ready-made templates are no longer open to every
   member: `/setup-automod`, `/announce-event`, `/setup-audit-webhook` and `/drop`
   ask for Manage Server, `/vckick` for Moderate Members, `/stage-start` and

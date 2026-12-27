@@ -11,11 +11,11 @@ import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import { BLOG_COPY } from "../data/blogData.ts";
 import { BLOG_SLUGS_BY_DATE } from "../data/blogMeta.ts";
 import { BLOG_POSTS } from "../data/blogPostsAll.ts";
-import { COMPARE_COPY } from "../data/compareData.ts";
+import { COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN, stripInline } from "../data/docsData.ts";
 import { DOC_SECTION_ARTICLES, DOC_SECTION_IDS, isDocSlug } from "../data/docsMeta.ts";
-import { LANDING_COPY } from "../data/landingData.ts";
+import { type FaqItem, LANDING_COPY } from "../data/landingData.ts";
 import {
   type Locale,
   type PublicPageKind,
@@ -28,12 +28,14 @@ import {
 } from "../data/publicRoutes.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
+import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { TEMPLATE_TEXT } from "../data/templateTextAll.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
-import { agentSearchUrl } from "./agents.ts";
+import { formatCount, formatEuros } from "../lib/plan.ts";
+import { API_REFERENCE, agentSearchUrl } from "./agents.ts";
 
 const LOCALE: Locale = "en";
 
@@ -116,10 +118,47 @@ function intro(): string[] {
     ``,
     `> ${landing.seo.description}`,
     ``,
-    `Disblock is a visual Discord bot builder: you assemble triggers, conditions and actions as blocks in the browser, test them in a simulator, and Disblock hosts the bot 24/7. Free bots answer slash commands, buttons, select menus and modals over Discord's HTTP interactions, so they never sleep; Pro, Ultra and Max are sold per bot and add gateway events (members joining, messages, reactions…), scheduled tasks and higher limits. Prices are in euros, tax included.`,
+    `Disblock is a visual Discord bot builder: you assemble triggers, conditions and actions as blocks in the browser, test them in a simulator, and Disblock hosts the bot 24/7. Free bots answer slash commands, buttons, select menus and modals over Discord's HTTP interactions, so they never sleep; Pro, Ultra and Max are sold per bot and add gateway events (members joining, messages, reactions…), scheduled tasks (at an interval or at a local time) and higher limits. Prices are in euros, tax included.`,
     ``,
     landing.identity,
   ];
+}
+
+function questions(items: readonly FaqItem[], text: (value: string) => string): string[] {
+  return items.flatMap((item) => [`**${item.question}**`, ``, text(item.answer), ``]);
+}
+
+/** How an assistant or a program reaches the bots of an account, and where it finds help. */
+function access(siteUrl: string): string[] {
+  return [
+    `## For assistants and developers`,
+    ``,
+    `An assistant can read, fix, change and deploy the bots of an account once its owner has signed in and chosen what it may do. No access opens Discord tokens, secret values or billing.`,
+    ``,
+    `- [How to get access](${siteUrl}/auth.md): OAuth 2.1 or a personal token, and the permission each action needs.`,
+    `- MCP server: \`${siteUrl}/mcp\`, over Streamable HTTP. [Its card](${siteUrl}/mcp/server-card) describes it.`,
+    `- [API reference](${API_REFERENCE}): the same access as a JSON API, at \`${siteUrl}/api/v1\`.`,
+    `- [Skills for assistants](${siteUrl}/.well-known/agent-skills/index.json): instructions to fix a bot, change it, or check its program in continuous integration.`,
+    ...(SUPPORT_DISCORD_URL
+      ? [`- [Official Discord server](${SUPPORT_DISCORD_URL}): help from the team and other users.`]
+      : []),
+  ];
+}
+
+/** One line per plan, from the plan grid. */
+function planLine({ plan, limits }: (typeof PLAN_GRID.plans)[number]): string {
+  const count = (value: number | null) =>
+    value === null ? "unlimited" : formatCount(value, LOCALE);
+  return `- ${PLAN_NAMES[plan]}: ${[
+    `${formatEuros(limits.price_month_cents, LOCALE)} per bot per month`,
+    ...(limits.price_year_cents
+      ? [`or ${formatEuros(limits.price_year_cents, LOCALE)} per year`]
+      : [`up to ${PLAN_GRID.free_bots_per_account} bots per account`]),
+    `${count(limits.monthly_executions)} runs per month`,
+    `${count(limits.max_guilds)} servers`,
+    `${count(limits.saved_variables)} saved variables`,
+    limits.gateway ? "gateway events and scheduled tasks" : "interactions only",
+  ].join(", ")}`;
 }
 
 export function llmsTxt(siteUrl: string): string {
@@ -131,19 +170,17 @@ export function llmsTxt(siteUrl: string): string {
   const blogPosts = BLOG_POSTS[LOCALE];
   const compare = COMPARE_COPY[LOCALE];
   const pricing = PRICING_COPY[LOCALE];
-  const plans = PLAN_GRID.plans.map(
-    ({ plan, limits }) =>
-      `- ${PLAN_NAMES[plan]}: €${limits.price_month_cents / 100} per bot per month, ${limits.monthly_executions.toLocaleString("en-GB")} runs per month${limits.gateway ? ", gateway events and scheduled tasks" : ", interactions only"}`,
-  );
 
   return [
     ...intro(),
     ``,
-    `Every page below is also Markdown: ask for it with the header \`Accept: text/markdown\`, or add \`index.md\` to its address. To search them all, open ${agentSearchUrl(siteUrl, LOCALE)}. To read or change a user's bots, see [how to get access](${siteUrl}/auth.md).`,
+    `Every page below is also Markdown: ask for it with the header \`Accept: text/markdown\`, or add \`index.md\` to its address. To search them all, open ${agentSearchUrl(siteUrl, LOCALE)}.`,
     ``,
     `Plans:`,
     ``,
-    ...plans,
+    ...PLAN_GRID.plans.map(planLine),
+    ``,
+    ...access(siteUrl),
     ``,
     `## Docs`,
     ``,
@@ -194,8 +231,8 @@ export function llmsTxt(siteUrl: string): string {
     ``,
     `## Optional`,
     ``,
-    `- [Full text of the documentation](${siteUrl}/llms-full.txt)`,
-    `- [Disblock in French](${localeUrl(siteUrl, "fr")})`,
+    `- [Full text](${siteUrl}/llms-full.txt): the documentation, plans, common questions, comparison, templates, tools, blog and every block, in one file.`,
+    `- [Disblock in French](${localeUrl(siteUrl, "fr")}): the same pages, under \`/fr/\`, such as the [documentation](${localeUrl(siteUrl, "fr", "help")}), [templates](${localeUrl(siteUrl, "fr", "templates")}) and [plans](${localeUrl(siteUrl, "fr", "pricing")}).`,
     `- [Terms of service](${pageUrl(siteUrl, "terms")})`,
     `- [Privacy policy](${pageUrl(siteUrl, "privacy")})`,
     ``,
@@ -207,6 +244,8 @@ export function llmsFullTxt(siteUrl: string): string {
   const pricing = PRICING_COPY[LOCALE];
   const tools = TOOLS_COPY[LOCALE];
   const blogPosts = BLOG_POSTS[LOCALE];
+  const compare = COMPARE_COPY[LOCALE];
+  const templatePages = TEMPLATE_PAGES_COPY[LOCALE];
   const articles = DOC_SECTION_IDS.flatMap((section) => DOC_SECTION_ARTICLES[section]).map(
     (slug) => {
       const article = docs[slug];
@@ -240,6 +279,41 @@ export function llmsFullTxt(siteUrl: string): string {
     ``,
     `${pricing.credits.heading}: ${pricing.credits.text}`,
     ``,
+    ...access(siteUrl),
+    ``,
+    `## Common questions`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "landing")}`,
+    ``,
+    ...questions(LANDING_COPY[LOCALE].faq.items, (answer) =>
+      inline(siteUrl, pageUrl(siteUrl, "landing"), answer),
+    ),
+    `### ${pricing.faq.heading}`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "pricing")}`,
+    ``,
+    ...questions(pricing.faq.items, (answer) =>
+      inline(siteUrl, pageUrl(siteUrl, "pricing"), answer),
+    ),
+    `## ${compare.hero.title}`,
+    ``,
+    `Source: ${pageUrl(siteUrl, "compare/botghost")}`,
+    ``,
+    compare.checked,
+    ``,
+    tableMarkdown(
+      ["", compare.table.disblock, compare.table.botghost],
+      compare.rows.map((row) => [row.topic, row.disblock, row.botghost]),
+    ),
+    ``,
+    ...[compare.strengths.disblock, compare.strengths.botghost].flatMap((side) => [
+      `${side.title}:`,
+      ``,
+      ...side.items.map((item) => `- ${item}`),
+      ``,
+    ]),
+    `${compare.sources.heading}: ${COMPARE_SOURCES.map(({ label, url }) => `[${label}](${url})`).join(", ")}. ${compare.sources.note}`,
+    ``,
     ...articles,
     `## Templates`,
     ``,
@@ -248,21 +322,35 @@ export function llmsFullTxt(siteUrl: string): string {
     ...TEMPLATE_CATALOG.flatMap((template) => {
       const text = TEMPLATE_TEXT[LOCALE][template.id];
       const url = pageUrl(siteUrl, templatePageKind(templateSlug(template.id)));
+      const markdown = (value: string) => inline(siteUrl, url, value);
       return [
         `### ${text.name} (${template.plan === "free" ? "Free" : "Pro"})`,
         ``,
         `Source: ${url}`,
         ``,
-        text.summary,
+        markdown(text.summary),
         ``,
-        ...text.how.map((step, index) => `${index + 1}. ${inline(siteUrl, url, step)}`),
+        ...text.highlights.map((highlight) => `- ${markdown(highlight)}`),
         ``,
-        ...text.faq.flatMap((item) => [
-          `**${item.question}**`,
-          ``,
-          inline(siteUrl, url, item.answer),
-          ``,
-        ]),
+        `${templatePages.page.howItWorks}:`,
+        ``,
+        ...text.how.map((step, index) => `${index + 1}. ${markdown(step)}`),
+        ``,
+        `${templatePages.page.setup}:`,
+        ``,
+        ...template.fields.map(({ key }) => {
+          const field = text.fields[key];
+          if (!field) {
+            throw new Error(`The template ${template.id} has no text for its field ${key}`);
+          }
+          return `- ${field.label}: ${markdown(field.hint)}`;
+        }),
+        ``,
+        `${templatePages.page.ideas}:`,
+        ``,
+        ...text.ideas.map((idea) => `- ${markdown(idea)}`),
+        ``,
+        ...questions(text.faq, markdown),
       ];
     }),
     `## Free tools`,

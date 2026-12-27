@@ -6,7 +6,7 @@
  */
 import { DEFAULT_LOCALE, type Locale } from "../data/publicRoutes.ts";
 
-const API_REFERENCE = "https://github.com/shaynlink/disblock/blob/main/docs/api-access.md";
+export const API_REFERENCE = "https://github.com/shaynlink/disblock/blob/main/docs/api-access.md";
 
 /** The convention the search follows, which its tags link to. */
 export const AGENT_SEARCH_DOCUMENTATION =
