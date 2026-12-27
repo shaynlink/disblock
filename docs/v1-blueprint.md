@@ -274,8 +274,8 @@ Goal: Free bots advertise Disblock in a way that does not annoy members.
 Tasks:
 1. In the interpreter, when the bot's plan is Free, add a footer to rich
    messages: "Made with Disblock" with the Disblock icon, only when the
-   embed has no footer of its own; when it has one, append " · Made with
-   Disblock" within Discord's 2,048-character footer limit.
+   embed has no footer of its own; a footer of its own replaces the mention
+   (changed on 24 December 2026, it was appended before).
 2. Plain text messages are not changed.
 3. Pro removes it. The simulator and Discord preview in the editor show it
    for Free bots, so what you see is what is sent.
@@ -286,13 +286,20 @@ length limit, and the preview matches.
 
 Decided on 3 December 2026: one mention per message, on the **last embed**
 only, and paid plans remove it automatically (no per-bot option). The
-runtime adds it after the last placeholders are filled in, cuts the
-footer's own text to stay within 2,048 characters for the footer and 6,000
-for the message, and leaves the message unchanged when even the mark does
-not fit. `crates/program/fixtures/watermark.json` holds the cases both the
-runtime (`crates/program/src/watermark.rs`) and the editor
+runtime adds it after the last placeholders are filled in, and leaves the
+message unchanged when the embed has a footer text of its own or the mark does
+not fit in the message's 6,000 characters.
+`crates/program/fixtures/watermark.json` holds the cases both the runtime
+(`crates/program/src/watermark.rs`) and the editor
 (`web/src/blocks/watermark.ts`) are tested against. The icon is
 `web/public/disblock-icon.png`, linked on `PUBLIC_URL` when it is HTTPS.
+
+Added on 24 December 2026: "Made by Disblock" on the profile of Free bots
+(`crates/runtime/src/attribution.rs`). A line with a link ends the
+application's description, which Discord shows as the bio; the owner's text is
+never cut, so a description without room for the line keeps none. Bots with a
+gateway session also have it as their status, without a link, which Discord does
+not render there. A paid plan or leaving Disblock removes the line.
 
 ### E. Public site, SEO and GEO
 

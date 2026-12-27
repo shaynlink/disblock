@@ -812,7 +812,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages.",
+              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages. La choisir demande une offre payante.",
               "**Hébergement** : démarrez ou arrêtez le bot depuis son en-tête. Un bot arrêté se déconnecte et ne répond plus.",
               "**Token du bot** : après l'avoir réinitialisé dans le Developer Portal, collez le nouveau ici. Blocs et variables sont conservés.",
             ],
@@ -879,7 +879,8 @@ export const DOCS_FR: DocArticles = {
               "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
-              "Un bot Free ajoute **Made with Disblock** au pied du dernier embed de chaque message, après le texte du pied ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent, et passer le bot à une offre payante le retire.",
+              "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",
+              "Un bot Free affiche aussi **Made by Disblock** à la fin de sa bio, après votre propre texte, et comme statut quand il en a un. Passer le bot à une offre payante retire toutes les mentions.",
             ],
           },
           {

@@ -211,7 +211,8 @@ export function OverviewPage() {
   const checklistDone = checklist.every((item) => item.done);
 
   const recentFailures = entries?.filter((entry) => !entry.success).length ?? 0;
-  const presence = formatPresenceActivity(bot.presence);
+  const presence =
+    billing && !billing.limits.presence ? null : formatPresenceActivity(bot.presence);
   const upgrade = (
     <Link to="billing" className={appButtonClass("outline", "sm")}>
       {copy.plans.upgradeBot}

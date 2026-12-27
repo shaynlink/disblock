@@ -201,7 +201,7 @@ describe("subflow preview expansion", () => {
     );
   });
 
-  it("adds the watermark of a Free bot to the last real embed of each message", () => {
+  it("adds the watermark of a Free bot to the last real embed without a footer", () => {
     const watermark = { iconUrl: "https://disblock.org/disblock-icon.png" };
     const embed = (title: string) => ({ title, fields: [], timestamp: false });
     const messages = getPreviewMessages(
@@ -216,6 +216,12 @@ describe("subflow preview expansion", () => {
                 channel_id: "1",
                 content: "",
                 embeds: [embed("One"), { ...embed("Two"), footer: { text: "Rules" } }],
+              },
+              {
+                type: "send_message",
+                channel_id: "1",
+                content: "",
+                embeds: [embed("One"), embed("Two")],
               },
               { type: "create_forum_post", channel_id: "2", title: "Thread", content: "Hi" },
               {
@@ -233,12 +239,13 @@ describe("subflow preview expansion", () => {
       watermark,
     );
     expect(messages[0]?.embeds).toBeUndefined();
-    expect(messages[1]?.embeds?.map((item) => item.footer)).toEqual([
+    expect(messages[1]?.embeds?.map((item) => item.footer)).toEqual([undefined, { text: "Rules" }]);
+    expect(messages[2]?.embeds?.map((item) => item.footer)).toEqual([
       undefined,
-      { text: "Rules · Made with Disblock", icon_url: watermark.iconUrl },
+      { text: "Made with Disblock", icon_url: watermark.iconUrl },
     ]);
-    expect(messages[2]?.embeds?.map((item) => item.footer)).toEqual([undefined]);
-    expect(messages[3]?.embeds?.map((item) => item.footer)).toEqual([
+    expect(messages[3]?.embeds?.map((item) => item.footer)).toEqual([undefined]);
+    expect(messages[4]?.embeds?.map((item) => item.footer)).toEqual([
       undefined,
       { text: "Made with Disblock", icon_url: watermark.iconUrl },
     ]);

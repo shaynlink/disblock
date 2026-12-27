@@ -26,7 +26,7 @@ export interface LegalCopy {
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-12-14",
   privacy: "2026-12-24",
-  terms: "2026-12-03",
+  terms: "2026-12-24",
 };
 
 export const LEGAL_COPY: Record<Locale, LegalCopy> = {
@@ -104,7 +104,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Terms governing your use of Disblock's visual Discord bot builder and 24/7 beta hosting.",
       title: "Terms of Service and Sale",
-      updatedLabel: "Beta notice — Last updated December 3, 2026",
+      updatedLabel: "Beta notice — Last updated December 24, 2026",
       intro:
         "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
       sections: [
@@ -140,7 +140,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "5. Paid plans, credits, price, and cancellation",
           paragraphs: [
             "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
-            "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, to the footer of the last embed of each message they send; messages without embeds are not changed. Pro, Ultra and Max remove it for as long as the bot's subscription is active.",
+            "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own; messages without embeds are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
             "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
             "Consumer rights, including withdrawal rights where applicable, are not limited by these terms.",
           ],
@@ -222,7 +222,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Conditions applicables à l'utilisation de l'éditeur visuel de bots Discord Disblock et de l'hébergement bêta 24/7.",
       title: "CGU et CGV",
-      updatedLabel: "Version bêta — Dernière mise à jour le 3 décembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 24 décembre 2026",
       intro:
         "En vous connectant à Disblock et en reliant un bot Discord, vous acceptez les présentes conditions liées au service en bêta.",
       sections: [
@@ -258,7 +258,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
           heading: "5. Offres payantes, crédits, prix et résiliation",
           paragraphs: [
             "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
-            "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, au pied du dernier embed de chaque message qu'ils envoient ; les messages sans embed ne sont pas modifiés. Pro, Ultra et Max le retirent tant que l'abonnement du bot est actif.",
+            "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied ; les messages sans embed ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif.",
             "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant.",
             "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions.",
           ],

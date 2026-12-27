@@ -31,8 +31,8 @@ use super::reply::Reply;
 use super::{RunCreatedState, describe};
 
 /// The message as it is sent: `{created.*}` and HTTP placeholders filled in,
-/// then the watermark of the bot's plan, last because placeholders can
-/// lengthen the footer.
+/// then the watermark of the bot's plan, last because placeholders
+/// decide whether the footer has a text of its own.
 pub(super) fn finish_message<'a>(
     bot: &BotContext,
     message: &'a MessagePayload,
