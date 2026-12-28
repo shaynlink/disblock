@@ -6,8 +6,8 @@ use serde_json::json;
 use sqlx::PgPool;
 use twilight_model::http::interaction::InteractionResponse;
 
-use super::on_error_tests::{Harness, sent};
 use super::*;
+use crate::test_support::{Harness, sent};
 
 const SHOP: &str = r#"{"handlers":[
     {"trigger":{"type":"slash_command","name":"buy","description":"Buy","options":[

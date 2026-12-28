@@ -10,7 +10,7 @@ use crate::model::{
 };
 use crate::run::EmojiRef;
 
-use super::{AtTimeSpec, OptionPath, ScheduleSpec};
+use super::{AtTimeSpec, CalendarSpec, OptionPath, ScheduleSpec};
 
 /// A checked statement: IDs parsed, names validated.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -970,5 +970,11 @@ pub(crate) struct ScheduleEntry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct AtTimeEntry {
     pub(crate) spec: AtTimeSpec,
+    pub(crate) handler: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CalendarEntry {
+    pub(crate) spec: CalendarSpec,
     pub(crate) handler: usize,
 }

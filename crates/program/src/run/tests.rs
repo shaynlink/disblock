@@ -1,3 +1,6 @@
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
+
 use crate::model::{MathOp, ModalInputSpec, Program};
 
 use super::values::compare;
@@ -1644,6 +1647,30 @@ fn formats_iana_timezones_across_daylight_saving_transitions() {
             message: MessagePayload::text(
                 "2024-01-01 01:00:00 UTC+01:00/2024-07-01 02:00:00 UTC+02:00"
             ),
+            ephemeral: false,
+        }]
+    );
+}
+
+#[test]
+fn knows_utc_as_a_time_zone() {
+    let compiled = program(
+        r#"{"handlers":[{"trigger":{"type":"slash_command","name":"utc","description":"UTC"},"actions":[
+            {"type":"set_variable","scope":"local","name":"date","value":{"type":"date_format_timezone","timestamp":{"type":"number","value":1719792000},"timezone":{"type":"text","value":"UTC"},"format":"date_time"}},
+            {"type":"reply","content":"{var:date}"}
+        ]}]}"#,
+    );
+    let execution = run_slash(
+        &compiled,
+        "utc",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    );
+    assert_eq!(execution.error, None);
+    assert_eq!(
+        execution.effects,
+        vec![Effect::Reply {
+            message: MessagePayload::text("2024-07-01 00:00:00 UTC"),
             ephemeral: false,
         }]
     );
@@ -5140,6 +5167,26 @@ fn suggested(suggestions: &Suggestions) -> Vec<(&str, &str)> {
         .collect()
 }
 
+/// The next `count` runs of a calendar trigger, as UTC dates.
+fn calendar_runs(trigger: &str, after: &str, count: usize) -> Vec<String> {
+    let compiled = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"calendar",{trigger}}},"actions":[{{"type":"debug_log","message":"run"}}]}}]}}"#
+    ));
+    let spec = compiled.calendars()[0].clone();
+    let mut at = OffsetDateTime::parse(after, &Rfc3339)
+        .expect("a date")
+        .unix_timestamp();
+    (0..count)
+        .map(|_| {
+            at = spec.next_after(at).expect("a next run");
+            OffsetDateTime::from_unix_timestamp(at)
+                .expect("a date")
+                .format(&Rfc3339)
+                .expect("formats")
+        })
+        .collect()
+}
+
 #[test]
 fn suggests_the_matching_items_of_a_saved_list() {
     let item = |name: &str, value: &str| {
@@ -5222,4 +5269,68 @@ fn suggests_only_what_discord_accepts() {
     );
     assert_eq!(suggested(&wrong), [("kept", "kept")]);
     assert_eq!(wrong.error, Some(RunError::InvalidSuggestions));
+}
+
+#[test]
+fn a_calendar_keeps_its_local_time_when_the_clocks_change() {
+    let daily = r#""hour":9,"minute":0,"timezone":"Europe/Paris","repeat":{"type":"daily"}"#;
+    assert_eq!(
+        calendar_runs(daily, "2027-03-27T00:00:00Z", 2),
+        ["2027-03-27T08:00:00Z", "2027-03-28T07:00:00Z"]
+    );
+    assert_eq!(
+        calendar_runs(daily, "2027-10-30T00:00:00Z", 2),
+        ["2027-10-30T07:00:00Z", "2027-10-31T08:00:00Z"]
+    );
+
+    // 02:30 does not exist in Paris on March 28: it runs at 03:00, and once.
+    let half_past_two =
+        r#""hour":2,"minute":30,"timezone":"Europe/Paris","repeat":{"type":"daily"}"#;
+    assert_eq!(
+        calendar_runs(half_past_two, "2027-03-27T12:00:00Z", 2),
+        ["2027-03-28T01:00:00Z", "2027-03-29T00:30:00Z"]
+    );
+    // It happens twice on October 31: only the first one runs.
+    assert_eq!(
+        calendar_runs(half_past_two, "2027-10-30T12:00:00Z", 2),
+        ["2027-10-31T00:30:00Z", "2027-11-01T01:30:00Z"]
+    );
+}
+
+#[test]
+fn a_calendar_runs_on_the_chosen_days() {
+    // December 27, 2026 is a Sunday.
+    assert_eq!(
+        calendar_runs(
+            r#""hour":8,"minute":0,"timezone":"UTC","repeat":{"type":"weekly","days":["monday","thursday"]}"#,
+            "2026-12-27T10:00:00Z",
+            3,
+        ),
+        [
+            "2026-12-28T08:00:00Z",
+            "2026-12-31T08:00:00Z",
+            "2027-01-04T08:00:00Z"
+        ]
+    );
+    assert_eq!(
+        calendar_runs(
+            r#""hour":8,"minute":0,"timezone":"UTC","repeat":{"type":"monthly","day":31}"#,
+            "2028-01-31T08:00:00Z",
+            3,
+        ),
+        [
+            "2028-02-29T08:00:00Z",
+            "2028-03-31T08:00:00Z",
+            "2028-04-30T08:00:00Z"
+        ]
+    );
+    // The day is the one of the time zone: this Monday starts on Sunday in UTC.
+    assert_eq!(
+        calendar_runs(
+            r#""hour":1,"minute":0,"timezone":"Asia/Tokyo","repeat":{"type":"weekly","days":["monday"]}"#,
+            "2026-12-27T00:00:00Z",
+            1,
+        ),
+        ["2026-12-27T16:00:00Z"]
+    );
 }

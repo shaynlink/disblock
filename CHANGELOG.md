@@ -9,6 +9,10 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- `llms.txt` says how assistants and programs reach an account's bots (MCP
+  server, API, skills), and what each plan includes. `llms-full.txt` also holds
+  the site's common questions, the comparison with BotGhost, and what each
+  template does, asks for and can become.
 - Template pages explain how each template works, what to change and what to
   know, in English and French, where the French pages used to show English text.
 - Two guides on the blog: making a Discord bot without coding, and making one
@@ -53,6 +57,11 @@ tagged release yet: everything below ships with the V1 described in
   user, channel and server are those of the failed run. Its reply replaces
   "Something went wrong". It counts as an execution, and its own failure does not
   run it again.
+- A calendar trigger (Pro) runs at a local time every day, on some days of the
+  week or on one day of the month, in the time zone of your choice. It follows
+  daylight-saving changes: a time that does not exist runs at the first one that
+  does, a time that happens twice runs once, and day 31 is the last day of shorter
+  months. A run missed for less than an hour is caught up once.
 - A "while" block repeats actions while a condition is true, for 25 turns at
   most. The run fails when the condition is still true after the last one, and
   the editor warns when nothing in the loop can change it.
@@ -418,6 +427,22 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The documentation and the home page list every scope of a variable: member,
+  user, channel, message, server and whole bot. They only named two, with
+  `{server:NAME}`, the former name of `{guild:NAME}`. The comparison page also
+  says that a Free bot shows "Made by Disblock" in its bio.
+- The staff commands of the ready-made templates are no longer open to every
+  member: `/setup-automod`, `/announce-event`, `/setup-audit-webhook` and `/drop`
+  ask for Manage Server, `/vckick` for Moderate Members, `/stage-start` and
+  `/stage-end` for Manage Channels, and the reaction roles' `/roles-panel` for
+  Manage Roles. Bots already made from these templates keep their blocks: choose
+  who can run these commands in their trigger blocks.
+- The Dynamic Tickets template hides each ticket channel from `@everyone` itself;
+  it used to be as visible as its category. Its setup asks for a role of the bot,
+  which keeps the bot in the channels it hides. The "Private ticket channel"
+  snippet does the same, and the editor asks for the bot's and the staff's roles.
+- The Welcome template's embed no longer says "You are join #1", and the `/drop`
+  embed names the channel chosen at setup instead of a made-up one.
 - An address that names nothing answers 404 with a page that says so, in English
   or French. It used to answer 200 with the home page, which search engines
   could index under any mistyped address.
@@ -433,6 +458,11 @@ tagged release yet: everything below ships with the V1 described in
   that follows the tab, instead of a grey shape floating on white. The example
   blocks lock together: a C-shaped block's foot takes the tab of its last child.
 - The sidebar's "Workspace" title stands clear of the links above it.
+- "Every 7 days" and the other intervals no longer start over when the bot or the
+  runtime restarts: a long interval could never come to its end. The time of the
+  last run is stored, and two runtimes that overlap during a deployment run it
+  once.
+- Date blocks accept `UTC` as a time zone; they only knew `Etc/UTC`.
 - The footer of the docs and the help center wraps its languages instead of
   running off the page, and their header no longer overflows on a tablet.
 - A tab left open during a deploy no longer ends on "Unexpected Application

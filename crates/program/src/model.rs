@@ -240,6 +240,15 @@ pub enum Trigger {
     Schedule { interval: u32, unit: ScheduleUnit },
     /// Runs once when this Unix timestamp is reached while the bot runtime is online.
     AtTime { timestamp: i64 },
+    /// Runs at this local time on the days of `repeat`, in an IANA time zone such as
+    /// `Europe/Paris`. A time skipped when clocks go forward runs at the first one that
+    /// exists; a time that happens twice when they go back runs the first time only.
+    Calendar {
+        hour: u8,
+        minute: u8,
+        timezone: String,
+        repeat: CalendarRepeat,
+    },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
     /// Runs after a run of another handler failed, with what that run knew about its event.
@@ -326,7 +335,9 @@ impl Trigger {
             | Self::PollVoteAdd {}
             | Self::PollVoteRemove {}
             | Self::VoiceStateUpdate {} => Transport::Gateway,
-            Self::Schedule { .. } | Self::AtTime { .. } => Transport::Schedule,
+            Self::Schedule { .. } | Self::AtTime { .. } | Self::Calendar { .. } => {
+                Transport::Schedule
+            }
         }
     }
 }
@@ -337,6 +348,32 @@ pub enum ScheduleUnit {
     Minutes,
     Hours,
     Days,
+}
+
+/// The days a calendar trigger runs on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum CalendarRepeat {
+    /// Every day.
+    Daily {},
+    /// Some days of the week.
+    Weekly { days: Vec<Weekday> },
+    /// One day of the month, from 1 to 31: the last day of the months that are shorter.
+    Monthly { day: u8 },
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Weekday {
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday,
 }
 
 /// The Discord server scheduled-event lifecycle event a handler reacts to.

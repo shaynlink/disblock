@@ -9,6 +9,7 @@ import type {
 } from "../types.ts";
 import { triggerLabel } from "./preview.ts";
 import { autocompleteLabel } from "./autocomplete.ts";
+import { calendarLabel } from "./calendar.ts";
 
 export type ExecutionStatusFilter = "all" | "success" | "failed";
 
@@ -184,6 +185,8 @@ export function serverTriggerLabel(trigger: Trigger): string {
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
       return `at timestamp ${trigger.timestamp}`;
+    case "calendar":
+      return calendarLabel(trigger);
     case "custom_event":
       return `custom event ${trigger.name}`;
     case "autocomplete":

@@ -4,10 +4,10 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::model::{
-    CommandAvailability, CommandOption, CommandPermission, Handler, Localizations, OptionKind,
-    Program, ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm,
+    CalendarRepeat, CommandAvailability, CommandOption, CommandPermission, Handler, Localizations,
+    OptionKind, Program, ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm, Weekday,
 };
-use crate::run::EmojiRef;
+use crate::run::{EmojiRef, is_known_timezone};
 
 use super::commands::{
     CommandShape, check_description, check_localizations, check_name, check_name_localizations,
@@ -18,13 +18,13 @@ use super::parse::{
     parse_emoji, parse_id, validate_webhook_header, validate_webhook_timestamp_header,
 };
 use super::{
-    AtTimeEntry, AtTimeSpec, AutoModMatcher, AutocompleteEntry, Checker, CompileError,
-    CompileFailure, CompiledHandler, CompiledProgram, ContextCommandKind, ContextCommandSpec,
-    ErrorLocation, HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS, MAX_CONTEXT_COMMANDS,
-    MAX_HANDLERS, MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN, MAX_SCHEDULE_SECONDS, MAX_SCHEDULES,
-    MAX_SUBFLOWS, MAX_WEBHOOKS, MessageMatcher, OptionPath, ReactionMatcher, ScheduleEntry,
-    ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec, Step,
-    TriggerKind, WebhookSpec,
+    AtTimeEntry, AtTimeSpec, AutoModMatcher, AutocompleteEntry, CalendarEntry, CalendarSpec,
+    Checker, CompileError, CompileFailure, CompiledHandler, CompiledProgram, ContextCommandKind,
+    ContextCommandSpec, ErrorLocation, HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS,
+    MAX_CONTEXT_COMMANDS, MAX_HANDLERS, MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN,
+    MAX_SCHEDULE_SECONDS, MAX_SCHEDULES, MAX_SUBFLOWS, MAX_WEBHOOKS, MessageMatcher, OptionPath,
+    ReactionMatcher, ScheduleEntry, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
+    SlashSubcommandSpec, Step, TriggerKind, WebhookSpec,
 };
 
 impl Program {
@@ -114,8 +114,8 @@ impl Program {
         for (index, handler) in self.handlers.iter().enumerate() {
             if matches!(
                 handler.trigger,
-                Trigger::Schedule { .. } | Trigger::AtTime { .. }
-            ) && compiled.schedules.len() + compiled.at_times.len() == MAX_SCHEDULES
+                Trigger::Schedule { .. } | Trigger::AtTime { .. } | Trigger::Calendar { .. }
+            ) && compiled.scheduled_triggers() == MAX_SCHEDULES
                 && overflow_schedule.is_none()
             {
                 overflow_schedule = Some(index);
@@ -149,7 +149,7 @@ impl Program {
                 location: Box::new(ErrorLocation::handler(MAX_CONTEXT_COMMANDS)),
             });
         }
-        if compiled.schedules.len() + compiled.at_times.len() > MAX_SCHEDULES {
+        if compiled.scheduled_triggers() > MAX_SCHEDULES {
             return Err(CompileFailure {
                 error: CompileError::TooManySchedules,
                 location: Box::new(ErrorLocation::handler(
@@ -675,7 +675,7 @@ pub(super) fn compile_trigger<'a>(
                 spec,
                 handler: index,
             });
-            (TriggerKind::Schedule, schedule_label(*interval, *unit), &[])
+            (TriggerKind::Schedule, spec.label(), &[])
         }
         Trigger::AtTime { timestamp } => {
             if *timestamp <= 0 {
@@ -688,6 +688,20 @@ pub(super) fn compile_trigger<'a>(
                 handler: index,
             });
             (TriggerKind::AtTime, format!("at {timestamp}"), &[])
+        }
+        Trigger::Calendar {
+            hour,
+            minute,
+            timezone,
+            repeat,
+        } => {
+            let spec = parse_calendar(*hour, *minute, timezone, repeat).map_err(at_trigger)?;
+            let label = spec.label();
+            compiled.calendars.push(CalendarEntry {
+                spec,
+                handler: index,
+            });
+            (TriggerKind::Schedule, label, &[])
         }
         Trigger::CustomEvent { name } => {
             check_name(name).map_err(at_trigger)?;
@@ -1213,14 +1227,91 @@ pub(super) fn parse_schedule(
     }
 }
 
-pub(super) fn schedule_label(interval: u32, unit: ScheduleUnit) -> String {
-    let unit_name = match (unit, interval == 1) {
-        (ScheduleUnit::Minutes, true) => "minute",
-        (ScheduleUnit::Minutes, false) => "minutes",
-        (ScheduleUnit::Hours, true) => "hour",
-        (ScheduleUnit::Hours, false) => "hours",
-        (ScheduleUnit::Days, true) => "day",
-        (ScheduleUnit::Days, false) => "days",
+fn parse_calendar(
+    hour: u8,
+    minute: u8,
+    timezone: &str,
+    repeat: &CalendarRepeat,
+) -> Result<CalendarSpec, HandlerError> {
+    if hour > 23 || minute > 59 {
+        return Err(HandlerError::InvalidCalendarTime);
+    }
+    let timezone = timezone.trim();
+    if !is_known_timezone(timezone) {
+        return Err(HandlerError::InvalidCalendarTimezone(timezone.to_owned()));
+    }
+    let repeat = match repeat {
+        CalendarRepeat::Daily {} => CalendarRepeat::Daily {},
+        CalendarRepeat::Weekly { days } if days.is_empty() => {
+            return Err(HandlerError::NoCalendarWeekday);
+        }
+        CalendarRepeat::Weekly { days } => {
+            let days: BTreeSet<_> = days.iter().copied().collect();
+            CalendarRepeat::Weekly {
+                days: days.into_iter().collect(),
+            }
+        }
+        CalendarRepeat::Monthly { day } if !(1..=31).contains(day) => {
+            return Err(HandlerError::InvalidCalendarDay);
+        }
+        CalendarRepeat::Monthly { day } => CalendarRepeat::Monthly { day: *day },
     };
-    format!("every {interval} {unit_name}")
+    Ok(CalendarSpec {
+        hour,
+        minute,
+        timezone: timezone.to_owned(),
+        repeat,
+    })
+}
+
+impl ScheduleSpec {
+    /// How the activity log names the trigger. The runtime also stores its last
+    /// run under this name: changing it makes every interval start over.
+    #[must_use]
+    pub fn label(self) -> String {
+        let Self { interval, unit } = self;
+        let unit_name = match (unit, interval == 1) {
+            (ScheduleUnit::Minutes, true) => "minute",
+            (ScheduleUnit::Minutes, false) => "minutes",
+            (ScheduleUnit::Hours, true) => "hour",
+            (ScheduleUnit::Hours, false) => "hours",
+            (ScheduleUnit::Days, true) => "day",
+            (ScheduleUnit::Days, false) => "days",
+        };
+        format!("every {interval} {unit_name}")
+    }
+}
+
+impl CalendarSpec {
+    /// How the activity log names the trigger. The runtime also stores its last
+    /// run under this name.
+    #[must_use]
+    pub fn label(&self) -> String {
+        let days = match &self.repeat {
+            CalendarRepeat::Daily {} => "every day".to_owned(),
+            CalendarRepeat::Weekly { days } => {
+                let names: Vec<_> = days.iter().map(|day| day.short_name()).collect();
+                format!("every {}", names.join(", "))
+            }
+            CalendarRepeat::Monthly { day } => format!("every month on day {day}"),
+        };
+        format!(
+            "{days} at {:02}:{:02} ({})",
+            self.hour, self.minute, self.timezone
+        )
+    }
+}
+
+impl Weekday {
+    const fn short_name(self) -> &'static str {
+        match self {
+            Self::Monday => "Mon",
+            Self::Tuesday => "Tue",
+            Self::Wednesday => "Wed",
+            Self::Thursday => "Thu",
+            Self::Friday => "Fri",
+            Self::Saturday => "Sat",
+            Self::Sunday => "Sun",
+        }
+    }
 }

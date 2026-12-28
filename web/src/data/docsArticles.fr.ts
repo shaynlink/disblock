@@ -432,7 +432,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
+            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. [[trigger:tous les jours à …]] part plutôt à une heure locale : tous les jours, certains jours de la semaine ou un jour du mois, dans le fuseau de votre choix. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
           },
         ],
       },
@@ -451,7 +451,7 @@ export const DOCS_FR: DocArticles = {
   "logic-and-variables": {
     title: "Logique et variables sauvegardées",
     summary:
-      "Prenez des décisions avec des conditions, mémorisez des valeurs par membre ou par serveur, limitez avec des cooldowns et appelez des API web.",
+      "Prenez des décisions avec des conditions, mémorisez des valeurs par membre, salon ou serveur, limitez avec des cooldowns et appelez des API web.",
     seoTitle: "Logique, variables et cooldowns — Docs Disblock",
     seoDescription:
       "Conditions, comparaisons, vérifications de rôle et boucles ; points par membre ou par serveur ; cooldowns et requêtes HTTPS dans votre bot Disblock.",
@@ -489,18 +489,26 @@ export const DOCS_FR: DocArticles = {
             rows: [
               ["cette exécution", "Jusqu'à la fin de l'exécution", "`{var:NOM}`"],
               ["ce membre", "Permanente, une valeur par membre et par serveur", "`{member:NOM}`"],
-              ["ce serveur", "Permanente, une valeur par serveur", "`{server:NOM}`"],
+              [
+                "cet utilisateur",
+                "Permanente, une valeur par utilisateur, sur tous les serveurs",
+                "`{user:NOM}`",
+              ],
+              ["ce serveur", "Permanente, une valeur par serveur", "`{guild:NOM}`"],
+              ["ce salon", "Permanente, une valeur par salon", "`{channel:NOM}`"],
+              ["ce message", "Permanente, une valeur par message", "`{message:NOM}`"],
+              ["tout le bot", "Permanente, une valeur pour tous les serveurs", "`{bot:NOM}`"],
             ],
           },
           {
             type: "p",
-            text: "Les variables de membre et de serveur sont des **variables sauvegardées** : elles survivent aux redémarrages, aux déploiements et aux nouvelles versions de votre programme. Utilisez-les pour des points, des niveaux, des compteurs ou un numéro de ticket.",
+            text: "Toutes sauf celles d'une exécution sont des **variables sauvegardées** : elles survivent aux redémarrages, aux déploiements et aux nouvelles versions de votre programme. Utilisez-les pour des points, des niveaux, des compteurs ou un numéro de ticket. `{server:NOM}`, l'ancien nom de `{guild:NOM}`, fonctionne toujours.",
           },
           {
             type: "callout",
             tone: "note",
             title: "Limite de l'offre Free",
-            text: "Un bot Free garde jusqu'à 5 variables sauvegardées (de membre et de serveur, comptées par nom). Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
+            text: "Un bot Free garde jusqu'à 5 variables sauvegardées, comptées par portée et par nom, quel que soit le nombre de membres ou de salons qui s'en servent. Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
           },
         ],
       },
@@ -510,7 +518,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[flow:délai de récupération … pendant … secondes]] limite la fréquence d'un flux. Choisissez une portée (par exécution, par membre ou par serveur) et un nom, puis placez dans son emplacement `s'il est encore actif` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord.",
+            text: "[[flow:délai de récupération … pendant … secondes]] limite la fréquence d'un flux. Choisissez une portée (par membre, par salon ou par serveur, par exemple) et un nom, puis placez dans son emplacement `s'il est encore actif` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord.",
           },
           {
             type: "blocks",
@@ -601,7 +609,7 @@ export const DOCS_FR: DocArticles = {
               ["`{message.content}`", "Le texte du message déclencheur"],
               ["`{option.NOM}`", "La valeur d'une option de commande"],
               ["`{selected}`, `{modal.ID}`", "Le choix d'un menu, un champ de modale"],
-              ["`{var:NOM}`, `{member:NOM}`, `{server:NOM}`", "La valeur d'une variable"],
+              ["`{var:NOM}`, `{member:NOM}`, `{guild:NOM}`", "La valeur d'une variable"],
               [
                 "`{created.channel}`, `{created.role}`",
                 "Un salon ou un rôle créé plus tôt dans le flux",

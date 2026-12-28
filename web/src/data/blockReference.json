@@ -343,7 +343,17 @@
         "en": "every … minutes",
         "fr": "à intervalle de … minutes"
       },
-      "description": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
+      "description": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days). Restarting the bot does not start the interval over.",
+      "trigger": true
+    },
+    {
+      "type": "calendar",
+      "category": "gateway-events",
+      "label": {
+        "en": "every day at … : …",
+        "fr": "tous les jours à … h …"
+      },
+      "description": "Runs at this local time every day, on the days of the week you tick, or on one day of the month (the last day of shorter months). The time zone, such as Europe/Paris or UTC, follows daylight-saving changes. If the bot was offline at that time, it runs when it comes back within the hour.",
       "trigger": true
     },
     {

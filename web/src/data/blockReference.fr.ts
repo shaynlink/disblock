@@ -77,7 +77,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   voice_state_update:
     "S'exécute quand un membre rejoint, quitte ou change de salon vocal. Utilisez {user} et {channel}.",
   schedule:
-    "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours).",
+    "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours). Redémarrer le bot ne remet pas l'intervalle à zéro.",
 
   // Interactions · Options
   command_option:
@@ -288,6 +288,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   subflow_call: "Exécute un sous-flux nommé défini ailleurs dans l'espace de travail.",
   at_time:
     "S'exécute une fois à cette date Unix (UTC) tant que le bot est en ligne. Les dates passées ne sont pas rejouées.",
+  calendar:
+    "S'exécute à cette heure locale tous les jours, les jours de la semaine cochés, ou un jour du mois (le dernier jour des mois plus courts). Le fuseau, comme Europe/Paris ou UTC, suit les changements d'heure. Si le bot était hors ligne à ce moment, le déclencheur part à son retour s'il a lieu dans l'heure.",
   custom_event:
     "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé ».",
   on_error:

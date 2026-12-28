@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 use disblock_program::{
     AtTimeSpec, ChannelTarget, CompiledProgram, Context, Effect, EmojiTarget, Event, EventEmoji,
     EventKind, Execution, ExpressionEventKind, InviteTarget, Random, RoleTarget, SavedVariables,
-    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
-    TaskTarget, Value, VariableWrite,
+    ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget, TaskTarget, Value,
+    VariableWrite,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -37,6 +37,7 @@ use disblock_core::guards::RateDecision;
 
 use super::interaction_ack::{self, AckReceiver, DeferKind, InteractionAck};
 use super::log::Record;
+use super::schedules::Timer;
 use super::{BotContext, metrics, tasks, variables};
 
 use self::actions::{
@@ -555,11 +556,15 @@ pub async fn handle_http_interaction(
     Box::pin(on_interaction(&bot, &program, interaction, Some(ack))).await;
 }
 
-pub async fn on_schedule(bot: &BotContext, program: &CompiledProgram, spec: ScheduleSpec) {
+/// Run a repeating trigger that is due.
+pub(crate) async fn on_timer(bot: &BotContext, program: &CompiledProgram, timer: &Timer) {
     let event = Event {
-        kind: EventKind::Schedule {
-            interval: spec.interval,
-            unit: spec.unit,
+        kind: match timer {
+            Timer::Interval(spec) => EventKind::Schedule {
+                interval: spec.interval,
+                unit: spec.unit,
+            },
+            Timer::Calendar(spec) => EventKind::Calendar(spec),
         },
         context: Context::default(),
     };

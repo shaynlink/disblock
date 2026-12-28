@@ -1,5 +1,6 @@
 import {
   NAME_EXTENSION,
+  CALENDAR_EXTENSION,
   OPTION_KIND_EXTENSION,
   SUBCOMMAND_EXTENSION,
   COMMAND_PERMISSION_OPTIONS,
@@ -8,6 +9,7 @@ import {
   TRANSLATIONS_MUTATOR,
   TRANSLATIONS_SUMMARY_EXTENSION,
 } from "./shared.ts";
+import { WEEKDAYS, weekdayField } from "../calendar.ts";
 
 /** Events, commands and their options. */
 export const triggerBlocks = [
@@ -328,7 +330,7 @@ export const triggerBlocks = [
     ],
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     tooltip:
-      "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
+      "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days). Restarting the bot does not start the interval over.",
   },
   {
     type: "at_time",
@@ -338,6 +340,33 @@ export const triggerBlocks = [
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     tooltip:
       "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed.",
+  },
+  {
+    type: "calendar",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "REPEAT",
+        options: [
+          ["every day", "daily"],
+          ["every week", "weekly"],
+          ["every month", "monthly"],
+        ],
+      },
+      { type: "field_number", name: "HOUR", value: 9, min: 0, max: 23, precision: 1 },
+      { type: "field_number", name: "MINUTE", value: 0, min: 0, max: 59, precision: 1 },
+    ],
+    args1: WEEKDAYS.map((day) => ({
+      type: "field_checkbox",
+      name: weekdayField(day),
+      checked: day === "monday",
+    })),
+    args2: [{ type: "field_number", name: "DAY", value: 1, min: 1, max: 31, precision: 1 }],
+    args3: [{ type: "field_input", name: "TIMEZONE", text: "Europe/Paris" }],
+    args4: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    extensions: [CALENDAR_EXTENSION],
+    tooltip:
+      "Runs at this local time every day, on the days of the week you tick, or on one day of the month (the last day of shorter months). The time zone, such as Europe/Paris or UTC, follows daylight-saving changes. If the bot was offline at that time, it runs when it comes back within the hour.",
   },
   {
     type: "custom_event",

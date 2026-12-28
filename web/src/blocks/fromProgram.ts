@@ -4,8 +4,9 @@
  * the program, and compared with it so that nothing is lost without a word.
  */
 import * as Blockly from "blockly";
-import type { Handler, Program, Subflow } from "../types.ts";
+import type { CalendarRepeat, Handler, Program, Subflow } from "../types.ts";
 import { type BotLanguages, LANGUAGES_KEY } from "./botLanguages.ts";
+import { WEEKDAYS } from "./calendar.ts";
 import { generateProgramWithMap } from "./generate.ts";
 import { mergeBlocks, saveBlock } from "./mergeStacks.ts";
 import {
@@ -68,6 +69,15 @@ function withDefaults(part: Part): Part {
         : part;
     case "suggest":
       return { ...part, only_matching: part.only_matching ?? true };
+    case "calendar": {
+      const repeat = part.repeat as CalendarRepeat;
+      return repeat.type === "weekly"
+        ? {
+            ...part,
+            repeat: { ...repeat, days: WEEKDAYS.filter((day) => repeat.days.includes(day)) },
+          }
+        : part;
+    }
     case "webhook_received":
       return { ...part, signature_algorithm: part.signature_algorithm ?? "none" };
     case "http_request": {

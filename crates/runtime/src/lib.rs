@@ -11,8 +11,11 @@ mod metrics;
 pub mod outbound;
 mod permits;
 mod quota;
+mod schedules;
 mod sessions;
 mod tasks;
+#[cfg(test)]
+mod test_support;
 mod variables;
 
 use std::collections::HashMap;
@@ -20,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock, Weak};
 
 use disblock_program::{
-    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
+    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed,
     apply_watermark,
 };
 use serde::{Deserialize, Serialize};
@@ -63,6 +66,7 @@ use disblock_core::plans::{BotPlan, Plan};
 use disblock_core::suspension::SuspensionReason;
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
+use schedules::Timer;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
 const EVENTS: EventTypeFlags = EventTypeFlags::READY
@@ -374,14 +378,14 @@ struct GatewaySession {
 /// gateway events or scheduled tasks. Commands, components and modal
 /// submissions arrive through Discord's outgoing-interaction webhook.
 fn uses_gateway_features(program: &CompiledProgram) -> bool {
-    program.gateway_needs() != GatewayNeeds::default() || !program.schedules().is_empty()
+    program.gateway_needs() != GatewayNeeds::default() || !Timer::of(program).is_empty()
 }
 
 /// Whether the program needs the gateway worker: a gateway event to receive,
 /// or a scheduled task for the worker's scheduler to run.
 fn needs_gateway_worker(program: &CompiledProgram) -> bool {
     program.gateway_needs() != GatewayNeeds::default()
-        || !program.schedules().is_empty()
+        || !Timer::of(program).is_empty()
         || !program.at_times().is_empty()
         || program.uses_dynamic_tasks()
 }
@@ -2096,13 +2100,13 @@ async fn run_scheduler(
     mut program: watch::Receiver<Arc<CompiledProgram>>,
     cancel: CancellationToken,
 ) {
-    let mut timers: HashMap<ScheduleSpec, CancellationToken> = HashMap::new();
+    let mut timers: HashMap<Timer, CancellationToken> = HashMap::new();
     let mut at_time_timers: HashMap<AtTimeSpec, CancellationToken> = HashMap::new();
     let task_wakeup = bot.task_wakeups.of(bot.environment_id);
     // When to look for due tasks: now, for those stored before this start,
     // then when the next one is due. `None` while no task is pending.
     let mut next_tasks = Some(tokio::time::Instant::now());
-    sync_schedule_timers(&bot, &program, &cancel, &mut timers);
+    sync_timers(&bot, &program, &cancel, &mut timers).await;
     sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
 
     loop {
@@ -2112,7 +2116,7 @@ async fn run_scheduler(
                 if changed.is_err() {
                     break;
                 }
-                sync_schedule_timers(&bot, &program, &cancel, &mut timers);
+                sync_timers(&bot, &program, &cancel, &mut timers).await;
                 sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
                 next_tasks = Some(tokio::time::Instant::now());
             }
@@ -2162,28 +2166,33 @@ async fn run_due_tasks(
     tasks::next_delay(&bot.db, bot.environment_id).await
 }
 
-fn sync_schedule_timers(
+/// Start the timers the program gained and stop those it lost.
+async fn sync_timers(
     bot: &Arc<BotContext>,
     program: &watch::Receiver<Arc<CompiledProgram>>,
     parent_cancel: &CancellationToken,
-    timers: &mut HashMap<ScheduleSpec, CancellationToken>,
+    timers: &mut HashMap<Timer, CancellationToken>,
 ) {
-    let wanted = program.borrow().schedules();
-    timers.retain(|spec, token| {
-        if wanted.contains(spec) {
+    let wanted = Timer::of(&program.borrow());
+    timers.retain(|timer, token| {
+        if wanted.contains(timer) {
             true
         } else {
             token.cancel();
             false
         }
     });
-    for spec in wanted {
-        timers.entry(spec).or_insert_with(|| {
+    let names: Vec<_> = wanted.iter().map(Timer::name).collect();
+    if let Err(error) = schedules::keep_only(&bot.db, bot.environment_id, &names).await {
+        tracing::error!(bot = %bot.id, %error, "failed to forget removed schedules");
+    }
+    for timer in wanted {
+        timers.entry(timer.clone()).or_insert_with(|| {
             let token = parent_cancel.child_token();
-            tokio::spawn(tick_schedule(
+            tokio::spawn(run_timer(
                 bot.clone(),
                 program.clone(),
-                spec,
+                timer,
                 token.clone(),
             ));
             token
@@ -2191,28 +2200,50 @@ fn sync_schedule_timers(
     }
 }
 
-async fn tick_schedule(
+async fn run_timer(
     bot: Arc<BotContext>,
     program: watch::Receiver<Arc<CompiledProgram>>,
-    spec: ScheduleSpec,
+    timer: Timer,
     cancel: CancellationToken,
 ) {
-    let period = Duration::from_secs(spec.seconds());
-    let mut interval = tokio::time::interval_at(tokio::time::Instant::now() + period, period);
-    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-
+    let name = timer.name();
     loop {
+        let pause = match run_if_due(&bot, &program, &timer, &name).await {
+            Ok(Some(pause)) => pause,
+            Ok(None) => break,
+            Err(error) => {
+                tracing::error!(bot = %bot.id, %error, "failed to read a schedule");
+                tasks::RETRY_DELAY
+            }
+        };
         tokio::select! {
             () = cancel.cancelled() => break,
-            _ = interval.tick() => {
-                let bot = bot.clone();
-                let current = program.borrow().clone();
-                tokio::spawn(async move {
-                    dispatch::on_schedule(&bot, &current, spec).await;
-                });
-            }
+            () = tokio::time::sleep(pause) => {}
         }
     }
+}
+
+/// Run the timer's trigger if it is due, and tell how long to wait before
+/// looking again; `None` when it never runs again.
+async fn run_if_due(
+    bot: &Arc<BotContext>,
+    program: &watch::Receiver<Arc<CompiledProgram>>,
+    timer: &Timer,
+    name: &str,
+) -> Result<Option<Duration>, sqlx::Error> {
+    let now = OffsetDateTime::now_utc();
+    let last_due = schedules::last_due(&bot.db, bot.environment_id, name, now).await?;
+    let Some(due) = timer.next_due(last_due, now.unix_timestamp()) else {
+        return Ok(None);
+    };
+    let pause = schedules::wait(due, now);
+    if pause.is_zero() && schedules::claim(&bot.db, bot.environment_id, name, due).await? {
+        let bot = Arc::clone(bot);
+        let current = program.borrow().clone();
+        let timer = timer.clone();
+        tokio::spawn(async move { dispatch::on_timer(&bot, &current, &timer).await });
+    }
+    Ok(Some(pause))
 }
 
 fn sync_at_time_timers(

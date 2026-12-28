@@ -27,6 +27,7 @@ import { balanced, numberExpr, TIMEOUT_UNITS } from "./generate.ts";
 import { type BlockTranslations, type TextPart } from "./translations.ts";
 import { typedNumber } from "./typedValue.ts";
 import { slotType } from "./valueTypes.ts";
+import { WEEKDAYS, weekdayField } from "./calendar.ts";
 
 type BlockState = Blockly.serialization.blocks.State;
 type ConnectionState = Blockly.serialization.blocks.ConnectionState;
@@ -871,6 +872,26 @@ const command =
     return withTranslations(state, trigger, parts);
   };
 
+function calendarState({
+  hour,
+  minute,
+  timezone,
+  repeat,
+}: Extract<Trigger, { type: "calendar" }>): BlockState {
+  const state = withParts(fill("calendar", { hour, minute, timezone }), { REPEAT: repeat.type });
+  switch (repeat.type) {
+    case "daily":
+      return state;
+    case "weekly":
+      return withParts(
+        state,
+        Object.fromEntries(WEEKDAYS.map((day) => [weekdayField(day), repeat.days.includes(day)])),
+      );
+    case "monthly":
+      return withParts(state, { DAY: repeat.day });
+  }
+}
+
 type TriggerStates = {
   readonly [T in Trigger["type"]]: (trigger: Extract<Trigger, { type: T }>) => BlockState;
 };
@@ -915,6 +936,7 @@ const TRIGGER_STATES: TriggerStates = {
   select_menu: block("select_menu_trigger"),
   schedule: block("schedule"),
   at_time: block("at_time"),
+  calendar: calendarState,
   custom_event: block("custom_event"),
   on_error: block("on_error"),
   webhook_received: block("webhook_received"),

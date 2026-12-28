@@ -24,6 +24,7 @@ import {
   generateProgramWithMap,
 } from "./generate.ts";
 import { blockLocale } from "./blocks.ts";
+import { calendarLabel, isTimezone } from "./calendar.ts";
 import { unavailableVariables } from "./textVariables.ts";
 import {
   type TranslatableText,
@@ -99,6 +100,7 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "select_menu_trigger",
   "schedule",
   "at_time",
+  "calendar",
   "custom_event",
   "on_error",
   "webhook_received",
@@ -144,6 +146,7 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "guild_expressions_update",
   "schedule",
   "at_time",
+  "calendar",
   "webhook_received",
 ]);
 
@@ -186,14 +189,16 @@ function actionsUseServerFeature(value: unknown): boolean {
   );
 }
 
-const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "webhook_received"]);
+/** Triggers that run on a timer, without anyone behind them. */
+const TIMER_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "calendar"]);
+const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>([...TIMER_TRIGGERS, "webhook_received"]);
 
 function supportsVariableScope(trigger: Trigger | null, scope: Scope): boolean {
   if (!trigger || scope === "local") {
     return true;
   }
   if (scope === "bot") {
-    return trigger.type !== "schedule" && trigger.type !== "at_time";
+    return !TIMER_TRIGGERS.has(trigger.type);
   }
   return !NO_GUILD_TRIGGERS.has(trigger.type);
 }
@@ -393,6 +398,8 @@ function triggerSummary(trigger: Trigger): string {
       return `Every ${trigger.interval} ${trigger.unit}`;
     case "autocomplete":
       return `Suggestions for "${trigger.option || "…"}" of ${autocompleteCommand(trigger)}`;
+    case "calendar":
+      return calendarLabel(trigger);
     case "on_error":
       return "Failed run";
     case "webhook_received":
@@ -2329,7 +2336,7 @@ function validateExpr(
       );
       return;
     case "var_exists":
-      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+      if (trigger && expr.scope !== "local" && TIMER_TRIGGERS.has(trigger.type)) {
         v.push(
           "error",
           "compatibility",
@@ -5779,6 +5786,19 @@ function validateTrigger(
   const blockId = node.triggerBlockId;
   const label = triggerSummary(trigger);
 
+  const countSchedule = (): void => {
+    state.schedulesCount += 1;
+    if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        label,
+        `A bot can have at most ${DISCORD_LIMITS.MAX_SCHEDULES} scheduled triggers.`,
+      );
+    }
+  };
+
   const validateCommandAvailability = (
     command: Extract<
       Trigger,
@@ -6169,7 +6189,6 @@ function validateTrigger(
       }
       break;
     case "schedule": {
-      state.schedulesCount += 1;
       const mult = trigger.unit === "minutes" ? 60 : trigger.unit === "hours" ? 3600 : 86400;
       const totalSeconds = trigger.interval * mult;
       if (
@@ -6185,19 +6204,10 @@ function validateTrigger(
           "Scheduled triggers must run every 1 minute to 30 days.",
         );
       }
-      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
-        v.push(
-          "error",
-          "discord_limit",
-          blockId,
-          label,
-          `A bot can have at most ${DISCORD_LIMITS.MAX_SCHEDULES} scheduled triggers.`,
-        );
-      }
+      countSchedule();
       break;
     }
     case "at_time":
-      state.schedulesCount += 1;
       if (!Number.isSafeInteger(trigger.timestamp) || trigger.timestamp <= 0) {
         v.push(
           "error",
@@ -6207,16 +6217,43 @@ function validateTrigger(
           "The scheduled Unix timestamp must be a positive whole number.",
         );
       }
-      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+      countSchedule();
+      break;
+    case "calendar": {
+      const { hour, minute, timezone, repeat } = trigger;
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
         v.push(
           "error",
-          "discord_limit",
+          "missing_value",
           blockId,
           label,
-          `A bot can have at most ${DISCORD_LIMITS.MAX_SCHEDULES} scheduled triggers.`,
+          "The time must be between 00:00 and 23:59.",
         );
       }
+      if (!isTimezone(timezone)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          `"${timezone}" is not a time zone. Use a name such as Europe/Paris.`,
+        );
+      }
+      if (repeat.type === "weekly" && repeat.days.length === 0) {
+        v.push("error", "missing_value", blockId, label, "Tick at least one day of the week.");
+      }
+      if (repeat.type === "monthly" && (repeat.day < 1 || repeat.day > 31)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          "The day of the month must be between 1 and 31.",
+        );
+      }
+      countSchedule();
       break;
+    }
     case "custom_event":
       if (!isValidDiscordName(trigger.name)) {
         v.push(

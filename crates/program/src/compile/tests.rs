@@ -2662,3 +2662,66 @@ fn suggestions_only_read() {
         })
     ));
 }
+
+fn calendar(trigger: &str) -> Result<CompiledProgram, CompileError> {
+    serde_json::from_str::<Program>(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"calendar",{trigger}}},"actions":[{{"type":"debug_log","message":"run"}}]}}]}}"#
+    ))
+    .expect("valid json")
+    .compile()
+}
+
+#[test]
+fn compiles_calendar_triggers() {
+    let labels = |trigger: &str| {
+        calendar(trigger)
+            .expect("compiles")
+            .calendars()
+            .into_iter()
+            .map(CalendarSpec::label)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        labels(r#""hour":9,"minute":5,"timezone":" Europe/Paris ","repeat":{"type":"daily"}"#),
+        ["every day at 09:05 (Europe/Paris)"]
+    );
+    assert_eq!(
+        labels(
+            r#""hour":0,"minute":0,"timezone":"UTC","repeat":{"type":"weekly","days":["friday","monday","friday"]}"#
+        ),
+        ["every Mon, Fri at 00:00 (UTC)"]
+    );
+    assert_eq!(
+        labels(r#""hour":23,"minute":59,"timezone":"UTC","repeat":{"type":"monthly","day":31}"#),
+        ["every month on day 31 at 23:59 (UTC)"]
+    );
+}
+
+#[test]
+fn refuses_calendar_triggers_that_never_run() {
+    for (trigger, reason) in [
+        (
+            r#""hour":24,"minute":0,"timezone":"UTC","repeat":{"type":"daily"}"#,
+            "between 00:00 and 23:59",
+        ),
+        (
+            r#""hour":9,"minute":60,"timezone":"UTC","repeat":{"type":"daily"}"#,
+            "between 00:00 and 23:59",
+        ),
+        (
+            r#""hour":9,"minute":0,"timezone":"Paris","repeat":{"type":"daily"}"#,
+            "`Paris` is not a time zone",
+        ),
+        (
+            r#""hour":9,"minute":0,"timezone":"UTC","repeat":{"type":"weekly","days":[]}"#,
+            "at least one day of the week",
+        ),
+        (
+            r#""hour":9,"minute":0,"timezone":"UTC","repeat":{"type":"monthly","day":32}"#,
+            "between 1 and 31",
+        ),
+    ] {
+        let error = calendar(trigger).expect_err("refused").to_string();
+        assert!(error.contains(reason), "{error}");
+    }
+}

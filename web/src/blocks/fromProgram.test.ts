@@ -118,6 +118,7 @@ const NAMED_TEXTS: Readonly<Record<string, readonly string[]>> = {
   file_types: ["image", ".pdf"],
   autocomplete: ["red", "dark blue"],
   emoji: ["👍", "wave:123456789012345678"],
+  timezone: ["Europe/Paris", "UTC"],
   signature_header: ["X-Signature"],
   timestamp_header: ["X-Timestamp"],
 };

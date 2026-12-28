@@ -1,14 +1,85 @@
 //! Timestamps: parsing, parts, boundaries and formatting, in UTC or a time zone.
 
 use time::format_description::well_known::Rfc3339;
-use time::{Date, Month, OffsetDateTime, Time, format_description};
-use time_tz::{OffsetDateTimeExt, PrimitiveDateTimeExt, TimeZone, timezones};
+use time::{Date, Month, OffsetDateTime, PrimitiveDateTime, Time, format_description};
+use time_tz::{OffsetDateTimeExt, PrimitiveDateTimeExt, TimeZone, Tz, timezones};
 
-use crate::model::{DateFormat, DatePart, DateUnit, TimestampStyle};
+use crate::compile::CalendarSpec;
+use crate::model::{CalendarRepeat, DateFormat, DatePart, DateUnit, TimestampStyle, Weekday};
 use crate::value::Value;
 
 use super::RunError;
 use super::values::number;
+
+fn known_timezone(name: &str) -> Result<&'static Tz, RunError> {
+    let name = name.trim();
+    // The library takes "UTC" for the Windows name of another time zone.
+    let iana = if name == "UTC" { "Etc/UTC" } else { name };
+    timezones::get_by_name(iana)
+        .filter(|tz| tz.name() == iana)
+        .ok_or_else(|| RunError::InvalidTimezone(name.to_owned()))
+}
+
+pub(crate) fn is_known_timezone(name: &str) -> bool {
+    known_timezone(name).is_ok()
+}
+
+/// Days to look through for the next run: two months hold every repetition.
+const CALENDAR_DAYS: usize = 62;
+
+impl CalendarSpec {
+    /// When the trigger runs next, strictly after a Unix timestamp.
+    #[must_use]
+    pub fn next_after(&self, after: i64) -> Option<i64> {
+        let tz = known_timezone(&self.timezone).ok()?;
+        let time = Time::from_hms(self.hour, self.minute, 0).ok()?;
+        let mut date = validate_timestamp(after).ok()?.to_timezone(tz).date();
+        for _ in 0..CALENDAR_DAYS {
+            if self.runs_on(date) {
+                let at = first_existing(date.with_time(time), tz)?;
+                if at > after {
+                    return Some(at);
+                }
+            }
+            date = date.next_day()?;
+        }
+        None
+    }
+
+    fn runs_on(&self, date: Date) -> bool {
+        match &self.repeat {
+            CalendarRepeat::Daily {} => true,
+            CalendarRepeat::Weekly { days } => days.contains(&weekday(date)),
+            CalendarRepeat::Monthly { day } => {
+                date.day() == (*day).min(date.month().length(date.year()))
+            }
+        }
+    }
+}
+
+const fn weekday(date: Date) -> Weekday {
+    match date.weekday() {
+        time::Weekday::Monday => Weekday::Monday,
+        time::Weekday::Tuesday => Weekday::Tuesday,
+        time::Weekday::Wednesday => Weekday::Wednesday,
+        time::Weekday::Thursday => Weekday::Thursday,
+        time::Weekday::Friday => Weekday::Friday,
+        time::Weekday::Saturday => Weekday::Saturday,
+        time::Weekday::Sunday => Weekday::Sunday,
+    }
+}
+
+/// The instant of a local time: the first of two when clocks go back, and the
+/// first time that exists after it when clocks going forward skip it.
+fn first_existing(mut local: PrimitiveDateTime, tz: &Tz) -> Option<i64> {
+    for _ in 0..24 * 60 {
+        if let Some(at) = local.assume_timezone(tz).take_first() {
+            return Some(at.unix_timestamp());
+        }
+        local = local.checked_add(time::Duration::MINUTE)?;
+    }
+    None
+}
 
 pub(super) const fn timestamp_style_code(style: TimestampStyle) -> char {
     match style {
@@ -75,10 +146,7 @@ pub(super) fn timestamp_from_parts_in_timezone(
     second: i64,
     timezone: &str,
 ) -> Result<i64, RunError> {
-    let timezone = timezone.trim();
-    let tz = timezones::get_by_name(timezone)
-        .filter(|tz| tz.name() == timezone)
-        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    let tz = known_timezone(timezone)?;
     date_time_from_parts(year, month, day, hour, minute, second)?
         // An autumn overlap deterministically uses the earlier instant.
         .assume_timezone(tz)
@@ -118,10 +186,7 @@ pub(super) fn date_part_in_timezone(
     timezone: &str,
     part: DatePart,
 ) -> Result<i64, RunError> {
-    let timezone = timezone.trim();
-    let tz = timezones::get_by_name(timezone)
-        .filter(|tz| tz.name() == timezone)
-        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    let tz = known_timezone(timezone)?;
     date_part_from_datetime(validate_timestamp(timestamp)?.to_timezone(tz), part)
 }
 
@@ -154,10 +219,7 @@ pub(super) fn date_boundary_in_timezone(
     timezone: &str,
     end: bool,
 ) -> Result<i64, RunError> {
-    let timezone = timezone.trim();
-    let tz = timezones::get_by_name(timezone)
-        .filter(|tz| tz.name() == timezone)
-        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    let tz = known_timezone(timezone)?;
     let date = validate_timestamp(timestamp)?.to_timezone(tz).date();
     let time = if end {
         Time::from_hms(23, 59, 59).map_err(|_| RunError::InvalidTimestamp)?
@@ -199,10 +261,7 @@ pub(super) fn format_timestamp_in_timezone(
     timezone: &str,
     format: DateFormat,
 ) -> Result<String, RunError> {
-    let timezone = timezone.trim();
-    let tz = timezones::get_by_name(timezone)
-        .filter(|tz| tz.name() == timezone)
-        .ok_or_else(|| RunError::InvalidTimezone(timezone.to_owned()))?;
+    let tz = known_timezone(timezone)?;
     format_offset_timestamp(validate_timestamp(timestamp)?.to_timezone(tz), format)
 }
 

@@ -169,14 +169,13 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       "The role removed when the reaction is removed",
     ],
     how: [
-      "You run `/roles-panel` and the bot posts the embed.",
+      "You run `/roles-panel`, which only members with the Manage Roles permission can use, and the bot posts the embed.",
       "Copy the ID of that message into the **Panel message ID** field, so that only reactions to it count.",
       "A member reacts with your emoji: the bot gives them the role.",
       "They remove the reaction: the bot removes the role.",
     ],
     ideas: [
       "Duplicate the two reaction triggers for each other emoji and role.",
-      "Limit `/roles-panel` to your staff with the command's permission.",
       "Send a private message that confirms the change.",
     ],
     faq: [
@@ -350,7 +349,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
     ],
     how: [
       "A member runs `/ticket`: the bot creates a channel named after them.",
-      "It lets the member and your staff role see the channel and write in it.",
+      "It hides the channel from `@everyone`, then lets the member and your staff role see it and write in it.",
       "It posts an embed that asks the member to describe the issue, with a close button.",
       "A click on the button deletes the channel, and its messages with it.",
     ],
@@ -363,7 +362,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Are the ticket channels private?",
         answer:
-          "They follow the category you choose. Pick a category that `@everyone` cannot view: only the member and your staff role will then see the ticket. Without such a category, the channel is as visible as your others.",
+          "Yes. The bot hides each one from `@everyone`: the member, your staff role, the bot and the server's administrators see it. Roles that the category you choose lets in see it too.",
       },
       {
         question: "Is the conversation kept when a ticket is closed?",
@@ -435,7 +434,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Who can run /setup-automod and /vckick?",
         answer:
-          "Every member, until you restrict them. Choose a permission in each command's trigger block before you invite the bot, such as Manage Server for the first and Moderate Members for the second.",
+          "Members with the Manage Server permission for the first, and Moderate Members for the second. You can choose another permission in each command's trigger block.",
       },
       {
         question: "AutoMod or a bot that deletes messages?",
@@ -476,7 +475,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Who can announce an event?",
         answer:
-          "Every member, until you restrict the command. Choose a permission in the `/announce-event` trigger block, such as Manage Server.",
+          "Members with the Manage Server permission. You can choose another one in the `/announce-event` trigger block.",
       },
     ],
   }),
@@ -512,7 +511,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Which permissions does the bot need?",
         answer:
-          "View Audit Log to receive the entries and Manage Webhooks to create the relay. Restrict `/setup-audit-webhook` with a permission in its trigger block: by default, every member can run it.",
+          "View Audit Log to receive the entries and Manage Webhooks to create the relay. Only members with the Manage Server permission can run `/setup-audit-webhook`.",
       },
     ],
   }),
@@ -548,7 +547,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Who can start a Stage with the bot?",
         answer:
-          "Every member, until you restrict the commands. Choose a permission in the trigger blocks of `/stage-start` and `/stage-end`.",
+          "Members with the Manage Channels permission. You can choose another one in the trigger blocks of `/stage-start` and `/stage-end`.",
       },
     ],
   }),
@@ -565,7 +564,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       "A `/shout` command that adds claps and counts characters",
     ],
     how: [
-      "You run `/drop` with a prize: the bot cleans the text and puts it in capitals.",
+      "You run `/drop`, which only members with the Manage Server permission can use, with a prize: the bot cleans the text and puts it in capitals.",
       "It draws a rarity: Legendary, Epic, Rare or Common.",
       "It posts the drop in your channel, with a countdown of 5 minutes.",
       "`/shout` puts a clap between the words of a message, and marks it if it starts with “urgent”.",
@@ -573,7 +572,6 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
     ideas: [
       "Add a button to enter the drop, and save who clicked.",
       "Make Legendary rarer by writing the other tiers several times in the list.",
-      "Replace the channel in the last line of the embed with yours.",
     ],
     faq: [
       {
