@@ -368,6 +368,7 @@ export interface ToolsCopy {
     toolLabel: (name: string) => string;
     faqHeading: string;
     relatedHeading: string;
+    relatedTools: string;
     relatedDocs: string;
     relatedTemplates: string;
     allTools: string;

@@ -55,6 +55,8 @@ interface SeoModules {
     posthogHost?: string;
     sentryDsn?: string;
   }) => Promise<string>;
+  securityTxt: (siteUrl: string, email: string, builtAt: Date) => string;
+  contactEmail: (value: string | undefined) => string | null;
   createOgRenderer: (
     fonts: Uint8Array[],
   ) => Promise<(locale: string, page: string) => Promise<Uint8Array>>;
@@ -198,6 +200,8 @@ function disblockSeoPlugin(): Plugin {
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
           ...(await server.ssrLoadModule("/src/seo/securityHeaders.ts")),
+          ...(await server.ssrLoadModule("/src/seo/securityTxt.ts")),
+          ...(await server.ssrLoadModule("/src/data/supportLinks.ts")),
         } as SeoModules;
         const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         /** The URLs of the chunk holding `source` and of every chunk it imports statically. */
@@ -286,6 +290,10 @@ function disblockSeoPlugin(): Plugin {
         await write("auth.md", seo.authMd(siteUrl));
         await write(".well-known/api-catalog", seo.apiCatalog(siteUrl));
         await write(".well-known/ai-catalog.json", seo.aiCatalog(siteUrl));
+        const email = seo.contactEmail(appEnv.VITE_LEGAL_EMAIL);
+        if (email) {
+          await write(".well-known/security.txt", seo.securityTxt(siteUrl, email, new Date()));
+        }
         const skills = await pluginSkills(rootDir);
         for (const skill of skills) {
           await write(seo.skillPath(skill.name), skill.source);

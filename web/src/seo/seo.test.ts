@@ -407,7 +407,7 @@ describe("document head", () => {
   it("dates a blog post for the previews of a shared link", () => {
     const head = seoHead(SITE, "en", blogPostPageKind("make-a-discord-bot-without-coding"));
     expect(head).toContain('<meta property="article:published_time" content="2026-12-27" />');
-    expect(head).toContain('<meta property="article:modified_time" content="2026-12-27" />');
+    expect(head).toContain('<meta property="article:modified_time" content="2026-12-28" />');
     expect(seoHead(SITE, "en", "pricing")).not.toContain("article:");
   });
 

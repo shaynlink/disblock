@@ -7,10 +7,12 @@ describe("supportLinksFromEnv", () => {
       supportLinksFromEnv({
         VITE_SUPPORT_DISCORD_URL: " https://discord.gg/disblock ",
         VITE_STATUS_PAGE_URL: "https://status.betterstack.com/disblock",
+        VITE_LEGAL_EMAIL: " contact@example.com ",
       }),
     ).toEqual({
       discord: "https://discord.gg/disblock",
       status: "https://status.betterstack.com/disblock",
+      email: "contact@example.com",
     });
   });
 
@@ -19,8 +21,9 @@ describe("supportLinksFromEnv", () => {
       supportLinksFromEnv({
         VITE_SUPPORT_DISCORD_URL: "discord.gg/disblock",
         VITE_STATUS_PAGE_URL: "http://status.example.com",
+        VITE_LEGAL_EMAIL: "contact@example.com?subject=Hi",
       }),
-    ).toEqual({ discord: null, status: null });
+    ).toEqual({ discord: null, status: null, email: null });
   });
 });
 
@@ -62,6 +65,23 @@ describe("public support links", () => {
 
       // The header's icon, its menu's entry, the page's own link and the footer's.
       expect(html.split('href="https://discord.gg/disblock"')).toHaveLength(5);
+    },
+    20_000,
+  );
+
+  it.each(["en", "fr"] as const)(
+    "gives the contact address in the legal notice, the privacy policy and the help center (%s)",
+    async (locale) => {
+      for (const email of ["contact@example.com", ""]) {
+        vi.resetModules();
+        vi.stubEnv("VITE_LEGAL_EMAIL", email);
+        const { renderPublicPageHtml } = await import("../prerender.ts");
+        for (const page of ["legal", "privacy", "help"] as const) {
+          const html = await renderPublicPageHtml(page, locale);
+          expect(html.includes('href="mailto:contact@example.com"'), page).toBe(email !== "");
+          expect(html.includes("mailto:"), page).toBe(email !== "");
+        }
+      }
     },
     20_000,
   );

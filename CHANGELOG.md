@@ -9,6 +9,14 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Each free Discord tool links to the tools that go with it, and the
+  documentation and the blog lead to the text formatting preview, the components
+  builder and the slash command builder.
+- The text formatting page explains quote blocks and code blocks, and what
+  Discord's Markdown leaves out.
+- `LEGAL_EMAIL`, an optional public contact address: shown in the legal notice,
+  the privacy policy and the help center, and written in
+  `/.well-known/security.txt`.
 - `llms.txt` says how assistants and programs reach an account's bots (MCP
   server, API, skills), and what each plan includes. `llms-full.txt` also holds
   the site's common questions, the comparison with BotGhost, and what each
@@ -338,6 +346,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Pages send `Cross-Origin-Opener-Policy: same-origin`, except those an
+  application may open in a popup to ask for access.
 - Titles and descriptions of the public pages fit in search results: no longer
   than 60 and 160 characters.
 - `llms.txt` lists the blog's posts instead of repeating their full text, which
@@ -427,6 +437,7 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The legal notice no longer shows a note meant for whoever deploys the site.
 - The documentation and the home page list every scope of a variable: member,
   user, channel, message, server and whole bot. They only named two, with
   `{server:NAME}`, the former name of `{guild:NAME}`. The comparison page also

@@ -442,6 +442,7 @@ if selected site; then
   set_github_variable LEGAL_REGISTRATION "LEGAL_REGISTRATION (RCS or SIRET)"
   set_github_variable LEGAL_VAT "LEGAL_VAT (number or exemption)"
   set_github_variable LEGAL_PUBLICATION_DIRECTOR "LEGAL_PUBLICATION_DIRECTOR"
+  set_github_variable LEGAL_EMAIL "LEGAL_EMAIL (public contact address, optional)"
 fi
 
 if [ "$staged_fly_secrets" -gt 0 ]; then

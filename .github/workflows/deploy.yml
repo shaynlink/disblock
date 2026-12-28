@@ -166,6 +166,8 @@ jobs:
           VITE_LEGAL_REGISTRATION: ${{ vars.LEGAL_REGISTRATION }}
           VITE_LEGAL_VAT: ${{ vars.LEGAL_VAT }}
           VITE_LEGAL_PUBLICATION_DIRECTOR: ${{ vars.LEGAL_PUBLICATION_DIRECTOR }}
+          # Optional: the contact address, also written in security.txt.
+          VITE_LEGAL_EMAIL: ${{ vars.LEGAL_EMAIL }}
           # The build uploads its source maps to Sentry.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT: disblock-web

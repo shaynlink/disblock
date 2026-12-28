@@ -23,6 +23,7 @@ import {
   isBlockedProbePath,
   isFileOnlyPath,
   isProxiedPath,
+  keepsOpener,
 } from "./paths.ts";
 import { SEARCH_PATH, answerSearch } from "./search.ts";
 
@@ -60,6 +61,16 @@ function withTextHeaders(response: Response, url: URL): Response {
     declared.headers.append("link", `<${url.origin}${page}>; rel="canonical"`);
   }
   return declared;
+}
+
+/** Leaves out the header that cuts a popup from the application that opened it. */
+function withOpener(response: Response, url: URL): Response {
+  if (!keepsOpener(url)) {
+    return response;
+  }
+  const opened = new Response(response.body, response);
+  opened.headers.delete("cross-origin-opener-policy");
+  return opened;
 }
 
 /** The page's Markdown, for a request that prefers it and a page that has it. */
@@ -178,7 +189,8 @@ export default {
         return Response.redirect(new URL(docs, url).href, 301);
       }
       const markdown = await markdownPage(request, url, env.ASSETS);
-      return markdown ?? withTextHeaders(await assetOrApp(request, url, env.ASSETS), url);
+      const answer = markdown ?? withTextHeaders(await assetOrApp(request, url, env.ASSETS), url);
+      return withOpener(answer, url);
     }
 
     const headers = new Headers(request.headers);

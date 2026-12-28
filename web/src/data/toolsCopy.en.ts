@@ -22,6 +22,7 @@ export const TOOLS_EN: ToolsCopy = {
     toolLabel: (name) => name,
     faqHeading: "Questions",
     relatedHeading: "Go further",
+    relatedTools: "Other free tools",
     relatedDocs: "Documentation",
     relatedTemplates: "Templates that use it",
     allTools: "All tools",
@@ -327,6 +328,52 @@ export const TOOLS_EN: ToolsCopy = {
             {
               type: "p",
               text: "Styles combine: `***bold italic***`, `__*underlined italic*__`. A backslash shows a symbol as written: `\\*not italic\\*`.",
+            },
+          ],
+        },
+        {
+          id: "quotes-and-code",
+          heading: "Quote blocks and code blocks",
+          blocks: [
+            {
+              type: "p",
+              text: "To quote one line, start it with `>` and a space. To quote everything down to the end of the message, write `>>>` and a space once. Without the space, Discord shows the symbol as text.",
+            },
+            {
+              type: "p",
+              text: "For a code block, put three backticks on a line, your text below, and three backticks to close. A language name right after the first three, such as `js`, `python` or `json`, colours the code on Discord. Nothing inside a code block is formatted, so it also shows Markdown as you typed it.",
+            },
+          ],
+        },
+        {
+          id: "unsupported",
+          heading: "What Discord's Markdown leaves out",
+          blocks: [
+            {
+              type: "p",
+              text: "Discord keeps part of the Markdown used on GitHub or in a README. When you paste a text written elsewhere, change these first:",
+            },
+            {
+              type: "table",
+              head: ["Markdown", "On Discord", "Instead"],
+              rows: [
+                [
+                  "Tables",
+                  "Shown as typed, with their bars",
+                  "A code block, which keeps columns aligned",
+                ],
+                [
+                  "`![alt](https://example.com/a.png)`",
+                  "No image in the text",
+                  "Attach the image, or set it in an embed",
+                ],
+                ["`---`", "Three hyphens, no line", "A heading or an empty line"],
+                ["`####` and beyond", "Shown as typed", "`###`, the smallest heading, or bold"],
+              ],
+            },
+            {
+              type: "p",
+              text: "For a layout with columns, a colour bar or an image, build a card in the [embed builder](tools/discord-embed-builder). For dates each member reads in their own time zone, use the [timestamp generator](tools/discord-timestamp-generator).",
             },
           ],
         },

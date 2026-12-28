@@ -33,7 +33,9 @@ const ASSETS = {
       return new Response(null, { status: 307, headers: { location: `${pathname}/` } });
     }
     return file
-      ? new Response(file.body, { headers: { "content-type": file.type } })
+      ? new Response(file.body, {
+          headers: { "content-type": file.type, "cross-origin-opener-policy": "same-origin" },
+        })
       : new Response(null, { status: 404 });
   },
 };
@@ -79,6 +81,18 @@ describe("paths without a file", () => {
 
   it("serves the files it has", async () => {
     expect(await (await get("/assets/index-abc.js")).text()).toBe("export {}");
+  });
+});
+
+describe("the popup of an application", () => {
+  it.each(["/oauth/authorize?client_id=a", "/?signed_in=1"])("stays linked on %s", async (path) => {
+    const response = await get(path);
+    expect(response.status).toBe(200);
+    expect(response.headers.has("cross-origin-opener-policy")).toBe(false);
+  });
+
+  it.each(["/", "/pricing/", "/bots/123"])("is cut off on %s", async (path) => {
+    expect((await get(path)).headers.get("cross-origin-opener-policy")).toBe("same-origin");
   });
 });
 
