@@ -1,5 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { ArrowRight, BookOpen, Check, Copy, LayoutTemplate, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Copy,
+  LayoutTemplate,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
 import { Link } from "react-router";
 import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
 import { docPageKind, type Locale, publicRoutePath, toolPageKind } from "../data/publicRoutes.ts";
@@ -166,7 +174,15 @@ export function ToolLayout({
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>
-        <div className="mt-10 grid gap-10 md:grid-cols-2">
+        <div className="mt-10 grid gap-10 md:grid-cols-3">
+          <RelatedList
+            title={copy.common.relatedTools}
+            icon={<Wrench className="size-5" aria-hidden="true" />}
+            links={related.tools.map((other) => ({
+              to: publicRoutePath(locale, toolPageKind(other)),
+              label: copy.tools[other].name,
+            }))}
+          />
           <RelatedList
             title={copy.common.relatedDocs}
             icon={<BookOpen className="size-5" aria-hidden="true" />}

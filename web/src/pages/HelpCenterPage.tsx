@@ -1,5 +1,5 @@
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Activity, MessageCircle, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Activity, Mail, MessageCircle, Search } from "lucide-react";
 import { Link } from "react-router";
 import { DocInline } from "../components/DocContent.tsx";
 import { SoloBlock } from "../components/LandingVisuals.tsx";
@@ -18,7 +18,7 @@ import {
   docSectionOf,
 } from "../data/docsMeta.ts";
 import { type Locale, blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
-import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
+import { CONTACT_EMAIL, STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
@@ -497,7 +497,18 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                     </a>
                   </p>
                 )}
-                {!SUPPORT_DISCORD_URL && !STATUS_PAGE_URL && (
+                {CONTACT_EMAIL && (
+                  <p className="mt-3 text-sm">
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}`}
+                      className="inline-flex items-center gap-1.5 font-medium text-spark-ink hover:underline"
+                    >
+                      <Mail className="size-4" aria-hidden="true" />
+                      {CONTACT_EMAIL}
+                    </a>
+                  </p>
+                )}
+                {!SUPPORT_DISCORD_URL && !STATUS_PAGE_URL && !CONTACT_EMAIL && (
                   <p className="mt-3 text-[13px] text-ink-faint">{help.contact.communityNote}</p>
                 )}
               </div>

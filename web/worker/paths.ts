@@ -46,6 +46,18 @@ export function isAppPath(pathname: string): boolean {
   return /^\/(?:account|bots\/[^/]+|oauth\/authorize)(?:\/|$)/.test(pathname);
 }
 
+/**
+ * Pages an application may open in a popup it waits for: the request for access, and "/" as
+ * sign-in returns to it, on its way back to that request. `Cross-Origin-Opener-Policy` would
+ * cut the popup from the application, which would take it for closed.
+ */
+export function keepsOpener(url: URL): boolean {
+  return (
+    /^\/oauth\/authorize(?:\/|$)/.test(url.pathname) ||
+    (url.pathname === "/" && url.searchParams.has("signed_in"))
+  );
+}
+
 /** Where the documentation opens: `/docs` has no page of its own. */
 export function docsIndexTarget(pathname: string): string | null {
   const prefix = /^(\/fr)?\/docs\/?$/.exec(pathname);

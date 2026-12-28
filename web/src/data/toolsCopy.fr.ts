@@ -23,6 +23,7 @@ export const TOOLS_FR: ToolsCopy = {
     toolLabel: (name) => name,
     faqHeading: "Questions",
     relatedHeading: "Aller plus loin",
+    relatedTools: "Autres outils gratuits",
     relatedDocs: "Documentation",
     relatedTemplates: "Templates qui s'en servent",
     allTools: "Tous les outils",
@@ -328,6 +329,52 @@ export const TOOLS_FR: ToolsCopy = {
             {
               type: "p",
               text: "Les styles se combinent : `***gras italique***`, `__*italique souligné*__`. Une barre oblique inversée affiche un symbole tel quel : `\\*pas en italique\\*`.",
+            },
+          ],
+        },
+        {
+          id: "quotes-and-code",
+          heading: "Citations et blocs de code",
+          blocks: [
+            {
+              type: "p",
+              text: "Pour citer une ligne, commencez-la par `>` et une espace. Pour citer tout le texte jusqu'à la fin du message, écrivez une seule fois `>>>` et une espace. Sans l'espace, Discord affiche le symbole tel quel.",
+            },
+            {
+              type: "p",
+              text: "Pour un bloc de code, mettez trois accents graves sur une ligne, votre texte en dessous, puis trois accents graves pour fermer. Un nom de langage juste après les trois premiers, comme `js`, `python` ou `json`, colore le code sur Discord. Rien n'est mis en forme dans un bloc de code : il montre donc aussi du Markdown tel que vous l'avez tapé.",
+            },
+          ],
+        },
+        {
+          id: "unsupported",
+          heading: "Ce que le Markdown de Discord ne fait pas",
+          blocks: [
+            {
+              type: "p",
+              text: "Discord ne reprend qu'une partie du Markdown de GitHub ou d'un README. Quand vous collez un texte écrit ailleurs, changez d'abord ceci :",
+            },
+            {
+              type: "table",
+              head: ["Markdown", "Sur Discord", "À la place"],
+              rows: [
+                [
+                  "Tableaux",
+                  "Affichés tels quels, avec leurs barres",
+                  "Un bloc de code, qui garde les colonnes alignées",
+                ],
+                [
+                  "`![texte](https://example.com/a.png)`",
+                  "Pas d'image dans le texte",
+                  "Joignez l'image, ou placez-la dans un embed",
+                ],
+                ["`---`", "Trois tirets, pas de ligne", "Un titre ou une ligne vide"],
+                ["`####` et au-delà", "Affiché tel quel", "`###`, le plus petit titre, ou du gras"],
+              ],
+            },
+            {
+              type: "p",
+              text: "Pour des colonnes, une barre de couleur ou une image, composez une carte dans le [créateur d'embeds](tools/discord-embed-builder). Pour une date que chacun lit dans son fuseau horaire, prenez le [générateur de timestamps](tools/discord-timestamp-generator).",
             },
           ],
         },

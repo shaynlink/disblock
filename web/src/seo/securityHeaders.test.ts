@@ -52,5 +52,6 @@ describe("security headers", () => {
     expect(rule.split("\n")[1]).toBe("/*");
     expect(rule).toContain("  X-Content-Type-Options: nosniff");
     expect(rule).toContain("  Strict-Transport-Security: max-age=31536000; includeSubDomains");
+    expect(rule).toContain("  Cross-Origin-Opener-Policy: same-origin");
   });
 });

@@ -72,6 +72,8 @@ export async function securityHeadersRule(sources: SecurityHeaderSources): Promi
     "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
     "  X-Content-Type-Options: nosniff",
     "  X-Frame-Options: DENY",
+    // The worker leaves it out where an application may wait for its popup (`keepsOpener`).
+    "  Cross-Origin-Opener-Policy: same-origin",
     "  Referrer-Policy: strict-origin-when-cross-origin",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "",
