@@ -42,6 +42,7 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
   "emit_custom_event",
   "return",
   "stop",
+  "suggest",
   "repeat",
   "while",
   "for_each",

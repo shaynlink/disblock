@@ -66,6 +66,8 @@ function withDefaults(part: Part): Part {
             channel_types: part.kind === "channel" ? part.channel_types : null,
           }
         : part;
+    case "suggest":
+      return { ...part, only_matching: part.only_matching ?? true };
     case "webhook_received":
       return { ...part, signature_algorithm: part.signature_algorithm ?? "none" };
     case "http_request": {

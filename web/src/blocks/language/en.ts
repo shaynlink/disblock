@@ -17,6 +17,11 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
     "options {OPTIONS}",
     "do {ACTIONS}",
   ],
+  autocomplete: [
+    "when someone types in the option {OPTION}",
+    "of the command /{COMMAND} group {GROUP} subcommand {SUBCOMMAND}",
+    "do {ACTIONS}",
+  ],
   user_command: [
     "when {NAME} is picked in a member's menu",
     "who can run it {PERMISSION}",
@@ -545,6 +550,10 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   flow_throw: ["fail with the error {MESSAGE}"],
   flow_try_catch: ["try {TRY}", "on error, put it in {ERROR_VAR} and do {CATCH}"],
   flow_stop: ["stop here"],
+  suggest_choices: [
+    "suggest the choices {LIST}",
+    "only those that contain the typed text {ONLY_MATCHING}",
+  ],
   flow_return: ["return the value {VALUE}"],
   subflow_def: ["define subflow {NAME} parameters {PARAMETERS}", "do {ACTIONS}"],
   subflow_call: ["run subflow {NAME}", "with {ARG1} {ARG2} {ARG3}"],

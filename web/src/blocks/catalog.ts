@@ -229,6 +229,10 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
   if (type === "slash_subcommand") {
     return `/${[field("COMMAND"), field("GROUP"), field("SUBCOMMAND")].filter(Boolean).join(" ")}`;
   }
+  if (type === "autocomplete") {
+    const command = [field("COMMAND"), field("GROUP"), field("SUBCOMMAND")].filter(Boolean);
+    return `/${command.join(" ")} : ${field("OPTION") || "…"}`;
+  }
   const summary = BLOCK_SUMMARIES[locale][type];
   if (summary) {
     return summary(field);

@@ -8,14 +8,15 @@ use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
 use crate::compile::{
-    Calc, CompiledHandler, CompiledProgram, HttpBody, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
-    MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS,
+    AutocompleteEntry, Calc, CompiledHandler, CompiledProgram, HttpBody,
+    MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN,
+    MAX_CHANNEL_TOPIC_LEN, MAX_CHOICE_NAME_LEN, MAX_CHOICES, MAX_COOLDOWN_SECONDS,
     MAX_DEBUG_LOG_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
     MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
     MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
     MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_WEBHOOK_NAME_LEN, OptionPath, Step, validate_choice_value,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
@@ -902,6 +903,8 @@ pub enum RunError {
     InvalidRepeatCount(i64),
     #[error("the while loop was not over after {0} turns")]
     WhileNotOver(u8),
+    #[error("suggestions need a list, or a text with commas")]
+    InvalidSuggestions,
     #[error("native for-each needs a list value")]
     InvalidNativeList,
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
@@ -942,7 +945,53 @@ pub struct Execution {
     pub error: Option<RunError>,
 }
 
+/// A choice offered while a member types in an option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestion {
+    pub name: String,
+    /// What the command receives, valid for the kind of its option.
+    pub value: String,
+}
+
+/// What a handler suggests for an option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestions {
+    /// Human readable trigger, as the activity log names it.
+    pub trigger: String,
+    pub choices: Vec<Suggestion>,
+    /// Why the run stopped early, after `choices`.
+    pub error: Option<RunError>,
+}
+
 impl CompiledProgram {
+    /// Whether a handler computes the suggestions of this option.
+    #[must_use]
+    pub fn suggests(&self, path: &OptionPath<'_>) -> bool {
+        self.autocompletes.iter().any(|entry| entry.is_for(path))
+    }
+
+    /// Compute the suggestions of an option, when a handler does. The options of
+    /// `context` hold the typed text; the run has no effect and saves nothing.
+    #[must_use]
+    pub fn suggest(
+        &self,
+        path: &OptionPath<'_>,
+        context: &Context<'_>,
+        saved: &SavedVariables,
+        random: &mut impl Random,
+    ) -> Option<Suggestions> {
+        let entry = self.autocompletes.iter().find(|entry| entry.is_for(path))?;
+        let handler = &self.handlers[entry.handler];
+        let mut runner = Runner::new(self, context, saved, random, None);
+        runner.suggesting = Some(entry);
+        let error = runner.block(&handler.steps).err();
+        Some(Suggestions {
+            trigger: handler.label.clone(),
+            choices: runner.suggestions,
+            error,
+        })
+    }
+
     /// Plan every handler matched by `event`, in program order.
     #[must_use]
     pub fn handle(
@@ -1084,6 +1133,25 @@ impl CompiledProgram {
     }
 }
 
+impl Suggestion {
+    fn from_item(item: &Value) -> Self {
+        let (name, value) = match item {
+            Value::Object(fields) => {
+                let name = fields.get("name").map(Value::to_string).unwrap_or_default();
+                let value = fields
+                    .get("value")
+                    .map_or_else(|| name.clone(), Value::to_string);
+                (name, value)
+            }
+            _ => (item.to_string(), item.to_string()),
+        };
+        Self {
+            name: name.trim().chars().take(MAX_CHOICE_NAME_LEN).collect(),
+            value,
+        }
+    }
+}
+
 fn matching_reactions(
     matchers: &[crate::compile::ReactionMatcher],
     emoji: EventEmoji<'_>,
@@ -1116,25 +1184,7 @@ fn plan(
     random: &mut impl Random,
     custom_event_payload: Option<Value>,
 ) -> Execution {
-    let mut runner = Runner {
-        context,
-        saved,
-        random,
-        handlers: &program.handlers,
-        custom_events: &program.custom_events,
-        custom_event_payload,
-        custom_event_depth: 0,
-        locals: HashMap::new(),
-        changed: BTreeMap::new(),
-        roles: context.roles.to_vec(),
-        effects: Vec::new(),
-        effects_emitted: 0,
-        waited: 0,
-        cooldown_remaining: 0,
-        cooldown_until: 0,
-        http_requests: 0,
-        work: 0,
-    };
+    let mut runner = Runner::new(program, context, saved, random, custom_event_payload);
     let error = runner.block(&handler.steps).err();
     let writes = runner
         .changed
@@ -1185,6 +1235,9 @@ struct Runner<'a, R> {
     http_requests: usize,
     /// Work done so far, up to [`MAX_RUN_WORK`].
     work: usize,
+    /// The option this run suggests choices for.
+    suggesting: Option<&'a AutocompleteEntry>,
+    suggestions: Vec<Suggestion>,
 }
 
 #[derive(Debug, Clone)]
@@ -1193,7 +1246,77 @@ struct ChangedVariable {
     expires_at: Option<i64>,
 }
 
-impl<R: Random> Runner<'_, R> {
+impl<'a, R: Random> Runner<'a, R> {
+    fn new(
+        program: &'a CompiledProgram,
+        context: &'a Context<'a>,
+        saved: &'a SavedVariables,
+        random: &'a mut R,
+        custom_event_payload: Option<Value>,
+    ) -> Self {
+        Self {
+            context,
+            saved,
+            random,
+            handlers: &program.handlers,
+            custom_events: &program.custom_events,
+            custom_event_payload,
+            custom_event_depth: 0,
+            locals: HashMap::new(),
+            changed: BTreeMap::new(),
+            roles: context.roles.to_vec(),
+            effects: Vec::new(),
+            effects_emitted: 0,
+            waited: 0,
+            cooldown_remaining: 0,
+            cooldown_until: 0,
+            http_requests: 0,
+            work: 0,
+            suggesting: None,
+            suggestions: Vec::new(),
+        }
+    }
+
+    /// Add the items of `list` that Discord accepts for the option, until there are enough.
+    fn suggest(&mut self, list: Value, only_matching: bool) -> Result<(), RunError> {
+        let Some(entry) = self.suggesting else {
+            return Ok(());
+        };
+        let items = match list {
+            Value::List(items) => items,
+            Value::Null(()) => Vec::new(),
+            Value::Text(text) => text
+                .split(',')
+                .map(|item| Value::Text(item.trim().to_owned()))
+                .collect(),
+            _ => return Err(RunError::InvalidSuggestions),
+        };
+        self.spend(items.len())?;
+        let typed = self
+            .context
+            .options
+            .iter()
+            .find(|(name, _)| *name == entry.option)
+            .map(|(_, typed)| typed.trim().to_lowercase())
+            .filter(|_| only_matching)
+            .unwrap_or_default();
+        for item in &items {
+            if self.suggestions.len() == MAX_CHOICES {
+                break;
+            }
+            let Suggestion { name, value } = Suggestion::from_item(item);
+            // Discord refuses the whole list for one invalid or repeated choice.
+            if !name.is_empty()
+                && name.to_lowercase().contains(&typed)
+                && validate_choice_value(entry.kind, &entry.option, &value).is_ok()
+                && !self.suggestions.iter().any(|known| known.name == name)
+            {
+                self.suggestions.push(Suggestion { name, value });
+            }
+        }
+        Ok(())
+    }
+
     fn block(&mut self, steps: &[Step]) -> Result<Flow, RunError> {
         for step in steps {
             match self.step(step)? {
@@ -2458,6 +2581,13 @@ impl<R: Random> Runner<'_, R> {
                 ));
             }
             Step::Stop => return Ok(Flow::Stop),
+            Step::Suggest {
+                list,
+                only_matching,
+            } => {
+                let list = self.eval(list)?;
+                self.suggest(list, *only_matching)?;
+            }
             Step::Repeat {
                 count,
                 index_var,

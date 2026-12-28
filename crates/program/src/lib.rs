@@ -8,7 +8,8 @@
 //! Running a handler is pure: [`CompiledProgram::handle`] plans it against the
 //! event, the member's roles and their [`SavedVariables`], and returns the
 //! [`Effect`]s to perform and the [`VariableWrite`]s to save. The runtime does
-//! the I/O.
+//! the I/O. [`CompiledProgram::suggest`] computes the choices of a command option the
+//! same way, without effect nor write.
 
 mod capabilities;
 mod compile;
@@ -23,7 +24,7 @@ pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
     AtTimeSpec, Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation,
     ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds,
-    HandlerError, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec,
+    HandlerError, OptionPath, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec,
     SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
 pub use model::{
@@ -43,8 +44,8 @@ pub use run::{
     InviteTarget, MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
     RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
     RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
-    RunError, SavedVariables, ScheduledEventTarget, StickerTarget, TaskTarget, VariableWrite,
-    WebhookTarget,
+    RunError, SavedVariables, ScheduledEventTarget, StickerTarget, Suggestion, Suggestions,
+    TaskTarget, VariableWrite, WebhookTarget,
 };
 pub use schema::json_schema;
 pub use template::{Context, MAX_MESSAGE_LEN, PLACEHOLDERS};

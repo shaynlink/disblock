@@ -8,6 +8,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Une commande slash que les membres tapent sur votre serveur. Limitez « qui peut l'utiliser » pour la cacher par défaut à ceux qui ne sont pas modérateurs.",
   slash_subcommand:
     "Une sous-commande slash : laissez le groupe vide pour /commande sous-commande, ou renseignez-le pour /commande groupe sous-commande.",
+  autocomplete:
+    "S'exécute à chaque fois que quelqu'un écrit dans cette option d'une commande slash, pour proposer des choix avec « suggérer les choix ». Lisez le texte écrit et les autres options avec « option », et les listes enregistrées avec « variable ». Il accepte la logique, les valeurs et les variables de cette exécution, mais aucune action et aucun changement d'une variable enregistrée. Il ne compte pas comme une exécution.",
   user_command:
     "Apparaît au clic droit sur un utilisateur → Applications. Utilisez {target}, {target.id} ou {target.name}.",
   message_command:
@@ -278,6 +280,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   flow_http_request:
     "Appelle une API externe en HTTPS (3 par exécution au maximum, délai de 5 s). Lisez ensuite la réponse avec {http.status}, {http.ok}, {http.body} et {http.json.PATH}.",
   flow_wait: "Jusqu'à 300 secondes, et 10 minutes pour une exécution entière.",
+  suggest_choices:
+    "Propose ces choix sous l'option en cours d'écriture, 25 au plus en tout. Accepte une liste, ou un texte comme « épée, bouclier ». Un élément qui est un objet affiche son « name » et envoie sa « value ». Se place sous « quand quelqu'un écrit dans l'option ».",
   flow_stop: "Termine ici l'exécution de ce déclencheur.",
   subflow_def:
     "Définit une suite d'actions réutilisable, que n'importe quel déclencheur appelle avec « lancer le sous-flux ».",

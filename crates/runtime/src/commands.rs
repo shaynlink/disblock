@@ -50,7 +50,8 @@ pub fn build(specs: &[SlashCommandSpec], context_specs: &[ContextCommandSpec]) -
             );
 
             for option in &spec.options {
-                builder = builder.option(build_option(option));
+                builder =
+                    builder.option(build_option(option, spec.suggested.contains(&option.name)));
             }
             for sub in &spec.subcommands {
                 builder = builder.option(build_subcommand(sub));
@@ -364,9 +365,9 @@ fn build_subcommand(spec: &SlashSubcommandSpec) -> SubCommandBuilder {
     if !spec.description_localizations.is_empty() {
         builder = builder.description_localizations(spec.description_localizations.clone());
     }
-    spec.options
-        .iter()
-        .fold(builder, |sub, option| sub.option(build_option(option)))
+    spec.options.iter().fold(builder, |sub, option| {
+        sub.option(build_option(option, spec.suggested.contains(&option.name)))
+    })
 }
 
 /// Translations as Discord's payload holds them: left out when there are none.
@@ -374,8 +375,8 @@ fn localized(localizations: &Localizations) -> Option<HashMap<String, String>> {
     (!localizations.is_empty()).then(|| localizations.clone().into_iter().collect())
 }
 
-fn build_option(option: &CommandOption) -> TwilightCommandOption {
-    let mut built = build_untranslated_option(option);
+fn build_option(option: &CommandOption, suggested: bool) -> TwilightCommandOption {
+    let mut built = build_untranslated_option(option, suggested);
     built.name_localizations = localized(&option.name_localizations);
     built.description_localizations = localized(&option.description_localizations);
     for choice in built.choices.iter_mut().flatten() {
@@ -388,9 +389,9 @@ fn build_option(option: &CommandOption) -> TwilightCommandOption {
     built
 }
 
-fn build_untranslated_option(option: &CommandOption) -> TwilightCommandOption {
+fn build_untranslated_option(option: &CommandOption, suggested: bool) -> TwilightCommandOption {
     let (name, description) = (&option.name, &option.description);
-    let has_autocomplete = !option.autocomplete.is_empty();
+    let has_autocomplete = suggested || !option.autocomplete.is_empty();
     match option.kind {
         OptionKind::String => {
             let mut builder = StringBuilder::new(name, description).required(option.required);
@@ -535,6 +536,8 @@ fn build_untranslated_option(option: &CommandOption) -> TwilightCommandOption {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use disblock_program::{CommandOption, CommandOptionChoiceSpec, SlashSubcommandGroupSpec};
     use twilight_model::application::command::{CommandOptionType, CommandOptionValue};
@@ -556,6 +559,7 @@ mod tests {
                 .collect(),
         };
         let specs = [SlashCommandSpec {
+            suggested: BTreeSet::new(),
             name: "open".to_owned(),
             description: "Open this".to_owned(),
             options: Vec::new(),
@@ -653,6 +657,7 @@ mod tests {
     #[test]
     fn registers_every_supported_discord_option_kind() {
         let specs = [SlashCommandSpec {
+            suggested: BTreeSet::new(),
             name: "configure".to_owned(),
             description: "Configure the bot".to_owned(),
             options: [
@@ -759,10 +764,12 @@ mod tests {
     #[test]
     fn registers_subcommands_choices_autocomplete_and_context_commands() {
         let specs = [SlashCommandSpec {
+            suggested: BTreeSet::new(),
             name: "admin".to_owned(),
             description: "admin commands".to_owned(),
             options: Vec::new(),
             subcommands: vec![SlashSubcommandSpec {
+                suggested: BTreeSet::new(),
                 name: "ping".to_owned(),
                 description: "Ping".to_owned(),
                 name_localizations: Localizations::new(),
@@ -793,6 +800,7 @@ mod tests {
                 name_localizations: Localizations::new(),
                 description: "user commands".to_owned(),
                 subcommands: vec![SlashSubcommandSpec {
+                    suggested: BTreeSet::new(),
                     name: "lookup".to_owned(),
                     description: "Lookup user".to_owned(),
                     name_localizations: Localizations::new(),
@@ -859,6 +867,7 @@ mod tests {
 
     fn slash(name: &str, availability: disblock_program::CommandAvailability) -> Command {
         let specs = [SlashCommandSpec {
+            suggested: BTreeSet::new(),
             name: name.to_owned(),
             description: format!("Run {name}"),
             options: Vec::new(),
@@ -1090,5 +1099,25 @@ mod tests {
             serde_json::to_value(&servers_only).expect("json").get("1"),
             None
         );
+    }
+
+    #[test]
+    fn asks_for_suggestions_a_handler_computes() {
+        let program: disblock_program::Program = serde_json::from_str(
+            r#"{"handlers":[
+                {"trigger":{"type":"slash_subcommand","command":"shop","group":"items","subcommand":"buy","description":"Buy","options":[
+                    {"name":"item","description":"Item","kind":"string"},
+                    {"name":"count","description":"Count","kind":"integer"}]},
+                 "actions":[{"type":"reply","content":"Done"}]},
+                {"trigger":{"type":"autocomplete","command":"shop","group":"items","subcommand":"buy","option":"item"},
+                 "actions":[{"type":"suggest","list":{"type":"text","value":"a"}}]}]}"#,
+        )
+        .expect("program");
+        let compiled = program.compile().expect("compiles");
+        let command = build(compiled.commands(), &[]).pop().expect("command");
+        let command = serde_json::to_value(command).expect("json");
+        let options = &command["options"][0]["options"][0]["options"];
+        assert_eq!(options[0]["autocomplete"], true);
+        assert_ne!(options[1]["autocomplete"], true);
     }
 }

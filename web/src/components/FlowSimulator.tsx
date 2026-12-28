@@ -25,6 +25,7 @@ import {
   type SimulationInput,
   type SimulationResult,
 } from "../blocks/simulate.ts";
+import { commandOptions } from "../blocks/autocomplete.ts";
 import { triggerLabel } from "../blocks/preview.ts";
 import type { Watermark } from "../blocks/watermark.ts";
 import {
@@ -37,7 +38,6 @@ import {
 import type {
   Bot as BotRecord,
   BotResources,
-  CommandOption,
   CommandPermission,
   Program,
   Statement,
@@ -77,13 +77,6 @@ function commandRequiredPermission(trigger: Trigger): CommandPermission | null {
     return trigger.default_permission;
   }
   return null;
-}
-
-function triggerOptions(trigger: Trigger): CommandOption[] {
-  if (trigger.type === "slash_command" || trigger.type === "slash_subcommand") {
-    return trigger.options;
-  }
-  return [];
 }
 
 function parseVariableOverrides(raw: string): Record<string, SimValue> {
@@ -370,7 +363,9 @@ export function FlowSimulator({
     setRoleIdsText([...next].join(", "));
   };
 
-  const currentOptions = activeHandler ? triggerOptions(activeHandler.trigger) : [];
+  const currentOptions = activeHandler
+    ? (commandOptions(handlers, activeHandler.trigger) ?? [])
+    : [];
   const hasHttpRequests = useMemo(() => {
     if (!program) return false;
     return (

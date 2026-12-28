@@ -50,6 +50,7 @@ impl ExecutionLog {
 fn trigger_kind(trigger: &str) -> &'static str {
     match trigger {
         t if t.starts_with('/') => "slash_command",
+        t if t.starts_with("suggestions") => "autocomplete",
         t if t.starts_with("message") => "message",
         t if t.starts_with("member join") => "member_join",
         t if t.starts_with("member leave") => "member_leave",

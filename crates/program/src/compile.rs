@@ -26,11 +26,13 @@ mod messages;
 mod parse;
 mod triggers;
 
+pub(crate) use self::commands::validate_choice_value;
 pub(crate) use self::ir::{
-    AtTimeEntry, AutoModMatcher, Calc, CompiledAttachment, CompiledButton, CompiledComponentRow,
-    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
-    CompiledHandler, CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer,
-    CompiledSelectOption, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
+    AtTimeEntry, AutoModMatcher, AutocompleteEntry, Calc, CompiledAttachment, CompiledButton,
+    CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
+    CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledMessage, CompiledModalInput,
+    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, HttpBody, MessageMatcher,
+    ReactionMatcher, ScheduleEntry, Step,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -45,8 +47,8 @@ const MAX_CONTEXT_COMMANDS: usize = 15;
 const MAX_SCHEDULES: usize = 20;
 const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
-const MAX_CHOICES: usize = 25;
-const MAX_CHOICE_NAME_LEN: usize = 100;
+pub(crate) const MAX_CHOICES: usize = 25;
+pub(crate) const MAX_CHOICE_NAME_LEN: usize = 100;
 const MAX_CHOICE_VALUE_LEN: usize = 100;
 const MAX_COMMAND_TOTAL_LEN: usize = 4_000;
 const MAX_OPTION_STRING_LENGTH: u16 = 6_000;
@@ -367,6 +369,14 @@ pub enum HandlerError {
     TooManyChoices(String),
     #[error("option `{0}` cannot use both fixed choices and autocomplete suggestions")]
     ChoicesAndAutocompleteConflict(String),
+    #[error("no slash command of this bot is named `/{0}`")]
+    UnknownAutocompleteCommand(String),
+    #[error("`/{command}` has no option named `{option}`")]
+    UnknownAutocompleteOption { command: String, option: String },
+    #[error("option `{0}` already has a list of choices or suggestions: remove it, or its trigger")]
+    AutocompleteAlreadyListed(String),
+    #[error("option `{0}` already has a trigger for its suggestions")]
+    DuplicateAutocomplete(String),
     #[error("option `{0}` has an invalid choice `{1}`")]
     InvalidChoice(String, String),
     #[error("option `{0}` only supports {1}")]
@@ -434,6 +444,10 @@ pub enum StepError {
         action: &'static str,
         trigger: &'static str,
     },
+    #[error(
+        "suggestions are computed while a member types: only logic, values, variables of this run and saved variables that are read can be used"
+    )]
+    SuggestionsOnlyRead,
     #[error("opening a modal must happen before replying, updating, or waiting")]
     ModalNotFirstResponse,
     #[error(
@@ -662,6 +676,8 @@ pub struct SlashCommandSpec {
     pub groups: Vec<SlashSubcommandGroupSpec>,
     pub default_permission: CommandPermission,
     pub availability: CommandAvailability,
+    /// Names of the options whose suggestions a handler computes.
+    pub suggested: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -669,6 +685,8 @@ pub struct SlashSubcommandSpec {
     pub name: String,
     pub description: String,
     pub options: Vec<CommandOption>,
+    /// Names of the options whose suggestions a handler computes.
+    pub suggested: BTreeSet<String>,
     pub name_localizations: Localizations,
     pub description_localizations: Localizations,
 }
@@ -693,6 +711,15 @@ pub struct ContextCommandSpec {
     pub kind: ContextCommandKind,
     pub default_permission: CommandPermission,
     pub availability: CommandAvailability,
+}
+
+/// An option of a slash command or of one of its subcommands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OptionPath<'a> {
+    pub command: &'a str,
+    pub group: Option<&'a str>,
+    pub subcommand: Option<&'a str>,
+    pub option: &'a str,
 }
 
 /// A scheduled trigger to tick periodically while the bot is online.
@@ -767,6 +794,7 @@ pub struct CompiledProgram {
     pub(crate) context_commands: Vec<ContextCommandSpec>,
     pub(crate) slash: HashMap<String, usize>,
     pub(crate) subcommands: HashMap<(String, Option<String>, String), usize>,
+    pub(crate) autocompletes: Vec<AutocompleteEntry>,
     pub(crate) user_commands: HashMap<String, usize>,
     pub(crate) message_commands: HashMap<String, usize>,
     pub(crate) modals: HashMap<String, usize>,
@@ -829,13 +857,13 @@ impl CompiledProgram {
 
     /// Find autocomplete suggestions configured for an option on a slash command or subcommand.
     #[must_use]
-    pub fn autocomplete_choices(
-        &self,
-        command: &str,
-        group: Option<&str>,
-        subcommand: Option<&str>,
-        option_name: &str,
-    ) -> &[String] {
+    pub fn autocomplete_choices(&self, path: &OptionPath<'_>) -> &[String] {
+        let OptionPath {
+            command,
+            group,
+            subcommand,
+            option,
+        } = *path;
         let Some(cmd) = self.commands.iter().find(|spec| spec.name == command) else {
             return &[];
         };
@@ -856,7 +884,7 @@ impl CompiledProgram {
         };
         options
             .iter()
-            .find(|option| option.name == option_name)
+            .find(|candidate| candidate.name == option)
             .map_or(&[][..], |option| option.autocomplete.as_slice())
     }
 
@@ -951,6 +979,8 @@ enum TriggerKind {
     Slash,
     SlashWithoutGuild,
     SlashSubcommand,
+    Autocomplete,
+    AutocompleteWithoutGuild,
     UserCommand,
     UserCommandWithoutGuild,
     MessageCommand,
@@ -999,6 +1029,7 @@ impl TriggerKind {
     const fn name(self) -> &'static str {
         match self {
             Self::Slash | Self::SlashWithoutGuild | Self::SlashSubcommand => "slash command",
+            Self::Autocomplete | Self::AutocompleteWithoutGuild => "suggestions",
             Self::UserCommand | Self::UserCommandWithoutGuild => "user menu command",
             Self::MessageCommand | Self::MessageCommandWithoutGuild => "message menu command",
             Self::ModalSubmit => "modal submit",
@@ -1059,6 +1090,11 @@ impl TriggerKind {
         )
     }
 
+    /// Whether the trigger only computes suggestions, without any effect or write.
+    const fn only_reads(self) -> bool {
+        matches!(self, Self::Autocomplete | Self::AutocompleteWithoutGuild)
+    }
+
     const fn is_component(self) -> bool {
         matches!(
             self,
@@ -1112,6 +1148,7 @@ impl TriggerKind {
         !matches!(
             self,
             Self::SlashWithoutGuild
+                | Self::AutocompleteWithoutGuild
                 | Self::UserCommandWithoutGuild
                 | Self::MessageCommandWithoutGuild
                 | Self::Schedule
@@ -1147,6 +1184,7 @@ impl TriggerKind {
             self,
             Self::Slash
                 | Self::SlashSubcommand
+                | Self::Autocomplete
                 | Self::UserCommand
                 | Self::MessageCommand
                 | Self::ButtonClick
@@ -1284,6 +1322,9 @@ impl Checker<'_> {
 
     fn statement(&mut self, statement: &Statement, nesting: usize) -> Result<Step, CompileFailure> {
         let trigger = self.trigger;
+        if trigger.only_reads() && !is_allowed_in_suggestions(statement) {
+            return Err(self.fail(StepError::SuggestionsOnlyRead));
+        }
         if trigger.is_command_without_guild() && statement_requires_guild_context(statement) {
             return Err(self.fail(StepError::NotAvailable {
                 action: "server action",
@@ -2674,6 +2715,19 @@ impl Checker<'_> {
                 )
             }
             Statement::Stop {} => Step::Stop,
+            Statement::Suggest {
+                list,
+                only_matching,
+            } => {
+                self.require(
+                    trigger.only_reads() || matches!(trigger, TriggerKind::SubflowStandalone),
+                    "suggest choices",
+                )?;
+                Step::Suggest {
+                    list: self.check_expr(list)?,
+                    only_matching: *only_matching,
+                }
+            }
             Statement::Repeat {
                 count,
                 index_var,
@@ -3438,6 +3492,35 @@ fn is_storage_mutation(statement: &Statement) -> bool {
             | Statement::SetScore { .. }
             | Statement::ChangeScore { .. }
     )
+}
+
+/// What a handler that computes suggestions may do: Discord asks for them at each
+/// keystroke, so it changes nothing outside of its own run.
+fn is_allowed_in_suggestions(statement: &Statement) -> bool {
+    match statement {
+        Statement::SetVariable { scope, .. }
+        | Statement::ChangeVariable { scope, .. }
+        | Statement::DeleteVariable { scope, .. }
+        | Statement::AppendVariableList { scope, .. }
+        | Statement::RemoveVariableList { scope, .. }
+        | Statement::SetVariableObjectField { scope, .. } => *scope == Scope::Local,
+        Statement::If { .. }
+        | Statement::Switch { .. }
+        | Statement::TryCatch { .. }
+        | Statement::Assert { .. }
+        | Statement::Throw { .. }
+        | Statement::Repeat { .. }
+        | Statement::While { .. }
+        | Statement::ForEach { .. }
+        | Statement::ForEachValue { .. }
+        | Statement::Break {}
+        | Statement::Continue {}
+        | Statement::CallSubflow { .. }
+        | Statement::Return { .. }
+        | Statement::Stop {}
+        | Statement::Suggest { .. } => true,
+        _ => false,
+    }
 }
 
 /// Parallel branches deliberately exclude replies, mutations and created-resource chains: they

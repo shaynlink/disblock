@@ -8,6 +8,7 @@ import type {
   TriggerUsageStat,
 } from "../types.ts";
 import { triggerLabel } from "./preview.ts";
+import { autocompleteLabel } from "./autocomplete.ts";
 
 export type ExecutionStatusFilter = "all" | "success" | "failed";
 
@@ -185,6 +186,8 @@ export function serverTriggerLabel(trigger: Trigger): string {
       return `at timestamp ${trigger.timestamp}`;
     case "custom_event":
       return `custom event ${trigger.name}`;
+    case "autocomplete":
+      return autocompleteLabel(trigger);
     case "on_error":
       return "failed run";
     case "webhook_received":

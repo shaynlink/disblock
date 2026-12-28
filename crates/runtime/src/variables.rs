@@ -150,6 +150,18 @@ pub async fn save_with_context(
     transaction.commit().await
 }
 
+/// Read what the event's context saved, without waiting for the runs that write it.
+pub async fn read(
+    db: &PgPool,
+    environment_id: Uuid,
+    context: VariableContext,
+) -> Result<SavedVariables, sqlx::Error> {
+    let keys = read_keys(context)?;
+    Ok(saved_from_rows(
+        query_saved(db, environment_id, &keys).await?,
+    ))
+}
+
 /// Read, plan, reserve all matching executions, and persist their writes in one transaction.
 /// The environment-wide advisory lock keeps global, guild, channel, member, user and message
 /// values atomic; the executions are reserved against the bot's quota, which its environments
@@ -367,16 +379,6 @@ mod tests {
         bot_with_environments, outgoing_webhook, queued_events, subscribe,
     };
 
-    async fn load(
-        db: &PgPool,
-        environment_id: Uuid,
-        context: VariableContext,
-    ) -> Result<SavedVariables, sqlx::Error> {
-        let keys = read_keys(context)?;
-        let rows = query_saved(db, environment_id, &keys).await?;
-        Ok(saved_from_rows(rows))
-    }
-
     async fn environment(db: &PgPool) -> Uuid {
         bot_with_environments(db).await.production
     }
@@ -413,7 +415,7 @@ mod tests {
         )
         .await
         .expect("save");
-        let saved = load(&db, bot, context).await.expect("load");
+        let saved = read(&db, bot, context).await.expect("load");
         assert_eq!(saved.bot.get("maintenance"), Some(&Value::Bool(true)));
         assert_eq!(saved.guild.get("joins"), Some(&Value::Number(1)));
         assert_eq!(
@@ -457,7 +459,7 @@ mod tests {
         )
         .await
         .expect("delete");
-        let saved = load(&db, bot, VariableContext::member(10, 20))
+        let saved = read(&db, bot, VariableContext::member(10, 20))
             .await
             .expect("load");
         assert!(!saved.member.contains_key("remove"));
@@ -475,7 +477,7 @@ mod tests {
         )
         .await
         .expect("save");
-        let saved = load(&db, bot, VariableContext::bot_only())
+        let saved = read(&db, bot, VariableContext::bot_only())
             .await
             .expect("load");
         assert_eq!(saved.bot.get("webhook_count"), Some(&Value::Number(7)));
@@ -492,7 +494,7 @@ mod tests {
             .await
             .expect("save");
 
-        let saved = load(&db, bot, VariableContext::member(10, 20))
+        let saved = read(&db, bot, VariableContext::member(10, 20))
             .await
             .expect("load");
         assert!(!saved.member.contains_key("code"));
@@ -523,8 +525,8 @@ mod tests {
         .await
         .expect("production write");
 
-        let production = load(&db, fixture.production, context).await.expect("load");
-        let test = load(&db, fixture.test, context).await.expect("load");
+        let production = read(&db, fixture.production, context).await.expect("load");
+        let test = read(&db, fixture.test, context).await.expect("load");
         assert_eq!(production.member.get("xp"), Some(&Value::Number(1)));
         assert_eq!(test.member.get("xp"), Some(&Value::Number(99)));
     }

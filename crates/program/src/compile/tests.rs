@@ -2553,3 +2553,112 @@ fn checks_the_turns_of_a_while_loop() {
         assert!(error.contains("between 1 and 25 turns"), "{error}");
     }
 }
+
+/// `/shop buy` with an option of each kind, and a handler with `trigger` and `actions`.
+fn with_suggestions(trigger: &str, actions: &str) -> Result<CompiledProgram, CompileError> {
+    program(&format!(
+        r#"{{"handlers":[
+            {{"trigger":{{"type":"autocomplete",{trigger}}},"actions":[{actions}]}},
+            {{"trigger":{{"type":"slash_subcommand","command":"shop","subcommand":"buy","description":"Buy","options":[
+                {{"name":"item","description":"Item","kind":"string"}},
+                {{"name":"color","description":"Color","kind":"string","autocomplete":["red"]}},
+                {{"name":"who","description":"Who","kind":"user"}}]}},
+             "actions":[{{"type":"reply","content":"Done"}}]}}]}}"#
+    ))
+}
+
+const ITEM: &str = r#""command":"shop","subcommand":"buy","option":"item""#;
+const SUGGEST: &str = r#"{"type":"suggest","list":{"type":"option","name":"item"}}"#;
+
+#[test]
+fn checks_the_option_an_autocomplete_trigger_names() {
+    let compiled = with_suggestions(ITEM, SUGGEST).expect("compiles");
+    let subcommand = &compiled.commands()[0].subcommands[0];
+    assert_eq!(Vec::from_iter(&subcommand.suggested), ["item"]);
+    assert_eq!(
+        compiled.handlers[0].label,
+        "suggestions for \"item\" of /shop buy"
+    );
+
+    let reason = |trigger: &str| match with_suggestions(trigger, SUGGEST) {
+        Err(CompileError::Handler { reason, .. }) => reason,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        reason(r#""command":"shop","option":"item""#),
+        HandlerError::UnknownAutocompleteCommand("shop".to_owned())
+    );
+    assert_eq!(
+        reason(r#""command":"shop","subcommand":"buy","option":"price""#),
+        HandlerError::UnknownAutocompleteOption {
+            command: "shop buy".to_owned(),
+            option: "price".to_owned(),
+        }
+    );
+    assert_eq!(
+        reason(r#""command":"shop","subcommand":"buy","option":"who""#),
+        HandlerError::ChoicesUnsupported("who".to_owned())
+    );
+    assert_eq!(
+        reason(r#""command":"shop","subcommand":"buy","option":"color""#),
+        HandlerError::AutocompleteAlreadyListed("color".to_owned())
+    );
+
+    let twice = program(&format!(
+        r#"{{"handlers":[
+            {{"trigger":{{"type":"slash_command","name":"buy","description":"Buy","options":[{{"name":"item","description":"Item","kind":"string"}}]}},"actions":[{{"type":"reply","content":"Done"}}]}},
+            {{"trigger":{{"type":"autocomplete","command":"buy","option":"item"}},"actions":[{SUGGEST}]}},
+            {{"trigger":{{"type":"autocomplete","command":"buy","option":"item"}},"actions":[{SUGGEST}]}}]}}"#
+    ));
+    assert!(matches!(
+        twice,
+        Err(CompileError::Handler { handler: 2, reason: HandlerError::DuplicateAutocomplete(option) }) if option == "item"
+    ));
+}
+
+#[test]
+fn suggestions_only_read() {
+    let step_error = |actions: &str| match with_suggestions(ITEM, actions) {
+        Err(CompileError::Handler {
+            reason: HandlerError::Step { reason, .. },
+            ..
+        }) => Some(reason),
+        Ok(_) => None,
+        other => panic!("{other:?}"),
+    };
+    for refused in [
+        r#"{"type":"reply","content":"Hi"}"#,
+        r#"{"type":"wait","seconds":1}"#,
+        r#"{"type":"set_variable","scope":"guild","name":"shop","value":{"type":"text","value":"a"}}"#,
+        r#"{"type":"if","condition":{"type":"boolean","value":true},"then":[{"type":"notify_owner","message":"typed"}]}"#,
+    ] {
+        assert_eq!(
+            step_error(refused),
+            Some(StepError::SuggestionsOnlyRead),
+            "{refused}"
+        );
+    }
+    assert_eq!(
+        step_error(&format!(
+            r#"{{"type":"set_variable","scope":"local","name":"shop","value":{{"type":"variable","scope":"guild","name":"shop"}}}},{SUGGEST}"#
+        )),
+        None
+    );
+
+    let elsewhere = program(
+        r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[{"type":"suggest","list":{"type":"text","value":"a"}}]}]}"#,
+    );
+    assert!(matches!(
+        elsewhere,
+        Err(CompileError::Handler {
+            reason: HandlerError::Step {
+                reason: StepError::NotAvailable {
+                    action: "suggest choices",
+                    ..
+                },
+                ..
+            },
+            ..
+        })
+    ));
+}

@@ -5,12 +5,12 @@ use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandPermission, CompareOp, DateFormat,
     DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HttpAuth, HttpMethod,
     HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, NumberBinaryOp,
-    NumberUnaryOp, PermissionTargetKind, RoleChangeAction, Scope, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, VoiceModAction,
+    NumberUnaryOp, OptionKind, PermissionTargetKind, RoleChangeAction, Scope, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
 };
 use crate::run::EmojiRef;
 
-use super::{AtTimeSpec, ScheduleSpec};
+use super::{AtTimeSpec, OptionPath, ScheduleSpec};
 
 /// A checked statement: IDs parsed, names validated.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -505,6 +505,10 @@ pub(crate) enum Step {
     },
     Return(Option<Calc>),
     Stop,
+    Suggest {
+        list: Calc,
+        only_matching: bool,
+    },
     Repeat {
         count: Calc,
         index_var: Option<String>,
@@ -935,6 +939,26 @@ pub(crate) struct ReactionMatcher {
 pub(crate) struct AutoModMatcher {
     pub(crate) rule_id: Option<u64>,
     pub(crate) handler: usize,
+}
+
+/// The handler that suggests the choices of a slash command option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AutocompleteEntry {
+    pub command: String,
+    pub group: Option<String>,
+    pub subcommand: Option<String>,
+    pub option: String,
+    pub kind: OptionKind,
+    pub handler: usize,
+}
+
+impl AutocompleteEntry {
+    pub fn is_for(&self, path: &OptionPath<'_>) -> bool {
+        self.command == path.command
+            && self.group.as_deref() == path.group
+            && self.subcommand.as_deref() == path.subcommand
+            && self.option == path.option
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

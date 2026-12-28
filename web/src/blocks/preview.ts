@@ -10,6 +10,7 @@ import type {
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
+import { autocompleteCommand } from "./autocomplete.ts";
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -124,6 +125,8 @@ export function triggerLabel(trigger: Trigger): string {
       return `at <t:${trigger.timestamp}:F>`;
     case "custom_event":
       return `custom event “${trigger.name || "…"}”`;
+    case "autocomplete":
+      return `typing in “${trigger.option || "…"}” of ${autocompleteCommand(trigger)}`;
     case "on_error":
       return "a run that failed";
     case "webhook_received":

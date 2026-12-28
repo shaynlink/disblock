@@ -105,6 +105,8 @@ impl Checker<'_> {
                     TriggerKind::Slash
                         | TriggerKind::SlashWithoutGuild
                         | TriggerKind::SlashSubcommand
+                        | TriggerKind::Autocomplete
+                        | TriggerKind::AutocompleteWithoutGuild
                         | TriggerKind::SubflowStandalone
                 ) {
                     return Err(StepError::NotAvailable {

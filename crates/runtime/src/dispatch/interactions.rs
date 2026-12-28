@@ -17,11 +17,12 @@ use twilight_model::id::marker::{ChannelMarker, MessageMarker, UserMarker};
 use crate::BotContext;
 use crate::interaction_ack::InteractionAck;
 
+use super::autocomplete::on_autocomplete;
 use super::reply::{InteractionReply, Reply, ReplyState};
 use super::{
     FAILURE_NOTICE, HELD_NOTICE, RATE_LIMIT_NOTICE, SERVER_LIMIT_NOTICE, Target, admit_run,
     apply_interaction_channel_context, apply_interaction_install_context,
-    apply_message_author_context, autocomplete_response, context_for, display_name,
+    apply_interaction_member_context, apply_message_author_context, context_for, display_name,
     message_embed_values, plan, record_failure, render_option, role_ids, run,
 };
 
@@ -44,21 +45,6 @@ pub(super) async fn on_interaction(
         .as_ref()
         .map(|member| role_ids(&member.roles))
         .unwrap_or_default();
-    let permissions = interaction
-        .member
-        .as_ref()
-        .and_then(|member| member.permissions)
-        .map_or(0, |perms| perms.bits());
-    let member_timeout_until = interaction
-        .member
-        .as_ref()
-        .and_then(|member| member.communication_disabled_until.as_ref())
-        .map(|timestamp| timestamp.as_secs());
-    let member_joined_at = interaction
-        .member
-        .as_ref()
-        .and_then(|member| member.joined_at.as_ref())
-        .map(|timestamp| timestamp.as_secs());
     let message_attachment_urls: Vec<_> = interaction
         .message
         .as_ref()
@@ -99,9 +85,7 @@ pub(super) async fn on_interaction(
                         &options,
                         None,
                     );
-                    context.permissions = permissions;
-                    context.member_timeout_until = member_timeout_until;
-                    context.member_joined_at = member_joined_at;
+                    apply_interaction_member_context(&mut context, &interaction);
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
                     apply_interaction_install_context(&mut context, &interaction);
@@ -154,9 +138,7 @@ pub(super) async fn on_interaction(
                         &[],
                         None,
                     );
-                    context.permissions = permissions;
-                    context.member_timeout_until = member_timeout_until;
-                    context.member_joined_at = member_joined_at;
+                    apply_interaction_member_context(&mut context, &interaction);
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
                     apply_interaction_install_context(&mut context, &interaction);
@@ -200,9 +182,7 @@ pub(super) async fn on_interaction(
                         &[],
                         None,
                     );
-                    context.permissions = permissions;
-                    context.member_timeout_until = member_timeout_until;
-                    context.member_joined_at = member_joined_at;
+                    apply_interaction_member_context(&mut context, &interaction);
                     context.message_attachment_urls = &message_attachment_urls;
                     context.message_embeds = &message_embeds;
                     apply_interaction_install_context(&mut context, &interaction);
@@ -276,9 +256,7 @@ pub(super) async fn on_interaction(
                 &[],
                 selected_ref,
             );
-            context.permissions = permissions;
-            context.member_timeout_until = member_timeout_until;
-            context.member_joined_at = member_joined_at;
+            apply_interaction_member_context(&mut context, &interaction);
             context.message_attachment_urls = &message_attachment_urls;
             context.message_embeds = &message_embeds;
             apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
@@ -307,9 +285,7 @@ pub(super) async fn on_interaction(
                 &[],
                 None,
             );
-            context.permissions = permissions;
-            context.member_timeout_until = member_timeout_until;
-            context.member_joined_at = member_joined_at;
+            apply_interaction_member_context(&mut context, &interaction);
             context.message_attachment_urls = &message_attachment_urls;
             context.message_embeds = &message_embeds;
             apply_interaction_channel_context(&mut context, interaction.channel.as_ref());
@@ -360,24 +336,6 @@ pub(super) fn split_command_options(
             _ => (Some(group_name.as_str()), None, options),
         },
         _ => (None, None, options),
-    }
-}
-
-pub(super) async fn on_autocomplete(
-    bot: &BotContext,
-    program: &CompiledProgram,
-    interaction: &Interaction,
-) {
-    let Some(response) = autocomplete_response(program, interaction) else {
-        return;
-    };
-    if let Err(error) = bot
-        .http
-        .interaction(bot.application_id)
-        .create_response(interaction.id, &interaction.token, &response)
-        .await
-    {
-        tracing::warn!(bot = %bot.id, %error, "failed to answer autocomplete");
     }
 }
 

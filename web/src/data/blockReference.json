@@ -147,6 +147,26 @@
       "trigger": false
     },
     {
+      "type": "autocomplete",
+      "category": "interactions",
+      "label": {
+        "en": "when someone types in the option …",
+        "fr": "quand quelqu'un écrit dans l'option …"
+      },
+      "description": "Runs each time someone types in this option of a slash command, to suggest choices with “suggest the choices”. Read the typed text and the other options with “option”, and saved lists with “variable”. It can use logic, values and this run's own variables, but no action and no change to a saved variable. It does not count as an execution.",
+      "trigger": true
+    },
+    {
+      "type": "suggest_choices",
+      "category": "interactions",
+      "label": {
+        "en": "suggest the choices …",
+        "fr": "suggérer les choix …"
+      },
+      "description": "Offers these choices under the option someone is typing in, at most 25 in all. Takes a list, or a text such as “sword, shield”. An item that is an object shows its “name” and sends its “value”. Goes under “when someone types in an option”.",
+      "trigger": false
+    },
+    {
       "type": "button_click",
       "category": "interactions",
       "label": {

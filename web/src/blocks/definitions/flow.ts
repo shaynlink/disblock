@@ -376,6 +376,15 @@ export const flowBlocks = [
     tooltip: "Ends this trigger's run here.",
   },
   {
+    type: "suggest_choices",
+    args0: [{ type: "input_value", name: "LIST" }],
+    args1: [{ type: "field_checkbox", name: "ONLY_MATCHING", checked: true }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Offers these choices under the option someone is typing in, at most 25 in all. Takes a list, or a text such as “sword, shield”. An item that is an object shows its “name” and sends its “value”. Goes under “when someone types in an option”.",
+  },
+  {
     type: "flow_return",
     args0: [{ type: "input_value", name: "VALUE" }],
     previousStatement: "action",

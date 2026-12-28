@@ -345,6 +345,10 @@ export const DOCS_EN: DocArticles = {
             text: "Add **options** in the `options` slot: text, number, member, channel, role, true/false… each with its own name. Read the value anywhere with `{option.NAME}`. To design and validate a command's options and JSON against Discord's limits first, use the free [slash command builder](tools/discord-slash-command-builder) and import it directly into Disblock.",
           },
           {
+            type: "p",
+            text: "An option can suggest choices while someone types. For a list that never changes, write it in the option's `suggestions` field. To compute it, for example the items of a shop saved in a server variable, leave that field empty and add [[trigger:when someone types in the option …]] with **suggest the choices**. That trigger only reads: it can use logic, values and variables, but no action, and it does not count as an execution.",
+          },
+          {
             type: "blocks",
             caption: "A /warn command with a required member option.",
             blocks: [

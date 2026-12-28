@@ -4,8 +4,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::model::{
-    CommandAvailability, CommandOption, CommandPermission, Handler, Localizations, Program,
-    ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm,
+    CommandAvailability, CommandOption, CommandPermission, Handler, Localizations, OptionKind,
+    Program, ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm,
 };
 use crate::run::EmojiRef;
 
@@ -18,12 +18,13 @@ use super::parse::{
     parse_emoji, parse_id, validate_webhook_header, validate_webhook_timestamp_header,
 };
 use super::{
-    AtTimeEntry, AtTimeSpec, AutoModMatcher, Checker, CompileError, CompileFailure,
-    CompiledHandler, CompiledProgram, ContextCommandKind, ContextCommandSpec, ErrorLocation,
-    HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS, MAX_CONTEXT_COMMANDS, MAX_HANDLERS,
-    MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN, MAX_SCHEDULE_SECONDS, MAX_SCHEDULES, MAX_SUBFLOWS,
-    MAX_WEBHOOKS, MessageMatcher, ReactionMatcher, ScheduleEntry, ScheduleSpec, SlashCommandSpec,
-    SlashSubcommandGroupSpec, SlashSubcommandSpec, Step, TriggerKind, WebhookSpec,
+    AtTimeEntry, AtTimeSpec, AutoModMatcher, AutocompleteEntry, Checker, CompileError,
+    CompileFailure, CompiledHandler, CompiledProgram, ContextCommandKind, ContextCommandSpec,
+    ErrorLocation, HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS, MAX_CONTEXT_COMMANDS,
+    MAX_HANDLERS, MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN, MAX_SCHEDULE_SECONDS, MAX_SCHEDULES,
+    MAX_SUBFLOWS, MAX_WEBHOOKS, MessageMatcher, OptionPath, ReactionMatcher, ScheduleEntry,
+    ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec, Step,
+    TriggerKind, WebhookSpec,
 };
 
 impl Program {
@@ -122,11 +123,13 @@ impl Program {
             compile_handler(
                 &mut compiled,
                 index,
-                handler,
+                &self.handlers,
                 &subflows,
                 &custom_event_names,
             )?;
         }
+
+        mark_suggested_options(&mut compiled);
 
         if compiled.commands.len() > MAX_COMMANDS {
             return Err(CompileFailure {
@@ -210,11 +213,12 @@ pub(super) fn subflow_failure(subflow: usize, reason: HandlerError) -> CompileFa
 pub(super) fn compile_handler(
     compiled: &mut CompiledProgram,
     index: usize,
-    handler: &Handler,
+    handlers: &[Handler],
     subflows: &HashMap<&str, (usize, &Subflow)>,
     custom_event_names: &HashSet<&str>,
 ) -> Result<(), CompileFailure> {
-    let (kind, label, options) = compile_trigger(compiled, index, &handler.trigger)?;
+    let handler = &handlers[index];
+    let (kind, label, options) = compile_trigger(compiled, index, handlers)?;
     if handler.actions.is_empty() {
         return Err(handler_failure(index, None, HandlerError::NoActions));
     }
@@ -283,10 +287,10 @@ pub(super) fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
 pub(super) fn compile_trigger<'a>(
     compiled: &mut CompiledProgram,
     index: usize,
-    trigger: &'a Trigger,
+    handlers: &'a [Handler],
 ) -> Result<(TriggerKind, String, &'a [CommandOption]), CompileFailure> {
     let at_trigger = |reason| handler_failure(index, None, reason);
-    Ok(match trigger {
+    Ok(match &handlers[index].trigger {
         Trigger::SlashCommand {
             name,
             description,
@@ -340,6 +344,20 @@ pub(super) fn compile_trigger<'a>(
                 label,
                 options.as_slice(),
             )
+        }
+        Trigger::Autocomplete {
+            command,
+            group,
+            subcommand,
+            option,
+        } => {
+            let path = OptionPath {
+                command,
+                group: group.as_deref(),
+                subcommand: subcommand.as_deref(),
+                option,
+            };
+            compile_autocomplete_trigger(compiled, index, handlers, &path).map_err(at_trigger)?
         }
         Trigger::UserCommand {
             name,
@@ -754,8 +772,121 @@ pub(super) fn compile_slash_trigger(
         groups: Vec::new(),
         default_permission,
         availability,
+        suggested: BTreeSet::new(),
     });
     Ok(())
+}
+
+/// Check that the option exists and has no list yet. The handler reads the
+/// options of its command, wherever that command is in the program.
+fn compile_autocomplete_trigger<'a>(
+    compiled: &mut CompiledProgram,
+    index: usize,
+    handlers: &'a [Handler],
+    path: &OptionPath<'_>,
+) -> Result<(TriggerKind, String, &'a [CommandOption]), HandlerError> {
+    let command = [Some(path.command), path.group, path.subcommand]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let found = handlers.iter().find_map(|handler| match &handler.trigger {
+        Trigger::SlashCommand {
+            name,
+            options,
+            availability,
+            ..
+        } if name == path.command && path.group.is_none() && path.subcommand.is_none() => {
+            Some((options.as_slice(), availability))
+        }
+        Trigger::SlashSubcommand {
+            command,
+            group,
+            subcommand,
+            options,
+            availability,
+            ..
+        } if command == path.command
+            && group.as_deref() == path.group
+            && Some(subcommand.as_str()) == path.subcommand =>
+        {
+            Some((options.as_slice(), availability))
+        }
+        _ => None,
+    });
+    let Some((options, availability)) = found else {
+        return Err(HandlerError::UnknownAutocompleteCommand(command));
+    };
+    let Some(option) = options.iter().find(|option| option.name == path.option) else {
+        return Err(HandlerError::UnknownAutocompleteOption {
+            command,
+            option: path.option.to_owned(),
+        });
+    };
+    if !matches!(
+        option.kind,
+        OptionKind::String | OptionKind::Integer | OptionKind::Number
+    ) {
+        return Err(HandlerError::ChoicesUnsupported(option.name.clone()));
+    }
+    if !option.choices.is_empty() || !option.autocomplete.is_empty() {
+        return Err(HandlerError::AutocompleteAlreadyListed(option.name.clone()));
+    }
+    if compiled
+        .autocompletes
+        .iter()
+        .any(|entry| entry.is_for(path))
+    {
+        return Err(HandlerError::DuplicateAutocomplete(option.name.clone()));
+    }
+    compiled.autocompletes.push(AutocompleteEntry {
+        command: path.command.to_owned(),
+        group: path.group.map(str::to_owned),
+        subcommand: path.subcommand.map(str::to_owned),
+        option: option.name.clone(),
+        kind: option.kind,
+        handler: index,
+    });
+    Ok((
+        command_trigger_kind(TriggerKind::Autocomplete, availability),
+        format!("suggestions for \"{}\" of /{command}", option.name),
+        options,
+    ))
+}
+
+/// Mark the options whose suggestions a handler computes, for Discord to ask for them.
+fn mark_suggested_options(compiled: &mut CompiledProgram) {
+    for entry in &compiled.autocompletes {
+        let Some(command) = compiled
+            .commands
+            .iter_mut()
+            .find(|command| command.name == entry.command)
+        else {
+            continue;
+        };
+        let suggested = match (&entry.group, &entry.subcommand) {
+            (_, None) => Some(&mut command.suggested),
+            (None, Some(name)) => command
+                .subcommands
+                .iter_mut()
+                .find(|subcommand| &subcommand.name == name)
+                .map(|subcommand| &mut subcommand.suggested),
+            (Some(group), Some(name)) => command
+                .groups
+                .iter_mut()
+                .find(|candidate| &candidate.name == group)
+                .and_then(|group| {
+                    group
+                        .subcommands
+                        .iter_mut()
+                        .find(|subcommand| &subcommand.name == name)
+                })
+                .map(|subcommand| &mut subcommand.suggested),
+        };
+        if let Some(suggested) = suggested {
+            suggested.insert(entry.option.clone());
+        }
+    }
 }
 
 pub(super) fn validate_command_availability(
@@ -796,6 +927,7 @@ pub(super) fn command_trigger_kind(
     match kind {
         // A subcommand reads its options as a top-level command does.
         TriggerKind::Slash | TriggerKind::SlashSubcommand => TriggerKind::SlashWithoutGuild,
+        TriggerKind::Autocomplete => TriggerKind::AutocompleteWithoutGuild,
         TriggerKind::UserCommand => TriggerKind::UserCommandWithoutGuild,
         TriggerKind::MessageCommand => TriggerKind::MessageCommandWithoutGuild,
         _ => kind,
@@ -899,6 +1031,7 @@ fn compile_subcommand_trigger(
                 name: command.to_owned(),
                 description: format!("{command} commands"),
                 options: Vec::new(),
+                suggested: BTreeSet::new(),
                 subcommands: Vec::new(),
                 groups: Vec::new(),
                 default_permission: CommandPermission::Everyone,
@@ -925,6 +1058,7 @@ fn compile_subcommand_trigger(
         name: subcommand.to_owned(),
         description: description.to_owned(),
         options: options.to_vec(),
+        suggested: BTreeSet::new(),
         name_localizations: availability.name_localizations.clone(),
         description_localizations: availability.description_localizations.clone(),
     };

@@ -1207,7 +1207,7 @@ export const TOOLS_EN: ToolsCopy = {
       droppedFields: {
         contexts: "contexts (interaction contexts)",
         nsfw: "nsfw flag",
-        autocomplete: "autocomplete: true (Disblock uses static suggestion lists)",
+        autocomplete: "autocomplete: true (in Disblock, a list or a trigger gives the suggestions)",
         default_member_permissions:
           "custom default_member_permissions (subcommands or multi-flag bitfields)",
         channel_types: "thread channel_types (10, 11, 12)",

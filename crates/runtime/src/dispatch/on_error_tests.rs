@@ -20,9 +20,9 @@ use crate::log::ExecutionLog;
 use crate::{GuardShared, outbound};
 
 /// What the bot sent to Discord: `METHOD /path` and the JSON body.
-type Requests = Arc<Mutex<Vec<(String, serde_json::Value)>>>;
+pub(super) type Requests = Arc<Mutex<Vec<(String, serde_json::Value)>>>;
 
-fn sent(requests: &Requests) -> MutexGuard<'_, Vec<(String, serde_json::Value)>> {
+pub(super) fn sent(requests: &Requests) -> MutexGuard<'_, Vec<(String, serde_json::Value)>> {
     requests.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -69,15 +69,15 @@ async fn answer(stream: TcpStream, requests: Requests) -> std::io::Result<()> {
         .await
 }
 
-struct Harness {
-    db: PgPool,
-    bot: BotContext,
+pub(super) struct Harness {
+    pub db: PgPool,
+    pub bot: BotContext,
     log: JoinHandle<()>,
-    requests: Requests,
+    pub requests: Requests,
 }
 
 impl Harness {
-    async fn new(db: PgPool) -> Self {
+    pub async fn new(db: PgPool) -> Self {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("listener");
         let address = listener.local_addr().expect("address");
@@ -110,6 +110,8 @@ impl Harness {
             watermark: AtomicBool::new(false),
             watermark_icon: None,
             rate: RateWindow::default(),
+            suggestions: RateWindow::default(),
+            suggestion_failures: RateWindow::default(),
             guards: Arc::new(GuardShared {
                 settings: RwLock::new(Settings::DEFAULT),
                 suspensions,
@@ -128,7 +130,7 @@ impl Harness {
     }
 
     /// Stop the bot and return the errors it recorded, by trigger, in order.
-    async fn recorded(self) -> Vec<(String, Option<String>)> {
+    pub async fn recorded(self) -> Vec<(String, Option<String>)> {
         let environment = self.bot.environment_id;
         drop(self.bot);
         self.log.await.expect("log writer");

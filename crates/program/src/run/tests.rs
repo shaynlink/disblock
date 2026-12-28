@@ -5111,3 +5111,115 @@ fn a_while_loop_still_true_after_its_last_turn_fails() {
     assert_eq!(execution.error, Some(RunError::WhileNotOver(5)));
     assert_eq!(execution.effects, vec![]);
 }
+
+/// What `/pick` suggests for its option `item`, of this kind, with these actions.
+fn suggest(kind: &str, typed: &str, actions: &str, saved: &SavedVariables) -> Suggestions {
+    let program = program(&format!(
+        r#"{{"handlers":[
+            {{"trigger":{{"type":"slash_command","name":"pick","description":"Pick","options":[{{"name":"item","description":"Item","kind":"{kind}"}}]}},"actions":[{{"type":"reply","content":"Done"}}]}},
+            {{"trigger":{{"type":"autocomplete","command":"pick","option":"item"}},"actions":[{actions}]}}]}}"#
+    ));
+    let path = OptionPath {
+        command: "pick",
+        group: None,
+        subcommand: None,
+        option: "item",
+    };
+    assert!(program.suggests(&path));
+    let options = [("item".to_owned(), typed.to_owned())];
+    program
+        .suggest(&path, &context(&options, &[]), saved, &mut Highest)
+        .expect("a handler suggests")
+}
+
+fn suggested(suggestions: &Suggestions) -> Vec<(&str, &str)> {
+    suggestions
+        .choices
+        .iter()
+        .map(|choice| (choice.name.as_str(), choice.value.as_str()))
+        .collect()
+}
+
+#[test]
+fn suggests_the_matching_items_of_a_saved_list() {
+    let item = |name: &str, value: &str| {
+        Value::Object(BTreeMap::from([
+            ("name".to_owned(), Value::Text(name.to_owned())),
+            ("value".to_owned(), Value::Text(value.to_owned())),
+        ]))
+    };
+    let saved = SavedVariables {
+        guild: HashMap::from([(
+            "shop".to_owned(),
+            Value::List(vec![
+                item("Iron sword", "sword_1"),
+                Value::Text("Shield".to_owned()),
+                Value::Text("Wooden Sword".to_owned()),
+                item("Iron sword", "sword_2"),
+            ]),
+        )]),
+        ..SavedVariables::default()
+    };
+    let shop = r#""list":{"type":"variable","scope":"guild","name":"shop"}"#;
+    let matching = suggest(
+        "string",
+        "SWORD",
+        &format!(r#"{{"type":"suggest",{shop}}}"#),
+        &saved,
+    );
+    assert_eq!(matching.error, None);
+    assert_eq!(
+        suggested(&matching),
+        [("Iron sword", "sword_1"), ("Wooden Sword", "Wooden Sword")]
+    );
+    let all = suggest(
+        "string",
+        "SWORD",
+        &format!(r#"{{"type":"suggest",{shop},"only_matching":false}}"#),
+        &saved,
+    );
+    assert_eq!(all.choices.len(), 3, "a name is offered once");
+
+    let unset = suggest(
+        "string",
+        "",
+        &format!(r#"{{"type":"suggest",{shop}}}"#),
+        &SavedVariables::default(),
+    );
+    assert_eq!((unset.choices.len(), unset.error), (0, None));
+}
+
+#[test]
+fn suggests_only_what_discord_accepts() {
+    let saved = SavedVariables::default();
+    let list =
+        |text: &str| format!(r#"{{"type":"suggest","list":{{"type":"text","value":"{text}"}}}}"#);
+    let numbers = suggest("integer", "", &list("5, five, 1.5, , 50"), &saved);
+    assert_eq!(suggested(&numbers), [("5", "5"), ("50", "50")]);
+
+    let long = "a".repeat(101);
+    assert_eq!(
+        suggest("string", "", &list(&long), &saved).choices.len(),
+        0,
+        "a cut value would be another one"
+    );
+
+    let items: Vec<String> = (0..20).map(|index| format!("a{index}")).collect();
+    let others: Vec<String> = (0..20).map(|index| format!("b{index}")).collect();
+    let both = format!("{},{}", list(&items.join(",")), list(&others.join(",")));
+    let full = suggest("string", "", &both, &saved);
+    assert_eq!(full.choices.len(), 25);
+    assert_eq!(full.choices[24].name, "b4");
+
+    let wrong = suggest(
+        "string",
+        "",
+        &format!(
+            r#"{},{{"type":"suggest","list":{{"type":"boolean","value":true}}}}"#,
+            list("kept")
+        ),
+        &saved,
+    );
+    assert_eq!(suggested(&wrong), [("kept", "kept")]);
+    assert_eq!(wrong.error, Some(RunError::InvalidSuggestions));
+}

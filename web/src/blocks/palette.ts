@@ -27,7 +27,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Options of a command", fr: "Options d'une commande" },
-          blocks: ["command_option", "command_option_choice"],
+          blocks: ["command_option", "command_option_choice", "autocomplete", "suggest_choices"],
         },
         {
           name: { en: "Buttons, menus and forms", fr: "Boutons, menus et formulaires" },
