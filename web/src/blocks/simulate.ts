@@ -1,5 +1,6 @@
 import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 import type {
+  CommandOption,
   CommandPermission,
   ComponentRow,
   Embed,
@@ -11,6 +12,7 @@ import type {
   Statement,
   Trigger,
 } from "../types.ts";
+import { commandOptions } from "./autocomplete.ts";
 import { serverTriggerLabel } from "./activity.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
@@ -162,6 +164,8 @@ interface SimState {
   returning: boolean;
   returnValue?: SimValue;
   stopped: boolean;
+  /** The names of the choices suggested so far. */
+  suggestions: Set<string>;
   loopSignal?: "break" | "continue";
   cooldownRemaining?: number;
   cooldownUntil?: number;
@@ -548,6 +552,47 @@ function decodeNativeValue(value: SimValue): unknown {
     return JSON.parse(value);
   } catch {
     return value;
+  }
+}
+
+interface Choice {
+  name: string;
+  value: string;
+}
+
+/** The choices a list offers, or null when the value is no list. */
+function suggestedItems(value: SimValue): Choice[] | null {
+  const choice = (name: unknown, sent: unknown = name): Choice => ({
+    name: Array.from(String(nativeItem(name) ?? "").trim())
+      .slice(0, 100)
+      .join(""),
+    value: String(nativeItem(sent) ?? ""),
+  });
+  const decoded = decodeNativeValue(value);
+  if (Array.isArray(decoded)) {
+    return decoded.map((item: unknown) => {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const fields = item as Record<string, unknown>;
+        return choice(fields.name, fields.value);
+      }
+      return choice(item);
+    });
+  }
+  if (value === null) return [];
+  return typeof value === "string" && !(decoded && typeof decoded === "object")
+    ? value.split(",").map((item) => choice(item.trim()))
+    : null;
+}
+
+/** Whether Discord takes this value for an option of that kind. */
+function fitsOption(kind: CommandOption["kind"] | null | undefined, value: string): boolean {
+  switch (kind) {
+    case "integer":
+      return Number.isSafeInteger(Number(value)) && /^[+-]?\d+$/.test(value);
+    case "number":
+      return value.trim() !== "" && Math.abs(Number(value)) <= 2 ** 53;
+    default:
+      return value !== "" && Array.from(value).length <= 100;
   }
 }
 
@@ -1976,6 +2021,11 @@ export function simulateHandler(
   }
 
   const trigger = triggerLabel(handler.trigger);
+  const completed = handler.trigger.type === "autocomplete" ? handler.trigger : null;
+  const suggestedKind =
+    completed &&
+    commandOptions(program.handlers, completed)?.find((option) => option.name === completed.option)
+      ?.kind;
   const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item]));
   const subflowNodesByName = new Map(
     (program.subflows ?? []).map((item, idx) => [item.name, map?.subflows?.[idx]?.actions]),
@@ -2009,6 +2059,7 @@ export function simulateHandler(
     customEventDepth: 0,
     returning: false,
     stopped: false,
+    suggestions: new Set(),
     httpRequests: 0,
     mutexSequence: 0,
     work: 0,
@@ -2364,6 +2415,26 @@ export function simulateHandler(
           state.returning = true;
           pushTrace(blockId, "return", "stopped", "Returned from reusable helper");
           return null;
+        case "suggest": {
+          const listed = suggestedItems(evalExpr(stmt.list, input, state));
+          if (!listed) {
+            const message = "Suggestions need a list, or a text with commas.";
+            pushTrace(blockId, "suggest", "error", message);
+            return message;
+          }
+          const typed =
+            stmt.only_matching && completed
+              ? (input.options[completed.option] ?? "").trim().toLowerCase()
+              : "";
+          for (const { name, value } of listed) {
+            if (state.suggestions.size === DISCORD_LIMITS.MAX_CHOICES) break;
+            if (name && name.toLowerCase().includes(typed) && fitsOption(suggestedKind, value)) {
+              state.suggestions.add(name);
+            }
+          }
+          pushTrace(blockId, "suggest", "ran", `${state.suggestions.size} choice(s) suggested`);
+          break;
+        }
         case "stop":
           state.stopped = true;
           actions.push({ type: "stop", summary: "Stopped handler execution." });
@@ -3265,9 +3336,16 @@ export function simulateHandler(
   };
 
   const error = runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  if (completed) {
+    const names = [...state.suggestions];
+    actions.push({
+      type: "suggest",
+      summary: names.length > 0 ? `Suggested: ${names.join(", ")}` : "Nothing to suggest.",
+    });
+  }
   const writes = new Map(state.writes);
   const onError = program.handlers.findIndex((item) => item.trigger.type === "on_error");
-  if (error && onError >= 0 && onError !== handlerIndex) {
+  if (error && onError >= 0 && onError !== handlerIndex && !completed) {
     const saved = [...writes].filter(([, write]) => write.scope !== "local");
     const followed = simulateHandler(
       program,

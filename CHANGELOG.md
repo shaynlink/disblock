@@ -44,6 +44,13 @@ tagged release yet: everything below ships with the V1 described in
   they hold a gateway session. It is checked every hour; upgrading the bot or
   removing it from Disblock gives the owner's bio back. The terms (§5) and the
   help articles say so.
+- A command option can compute its suggestions: the "when someone types in an
+  option" trigger and the "suggest the choices" block offer up to 25 choices from
+  a list, such as the items of a shop saved in a server variable. The trigger
+  reads the typed text, the other options and saved variables, with no action and
+  no change to a saved variable. It works on every plan, over the gateway and
+  HTTP, and does not count as an execution: it has its own limit per minute. The
+  simulator shows what would be suggested.
 - A "when a run fails" trigger, one per bot and on every plan, runs once after
   another trigger's actions fail: a block that cannot go on, or an action Discord
   refuses. `{error.message}` and `{error.trigger}` say what happened, and the

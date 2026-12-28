@@ -1221,7 +1221,8 @@ export const TOOLS_FR: ToolsCopy = {
       droppedFields: {
         contexts: "contexts (contextes d'interaction)",
         nsfw: "indicateur nsfw",
-        autocomplete: "autocomplete: true (Disblock utilise des listes statiques)",
+        autocomplete:
+          "autocomplete: true (dans Disblock, une liste ou un déclencheur donne les suggestions)",
         default_member_permissions:
           "default_member_permissions personnalisé (sous-commandes ou multi-drapeaux)",
         channel_types: "types de fils (10, 11, 12)",

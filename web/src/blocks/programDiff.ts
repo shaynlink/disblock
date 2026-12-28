@@ -6,6 +6,7 @@ import {
   fromBitfield,
   permissionValue,
 } from "../discord/permissions.ts";
+import { autocompleteCommand } from "./autocomplete.ts";
 import { calendarLabel } from "./calendar.ts";
 
 export type TriggerCategory =
@@ -23,6 +24,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "slash_subcommand":
     case "user_command":
     case "message_command":
+    case "autocomplete":
       return "commands";
     case "button_click":
     case "select_menu":
@@ -160,6 +162,8 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return calendarLabel(trigger);
     case "custom_event":
       return `event: ${trigger.name}`;
+    case "autocomplete":
+      return `suggestions: ${autocompleteCommand(trigger)} ${trigger.option}`;
     case "on_error":
       return "failed run";
     case "webhook_received":

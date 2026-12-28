@@ -16,24 +16,22 @@ use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
 use twilight_http::error::ErrorType;
 use twilight_http::request::AuditLogReason;
-use twilight_model::application::command::{CommandOptionChoice, CommandOptionChoiceValue};
 use twilight_model::application::interaction::application_command::CommandOptionValue;
 use twilight_model::application::interaction::{
-    Interaction, InteractionData, InteractionDataResolved, InteractionType,
+    Interaction, InteractionDataResolved, InteractionType,
 };
 use twilight_model::channel::message::{Embed, EmojiReactionType, MessageFlags};
 use twilight_model::channel::stage_instance::PrivacyLevel as StagePrivacyLevel;
 use twilight_model::channel::thread::AutoArchiveDuration;
 use twilight_model::channel::{Channel, ChannelType};
 use twilight_model::gateway::event::Event as GatewayEvent;
-use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::id::marker::{
     ChannelMarker, EmojiMarker, GuildMarker, MessageMarker, RoleMarker, ScheduledEventMarker,
     StickerMarker, UserMarker, WebhookMarker,
 };
 use twilight_model::id::{AnonymizableId, Id};
 use twilight_model::user::User;
-use twilight_util::builder::interaction_response::{AutocompleteBuilder, ChannelMessageBuilder};
+use twilight_util::builder::interaction_response::ChannelMessageBuilder;
 
 use disblock_core::guards::RateDecision;
 
@@ -53,6 +51,7 @@ use self::actions::{
     perform_update_scheduled_event, perform_update_thread, perform_update_webhook,
     send_channel_message, send_temporary_channel_message, transfer_message,
 };
+pub use self::autocomplete::autocomplete_response;
 use self::discord_read::perform_discord_read;
 use self::events::{
     on_audit_log_entry_create, on_automod_execution, on_ban, on_channel_event,
@@ -64,12 +63,13 @@ use self::events::{
 use self::http_request::{
     OutgoingHttpRequest, perform_http_request_with_policy, replace_created_placeholders,
 };
-use self::interactions::{on_interaction, split_command_options};
+use self::interactions::on_interaction;
 use self::payloads::build_embed;
 use self::reply::Reply;
 use self::secrets::SecretResolver;
 
 mod actions;
+mod autocomplete;
 mod discord_read;
 mod events;
 mod http_request;
@@ -249,6 +249,24 @@ fn apply_interaction_channel_context<'a>(context: &mut Context<'a>, channel: Opt
     context.channel_topic = channel.topic.as_deref();
     context.channel_parent_id = channel.parent_id.map(Id::get);
     context.channel_nsfw = channel.nsfw;
+}
+
+/// The member behind an interaction, beyond their roles.
+fn apply_interaction_member_context(context: &mut Context<'_>, interaction: &Interaction) {
+    let Some(member) = &interaction.member else {
+        return;
+    };
+    context.permissions = member
+        .permissions
+        .map_or(0, |permissions| permissions.bits());
+    context.member_timeout_until = member
+        .communication_disabled_until
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
+    context.member_joined_at = member
+        .joined_at
+        .as_ref()
+        .map(|timestamp| timestamp.as_secs());
 }
 
 fn apply_interaction_install_context(context: &mut Context<'_>, interaction: &Interaction) {
@@ -536,48 +554,6 @@ pub async fn handle_http_interaction(
     ack: InteractionAck,
 ) {
     Box::pin(on_interaction(&bot, &program, interaction, Some(ack))).await;
-}
-
-/// Build autocomplete data synchronously: Discord does not allow it to defer.
-#[must_use]
-pub fn autocomplete_response(
-    program: &CompiledProgram,
-    interaction: &Interaction,
-) -> Option<InteractionResponse> {
-    let InteractionData::ApplicationCommand(data) = interaction.data.as_ref()? else {
-        return None;
-    };
-    let (group, subcommand, leaf_options) = split_command_options(&data.options);
-    let (option_name, query, kind) = leaf_options.iter().find_map(|opt| match &opt.value {
-        CommandOptionValue::Focused(query, kind) => {
-            Some((opt.name.as_str(), query.as_str(), *kind))
-        }
-        _ => None,
-    })?;
-    let suggestions = program.autocomplete_choices(&data.name, group, subcommand, option_name);
-    let lowered = query.to_lowercase();
-    let choices: Vec<CommandOptionChoice> = suggestions
-        .iter()
-        .filter(|item| lowered.is_empty() || item.to_lowercase().contains(&lowered))
-        .take(25)
-        .filter_map(|item| {
-            let value = match kind {
-                twilight_model::application::command::CommandOptionType::Integer => {
-                    CommandOptionChoiceValue::Integer(item.trim().parse::<i64>().ok()?)
-                }
-                twilight_model::application::command::CommandOptionType::Number => {
-                    CommandOptionChoiceValue::Number(item.trim().parse::<f64>().ok()?)
-                }
-                _ => CommandOptionChoiceValue::String(item.clone()),
-            };
-            Some(CommandOptionChoice {
-                name: item.clone(),
-                name_localizations: None,
-                value,
-            })
-        })
-        .collect();
-    Some(AutocompleteBuilder::new(choices).build())
 }
 
 /// Run a repeating trigger that is due.
@@ -2684,5 +2660,7 @@ fn describe(error: &twilight_http::Error, action: &str) -> String {
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod autocomplete_tests;
 #[cfg(test)]
 mod on_error_tests;

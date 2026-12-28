@@ -67,6 +67,8 @@ function withDefaults(part: Part): Part {
             channel_types: part.kind === "channel" ? part.channel_types : null,
           }
         : part;
+    case "suggest":
+      return { ...part, only_matching: part.only_matching ?? true };
     case "calendar": {
       const repeat = part.repeat as CalendarRepeat;
       return repeat.type === "weekly"

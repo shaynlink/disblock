@@ -128,6 +128,16 @@ pub enum Trigger {
         #[serde(flatten, default)]
         availability: CommandAvailability,
     },
+    /// A member types in an option of a slash command: its handler suggests choices with
+    /// `suggest`. It only reads, as Discord asks again at each keystroke.
+    Autocomplete {
+        command: String,
+        #[serde(default)]
+        group: Option<String>,
+        #[serde(default)]
+        subcommand: Option<String>,
+        option: String,
+    },
     /// Right-click context menu command on a Discord user.
     UserCommand {
         name: String,
@@ -287,6 +297,7 @@ impl Trigger {
         match self {
             Self::SlashCommand { .. }
             | Self::SlashSubcommand { .. }
+            | Self::Autocomplete { .. }
             | Self::UserCommand { .. }
             | Self::MessageCommand { .. }
             | Self::ModalSubmit { .. }
@@ -1188,6 +1199,15 @@ pub enum Statement {
     },
     /// End the handler here.
     Stop {},
+    /// Suggest choices for the option of an `autocomplete` trigger, at most 25 in all.
+    /// `list` is a native list or a comma-separated text. An item that is an object is
+    /// shown by its `name` and sends its `value`, or its name when it has none.
+    Suggest {
+        list: Expr,
+        /// Keep only the choices whose name contains the typed text.
+        #[serde(default = "default_true")]
+        only_matching: bool,
+    },
     /// Repeat a block of statements up to 25 times.
     Repeat {
         count: Expr,

@@ -107,6 +107,8 @@ impl Harness {
             watermark: AtomicBool::new(false),
             watermark_icon: None,
             rate: RateWindow::default(),
+            suggestions: RateWindow::default(),
+            suggestion_failures: RateWindow::default(),
             guards: Arc::new(GuardShared {
                 settings: RwLock::new(Settings::DEFAULT),
                 suspensions,

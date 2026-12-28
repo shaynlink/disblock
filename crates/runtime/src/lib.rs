@@ -151,6 +151,10 @@ pub struct BotContext {
     /// The Disblock icon shown next to the watermark, when Discord can fetch it.
     watermark_icon: Option<Arc<str>>,
     rate: RateWindow,
+    /// Suggestions computed for command options, limited apart from the runs.
+    suggestions: RateWindow,
+    /// Failed suggestions written in the activity log: one a minute, not one a keystroke.
+    suggestion_failures: RateWindow,
     guards: Arc<GuardShared>,
     db: PgPool,
     /// The same AES key used for bot tokens, retained only by the runtime so it can
@@ -182,6 +186,23 @@ impl BotContext {
         decision
     }
 
+    /// Count one computed suggestion list in `minute`, or refuse it over the per-minute
+    /// limit of the bot's plan. Members type fast: going over never suspends the bot.
+    pub fn admit_suggestions(&self, minute: i64) -> bool {
+        let limit = self
+            .guards
+            .settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .executions_per_minute(self.paid.load(Ordering::Relaxed));
+        admit_apart(&self.suggestions, minute, limit)
+    }
+
+    /// Whether a failed suggestion list goes to the activity log.
+    pub fn admit_suggestion_failure(&self, minute: i64) -> bool {
+        admit_apart(&self.suggestion_failures, minute, 1)
+    }
+
     /// Whether the bot's plan adds the watermark to the embeds it sends.
     pub fn watermarks(&self) -> bool {
         self.watermark.load(Ordering::Relaxed)
@@ -199,6 +220,15 @@ impl BotContext {
         self.rate
             .record(minute, u32::try_from(executions).unwrap_or(u32::MAX));
     }
+}
+
+/// Count one more in `window`, unless `limit` is reached in `minute`.
+fn admit_apart(window: &RateWindow, minute: i64, limit: u32) -> bool {
+    let admitted = window.admit(minute, limit, u32::MAX) == RateDecision::Allowed;
+    if admitted {
+        window.record(minute, 1);
+    }
+    admitted
 }
 
 /// What every bot reads of the cost guards: the settings in force, and where
@@ -689,6 +719,8 @@ impl Runtime {
             watermark: AtomicBool::new(loaded.watermark),
             watermark_icon: self.inner.watermark_icon.clone(),
             rate: RateWindow::default(),
+            suggestions: RateWindow::default(),
+            suggestion_failures: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
             db: self.inner.db.clone(),
@@ -1109,8 +1141,8 @@ impl Runtime {
         id: Uuid,
         interaction: Interaction,
     ) -> Result<Option<InteractionResponse>, RuntimeError> {
-        let (_, program) = self.interaction_target(id).await?;
-        Ok(dispatch::autocomplete_response(&program, &interaction))
+        let (context, program) = self.interaction_target(id).await?;
+        Ok(dispatch::autocomplete_response(&context, &program, &interaction).await)
     }
 
     /// The running bot's client and current program, so a webhook request
@@ -1143,6 +1175,8 @@ impl Runtime {
             watermark: AtomicBool::new(loaded.watermark),
             watermark_icon: self.inner.watermark_icon.clone(),
             rate: RateWindow::default(),
+            suggestions: RateWindow::default(),
+            suggestion_failures: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
             db: self.inner.db.clone(),

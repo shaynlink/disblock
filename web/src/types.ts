@@ -89,6 +89,13 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     })
+  | {
+      type: "autocomplete";
+      command: string;
+      group?: string;
+      subcommand?: string;
+      option: string;
+    }
   | (CommandTrigger & { type: "user_command"; name: string })
   | (CommandTrigger & { type: "message_command"; name: string })
   | { type: "modal_submit"; id: string }
@@ -748,6 +755,7 @@ export type Statement =
   | { type: "emit_custom_event"; name: string; payload: Expr }
   | { type: "return"; value?: Expr }
   | { type: "stop" }
+  | { type: "suggest"; list: Expr; only_matching: boolean }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "while"; condition: Expr; max_turns: number; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }

@@ -215,6 +215,7 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
   flow_while: { slots: { CONDITION: boolean } },
   flow_for_each: { slots: { LIST: text } },
   flow_for_each_value: { slots: { LIST: list } },
+  suggest_choices: { slots: { LIST: any } },
   flow_cooldown: { slots: { SECONDS: number } },
   flow_throttle: { slots: { SECONDS: number } },
   flow_debounce: { slots: { SECONDS: number, PAYLOAD: optional } },

@@ -1,6 +1,7 @@
 /** The type of a value block in its workspace, when it can be told before the bot runs. */
 import type * as Blockly from "blockly";
 import { VALUE_SIGNATURES, type ValueType } from "./valueTypes.ts";
+import { completedCommand } from "./completedCommand.ts";
 
 const OPTION_TYPES: Readonly<Record<string, ValueType>> = {
   integer: "Number",
@@ -17,8 +18,10 @@ const CONTEXT_TYPES: Readonly<Record<string, ValueType>> = {
 
 function optionType(block: Blockly.Block): ValueType | null {
   const name = String(block.getFieldValue("NAME") ?? "");
+  const root = block.getRootBlock();
+  const command = root.type === "autocomplete" ? completedCommand(root) : root;
   for (
-    let option = block.getRootBlock().getInputTargetBlock("OPTIONS");
+    let option = command?.getInputTargetBlock("OPTIONS") ?? null;
     option;
     option = option.getNextBlock()
   ) {

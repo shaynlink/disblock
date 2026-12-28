@@ -53,6 +53,18 @@ export const triggerBlocks = [
       "A slash subcommand (leave group blank for /command subcommand, or set group for /command group subcommand).",
   },
   {
+    type: "autocomplete",
+    args0: [{ type: "field_input", name: "OPTION", text: "item" }],
+    args1: [
+      { type: "field_input", name: "COMMAND", text: "buy" },
+      { type: "field_input", name: "GROUP", text: "" },
+      { type: "field_input", name: "SUBCOMMAND", text: "" },
+    ],
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs each time someone types in this option of a slash command, to suggest choices with “suggest the choices”. Read the typed text and the other options with “option”, and saved lists with “variable”. It can use logic, values and this run's own variables, but no action and no change to a saved variable. It does not count as an execution.",
+  },
+  {
     type: "user_command",
     args0: [{ type: "field_input", name: "NAME", text: "Inspect User" }],
     args1: [{ type: "field_dropdown", name: "PERMISSION", options: COMMAND_PERMISSION_OPTIONS }],

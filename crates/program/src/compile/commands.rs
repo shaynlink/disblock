@@ -411,7 +411,7 @@ pub(super) fn check_option_choices_and_autocomplete(
     Ok(())
 }
 
-pub(super) fn validate_choice_value(
+pub(crate) fn validate_choice_value(
     kind: OptionKind,
     option_name: &str,
     value: &str,

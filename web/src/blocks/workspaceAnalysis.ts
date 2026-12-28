@@ -121,6 +121,14 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return `calendar at ${field("HOUR")}:${field("MINUTE").padStart(2, "0")}`;
     case "custom_event":
       return `custom event “${field("NAME") || "…"}”`;
+    case "autocomplete":
+      return `suggestions for “${field("OPTION") || "…"}” of /${[
+        field("COMMAND") || "command",
+        field("GROUP"),
+        field("SUBCOMMAND"),
+      ]
+        .filter(Boolean)
+        .join(" ")}`;
     case "on_error":
       return "failed run";
     case "webhook_received":

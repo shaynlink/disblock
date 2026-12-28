@@ -39,6 +39,12 @@ import {
 import { endlessLoops, valueWarnings } from "./valueChecks.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
+import {
+  type AutocompleteTrigger,
+  autocompleteCommand,
+  commandOptions,
+  isAllowedInSuggestions,
+} from "./autocomplete.ts";
 
 export type IssueSeverity = "error" | "warning";
 export type IssueCategory =
@@ -60,6 +66,7 @@ export interface EditorIssue {
 const TRIGGER_BLOCK_TYPES = new Set([
   "slash_command",
   "slash_subcommand",
+  "autocomplete",
   "user_command",
   "message_command",
   "modal_submit",
@@ -107,6 +114,13 @@ const INTERACTION_TRIGGERS = new Set<Trigger["type"]>([
   "modal_submit",
   "button_click",
   "select_menu",
+]);
+
+/** The triggers that read the options of a command. */
+const COMMAND_TRIGGERS = new Set<Trigger["type"]>([
+  "slash_command",
+  "slash_subcommand",
+  "autocomplete",
 ]);
 
 const MESSAGE_TRIGGERS = new Set<Trigger["type"]>([
@@ -382,6 +396,8 @@ function triggerSummary(trigger: Trigger): string {
       return `Message contains "${trigger.pattern || "…"}"`;
     case "schedule":
       return `Every ${trigger.interval} ${trigger.unit}`;
+    case "autocomplete":
+      return `Suggestions for "${trigger.option || "…"}" of ${autocompleteCommand(trigger)}`;
     case "calendar":
       return calendarLabel(trigger);
     case "on_error":
@@ -414,6 +430,8 @@ function commandPlacementKey(
 
 class Validator {
   readonly issues: EditorIssue[] = [];
+  /** The options that the trigger being checked can read; null for a trigger without command. */
+  options: readonly CommandOption[] | null = null;
   private seenCounter = 0;
 
   push(
@@ -1740,7 +1758,7 @@ function validateExpr(
       return;
     case "option":
       if (trigger) {
-        if (trigger.type !== "slash_command" && trigger.type !== "slash_subcommand") {
+        if (!COMMAND_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -1748,7 +1766,7 @@ function validateExpr(
             triggerLabel,
             "Command option values can only be read inside slash commands.",
           );
-        } else if (!trigger.options.some((opt) => opt.name === expr.name)) {
+        } else if (v.options && !v.options.some((opt) => opt.name === expr.name)) {
           v.push(
             "error",
             "missing_value",
@@ -1905,7 +1923,7 @@ function validateExpr(
       }
       return;
     case "has_permission":
-      if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+      if (trigger && trigger.type !== "autocomplete" && !INTERACTION_TRIGGERS.has(trigger.type)) {
         v.push(
           "error",
           "compatibility",
@@ -2535,6 +2553,17 @@ function validateStatementList(
         triggerLabel,
         `A trigger can have at most ${DISCORD_LIMITS.MAX_STEPS} steps.`,
       );
+    }
+
+    if (trigger?.type === "autocomplete" && !isAllowedInSuggestions(stmt)) {
+      v.push(
+        "error",
+        "compatibility",
+        blockId,
+        triggerLabel,
+        "Suggestions are computed at each keystroke: use only logic, values and local variables here. Saved variables can be read, not changed.",
+      );
+      continue;
     }
 
     switch (stmt.type) {
@@ -4883,6 +4912,18 @@ function validateStatementList(
       }
       case "stop":
         break;
+      case "suggest":
+        if (trigger && trigger.type !== "autocomplete") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "“Suggest the choices” only works under “when someone types in an option”.",
+          );
+        }
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        break;
       case "repeat":
         validateExpr(
           v,
@@ -5659,6 +5700,61 @@ function validateHttpHeaders(raw: string): string | null {
   return null;
 }
 
+/** The option must exist, accept suggestions, and have no other list. */
+function validateAutocomplete(
+  v: Validator,
+  trigger: AutocompleteTrigger,
+  blockId: string,
+  label: string,
+  known: Set<string>,
+): void {
+  const command = autocompleteCommand(trigger);
+  if (!v.options) {
+    v.push("error", "missing_value", blockId, label, `No slash command named "${command}".`);
+    return;
+  }
+  const option = v.options.find((candidate) => candidate.name === trigger.option);
+  if (!option) {
+    v.push(
+      "error",
+      "missing_value",
+      blockId,
+      label,
+      `"${command}" has no option named "${trigger.option}".`,
+    );
+    return;
+  }
+  if (option.kind !== "string" && option.kind !== "integer" && option.kind !== "number") {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      label,
+      `Option "${option.name}" supports suggestions only for text, integer, or decimal kinds.`,
+    );
+  }
+  if (option.choices?.length || option.autocomplete?.length) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      label,
+      `Option "${option.name}" already has a list of choices or suggestions: remove it, or this trigger.`,
+    );
+  }
+  const path = `${command} ${option.name}`;
+  if (known.has(path)) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      label,
+      `Option "${option.name}" of "${command}" already has a trigger for its suggestions.`,
+    );
+  }
+  known.add(path);
+}
+
 function validateTrigger(
   v: Validator,
   handler: Handler,
@@ -5682,6 +5778,7 @@ function validateTrigger(
     modals: Set<string>;
     schedulesCount: number;
     handlesErrors: boolean;
+    autocompletes: Set<string>;
     webhooks: Set<string>;
   },
 ): void {
@@ -6168,6 +6265,9 @@ function validateTrigger(
         );
       }
       break;
+    case "autocomplete":
+      validateAutocomplete(v, trigger, blockId, label, state.autocompletes);
+      break;
     case "on_error":
       if (state.handlesErrors) {
         v.push(
@@ -6441,6 +6541,7 @@ export function validateWorkspace(
     modals: new Set<string>(),
     schedulesCount: 0,
     handlesErrors: false,
+    autocompletes: new Set<string>(),
     webhooks: new Set<string>(),
   };
 
@@ -6460,6 +6561,7 @@ export function validateWorkspace(
         `A bot can have at most ${DISCORD_LIMITS.MAX_HANDLERS} triggers.`,
       );
     }
+    v.options = commandOptions(program.handlers, handler.trigger);
     validateTrigger(v, handler, node, triggerState);
     validateStatementList(
       v,

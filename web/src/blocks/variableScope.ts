@@ -6,6 +6,7 @@
 import type * as Blockly from "blockly";
 import type { Scope } from "../types.ts";
 import { collectionBranches } from "./collectionSlots.ts";
+import { completedCommand } from "./completedCommand.ts";
 
 /** `ready`: always filled at that point. `sometimes`: only on some paths, or for some events. */
 export type Availability = "ready" | "sometimes";
@@ -127,6 +128,7 @@ const component = inOrder(interaction, scopeOf(MESSAGE));
 const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   slash_command: command,
   slash_subcommand: command,
+  autocomplete: command,
   user_command: inOrder(
     interaction,
     scopeOf(["target", "target.mention", "target.id", "target.name"]),
@@ -201,7 +203,8 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
 
 /** The triggers whose failed run a "when a run fails" trigger follows. */
 const FAILING_ROOTS: ReadonlySet<string> = new Set([
-  ...Object.keys(TRIGGER_VARIABLES),
+  // Nobody waits for failed suggestions: no other trigger follows them.
+  ...Object.keys(TRIGGER_VARIABLES).filter((type) => type !== "autocomplete"),
   "custom_event",
 ]);
 
@@ -440,7 +443,8 @@ export class VariableFlow {
         scopeOf([...USER_ID, ...MEMBER]),
       );
     }
-    const contexts = fieldText(root, "CONTEXTS");
+    const command = root.type === "autocomplete" ? completedCommand(root) : root;
+    const contexts = command ? fieldText(command, "CONTEXTS") : "";
     if (contexts === "" || contexts === "guild") {
       return given;
     }
@@ -457,6 +461,18 @@ export class VariableFlow {
             fields.map((field) => `modal.${fieldText(field, "ID")}`),
           )
         : scopeOf(["modal.ID"]);
+    }
+    if (root.type === "autocomplete") {
+      // The command is half written: only the text being typed is sure to be there.
+      const typed = `option.${fieldText(root, "OPTION")}`;
+      const command = completedCommand(root);
+      const names = command
+        ? statementsIn(command, "OPTIONS").map((option) => `option.${fieldText(option, "NAME")}`)
+        : [];
+      return scopeOf(
+        [typed],
+        names.filter((name) => name !== typed),
+      );
     }
     const ready: string[] = [];
     const sometimes: string[] = [];

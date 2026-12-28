@@ -157,7 +157,7 @@ Tasks:
 Progress (PR #21, 2 December 2026):
 
 - Done: task 1 (`crates/server/src/interactions.rs`: Ed25519 and timestamp
-  checks, `PING`, synchronous autocomplete, dispatch to the shared
+  checks, `PING`, autocomplete (fixed or computed), dispatch to the shared
   interpreter); task 3 through the guided manual flow recorded above (the
   public key is stored on connect and token replacement, the endpoint URL and
   steps are shown in bot settings); task 4 (`Runtime::start` opens no gateway

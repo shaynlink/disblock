@@ -349,6 +349,10 @@ export const DOCS_FR: DocArticles = {
             text: "Ajoutez des **options** dans l'emplacement `options` : texte, nombre, membre, salon, rôle, vrai/faux… chacune avec son nom. Lisez la valeur n'importe où avec `{option.NOM}`. Pour préparer et valider une commande et ses options selon les limites de Discord, essayez le [générateur de commandes slash](tools/discord-slash-command-builder) gratuit et importez-la directement dans Disblock.",
           },
           {
+            type: "p",
+            text: "Une option peut proposer des choix pendant la saisie. Pour une liste qui ne change pas, écrivez-la dans le champ `suggestions` de l'option. Pour la calculer, par exemple avec les articles d'une boutique enregistrés dans une variable du serveur, laissez ce champ vide et ajoutez [[trigger:quand quelqu'un écrit dans l'option …]] avec **suggérer les choix**. Ce déclencheur ne fait que lire : il accepte la logique, les valeurs et les variables, mais aucune action, et il ne compte pas comme une exécution.",
+          },
+          {
             type: "blocks",
             caption: "Une commande /warn avec une option membre obligatoire.",
             blocks: [

@@ -756,6 +756,7 @@ const STATEMENT_STATES: StatementStates = {
   emit_custom_event: block("emit_custom_event"),
   return: block("flow_return"),
   stop: block("flow_stop"),
+  suggest: block("suggest_choices"),
   repeat: block("flow_repeat"),
   while: block("flow_while"),
   for_each: block("flow_for_each"),
@@ -898,6 +899,7 @@ type TriggerStates = {
 const TRIGGER_STATES: TriggerStates = {
   slash_command: command(["name", "description"]),
   slash_subcommand: command(["command", "group", "name", "description"]),
+  autocomplete: block("autocomplete"),
   user_command: command(["name"]),
   message_command: command(["name"]),
   modal_submit: block("modal_submit"),

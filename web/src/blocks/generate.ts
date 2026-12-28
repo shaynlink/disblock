@@ -742,6 +742,20 @@ function readTriggerWithMap(
         trigger: { type: "custom_event", name: text(block, "NAME").trim() },
         optionBlockIds: [],
       };
+    case "autocomplete": {
+      const group = text(block, "GROUP").trim();
+      const subcommand = text(block, "SUBCOMMAND").trim();
+      return {
+        trigger: {
+          type: "autocomplete",
+          command: text(block, "COMMAND").trim(),
+          ...(group ? { group } : {}),
+          ...(subcommand ? { subcommand } : {}),
+          option: text(block, "OPTION").trim(),
+        },
+        optionBlockIds: [],
+      };
+    }
     case "on_error":
       return { trigger: { type: "on_error" }, optionBlockIds: [] };
     case "webhook_received": {
@@ -3595,6 +3609,17 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
       return {
         statement: { type: "return", ...(result ? { value: result.expr } : {}) },
         node: { blockId: block.id, expr: result?.node },
+      };
+    }
+    case "suggest_choices": {
+      const list = value(block, "LIST");
+      return {
+        statement: {
+          type: "suggest",
+          list: list.expr,
+          only_matching: checked(block, "ONLY_MATCHING"),
+        },
+        node: { blockId: block.id, expr: list.node },
       };
     }
     case "flow_stop":
