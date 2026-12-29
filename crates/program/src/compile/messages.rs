@@ -23,7 +23,7 @@ use super::{
     MAX_LAYOUT_TEXT_LEN, MAX_NAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_ANSWERS, MAX_POLL_HOURS,
     MAX_POLL_QUESTION_LEN, MAX_ROW_BUTTONS, MAX_SELECT_OPTION_DESCRIPTION_LEN,
     MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_OPTION_VALUE_LEN, MAX_SELECT_OPTIONS,
-    MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN, StepError,
+    MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN, RESERVED_ID_PREFIX, StepError,
 };
 
 impl Checker<'_> {
@@ -849,8 +849,11 @@ impl SelectHeader<'_> {
     }
 }
 
+/// An ID that the program may give to a component: Disblock keeps those that start
+/// with [`RESERVED_ID_PREFIX`] for its own buttons.
 pub(super) fn check_component_id(id: &str) -> Result<&str, ()> {
     let valid = !id.is_empty()
+        && !id.starts_with(RESERVED_ID_PREFIX)
         && id.chars().count() <= MAX_CUSTOM_ID_LEN
         && !id.trim().is_empty()
         && id == id.trim();

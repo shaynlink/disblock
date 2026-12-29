@@ -447,7 +447,11 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "create_automod_rule":
           grant("MANAGE_GUILD");
           break;
+        case "paginate":
+          grant("EMBED_LINKS");
+          break;
         case "if":
+        case "confirm":
           visitStatements(stmt.then);
           visitStatements(stmt.else);
           break;

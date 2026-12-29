@@ -9,11 +9,13 @@
 //! event, the member's roles and their [`SavedVariables`], and returns the
 //! [`Effect`]s to perform and the [`VariableWrite`]s to save. The runtime does
 //! the I/O. [`CompiledProgram::suggest`] computes the choices of a command option the
-//! same way, without effect nor write.
+//! same way, without effect nor write, and [`CompiledProgram::resume`] goes on with a
+//! run that stopped on a question.
 
 mod capabilities;
 mod compile;
 mod model;
+mod resume;
 mod run;
 mod schema;
 mod template;
@@ -24,9 +26,9 @@ pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
     AtTimeSpec, Branch, CalendarSpec, CompileError, CompileFailure, CompiledProgram,
     ComponentLocation, ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart,
-    ErrorLocation, GatewayNeeds, HandlerError, OptionPath, RESERVED_WEBHOOK_RESPONSE_HEADERS,
-    ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError,
-    StepRef, WebhookSpec,
+    ErrorLocation, GatewayNeeds, HandlerError, OptionPath, RESERVED_ID_PREFIX,
+    RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
+    SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, CalendarRepeat, ChannelFilter,
@@ -41,6 +43,7 @@ pub use model::{
     TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
     Weekday,
 };
+pub use resume::PausedRun;
 pub use run::{
     ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,
     InviteTarget, MessagePayload, Random, RenderedAccessory, RenderedAttachment, RenderedButton,

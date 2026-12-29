@@ -5335,3 +5335,175 @@ fn a_calendar_runs_on_the_chosen_days() {
         ["2026-12-27T16:00:00Z"]
     );
 }
+
+/// `/ban who` keeps a few values, then asks before `yes` or `no` runs.
+fn asking(yes: &str, no: &str) -> CompiledProgram {
+    program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"ban","description":"Ban","options":[{{"name":"who","description":"Who","kind":"user"}}]}},"actions":[
+            {{"type":"set_variable","scope":"local","name":"code","value":{{"type":"text","value":"007"}}}},
+            {{"type":"set_variable","scope":"local","name":"price","value":{{"type":"decimal","value":"1.50"}}}},
+            {{"type":"if","condition":{{"type":"boolean","value":true}},"then":[
+                {{"type":"confirm","content":"Ban {{option.who}}?","ephemeral":true,"yes_label":"Ban {{option.who}}","no_label":"Keep","style":"danger","then":[{yes}],"else":[{no}]}}]}},
+            {{"type":"reply","content":"after"}}]}}]}}"#
+    ))
+}
+
+fn question(execution: &Execution) -> PausedRun {
+    assert_eq!(execution.error, None);
+    match execution.effects.as_slice() {
+        [Effect::Confirm { run, .. }] => {
+            // As the runtime does between the question and the click.
+            let kept = serde_json::to_string(run).expect("json");
+            serde_json::from_str(&kept).expect("run")
+        }
+        effects => panic!("{effects:?}"),
+    }
+}
+
+fn replies(execution: &Execution) -> Vec<&str> {
+    execution
+        .effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Reply { message, .. } => message.content.as_deref(),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_confirmation_goes_on_with_what_the_run_knew() {
+    let compiled = asking(
+        r#"{"type":"if","condition":{"type":"has_role","role_id":"222222222222222222"},"then":[{"type":"reply","content":"{option.who} {var:code} {var:price} {user.name}"}]}"#,
+        r#"{"type":"reply","content":"kept"}"#,
+    );
+    let saved = SavedVariables::default();
+    let options = [("who".to_owned(), "<@1>".to_owned())];
+    let asked = run_slash(&compiled, "ban", context(&options, &[]), &saved);
+    let [
+        Effect::Confirm {
+            message,
+            ephemeral,
+            yes_label,
+            no_label,
+            style,
+            ..
+        },
+    ] = asked.effects.as_slice()
+    else {
+        panic!("the run ends with the question: {:?}", asked.effects);
+    };
+    assert_eq!(message.content.as_deref(), Some("Ban <@1>?"));
+    assert_eq!(
+        (ephemeral, yes_label.as_str(), no_label.as_str(), style),
+        (&true, "Ban <@1>", "Keep", &ButtonStyle::Danger)
+    );
+
+    let paused = question(&asked);
+    let answer = |confirmed, roles: &[u64]| {
+        let context = Context {
+            roles,
+            ..paused.context()
+        };
+        compiled
+            .resume(&paused, confirmed, &context, &saved, &mut Highest)
+            .expect("same program")
+    };
+    // The roles are the ones of the click.
+    assert!(replies(&answer(true, &[])).is_empty());
+    let yes = answer(true, &[222_222_222_222_222_222]);
+    assert_eq!(yes.trigger, "/ban");
+    assert_eq!(replies(&yes), ["<@1> 007 1.5 ada"]);
+    assert_eq!(replies(&answer(false, &[])), ["kept"]);
+}
+
+#[test]
+fn a_changed_command_does_not_go_on() {
+    let paused = question(&run_slash(
+        &asking(r#"{"type":"reply","content":"a"}"#, ""),
+        "ban",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    ));
+    assert!(asking(r#"{"type":"reply","content":"a"}"#, "").can_resume(&paused));
+    for changed in [
+        asking(r#"{"type":"reply","content":"b"}"#, ""),
+        asking(
+            r#"{"type":"reply","content":"a"}"#,
+            r#"{"type":"reply","content":"a"}"#,
+        ),
+    ] {
+        assert!(!changed.can_resume(&paused));
+        assert_eq!(
+            changed.resume(
+                &paused,
+                true,
+                &paused.context(),
+                &SavedVariables::default(),
+                &mut Highest
+            ),
+            None
+        );
+    }
+}
+
+#[test]
+fn a_confirmation_can_follow_another_one() {
+    let compiled = asking(
+        r#"{"type":"set_variable","scope":"local","name":"code","value":{"type":"text","value":"8"}},{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"primary","then":[{"type":"reply","content":"{option.who} {var:code}"}]}"#,
+        "",
+    );
+    let saved = SavedVariables::default();
+    let options = [("who".to_owned(), "<@1>".to_owned())];
+    let first = question(&run_slash(&compiled, "ban", context(&options, &[]), &saved));
+    let again = compiled
+        .resume(&first, true, &first.context(), &saved, &mut Highest)
+        .expect("same program");
+    let second = question(&again);
+    let done = compiled
+        .resume(&second, true, &second.context(), &saved, &mut Highest)
+        .expect("same program");
+    assert_eq!(replies(&done), ["<@1> 8"]);
+}
+
+fn paginate(list: &str, per_page: u8) -> Execution {
+    let compiled = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"top","description":"Top"}},"actions":[
+            {{"type":"paginate","title":"Top of {{user.name}}","list":{list},"per_page":{per_page}}},
+            {{"type":"reply","content":"after"}}]}}]}}"#
+    ));
+    run_slash(
+        &compiled,
+        "top",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    )
+}
+
+#[test]
+fn pages_show_the_items_of_a_list() {
+    let execution = paginate(r#"{"type":"text","value":"Ada, Grace,,  Linus "}"#, 2);
+    assert_eq!(execution.error, None);
+    assert_eq!(
+        execution.effects[0],
+        Effect::Paginate {
+            title: "Top of ada".to_owned(),
+            items: ["Ada", "Grace", "Linus"].map(str::to_owned).to_vec(),
+            per_page: 2,
+            ephemeral: false,
+        }
+    );
+    assert_eq!(replies(&execution), ["after"]);
+
+    // A full page fits in one embed.
+    let long = "a".repeat(900);
+    let execution = paginate(&format!(r#"{{"type":"text","value":"{long},{long}"}}"#), 25);
+    let Effect::Paginate { items, .. } = &execution.effects[0] else {
+        panic!("{:?}", execution.effects);
+    };
+    assert!((items[0].len() + 1) * 25 <= 4096);
+    assert_eq!(
+        paginate(r#"{"type":"number","value":3}"#, 2).error,
+        Some(RunError::InvalidPages)
+    );
+}

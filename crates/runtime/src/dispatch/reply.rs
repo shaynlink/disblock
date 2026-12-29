@@ -112,7 +112,10 @@ pub(super) fn find_defer(effects: &[Effect]) -> Option<bool> {
 
 pub(super) fn find_response(effects: &[Effect]) -> Option<&Effect> {
     effects.iter().find_map(|effect| match effect {
-        effect @ (Effect::Reply { .. } | Effect::UpdateMessage { .. }) => Some(effect),
+        effect @ (Effect::Reply { .. }
+        | Effect::Confirm { .. }
+        | Effect::Paginate { .. }
+        | Effect::UpdateMessage { .. }) => Some(effect),
         Effect::MeasureDuration { effects, .. } | Effect::Parallel { effects } => {
             find_response(effects)
         }
@@ -138,13 +141,26 @@ pub(super) struct FirstResponsePlan {
 pub(super) fn first_response_plan(effects: &[Effect], is_component: bool) -> FirstResponsePlan {
     let immediate = matches!(
         first_leaf_effect(effects),
-        Some(Effect::Reply { .. } | Effect::UpdateMessage { .. } | Effect::ShowModal { .. })
+        Some(
+            Effect::Reply { .. }
+                | Effect::Confirm { .. }
+                | Effect::Paginate { .. }
+                | Effect::UpdateMessage { .. }
+                | Effect::ShowModal { .. }
+        )
     ) || contains_modal(effects);
     let fallback = match (find_defer(effects), find_response(effects)) {
         (Some(false), _) if is_component => DeferKind::Update,
         (Some(ephemeral), _) => DeferKind::Message { ephemeral },
         (_, Some(Effect::UpdateMessage { .. })) => DeferKind::Update,
-        (_, Some(Effect::Reply { ephemeral, .. })) => DeferKind::Message {
+        (
+            _,
+            Some(
+                Effect::Reply { ephemeral, .. }
+                | Effect::Confirm { ephemeral, .. }
+                | Effect::Paginate { ephemeral, .. },
+            ),
+        ) => DeferKind::Message {
             ephemeral: *ephemeral,
         },
         _ if is_component => DeferKind::Update,

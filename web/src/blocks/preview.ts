@@ -13,6 +13,7 @@ import { isLayout } from "../discord/layout.ts";
 import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
 import { autocompleteCommand } from "./autocomplete.ts";
 import { calendarLabel } from "./calendar.ts";
+import { type ListPages, answerButtons, listPage } from "./ownButtons.ts";
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -36,13 +37,17 @@ export interface PreviewMessage {
   attachments?: AttachmentSpec[];
   modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
+  /** The whole list, when the message shows one page of it. */
+  pages?: ListPages;
   condition?:
     | "when the condition is met"
     | "otherwise"
     | "in each repeat iteration"
     | "in each turn of the while loop"
     | "for each list item"
-    | "while on cooldown";
+    | "while on cooldown"
+    | "when they confirm"
+    | "when they decline";
 }
 
 export function triggerLabel(trigger: Trigger): string {
@@ -158,6 +163,29 @@ function asPreviewMessage(
         ephemeral: statement.ephemeral,
         condition,
       };
+    case "confirm":
+      return {
+        handlerIndex,
+        trigger,
+        kind: "reply",
+        content: statement.content,
+        components: answerButtons(statement.yes_label, statement.no_label, statement.style),
+        ephemeral: statement.ephemeral,
+        condition,
+      };
+    case "paginate": {
+      const perPage = Math.max(1, statement.per_page);
+      const items = Array.from({ length: perPage + 1 }, (_, index) => `Item ${index + 1}`);
+      return {
+        handlerIndex,
+        trigger,
+        kind: "reply",
+        content: "",
+        ...listPage({ title: statement.title, items, perPage }, 0, 0),
+        ephemeral: statement.ephemeral,
+        condition,
+      };
+    }
     case "send_message":
       return {
         handlerIndex,
@@ -352,6 +380,25 @@ function collectMessages(
     const message = asPreviewMessage(statement, handlerIndex, trigger, condition);
     if (message) {
       messages.push(node?.blockId ? { ...message, blockId: node.blockId } : message);
+    }
+    if (statement.type === "confirm") {
+      for (const [branch, branchNodes, answer] of [
+        [statement.then, node?.then, "when they confirm"],
+        [statement.else, node?.else, "when they decline"],
+      ] as const) {
+        messages.push(
+          ...collectMessages(
+            branch,
+            handlerIndex,
+            trigger,
+            answer,
+            subflowsByName,
+            visitedSubflows,
+            branchNodes,
+            subflowNodesByName,
+          ),
+        );
+      }
     }
   }
   return messages;

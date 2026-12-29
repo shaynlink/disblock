@@ -9,15 +9,15 @@ use thiserror::Error;
 
 use crate::compile::{
     AutocompleteEntry, Calc, CalendarSpec, CompiledHandler, CompiledProgram, HttpBody,
-    MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN,
-    MAX_CHANNEL_TOPIC_LEN, MAX_CHOICE_NAME_LEN, MAX_CHOICES, MAX_COOLDOWN_SECONDS,
-    MAX_DEBUG_LOG_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
-    MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
-    MAX_HTTP_REQUESTS_PER_RUN, MAX_LAYOUT_TEXT_LEN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN,
-    MAX_MUTEX_TTL_SECONDS, MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK,
-    MAX_STAGE_TOPIC_LEN, MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN,
-    MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, OptionPath, Step,
-    validate_choice_value,
+    MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
+    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_CHOICE_NAME_LEN, MAX_CHOICES,
+    MAX_COOLDOWN_SECONDS, MAX_DEBUG_LOG_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_TITLE_LEN,
+    MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN,
+    MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN, MAX_HTTP_REQUESTS_PER_RUN,
+    MAX_LAYOUT_TEXT_LEN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
+    MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
+    MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
+    MAX_WEBHOOK_NAME_LEN, OptionPath, Step, validate_choice_value,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
@@ -26,6 +26,7 @@ use crate::model::{
     ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle, TextTransformOp,
     VoiceModAction,
 };
+use crate::resume::PausedRun;
 use crate::template::{
     Context, MAX_MESSAGE_LEN, current_unix_seconds, discord_snowflake_timestamp,
 };
@@ -488,6 +489,22 @@ pub enum TaskTarget {
 pub enum Effect {
     Reply {
         message: MessagePayload,
+        ephemeral: bool,
+    },
+    /// Reply with a question and two buttons, and keep `run` until one is clicked.
+    Confirm {
+        message: MessagePayload,
+        ephemeral: bool,
+        yes_label: String,
+        no_label: String,
+        style: ButtonStyle,
+        run: Box<PausedRun>,
+    },
+    /// Reply with the first page of `items`, and buttons for the others.
+    Paginate {
+        title: String,
+        items: Vec<String>,
+        per_page: u8,
         ephemeral: bool,
     },
     DeferInteraction {
@@ -1004,6 +1021,8 @@ pub enum RunError {
     WhileNotOver(u8),
     #[error("suggestions need a list, or a text with commas")]
     InvalidSuggestions,
+    #[error("pages need a list, or a text with commas")]
+    InvalidPages,
     #[error("native for-each needs a list value")]
     InvalidNativeList,
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
@@ -1089,6 +1108,37 @@ impl CompiledProgram {
             choices: runner.suggestions,
             error,
         })
+    }
+
+    /// Go on with a run that asked for a confirmation, from the answer. `context` is
+    /// [`PausedRun::context`] with what the click tells about the member. `None` when
+    /// the program changed since: it no longer has the branches the run stopped at.
+    #[must_use]
+    pub fn resume(
+        &self,
+        paused: &PausedRun,
+        confirmed: bool,
+        context: &Context<'_>,
+        saved: &SavedVariables,
+        random: &mut impl Random,
+    ) -> Option<Execution> {
+        let confirmation = self.confirmations.get(&paused.confirmation)?;
+        let steps = if confirmed {
+            &confirmation.yes
+        } else {
+            &confirmation.no
+        };
+        let mut runner = Runner::new(self, context, saved, random, None);
+        runner.locals = paused.locals();
+        runner.cooldown_remaining = paused.cooldown_remaining;
+        runner.cooldown_until = paused.cooldown_until;
+        Some(runner.execute(&confirmation.label, steps))
+    }
+
+    /// Whether the program still has the branches that `paused` stopped at.
+    #[must_use]
+    pub fn can_resume(&self, paused: &PausedRun) -> bool {
+        self.confirmations.contains_key(&paused.confirmation)
     }
 
     /// Plan every handler matched by `event`, in program order.
@@ -1225,14 +1275,15 @@ impl CompiledProgram {
         matched
             .into_iter()
             .map(|index| {
-                plan(
+                let handler = &self.handlers[index];
+                Runner::new(
                     self,
-                    &self.handlers[index],
                     &event.context,
                     saved,
                     random,
                     custom_event_payload.clone(),
                 )
+                .execute(&handler.label, &handler.steps)
             })
             .collect()
     }
@@ -1257,6 +1308,20 @@ impl Suggestion {
     }
 }
 
+/// The items of a native list, or of a text with commas.
+fn list_items(list: Value) -> Option<Vec<Value>> {
+    match list {
+        Value::List(items) => Some(items),
+        Value::Null(()) => Some(Vec::new()),
+        Value::Text(text) => Some(
+            text.split(',')
+                .map(|item| Value::Text(item.trim().to_owned()))
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
 fn matching_reactions(
     matchers: &[crate::compile::ReactionMatcher],
     emoji: EventEmoji<'_>,
@@ -1278,35 +1343,6 @@ fn emoji_matches(expected: Option<&EmojiRef>, actual: EventEmoji<'_>) -> bool {
         (Some(EmojiRef::Unicode(want)), EventEmoji::Unicode(got)) => want == got,
         (Some(EmojiRef::Custom { id: want, .. }), EventEmoji::Custom { id: got }) => *want == got,
         _ => false,
-    }
-}
-
-fn plan(
-    program: &CompiledProgram,
-    handler: &CompiledHandler,
-    context: &Context<'_>,
-    saved: &SavedVariables,
-    random: &mut impl Random,
-    custom_event_payload: Option<Value>,
-) -> Execution {
-    let mut runner = Runner::new(program, context, saved, random, custom_event_payload);
-    let error = runner.block(&handler.steps).err();
-    let writes = runner
-        .changed
-        .into_iter()
-        .map(|((scope, name), changed)| VariableWrite {
-            scope,
-            name,
-            value: changed.value,
-            expires_at: changed.expires_at,
-        })
-        .collect();
-
-    Execution {
-        trigger: handler.label.clone(),
-        effects: runner.effects,
-        writes,
-        error,
     }
 }
 
@@ -1382,20 +1418,33 @@ impl<'a, R: Random> Runner<'a, R> {
         }
     }
 
+    /// Run `steps` to the end, as the handler named `label`.
+    fn execute(mut self, label: &str, steps: &[Step]) -> Execution {
+        let error = self.block(steps).err();
+        let writes = self
+            .changed
+            .into_iter()
+            .map(|((scope, name), changed)| VariableWrite {
+                scope,
+                name,
+                value: changed.value,
+                expires_at: changed.expires_at,
+            })
+            .collect();
+        Execution {
+            trigger: label.to_owned(),
+            effects: self.effects,
+            writes,
+            error,
+        }
+    }
+
     /// Add the items of `list` that Discord accepts for the option, until there are enough.
     fn suggest(&mut self, list: Value, only_matching: bool) -> Result<(), RunError> {
         let Some(entry) = self.suggesting else {
             return Ok(());
         };
-        let items = match list {
-            Value::List(items) => items,
-            Value::Null(()) => Vec::new(),
-            Value::Text(text) => text
-                .split(',')
-                .map(|item| Value::Text(item.trim().to_owned()))
-                .collect(),
-            _ => return Err(RunError::InvalidSuggestions),
-        };
+        let items = list_items(list).ok_or(RunError::InvalidSuggestions)?;
         self.spend(items.len())?;
         let typed = self
             .context
@@ -2692,6 +2741,56 @@ impl<'a, R: Random> Runner<'a, R> {
             } => {
                 let list = self.eval(list)?;
                 self.suggest(list, *only_matching)?;
+            }
+            Step::Confirm {
+                confirmation,
+                message,
+                ephemeral,
+                yes_label,
+                no_label,
+                style,
+            } => {
+                let label = |template: &str| {
+                    self.render_required(template, MAX_BUTTON_LABEL_LEN, "button label")
+                };
+                let effect = Effect::Confirm {
+                    message: self.message(message, true)?,
+                    ephemeral: *ephemeral,
+                    yes_label: label(yes_label)?,
+                    no_label: label(no_label)?,
+                    style: *style,
+                    run: Box::new(PausedRun::new(
+                        confirmation.clone(),
+                        &self.locals,
+                        (self.cooldown_remaining, self.cooldown_until),
+                        self.context,
+                    )),
+                };
+                self.emit(effect)?;
+                return Ok(Flow::Stop);
+            }
+            Step::Paginate {
+                title,
+                list,
+                per_page,
+                ephemeral,
+            } => {
+                let items = list_items(self.eval(list)?).ok_or(RunError::InvalidPages)?;
+                self.spend(items.len())?;
+                // A full page always fits in the embed, line breaks included.
+                let room = MAX_EMBED_DESCRIPTION_LEN / usize::from(*per_page) - 1;
+                let items = items
+                    .iter()
+                    .map(|item| truncate_chars(item.to_string().trim(), room))
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                let title = self.render_required(title, MAX_EMBED_TITLE_LEN, "page title")?;
+                self.emit(Effect::Paginate {
+                    title,
+                    items,
+                    per_page: *per_page,
+                    ephemeral: *ephemeral,
+                })?;
             }
             Step::Repeat {
                 count,

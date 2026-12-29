@@ -17,6 +17,7 @@ import type {
 import { commandOptions } from "./autocomplete.ts";
 import { serverTriggerLabel } from "./activity.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
+import { type ListPages, answerButtons, listPage, pageItems } from "./ownButtons.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
 import { isLayout } from "../discord/layout.ts";
 import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
@@ -144,7 +145,22 @@ export interface SimulationResult {
     headers: Array<[string, string]>;
     body?: string;
   };
+  /** What goes on once the person answers the question this run ended with. */
+  waiting?: WaitingRun;
   error: string | null;
+}
+
+interface Branch {
+  statements: Statement[];
+  nodes?: StatementNode[];
+}
+
+export interface WaitingRun {
+  handlerIndex: number;
+  input: SimulationInput;
+  state: SimState;
+  confirmed: Branch;
+  declined: Branch;
 }
 
 interface SimState {
@@ -584,6 +600,18 @@ function suggestedItems(value: SimValue): Choice[] | null {
   if (value === null) return [];
   return typeof value === "string" && !(decoded && typeof decoded === "object")
     ? value.split(",").map((item) => choice(item.trim()))
+    : null;
+}
+
+/** The texts of a list, as the bot writes them, or null when the value is no list. */
+function listedTexts(value: SimValue): string[] | null {
+  const decoded = decodeNativeValue(value);
+  if (Array.isArray(decoded)) {
+    return decoded.map((item: unknown) => String(nativeItem(item) ?? ""));
+  }
+  if (value === null) return [];
+  return typeof value === "string" && !(decoded && typeof decoded === "object")
+    ? value.split(",")
     : null;
 }
 
@@ -2109,6 +2137,7 @@ export function simulateHandler(
   handlerIndex: number,
   input: SimulationInput,
   map?: ProgramMap | null,
+  resumed?: Branch & { state: SimState },
 ): SimulationResult {
   const handler = program.handlers[handlerIndex];
   if (!handler) {
@@ -2143,7 +2172,7 @@ export function simulateHandler(
     handlers.push({ actions: item.actions, nodes: map?.handlers?.[index]?.actions });
     customEventHandlers.set(item.trigger.name, handlers);
   }
-  const state: SimState = {
+  const state: SimState = resumed?.state ?? {
     roles: new Set(input.roleIds),
     permissions: new Set(input.memberPermissions ?? []),
     locals: new Map(),
@@ -2166,7 +2195,7 @@ export function simulateHandler(
     mutexSequence: 0,
     work: 0,
   };
-  for (const [key, value] of Object.entries(input.variables)) {
+  for (const [key, value] of resumed ? [] : Object.entries(input.variables)) {
     const separator = key.indexOf(":");
     const scope = key.slice(0, separator) as Scope;
     if (separator > 0 && scope !== "local" && state.persistentVars.has(scope)) {
@@ -2180,6 +2209,7 @@ export function simulateHandler(
   const actions: SimulatedAction[] = [];
   const trace: SimulatedTraceStep[] = [];
   let effectCount = 0;
+  let waiting: WaitingRun | undefined;
 
   const trackEffect = (): boolean => {
     effectCount += 1;
@@ -2535,6 +2565,59 @@ export function simulateHandler(
             }
           }
           pushTrace(blockId, "suggest", "ran", `${state.suggestions.size} choice(s) suggested`);
+          break;
+        }
+        case "confirm": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const label = (template: string) =>
+            Array.from(renderSimText(template, input, state))
+              .slice(0, DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN)
+              .join("");
+          const question = renderSimText(stmt.content, input, state);
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "reply",
+            content: question,
+            components: answerButtons(label(stmt.yes_label), label(stmt.no_label), stmt.style),
+            ephemeral: stmt.ephemeral,
+          });
+          waiting = {
+            handlerIndex,
+            input,
+            state: structuredClone(state),
+            confirmed: { statements: stmt.then, nodes: node?.then },
+            declined: { statements: stmt.else, nodes: node?.else },
+          };
+          state.stopped = true;
+          pushTrace(blockId, "confirm", "stopped", `Asked: ${question.slice(0, 40)}`);
+          return null;
+        }
+        case "paginate": {
+          const listed = listedTexts(evalExpr(stmt.list, input, state));
+          if (!listed) {
+            const message = "Pages need a list, or a text with commas.";
+            pushTrace(blockId, "paginate", "error", message);
+            return message;
+          }
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const pages: ListPages = {
+            title: renderSimText(stmt.title, input, state),
+            items: pageItems(listed, stmt.per_page),
+            perPage: stmt.per_page,
+          };
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "reply",
+            content: "",
+            ...shownPage(pages, messages.length, 0, input.watermark),
+            pages,
+            ephemeral: stmt.ephemeral,
+          });
+          pushTrace(blockId, "paginate", "ran", `Showed a list of ${pages.items.length} item(s)`);
           break;
         }
         case "stop":
@@ -3446,7 +3529,9 @@ export function simulateHandler(
     return null;
   };
 
-  const error = runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  const error = resumed
+    ? runStatements(resumed.statements, resumed.nodes)
+    : runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
   if (completed) {
     const names = [...state.suggestions];
     actions.push({
@@ -3489,6 +3574,60 @@ export function simulateHandler(
     variableWrites: [...writes.values()],
     trace,
     ...(state.webhookResponse ? { webhookResponse: state.webhookResponse } : {}),
+    ...(waiting ? { waiting } : {}),
     error,
+  };
+}
+
+/** Run what is under the button the person clicked, with what the run knew when it asked. */
+export function answerConfirmation(
+  program: Program,
+  waiting: WaitingRun,
+  confirmed: boolean,
+  map?: ProgramMap | null,
+): SimulationResult {
+  const state = structuredClone(waiting.state);
+  return simulateHandler(program, waiting.handlerIndex, waiting.input, map, {
+    ...(confirmed ? waiting.confirmed : waiting.declined),
+    state: {
+      ...state,
+      writes: new Map(),
+      subflowDepth: 0,
+      customEventDepth: 0,
+      returning: false,
+      stopped: false,
+      httpRequests: 0,
+      work: 0,
+    },
+  });
+}
+
+/** Show another page of the list in one of the messages. Nothing runs. */
+export function turnPage(
+  result: SimulationResult,
+  messageIndex: number,
+  page: number,
+  watermark?: Watermark | null,
+): SimulationResult {
+  return {
+    ...result,
+    messages: result.messages.map((message, index) =>
+      index === messageIndex && message.pages
+        ? { ...message, ...shownPage(message.pages, index, page, watermark) }
+        : message,
+    ),
+  };
+}
+
+function shownPage(
+  pages: ListPages,
+  messageIndex: number,
+  page: number,
+  watermark: Watermark | null | undefined,
+): Pick<PreviewMessage, "embeds" | "components"> {
+  const { embeds, components } = listPage(pages, messageIndex, page);
+  return {
+    embeds: watermark ? applyWatermark(embeds, watermark.iconUrl) : embeds,
+    components,
   };
 }

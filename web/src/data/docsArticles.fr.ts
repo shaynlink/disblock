@@ -608,6 +608,27 @@ export const DOCS_FR: DocArticles = {
         ],
       },
       {
+        id: "questions-and-lists",
+        heading: "Questions et longues listes",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:demander de confirmer]] affiche une question avec deux boutons, par exemple avant un bannissement, et exécute les actions que vous placez sous celui qui est cliqué. [[action:afficher la liste … par pages]] répond avec une liste et des boutons pour changer de page, par exemple un classement ou une boutique. Vous n'ajoutez ni bouton ni déclencheur : Disblock crée ces boutons et y répond.",
+          },
+          {
+            type: "list",
+            items: [
+              "Les deux ont besoin de quelqu'un pour cliquer : ils fonctionnent après une commande, un bouton, un menu ou un formulaire.",
+              "Seule la personne qui a lancé la commande peut utiliser ces boutons, pendant 15 minutes. Une question reçoit une seule réponse, même avec un double clic, et un redémarrage du bot ne la perd pas.",
+              "L'exécution se termine quand elle demande de confirmer, même dans une condition ou une boucle : placez tout ce qui suit sous l'un des deux boutons. Les options, la cible et les variables de cette exécution sont toujours là ; les variables sauvegardées sont relues.",
+              "Le clic compte comme une deuxième exécution. Changer de page n'exécute rien et ne compte pas.",
+              "Si vous modifiez cette commande avant la réponse, rien n'est fait et le bot demande de la relancer.",
+              "Les ID de composants qui commencent par `disblock:` sont réservés à ces boutons.",
+            ],
+          },
+        ],
+      },
+      {
         id: "placeholders",
         heading: "Placeholders",
         blocks: [

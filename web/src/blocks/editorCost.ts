@@ -68,6 +68,7 @@ function visit(statements: readonly Statement[], estimate: EditorCostEstimate): 
     }
     switch (statement.type) {
       case "if":
+      case "confirm":
         visit(statement.then, estimate);
         visit(statement.else, estimate);
         break;

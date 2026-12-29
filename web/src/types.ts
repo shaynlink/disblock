@@ -778,6 +778,17 @@ export type Statement =
   | { type: "return"; value?: Expr }
   | { type: "stop" }
   | { type: "suggest"; list: Expr; only_matching: boolean }
+  | {
+      type: "confirm";
+      content: string;
+      ephemeral: boolean;
+      yes_label: string;
+      no_label: string;
+      style: ButtonStyle;
+      then: Statement[];
+      else: Statement[];
+    }
+  | { type: "paginate"; title: string; list: Expr; per_page: number; ephemeral: boolean }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
   | { type: "while"; condition: Expr; max_turns: number; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }

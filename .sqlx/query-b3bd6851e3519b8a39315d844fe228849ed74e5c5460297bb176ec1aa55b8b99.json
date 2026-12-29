@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM pending_interactions\n           WHERE id = $1 AND environment_id = $2 AND user_id = $3\n             AND kind = 'confirmation' AND expires_at > now()\n           RETURNING state AS \"state: Json<T>\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state: Json<T>",
+        "type_info": "Json",
+        "origin": {
+          "Table": {
+            "table": "pending_interactions",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b3bd6851e3519b8a39315d844fe228849ed74e5c5460297bb176ec1aa55b8b99"
+}

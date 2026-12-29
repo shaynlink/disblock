@@ -13,6 +13,47 @@ export const actionBlocks = [
     tooltip: "Answer the command or the message.",
   },
   {
+    type: "ask_confirmation",
+    args0: [
+      { type: "field_multiline_text", name: "CONTENT", text: "Are you sure?", maxLength: 2000 },
+    ],
+    args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: true }],
+    args2: [
+      { type: "field_input", name: "YES_LABEL", text: "Confirm" },
+      {
+        type: "field_dropdown",
+        name: "STYLE",
+        options: [
+          ["red", "danger"],
+          ["green", "success"],
+          ["blue", "primary"],
+          ["grey", "secondary"],
+        ],
+      },
+    ],
+    args3: [{ type: "input_statement", name: "THEN", check: "action" }],
+    args4: [{ type: "field_input", name: "NO_LABEL", text: "Cancel" }],
+    args5: [{ type: "input_statement", name: "ELSE", check: "action" }],
+    previousStatement: "action",
+    tooltip:
+      "Asks the person with two buttons, then runs the actions under the one they click. The run ends with the question: the click starts another one, which counts as an execution and keeps the options, the target and the local variables. Only they can answer, once, within 15 minutes.",
+  },
+  {
+    type: "show_pages",
+    args0: [
+      { type: "input_value", name: "LIST" },
+      { type: "field_number", name: "PER_PAGE", value: 10, min: 1, max: 25, precision: 1 },
+    ],
+    args1: [
+      { type: "field_input", name: "TITLE", text: "List" },
+      { type: "field_checkbox", name: "EPHEMERAL", checked: false },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Replies with a list, one item per line, and buttons to turn its pages. Takes a list, or a text such as “sword, shield”. Turning a page does not count as an execution. Only the person who ran the command can turn them, for 15 minutes.",
+  },
+  {
     type: "reply_rich",
     args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],

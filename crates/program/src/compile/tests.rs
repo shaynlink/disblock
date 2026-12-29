@@ -2852,3 +2852,119 @@ fn locates_an_error_inside_a_container() {
         })
     );
 }
+
+const CONFIRM: &str = r#"{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"danger","then":[{"type":"reply","content":"Done"}]}"#;
+
+fn step_failure(trigger: &str, actions: &str) -> Option<(StepError, ErrorLocation)> {
+    let failure = serde_json::from_str::<Program>(&format!(
+        r#"{{"handlers":[{{"trigger":{trigger},"actions":[{actions}]}}]}}"#
+    ))
+    .expect("json")
+    .compile_diagnosed()
+    .err()?;
+    match failure.error {
+        CompileError::Handler {
+            reason: HandlerError::Step { reason, .. },
+            ..
+        } => Some((reason, *failure.location)),
+        error => panic!("{error:?}"),
+    }
+}
+
+#[test]
+fn a_confirmation_ends_its_block() {
+    let slash = r#"{"type":"slash_command","name":"ban","description":"Ban"}"#;
+    let error = |actions: &str| step_failure(slash, actions).map(|(error, _)| error);
+    assert_eq!(error(CONFIRM), None);
+    assert_eq!(
+        error(&format!(
+            r#"{CONFIRM},{{"type":"reply","content":"after"}}"#
+        )),
+        Some(StepError::ConfirmNotLast)
+    );
+    // The branches run after the loop, and after the first response.
+    let with_branch = |branch: &str| {
+        format!(
+            r#"{{"type":"repeat","count":{{"type":"number","value":2}},"do":[{{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"danger","else":[{branch}]}}]}}"#
+        )
+    };
+    assert_eq!(
+        error(&with_branch(r#"{"type":"reply","content":"ok"}"#)),
+        None
+    );
+    assert!(error(&with_branch(r#"{"type":"break"}"#)).is_some());
+    assert_eq!(
+        error(&with_branch(
+            r#"{"type":"show_modal","id":"m","title":"M","inputs":[]}"#
+        )),
+        Some(StepError::ModalNotFirstResponse)
+    );
+
+    let (_, location) = step_failure(
+        slash,
+        r#"{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"danger","else":[{"type":"reply","content":"ok"},{"type":"wait","seconds":0}]}"#,
+    )
+    .expect("fails");
+    assert_eq!(
+        location.steps,
+        [
+            StepRef {
+                index: 0,
+                branch: Some(Branch::Else)
+            },
+            StepRef {
+                index: 1,
+                branch: None
+            }
+        ]
+    );
+}
+
+#[test]
+fn questions_and_pages_need_a_person_to_click() {
+    let pages = |per_page: u8| {
+        format!(
+            r#"{{"type":"paginate","title":"Top","list":{{"type":"text","value":"a"}},"per_page":{per_page}}}"#
+        )
+    };
+    for action in [CONFIRM, &pages(10)] {
+        assert!(matches!(
+            step_failure(r#"{"type":"member_join"}"#, action),
+            Some((StepError::NotAvailable { .. }, _))
+        ));
+        assert_eq!(
+            step_failure(r#"{"type":"button_click","id":"go"}"#, action),
+            None
+        );
+    }
+    for per_page in [0, 26] {
+        assert_eq!(
+            step_failure(r#"{"type":"button_click","id":"go"}"#, &pages(per_page))
+                .map(|(error, _)| error),
+            Some(StepError::InvalidPageItems)
+        );
+    }
+}
+
+#[test]
+fn the_ids_of_disblock_are_reserved() {
+    let reply = r#"{"type":"reply","content":"a","components":[{"type":"buttons","buttons":[{"type":"action","id":"disblock:x:yes","label":"A","style":"primary"}]}]}"#;
+    assert_eq!(
+        step_failure(r#"{"type":"button_click","id":"go"}"#, reply).map(|(error, _)| error),
+        Some(StepError::InvalidComponentId("disblock:x:yes".to_owned()))
+    );
+}
+
+#[test]
+fn a_task_scheduled_after_an_answer_is_known() {
+    let program = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"ban","description":"Ban"}},"actions":[{}]}},
+            {{"trigger":{{"type":"custom_event","name":"later"}},"actions":[{{"type":"debug_log","message":"later"}}]}}]}}"#,
+        CONFIRM.replace(
+            r#"{"type":"reply","content":"Done"}"#,
+            r#"{"type":"schedule_task","timestamp":{"type":"number","value":9999999999},"event_name":"later","payload":{"type":"text","value":""},"result_scope":"guild","result_name":"task"}"#
+        )
+    ))
+    .expect("compiles");
+    assert!(program.dynamic_tasks);
+}

@@ -108,6 +108,18 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   ],
   command_option_choice: ["choix {NAME} de valeur {VALUE}"],
   reply: ["répondre {CONTENT}", "visible uniquement par la personne {EPHEMERAL}"],
+  ask_confirmation: [
+    "demander de confirmer {CONTENT}",
+    "visible uniquement par la personne {EPHEMERAL}",
+    "si elle clique sur {YES_LABEL} en {STYLE}",
+    "faire {THEN}",
+    "si elle clique sur {NO_LABEL}",
+    "faire {ELSE}",
+  ],
+  show_pages: [
+    "afficher la liste {LIST} par pages de {PER_PAGE}",
+    "titre {TITLE} visible uniquement par la personne {EPHEMERAL}",
+  ],
   reply_rich: [
     "répondre avec un message enrichi {CONTENT}",
     "visible uniquement par la personne {EPHEMERAL}",

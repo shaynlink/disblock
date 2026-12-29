@@ -470,6 +470,10 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           ],
         },
         {
+          name: { en: "Questions and lists", fr: "Questions et listes" },
+          blocks: ["ask_confirmation", "show_pages"],
+        },
+        {
           name: { en: "Send", fr: "Envoyer" },
           blocks: [
             "send_message",

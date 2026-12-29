@@ -1208,6 +1208,33 @@ pub enum Statement {
         #[serde(default = "default_true")]
         only_matching: bool,
     },
+    /// Ask the person who started the run a question with two buttons, and end the run
+    /// there: `then` or `else` runs after their click, within 15 minutes, with the
+    /// options, target and local variables of this run. It is the last statement of
+    /// its block.
+    Confirm {
+        content: String,
+        #[serde(default)]
+        ephemeral: bool,
+        yes_label: String,
+        no_label: String,
+        /// Style of the "yes" button; the other one is grey.
+        style: ButtonStyle,
+        #[serde(default)]
+        then: Vec<Statement>,
+        #[serde(default, rename = "else")]
+        otherwise: Vec<Statement>,
+    },
+    /// Reply with a list cut into pages. The person who started the run turns them with
+    /// buttons for 15 minutes, without another run.
+    Paginate {
+        title: String,
+        list: Expr,
+        /// Items on each page, 1 to 25.
+        per_page: u8,
+        #[serde(default)]
+        ephemeral: bool,
+    },
     /// Repeat a block of statements up to 25 times.
     Repeat {
         count: Expr,

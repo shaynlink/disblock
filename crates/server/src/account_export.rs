@@ -187,6 +187,8 @@ async fn write_export(
         write_executions(db, bot.id, out).await?;
         out.raw(r#"],"variables":["#).await?;
         write_variables(db, bot.id, out).await?;
+        out.raw(r#"],"pending_interactions":["#).await?;
+        write_pending_interactions(db, bot.id, out).await?;
         out.raw("]}").await?;
     }
     let balance = sqlx::query_scalar!(
@@ -287,6 +289,43 @@ async fn write_variables(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<
                     last.name,
                 );
             }
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// What waits for a click. `json_build_object` keeps the texts that `jsonb` refuses.
+async fn write_pending_interactions(
+    db: &PgPool,
+    bot_id: Uuid,
+    out: &mut Writer,
+) -> Result<(), Stopped> {
+    let mut after = (FIRST_TIME, Uuid::nil());
+    let mut first = true;
+    loop {
+        let page = sqlx::query!(
+            r#"SELECT p.id, p.created_at, json_build_object(
+                 'environment', env.slug, 'user_id', p.user_id, 'kind', p.kind,
+                 'state', p.state, 'created_at', p.created_at, 'expires_at', p.expires_at
+               ) AS "row!"
+               FROM pending_interactions p
+               JOIN bot_environments env ON env.id = p.environment_id
+               WHERE env.bot_id = $1 AND p.expires_at > now()
+                 AND (p.created_at, p.id) > ($2, $3)
+               ORDER BY p.created_at, p.id
+               LIMIT $4"#,
+            bot_id,
+            after.0,
+            after.1,
+            PAGE,
+        )
+        .fetch_all(db)
+        .await?;
+        for row in &page {
+            write_item(out, &mut first, &row.row).await?;
+        }
+        match page.last() {
+            Some(last) if is_full(page.len()) => after = (last.created_at, last.id),
             _ => return Ok(()),
         }
     }
@@ -446,6 +485,16 @@ mod tests {
         .await
         .expect("variables");
         sqlx::query!(
+            r#"INSERT INTO pending_interactions (id, environment_id, user_id, kind, state, expires_at)
+             SELECT gen_random_uuid(), $1, 42, 'pages', '{"title": "nul \u0000"}',
+                    now() + (n * 2 - 3) * interval '1 minute'
+             FROM generate_series(1, 2) AS n"#,
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("pending interactions");
+        sqlx::query!(
             "INSERT INTO credit_wallets (user_id, balance_cents) VALUES ($1, 250)",
             user,
         )
@@ -532,6 +581,10 @@ mod tests {
                 .count(),
             500
         );
+        let pending = bots[0]["pending_interactions"].as_array().expect("pending");
+        assert_eq!(pending.len(), 1, "the expired one is about to be deleted");
+        assert_eq!(pending[0]["state"]["title"], "nul \0");
+        assert_eq!(bots[1]["pending_interactions"], Value::Array(Vec::new()));
         assert_eq!(bots[1]["executions"], Value::Array(Vec::new()));
         assert_eq!(bots[1]["variables"], Value::Array(Vec::new()));
         assert_eq!(document["credits"]["balance_cents"], 250);

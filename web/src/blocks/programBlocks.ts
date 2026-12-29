@@ -801,6 +801,8 @@ const STATEMENT_STATES: StatementStates = {
   return: block("flow_return"),
   stop: block("flow_stop"),
   suggest: block("suggest_choices"),
+  confirm: block("ask_confirmation"),
+  paginate: block("show_pages"),
   repeat: block("flow_repeat"),
   while: block("flow_while"),
   for_each: block("flow_for_each"),

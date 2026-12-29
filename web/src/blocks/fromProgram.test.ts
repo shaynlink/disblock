@@ -128,7 +128,7 @@ const NUMBERS: Readonly<Record<string, readonly number[]>> = {
   auto_archive_minutes: [60, 1440, 4320, 10080],
 };
 /** The actions nothing can follow. */
-const LAST_ACTIONS = new Set(["stop", "return", "break", "continue", "throw"]);
+const LAST_ACTIONS = new Set(["confirm", "stop", "return", "break", "continue", "throw"]);
 /** What the editor writes as the server wants it: names, IDs and addresses. */
 const PLAIN = /(^|_)(name|command|subcommand|group|option|var|key|prefix|id|code|parameters)$/;
 const PLAIN_TEXTS = ["alpha", "beta_2", "gamma", "delta9"];
