@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Link } from "react-router";
 import { PublicHero, PublicLayout, SiteBlock } from "../components/PublicSite.tsx";
 import { LEGAL_COPY } from "../data/legalCopy.ts";
 import { LEGAL_ENTITY, LEGAL_HOSTS } from "../data/legalEntity.ts";
 import { type LegalPageKind, type Locale, publicRoutePath } from "../data/publicRoutes.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
+import { CONTACT_EMAIL } from "../data/supportLinks.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn } from "../lib/styles.ts";
 
@@ -12,6 +13,19 @@ export interface LegalPageProps {
   locale: Locale;
   kind: LegalPageKind;
   signedIn?: boolean;
+}
+
+const SECTION =
+  "grid gap-x-12 gap-y-4 border-t border-line-strong py-10 grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)]";
+const SECTION_HEADING =
+  "font-display text-[22px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-ink";
+
+function EmailLink({ email }: { email: string }) {
+  return (
+    <a href={`mailto:${email}`} className="font-medium text-ink underline underline-offset-4">
+      {email}
+    </a>
+  );
 }
 
 /** `/legal`, `/privacy` and `/terms`. */
@@ -28,6 +42,7 @@ export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
           address: "Adresse du siège",
           registration: "Immatriculation / TVA",
           director: "Directeur de publication",
+          contact: "Contact",
           hosts: "Hébergeurs techniques",
         }
       : {
@@ -37,9 +52,10 @@ export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
           address: "Registered address",
           registration: "Registration / VAT",
           director: "Publication director",
+          contact: "Contact",
           hosts: "Technical hosts",
         };
-  const entity = [
+  const entity: Array<{ term: string; value: ReactNode }> = [
     { term: entityLabels.publisher, value: LEGAL_ENTITY.publisher },
     { term: entityLabels.legalForm, value: LEGAL_ENTITY.legalForm },
     { term: entityLabels.address, value: LEGAL_ENTITY.registeredAddress },
@@ -48,6 +64,9 @@ export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
       value: `${LEGAL_ENTITY.registration} · ${LEGAL_ENTITY.vatNumber}`,
     },
     { term: entityLabels.director, value: LEGAL_ENTITY.publicationDirector },
+    ...(CONTACT_EMAIL
+      ? [{ term: entityLabels.contact, value: <EmailLink email={CONTACT_EMAIL} /> }]
+      : []),
     { term: entityLabels.hosts, value: LEGAL_HOSTS.join("; ") },
   ];
   const documents = [
@@ -110,13 +129,8 @@ export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
         )}
 
         {doc.sections.map((section) => (
-          <section
-            key={section.heading}
-            className="grid gap-x-12 gap-y-4 border-t border-line-strong py-10 grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)]"
-          >
-            <h2 className="font-display text-[22px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-ink">
-              {section.heading}
-            </h2>
+          <section key={section.heading} className={SECTION}>
+            <h2 className={SECTION_HEADING}>{section.heading}</h2>
             <div className="max-w-[68ch] space-y-4 text-base leading-relaxed text-ink-muted">
               {section.paragraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
@@ -131,6 +145,15 @@ export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
             </div>
           </section>
         ))}
+
+        {kind === "privacy" && CONTACT_EMAIL && (
+          <section className={SECTION}>
+            <h2 className={SECTION_HEADING}>{legal.privacyContact.heading}</h2>
+            <p className="max-w-[68ch] text-base leading-relaxed text-ink-muted">
+              {legal.privacyContact.text} <EmailLink email={CONTACT_EMAIL} />.
+            </p>
+          </section>
+        )}
       </SiteBlock>
     </PublicLayout>
   );

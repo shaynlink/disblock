@@ -17,6 +17,8 @@ export interface LegalDocumentCopy {
 export interface LegalCopy {
   /** Names the links between the three documents. */
   documentsNav: string;
+  /** The privacy policy's last section, shown with the contact address once there is one. */
+  privacyContact: { heading: string; text: string };
   legal: LegalDocumentCopy;
   privacy: LegalDocumentCopy;
   terms: LegalDocumentCopy;
@@ -24,21 +26,24 @@ export interface LegalCopy {
 
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
-  legal: "2026-12-14",
-  privacy: "2026-12-24",
+  legal: "2026-12-28",
+  privacy: "2026-12-28",
   terms: "2026-12-28",
 };
 
 export const LEGAL_COPY: Record<Locale, LegalCopy> = {
   en: {
     documentsNav: "Legal documents",
+    privacyContact: {
+      heading: "6. Contact",
+      text: "To access, correct, delete or move your data, or to object to its use, write to",
+    },
     legal: {
       seoTitle: "Legal Notice — Disblock",
       seoDescription: "Publisher and hosting information for Disblock.",
       title: "Legal Notice",
-      updatedLabel: "Last updated December 14, 2026",
-      intro:
-        "This page identifies the publisher and technical hosts of Disblock. The highlighted publisher fields are deployment configuration and must be completed before the service is publicly offered.",
+      updatedLabel: "Last updated December 28, 2026",
+      intro: "This page identifies the publisher and technical hosts of Disblock.",
       sections: [
         {
           heading: "Service and intellectual property",
@@ -53,7 +58,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
       title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated December 24, 2026",
+      updatedLabel: "Beta notice — Last updated December 28, 2026",
       intro:
         "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
       sections: [
@@ -150,13 +155,16 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
   },
   fr: {
     documentsNav: "Documents légaux",
+    privacyContact: {
+      heading: "6. Contact",
+      text: "Pour consulter, corriger, supprimer ou transférer vos données, ou vous opposer à leur utilisation, écrivez à",
+    },
     legal: {
       seoTitle: "Mentions légales — Disblock",
       seoDescription: "Éditeur et hébergement de Disblock.",
       title: "Mentions légales",
-      updatedLabel: "Dernière mise à jour le 14 décembre 2026",
-      intro:
-        "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock. Les champs d'identité mis en évidence sont configurés au déploiement et doivent être renseignés avant toute mise à disposition publique.",
+      updatedLabel: "Dernière mise à jour le 28 décembre 2026",
+      intro: "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock.",
       sections: [
         {
           heading: "Service et propriété intellectuelle",
@@ -171,7 +179,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
       title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 24 décembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 28 décembre 2026",
       intro:
         "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
       sections: [

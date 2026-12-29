@@ -578,6 +578,10 @@ export const DOCS_FR: DocArticles = {
               "[[action:réagir avec]] ajoute un emoji au message déclencheur ; d'autres blocs envoient un MP, modifient ou suppriment des messages, les épinglent ou ouvrent des fils.",
             ],
           },
+          {
+            type: "p",
+            text: "Le texte des messages accepte le Markdown de Discord : gras, titres, citations, blocs de code, spoilers. L'[aperçu de mise en forme](tools/discord-text-formatting) gratuit montre le rendu d'un message et liste chaque syntaxe.",
+          },
         ],
       },
       {

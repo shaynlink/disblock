@@ -69,7 +69,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
               },
               {
                 title: "Renseigner salons, rôles et dates",
-                text: "Indiquez vos identifiants de salon et de rôle, ajoutez des dates dynamiques avec le [Générateur de timestamps](tools/discord-timestamp-generator) et consultez [Messages, embeds et placeholders](messages-and-placeholders).",
+                text: "Indiquez vos identifiants de salon et de rôle, ajoutez des dates dynamiques avec le [Générateur de timestamps](tools/discord-timestamp-generator), vérifiez le gras, les titres et les citations dans l'[Aperçu de mise en forme](tools/discord-text-formatting) et consultez [Messages, embeds et placeholders](messages-and-placeholders).",
               },
               {
                 title: "Tester dans le simulateur puis enregistrer",
@@ -375,7 +375,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
               },
               {
                 title: "Options typées et choix fixes",
-                text: "Ajoutez des blocs [[option:option … texte obligatoire]] (texte, entier, utilisateur, salon, rôle) et [[option:choix … de valeur …]] pour que Discord valide la saisie avant l'exécution.",
+                text: "Ajoutez des blocs [[option:option … texte obligatoire]] (texte, entier, utilisateur, salon, rôle) et [[option:choix … de valeur …]] pour que Discord valide la saisie avant l'exécution. Le [Générateur de commandes slash](tools/discord-slash-command-builder) prépare les options et vérifie les limites de Discord.",
               },
               {
                 title: "Permissions et réponses éphémères",
@@ -801,7 +801,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
             items: [
               {
                 title: "Publier le panneau ou la commande /ticket",
-                text: "Utilisez [[trigger:quand /… est utilisée]] pour envoyer un message doté d'un [[action:menu de choix ID … indication …]] (ou d'un bouton) permettant d'ouvrir une demande.",
+                text: "Utilisez [[trigger:quand /… est utilisée]] pour envoyer un message doté d'un [[action:menu de choix ID … indication …]] (ou d'un bouton) permettant d'ouvrir une demande. Le [Créateur de composants](tools/discord-components-builder) affiche un aperçu du menu et des boutons.",
               },
               {
                 title: "Recueillir les détails ou créer le salon privé",
@@ -966,7 +966,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
           },
           {
             type: "p",
-            text: "Le [guide de démarrage](getting-started) montre chaque étape en détail.",
+            text: "Le [guide de démarrage](getting-started) montre chaque étape en détail. Pour ajouter du gras, des titres ou des citations à la réponse, essayez-les dans l'[Aperçu de mise en forme](tools/discord-text-formatting).",
           },
         ],
       },

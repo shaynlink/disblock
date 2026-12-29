@@ -89,9 +89,17 @@ describe("tools content", () => {
     }
   });
 
-  it("relates each tool to documentation and templates", () => {
+  it("relates each tool to documentation", () => {
     for (const slug of TOOL_SLUGS) {
       expect(TOOL_RELATED[slug].docs.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("links every tool from at least two others", () => {
+    for (const slug of TOOL_SLUGS) {
+      expect(TOOL_RELATED[slug].tools, slug).not.toContain(slug);
+      const from = TOOL_SLUGS.filter((other) => TOOL_RELATED[other].tools.includes(slug));
+      expect(from.length, slug).toBeGreaterThanOrEqual(2);
     }
   });
 });

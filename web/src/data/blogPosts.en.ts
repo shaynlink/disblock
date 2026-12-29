@@ -69,7 +69,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
               },
               {
                 title: "Wire channels, roles and timestamps",
-                text: "Fill in your channel and role IDs, add dynamic dates with the [Timestamp generator](tools/discord-timestamp-generator), and format text with [messages and placeholders](messages-and-placeholders).",
+                text: "Fill in your channel and role IDs, add dynamic dates with the [Timestamp generator](tools/discord-timestamp-generator), check bold text, headings and quotes in the [Text formatting preview](tools/discord-text-formatting), and fill in names with [messages and placeholders](messages-and-placeholders).",
               },
               {
                 title: "Test in the simulator and save",
@@ -362,7 +362,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
               },
               {
                 title: "Typed options and fixed choices",
-                text: "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice … with value …]] so Discord validates input before your bot runs.",
+                text: "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice … with value …]] so Discord validates input before your bot runs. The [Slash command builder](tools/discord-slash-command-builder) drafts the options and checks Discord's limits.",
               },
               {
                 title: "Default permissions and ephemeral replies",
@@ -778,7 +778,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
             items: [
               {
                 title: "Post the panel or /ticket command",
-                text: "Use [[trigger:when /… is used]] to send a message with a [[action:choice menu ID … hint …]] (or button) so members start a request cleanly.",
+                text: "Use [[trigger:when /… is used]] to send a message with a [[action:choice menu ID … hint …]] (or button) so members start a request cleanly. The [Components builder](tools/discord-components-builder) previews the menu and its buttons.",
               },
               {
                 title: "Collect details or create a private channel",
@@ -943,7 +943,7 @@ export const BLOG_POSTS_EN: BlogPosts = {
           },
           {
             type: "p",
-            text: "The [getting started guide](getting-started) shows each step in detail.",
+            text: "The [getting started guide](getting-started) shows each step in detail. To add bold text, headings or quotes to the reply, try them in the [Text formatting preview](tools/discord-text-formatting).",
           },
         ],
       },

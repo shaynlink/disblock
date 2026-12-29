@@ -51,7 +51,7 @@ export interface BlogPostMeta {
 export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   "welcome-bot-without-code": {
     published: "2026-11-30",
-    updated: "2026-12-07",
+    updated: "2026-12-28",
     tags: ["onboarding", "no-code"],
   },
   "reaction-roles-vs-select-menu-roles": {
@@ -66,7 +66,7 @@ export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   },
   "discord-slash-commands-explained": {
     published: "2026-12-03",
-    updated: "2026-12-07",
+    updated: "2026-12-28",
     tags: ["slash-commands", "interactions"],
   },
   "discord-bot-hosting-options": {
@@ -86,12 +86,12 @@ export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   },
   "discord-ticket-bot-setup": {
     published: "2026-12-07",
-    updated: "2026-12-07",
+    updated: "2026-12-28",
     tags: ["support", "onboarding"],
   },
   "make-a-discord-bot-without-coding": {
     published: "2026-12-27",
-    updated: "2026-12-27",
+    updated: "2026-12-28",
     tags: ["no-code", "slash-commands"],
   },
   "scratch-blocks-discord-bot": {
@@ -130,7 +130,7 @@ export interface BlogRelated {
 export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
   "welcome-bot-without-code": {
     templates: ["welcome", "verification_gate"],
-    tools: ["discord-embed-builder", "discord-timestamp-generator"],
+    tools: ["discord-embed-builder", "discord-timestamp-generator", "discord-text-formatting"],
     docs: ["triggers", "messages-and-placeholders"],
   },
   "reaction-roles-vs-select-menu-roles": {
@@ -145,7 +145,7 @@ export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
   },
   "discord-slash-commands-explained": {
     templates: ["moderation_commands"],
-    tools: ["discord-permissions-calculator"],
+    tools: ["discord-permissions-calculator", "discord-slash-command-builder"],
     docs: ["triggers", "discord-setup"],
   },
   "discord-bot-hosting-options": {
@@ -167,12 +167,12 @@ export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
   },
   "discord-ticket-bot-setup": {
     templates: ["tickets", "dynamic_tickets"],
-    tools: [],
+    tools: ["discord-components-builder"],
     docs: ["triggers"],
   },
   "make-a-discord-bot-without-coding": {
     templates: ["role_menu", "tickets", "command_levels"],
-    tools: [],
+    tools: ["discord-text-formatting"],
     docs: ["getting-started", "plans-and-billing", "troubleshooting"],
     pages: ["pricing"],
   },

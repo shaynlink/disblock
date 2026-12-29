@@ -4,7 +4,9 @@ import staging from "../../wrangler.staging.jsonc?raw";
 import { publicRoutePath } from "../data/publicRoutes.ts";
 import { publicPageEntries } from "../seo/build.ts";
 import { appRoutes } from "../routes.tsx";
-import { isAppPath } from "../../worker/paths.ts";
+import { isAppPath, keepsOpener } from "../../worker/paths.ts";
+import { AUTHORIZE_PATH } from "./pendingAuthorization.ts";
+import { SIGNED_IN_PARAM } from "./session.ts";
 import type { RouteObject } from "react-router";
 import { markdownFilePath } from "../seo/markdown.ts";
 
@@ -29,6 +31,12 @@ describe("paths the worker receives", () => {
       "/.well-known/oauth-protected-resource",
     ]) {
       expect(received(path), path).toBe(true);
+    }
+  });
+
+  it("keep an application's popup through the request for access and the sign-in", () => {
+    for (const path of [AUTHORIZE_PATH, `/?${SIGNED_IN_PARAM}=1`]) {
+      expect(keepsOpener(new URL(path, "https://disblock.org")), path).toBe(true);
     }
   });
 

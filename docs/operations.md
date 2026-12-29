@@ -243,6 +243,9 @@ An address that names nothing gets a 404 and the not-found page (`404.html`,
 missing there. It also redirects HTTP to HTTPS, and paths without their final
 slash, for good.
 
+`www.disblock.org` is a proxied record without a server (`100::`): a redirect rule
+of the zone sends it to the same path of `disblock.org`, for good (301).
+
 Titles stay within 60 characters and descriptions within 160: a test fails
 beyond, because search engines cut them. The home page's structured data
 (`organization` in `web/src/seo/pages.ts`) and its questions say that Disblock
@@ -327,8 +330,8 @@ vectors must keep. The browser re-indexes by itself when the file changes.
 The public pages and the app's sidebar link to the community Discord server,
 and the help center and the public footer to the status page, when
 `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL` are set at build time
-(https URLs only; anything else is ignored). Without them the help center
-points readers at the contact e-mail instead.
+(https URLs only; anything else is ignored). The help center also gives the
+contact address when `VITE_LEGAL_EMAIL` is set.
 
 ## Public site delivery
 

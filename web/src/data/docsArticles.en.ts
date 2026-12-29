@@ -566,6 +566,10 @@ export const DOCS_EN: DocArticles = {
               "[[action:react with]] adds an emoji to the triggering message; other blocks DM a member, edit or delete messages, pin them or start threads.",
             ],
           },
+          {
+            type: "p",
+            text: "Message texts take Discord's Markdown: bold, headings, quote blocks, code blocks, spoilers. The free [text formatting preview](tools/discord-text-formatting) shows how a message will look and lists every syntax.",
+          },
         ],
       },
       {
