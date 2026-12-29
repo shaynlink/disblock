@@ -27,8 +27,9 @@ mod webhooks;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::extract::DefaultBodyLimit;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{HeaderValue, header};
+use axum::response::Redirect;
 use axum::{Router, routing};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
@@ -258,6 +259,15 @@ Content-Signal: search=no, ai-input=no, ai-train=no
 Disallow: /
 ";
 
+const SECURITY_TXT_PATH: &str = "/.well-known/security.txt";
+
+/// Where to report a vulnerability (RFC 9116), asked on this server's own names:
+/// a security.txt holds for its own host only. The site's file answers for all
+/// of them, so the contact and the expiry date live in one place.
+async fn security_txt(State(state): State<AppState>) -> Redirect {
+    Redirect::temporary(&format!("{}{SECURITY_TXT_PATH}", state.config.public_url))
+}
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
@@ -284,6 +294,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(mcp::routes(&state))
         .nest("/api", api)
         .route("/robots.txt", routing::get(|| async { ROBOTS_TXT }))
+        .route(SECURITY_TXT_PATH, routing::get(security_txt))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ratelimit::limit,
@@ -565,6 +576,32 @@ mod tests {
 
         assert!(!admitted_with_cap(0).await, "no room yet");
         assert!(admitted_with_cap(1).await, "the hourly pass is not awaited");
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn sends_security_researchers_to_the_site(db: PgPool) {
+        let (state, _log_writer) = test_state(db);
+        let expected = format!("{}/.well-known/security.txt", state.config.public_url);
+        let address = spawn_public(state).await;
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("http client");
+
+        let response = client
+            .get(format!("http://{address}/.well-known/security.txt"))
+            .send()
+            .await
+            .expect("security.txt");
+        assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
+        assert_eq!(
+            response
+                .headers()
+                .get("location")
+                .map(|value| value.as_bytes()),
+            Some(expected.as_bytes())
+        );
     }
 
     #[sqlx::test(migrations = "../../migrations")]

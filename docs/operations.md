@@ -333,6 +333,11 @@ and the help center and the public footer to the status page, when
 (https URLs only; anything else is ignored). The help center also gives the
 contact address when `VITE_LEGAL_EMAIL` is set.
 
+The same address goes into `/.well-known/security.txt`, which says where to
+report a vulnerability. Each build dates the file to expire 300 days later, so
+deploy production at least that often. `hooks.disblock.org` redirects to it
+(`security_txt` in `crates/server/src/main.rs`).
+
 ## Public site delivery
 
 Each prerendered page preloads what it renders with, so nothing waits on the

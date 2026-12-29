@@ -16,7 +16,8 @@ tagged release yet: everything below ships with the V1 described in
   Discord's Markdown leaves out.
 - `LEGAL_EMAIL`, an optional public contact address: shown in the legal notice,
   the privacy policy and the help center, and written in
-  `/.well-known/security.txt`.
+  `/.well-known/security.txt`. The webhook host sends requests for that file to
+  the site's.
 - `llms.txt` says how assistants and programs reach an account's bots (MCP
   server, API, skills), and what each plan includes. `llms-full.txt` also holds
   the site's common questions, the comparison with BotGhost, and what each
