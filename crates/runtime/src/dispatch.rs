@@ -114,21 +114,29 @@ async fn plan(
     event: &Event<'_>,
     minute: i64,
 ) -> Result<Vec<Execution>, String> {
-    plan_with(bot, program, &event.context, minute, |saved, random| {
-        program.handle(event, saved, random)
-    })
+    let members = program.members_to_load(&event.context, event.payload());
+    plan_with(
+        bot,
+        program,
+        &event.context,
+        &members,
+        minute,
+        |saved, random| program.handle(event, saved, random),
+    )
     .await
 }
 
-/// [`plan`], for the executions that `planner` returns.
+/// [`plan`], for the executions that `planner` returns, which may use the warnings of
+/// `members`.
 async fn plan_with(
     bot: &BotContext,
     program: &CompiledProgram,
     context: &Context<'_>,
+    members: &[u64],
     minute: i64,
     planner: impl FnOnce(&SavedVariables, &mut ThreadRandom) -> Vec<Execution>,
 ) -> Result<Vec<Execution>, String> {
-    let planned = plan_executions(bot, program, context, planner).await?;
+    let planned = plan_executions(bot, program, context, members, planner).await?;
     bot.record_runs(minute, planned.len());
     Ok(planned)
 }
@@ -137,9 +145,10 @@ async fn plan_executions(
     bot: &BotContext,
     program: &CompiledProgram,
     context: &Context<'_>,
+    members: &[u64],
     planner: impl FnOnce(&SavedVariables, &mut ThreadRandom) -> Vec<Execution>,
 ) -> Result<Vec<Execution>, String> {
-    if program.uses_saved_variables() {
+    if program.uses_saved_variables() || program.uses_warnings() {
         variables::plan_and_save(
             &bot.db,
             bot.id,
@@ -150,6 +159,7 @@ async fn plan_executions(
                 channel_id: context.channel_id,
                 message_id: context.message_id,
             },
+            members,
             |saved| planner(saved, &mut ThreadRandom),
         )
         .await
@@ -2761,3 +2771,5 @@ mod clicks_tests;
 mod layout_tests;
 #[cfg(test)]
 mod on_error_tests;
+#[cfg(test)]
+mod warnings_tests;

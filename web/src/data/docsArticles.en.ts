@@ -224,7 +224,7 @@ export const DOCS_EN: DocArticles = {
               ["Reaction Roles", "Role Menu: a select menu that gives or removes a role"],
               [
                 "Moderation",
-                "Moderation Commands: `/warn`, `/mute` and `/kick`, without the keyword filter",
+                "Moderation Commands: warnings, `/mute` and `/kick`, without the keyword filter",
               ],
             ],
           },
@@ -591,6 +591,26 @@ export const DOCS_EN: DocArticles = {
               "A message holds at most 40 components and 4,000 characters in all, counting what containers and sections hold.",
               "A message sent with a layout keeps one: editing its buttons, menus or layout replaces everything it shows, and it can never take an embed again. A plain message can become a layout.",
               "To edit such a message by its ID, use layout blocks as well: with a text alone, Discord refuses the edit.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "warnings",
+        heading: "Warnings",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:warn member …]] keeps a warning against a member, with its reason, its date and who gave it. [[variable:number of warnings of …]] counts them, including one given just before in the same run: compare it to 3 to time out or kick at the third one. [[variable:warnings of … as …]] gives the list, ready for [[action:show the list … in pages]].",
+          },
+          {
+            type: "list",
+            items: [
+              "The member must be named by the event: who triggered it, its target, or a member given in an option, a menu, a form or the text of the message. You can also choose a member in the block.",
+              "Each warning has a number, shown in the list. [[action:erase warning number …]] uses it, and [[action:erase every warning of …]] starts again from zero.",
+              "Warnings belong to one server, and a member can have up to 100 of them there. They are on every plan, and do not count as saved variables.",
+              "Two moderators can warn the same member at once: both warnings are counted.",
+              "A member warned because of their own message has no moderator on the warning: the bot gave it.",
             ],
           },
         ],

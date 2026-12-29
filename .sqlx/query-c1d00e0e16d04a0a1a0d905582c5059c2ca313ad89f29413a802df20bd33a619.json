@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO member_warnings\n                 (environment_id, guild_id, member_id, number, moderator_id, reason)\n             SELECT $1, 10, n % 3, n, 42, 'reason ' || n\n             FROM generate_series(1, 1500) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c1d00e0e16d04a0a1a0d905582c5059c2ca313ad89f29413a802df20bd33a619"
+}

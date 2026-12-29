@@ -169,6 +169,11 @@ const SERVER_ACTION_TYPES = new Set([
   "kick",
   "ban",
   "unban",
+  "warn_member",
+  "remove_warning",
+  "clear_warnings",
+  "warning_count",
+  "warnings",
   "moderate_voice",
   "create_role",
   "update_role",
@@ -256,6 +261,9 @@ function isStorageMutation(statement: Statement): boolean {
     "release_mutex",
     "set_score",
     "change_score",
+    "warn_member",
+    "remove_warning",
+    "clear_warnings",
   ].includes(statement.type);
 }
 
@@ -1904,6 +1912,10 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "warning_count":
+    case "warnings":
+      checkWarnedMember(v, expr.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
+      return;
     case "scoreboard":
       if (expr.scope === "local") {
         v.push(
@@ -2708,6 +2720,29 @@ interface HandlerWalkState {
   callBlockId?: string;
 }
 
+/** Warnings are kept by server, for the members that the event names. */
+function checkWarnedMember(
+  v: Validator,
+  memberId: string,
+  trigger: Trigger | null,
+  blockId: string,
+  triggerLabel: string,
+  checkIntrinsic: boolean,
+): void {
+  if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `Warnings exist only on a server: they cannot be used with "${triggerLabel}".`,
+    );
+  }
+  if (checkIntrinsic) {
+    v.checkIdOrTemplate(memberId, "Member ID", blockId, triggerLabel);
+  }
+}
+
 /** Buttons that Disblock answers itself need a person to answer, and their interaction. */
 function requireInteraction(
   v: Validator,
@@ -3406,6 +3441,34 @@ function validateStatementList(
           blockId,
           triggerLabel,
         );
+        break;
+      case "warn_member":
+        checkWarnedMember(v, stmt.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
+        if (checkIntrinsic) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            "Warning reason",
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "remove_warning":
+        checkWarnedMember(v, stmt.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
+        validateExpr(
+          v,
+          stmt.number,
+          node?.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "clear_warnings":
+        checkWarnedMember(v, stmt.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
         break;
       case "unban":
         if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {

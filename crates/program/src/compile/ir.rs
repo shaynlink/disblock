@@ -6,7 +6,7 @@ use crate::model::{
     DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HttpAuth, HttpMethod,
     HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, NumberBinaryOp,
     NumberUnaryOp, OptionKind, PermissionTargetKind, RoleChangeAction, Scope, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction,
+    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction, WarningFormat,
 };
 use crate::run::EmojiRef;
 
@@ -470,6 +470,17 @@ pub(crate) enum Step {
         name: String,
         token: Calc,
     },
+    WarnMember {
+        member_id: String,
+        reason: Option<String>,
+    },
+    RemoveWarning {
+        member_id: String,
+        number: Calc,
+    },
+    ClearWarnings {
+        member_id: String,
+    },
     SetScore {
         scope: Scope,
         name: String,
@@ -779,6 +790,8 @@ pub(crate) enum Calc {
     StoredVariable(Scope, Box<Calc>),
     Score(Scope, String, Box<Calc>),
     Scoreboard(Scope, String, u16),
+    WarningCount(String),
+    Warnings(String, WarningFormat),
     Option(String),
     Selected,
     ModalField(String),

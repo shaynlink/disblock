@@ -236,17 +236,18 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       "`/warn`, `/mute` and `/kick` for your moderators, a log of every action, and a filter that deletes a blocked word.",
     highlights: [
       "`/warn`, `/mute` (10 minutes) and `/kick`, each with a reason",
+      "Warnings that add up: a one-hour timeout at the third, `/warnings` to read them, `/unwarn` to erase one",
       "An embed in your log channel for every action",
       "Messages with the blocked word deleted, and their author told why",
     ],
     how: [
       "A moderator runs a command with a member and a reason. The bot checks that they have the moderator role.",
-      "It warns the member in a private message, times them out for 10 minutes or kicks them.",
+      "It saves the warning and tells the member in private, times them out for 10 minutes or kicks them. From the third warning on, it also times them out for an hour.",
       "It posts the member, the moderator and the reason in the log channel.",
       "When a message contains the blocked word, the bot deletes it, tells the author in private and logs it. Moderators are exempt.",
     ],
     ideas: [
-      "Count warnings in a member variable and mute at the third.",
+      "Change the number of warnings that leads to a timeout, or kick at the fifth.",
       "Copy the filter for other words or links.",
       "Add the timeout's length as an option of `/mute`.",
     ],
@@ -259,7 +260,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Can I moderate with a free bot?",
         answer:
-          "Yes. [Moderation Commands](templates/moderation-commands) has the same three commands and the same log, without the word filter.",
+          "Yes. [Moderation Commands](templates/moderation-commands) has the same commands, warnings and log, without the word filter.",
       },
     ],
   }),
@@ -272,19 +273,20 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       "`/warn`, `/mute` and `/kick` for members who have your moderator role, with a log of every action.",
     highlights: [
       "`/warn`, `/mute` (10 minutes) and `/kick`, each with a reason",
+      "Warnings that add up: a one-hour timeout at the third, `/warnings` to read them, `/unwarn` to erase one",
       "An embed in your log channel for every action",
       "Commands refused to anyone without the moderator role",
     ],
     how: [
       "A moderator runs `/warn`, `/mute` or `/kick` with a member and a reason.",
       "The bot checks the moderator role, and refuses with a private reply if it is missing.",
-      "It sends the warning in a private message, times the member out for 10 minutes or kicks them.",
+      "It saves the warning and tells the member in private, times them out for 10 minutes or kicks them. From the third warning on, it also times them out for an hour.",
       "It posts the member, the moderator and the reason in the log channel.",
     ],
     ideas: [
       "Add a `/ban` command by copying `/kick`.",
       "Hide the commands from members with the command's permission.",
-      "Save the number of warnings for each member and show it with `/warnings`.",
+      "Change the number of warnings that leads to a timeout, or kick at the fifth.",
     ],
     faq: [
       {

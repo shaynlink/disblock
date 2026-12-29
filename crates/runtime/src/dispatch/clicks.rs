@@ -363,7 +363,8 @@ impl Click<'_> {
         let mut context = question.run.context();
         context.roles = self.roles;
         apply_interaction_member_context(&mut context, self.interaction);
-        let planned = plan_with(bot, program, &context, minute, |saved, random| {
+        let members = program.members_to_load(&context, None);
+        let planned = plan_with(bot, program, &context, &members, minute, |saved, random| {
             program
                 .resume(&question.run, self.confirmed, &context, saved, random)
                 .into_iter()

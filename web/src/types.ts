@@ -25,6 +25,9 @@ export type Weekday =
   | "sunday";
 
 /** The days a calendar trigger runs on. */
+/** What each item of a list of warnings is: a line ready to show, or its details. */
+export type WarningFormat = "lines" | "details";
+
 export type CalendarRepeat =
   | { type: "daily" }
   | { type: "weekly"; days: Weekday[] }
@@ -535,6 +538,9 @@ export type Statement =
   | { type: "ban"; member_id: string; reason: string }
   | { type: "unban"; user_id: string; reason?: string }
   | { type: "remove_timeout"; member_id: string; reason?: string }
+  | { type: "warn_member"; member_id: string; reason: string }
+  | { type: "remove_warning"; member_id: string; number: Expr }
+  | { type: "clear_warnings"; member_id: string }
   | { type: "set_nickname"; member_id: string; nickname?: string; reason?: string }
   | {
       type: "moderate_voice";
@@ -884,6 +890,8 @@ export type Expr =
   | { type: "stored_variable"; scope: Scope; name: Expr }
   | { type: "score"; scope: Scope; name: string; participant: Expr }
   | { type: "scoreboard"; scope: Scope; name: string; limit: number }
+  | { type: "warning_count"; member_id: string }
+  | { type: "warnings"; member_id: string; format: WarningFormat }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }

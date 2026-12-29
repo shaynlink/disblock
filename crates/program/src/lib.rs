@@ -7,7 +7,7 @@
 //!
 //! Running a handler is pure: [`CompiledProgram::handle`] plans it against the
 //! event, the member's roles and their [`SavedVariables`], and returns the
-//! [`Effect`]s to perform and the [`VariableWrite`]s to save. The runtime does
+//! [`Effect`]s to perform and the [`VariableWrite`]s and [`WarningWrite`]s to save. The runtime does
 //! the I/O. [`CompiledProgram::suggest`] computes the choices of a command option the
 //! same way, without effect nor write, and [`CompiledProgram::resume`] goes on with a
 //! run that stopped on a question.
@@ -40,8 +40,8 @@ pub use model::{
     ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind,
     PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
     SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
-    Weekday,
+    TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction, WarningFormat,
+    WebhookSignatureAlgorithm, Weekday,
 };
 pub use resume::PausedRun;
 pub use run::{
@@ -50,7 +50,8 @@ pub use run::{
     RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
     RenderedEmbedFooter, RenderedImage, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
     RenderedSelectOption, RoleTarget, RunError, SavedVariables, ScheduledEventTarget,
-    StickerTarget, Suggestion, Suggestions, TaskTarget, VariableWrite, WebhookTarget,
+    StickerTarget, Suggestion, Suggestions, TaskTarget, VariableWrite, Warning, WarningWrite,
+    WebhookTarget,
 };
 pub use schema::json_schema;
 pub use template::{Context, MAX_MESSAGE_LEN, PLACEHOLDERS};

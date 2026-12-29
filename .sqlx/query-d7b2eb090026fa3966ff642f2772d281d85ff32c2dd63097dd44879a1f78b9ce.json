@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO member_warnings\n             (environment_id, guild_id, member_id, number, moderator_id, reason, created_at)\n         SELECT $1, $2, w.member_id, w.number, w.moderator_id, w.reason, w.created_at\n         FROM UNNEST($3::int8[], $4::int4[], $5::int8[], $6::text[], $7::timestamptz[])\n              AS w (member_id, number, moderator_id, reason, created_at)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8Array",
+        "Int4Array",
+        "Int8Array",
+        "TextArray",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d7b2eb090026fa3966ff642f2772d281d85ff32c2dd63097dd44879a1f78b9ce"
+}

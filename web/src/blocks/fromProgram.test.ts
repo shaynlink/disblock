@@ -256,6 +256,9 @@ function allowed(part: Record<string, unknown>): Record<string, unknown> {
   if (part.type === "schedule_task") {
     return { ...part, result_scope: "guild" };
   }
+  if (part.type === "debounce" && part.scope === "local") {
+    return { ...part, scope: "guild" };
+  }
   if (part.clear_channel) {
     return { ...part, channel_id: null };
   }

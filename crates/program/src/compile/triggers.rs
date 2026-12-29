@@ -102,6 +102,8 @@ impl Program {
                 can_show_modal: true,
                 custom_event_names: &custom_event_names,
                 saved: BTreeSet::new(),
+                warnings: false,
+                warned_members: BTreeSet::new(),
                 confirmations: HashMap::new(),
                 step_refs: Vec::new(),
                 expr_path: Vec::new(),
@@ -237,6 +239,8 @@ pub(super) fn compile_handler(
         can_show_modal: kind.can_open_modal(),
         custom_event_names,
         saved: BTreeSet::new(),
+        warnings: false,
+        warned_members: BTreeSet::new(),
         confirmations: HashMap::new(),
         step_refs: Vec::new(),
         expr_path: Vec::new(),
@@ -249,6 +253,8 @@ pub(super) fn compile_handler(
             steps_use_dynamic_tasks(&confirmation.yes) || steps_use_dynamic_tasks(&confirmation.no)
         });
     compiled.saved.extend(checker.saved);
+    compiled.warnings |= checker.warnings;
+    compiled.warned_members.extend(checker.warned_members);
     compiled.confirmations.extend(checker.confirmations);
     compiled.handlers.push(CompiledHandler { label, steps });
     Ok(())

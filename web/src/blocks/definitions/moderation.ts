@@ -286,6 +286,62 @@ export const moderationBlocks = [
       "Bans a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Ban Members.",
   },
   {
+    type: "warn_member",
+    args0: [
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+    ],
+    args1: [{ type: "field_input", name: "REASON", text: "" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Records a warning against a member of the server, with its reason, its date and who gave it. The member must be named by the event: who triggered it, its target, or a member typed or chosen, such as {option.member}.",
+  },
+  {
+    type: "remove_warning",
+    args0: [
+      { type: "input_value", name: "NUMBER" },
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+    ],
+    inputsInline: true,
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Erases one warning of a member, from the number shown in the list of warnings. The run fails when there is no such warning.",
+  },
+  {
+    type: "clear_warnings",
+    args0: [
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip: "Erases every warning of a member on the server.",
+  },
+  {
+    type: "warning_count",
+    args0: [
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+    ],
+    tooltip:
+      "How many warnings a member has on the server, with those given earlier in the same run. Compare it to punish at the third one.",
+  },
+  {
+    type: "warning_list",
+    args0: [
+      { type: "field_discord_resource", name: "MEMBER_ID", text: "{user.id}", resource: "member" },
+      {
+        type: "field_dropdown",
+        name: "FORMAT",
+        options: [
+          ["lines ready to show", "lines"],
+          ["details to read", "details"],
+        ],
+      },
+    ],
+    tooltip:
+      "The warnings of a member, oldest first. As lines, each item has the number, date, moderator and reason, ready for “show a list in pages”. As details, each item is {number, reason, moderator_id, timestamp}.",
+  },
+  {
     type: "unban_user",
     args0: [
       { type: "field_discord_resource", name: "USER_ID", text: "{user.id}", resource: "member" },

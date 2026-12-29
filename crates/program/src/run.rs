@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
 use base64::Engine as _;
@@ -17,7 +18,7 @@ use crate::compile::{
     MAX_LAYOUT_TEXT_LEN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
     MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WEBHOOK_NAME_LEN, OptionPath, Step, validate_choice_value,
+    MAX_WARNINGS_PER_MEMBER, MAX_WEBHOOK_NAME_LEN, OptionPath, Step, validate_choice_value,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
@@ -55,6 +56,9 @@ pub(crate) use self::dates::is_known_timezone;
 mod render;
 mod text;
 mod values;
+mod warnings;
+
+pub use self::warnings::{Warning, WarningWrite};
 
 pub(crate) use self::text::truncate_chars;
 
@@ -180,6 +184,17 @@ pub struct Event<'a> {
     pub context: Context<'a>,
 }
 
+impl Event<'_> {
+    /// What a custom event was sent with.
+    #[must_use]
+    pub const fn payload(&self) -> Option<&Value> {
+        match self.kind {
+            EventKind::CustomEvent { payload, .. } => Some(payload),
+            _ => None,
+        }
+    }
+}
+
 /// Persistent variables, loaded before a run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SavedVariables {
@@ -191,6 +206,9 @@ pub struct SavedVariables {
     pub message: HashMap<String, Value>,
     /// Legacy programs use `server`; it resolves to the same persisted guild scope.
     pub server: HashMap<String, Value>,
+    /// Warnings of the members the event names, by number: a member without any has an
+    /// empty list, and a member that is not there was not loaded.
+    pub warnings: BTreeMap<u64, Vec<Warning>>,
 }
 
 /// Source of randomness, injected so runs can be replayed in tests.
@@ -1013,6 +1031,16 @@ pub enum RunError {
     EmptyField(&'static str),
     #[error("the member ID is invalid after replacing placeholders")]
     InvalidMemberId,
+    #[error("warnings exist only on a server")]
+    WarningsWithoutServer,
+    #[error(
+        "only the warnings of a member the event names can be used: its author, its target, or a member typed or chosen"
+    )]
+    WarnedMemberNotNamed,
+    #[error("a member can have at most {MAX_WARNINGS_PER_MEMBER} warnings on a server")]
+    TooManyWarnings,
+    #[error("the member has no warning number {0}")]
+    UnknownWarning(i64),
     #[error("the Discord ID is invalid after replacing placeholders")]
     InvalidTargetId,
     #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
@@ -1059,6 +1087,8 @@ pub struct Execution {
     /// Effects planned before the run ended or failed.
     pub effects: Vec<Effect>,
     pub writes: Vec<VariableWrite>,
+    /// Warnings added and erased, to save with `writes`.
+    pub warnings: Vec<WarningWrite>,
     /// Why the run stopped early, after `effects`.
     pub error: Option<RunError>,
 }
@@ -1267,25 +1297,26 @@ impl CompiledProgram {
             EventKind::Webhook { name } => self.webhooks.get(name).copied().into_iter().collect(),
         };
 
-        let custom_event_payload = match event.kind {
-            EventKind::CustomEvent { payload, .. } => Some(payload.clone()),
-            _ => None,
-        };
-
-        matched
-            .into_iter()
-            .map(|index| {
-                let handler = &self.handlers[index];
-                Runner::new(
-                    self,
-                    &event.context,
-                    saved,
-                    random,
-                    custom_event_payload.clone(),
-                )
-                .execute(&handler.label, &handler.steps)
-            })
-            .collect()
+        // Two handlers of one event may warn the same member: each sees the warnings of
+        // the ones before it, so that they count them all and give each its own number.
+        let mut saved = Cow::Borrowed(saved);
+        let mut executions = Vec::with_capacity(matched.len());
+        for index in matched {
+            let handler = &self.handlers[index];
+            let execution = Runner::new(
+                self,
+                &event.context,
+                &saved,
+                random,
+                event.payload().cloned(),
+            )
+            .execute(&handler.label, &handler.steps);
+            if !execution.warnings.is_empty() {
+                saved.to_mut().apply_warnings(&execution.warnings);
+            }
+            executions.push(execution);
+        }
+        executions
     }
 }
 
@@ -1365,6 +1396,8 @@ struct Runner<'a, R> {
     locals: HashMap<String, Value>,
     /// Member and server variable mutations planned by this run.
     changed: BTreeMap<(Scope, String), ChangedVariable>,
+    /// Warnings of the members this run warns, or whose warnings it erases.
+    changed_warnings: BTreeMap<u64, Vec<Warning>>,
     /// The member's roles, including the ones this run adds or removes.
     roles: Vec<u64>,
     effects: Vec<Effect>,
@@ -1405,6 +1438,7 @@ impl<'a, R: Random> Runner<'a, R> {
             custom_event_depth: 0,
             locals: HashMap::new(),
             changed: BTreeMap::new(),
+            changed_warnings: BTreeMap::new(),
             roles: context.roles.to_vec(),
             effects: Vec::new(),
             effects_emitted: 0,
@@ -1421,6 +1455,7 @@ impl<'a, R: Random> Runner<'a, R> {
     /// Run `steps` to the end, as the handler named `label`.
     fn execute(mut self, label: &str, steps: &[Step]) -> Execution {
         let error = self.block(steps).err();
+        let warnings = self.warning_writes();
         let writes = self
             .changed
             .into_iter()
@@ -1435,6 +1470,7 @@ impl<'a, R: Random> Runner<'a, R> {
             trigger: label.to_owned(),
             effects: self.effects,
             writes,
+            warnings,
             error,
         }
     }
@@ -2549,11 +2585,13 @@ impl<'a, R: Random> Runner<'a, R> {
             }
             Step::Transaction(steps) => {
                 let changed_before = self.changed.clone();
+                let warnings_before = self.changed_warnings.clone();
                 let locals_before = self.locals.clone();
                 match self.block(steps) {
                     Ok(flow) => return Ok(flow),
                     Err(error) => {
                         self.changed = changed_before;
+                        self.changed_warnings = warnings_before;
                         self.locals = locals_before;
                         return Err(error);
                     }
@@ -2585,6 +2623,14 @@ impl<'a, R: Random> Runner<'a, R> {
                     self.delete(*scope, name);
                 }
             }
+            Step::WarnMember { member_id, reason } => {
+                self.warn_member(member_id, reason.as_deref())?;
+            }
+            Step::RemoveWarning { member_id, number } => {
+                let number = self.eval(number)?;
+                self.remove_warning(member_id, &number)?;
+            }
+            Step::ClearWarnings { member_id } => self.clear_warnings(member_id)?,
             Step::SetScore {
                 scope,
                 name,
@@ -3154,6 +3200,11 @@ impl<'a, R: Random> Runner<'a, R> {
                     .unwrap_or(Value::Number(0))
             }
             Calc::Scoreboard(scope, name, limit) => scoreboard(self.get(*scope, name), *limit),
+            Calc::WarningCount(member_id) => {
+                let count = self.warnings(member_id)?.1.len();
+                Value::Number(i64::try_from(count).map_err(|_| RunError::Overflow)?)
+            }
+            Calc::Warnings(member_id, format) => self.warning_list(member_id, *format)?,
             Calc::Option(name) => {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }

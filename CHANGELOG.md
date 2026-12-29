@@ -9,6 +9,15 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Warnings of members: blocks to warn a member with a reason, count their
+  warnings, list them, and erase one or all of them. "At the third warning, time
+  out" works in a single flow, and two moderators who warn the same member at
+  once are both counted. Up to 100 warnings per member and server, on every plan,
+  and they do not count as saved variables. The simulator keeps them between runs.
+- The Moderation templates save the warnings: `/warn` times the member out at the
+  third one, `/warnings` lists them and `/unwarn` erases one.
+- The account export includes the warnings given through each bot, and the
+  privacy policy mentions them.
 - "Ask to confirm" shows a question with two buttons and runs the actions under
   the one clicked, with the options, the target and the variables of the command.
   Only the person who ran it can answer, once, within 15 minutes, even if the bot

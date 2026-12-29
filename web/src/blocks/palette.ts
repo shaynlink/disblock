@@ -629,6 +629,16 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           ],
         },
         {
+          name: { en: "Warnings", fr: "Avertissements" },
+          blocks: [
+            "warn_member",
+            "warning_count",
+            "warning_list",
+            "remove_warning",
+            "clear_warnings",
+          ],
+        },
+        {
           name: { en: "Messages", fr: "Messages" },
           blocks: ["bulk_delete_messages"],
         },

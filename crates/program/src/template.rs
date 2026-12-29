@@ -254,7 +254,55 @@ pub struct Context<'a> {
     pub now_unix: Option<i64>,
 }
 
+/// Members whose warnings one run may use.
+pub(crate) const MAX_NAMED_MEMBERS: usize = 32;
+
+/// Every Discord ID written in `text`, alone or in a mention.
+fn ids_in(text: &str) -> impl Iterator<Item = u64> {
+    text.split(|character: char| !character.is_ascii_digit())
+        .filter(|digits| (17..=20).contains(&digits.len()))
+        .filter_map(|digits| digits.parse().ok())
+}
+
 impl Context<'_> {
+    /// IDs of the members this event names, the surest first: its author and target, then
+    /// the IDs in what was typed or chosen and in the text of the message. `payload` is the
+    /// one of a custom event. Some IDs may be of something else than a member.
+    pub(crate) fn named_members(&self, payload: Option<&Value>) -> Vec<u64> {
+        let payload = payload.map(Value::to_string);
+        let typed = |fields: &'_ [(String, String)]| {
+            fields
+                .iter()
+                .flat_map(|(_, value)| ids_in(value))
+                .collect::<Vec<_>>()
+        };
+        let mut named = Vec::new();
+        for id in [
+            self.user_id,
+            self.target_id,
+            self.target_author_id,
+            self.message_author_id,
+        ]
+        .into_iter()
+        .flatten()
+        .chain(typed(self.options))
+        .chain(self.selected.into_iter().flat_map(ids_in))
+        .chain(typed(self.modal_fields))
+        .chain(payload.iter().flat_map(|text| ids_in(text)))
+        .chain(self.audit_target_id.into_iter().flat_map(ids_in))
+        .chain(self.message_content.into_iter().flat_map(ids_in))
+        .chain(self.target_content.into_iter().flat_map(ids_in))
+        {
+            if named.len() == MAX_NAMED_MEMBERS {
+                break;
+            }
+            if !named.contains(&id) {
+                named.push(id);
+            }
+        }
+        named
+    }
+
     /// Value of a built-in placeholder such as `user`, `option.NAME`, `modal.ID` or `selected`.
     pub(crate) fn builtin(&self, key: &str) -> Option<String> {
         match key {

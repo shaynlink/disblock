@@ -27,6 +27,7 @@ import {
   type SimulationResult,
   turnPage,
 } from "../blocks/simulate.ts";
+import type { SimWarnings } from "../blocks/simulateWarnings.ts";
 import { commandOptions } from "../blocks/autocomplete.ts";
 import { type OwnButton, parseOwnButton } from "../blocks/ownButtons.ts";
 import { triggerLabel } from "../blocks/preview.ts";
@@ -147,6 +148,7 @@ function buildInput(params: {
   optionValues: Record<string, string>;
   sessionVars: Record<string, SimValue>;
   variablesText: string;
+  warnings: SimWarnings;
   selectedValue: string;
   modalValues?: Record<string, string>;
   httpStatus?: number;
@@ -227,6 +229,7 @@ function buildInput(params: {
       ...params.sessionVars,
       ...parseVariableOverrides(params.variablesText),
     },
+    warnings: params.warnings,
     selected: params.selectedValue.trim() || "option_1",
     ...(params.watermark ? { watermark: params.watermark } : {}),
     ...(body.trim() || status !== 200
@@ -292,6 +295,7 @@ export function FlowSimulator({
   const [webhookQueryText, setWebhookQueryText] = useState("");
   const [optionValues, setOptionValues] = useState<Record<string, string>>({});
   const [sessionVars, setSessionVars] = useState<Record<string, SimValue>>({});
+  const [sessionWarnings, setSessionWarnings] = useState<SimWarnings>({});
   const [traceHistory, setTraceHistory] = useState<string[]>(() => {
     if (!autoRunOnMount || !program || !program.handlers[initialHandlerIndex]) {
       return [];
@@ -325,6 +329,7 @@ export function FlowSimulator({
         optionValues: {},
         sessionVars: {},
         variablesText: "",
+        warnings: {},
         selectedValue: "support",
         watermark,
       }),
@@ -400,6 +405,7 @@ export function FlowSimulator({
       optionValues,
       sessionVars,
       variablesText,
+      warnings: sessionWarnings,
       selectedValue: nextSelected,
       modalValues: overrides?.modalValues,
       httpStatus: Number.isFinite(parsedStatus) ? parsedStatus : 200,
@@ -425,6 +431,7 @@ export function FlowSimulator({
     setChainNotice(null);
     setLastRun({ handlerIndex: handlerIdx, result: simulated });
 
+    setSessionWarnings(simulated.warnings);
     if (simulated.variableWrites.length > 0) {
       setSessionVars((prev) => {
         const next = { ...prev };
@@ -446,6 +453,7 @@ export function FlowSimulator({
 
   const resetSessionState = () => {
     setSessionVars({});
+    setSessionWarnings({});
     setTraceHistory([]);
     setChainNotice(null);
     setLastRun(null);
@@ -470,6 +478,7 @@ export function FlowSimulator({
         optionValues,
         sessionVars,
         variablesText,
+        warnings: sessionWarnings,
         selectedValue,
         ...(activeHandler.trigger.type === "webhook_received"
           ? {
@@ -602,7 +611,12 @@ export function FlowSimulator({
   }
 
   const activeResult = lastRun?.handlerIndex === activeIndex ? lastRun.result : null;
-  const sessionEntries = Object.entries(sessionVars);
+  const sessionEntries = [
+    ...Object.entries(sessionVars),
+    ...Object.entries(sessionWarnings).flatMap(([member, warnings]): [string, number][] =>
+      warnings.length > 0 ? [[`warnings:${member}`, warnings.length]] : [],
+    ),
+  ];
   const requiredPermission = activeHandler
     ? commandRequiredPermission(activeHandler.trigger)
     : null;
@@ -1094,7 +1108,8 @@ export function FlowSimulator({
                 </div>
               ) : (
                 <DockEmpty>
-                  Variables written by a run, and member or server values kept between runs.
+                  Variables written by a run, and what is kept between runs: member or server
+                  values, and warnings.
                 </DockEmpty>
               ))}
 

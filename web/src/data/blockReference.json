@@ -3177,6 +3177,56 @@
       "trigger": false
     },
     {
+      "type": "warn_member",
+      "category": "moderation",
+      "label": {
+        "en": "warn member …",
+        "fr": "avertir le membre …"
+      },
+      "description": "Records a warning against a member of the server, with its reason, its date and who gave it. The member must be named by the event: who triggered it, its target, or a member typed or chosen, such as {option.member}.",
+      "trigger": false
+    },
+    {
+      "type": "warning_count",
+      "category": "moderation",
+      "label": {
+        "en": "number of warnings of …",
+        "fr": "nombre d'avertissements de …"
+      },
+      "description": "How many warnings a member has on the server, with those given earlier in the same run. Compare it to punish at the third one.",
+      "trigger": false
+    },
+    {
+      "type": "warning_list",
+      "category": "moderation",
+      "label": {
+        "en": "warnings of … as lines ready to show",
+        "fr": "avertissements de … sous forme de lignes prêtes à afficher"
+      },
+      "description": "The warnings of a member, oldest first. As lines, each item has the number, date, moderator and reason, ready for “show a list in pages”. As details, each item is {number, reason, moderator_id, timestamp}.",
+      "trigger": false
+    },
+    {
+      "type": "remove_warning",
+      "category": "moderation",
+      "label": {
+        "en": "erase warning number … of …",
+        "fr": "effacer l'avertissement numéro … de …"
+      },
+      "description": "Erases one warning of a member, from the number shown in the list of warnings. The run fails when there is no such warning.",
+      "trigger": false
+    },
+    {
+      "type": "clear_warnings",
+      "category": "moderation",
+      "label": {
+        "en": "erase every warning of …",
+        "fr": "effacer tous les avertissements de …"
+      },
+      "description": "Erases every warning of a member on the server.",
+      "trigger": false
+    },
+    {
       "type": "bulk_delete_messages",
       "category": "moderation",
       "label": {

@@ -164,7 +164,7 @@ async fn computed_suggestions(
     apply_interaction_install_context(&mut context, interaction);
     apply_interaction_channel_context(&mut context, channel);
 
-    let saved = if program.uses_saved_variables() {
+    let saved = if program.uses_saved_variables() || program.uses_warnings() {
         let read = variables::read(
             &bot.db,
             bot.environment_id,
@@ -174,6 +174,7 @@ async fn computed_suggestions(
                 channel_id: context.channel_id,
                 message_id: None,
             },
+            &program.members_to_load(&context, None),
         )
         .await;
         match read {

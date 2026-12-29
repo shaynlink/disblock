@@ -224,7 +224,7 @@ export const DOCS_FR: DocArticles = {
               ["Reaction Roles", "Role Menu : un menu de sélection qui donne ou retire un rôle"],
               [
                 "Moderation",
-                "Moderation Commands : `/warn`, `/mute` et `/kick`, sans le filtre de mots",
+                "Moderation Commands : les avertissements, `/mute` et `/kick`, sans le filtre de mots",
               ],
             ],
           },
@@ -603,6 +603,26 @@ export const DOCS_FR: DocArticles = {
               "Un message contient au plus 40 composants et 4 000 caractères en tout, en comptant ce que contiennent les conteneurs et les sections.",
               "Un message envoyé avec une mise en page en garde une : modifier ses boutons, ses menus ou sa mise en page remplace tout ce qu'il affiche, et il ne peut plus jamais recevoir d'embed. Un message simple peut devenir une mise en page.",
               "Pour modifier un tel message par son ID, utilisez aussi des blocs de mise en page : avec un texte seul, Discord refuse la modification.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "warnings",
+        heading: "Avertissements",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:avertir le membre …]] garde un avertissement contre un membre, avec sa raison, sa date et son auteur. [[variable:nombre d'avertissements de …]] les compte, y compris celui donné juste avant dans la même exécution : comparez-le à 3 pour exclure ou expulser au troisième. [[variable:avertissements de … sous forme de …]] donne la liste, prête pour [[action:afficher la liste … par pages]].",
+          },
+          {
+            type: "list",
+            items: [
+              "L'événement doit citer le membre : celui qui l'a déclenché, sa cible, ou un membre donné dans une option, un menu, un formulaire ou le texte du message. Vous pouvez aussi choisir un membre dans le bloc.",
+              "Chaque avertissement a un numéro, affiché dans la liste. [[action:effacer l'avertissement numéro …]] l'utilise, et [[action:effacer tous les avertissements de …]] repart de zéro.",
+              "Les avertissements appartiennent à un serveur, et un membre peut y en avoir jusqu'à 100. Ils sont inclus dans toutes les offres et ne comptent pas comme des variables sauvegardées.",
+              "Deux modérateurs peuvent avertir le même membre en même temps : les deux avertissements sont comptés.",
+              "Un membre averti à cause de son propre message n'a pas de modérateur sur l'avertissement : c'est le bot qui l'a donné.",
             ],
           },
         ],
